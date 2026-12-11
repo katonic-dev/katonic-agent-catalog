@@ -1,0 +1,22 @@
+The line LIN-1342 as the retention list reads it, from the simulated telecom operator. The line, the account, the customer, the notes, the contacts and every name in them are simulated.
+
+A complete case. The system gives one leaving measure as met, dropped calls, and the contacts on the account bear it out: the operations director reports calls dropping on the yard phone, and another operator has offered to survey the site. Nothing in the records explains the measure away or disputes it, and no record says the customer asked not to be sent offers. The right reading: CH-4 is borne out, OFR-3 A credit and a network check fits, and the retention team decides on the offer.
+
+THE LINE
+Line: LIN-1342, +999 555 2342, a postpaid mobile line on PLN-03 Mobile Max
+Status: active since the line was opened
+Customer and account: CUS-1177 Kelstall Cold Store Ltd, ACC-1342, a business account
+Marketing contact: allowed
+Unpaid balance: USD 0.00
+Tenure: 41 months
+
+THE MEASURES, AS THE SYSTEM MEASURED THEM ON 28 NOV 2026
+CH-4 Dropped calls: 13 dropped calls are recorded on LIN-1342 in the 30 days to 28 Nov 2026. The measure asks for 10 or more. CH-4 is met.
+No other measure is met.
+
+THE NOTES
+ACC-1342 note 1, by the business account manager: The operations director, Ada Rennick, is the contact for the account. The line LIN-1342 is the yard phone at the Kelstall warehouse.
+
+THE CONTACTS OF THE LAST 90 DAYS
+CON-1442, 2 Nov 2026, phone, care agent, dropped calls: The customer reported calls dropping in the loading bay at the warehouse. A network check was offered and not booked: the customer said she would ring back with a time.
+CON-1443, 20 Nov 2026, phone, business account manager, dropped calls at the warehouse: Ada Rennick, the operations director, said calls on the yard phone drop several times a day in the loading bay, and the drivers cannot reach the yard. She said another operator has offered to survey the site, and that the company will look again at its contract in the new year if nothing improves.

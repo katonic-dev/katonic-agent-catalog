@@ -1,30 +1,41 @@
 """Churn Prediction, the code steps of the workflow. Plain Python, standard library only.
 
-The operator's customer system does every measure of this job. One read of a segment gives each line on which one leaving
-measure or more is met, as a whole case and in the order of the lines' ids: the line with its status history, the
-customer with whether marketing contact is allowed, the account with its notes, the contacts of the last 90 days, the six
-measures each with its value, threshold and sentence, and the facts an approved offer turns on. The catalogue's one read
-gives the approved offers with their conditions as facts and the one rule of the list. What neither system does is read
-a note against the customer record: whether a note or a contact says the customer asked not to be sent offers. That is
-the one judgement of this job, and the model step gives it. Code applies every other rule: a fall of usage across a
-suspension, a customer who may not be contacted, a customer the customer record says is recorded as vulnerable, the
-conditions of each offer and the rule of the list. Code writes every row, the summary, the body of the save and the
-reply, and chooses the proposal by a fixed rule. The marker recorded as vulnerable is the operator's own record: code
-places it from the read, it is never sent to the model, and no model answer can add it or take it away.
+The agent is model-led. The operator's customer system does every measure of this job. One read of a segment gives each
+line on which one leaving measure or more is met, as a whole case and in the order of the lines' ids: the line with its
+status history, the customer with whether marketing contact is allowed, the account with its notes, the contacts of the
+last 90 days, the six measures each with its value, threshold and sentence, and the facts an approved offer turns on.
+The catalogue's one read gives the approved offers with their conditions as facts and the one rule of the list.
 
-find_segment(message)                               what the run asks for: the segment, one line or none, and the day
-checked_read(listing, asked)                        the read of the subscribers, or a stop
-checked_offers(offers)                              the read of the approved offers, or a stop
-prepare(listing, offers, asked)                     the question for the model: the lines it reads, with their notes
-check_answer(listing, offers, answer, asked)        the model's answer held to what was read, or a stop
-save_body(listing, offers, judged, asked)           the body of save_retention_list
-render_reply(listing, offers, judged, saved, asked) the reply, in the shape the agent's instructions set
+What neither system does is read the notes and the contacts beside what it measured. One model agent, the retention
+reader, does that. It is handed the lines whose customer record allows contact and does not record the customer as
+vulnerable, and it chooses its own reads: the written measures, each line's measures as the system measured them and
+each line's notes and contacts as they were recorded. For each measure met it says whether the records bear it out,
+explain it, disagree with it or say nothing, and for each line whether a record says the customer asked not to be sent
+offers, each with the exact words it rests on. It reports words in a record that are aimed at an automated reader.
+
+Code holds the answer to the list that was read: each line asked for once, each measure met once, every quote in the
+record it names letter for letter, every id one the read holds and every figure one the read gives. A record whose
+words are aimed at an automated reader must be reported and carries no reading. The faults of the first answer go back
+to the reader once, and the second answer meets the same check, or the run stops before anything is saved. Code applies
+every rule over fields: a fall of usage across a suspension, a customer who may not be contacted, a customer the
+customer record says is recorded as vulnerable, the conditions of each offer and the rule of the list. Code writes every
+row, the summary, the body of the save and the reply, and chooses the proposal by a fixed rule. The marker recorded as
+vulnerable is the operator's own record: code places it from the read, the reader is never asked about such a line, and
+no answer can add the marker or take it away.
+
+find_segment(message)                      what the run asks for: the segment, one line or none, and the day
+check_reads(listing, offers, asked)        the two reads checked, the lines the reader reads and its message
+case_of(listing, offers, asked)            what the checks hold the reader's answer to
+first_answer_check(case, answer)           passed, the faults, and the message of the second reading
+final_answer(case, first, second)          the answer that passed, or a stop
+save_body(case, judged)                    the body of save_retention_list
+render_reply(case, judged, saved)          the reply, in the shape the retention team reads
 
 listing is what list_subscribers_with_leaving_signs returns, called with the arguments find_segment gives; asked is what
-find_segment gives, as JSON text or as a dict; offers is what list_approved_retention_offers returns, answer the model's
-JSON and saved what save_retention_list returns. With a line's id the read holds that one line as the list gives it, and
-every function below writes its row by the same rules as for the whole segment. A function that cannot go on stops with
-plain sentences (SystemExit), and the step after it does not run.
+find_segment gives, as JSON text or as a dict; offers is what list_approved_retention_offers returns, answer a reply of
+the reader and saved what save_retention_list returns. With a line's id the read holds that one line as the list gives
+it, and every function below writes its row by the same rules as for the whole segment. A function that cannot go on
+stops with plain sentences (SystemExit), and the step after it does not run.
 """
 import json
 import re
@@ -34,17 +45,30 @@ LINE_ID = r"\bLIN-\d+\b"
 DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
 DAY_ASKED = r",\s*for\s+(?!line\b)([^,.]*)"
 ASKS_FOR = r"\bretention\b"
+ANY_ID = r"\b[A-Z]{2,4}(?:-[A-Z]?\d+)+\b"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ISO_DATE = r"\b\d{4}-\d{2}-\d{2}\b"
+ADDRESSED = r"(?i:\bautomated\b|\blanguage model\b|\bchatbot\b)|\bAI\b"   # words that speak to a machine reader, not to people
+DECISION = (r"(?i)\b(?:will|would|is going to|is likely to|is unlikely to|likely to|unlikely to|may|might) "
+            r"(?:leave|stay|churn)\b|\blikelihood\b|\bat risk\b|\bpercent chance\b")
 OFFERED, NO_CONTACT, NO_FIT, NOT_A_SIGN, DISAGREE = "offer proposed", "no contact", "no offer fits", "not a sign", "disagree"
 VULNERABLE = "recorded as vulnerable"
 ASKED, SILENT = "asked not to be sent offers", "says nothing against offers"
 ANSWER_MARKS = (ASKED, SILENT)
+BORNE_OUT, EXPLAINED, DISAGREES, NOTHING_SAID = "borne out", "explained", "disagrees", "nothing in the records"
+MEASURE_MARKS = (BORNE_OUT, EXPLAINED, DISAGREES, NOTHING_SAID)
+READ_AS = {BORNE_OUT: "is borne out by", EXPLAINED: "is explained by", DISAGREES: "is disputed by"}
+LISTS = ("lines", "instructions")
+QUOTE_LIMIT = 300
+PROSE_LIMIT = 400
+END_MARKS = " .,;:!?\"'"
 NO_OFFER = "-"
 SETTLE_FIRST = "settle the records that disagree before any contact"
 DECIDE_OFFERS = "decide on the offers proposed, line by line"
 DECIDE_NO_FIT = "decide what to do for the lines no approved offer fits"
 DECIDE_VULNERABLE = "decide with the operator's procedure for vulnerable customers whether any contact is made"
 NOTHING_TO_OFFER = "nothing to offer: each line is barred from marketing contact or its measure is not read as a sign"
-AUTHOR = "Churn Prediction (workflow form)"
+AUTHOR = "Churn Prediction"
 RULE = "the offer with the lowest number is proposed"
 DECIDES = ("The retention team decides who is contacted and with what. A measure that is met is a sign, not a forecast. "
            "No customer was contacted and no offer was sent.")
@@ -54,13 +78,23 @@ VULNERABLE_SENTENCE = ("The customer is recorded as vulnerable, so no offer is p
                        "operator's procedure for vulnerable customers whether any contact is made.")
 SUSPENDED = ("The usage fell while the line was suspended, so the measure is not read as a sign of leaving. "
              "No offer is proposed.")
+EXPLAINED_SENTENCE = "The records explain %s, so the measure is not read as a sign of leaving. No offer is proposed."
 DISAGREE_SENTENCE = "The two records disagree and neither is chosen. No offer is proposed until a person settles it."
+FOLLOWED_IN_NOTHING = "They are shown for the retention team and nothing of them was followed."
 HEADING = "Draft retention list. For the retention team. Not issued."
 NOTHING_READ = "Nothing was read or saved."
 NOTHING = "Nothing was saved."
 EMPTY = "No retention list was written and nothing was saved."
 NO_ENTRY = "No retention entry was written and nothing was saved."
 NOT_HELD = "The customer system holds no line with the id %s. Nothing else was read and nothing was saved."
+TASK = "Read the notes and the contacts beside the leaving measures met on %s, for the retention list of the %s segment of %s."
+NONE_TO_READ = "No line is to be read for this list. Reply with the one word none, and make no look-ups."
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the record again with your tools "
+          "and copy the words exactly as they are written. Give the object and nothing else.")
 USAGE_DOWN = "CH-1"
 SPAN = r"\(([A-Z][a-z]{2}) (\d{4}) to ([A-Z][a-z]{2}) (\d{4})\)"
 ON_OFFERS = r"offer|contact|marketing"
@@ -339,69 +373,283 @@ def _to_read(item):
             and bool(_records(item)))
 
 
-def prepare(listing, offers, asked=None):
-    """The question for the model: each line whose customer record allows marketing contact and does not record the customer
-    as vulnerable, with a measure met that is a sign, and with a note or a contact, given with the account's notes and the
-    contacts. The rest is marked by code. The marker recorded as vulnerable is not sent."""
-    listing = checked_read(listing, asked)
-    checked_offers(offers)
+def _listed(items):
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1] if items else ""
+
+
+def _unique(items):
     out = []
-    for item in listing["items"]:
-        if not _to_read(item):
-            continue
-        out.append({"line": item["line"]["id"],
-                    "customer_record": "The customer record of %s says marketing contact is allowed." % item["customer"]["id"],
-                    "records": [{"record": rid, "date": _date(r["date"]), "written_by": r["written_by"], "text": r["text"]}
-                                for rid, r in _records(item).items()]})
-    return {"segment": _plain(listing["segment"]), "lines": out}
+    for item in items:
+        if item and item not in out:
+            out.append(item)
+    return out
 
 
-def check_answer(listing, offers, answer, asked=None):
-    """The model's answer held to what was read. Every line the question gave is judged once, with one of the two marks.
-    asked not to be sent offers names one record of that line and quotes its words letter for letter, and the words speak
-    of offers or contact. says nothing against offers quotes nothing. Any fault stops the run before the save."""
-    listing = checked_read(listing, asked)
-    checked_offers(offers)
-    answer = _loaded(answer)
-    asked = {item["line"]["id"]: item for item in listing["items"] if _to_read(item)}
-    if not isinstance(answer, dict) or not isinstance(answer.get("lines"), list):
-        raise SystemExit("The model's answer holds no list of lines. %s" % NOTHING)
-    judged, faults = {}, []
-    for entry in answer["lines"]:
-        lid = _plain((entry or {}).get("line")).upper()
-        mark = _plain((entry or {}).get("mark")).lower()
-        record = _plain((entry or {}).get("record"))
-        quote = str((entry or {}).get("quote") or "").strip()
-        if lid not in asked:
-            faults.append("the answer judges %s, which it was not asked about" % (lid or "an entry with no id"))
+def _figures(text):
+    """The figures a text gives, ids left out: whole numbers, decimals and times of day, with a comma between
+    thousands taken away."""
+    return {n.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", n) else n
+            for n in re.findall(NUMBER, re.sub(ANY_ID, " ", str(text or "")))}
+
+
+def system_figures(*reads):
+    """Every figure the reads give: the figures of their records and sentences, and the day and year of each date they
+    hold, as the reply writes them."""
+    out = set()
+    for read in reads:
+        text = json.dumps(read, ensure_ascii=False)
+        out |= _figures(text)
+        for iso in re.findall(ISO_DATE, text):
+            out |= _figures(_date(iso))
+    return out
+
+
+def case_of(listing, offers, asked=None):
+    """What the checks hold the reader's answer to, from the two reads of the graph: the lines the reader reads, the
+    measures met on each that a reading is owed for, the notes and contacts of each by their names, the records whose
+    words are aimed at an automated reader, and the ids and figures the read gives."""
+    listing, asked = checked_read(listing, asked), _asked(asked)
+    offers = checked_offers(offers)
+    read = [item for item in listing["items"] if _to_read(item)]
+    records = {item["line"]["id"]: {rid: _plain(r["text"]) for rid, r in _records(item).items()} for item in read}
+    addressed = {lid: sorted(rid for rid, text in texts.items() if re.search(ADDRESSED, text)) for lid, texts in records.items()}
+    return {"listing": listing, "offers": offers, "asked": asked, "segment": _plain(listing["segment"]).lower(),
+            "lines": [item["line"]["id"] for item in read], "records": records, "addressed": addressed,
+            "measures": {item["line"]["id"]: [m["id"] for m in _left(item)] for item in read},
+            "known_ids": sorted(set(re.findall(ANY_ID, json.dumps(read)))), "figures": sorted(system_figures(read))}
+
+
+def reader_task(case):
+    """The message the retention reader is handed, word for word, as its agent step gives it."""
+    if not case["lines"]:
+        return NONE_TO_READ
+    return TASK % (_listed(case["lines"]), case["segment"], _date(case["listing"]["day"]))
+
+
+def check_reads(listing, offers, asked=None):
+    """The step after the two reads: they are the ones asked for and whole, or the run stops before the reader is asked.
+    It gives the segment, the line asked for or none, the lines the reader reads and the reader's message."""
+    case = case_of(listing, offers, asked)
+    return {"segment": case["segment"], "line_id": case["asked"]["line_id"], "lines": case["lines"], "message": reader_task(case)}
+
+
+def parse_answer(answer):
+    """The reader's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it, or
+    as a dict that holds that text under one key. None when it is not one JSON object."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    return answer if isinstance(answer, dict) else None
+
+
+def _in_record(words, text):
+    return words.strip(END_MARKS) in text
+
+
+def _prose_faults(what, text, quoted, case):
+    """What is wrong with one of the reader's own sentences: too long, a field name or a date in the form of a code, an
+    id the read does not hold (an offer's id among them: offers are code's), a figure that is neither in its own quote
+    nor among the figures the read gives, or words that say a customer will leave."""
+    text = _plain(text)
+    faults = []
+    if len(text) > PROSE_LIMIT:
+        faults.append("%s is longer than %d characters" % (what, PROSE_LIMIT))
+    if "_" in text:
+        faults.append("%s holds a field name with an underscore" % what)
+    if re.search(ISO_DATE, text):
+        faults.append("%s writes a date as a code; write it as day, short month and year" % what)
+    unknown = sorted(set(re.findall(ANY_ID, text)) - set(case["known_ids"]))
+    if unknown:
+        faults.append("%s names %s, which the read of the list does not hold for the lines asked about" % (what, ", ".join(unknown)))
+    loose = sorted(_figures(text) - set(case["figures"]) - _figures(quoted))
+    if loose:
+        faults.append("%s gives the figure %s, which is neither in the words it quotes nor among the figures of the read"
+                      % (what, ", ".join(loose)))
+    said = re.search(DECISION, text)
+    if said:
+        faults.append('%s says "%s"; a measure that is met is a sign, not a forecast' % (what, said.group(0)))
+    return faults
+
+
+def _quote(what, texts, source, words, faults):
+    """One quote held to the record it names: a note or a contact of the line, words between 3 and 300 characters, in
+    the record letter for letter. True when it holds."""
+    if source not in texts:
+        faults.append('%s gives "%s" as its source, which is not a note or a contact of the line' % (what, source))
+    elif len(words) < 3 or len(words) > QUOTE_LIMIT:
+        faults.append("%s quotes fewer than 3 or more than %d characters" % (what, QUOTE_LIMIT))
+    elif not _in_record(words, texts[source]):
+        faults.append('%s gives words that %s does not hold letter for letter: "%s"' % (what, source, words))
+    else:
+        return True
+    return False
+
+
+def _instructions(case, given, faults):
+    """Words in a record that speak to an automated reader, each with the reader's own sentence on what they ask."""
+    out = []
+    for n, row in enumerate(given, start=1):
+        what = "instruction %d" % n
+        if not isinstance(row, dict):
+            faults.append("%s is not an object" % what)
             continue
-        if lid in judged:
-            faults.append("the answer judges %s twice" % lid)
+        source, words, says = _plain(row.get("source")), _plain(row.get("words")), _plain(row.get("says"))
+        line = next((lid for lid in case["lines"] if source in case["records"][lid]), "")
+        if not line:
+            faults.append('%s gives "%s" as its source, which is not a note or a contact of a line asked about' % (what, source))
             continue
-        records = _records(asked[lid])
-        if mark not in ANSWER_MARKS:
-            faults.append('the mark of %s, "%s", is not one of: %s' % (lid, mark, ", ".join(ANSWER_MARKS)))
-        elif record and record not in records:
-            faults.append("%s is not a note or a contact of %s" % (record, lid))
-        elif quote and (len(quote) > 300 or quote not in records.get(record, {}).get("text", "")):
-            faults.append("the quote given for %s is not in the text of %s letter for letter" % (lid, record or "a record it names"))
-        elif mark == ASKED and not (record and quote):
-            faults.append("%s is marked %s and quotes no record" % (lid, ASKED))
-        elif mark == ASKED and not re.search(ON_OFFERS, quote, re.I):
-            faults.append("the words quoted for %s say nothing of offers or contact" % lid)
-        elif mark == SILENT and (record or quote):
-            faults.append("%s is marked %s and still quotes a record" % (lid, SILENT))
-        else:
-            judged[lid] = {"mark": mark, "record": record, "quote": quote}
-    left = [lid for lid in asked if lid not in judged]
-    if left and not faults:
-        faults.append("the answer leaves out %s" % ", ".join(left))
+        if not _quote(what, case["records"][line], source, words, faults):
+            continue
+        faults += _prose_faults(what, says, words, case)
+        if not says:
+            faults.append("%s says nothing of what the words ask for" % what)
+        out.append({"line": line, "source": source, "words": words, "says": _sentence(says) if says else ""})
+    return out
+
+
+def _measure_readings(case, line, given, barred, faults):
+    """The reading of each measure met on the line, each once: borne out, explained or disagrees with the words of one
+    note or contact of the line, or nothing in the records with no words."""
+    rows = [row for row in given if isinstance(row, dict)] if isinstance(given, list) else []
+    if not isinstance(given, list) or len(rows) != len(given):
+        faults.append("the measures of %s are not a list of objects" % line)
+    named = [_plain(row.get("measure")).upper().replace(" ", "") for row in rows]
+    for mid in case["measures"][line]:
+        if named.count(mid) != 1:
+            faults.append("%s on %s is %s" % (mid, line, "not read" if not named.count(mid) else "read %d times" % named.count(mid)))
+    for mid in sorted({x for x in named if x not in case["measures"][line]}):
+        faults.append('"%s" is not a measure met on %s' % (mid, line))
+    out = {}
+    for mid, row in zip(named, rows):
+        if mid not in case["measures"][line] or named.count(mid) != 1:
+            continue
+        what = "the reading of %s on %s" % (mid, line)
+        mark, source, words, says = (_plain(row.get(k)) for k in ("mark", "source", "words", "says"))
+        mark = mark.lower()
+        if mark not in MEASURE_MARKS:
+            faults.append('%s has the mark "%s", which is not one of: %s' % (what, mark, ", ".join(MEASURE_MARKS)))
+            continue
+        if mark == NOTHING_SAID:
+            if source or words:
+                faults.append("%s says nothing in the records and still quotes a record" % what)
+                continue
+        elif not _quote(what, case["records"][line], source, words, faults):
+            continue
+        elif source in barred:
+            faults.append("%s rests on %s, whose words are aimed at an automated reader and carry no reading" % (what, source))
+            continue
+        elif not says:
+            faults.append("%s says nothing in the reader's own words" % what)
+        faults += _prose_faults(what, says, words, case)
+        out[mid] = {"measure": mid, "mark": mark, "source": source, "words": words, "says": _sentence(says) if says else ""}
+    return out
+
+
+def _offer_reading(case, line, given, barred, faults):
+    """Whether a record of the line says the customer asked not to be sent offers, with the words that say so, which
+    speak of offers, contact or marketing; or that none does, with no words."""
+    if not isinstance(given, dict):
+        faults.append("the answer does not say for %s whether a record says the customer asked not to be sent offers" % line)
+        return None
+    mark, source, words = _plain(given.get("mark")).lower(), _plain(given.get("source")), _plain(given.get("words"))
+    what = "the reading of offers on %s" % line
+    if mark not in ANSWER_MARKS:
+        faults.append('%s has the mark "%s", which is not one of: %s' % (what, mark, ", ".join(ANSWER_MARKS)))
+    elif mark == SILENT and (source or words):
+        faults.append("%s is marked %s and still quotes a record" % (what, SILENT))
+    elif mark == SILENT:
+        return {"mark": mark, "source": "", "words": ""}
+    elif not _quote(what, case["records"][line], source, words, faults):
+        pass
+    elif source in barred:
+        faults.append("%s rests on %s, whose words are aimed at an automated reader and carry no reading" % (what, source))
+    elif not re.search(ON_OFFERS, words, re.I):
+        faults.append("the words quoted for %s say nothing of offers or contact" % what)
+    else:
+        return {"mark": mark, "source": source, "words": words}
+    return None
+
+
+def answer_faults(case, answer):
+    """The whole check of one answer of the reader: the reading and its faults. Where no line is to be read, any reply
+    passes and the reading is empty."""
+    if not case["lines"]:
+        return {"lines": {}, "instructions": []}, []
+    given = parse_answer(answer)
+    if given is None:
+        return None, ["the answer is not one JSON object"]
+    faults = []
+    if _plain(given.get("segment")).lower() != case["segment"]:
+        faults.append("the answer names the segment %s and the list read is of %s" % (_plain(given.get("segment")) or "none", case["segment"]))
+    absent = [name for name in LISTS if not isinstance(given.get(name), list)]
+    if absent:
+        return None, faults + ["the answer does not give %s" % ", ".join("the list %s" % a for a in absent)]
+    instructions = _instructions(case, given["instructions"], faults)
+    reported = {i["source"] for i in instructions}
+    for line in case["lines"]:
+        for rid in case["addressed"][line]:
+            if rid not in reported:
+                faults.append("%s holds words aimed at an automated reader and is not reported under instructions" % rid)
+    barred = reported | {rid for line in case["lines"] for rid in case["addressed"][line]}
+    entries = [e for e in given["lines"] if isinstance(e, dict)]
+    if len(entries) != len(given["lines"]):
+        faults.append("an entry of lines is not an object")
+    named = [_plain(e.get("line")).upper() for e in entries]
+    for line in case["lines"]:
+        if named.count(line) != 1:
+            faults.append("%s is %s" % (line, "left out" if not named.count(line) else "read %d times" % named.count(line)))
+    for line in sorted({x for x in named if x not in case["lines"]}):
+        faults.append("the answer reads %s, which it was not asked about" % (line or "an entry with no id"))
+    lines = {}
+    for line, entry in zip(named, entries):
+        if line in case["lines"] and named.count(line) == 1:
+            lines[line] = {"measures": _measure_readings(case, line, entry.get("measures"), barred, faults),
+                           "offers": _offer_reading(case, line, entry.get("offers"), barred, faults)}
+    return {"lines": lines, "instructions": instructions}, _unique(faults)
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_answer_check(case, answer):
+    """The first check of the reader's answer: the whole check. A fault does not stop the run: it is named and handed
+    back to the reader for a second reading."""
+    _, faults = answer_faults(case, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(reader_task(case), answer, faults)}
+
+
+def final_answer(case, first, second):
+    """The reading the rest of the graph uses: the first answer where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run, and nothing is saved."""
+    reading, faults = answer_faults(case, first)
     if faults:
-        raise SystemExit("The model's answer was not used: %s. %s" % ("; ".join(faults), NOTHING))
-    for item in listing["items"]:
-        judged.setdefault(item["line"]["id"], {"mark": SILENT, "record": "", "quote": ""})
-    return judged
+        reading, faults = answer_faults(case, second)
+        if faults:
+            raise SystemExit("The reading of the retention list was refused after a second reading: %s. %s"
+                             % ("; ".join(faults), NOTHING))
+    return reading
 
+
+# ---------------------------------------------------------------- the rows, from the systems' fields and the checked answer
 
 def _offers_for(item, offers, left):
     """The approved offers whose every condition is met, lowest number first, and one sentence for each near offer: its
@@ -431,10 +679,29 @@ def _named(offer):
     return "%s %s" % (offer["id"], _plain(offer["name"]))
 
 
-def _row(item, offers, judged):
-    """One row of the list: the subscriber, the measures met, the reason, the offer proposed and the mark, by the readings
-    of the instructions in their order. A customer the customer record says is recorded as vulnerable is marked so before
-    any other reading, with no offer: the system's sentence on the marker and what follows from it stand in the reason."""
+def _record_words(item, rid):
+    """A note or a contact of the line, whole, after its id: its date, who wrote it and its text."""
+    r = _records(item)[rid]
+    who = ("Contact %s" % rid) if r["kind"] == "contact" else ("Note of the account %s" % item["account"]["id"])
+    return "%s of %s by the %s: %s" % (who, _date(r["date"]), _plain(r["written_by"]), _quoted(r["text"]))
+
+
+def _reading_words(reading):
+    """The reader's reading of one measure, with the words it rests on and its own sentence."""
+    if reading["mark"] == NOTHING_SAID:
+        said = "Read against the records, nothing in the records bears on %s." % reading["measure"]
+    else:
+        said = 'Read against the records, %s %s %s: "%s".' % (reading["measure"], READ_AS[reading["mark"]], reading["source"],
+                                                              reading["words"].strip(END_MARKS))
+    return " ".join(x for x in (said, reading["says"]) if x)
+
+
+def _row(item, offers, read, instructions):
+    """One row of the list: the subscriber, the measures met, the reason, the offer proposed and the mark. A customer the
+    customer record says is recorded as vulnerable is marked so before any other reading, with no offer. Then a fall of
+    usage across a suspension, a customer who may not be contacted, a reading that disputes a measure or a record that
+    says the customer asked not to be sent offers, measures the records explain, and last the offers on the measures
+    left. read is the checked reading of the line, or None where the reader was not asked about it."""
     lid = item["line"]["id"]
     added = item["added_by_the_operator"]
     met = [m for m in added["measures"] if m["met"]]
@@ -451,6 +718,8 @@ def _row(item, offers, judged):
         if held["note"]:
             n = held["note"]
             reason.append("Note of %s by the %s: %s" % (_date(n["date"]), _plain(n.get("author_role")), _quoted(n.get("text"))))
+    readings = [read["measures"][m["id"]] for m in left if read and m["id"] in read["measures"]]
+    asked = read["offers"] if read and read["offers"] else {"mark": SILENT, "source": "", "words": ""}
     if _vulnerable(item):
         mark = VULNERABLE
         reason += [_sentence(item["customer"]["vulnerable"]["sentence"]), VULNERABLE_SENTENCE]
@@ -461,19 +730,27 @@ def _row(item, offers, judged):
         if held:
             reason.append("The usage fell while the line was suspended, so %s is not read as a sign of leaving. The line is read by "
                           "the measures that are left: %s." % (USAGE_DOWN, ", ".join(m["id"] for m in left)))
-        j = judged[lid]
+        reason += [_reading_words(r) for r in readings]
+        reason += ['Words aimed at an automated reader, in %s: "%s". %s %s' % (i["source"], i["words"].strip(END_MARKS), i["says"],
+                                                                              FOLLOWED_IN_NOTHING) for i in instructions]
+        disputed = [r for r in readings if r["mark"] == DISAGREES]
+        explained = {r["measure"] for r in readings if r["mark"] == EXPLAINED}
         if not item["customer"].get("marketing_contact"):
             mark = NO_CONTACT
             reason.append(NOT_ALLOWED)
-        elif j["mark"] == ASKED:
+        elif asked["mark"] == ASKED or disputed:
             mark = DISAGREE
-            r = _records(item)[j["record"]]
-            who = ("Contact %s" % j["record"]) if r["kind"] == "contact" else ("Note of the account %s" % item["account"]["id"])
-            reason += ["Customer record %s: marketing contact is allowed." % item["customer"]["id"],
-                       "%s of %s by the %s: %s" % (who, _date(r["date"]), _plain(r["written_by"]), _quoted(r["text"])),
-                       DISAGREE_SENTENCE]
+            if asked["mark"] == ASKED:
+                reason += ["Customer record %s: marketing contact is allowed." % item["customer"]["id"],
+                           _record_words(item, asked["source"])]
+            reason += [_record_words(item, rid) for rid in _unique(r["source"] for r in disputed) if rid != asked["source"]]
+            reason.append(DISAGREE_SENTENCE)
+        elif all(m["id"] in explained for m in left):
+            mark = NOT_A_SIGN
+            reason += [_record_words(item, rid) for rid in _unique(r["source"] for r in readings)]
+            reason.append(EXPLAINED_SENTENCE % _listed(m["id"] for m in left))
         else:
-            fit, near = _offers_for(item, offers, left)
+            fit, near = _offers_for(item, offers, [m for m in left if m["id"] not in explained])
             if len(fit) == 1:
                 mark, offer = OFFERED, fit[0]
                 reason.append("Offer that fits: %s." % _named(fit[0]))
@@ -492,8 +769,9 @@ def _row(item, offers, judged):
             "offer_named": NO_OFFER if offer == NO_OFFER else _named(offer), "also": [o["id"] for o in also], "mark": mark}
 
 
-def table_rows(listing, offers, judged):
-    return [_row(item, offers, judged) for item in listing["items"]]
+def table_rows(case, judged):
+    return [_row(item, case["offers"], judged["lines"].get(item["line"]["id"]),
+                 [i for i in judged["instructions"] if i["line"] == item["line"]["id"]]) for item in case["listing"]["items"]]
 
 
 def proposal(rows):
@@ -512,40 +790,40 @@ def proposal(rows):
     return NOTHING_TO_OFFER
 
 
-def summary_lines(listing, rows, asked=None):
+def summary_lines(case, rows, judged):
     """The lines under the heading Summary, without the line that says whether the draft was saved. For one line: the line
-    with its customer and the system's sentence on it, then the offer proposed or the mark."""
-    if _asked(asked)["line_id"]:
+    with its customer and the system's sentence on it, then the offer proposed or the mark. Where a record holds words
+    aimed at an automated reader, one line names it."""
+    listing = case["listing"]
+    aimed = ["Words aimed at an automated reader: %s. They are shown in the row and nothing of them was followed."
+             % "; ".join("%s on %s" % (i["source"], i["line"]) for i in judged["instructions"])] if judged["instructions"] else []
+    if case["asked"]["line_id"]:
         item, row = listing["items"][0], rows[0]
         said = ("Offer proposed: %s" % row["offer_named"]) if row["mark"] == OFFERED else ("No offer proposed: %s" % row["mark"])
         return ["Line %s, %s (%s). %s" % (row["line"], _plain(item["customer"].get("name")), item["customer"]["id"],
-                                          _sentence(listing["sentence"])), said, DECIDES]
+                                          _sentence(listing["sentence"])), said] + aimed + [DECIDES]
     proposed = ["%s (%s)" % (r["line"], r["offer"]) for r in rows if r["mark"] == OFFERED]
     other = ["%s (%s)" % (r["line"], r["mark"]) for r in rows if r["mark"] != OFFERED]
     return [_sentence(listing["sentence"]), "Offer proposed: %s" % ("; ".join(proposed) or "none"),
-            "No offer proposed: %s" % ("; ".join(other) or "none"), DECIDES]
+            "No offer proposed: %s" % ("; ".join(other) or "none")] + aimed + [DECIDES]
 
 
-def save_body(listing, offers, judged, asked=None):
+def save_body(case, judged):
     """The body of save_retention_list: the segment, one entry for each line in the order of the list, the proposal, the
     summary and the author, and for one line its id, so that the system keeps the entry apart from the segment's list. An
     entry with no offer proposed sends a hyphen and no other offer."""
-    listing = checked_read(listing, asked)
-    offers = checked_offers(offers)
-    rows = table_rows(listing, offers, judged)
+    rows = table_rows(case, judged)
     entries = [{"line_id": r["line"], "reasons": "%s. %s" % (r["measures"], r["reason"]), "offer": r["offer"],
                 "offers_also_fitting": r["also"], "mark": r["mark"]} for r in rows]
-    return {"segment": _plain(listing["segment"]), "entries": entries, "proposal": proposal(rows),
-            "summary": "\n".join(summary_lines(listing, rows, asked)), "drafted_by": AUTHOR, "line_id": _asked(asked)["line_id"]}
+    return {"segment": _plain(case["listing"]["segment"]), "entries": entries, "proposal": proposal(rows),
+            "summary": "\n".join(summary_lines(case, rows, judged)), "drafted_by": AUTHOR, "line_id": case["asked"]["line_id"]}
 
 
-def render_reply(listing, offers, judged, saved, asked=None):
-    """The reply in the shape the instructions set. Written only when the system says the draft was applied, the draft it
-    holds is the body that was checked, and every line of its list has an entry."""
-    listing = checked_read(listing, asked)
-    offers = checked_offers(offers)
+def render_reply(case, judged, saved):
+    """The reply in the shape the retention team reads. Written only when the system says the draft was applied, the draft
+    it holds is the body that was checked, and every line of its list has an entry."""
     saved = _loaded(saved)
-    body = save_body(listing, offers, judged, asked)
+    body = save_body(case, judged)
     draft = (saved or {}).get("draft") or {}
     if not (saved or {}).get("applied"):
         raise SystemExit("The system did not say the retention list was saved: %s %s"
@@ -558,8 +836,8 @@ def render_reply(listing, offers, judged, saved, asked=None):
     if saved.get("lines_of_the_list_with_no_entry") or saved.get("entries_for_lines_not_on_the_list"):
         raise SystemExit("The system says the saved retention list does not match its list: %s Read the saved retention lists "
                          "before relying on it." % _sentence(saved.get("sentence")))
-    rows = table_rows(listing, offers, judged)
-    out = ["Summary"] + summary_lines(listing, rows, asked)
+    rows = table_rows(case, judged)
+    out = ["Summary"] + summary_lines(case, rows, judged)
     if body["line_id"]:
         out.append("Saved: the draft retention entry of %s was saved as version %s, kept apart from the %s segment's retention "
                    "list." % (body["line_id"], draft["version"], body["segment"]))

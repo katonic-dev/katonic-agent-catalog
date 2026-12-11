@@ -1,4 +1,4 @@
-# Predictive Maintenance, Code step 2: check the read of the equipment, and print the question for the model. The same text as checked_read and prepare in step.py.
+# Predictive Maintenance, Code step 2: check that the equipment read is of the region and the day asked for, before the reader is asked, and print the reader's task. The same text as check_read in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
@@ -116,32 +116,23 @@ def checked_read(listing, asked=""):
     return listing
 
 
-def _to_read(item):
-    """True when a reader has something to set beside the readings: a site note, or planned work at the site."""
-    return item["standing_worked_out"] == SIGNS and bool(item["site_notes"] or item["planned_work_at_the_site_in_the_last_14_days"])
+def reader_task(listing, asked=""):
+    """The message the maintenance reader is handed, word for word: the one the tests send."""
+    _, day = _asked(asked)
+    region = _plain(listing["region"])
+    return ("Prepare the maintenance proposal for %s for %s." % (region, _date(day)) if day
+            else "Prepare the maintenance proposal for %s." % region)
 
 
-def prepare(listing, asked=""):
-    """The question for the model: each piece of equipment with fault signs that has a site note or planned work beside it,
-    with the readings in a range in the system's words, the record, the notes and the planned work. Equipment with
-    neither is marked fault signs by code, and equipment that cannot be told is marked so by code."""
+def check_read(listing, asked=""):
+    """The step after the read: it belongs to the region asked for, or the run stops before the reader is asked. It gives
+    the region, the day, the equipment of the list in the system's order and the reader's task."""
     listing = checked_read(listing, asked)
-    out = []
-    for item in listing["items"]:
-        if not _to_read(item):
-            continue
-        out.append({"equipment": item["resource_id"],
-                    "what_it_is": "%s %s, %s" % (item["role"], item["model_code"], ", ".join(item["site_ids"])),
-                    "readings_in_a_fault_range": [_sentence(r["latest_weekly_figure_words"]) + " " + _plain(r["comparison"]["sentence"])
-                                                  for r in item["readings"] if r["comparison"]["status"] == "in the range"],
-                    "record": (item["record"] or {}).get("sentence"),
-                    "site_notes": [{"date": _date(n["date"]), "written_by": n["written_by"], "text": n["text"]}
-                                   for n in item["site_notes"]],
-                    "planned_work": [{"change_id": w["change_id"], "text": w["sentence"]}
-                                     for w in item["planned_work_at_the_site_in_the_last_14_days"]]})
-    return {"region": _plain(listing["region"]), "equipment": out}
+    _, day = _asked(asked)
+    return {"region": _plain(listing["region"]), "day": day, "equipment": [i["resource_id"] for i in listing["items"]],
+            "task": reader_task(listing, asked)}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-listing = {{n_list_equipment_with_fault_signs}}
-print(json.dumps(prepare(listing, r'''$n_find_the_region.result''')), end="")
+asked = r'''$n_find_the_region.result'''
+print(json.dumps(check_read({{n_list_equipment_with_fault_signs}}, asked)), end="")

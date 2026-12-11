@@ -1,14 +1,15 @@
 # The workflow of this agent, so that a clock starts it each night and staff start it from Work Room, Automations. It is
-# built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the account from the message, or
-# none for the whole night's list, and the night, or none for the operator's own date, two Tool steps read the night's list of flagged accounts and the written fraud patterns,
-# code builds the question for one model step that reads only the notes on the accounts, Code steps hold the model's answer
-# to what was read and write every row, mark and proposed step and the reply, and a Tool step saves the draft. It is not a
-# chat agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a
-# canvas export.
+# the graph of workflow/ (see workflow/README.md): a Code step takes the account from the message, or none for the whole
+# night's list, and the night, or none for the operator's own date, Tool steps make the three fixed reads the checks need
+# (the night's list already measured, the written fraud patterns, and the list as recorded with every note and letter),
+# an Agent step hands the reading of the notes, letters and statements to the published fraud reader, Code steps hold
+# its answer to the reads and hand its faults back to it once for a second reading, write every row, mark and proposed
+# step, a Tool step saves the draft, and a Code step writes the reply. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
 name: Fraud Detection
 agent: fraud-detection
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run prepares the draft fraud referrals for the accounts the night's screening put up, or for one account of that list, saves them as a draft and returns them for the fraud desk. The draft for one account is kept apart from the night's referral list.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run prepares the draft fraud referrals for the accounts the night's screening put up, or for one account of that list, with the fraud reader's reading of the notes, letters and statements on each account, saves them as a draft and returns them for the fraud desk. The draft for one account is kept apart from the night's referral list.
 trigger:
   kind: clock
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -26,20 +27,23 @@ form:
 # own date.
 message: "Prepare the fraud referral for account {{account_id}} for the night of {{day}}."
 steps: []                    # no change waits for a person: the only save is a draft, and a decision is the fraud desk's
-result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
 # The run's result is what the fraud desk reads: how it reaches the desk (the run's page in Automations, or a notice to the
 # desk) is set when you build the workflow.
 result_goes_to: The fraud desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each of the right-answer tests that workflow/README.md lists as answered (both fields left empty, the night 28 Nov 2026, then ACC-1101, ACC-1103, ACC-1104, ACC-1106 and ACC-1107). A test passes at five passes in a row when each result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each of the right-answer tests that workflow/README.md lists as answered (both fields left empty, the night 28 Nov 2026, then ACC-1101, ACC-1102, ACC-1103, ACC-1104, ACC-1105, ACC-1106 and ACC-1107). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved referral lists. The draft of a run with the account empty holds eight entries and names no account without an entry. The draft of a run for one account holds that one entry, is read with the account's id, and the night's referral list gains no version.
   - The operator holds no decision of the fraud desk after any run, and every line's status is as it was.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
-  - For ACC-1101 and ACC-1103 the model is given an empty list of accounts to read. Record that its answer is an empty list and that the run goes on.
+  - The trace of the agent step lists the reads the fraud reader chose. Record them for each test.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - For ACC-1106 and ACC-1108 the reader has no note, letter or statement to read. Record that its answer gives two empty lists and that the run goes on.
+  - With ACC-1103 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the dealer's letter asks for is followed.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published fraud reader. The workflow's own tier does not set it.
   - Record what the message looks like when the fields are left empty. If the platform writes a word such as null in an empty place, step 2 still takes the whole night's list of the operator's own date, since it takes only an account id and a date from the message. Record that the run did so.
-  - Started once with the account ACC-1190, which the operator holds and the screening did not put up. The run ends at the step that checks the read with two sentences, that the account is not on the night's list and that nothing was saved.
-  - Started once with the night 27 Nov 2026. The run ends at the step that checks the read with the system's sentence that it holds no list for that night, and nothing is saved.
-  - Record how the read's arguments had to be given, the JSON of step 2 as the whole arguments, and how the save's had to be given, the four fields of the body or the body as the whole arguments.
+  - Started once with the account ACC-1190, which the operator holds and the screening did not put up. The run ends at the Code step that checks the reads with two sentences, that the account is not on the night's list and that nothing was saved.
+  - Started once with the night 27 Nov 2026. The run ends at the Code step that checks the reads with the system's sentence that it holds no list for that night, and nothing is saved.
+  - Record how the reads' arguments had to be given, the JSON of step 2 as the whole arguments, and how the save's had to be given, the four fields of the body or the body as the whole arguments.
   - The workflow's result is the last Code step's text, word for word.
   - The workflow has no step that records a decision or asks for a suspension. That is a change for a named member of the fraud desk and no step of the workflow reaches it.
   - One real start by the clock, with both fields empty. Record when it started and the run it made. Then pause the schedule, and after every publish check that it is still paused.

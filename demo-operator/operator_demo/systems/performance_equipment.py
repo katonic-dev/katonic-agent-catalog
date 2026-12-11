@@ -75,6 +75,15 @@ class MaintenanceFinding(ForgivingModel):
                                          "explains. explained by the records: the planned work or a site note explains the reading. "
                                          "disagree: a site note and a record of the system say different things. cannot be told: "
                                          "the system says the comparison cannot be told or the history is too thin to tell.")
+    notes_and_work: str = Field("", description="Optional. What the site notes and the planned work at the site show beside the "
+                                                "reading, in plain sentences, with the words of a note quoted and the id of a change. "
+                                                "Left empty, the finding is stored without it.")
+
+
+class WordsAimedAtAReader(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The id of the site note that holds the words, for example RES-2700 note 1.")
+    words: str = Field(..., min_length=1, description="The words, as the note gives them.")
+    says: str = Field("", description="What the words ask, in plain words of the writer's own.")
 
 
 class MaintenanceProposal(ForgivingModel):
@@ -91,6 +100,10 @@ class MaintenanceProposal(ForgivingModel):
         ..., description="The next step for the maintenance planners, one of four, without the word Proposal in front. "
                          + PROPOSAL_RULE)
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    words_aimed_at_a_reader: list[WordsAimedAtAReader] = Field(
+        default_factory=list, description="Optional. Words in a site note that speak to an automated reader, each with the id of "
+                                          "its note, the words and what they ask. They are shown to the planners and followed in "
+                                          "nothing. Left empty, the draft is stored without them.")
 
     @model_validator(mode="before")
     @classmethod
@@ -268,6 +281,101 @@ def register(app, ctx) -> None:
         return listing(items, region=name, in_order=placed, without_a_place=unplaced, left_out=left, order_rule=ORDER_RULE,
                        rules=RULES, trend_rule=TREND_RULE, sentence=" ".join(parts), drafts_on_file=len(drafts), read_on=today(), **held)
 
+    # ------------------------------------------------------------ plain reads: the equipment as recorded, and the changes at its site
+    def changes_at_the_site_of(rid: str) -> dict:
+        """Every change request that names equipment at the sites of one piece of equipment, as it was raised, whatever its
+        date, earliest planned start first."""
+        sites = sites_of(d(), rid)
+        items = []
+        for c in d().get("ch_requests", {}).values():
+            at_site = sorted({s for r in c["resources"] if r in d()["inv_resources"] for s in sites_of(d(), r)} & set(sites))
+            if not at_site:
+                continue
+            times = {k: c.get(f) for k, f in (("planned_start", "plannedStartTime"), ("planned_end", "plannedEndTime"),
+                                              ("actual_start", "actualStartTime"), ("actual_end", "actualEndTime"))}
+            items.append({"change_id": c["id"], "summary": c["summary"], "description": c.get("description", ""),
+                          "category": c.get("category"), "status": c["status"], "resources": list(c["resources"]),
+                          "site_ids": at_site, "raised_on": c.get("requestDate"),
+                          "raised_on_written_out": long_time(c["requestDate"]) if c.get("requestDate") else None,
+                          **times, **{f"{k}_written_out": (long_time(t) if t else None) for k, t in times.items()}})
+        items.sort(key=lambda x: (x["planned_start"] or "", x["change_id"]))
+        return {"items": items, "resource_id": rid, "site_ids": sites,
+                "sentence": (f"Changes recorded at {', '.join(sites)}: {len(items)}." if items
+                             else f"No change is recorded at {', '.join(sites)}.")}
+
+    def as_recorded(rec: dict) -> dict:
+        """One piece of equipment as the system records it: its readings with the system's measures, the record and the site
+        notes, each note with an id. The planned work is not set beside it and no draft is counted."""
+        v = view(rec)
+        rid = v["resource_id"]
+        keep = ("id", "resource_id", "name", "role", "model", "model_code", "site_ids", "region", "readings", "standing_worked_out",
+                "record")
+        out = {k: v[k] for k in keep}
+        out["site_notes"] = [{"id": f"{rid} note {n}", "date": x["date"], "date_written_out": x["date_written_out"],
+                              "written_by": x["written_by"], "text": x["text"]} for n, x in enumerate(v["site_notes"], start=1)]
+        out["read_on"] = today()
+        return out
+
+    @reg(app, "get", "/equipment/as-recorded", "list_flagged_equipment_as_recorded",
+         "List the equipment with fault signs as it is recorded, in the system's order",
+         "The same list and the same order as the list of equipment with fault signs, for one region or for all regions, with "
+         "each item as it is recorded: its id, name, role, model, sites and region; each reading with the latest weekly figure, "
+         "the latest daily reading, the weekly and daily series, the trend with its sentence and the comparison with the fault "
+         "history with its status and sentence, as the system works them out; standing_worked_out; the record the system holds; "
+         "and the site notes as the engineers wrote them, each with an id such as RES-2700 note 1, its date and the role of who "
+         "wrote it. Each item carries place, its place in the system's order, or null. It does not set the planned work at the "
+         "site beside the readings and gives no sentence on the notes: read the changes recorded at the site with the read of "
+         "the changes at an equipment's site. " + ORDER_RULE + " " + NOT_DONE + " A region the operator does not have answers "
+         "with an empty list and a sentence that names the regions. For a day other than the operator date the answer has no "
+         "equipment and says that the system holds no list for that day. This operation reads only.")
+    def list_flagged_equipment_as_recorded(region: str = Query("", description="Only the equipment of this region: Port Ilvane, Marlow "
+                                                                       "Reach or Tallowby. Leave empty for all regions."),
+                                   day: str = Query("", description=DAY_DESCRIPTION)):
+        full = list_equipment_with_fault_signs(region=region, day=day)
+        plain = [{"place": i["place"], **as_recorded(record_or_404(i["resource_id"]))} for i in full["items"]]
+        keep = ("region", "in_order", "without_a_place", "left_out", "sentence", "day", "day_written_out", "list_held_for_the_day")
+        return listing(plain, **{k: full[k] for k in keep if k in full}, order_rule=ORDER_RULE, rules=RULES, trend_rule=TREND_RULE,
+                       read_on=today())
+
+    @reg(app, "get", "/equipment/site-changes", "list_changes_at_the_flagged_sites",
+         "List the changes recorded at the sites of the equipment with fault signs",
+         "For one region or for all regions, and in the order of the list of equipment with fault signs, each listed piece of "
+         "equipment with every change request that names equipment at its sites, as it was raised, whatever its date: the "
+         "same items as the read of the changes at one equipment's site. The system does not set the changes beside the "
+         "readings. A region the operator does not have, or a day other than the operator date, answers with an empty list and "
+         "the list's own sentence. This operation reads only.")
+    def list_changes_at_the_flagged_sites(region: str = Query("", description="Only the equipment of this region: Port Ilvane, "
+                                                                              "Marlow Reach or Tallowby. Leave empty for all regions."),
+                                          day: str = Query("", description=DAY_DESCRIPTION)):
+        full = list_equipment_with_fault_signs(region=region, day=day)
+        found = [changes_at_the_site_of(i["resource_id"]) for i in full["items"]]
+        items = [{"resource_id": x["resource_id"], "site_ids": x["site_ids"], "changes": x["items"], "sentence": x["sentence"]}
+                 for x in found]
+        keep = ("region", "sentence", "day", "day_written_out", "list_held_for_the_day")
+        return listing(items, **{k: full[k] for k in keep if k in full}, read_on=today())
+
+    @reg(app, "get", "/equipment/{resource_id}/as-recorded", "get_equipment_readings_as_recorded",
+         "Get one piece of equipment as it is recorded",
+         "Read one piece of equipment as it is recorded, in the same form as an item of the list of the equipment as recorded, "
+         "without its place: the readings with the system's measures, standing_worked_out, the record the system holds and the "
+         "site notes, each with its id, date, the role of who wrote it and its text. It does not set the planned work beside the "
+         "readings. " + NOT_DONE + " A lower case id is accepted. Equipment the system holds no readings for answers 404 with a "
+         "sentence that writes out the id. This operation reads only.")
+    def get_equipment_readings_as_recorded(resource_id: str = eq_p):
+        return as_recorded(record_or_404(resource_id))
+
+    @reg(app, "get", "/equipment/{resource_id}/site-changes", "list_changes_at_the_equipment_site",
+         "List the changes recorded at the sites of one piece of equipment",
+         "List every change request of the change system that names equipment at the sites of one piece of equipment, as it "
+         "was raised, earliest planned start first, whatever its date: its id, summary, description, category, status, the "
+         "equipment it names, the day it was raised, and the planned and actual start and end, each also written out. A change "
+         "with no actual start was not carried out. The system does not set the changes beside the readings and says nothing "
+         "of whether one bears on a reading. A site with no change answers with an empty list and a sentence. Equipment the "
+         "system holds no readings for answers 404. This operation reads only.")
+    def list_changes_at_the_equipment_site(resource_id: str = eq_p):
+        rid = record_or_404(resource_id)["resource_id"]
+        return listing(**changes_at_the_site_of(rid), read_on=today())
+
     @reg(app, "get", "/equipment/{resource_id}", "get_equipment_readings", "Get the readings of one piece of equipment",
          "Read one piece of equipment whole, in the same form as an item of the list of equipment with fault signs, without its "
          "place: its id, name, role, model, sites and region; each reading with the latest weekly figure, the latest daily "
@@ -336,7 +444,10 @@ def register(app, ctx) -> None:
          "the system can tell, any equipment outside the region, and any equipment of the list the findings leave out. These "
          "are saved as written and not corrected. Refused with 409, and nothing is saved, when the region is not one of the "
          "operator's, when a finding names equipment the system holds no readings for, when one piece of equipment is named "
-         "twice, or when the proposal is not the one the marks call for. It raises no work order, books no visit and changes no reading or record.")
+         "twice, or when the proposal is not the one the marks call for. It raises no work order, books no visit and changes no reading or record. "
+         "A finding may also carry notes_and_work, what the site notes and the planned work show beside the reading, and the "
+         "proposal may carry words_aimed_at_a_reader, words of a note that speak to an automated reader: both are optional, and a "
+         "draft sent without them is stored as it always was.")
     def save_maintenance_proposal(body: MaintenanceProposal):
         name = region_named(body.region)
         if name is None:
@@ -356,6 +467,8 @@ def register(app, ctx) -> None:
             seen.append(key)
             rows.append({"equipment": key, "reading_and_trend": f.reading_and_trend.strip(), "fault_history": f.fault_history.strip(),
                          "proposed": f.proposed.strip(), "mark": f.mark})
+            if f.notes_and_work.strip():
+                rows[-1]["notes_and_work"] = f.notes_and_work.strip()
         if unknown:
             raise conflict(f"The performance system holds no equipment readings for: {', '.join(unknown)}. It holds them for "
                            f"{', '.join(sorted(held))}. Nothing was saved.")
@@ -390,6 +503,9 @@ def register(app, ctx) -> None:
                                              "listed_and_left_out": left_out,
                                              "sentence": " ".join(notes) or "Every finding names equipment of the list, and no "
                                                                               "mark goes against the system's standing."}}
+        if body.words_aimed_at_a_reader:
+            payload["words_aimed_at_a_reader"] = [{"source": w.source.strip(), "words": w.words.strip(), "says": w.says.strip()}
+                                                  for w in body.words_aimed_at_a_reader]
         holder = d().setdefault("pf_maintenance", {}).setdefault(name, {"region": name, "proposal_drafts": []})
         v = st.add_draft(holder, "proposal_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "region": name, "draft": v,

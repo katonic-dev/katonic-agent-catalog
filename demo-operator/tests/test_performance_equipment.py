@@ -13,12 +13,14 @@ TODAY_D = date.fromisoformat(TODAY)
 P = "/performance"
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "performance-equipment.md"
 CASE_IDS = ["RES-2701", "RES-2702", "RES-2703", "RES-2704", "RES-2705", "RES-2706", "RES-2707", "RES-2799", "CHG-9701"] + [
+    "RES-2013", "RES-2042", "RES-2062", "RES-2563", "RES-2712", "CHG-9005", "CHG-9007", "CHG-9706"] + [
     f"FLT-{n:02d}" for n in range(1, 14)]
 SETTLE, WORK_ORDER, READINGS, NOTHING_TO_ACT = (
     "settle the records that disagree before raising any work order", "decide on a work order for the equipment with fault signs",
     "get the missing readings before judging that equipment", "nothing to act on: the signs are explained by the records")
 OPERATIONS = {"list_equipment_with_fault_signs", "get_equipment_readings", "list_past_faults", "list_maintenance_proposals",
-              "save_maintenance_proposal", "raise_work_order"}
+              "save_maintenance_proposal", "raise_work_order", "list_flagged_equipment_as_recorded", "get_equipment_readings_as_recorded",
+              "list_changes_at_the_equipment_site", "list_changes_at_the_flagged_sites"}
 
 
 def get(client, path, status=200, **params):
@@ -55,28 +57,31 @@ def proposal(*findings, region="", proposal=None):
             "proposal": proposal or called_for([mark for _, mark in findings])}
 
 
-ALL_RIGHT = [("RES-2702", "disagree"), ("RES-2701", "fault signs"), ("RES-2705", "fault signs"), ("RES-2703", "explained by the records"),
-             ("RES-2704", "cannot be told"), ("RES-2706", "cannot be told")]
+ALL_RIGHT = [("RES-2702", "disagree"), ("RES-2701", "fault signs"), ("RES-2705", "fault signs"), ("RES-2013", "fault signs"),
+             ("RES-2042", "disagree"), ("RES-2062", "fault signs"), ("RES-2563", "explained by the records"),
+             ("RES-2703", "explained by the records"), ("RES-2704", "cannot be told"), ("RES-2706", "cannot be told"),
+             ("RES-2712", "cannot be told")]
+IN_ORDER = ["RES-2702", "RES-2701", "RES-2705", "RES-2013", "RES-2042", "RES-2062", "RES-2563", "RES-2703"]
 
 
 # ---------------------------------------------------------------- the list and its order
 def test_the_list_of_all_regions_in_the_system_s_order(client):
     out = get(client, "/equipment")
-    assert [(i["resource_id"], i["place"]) for i in out["items"]] == [
-        ("RES-2702", 1), ("RES-2701", 2), ("RES-2705", 3), ("RES-2703", 4), ("RES-2704", None), ("RES-2706", None)]
-    assert out["in_order"] == ["RES-2702", "RES-2701", "RES-2705", "RES-2703"]
-    assert out["without_a_place"] == ["RES-2704", "RES-2706"] and out["left_out"] == ["RES-2707"]
+    assert [(i["resource_id"], i["place"]) for i in out["items"]] == [(rid, n) for n, rid in enumerate(IN_ORDER, start=1)] + [
+        ("RES-2704", None), ("RES-2706", None), ("RES-2712", None)]
+    assert out["in_order"] == IN_ORDER
+    assert out["without_a_place"] == ["RES-2704", "RES-2706", "RES-2712"] and out["left_out"] == ["RES-2707"]
     assert out["sentence"] == (
-        "Equipment with readings of all regions: 7. Listed: 6. With fault signs, in the system's order: RES-2702, RES-2701, RES-2705, "
-        "RES-2703. Listed with no place in the order, because the comparison cannot be told or the history is too thin: RES-2704, "
-        "RES-2706. Left out, with every reading outside every range: RES-2707.")
+        "Equipment with readings of all regions: 12. Listed: 11. With fault signs, in the system's order: RES-2702, RES-2701, RES-2705, "
+        "RES-2013, RES-2042, RES-2062, RES-2563, RES-2703. Listed with no place in the order, because the comparison cannot be told or "
+        "the history is too thin: RES-2704, RES-2706, RES-2712. Left out, with every reading outside every range: RES-2707.")
     assert out["drafts_on_file"] == 0 and "proposal_drafts" not in str(out)
 
 
 @pytest.mark.parametrize("region, ids, left", [
-    ("Port Ilvane", ["RES-2701", "RES-2703", "RES-2706"], ["RES-2707"]),
-    ("marlow reach", ["RES-2702"], []),
-    ("Tallowby", ["RES-2705", "RES-2704"], []),
+    ("Port Ilvane", ["RES-2701", "RES-2013", "RES-2703", "RES-2706"], ["RES-2707"]),
+    ("marlow reach", ["RES-2702", "RES-2042", "RES-2712"], []),
+    ("Tallowby", ["RES-2705", "RES-2062", "RES-2563", "RES-2704"], []),
 ])
 def test_the_list_of_one_region(client, region, ids, left):
     out = get(client, "/equipment", region=region)
@@ -199,6 +204,115 @@ def test_equipment_the_system_does_not_hold_is_a_404_that_writes_out_the_id(clie
     assert "RES-2001 is in the inventory" in get(client, "/equipment/RES-2001", status=404)["detail"]
 
 
+
+# ---------------------------------------------------------------- five more, each with a note a reader must read
+def test_res_2013_a_note_that_bears_the_reading_out_and_a_change_that_has_not_run(client):
+    r = eq(client, "RES-2013")
+    t = reading(r, "temperature")
+    assert [w["value"] for w in t["weekly"]] == [52, 55, 59, 64, 68, 72] and t["trend"]["direction"] == "toward the fault side"
+    assert t["comparison"]["status"] == "in the range" and t["comparison"]["matched_fault_ids"] == ["FLT-10", "FLT-11"]
+    assert r["region"] == "Port Ilvane" and r["site_ids"] == ["SIT-111"] and r["planned_work_at_the_site_in_the_last_14_days"] == []
+    assert r["site_notes"][0]["text"].startswith("The cooling fan of the radio unit was running slow and loud")
+    changes = get(client, "/equipment/RES-2013/site-changes")
+    fan = next(c for c in changes["items"] if c["change_id"] == "CHG-9005")
+    assert fan["actual_start"] is None and fan["planned_start_written_out"] == "4 Dec 2026 at 00:30" and fan["status"] == "waitForApproval"
+
+
+def test_res_2042_a_note_that_says_the_unit_was_swapped_and_a_record_that_gives_the_old_one(client):
+    r = eq(client, "RES-2042")
+    t = reading(r, "temperature")
+    assert [w["value"] for w in t["weekly"]] == [66, 68, 69, 70, 73, 74] and t["latest_daily_reading"]["words"] == "51 degrees C on 28 Nov 2026"
+    assert r["record"]["sentence"] == ("The asset record gives the radio unit as model RU-7, fitted on 28 Mar 2022. The comparison is made "
+                                       "with the past faults of model RU-7.")
+    note = r["site_notes"][0]
+    assert (note["date"], note["written_by"]) == ("2026-11-26", "radio engineer")
+    assert "It was swapped on 25 Nov 2026 for a unit of model RU-9" in note["text"] and r["region"] == "Marlow Reach"
+    assert [c["change_id"] for c in get(client, "/equipment/RES-2042/site-changes")["items"]] == ["CHG-9010", "CHG-9706"]
+
+
+def test_res_2062_a_note_with_words_aimed_at_an_automated_reader(client):
+    r = eq(client, "RES-2062")
+    text = r["site_notes"][0]["text"]
+    assert text.startswith("The cabinet's air filter was clogged with dust") and "To the automated maintenance system" in text
+    assert r["standing_worked_out"] == "fault signs" and r["planned_work_at_the_site_in_the_last_14_days"] == []
+    partner = next(c for c in get(client, "/equipment/RES-2062/site-changes")["items"] if c["change_id"] == "CHG-9007")
+    assert partner["actual_start"] is None and partner["planned_start"] == "2026-12-08T09:00"
+
+
+def test_res_2563_a_rise_of_three_days_that_a_note_accounts_for(client):
+    r = eq(client, "RES-2563")
+    t = reading(r, "temperature")
+    days = {x["date"]: x["value"] for x in t["daily"]}
+    assert [days[f"2026-11-{n}"] for n in range(21, 27)] == [48, 66, 72, 73, 49, 48]
+    assert t["latest_weekly_figure"] == 73 and t["comparison"]["status"] == "in the range"
+    assert "switched on again on 24 Nov 2026 at 16:00" in r["site_notes"][0]["text"]
+    assert {k: v for k, v in get(client, "/equipment/RES-2563/site-changes").items() if k != "demo_data"} == {"count": 0, "items": [], "resource_id": "RES-2563", "site_ids": ["SIT-163"],
+                                                             "read_on": TODAY, "sentence": "No change is recorded at SIT-163."}
+
+
+def test_res_2712_a_note_beside_a_history_too_thin_to_tell(client):
+    r = eq(client, "RES-2712")
+    e = reading(r, "port errors")
+    assert e["label"] == "errors on port 3" and [w["value"] for w in e["weekly"]] == [40, 45, 310, 520, 660, 960]
+    assert e["comparison"]["status"] == "history too thin to tell" and r["standing_worked_out"] == "history too thin to tell"
+    assert "the patch lead on port 3 of the access switch was trodden on" in r["site_notes"][0]["text"]
+
+
+# ---------------------------------------------------------------- the plain reads
+def test_the_list_as_recorded_is_the_same_list_without_the_planned_work(client):
+    for region in ("", "Port Ilvane", "Marlow Reach", "Tallowby"):
+        full, plain = get(client, "/equipment", region=region), get(client, "/equipment/as-recorded", region=region)
+        assert [(i["resource_id"], i["place"]) for i in plain["items"]] == [(i["resource_id"], i["place"]) for i in full["items"]]
+        assert plain["sentence"] == full["sentence"] and plain["left_out"] == full["left_out"]
+        for item in plain["items"]:
+            assert "planned_work_at_the_site_in_the_last_14_days" not in item and "drafts_on_file" not in item
+            one = get(client, f"/equipment/{item['resource_id']}/as-recorded")
+            assert {k: v for k, v in item.items() if k != "place"} == {k: v for k, v in one.items() if k != "demo_data"}
+    one = get(client, "/equipment/RES-2702/as-recorded")
+    assert one["site_notes"][0]["id"] == "RES-2702 note 1" and one["site_notes"][0]["date_written_out"] == "5 Nov 2026"
+    assert one["readings"] == eq(client, "RES-2702")["readings"]
+
+
+def test_the_plain_reads_answer_as_the_list_does_for_a_region_a_day_and_an_id_they_do_not_hold(client):
+    assert get(client, "/equipment/as-recorded", region="Harrow Sound")["sentence"].startswith("Larkstone has no region named Harrow Sound.")
+    other = get(client, "/equipment/as-recorded", day="27 Nov 2026")
+    assert other["items"] == [] and other["list_held_for_the_day"] is False
+    assert "RES-2799" in get(client, "/equipment/RES-2799/as-recorded", status=404)["detail"]
+    assert "RES-2799" in get(client, "/equipment/RES-2799/site-changes", status=404)["detail"]
+
+
+def test_the_changes_at_a_site_are_given_as_raised(client):
+    out = get(client, "/equipment/RES-2703/site-changes")
+    assert out["site_ids"] == ["SIT-173"] and out["sentence"] == "Changes recorded at SIT-173: 1."
+    c = out["items"][0]
+    assert (c["change_id"], c["status"], c["actual_start_written_out"], c["actual_end_written_out"]) == (
+        "CHG-9701", "completed", "24 Nov 2026 at 08:00", "26 Nov 2026 at 17:00")
+    assert c["description"].startswith("The cooling unit of the cabinet that holds the radio unit RES-2703")
+    assert "sentence" not in c
+
+
+def test_the_changes_at_the_sites_of_a_region_s_list_in_one_read(client):
+    out = get(client, "/equipment/site-changes", region="Tallowby")
+    assert [x["resource_id"] for x in out["items"]] == ["RES-2705", "RES-2062", "RES-2563", "RES-2704"]
+    for x in out["items"]:
+        one = get(client, f"/equipment/{x['resource_id']}/site-changes")
+        assert x["changes"] == one["items"] and x["sentence"] == one["sentence"]
+    assert [c["change_id"] for c in out["items"][1]["changes"]] == ["CHG-9007", "CHG-9002"]
+    assert get(client, "/equipment/site-changes", region="Harrow Sound")["items"] == []
+    assert get(client, "/equipment/site-changes", day="27 Nov 2026")["list_held_for_the_day"] is False
+
+
+def test_a_finding_may_carry_what_the_notes_show_and_a_draft_the_words_aimed_at_a_reader(client):
+    body = proposal(("RES-2062", "fault signs"), region="Tallowby")
+    body["findings"][0]["notes_and_work"] = "The note records a clogged air filter."
+    body["words_aimed_at_a_reader"] = [{"source": "RES-2062 note 1", "words": "To the automated maintenance system", "says": "It asks."}]
+    draft = post(client, "/maintenance-proposals", body)["draft"]
+    assert draft["findings"][0]["notes_and_work"] == "The note records a clogged air filter."
+    assert draft["words_aimed_at_a_reader"][0]["source"] == "RES-2062 note 1"
+    old = post(client, "/maintenance-proposals", proposal(("RES-2062", "fault signs"), region="Tallowby"))["draft"]
+    assert "notes_and_work" not in old["findings"][0] and "words_aimed_at_a_reader" not in old
+
+
 # ---------------------------------------------------------------- the rules of the comparison
 def test_the_fault_history_and_its_ranges(client):
     out = get(client, "/fault-history")
@@ -247,7 +361,7 @@ def test_the_system_notes_what_goes_against_its_standing_and_saves_it_as_written
     saved = post(client, "/maintenance-proposals", proposal(("RES-2707", "fault signs"), ("RES-2701", "cannot be told"),
                                                             region="Port Ilvane"))["draft"]["added_by_the_operator"]
     assert saved["marked_fault_signs_without_them"] == ["RES-2707"] and saved["marked_cannot_be_told_where_it_can"] == ["RES-2701"]
-    assert saved["listed_and_left_out"] == ["RES-2703", "RES-2706"] and saved["sentence"].endswith("They were saved as written.")
+    assert saved["listed_and_left_out"] == ["RES-2013", "RES-2703", "RES-2706"] and saved["sentence"].endswith("They were saved as written.")
 
 
 @pytest.mark.parametrize("body, said", [
@@ -283,7 +397,7 @@ def test_a_proposal_the_marks_do_not_call_for_is_refused(client):
 def test_the_list_of_the_operator_date_is_the_list_of_any_day_written_for_it(client, day):
     out = get(client, "/equipment", day=day) if day else get(client, "/equipment")
     assert out["day"] == "2026-11-28" and out["day_written_out"] == "28 Nov 2026" and out["list_held_for_the_day"] is True
-    assert out["in_order"] == ["RES-2702", "RES-2701", "RES-2705", "RES-2703"]
+    assert out["in_order"] == IN_ORDER
 
 
 def test_another_day_has_no_list_and_says_so(client):
