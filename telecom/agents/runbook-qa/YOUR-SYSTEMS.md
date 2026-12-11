@@ -15,6 +15,7 @@ Each part is marked one of three ways:
 | `search_runbooks` | Read | A document store or knowledge source that holds the operator's runbooks and equipment manuals, with its search |
 | `get_runbook` | Read | The same document store, asked for one runbook |
 | `get_manual_section` | Read | The same document store, asked for one manual or one section of it |
+| `check_runbook_answer` | Read | A layer of your own between the agent and the document store, that holds an answer to the texts before it is given |
 
 ## What `search_runbooks` returns
 
@@ -53,13 +54,23 @@ This read searches documents. Most parts are Raw.
 | With no section asked for: the sentence on what the manual describes, and every section in order | Raw | The same manual |
 | With no section asked for: the count of sections and the sections that interrupt a service, with a sentence | Computed | A count and a list over the marks |
 
+## What `check_runbook_answer` returns
+
+This read saves nothing. It holds the answer the agent sends to the library and either passes it or refuses it with 422.
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Passed, with the sections the answer rests on and the sections whose words aimed at a reader it reports | Computed | Each section id held to the library, each quote matched letter for letter in its section, each figure of the answer matched to the figures of the section named in its sentence |
+| For a silent answer, the search run again | Computed | The same search as `search_runbooks`, by the words or the specific problem sent, compared with the documents the answer says it returned |
+| A refusal: one sentence for each fault, with the section's own text where a quote does not match | Computed | The checks above, and a short list of phrases that speak to an automated reader |
+
 ## What the agent takes as given
 
 The agent works out no figure. Every number of minutes, hours and degrees in its answer is the document's own, and it names the document and the section after every statement. It takes the search's word on which runbook is written for an alarm's specific problem, and it takes the mark on a section as the sign of a step that interrupts a service. Where a runbook and a manual give different figures, the store returns both as written and neither is corrected. Your layer returns the sections with their numbers and the two marks. Where your store holds plain documents, the agent has to read the specific problems and the interrupting steps from the text, and the tests show whether it does.
 
 ## What the save refuses
 
-The agent saves nothing: all three of its operations read.
+The agent saves nothing: all four of its operations read. What the check refuses before an answer is given: a document or a section the library does not hold; quoted words not in their section letter for letter; a figure not in the section named in its sentence; a first line that is not the line of the state, or a missing line of the state; a step that interrupts a service without its set sentences; a silent answer that rests on a section, gives a figure, or sends a search the library does not give back; and an answer that rests on words aimed at an automated reader, repeats them, or leaves them unreported. It cannot tell whether a section speaks of the very thing asked.
 
 ## Where the draft is kept
 
@@ -71,4 +82,4 @@ The model is given the engineer's message and the whole reply of every tool it c
 
 ## The largest piece of work
 
-The work is small: a document store that keeps each runbook and manual as numbered sections. Two fields beside the texts make the agent's reads exact: the alarms' specific problems each runbook is written for, matched exactly by the search, and a mark on each section that describes a step that interrupts a service.
+The work is small: a document store that keeps each runbook and manual as numbered sections. Beside it, a check that holds an answer's sections, quotes and figures to those sections. Two fields beside the texts make the agent's reads exact: the alarms' specific problems each runbook is written for, matched exactly by the search, and a mark on each section that describes a step that interrupts a service.
