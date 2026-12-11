@@ -149,6 +149,16 @@ def _serviceability() -> dict:
         ("ADR-6114", "4 Quarry Lane, Tallowby", FIBRE, 1000, 20, False, "SIT-162"),
         ("ADR-6115", "11 Harbour Parade, Port Ilvane", FIBRE, 1000, 20, False, "SIT-160"),
         ("ADR-6116", "7 Moor Lane, Tallowby", FIXED_WIRELESS, 300, 10, False, "SIT-163"),
+        # the addresses of the requirements that arrived as documents, REQ-4608 to REQ-4612
+        ("ADR-6117", "14 Sawmill Road, Tallowby", FIXED_WIRELESS, 300, 10, False, "SIT-163"),
+        ("ADR-6118", "3 Market Square, Port Ilvane", FIBRE, 1000, 20, False, "SIT-160"),
+        ("ADR-6119", "5 Corn Street, Tallowby", FIBRE, 1000, 20, False, "SIT-162"),
+        ("ADR-6120", "22 Granary Road, Tallowby", FIBRE, 1000, 30, False, "SIT-162"),
+        ("ADR-6121", "8 Barley Lane, Tallowby", FIBRE, 1000, 20, False, "SIT-162"),
+        ("ADR-6122", "9 Quay Street, Port Ilvane", FIBRE, 1000, 20, False, "SIT-160"),
+        ("ADR-6123", "12 Frost Street, Marlow Reach", FIBRE, 1000, 20, False, "SIT-161"),
+        ("ADR-6124", "4 Frost Street, Marlow Reach", FIBRE, 1000, 20, False, "SIT-161"),
+        ("ADR-6125", "19 Ferry Road, Marlow Reach", FIBRE, 1000, 20, False, "SIT-161"),
     ]
     return {rid: {"id": rid, "address": f"{address}, Meridia", "access": access, "top_speed_mbps": top, "top_speed": speed_words(top),
                   "lead_time_working_days": lead, "second_path": second, "access_site_id": site,
