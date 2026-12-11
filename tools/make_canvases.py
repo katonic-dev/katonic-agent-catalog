@@ -76,7 +76,7 @@ DEFAULT = {
 }
 AGENT_ID = "PICK-YOUR-PUBLISHED-AGENT"   # the id of the published chat agent, set on your own cluster
 PACKS = {
-    "telecom": {"system": "operator", "hand_written": {"trouble-ticket-enrichment"}, "stop_at_approve": True,
+    "telecom": {"system": "operator", "hand_written": set(), "stop_at_approve": True,
                 "first_field_only": True, "field_beside_message": True, "bodies": True, "strict": False,
                 "header": TELECOM_HEADER},
     "insurance": {"system": "insurer", "left_out": {

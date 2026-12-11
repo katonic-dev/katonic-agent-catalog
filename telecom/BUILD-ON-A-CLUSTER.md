@@ -37,7 +37,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | Connection | Tools in it | Operations the agents use |
 |---|---|---|
 | `Larkstone demo operator: inventory` | 14 | 3 |
-| `Larkstone demo operator: assurance` | 31 | 18 |
+| `Larkstone demo operator: assurance` | 35 | 23 |
 | `Larkstone demo operator: performance` | 14 | 10 |
 | `Larkstone demo operator: change` | 13 | 7 |
 | `Larkstone demo operator: customer` | 15 | 4 |
@@ -51,7 +51,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: wholesale` | 15 | 7 |
 | `Larkstone demo operator: compliance` | 22 | 14 |
 
-That is 111 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+That is 116 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
 
 The billing connection also holds `list_own_bills` and `get_own_bill`, the reads of a customer's own bills. No agent attaches them as built, and they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of [Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with "Forward caller identity" on, to put that agent in front of customers.
 
@@ -166,7 +166,7 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [Settlement Reconciliation](agents/settlement-reconciliation/) | wholesale | `get_settlement_statement`, `measure_statement_against_own_records`, `save_settlement_differences` | the arrival `settlement-statement`, or by hand | Settlement statement | `Reconcile settlement statement <statement_id> against the operator's own records.` | 8 |
 | [SIM Swap Check](agents/sim-swap-check/) | fraud | `get_sim_swap_request`, `get_identity_procedure`, `check_recent_sim_change`, `save_sim_swap_check` | the arrival `sim-swap-request`, or by hand | SIM swap request | `Check SIM swap request <request_id> against the identity procedure.` | 16 |
 | [Tender Response](agents/tender-response/) | business | `get_tender`, `search_approved_answers`, `save_tender_response` | a call, or by hand | Tender | `Prepare the response to tender <tender_id>.` | 7 |
-| [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/) | assurance | `get_trouble_ticket`, `save_ticket_enrichment`, and `add_trouble_ticket_note` after approval | the arrival `trouble-ticket`, or by hand | Trouble ticket | `Prepare the summary of trouble ticket <ticket_id>.` | 14 |
+| [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/) | assurance | `get_trouble_ticket`, `get_trouble_ticket_as_recorded`, `list_alarms_as_raised`, `get_alarm`, `list_changes_on_equipment`, `get_equipment_as_recorded`, `list_trouble_tickets`, `count_time_between`, `save_ticket_enrichment`, and `add_trouble_ticket_note` after approval | the arrival `trouble-ticket`, or by hand | Trouble ticket | `Prepare the summary of trouble ticket <ticket_id>.` | 19 |
 | [Wholesale Agreement Review](agents/wholesale-agreement-review/) | wholesale | `get_agreement`, `get_standard_terms`, `get_review_checklist`, `save_agreement_review` | a call, or by hand | Agreement | `Review agreement <agreement_id> against the standard terms.` | 8 |
 
 Things to know:
