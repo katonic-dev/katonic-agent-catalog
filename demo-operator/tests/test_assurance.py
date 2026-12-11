@@ -917,7 +917,8 @@ def test_the_operations_of_the_document(client):
         "save_ticket_enrichment", "add_trouble_ticket_note", "update_trouble_ticket_status", "list_outages", "get_outage",
         "list_incidents", "get_incident", "get_incident_gaps", "get_alarm", "get_trouble_ticket_as_recorded", "get_incident_as_recorded", "get_review_format", "list_incident_reviews", "save_incident_review",
         "list_alarms_as_raised", "get_equipment_as_recorded", "list_changes_on_equipment", "count_time_between",
-        "list_security_alerts", "get_security_alert", "list_security_writeups", "save_security_writeup"])
+        "list_security_alerts", "get_security_alert", "list_security_writeups", "save_security_writeup",
+        "get_security_alert_as_raised", "work_out_security_readings", "list_past_security_incidents", "get_past_security_incident"])
     endings = {"save_security_writeup": "(draft)", "save_ticket_enrichment": "(draft)", "save_incident_review": "(draft)", "add_trouble_ticket_note": "(change)",
                "update_trouble_ticket_status": "(change)"}
     for name, (method, op) in ops.items():
