@@ -41,7 +41,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: performance` | 14 | 10 |
 | `Larkstone demo operator: change` | 15 | 10 |
 | `Larkstone demo operator: customer` | 18 | 8 |
-| `Larkstone demo operator: fraud` | 22 | 14 |
+| `Larkstone demo operator: fraud` | 24 | 16 |
 | `Larkstone demo operator: catalogue` | 8 | 5 |
 | `Larkstone demo operator: care` | 13 | 8 |
 | `Larkstone demo operator: billing` | 21 | 12 |
@@ -51,7 +51,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: wholesale` | 17 | 9 |
 | `Larkstone demo operator: compliance` | 27 | 18 |
 
-That is 154 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+That is 156 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
 
 The billing connection also holds `list_own_bills` and `get_own_bill`, the reads of a customer's own bills. No agent attaches them as built, and they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of [Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with "Forward caller identity" on, to put that agent in front of customers.
 
@@ -150,7 +150,7 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [Contact Summary](agents/contact-summary/) | customer | `get_transcript`, `list_contact_history`, `get_transcript_as_recorded`, `get_case_as_recorded`, `list_contact_history_as_recorded`, `save_contact_summary` | the arrival `contact-ended`, or by hand | Transcript | `Prepare the case note of transcript <transcript_id>.` | 17 |
 | [Data Subject Request](agents/data-subject-request/) | compliance | `get_data_subject_request`, `get_data_subject_request_as_received`, `get_privacy_procedure`, `get_data_map`, `count_records_held`, `save_data_subject_assembly` | the arrival `data-subject-request`, or by hand | Data subject request | `Prepare the data subject request <request_id> for the privacy officer.` | 16 |
 | [Enterprise Quote Preparation](agents/enterprise-quote-preparation/) | business, inventory | `get_requirement`, `get_requirement_as_received`, `get_price_rules`, `save_quote_draft`, `check_serviceability` | the arrival `business-requirement`, or by hand | Requirement | `Prepare the quote for requirement <requirement_id>.` | 16 |
-| [Fraud Detection](agents/fraud-detection/) | fraud | `list_flagged_accounts`, `get_fraud_patterns`, `save_fraud_referral` | a clock (`30 2 * * *`), or by hand | Account (leave empty for the whole night's list); Night of the screening (leave empty for the operator's own date) | `Prepare the fraud referral for account <account_id> for the night of <day>.` | 17 |
+| [Fraud Detection](agents/fraud-detection/) | fraud | `list_flagged_accounts`, `list_flagged_accounts_as_recorded`, `get_fraud_account_measures`, `get_fraud_patterns`, `save_fraud_referral` | a clock (`30 2 * * *`), or by hand | Account (leave empty for the whole night's list); Night of the screening (leave empty for the operator's own date) | `Prepare the fraud referral for account <account_id> for the night of <day>.` | 19 |
 | [Inventory Reconciliation](agents/inventory-reconciliation/) | inventory | `get_inventory_reconciliation`, `save_reconciliation_findings` | a clock (`30 6 * * *`), or by hand | Region, one of three; Row (leave empty for every row of the region); Day of the report (leave empty for the operator's own date) | `Prepare the inventory reconciliation for the <region> region, for row <row_id>, for the report of <day>.` | 15 |
 | [Network Optimization](agents/network-optimization/) | performance | `list_links_by_headroom`, `get_link_utilisation`, `get_capacity_record`, `save_capacity_recommendation` | a clock (`0 6 * * 1`), or by hand | Region, one of three; Day of the list (leave empty for the operator's own date) | `Prepare the capacity recommendations for the <region> region for <day>.` | 11 |
 | [Network Security](agents/network-security/) | assurance | `get_security_alert`, `get_security_alert_as_raised`, `work_out_security_readings`, `list_past_security_incidents`, `get_past_security_incident`, `get_equipment_as_recorded`, `save_security_writeup` | a call, or by hand | Security alert | `Write up security alert <alert_id>.` | 18 |
