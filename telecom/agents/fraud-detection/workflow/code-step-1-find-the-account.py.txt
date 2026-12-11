@@ -1,4 +1,4 @@
-# Fraud Detection, Code step 1: the one account the message names, or none, and the night, or none, as the arguments of the read. The same text as find_account in step.py.
+# Fraud Detection, Code step 1: the one account the message names, or none for the whole night's list, and the night, or none. The same text as find_account in step.py.
 import json
 import re
 
@@ -64,7 +64,7 @@ def find_account(message):
     """What the run asks for: the one account the message names by its id, or none for the whole night's list, and the
     night of the screening, or none for the operator's own date. A message that asks for something other than the fraud
     referrals, names two accounts or gives a night that cannot be read stops the run before any read. The answer is the
-    arguments of the read: {"account_id": ..., "day": ...}."""
+    arguments of the reads: {"account_id": ..., "day": ...}."""
     words = form_words(message)
     text = words if words is not None else " ".join(str(message or "").split())
     day = re.search(DATE, text)

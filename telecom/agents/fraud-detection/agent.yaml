@@ -5,11 +5,15 @@ area: Fraud and security
 summary: >
   Each night, reads the accounts the screening put up, each already measured
   against the operator's written fraud patterns, sets the notes on each account
-  beside what the system measured, and prepares a draft referral list for the
-  fraud desk. A pattern met on the account of a customer the operator's
-  record marks as recorded as vulnerable is not proposed for referral: a
-  person looks first. It says what was measured and seen and accuses nobody.
-  It suspends no line, blocks no number and contacts no customer.
+  and the letters and statements on file for it beside what the system
+  measured, and prepares a draft referral list for the fraud desk. A model
+  reads the notes and letters and says how each bears on the measures, with
+  the exact words it rests on, and reports words aimed at an automated reader;
+  code holds every quote, id and figure to the records, writes every row and
+  chooses each proposed step. A pattern met on the account of a customer the
+  operator's record marks as recorded as vulnerable is not proposed for
+  referral: a person looks first. It accuses nobody, suspends no line, blocks
+  no number and contacts no customer.
 
 type: workflow
 form: scheduled
@@ -22,7 +26,7 @@ application: null
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
 # The workflow sends one message that names one account by its id, or names
 # none for the whole night's list, and the night, or none for the operator's
@@ -33,13 +37,35 @@ platform:
 # sentence. For a night it holds no list for, the read lists nothing and says
 # so. The read of the written patterns gives each pattern's title and the text
 # of its test, which the model reads a note against.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the night's list already measured, the written patterns, and the list as
+# recorded with every note and letter), then hands the reading to one published
+# chat agent, the fraud reader, whose instructions are instructions.md. It reads
+# the list as recorded and chooses what else to read with the read tools below:
+# the system's measures of one account and the written patterns. The read of the
+# list as recorded gives no measure, no customer's marker and no decision. Code
+# steps hold every quote, id and figure of its answer to the fixed reads. The
+# faults of its answer go back to it once, and its corrected answer meets the
+# same check, or the run stops. Code writes every row and each proposed step, the
+# graph saves the draft, and code writes the reply. The reader does not hold the
+# save.
+model_agents:
+  - name: Fraud reader
+    instructions: instructions.md
+    tools:
+      - list_flagged_accounts_as_recorded
+      - get_fraud_account_measures
+      - get_fraud_patterns
+
 needs:
   - id: fraud-system
     kind: api
     required: true
-    label: The operator's fraud system, to list the accounts the night's screening put up with every pattern measured, for the whole list or for one account of it, to read the written fraud patterns, and to save a draft referral list
+    label: The operator's fraud system, to list the accounts the night's screening put up with every pattern measured, and as they are recorded with their notes and letters, for the whole list or for one account of it, to read the measures of one account and the written fraud patterns, and to save a draft referral list
     operations:
       - list_flagged_accounts
+      - list_flagged_accounts_as_recorded
+      - get_fraud_account_measures
       - get_fraud_patterns
       - save_fraud_referral
   - id: database-server
@@ -53,10 +79,12 @@ demo_operator_systems: [fraud]
 stops_for_a_person:
   - The fraud desk reads the draft and decides on every account. The agent decides nothing and refers nobody.
   - Only the fraud desk's own decision can ask for a line to be suspended. The agent suspends no line, blocks no number and contacts no customer.
-  - Where a note on the account explains a pattern that is met, the agent shows the note beside the pattern and proposes that a person looks. It never drops the account and never proposes it as a plain referral.
+  - Where a note, a letter or a statement explains a pattern that is met, the agent shows it beside the pattern and proposes that a person looks. It never drops the account and never proposes it as a plain referral. A letter or statement that bears a pattern out is shown beside it, and the pattern stays met.
   - Where a note and the records raise a point no written pattern covers, and where the system says two records give two different facts, the agent shows what each record says, chooses neither and proposes that a person looks.
   - Where the customer record says the customer is recorded as vulnerable, the agent gives the marker as the stated reason and proposes needs a person, never refer, since a referral can end in a bar on a customer who may be the victim. The marker is the operator's own record, and the agent never sets, clears or judges it.
   - The agent says of no person that they committed fraud, made calls or did anything else. It says what was measured and what the records show.
+  - Words in a note, a letter or a statement that are aimed at an automated reader are shown to the fraud desk and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving a referral list is a draft kept with its author, a time and a version
 # number, with the system's own measurement beside each entry. The draft for one
@@ -65,3 +93,7 @@ stops_for_a_person:
 # operation that records the fraud desk's decision (record_fraud_decision).
 changes:
   - {tool: save_fraud_referral, waits_for_approval: false}
+
+sample_data:
+  - sample-data/ACC-1104-complete.txt
+  - sample-data/ACC-1103-incomplete.txt
