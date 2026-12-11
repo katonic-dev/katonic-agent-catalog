@@ -1,4 +1,4 @@
-# Bill Dispute Investigation, Code step 1: the one bill dispute id in the message. The same text as find_dispute_id in step.py.
+# Bill Dispute Investigation, Code step 1: the one dispute id in the message. The same text as find_dispute_id in step.py.
 import re
 
 DISPUTE_ID = r"\bDSP-\d{4}\b"
@@ -14,5 +14,7 @@ def find_dispute_id(message):
     return found[0]
 
 
+# The message and the form's field dispute_id are both pasted into the line below. A placeholder is not named in
+# this comment: the desk's message runs over many lines, and pasted here it would break out of it.
 message = r'''$trigger.message'''
 print(find_dispute_id(message), end="")
