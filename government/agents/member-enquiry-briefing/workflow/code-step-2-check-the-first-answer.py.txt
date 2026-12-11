@@ -215,7 +215,9 @@ def answer_faults(answer, enquiry_read, requests_read, guide_read):
             item = record(sname, sid, SECTION)
             squote, sfinding = _plain(s.get("quote")), _plain(s.get("finding"))
             quoted(sid or sname, item, sid, squote)
-            figures("%s of %s" % (sid or sname, name), sfinding, " ".join([squote, words] + (item or {}).get("words", [])))
+            # A finding on a section may name what the question is about: the figures of the enquiry and of the records
+            # the question cites count too.
+            figures("%s of %s" % (sid or sname, name), sfinding, " ".join([squote] + where + (item or {}).get("words", [])))
             policy.append({"section": sid, "quote": squote, "finding": sfinding})
             where += [squote] + (item or {}).get("words", [])
         if constituent:
