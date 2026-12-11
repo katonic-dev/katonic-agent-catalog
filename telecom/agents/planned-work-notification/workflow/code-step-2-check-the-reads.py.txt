@@ -1,4 +1,4 @@
-# Planned Work Notification, Code step 2: check the planned work that was read, or stop with the short reply. The same text as check_read in step.py.
+# Planned Work Notification, Code step 2: check that the read is of the change asked for and that a notice is owed, with every notice clause its parties rest on, before the reader is asked, and print the reader's task. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
@@ -125,11 +125,48 @@ def checked_read(work, asked_for=""):
     return work
 
 
-def check_read(work, asked_for):
-    """Code step 2: the read is the change asked for and notices are owed. It hands on the change's id."""
-    return checked_read(work, asked_for)["id"]
+def _listed(items):
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1] if items else ""
+
+
+def _contracts(work):
+    """The parties whose contract holds a notice term, in the system's order, by contract id."""
+    return [(p["contract_id"], p["party"]) for p in work["added_by_the_operator"]["parties_to_tell"]
+            if p.get("kind") == BUSINESS and p.get("contract_id") and p.get("notice_term")]
+
+
+def checked_clauses(clauses, work):
+    """The clause of each contract of the change's parties with a notice term, by contract id, or a stop."""
+    clauses = _loaded(clauses)
+    if not isinstance(clauses, dict) or not isinstance(clauses.get("items"), list):
+        raise SystemExit("The notice clauses were not read. %s" % NOTHING)
+    held = {}
+    for k in clauses["items"]:
+        if isinstance(k, dict) and k.get("contract_id") and isinstance(k.get("text"), str) and k["text"].strip():
+            held[k["contract_id"]] = k
+    missing = [ctr for ctr, _ in _contracts(work) if ctr not in held]
+    if missing:
+        raise SystemExit("The notice clause of %s was not read, so the notices of %s cannot be checked against it. %s"
+                         % (_listed(missing), work["id"], NOTHING))
+    return {ctr: held[ctr] for ctr, _ in _contracts(work)}
+
+
+def reader_task(work):
+    """The message the clause reader is handed, word for word: the one the tests send."""
+    return "Prepare the notices of planned work for change %s." % work["id"]
+
+
+def check_reads(work, clauses, asked_for):
+    """Code step 2: the read is the change asked for, notices are owed, and every clause the parties rest on was read,
+    or the run stops with the short reply before the reader is asked. It gives the reader's task."""
+    work = checked_read(work, asked_for)
+    checked_clauses(clauses, work)
+    return {"change_id": work["id"], "contracts": [ctr for ctr, _ in _contracts(work)], "task": reader_task(work)}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 work = {{n_get_planned_work}}
-print(check_read(work, "$n_find_the_change.result"), end="")
+clauses = {{n_list_notice_clauses}}
+asked = r'''$n_find_the_change.result'''
+print(json.dumps(check_reads(work, clauses, asked)), end="")

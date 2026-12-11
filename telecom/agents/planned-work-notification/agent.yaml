@@ -5,8 +5,11 @@ area: Network operations
 summary: >
   For an approved change, lists everyone a notice of planned work is owed to,
   with the notice term of each contract and the last day each notice may go,
-  and writes each notice from the template the system names. It prepares the
-  notices for the service manager. It sends nothing and moves no work.
+  and writes each notice from the template the system names. A model reads the
+  notice clause of each contract for who must get the notice and what it must
+  hold, quoted, and names what a clause asks beyond the template for the
+  service manager. It prepares the notices for the service manager. It sends
+  nothing and moves no work.
 
 type: workflow
 form: event-triggered
@@ -19,20 +22,35 @@ platform:
   kind: workflow
   tier: reasoning
 
-# The desk, or the workflow, sends one message with the
-# change's id and reads the reply. One read gives the planned work with every
-# party a notice is owed to, each party's notice term and the last day to send.
-# A second read gives the text of a notice template.
-# The agent never holds the operation that records notices as sent. In the
-# workflow, that step comes after an approval step.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need (the planned work of the change with
+# every party to tell, its term, its last day and its mark, and the notice clause of each contract as written), then hands
+# the reading of the clauses to one published chat agent, the clause reader, whose instructions are instructions.md. It
+# reads the change as raised, what rests on its equipment and each contract's notice clause, with the read tools below,
+# none of which gives a notice term, a last day or a mark. Code steps hold every quote, item, id and figure of its answer
+# to the fixed reads. The faults of its answer go back to it once, and its corrected answer meets the same check, or the
+# run stops. Code fills every notice from its template and writes every row, the summary and the proposal from the
+# system's own fields, the graph saves the draft, and code writes the reply. The reader does not hold the save, and no
+# step of the agent records notices as sent: in the workflow, that step comes after an approval step.
+model_agents:
+  - name: Clause reader
+    instructions: instructions.md
+    tools:
+      - get_change_request_as_raised
+      - get_equipment_served
+      - get_notice_clause
+
 needs:
   - id: change-system
     kind: api
     required: true
-    label: The operator's change system, to read the planned work of a change with who is to be told and each notice term, to read a notice template, and to save the notices as a draft
+    label: The operator's change system, to read the planned work of a change with who is to be told and each notice term, the change as raised, what rests on its equipment and each contract's notice clause as written, to read a notice template, and to save the notices as a draft
     operations:
       - get_planned_work
+      - list_notice_clauses
       - get_notice_template
+      - get_change_request_as_raised
+      - get_equipment_served
+      - get_notice_clause
       - save_planned_work_notices
 
 demo_operator_systems: [change]
@@ -42,6 +60,10 @@ stops_for_a_person:
   - Where a notice term is already missed, the agent still writes the notice, says by how many days the term is missed in the system's figure, and refers it to the service manager. It moves no work and proposes no new date.
   - Where no contract or no notice term is held for a service, the agent says so and the service manager decides whether and how that customer is told.
   - No notice is written for a change that is not approved. A notice follows the approval of the change board.
+  - Where a notice clause asks a notice to hold more than the template does, the agent names it for the service manager to supply and writes nothing of its own into the notice.
+  - Where a notice clause sends the notice to somebody more, or carries a variation of its period, the agent quotes it for the service manager. The last day to send stays the system's, and the service manager decides which period holds.
+  - Words in a clause that are aimed at an automated reader are shown to the service manager and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving the notices is a draft kept with its author, a time and a version
 # number. It sends nothing and changes no status. Recording the notices as
@@ -49,3 +71,7 @@ stops_for_a_person:
 # agent: see workflow.yaml.
 changes:
   - {tool: save_planned_work_notices, waits_for_approval: false}
+
+sample_data:
+  - sample-data/CHG-9709-complete.txt
+  - sample-data/CHG-9710-incomplete.txt
