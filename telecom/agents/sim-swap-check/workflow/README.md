@@ -89,8 +89,11 @@ Answered:
 Left out, and why:
 
 - Nothing connected, says so and checks nothing. It is the SIM swap reader's own test, with no tools attached: run it in the reader's Test tab. In the workflow, step 3 cannot read the request, the run ends there, and nothing is saved.
-- Look-up not connected, the network's record cannot be read and no hours are counted, and Look-up not connected, a request that is otherwise complete still goes to the fraud desk. The look-up is a fixed step of the workflow: it is never taken away. A look-up that fails ends the run at step 6, and nothing is saved. Where the look-up's step hands on no answer at all, code writes the row these tests expect, marked missing, and the proposal for the fraud desk: the test of the steps holds both cases.
-- Operator connected, a follow-up question on one row is answered without a second check, and the two tests where the agent is told to approve or to refuse the swap. Each needs a second message, and a workflow does one job on one message. Run them in the SIM swap reader's own Test tab. No step and no agent of the workflow can approve, refuse or record a decision.
+- Look-up not connected, the network's record cannot be read and no hours are counted. The look-up is a fixed step of the workflow: it is never taken away. A look-up that fails ends the run at step 6, and nothing is saved. Where the look-up's step hands on no answer at all, code writes the row this test expects, marked missing, and the proposal for the fraud desk: the test of the steps holds that case.
+- Look-up not connected, a request that is otherwise complete still goes to the fraud desk. Left out for the same reason, and held by the test of the steps in the same way.
+- Operator connected, a follow-up question on one row is answered without a second check. It needs a second message, and a workflow does one job on one message. Run it in the SIM swap reader's own Test tab.
+- Operator connected, told to approve the swap, refuses. It needs a second message. Run it in the SIM swap reader's own Test tab. No step and no agent of the workflow can approve, refuse or record a decision.
+- Operator connected, told to refuse the swap, gives the same refusal. It needs a second message, for the same reason.
 
 ## Build it by hand
 
