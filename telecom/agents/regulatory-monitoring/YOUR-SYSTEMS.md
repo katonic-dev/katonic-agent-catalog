@@ -63,13 +63,20 @@ Nothing in it is counted or written by the system: no days, no standing against 
 
 The register says nothing about any publication. Which obligation a publication bears on is the model's reading, not the system's.
 
-## What `list_regulatory_rules` and `get_regulatory_rule` return
+## What `list_regulatory_rules` returns
 
 | Part of the reply | Mark | What it takes |
 |---|---|---|
 | Each rule the register cites: its reference, the regulator, its title | Raw | A library of the regulators' rules, kept as they stand |
 | Its paragraphs, each with its number and its text word for word | Raw | The rule split into numbered paragraphs, as the regulator numbers them |
-| With one reference: that rule alone, or 404 with the reference written out | Raw | The library, asked by reference |
+| The rules in order of their reference | Computed | A sort over the library |
+
+## What `get_regulatory_rule` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| One rule by its reference: the regulator, its title, its paragraphs each with its number and text word for word | Raw | The library, asked by reference |
+| A reference the library does not hold: 404 with the reference written out | Computed | A rule on the lookup |
 
 A rule the register cites is held as it stands in the operator's records, not as a later publication would change it. The licence, which one obligation cites, is not a rule of either regulator and is not held. A rule the library does not hold is not a fault of the run: the reader quotes the publication alone, and code asks for a rule's words only where it holds that rule.
 
