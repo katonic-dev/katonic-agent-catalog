@@ -399,3 +399,14 @@ def test_pib_a_second_answer_that_still_has_a_fault_stops_the_run_and_names_it(a
     assert "refused after a second reading" in said and "the figure 639" in said and "Nothing was prepared or saved." in said
     said = stops(authority, "INB-5701", a, "unchanged")
     assert "after a second reading: the answer is not one JSON object" in said
+
+
+def test_pib_a_date_may_be_the_date_the_record_gives_its_paper(authority):
+    a = wrong("INB-5703")
+    papers = {p["id"]: p for p in read(authority, "/licensing/inspection-bookings/INB-5703/paper-texts")["papers"]}
+    for part in ("first", "findings", "open"):
+        for row in a.get(part) or []:
+            if row.get("paper") in papers and row.get("date"):
+                row["date"] = papers[row["paper"]]["dated_written_out"]
+    reply = pib_run(authority, "INB-5703", a)[-1]
+    assert "Proposal:" in reply
