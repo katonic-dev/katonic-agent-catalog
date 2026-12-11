@@ -11,7 +11,7 @@ What code guarantees, when the steps are wired as written:
 - **One second reading, and the same check.** Step 5 runs the whole check on the first answer and stops nothing on a fault of the answer. Step 6 hands the faults back to the same file reader once, with its first answer, and step 7 holds the corrected answer to the same check. A fault of the second answer stops the run before anything is saved. A first answer that passed is always the one used: step 6 is then asked for the one word unchanged, and step 7 ignores its reply.
 - **Every page id belongs to this file.** An id that is not well formed, or is not a page of the file that was read, is a fault.
 - **Every quote is on its page**, letter for letter, end marks stripped. The page that bears out or contradicts a point, and the second of two pages that disagree, are held to their own words in the same way.
-- **Every event's date is on its page as written.** The model writes the date as the page does; the system reads it.
+- **Every event's date is on its page as written, or is the date the record gives the page.** The model writes the date as the page or the record does; the system reads it.
 - **No figure in the model's own sentences is made up.** A figure that is not in the row's quotes or on its pages is a fault.
 - **Every page of the file appears somewhere in the answer**, cited by a finding or listed with nothing taken and one line on why.
 - **No sentence of the model recommends an outcome**: a sentence that says the review or the decision should go one way, that recommends, or that calls the decision right or wrong is a fault.

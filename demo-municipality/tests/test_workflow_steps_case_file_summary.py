@@ -212,7 +212,7 @@ def test_cf_a_quote_not_on_its_page_is_refused(authority):
 
 def test_cf_an_events_date_not_on_its_page_is_refused(authority):
     a = wrong()
-    a["events"][0]["date"] = "5 Nov 2026"
+    a["events"][0]["date"] = "3 Jan 2021"
     assert "is not on RVF-9401-P06 as written" in stops(authority, "RVF-9401", a)
 
 
@@ -383,3 +383,12 @@ def test_cf_a_second_answer_that_still_has_a_fault_stops_the_run_and_names_it(au
     assert "..." not in said
     said = stops(authority, "RVF-9401", a, "unchanged")
     assert "after a second reading: the answer is not one JSON object" in said
+
+
+def test_cf_an_events_date_may_be_the_date_the_record_gives_its_page(authority):
+    a = wrong()
+    pid = a["events"][0]["page"]
+    pages = read(authority, "/cases/review-files/RVF-9401/pages")["pages"]
+    a["events"][0]["date"] = [p for p in pages if p["id"] == pid][0]["dated_written_out"]
+    file_read, body, saved, reply = cf_run(authority, "RVF-9401", a)
+    assert saved and "Proposal:" in reply
