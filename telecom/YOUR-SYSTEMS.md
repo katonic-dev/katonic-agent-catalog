@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 878 parts: 303 raw, 126 joined and 449 computed.
+Across the 32 agents the pages list 900 parts: 316 raw, 129 joined and 455 computed.
 
 ## Agent by agent
 
@@ -28,13 +28,13 @@ Across the 32 agents the pages list 878 parts: 303 raw, 126 joined and 449 compu
 | [Fault Diagnosis](agents/fault-diagnosis/YOUR-SYSTEMS.md) | 2 | 9 | 2 | 8 | A fault view service that joins ticketing, the fault report, the service inventory, the outage record and the test systems, and works out each test's age against the time of handover and its place against the customer's hours. |
 | [Field Operations](agents/field-operations/YOUR-SYSTEMS.md) | 4 | 10 | 0 | 16 | A dispatch measurement service. |
 | [Fraud Detection](agents/fraud-detection/YOUR-SYSTEMS.md) | 4 | 7 | 7 | 14 | A fraud measurement service that gathers, for each account, registrations, line openings across all accounts, call detail records and bills, and measures the seven patterns with the records behind each value. |
-| [Inventory Reconciliation](agents/inventory-reconciliation/YOUR-SYSTEMS.md) | 1 | 3 | 3 | 11 | A discovery-versus-inventory reconciliation engine. |
+| [Inventory Reconciliation](agents/inventory-reconciliation/YOUR-SYSTEMS.md) | 3 | 6 | 5 | 13 | A discovery-versus-inventory reconciliation engine. |
 | [Network Optimization](agents/network-optimization/YOUR-SYSTEMS.md) | 3 | 8 | 1 | 19 | A capacity measures service over performance monitoring. |
 | [Network Security](agents/network-security/YOUR-SYSTEMS.md) | 6 | 8 | 3 | 20 | A security case read across the SIEM, log collection and the inventory. |
 | [Number Porting Check](agents/number-porting-check/YOUR-SYSTEMS.md) | 6 | 10 | 5 | 14 | A porting case read that joins the request and the losing operator's response to the CRM and to open orders, compares the fields, and counts days and working days against a calendar of weekends and public holidays. |
-| [Order Fallout](agents/order-fallout/YOUR-SYSTEMS.md) | 1 | 1 | 0 | 7 | A step clock in order management. |
+| [Order Fallout](agents/order-fallout/YOUR-SYSTEMS.md) | 2 | 2 | 0 | 10 | A step clock in order management. |
 | [Plan and Product Q&A](agents/plan-and-product-qa/YOUR-SYSTEMS.md) | 4 | 11 | 2 | 17 | Small. Most of it is a product catalogue and a document of terms that the operator already holds, indexed so that a search returns only what is on sale. |
-| [Planned Work Notification](agents/planned-work-notification/YOUR-SYSTEMS.md) | 2 | 6 | 3 | 11 | A notice obligations service. |
+| [Planned Work Notification](agents/planned-work-notification/YOUR-SYSTEMS.md) | 6 | 15 | 4 | 12 | A notice obligations service. |
 | [Policy and Procedure Q&A](agents/policy-and-procedure-qa/YOUR-SYSTEMS.md) | 2 | 7 | 0 | 7 | Small. It is a document store that holds the five policies with their section numbers intact, and a search over it that returns whole policies or whole sections. |
 | [Post-incident Review](agents/post-incident-review/YOUR-SYSTEMS.md) | 7 | 14 | 5 | 20 | A timeline service over incident management, ticketing, alarms and the outage record. |
 | [Predictive Maintenance](agents/predictive-maintenance/YOUR-SYSTEMS.md) | 5 | 8 | 7 | 21 | A fault signs service over performance monitoring and the fault history. |

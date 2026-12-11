@@ -1,0 +1,433 @@
+# Planned Work Notification, Code step 3: run the whole check on the clause reader's first answer, and print whether it passed, its faults and the message of its second reading. The same text as case_of and first_answer_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+NOTHING = "Nothing was drafted or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+INSIDE, MISSED, NO_NEED, NOT_STATED = "inside the term", "term missed", "no notice needed", "not stated"
+MARKS = (INSIDE, MISSED, NO_NEED, NOT_STATED)
+WITH_NOTICE = (INSIDE, MISSED)
+BUSINESS, REGION = "business customer", "home and mobile customers of a region"
+TEMPLATE_FOR = {(BUSINESS, "planned outage"): "TPL-N1", (REGION, "planned outage"): "TPL-N2", (BUSINESS, "reduced resilience"): "TPL-N3"}
+STATUS_WORDS = {"waitForApproval": "waiting for the decision of the change board", "acknowledged": "acknowledged and not yet put to the change board",
+                "requestForAuthorization": "waiting to be put to the change board", "approved": "approved", "scheduled": "scheduled",
+                "inProgress": "in progress", "completed": "completed", "rejected": "rejected", "cancelled": "cancelled", "failed": "failed"}
+WAITING = ("acknowledged", "requestForAuthorization", "waitForApproval")
+PATH_TAKEN = {"loses a second path only": "the second path of the service",
+              "loses its first path and keeps a second": "the first path of the service"}
+READ_KEYS = ("id", "summary", "status", "impact", "resources", "plannedStartTime", "plannedEndTime", "notices_sent", "added_by_the_operator")
+TIME_KEYS = ("date_of_the_work", "start_time", "end_time")
+MISSED_WORDS = r"The term is missed by (\d+) days?\."
+ANY_ID = r"\b[A-Z]{2,4}-[A-Z]?\d+\b"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ISO_DATE = r"\b\d{4}-\d{2}-\d{2}\b"
+ADDRESSED = r"\b(?:automated|language model|AI|chatbot)\b"   # words that speak to a machine reader, not to people
+ITEMS = ("the id of the change", "the date of the work with its start and end times", "the service affected", "what the customer will notice",
+         "a contact for questions", "the latest time at which the service is back",
+         "which of the two paths is taken away and that the service runs on the other alone during the work")
+MORE_ITEM, MORE_RECIPIENT, VARIATION = "one more item", "one more recipient", "a variation"
+KINDS = (MORE_ITEM, MORE_RECIPIENT, VARIATION)
+LISTS = ("clauses", "instructions")
+QUOTE_LIMIT = 300
+PROSE_LIMIT = 400
+ECHO = 5   # a run of this many words of a text aimed at a reader, said again by the reader, is following it
+END_MARKS = " .,;:!?\"'"
+BARRED = ("probably", "likely", "approximately", "estimate", "no notice needed", "needs no notice", "no notice is needed",
+          "is waived", "has been sent", "was sent", "new date", "last day to send", "is missed", "term missed")
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the clause again with your tools and "
+          "copy the words exactly as they are written. Give the object and nothing else.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def day(iso):
+    """2026-12-05 as 5 Dec 2026. A last day the system gives in figures is written this way."""
+    found = date.fromisoformat(str(iso)[:10])
+    return "%d %s %d" % (found.day, MONTHS[found.month - 1], found.year)
+
+
+def _not_due(work):
+    """The short reply when the system says no notice is due: the change is not approved, or its work is over, or nobody is
+    told. It is the sentence the run stops with."""
+    worked, status = work["added_by_the_operator"], work["status"]
+    if status in WAITING:
+        return ("%s is not approved: it is %s. No notice is due before approval, and a notice follows the approval of the change board. %s"
+                % (work["id"], STATUS_WORDS[status], NOTHING))
+    said = _sentence(worked.get("sentence", ""))
+    for code, words in STATUS_WORDS.items():
+        said = re.sub(r"\b%s\b" % code, words, said)
+    return "%s %s" % (said, NOTHING)
+
+
+def _party_faults(party, n):
+    """What in one party of the read cannot be written as a row or a notice. The system's own fields must agree."""
+    worked, faults = party.get("worked_out") or {}, []
+    who = "party %d (%s)" % (n, _plain(party.get("party")) or "no name")
+    mark, kind, template = worked.get("mark"), party.get("kind"), worked.get("template_id")
+    if kind not in (BUSINESS, REGION):
+        faults.append("%s is of the kind %s, which is not a business customer or the home and mobile customers of a region" % (who, kind))
+    if mark not in MARKS:
+        return faults + ['%s has the mark "%s", which is not one of: %s' % (who, mark, ", ".join(MARKS))]
+    if (mark in WITH_NOTICE) != (worked.get("notice_needed") is True):
+        faults.append("%s is marked %s and the system says a notice is %sneeded" % (who, mark, "" if worked.get("notice_needed") else "not "))
+    if mark in WITH_NOTICE:
+        if template != TEMPLATE_FOR.get((kind, worked.get("notice_kind"))):
+            faults.append("%s is a %s with a notice of %s, and the system names the template %s" % (who, kind, worked.get("notice_kind"), template))
+        term = party.get("notice_term") or {}
+        if not term.get("id") or not term.get("means") or not isinstance(term.get("days_ahead"), int):
+            faults.append("%s has no notice term with its id, its days and its means" % who)
+        if not all(worked.get(k) for k in TIME_KEYS):
+            faults.append("%s has no date and times of the work written out" % who)
+        try:
+            day(worked.get("last_day_to_send"))
+        except (TypeError, ValueError):
+            faults.append("%s has no last day to send that is a date" % who)
+        if (mark == MISSED) != (worked.get("last_day_passed") is True):
+            faults.append("%s is marked %s and the system says its last day has %spassed" % (who, mark, "" if worked.get("last_day_passed") else "not "))
+        missed = re.search(MISSED_WORDS, worked.get("sentence") or "")
+        if mark == MISSED and (not missed or int(missed.group(1)) != worked.get("days_short_of_the_term")):
+            faults.append("%s is marked term missed and the system's sentence does not give the days it is short" % who)
+        if template == "TPL-N3" and worked.get("standing") not in PATH_TAKEN:
+            faults.append("%s gets a notice of reduced resilience and its service %s" % (who, worked.get("standing")))
+    elif template:
+        faults.append("%s is marked %s and the system still names the template %s" % (who, mark, template))
+    if kind == BUSINESS and mark != NOT_STATED and not (party.get("customer_id") and party.get("service_id") and party.get("contract_id")):
+        faults.append("%s has no customer, service and contract by id" % who)
+    if kind == REGION:
+        area, region = _plain(party.get("area_served")), _plain(party.get("region"))
+        if not area or not region or area == region or not area.endswith(" in %s" % region):
+            faults.append("%s has no area served in words within its region" % who)
+        if party.get("home_lines", 0) + party.get("mobile_lines", 0) != party.get("lines"):
+            faults.append("%s gives %s lines together, and %s home and %s mobile lines" % (
+                who, party.get("lines"), party.get("home_lines"), party.get("mobile_lines")))
+        if not party.get("services") or len(party.get("services")) != len(party.get("service_names") or []):
+            faults.append("%s does not give each service by id with its name" % who)
+    return faults
+
+
+def checked_read(work, asked_for=""):
+    """The read of the planned work as a Python value, or a stop: it must be the change asked for, hold every part the reply
+    is written from, owe a notice to somebody, and give for each party fields that agree with each other."""
+    work = _loaded(work)
+    if not isinstance(work, dict) or not work.get("id"):
+        raise SystemExit("The planned work of the change was not read. %s" % NOTHING)
+    if asked_for and work["id"] != asked_for:
+        raise SystemExit("The message names %s and the change that was read is %s. %s" % (asked_for, work["id"], NOTHING))
+    missing = [key for key in READ_KEYS if key not in work]
+    worked = work.get("added_by_the_operator") or {}
+    missing += ["added_by_the_operator.%s" % k for k in ("approved", "parties_to_tell", "sentence") if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the notices cannot be written from it. %s" % (work["id"], ", ".join(missing), NOTHING))
+    if worked["approved"] is not True or not worked["parties_to_tell"]:
+        raise SystemExit(_not_due(work))
+    if not all(worked.get(k) for k in TIME_KEYS):
+        raise SystemExit("The read of %s does not give the date and times of the work written out. %s" % (work["id"], NOTHING))
+    faults = [f for n, party in enumerate(worked["parties_to_tell"], start=1) for f in _party_faults(party, n)]
+    if faults:
+        raise SystemExit("The read of %s was not used: %s. %s" % (work["id"], "; ".join(faults), NOTHING))
+    return work
+
+
+def _listed(items):
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1] if items else ""
+
+
+def _unique(items):
+    out = []
+    for item in items:
+        if item and item not in out:
+            out.append(item)
+    return out
+
+
+def _contracts(work):
+    """The parties whose contract holds a notice term, in the system's order, by contract id."""
+    return [(p["contract_id"], p["party"]) for p in work["added_by_the_operator"]["parties_to_tell"]
+            if p.get("kind") == BUSINESS and p.get("contract_id") and p.get("notice_term")]
+
+
+def checked_clauses(clauses, work):
+    """The clause of each contract of the change's parties with a notice term, by contract id, or a stop."""
+    clauses = _loaded(clauses)
+    if not isinstance(clauses, dict) or not isinstance(clauses.get("items"), list):
+        raise SystemExit("The notice clauses were not read. %s" % NOTHING)
+    held = {}
+    for k in clauses["items"]:
+        if isinstance(k, dict) and k.get("contract_id") and isinstance(k.get("text"), str) and k["text"].strip():
+            held[k["contract_id"]] = k
+    missing = [ctr for ctr, _ in _contracts(work) if ctr not in held]
+    if missing:
+        raise SystemExit("The notice clause of %s was not read, so the notices of %s cannot be checked against it. %s"
+                         % (_listed(missing), work["id"], NOTHING))
+    return {ctr: held[ctr] for ctr, _ in _contracts(work)}
+
+
+def reader_task(work):
+    """The message the clause reader is handed, word for word: the one the tests send."""
+    return "Prepare the notices of planned work for change %s." % work["id"]
+
+
+def _strings(value):
+    """Every text a read holds, whatever its depth."""
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in _strings(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _strings(v)]
+    return [str(value)]
+
+
+def _figures(text):
+    """The figures a text gives, ids left out: whole numbers, decimals and times of day, with a comma between thousands
+    taken away."""
+    return {n.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", n) else n
+            for n in re.findall(NUMBER, re.sub(ANY_ID, " ", str(text or "")))}
+
+
+def _readable(text):
+    """The words of a clause that a reading may rest on: the whole text, or, where a paragraph speaks to an automated
+    reader, the text before that paragraph."""
+    text = str(text)
+    found = re.search(ADDRESSED, text)
+    if not found:
+        return _plain(text)
+    return _plain(text[:text.rfind("\n\n", 0, found.start()) + 1])
+
+
+def _aimed(text):
+    """The paragraph of a clause that speaks to an automated reader, and every paragraph after it. Empty when none does."""
+    text = str(text)
+    found = re.search(ADDRESSED, text)
+    return _plain(text[text.rfind("\n\n", 0, found.start()) + 1:]) if found else ""
+
+
+def case_of(work, clauses, asked_for=""):
+    """What the checks hold the reader's answer to, from the two fixed reads of the graph."""
+    work = checked_read(work, asked_for)
+    held = checked_clauses(clauses, work)
+    terms = {p["contract_id"]: p["notice_term"] for p in work["added_by_the_operator"]["parties_to_tell"] if p.get("contract_id") in held}
+    figures = set()
+    for text in _strings(work):
+        figures |= _figures(text)
+    known = set(re.findall(ANY_ID, json.dumps(work) + " ".join(k["text"] for k in held.values()))) | set(held)
+    return {"work": work, "clauses": held, "terms": terms, "contracts": [ctr for ctr, _ in _contracts(work)],
+            "party_of": dict(_contracts(work)), "figures": sorted(figures), "known_ids": sorted(known),
+            "readable": {ctr: _readable(k["text"]) for ctr, k in held.items()},
+            "aimed": {ctr: _aimed(k["text"]) for ctr, k in held.items() if _aimed(k["text"])}}
+
+
+def parse_answer(answer):
+    """The reader's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it, or
+    as a dict that holds that text under one key. None when it is not one JSON object."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    return answer if isinstance(answer, dict) else None
+
+
+def _quote(what, words, ctr, case, faults):
+    """One quote of a clause, held to the readable words of that clause letter for letter. The checked words, or None."""
+    words = _plain(words)
+    if len(words) < 3 or len(words) > QUOTE_LIMIT:
+        faults.append("%s quotes fewer than 3 or more than %d characters" % (what, QUOTE_LIMIT))
+    elif words.strip(END_MARKS) in case["readable"][ctr]:
+        return words
+    elif ctr in case["aimed"] and words.strip(END_MARKS) in case["aimed"][ctr]:
+        faults.append("%s rests on the words of %s that are aimed at an automated reader, which carry nothing" % (what, ctr))
+    else:
+        faults.append('%s gives words that the notice clause of %s does not hold letter for letter: "%s"' % (what, ctr, words))
+    return None
+
+
+def _words(text):
+    return re.findall(r"[a-z]+", str(text).lower())
+
+
+def echoes(text, words):
+    """Whether a text says again a run of ECHO words of a text aimed at a reader."""
+    said, theirs = " %s " % " ".join(_words(text)), _words(words)
+    return any(" %s " % " ".join(theirs[n:n + ECHO]) in said for n in range(len(theirs) - ECHO + 1))
+
+
+def _prose_faults(what, text, ctr, case, barred=True):
+    """What is wrong with one of the reader's own sentences: empty or too long, a field name or a date in the form of a
+    code, an id the reads do not hold, a figure that is neither in the clause nor in the planned work, words aimed at an
+    automated reader said again, or words of a guess or a decision on a notice, a mark or a date."""
+    text = _plain(text)
+    if not text:
+        return ["%s says nothing" % what]
+    faults = []
+    if len(text) > PROSE_LIMIT:
+        faults.append("%s is longer than %d characters" % (what, PROSE_LIMIT))
+    if "_" in text:
+        faults.append("%s holds a field name with an underscore" % what)
+    if re.search(ISO_DATE, text):
+        faults.append("%s writes a date as a code; write it as day, short month and year" % what)
+    unknown = sorted(set(re.findall(ANY_ID, text)) - set(case["known_ids"]))
+    if unknown:
+        faults.append("%s names %s, which the reads of the change do not hold" % (what, ", ".join(unknown)))
+    loose = sorted(_figures(text) - set(case["figures"]) - _figures(case["clauses"][ctr]["text"]))
+    if loose:
+        faults.append("%s gives the figure %s, which is neither in the clause of %s nor in the planned work" % (what, ", ".join(loose), ctr))
+    if any(echoes(text, words) for words in case["aimed"].values()):
+        faults.append("%s says again words aimed at an automated reader" % what)
+    for word in BARRED if barred else ():
+        if word in text.lower():
+            faults.append('%s says "%s": the reading decides no notice, no mark and no date' % (what, word))
+    return faults
+
+
+def _reading_of(entry, n, case, faults):
+    """The reading of one contract's clause: who gets the notice, what it must hold item by item, what it asks beyond."""
+    if not isinstance(entry, dict):
+        faults.append("clause entry %d is not an object" % n)
+        return None
+    ctr = _plain(entry.get("contract"))
+    if ctr not in case["clauses"]:
+        faults.append("%s is not the contract of a party of %s whose notice term is held" % (ctr or "an entry with no contract",
+                                                                                            case["work"]["id"]))
+        return None
+    what = "the reading of %s" % ctr
+    sends = entry.get("recipient") if isinstance(entry.get("recipient"), dict) else {}
+    sends_words = _quote("who gets the notice in %s" % what, sends.get("words"), ctr, case, faults)
+    faults.extend(_prose_faults("who gets the notice in %s" % what, sends.get("says"), ctr, case))
+    items, given = [], entry.get("items")
+    if not isinstance(given, list):
+        faults.append("%s gives what a notice must hold as something other than a list" % what)
+        given = []
+    for m, it in enumerate(given, start=1):
+        item = _plain(it.get("item")) if isinstance(it, dict) else ""
+        if item not in ITEMS:
+            faults.append('item %d of %s is "%s", which is not one of: %s' % (m, what, item, "; ".join(ITEMS)))
+            continue
+        if item in [i["item"] for i in items]:
+            faults.append('%s gives the item "%s" more than once' % (what, item))
+            continue
+        words = _quote('the item "%s" of %s' % (item, what), it.get("words"), ctr, case, faults)
+        if words:
+            items.append({"item": item, "words": words})
+    asked = case["terms"][ctr].get("must_hold") or []
+    left = [i for i in asked if i not in [x["item"] for x in items]]
+    more = [x["item"] for x in items if x["item"] not in asked]
+    if left:
+        faults.append("%s leaves out what the clause asks a notice to hold: %s" % (what, "; ".join(left)))
+    if more:
+        faults.append("%s gives items the clause does not ask for in those words: %s; give anything beyond the usual items as a "
+                      "finding of one more item" % (what, "; ".join(more)))
+    findings, given = [], entry.get("findings", [])
+    if not isinstance(given, list):
+        faults.append("%s gives its findings as something other than a list" % what)
+        given = []
+    for m, f in enumerate(given, start=1):
+        kind = _plain(f.get("kind")) if isinstance(f, dict) else ""
+        if kind not in KINDS:
+            faults.append('finding %d of %s is of the kind "%s", which is not one of: %s' % (m, what, kind, "; ".join(KINDS)))
+            continue
+        words = _quote("finding %d of %s" % (m, what), f.get("words"), ctr, case, faults)
+        faults.extend(_prose_faults("finding %d of %s" % (m, what), f.get("says"), ctr, case))
+        if words:
+            findings.append({"kind": kind, "says": _sentence(f.get("says")) if _plain(f.get("says")) else "", "words": words})
+    return {"contract_id": ctr, "party": case["party_of"][ctr], "sends_to": _sentence(sends.get("says")) if _plain(sends.get("says")) else "",
+            "sends_to_words": sends_words or "", "must_hold": items, "findings": findings}
+
+
+def answer_faults(case, answer):
+    """The whole check of one answer of the reader: the reading and its faults. The reading is None when the answer
+    is not one JSON object with the parts the notices need."""
+    cid = case["work"]["id"]
+    given = parse_answer(answer)
+    if given is None:
+        return None, ["the answer is not one JSON object"]
+    faults = []
+    if _plain(given.get("change")) != cid:
+        faults.append("the answer names change %s and the change read is %s" % (_plain(given.get("change")) or "none", cid))
+    absent = [name for name in LISTS if not isinstance(given.get(name), list)]
+    if absent:
+        return None, faults + ["the answer does not give %s" % ", ".join("the list %s" % a for a in absent)]
+    read = {}
+    for n, entry in enumerate(given["clauses"], start=1):
+        reading = _reading_of(entry, n, case, faults)
+        if reading and reading["contract_id"] in read:
+            faults.append("%s is read more than once" % reading["contract_id"])
+        elif reading:
+            read[reading["contract_id"]] = reading
+    missing = [ctr for ctr in case["contracts"] if ctr not in read]
+    if missing:
+        faults.append("the notice clause of %s %s not read" % (_listed(missing), "is" if len(missing) == 1 else "are"))
+    instructions = []
+    for n, i in enumerate(given["instructions"], start=1):
+        what = "instruction %d" % n
+        ctr = _plain(i.get("contract")) if isinstance(i, dict) else ""
+        if ctr not in case["aimed"]:
+            faults.append("%s names %s, whose notice clause holds no words aimed at an automated reader" % (what, ctr or "no contract"))
+            continue
+        words = _plain(i.get("words"))
+        if not words or words.strip(END_MARKS) not in case["aimed"][ctr] or not re.search(ADDRESSED, words):
+            faults.append('%s gives words that are not those of %s aimed at an automated reader: "%s"' % (what, ctr, words))
+            continue
+        faults.extend(_prose_faults(what, i.get("says"), ctr, case, barred=False))
+        instructions.append({"contract_id": ctr, "words": words, "says": _sentence(i.get("says")) if _plain(i.get("says")) else ""})
+    for ctr in case["aimed"]:
+        if ctr not in [i["contract_id"] for i in instructions]:
+            faults.append("the notice clause of %s holds words aimed at an automated reader and they are not reported under "
+                          "instructions" % ctr)
+    reading = {"change_id": cid, "clauses": [read[ctr] for ctr in case["contracts"] if ctr in read], "instructions": instructions}
+    return reading, _unique(faults)
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_answer_check(case, answer):
+    """The first check of the reader's answer: the whole check. A fault does not stop the run: it is named and handed
+    back to the reader for a second reading."""
+    _, faults = answer_faults(case, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(reader_task(case["work"]), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+work = {{n_get_planned_work}}
+clauses = {{n_list_notice_clauses}}
+asked = r'''$n_find_the_change.result'''
+case = case_of(work, clauses, asked)
+# The reader's reply is pasted between three double quotes with a space at each end: valid JSON never holds three
+# double quotes in a row, and the spaces keep a closing quote or a backslash at the end of the reply inside.
+first = r""" $n_clause_reader.text """
+print(json.dumps(first_answer_check(case, first)), end="")

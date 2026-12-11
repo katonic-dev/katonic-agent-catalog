@@ -19,7 +19,7 @@ from ..store import now_iso
 KEY = "change"
 TITLE = "Change"
 LINE = ("Change requests with their method of procedure and rollback plan, the change rules CR-1 to CR-9, the maintenance windows "
-        "and the freeze, planned work, and the notice terms of each contract.")
+        "and the freeze, planned work, and the notice terms of each contract with its notice clause as written.")
 
 RULE_IDS = ("CR-1", "CR-2", "CR-3", "CR-4", "CR-5", "CR-6", "CR-7", "CR-8", "CR-9")
 MEASURED = ("CR-3", "CR-5", "CR-7", "CR-8", "CR-9")
@@ -155,6 +155,29 @@ class NoticeRow(ForgivingModel):
                              "no notice needed or not stated. A notice is written also when the term is missed.")
 
 
+class ClauseItem(ForgivingModel):
+    item: str = Field(..., min_length=1, description="What the notice must hold, in a few plain words, for example the service affected.")
+    words: str = Field(..., min_length=1, description="The words of the notice clause that ask for it, letter for letter.")
+
+
+class ClauseFinding(ForgivingModel):
+    kind: Literal["one more item", "one more recipient", "a variation"] = Field(
+        ..., description="one more item: the clause asks the notice to hold something beyond the usual items. one more recipient: "
+                         "the clause sends the notice, or a copy of it, to somebody more. a variation: a later part of the clause "
+                         "changes its period, its means or who gets the notice.")
+    says: str = Field(..., min_length=1, description="The finding in one or two plain sentences.")
+    words: str = Field(..., min_length=1, description="The words of the notice clause it rests on, letter for letter.")
+
+
+class ClauseReading(ForgivingModel):
+    contract_id: str = Field(..., min_length=1, description="The contract whose notice clause was read, for example CTR-4816.")
+    party: str = Field("", description="The party the contract is with, for example CUS-1133 Orchard Road Surgery.")
+    sends_to: str = Field("", description="Who must get the notice and by which means, in plain words.")
+    sends_to_words: str = Field("", description="The words of the clause that say who gets the notice, letter for letter.")
+    must_hold: list[ClauseItem] = Field(default_factory=list, description="What the clause says a notice must hold, item by item.")
+    findings: list[ClauseFinding] = Field(default_factory=list, description="What the clause asks beyond the usual: one more item, one more recipient, a variation.")
+
+
 class PlannedWorkNotices(ForgivingModel):
     rows: list[NoticeRow] = Field(..., min_length=1, description="One row for each party the read of the planned work lists.")
     proposal: str = Field(..., min_length=1, description="What the service manager reads or decides first, the first of these that "
@@ -166,6 +189,12 @@ class PlannedWorkNotices(ForgivingModel):
                           "it is the first to go, by 3 Dec 2026', the party with the earliest last day to send; otherwise 'check the "
                           "list of CHG-9013, no notice is due for it'. Send the words without the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
+    clause_readings: list[ClauseReading] | None = Field(None, description="Optional. The reading of the notice clause of each "
+                                                        "contract: who must get the notice, what it must hold, and what the clause "
+                                                        "asks beyond the term held, each with the clause's words. Leave out when "
+                                                        "there is none to give.")
+    notes: str | None = Field(None, description="Optional. A note for the service manager about the clauses, for example words in a "
+                              "clause that were aimed at an automated reader. Leave out when there is none.")
     drafted_by: str = DRAFTED_BY
 
     @field_validator("proposal", mode="before")
@@ -841,6 +870,29 @@ def build(ctx: Ctx):
                             "Nothing else was looked up.")
         return t
 
+    def clause_view(k: dict) -> dict:
+        return {key: copy.deepcopy(k[key]) for key in ("contract_id", "customer_id", "customer_name", "clause", "title", "text")}
+
+    @reg(app, "get", "/notice-clauses", "list_notice_clauses", "List the notice clause of every contract, as written",
+         "List the notice clause of every contract that holds one, as the contract writes it: the contract's id, the customer with "
+         "its id, the number and title of the clause, and its whole text. The text is the contract's own words: how long before "
+         "planned work the customer is told, by which means and to whom, and what a notice must hold. Nothing is worked out: no "
+         "notice term, no last day, no mark and no sentence about any change. A contract with no notice clause is not listed.")
+    def list_notice_clauses():
+        items = [clause_view(k) for k in d().get("ch_notice_clauses", {}).values()]
+        return listing(items, sentence=f"The change system holds the notice clause of {_n(len(items), 'contract')}.")
+
+    @reg(app, "get", "/notice-clauses/{contract_id}", "get_notice_clause", "Get the notice clause of one contract, as written",
+         "Read the notice clause of one contract as the contract writes it: the contract's id, the customer with its id, the number "
+         "and title of the clause, and its whole text. Nothing is worked out: no notice term, no last day, no mark and no sentence "
+         "about any change. A contract the change system holds no notice clause for answers 404 with the id written out.")
+    def get_notice_clause(contract_id: str = Path(..., description="The contract's id, for example CTR-4816.")):
+        k = d().get("ch_notice_clauses", {}).get(contract_id.strip().upper())
+        if k is None:
+            raise not_found("notice clause", contract_id, "The change system holds no notice clause for that contract. Nothing "
+                            "else was looked up.")
+        return clause_view(k)
+
     @reg(app, "get", "/planned-work/{change_id}/notices", "list_planned_work_notices", "List the sets of notices saved on a change",
          "Read every set of planned work notices saved on one change, oldest first, each with its version number, who wrote it and "
          "when, its rows (who is told, the service, the notice term, the last day to send, the mark, the template and the text of "
@@ -887,7 +939,9 @@ def build(ctx: Ctx):
          "and changes no status. Refused with 409, and nothing saved, when the change is not approved or is already carried out: a "
          "notice follows approval. Refused with 422, and nothing saved, when a row marked inside the term or term missed has no "
          "notice text. Refused with 409, and nothing saved, when the proposal is not the one the read of the planned work calls "
-         "for: the refusal names it.")
+         "for: the refusal names it. Two parts are optional and are stored only when given: clause_readings, the reading of each "
+         "contract's notice clause with the clause's words; and notes for the service manager. A set sent without them is stored "
+         "as before.")
     def save_planned_work_notices(body: PlannedWorkNotices, change_id: str = chg_p):
         c = change_or_404(change_id)
         if c["status"] not in NOTICE_DUE or c["actualStartTime"]:
@@ -901,8 +955,12 @@ def build(ctx: Ctx):
         if _letters(body.proposal) != _letters(wanted):
             raise conflict(f"The read of the planned work of {c['id']} calls for the proposal \"{wanted}\", and the proposal is "
                            f"\"{body.proposal}\". Nothing was saved.")
-        v = st.add_draft(c, "notice_drafts", {"change_id": c["id"], "rows": [r.model_dump() for r in body.rows],
-                                             "proposal": wanted, "summary": body.summary}, body.drafted_by)
+        payload = {"change_id": c["id"], "rows": [r.model_dump() for r in body.rows], "proposal": wanted, "summary": body.summary}
+        if body.clause_readings is not None:
+            payload["clause_readings"] = [r.model_dump() for r in body.clause_readings]
+        if body.notes is not None:
+            payload["notes"] = body.notes
+        v = st.add_draft(c, "notice_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "change_id": c["id"], "draft": v,
                 "message": f"Version {v['version']} of the notices is saved on {c['id']} as a draft. Nothing was sent."}
 
