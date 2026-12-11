@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 804 parts: 271 raw, 111 joined and 422 computed.
+Across the 32 agents the pages list 807 parts: 275 raw, 112 joined and 420 computed.
 
 ## Agent by agent
 
@@ -38,7 +38,7 @@ Across the 32 agents the pages list 804 parts: 271 raw, 111 joined and 422 compu
 | [Policy and Procedure Q&A](agents/policy-and-procedure-qa/YOUR-SYSTEMS.md) | 2 | 7 | 0 | 7 | Small. It is a document store that holds the five policies with their section numbers intact, and a search over it that returns whole policies or whole sections. |
 | [Post-incident Review](agents/post-incident-review/YOUR-SYSTEMS.md) | 7 | 14 | 5 | 20 | A timeline service over incident management, ticketing, alarms and the outage record. |
 | [Predictive Maintenance](agents/predictive-maintenance/YOUR-SYSTEMS.md) | 2 | 7 | 5 | 18 | A fault signs service over performance monitoring and the fault history. |
-| [Regulatory Monitoring](agents/regulatory-monitoring/YOUR-SYSTEMS.md) | 3 | 6 | 3 | 13 | A collector that reads each regulator's publications into one store, keeps a record of every attempt to read a feed, and picks out every date in a publication's text. |
+| [Regulatory Monitoring](agents/regulatory-monitoring/YOUR-SYSTEMS.md) | 3 | 10 | 4 | 11 | A collector that reads each regulator's publications into one store, whole and with every annex they came with, keeps a record of every attempt to read a feed, and picks out every date in a publication's text. |
 | [Regulatory Return Preparation](agents/regulatory-return-preparation/YOUR-SYSTEMS.md) | 2 | 5 | 2 | 17 | A quarter-end return service. |
 | [Runbook Q&A](agents/runbook-qa/YOUR-SYSTEMS.md) | 3 | 12 | 0 | 8 | The work is small: a document store that keeps each runbook and manual as numbered sections. |
 | [Scam Report Triage](agents/scam-report-triage/YOUR-SYSTEMS.md) | 3 | 5 | 3 | 13 | A grouping and counting service over the scam reports of a period. |
