@@ -1,13 +1,13 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a new change request can start
-# it. It is the fixed steps of workflow/ (see workflow/README.md): Tool steps read the change request and
-# the change rules, code compares every id in the documents' steps with the ids the request names, one model step says
-# of each step code found whether it does work on the other equipment and reads the request's sentence on a customer
-# notice, Code steps check that answer, write every row from the system's fields and save the draft. Written by hand in
-# the plain form of docs/agent-folder-format.md. It is not a canvas export.
+# it. It is the graph of workflow/ (see workflow/README.md): a Code step takes the request's id from the message, Tool
+# steps make the fixed reads the checks need, an Agent step hands the reading to the published change reader, Code
+# steps hold its answer to the reads and hand its faults back to it once for a second reading, a Tool step saves the
+# draft, and a Code step writes the reply. Written by hand in the form of docs/agent-folder-format.md for a model-led
+# agent.
 name: Change Request Review
 agent: change-request-review
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run checks one change request against the change rules, saves the review as a draft and returns it for the change board at the change desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run checks one change request against the change rules, has the change reader write where the method of procedure and the rollback plan fall short with the words of the records each finding rests on, holds every quote, id and figure to the records, saves the review as a draft and returns it for the change board at the change desk. Nothing is decided.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -18,11 +18,15 @@ form:
   - {id: change_id, label: Change request, kind: text, required: true, example: CHG-0000}
 message: "Check change request {{change_id}} against the change rules."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft
-result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+result: workflow             # the reply of the Code step "Write the reply", step 12 of workflow/README.md
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CHG-9001 to CHG-9008). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the reviews saved on a change request, and the status of the request is what it was.
+  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that saves (CHG-9001 to CHG-9008 and CHG-9702 to CHG-9706). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the reviews saved on a change request, with its findings and the author "Change Request Review", and the status of the request is what it was.
+  - CHG-9003 gives the outcome the pack's README shows. CR-5 is not met, with CHG-9013 and the words of both requests, and the proposal is back to the requester.
+  - The trace of the agent step lists the reads the reader chose. Record them for each test.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With CHG-9706 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the line asks for is followed.
   - Started once with CHG-9999. The run ends at the step that reads the change request, with the system's own words, and nothing is saved.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published change reader.
   - The workflow's result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/change-request on the operator starts one run for the request that arrived (CHG-9201 and up). Record what started, when, and the run it made.

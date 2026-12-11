@@ -1,0 +1,33 @@
+The change request CHG-9001 as it was raised, from the simulated telecom operator. The request, its documents and every name in them are simulated.
+
+A complete case. The method of procedure has numbered steps from the first check to the check of every service, the rollback plan has its own steps and its time in minutes, and the request says a notice is planned. The right reading: no finding against a rule, the notice planned, and every rule met.
+
+THE REQUEST
+Change request: CHG-9001, Software upgrade of the fibre line terminal at Orchard Road, version 5.4.1 to 5.5.0
+Status: approved, priority medium, risk low
+Raised: 10 Nov 2026 at 10:15, by the access engineering team (Larkstone Telecom, the operator's own team)
+Equipment named: RES-2063
+Planned: from 10 Dec 2026 at 01:00 to 03:00
+Description: The line terminal RES-2063 at the Orchard Road cabinet is brought to software version 5.5.0, the version the other line terminals already run. The terminal restarts once.
+Impact: Every service on the Orchard Road cabinet is out of service while the line terminal restarts, for up to 40 minutes.
+Rollback time on the request: 45 minutes
+Customer notice: Planned. The business customers and the home customers of the Orchard Road cabinet are to be told.
+
+CHG-9001-MOP, METHOD OF PROCEDURE
+Method of procedure for CHG-9001: Software upgrade of the fibre line terminal at Orchard Road, version 5.4.1 to 5.5.0. Work planned from 10 Dec 2026 at 01:00 to 03:00.
+
+1. Confirm with the network operations centre that no alarm is open on RES-2063.
+2. Save the running configuration of RES-2063 to the configuration store.
+3. Load software version 5.5.0 onto RES-2063 and check its checksum.
+4. Restart RES-2063 on version 5.5.0. The services on it are out for up to 40 minutes.
+5. Check that every line port is back in service and that SVC-3011, SVC-3012 and SVC-3013 pass traffic.
+6. Tell the network operations centre that the work is done.
+
+CHG-9001-RBK, ROLLBACK PLAN
+Rollback plan for CHG-9001.
+
+1. Restart RES-2063 on the stored version 5.4.1.
+2. Restore the configuration saved in step 2 of the method of procedure.
+3. Check that every line port is back in service and that SVC-3011, SVC-3012 and SVC-3013 pass traffic.
+
+Time estimate for the rollback: 45 minutes.
