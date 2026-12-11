@@ -1,6 +1,6 @@
 # Change Request Review: what your systems must give
 
-The simulated operator answers one read of a change request with the request, its documents as text, and every figure a change rule turns on already worked out: the minutes outside the window, the working days since the request was raised, the room for the rollback, the days in a freeze and the other changes on the same night. It also says how each service stands during the work and which equipment stands at a core site. A change management system holds the request and its attachments. It does not count working days, does not know which other change takes the second path of a service, and does not measure a rule. This page lists what the reads return, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
+The simulated operator answers one read of a change request with the request, its documents as text, and every figure a change rule turns on already worked out: the minutes outside the window, the working days since the request was raised, the room for the rollback, the days in a freeze and the other changes on the same night. It also says how each service stands during the work and which equipment stands at a core site. The model agent of this workflow, the change reader, reads the request plainly, as it was raised, with three more reads that work nothing out. A change management system holds the request and its attachments. It does not count working days, does not know which other change takes the second path of a service, and does not measure a rule. This page lists what the reads return, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
 
 Each part is marked one of three ways:
 
@@ -13,6 +13,9 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `get_change_request` | Read | Change management, with the network and service inventory, the customer record and the change calendar behind it |
+| `get_change_request_as_raised` | Read | Change management, with the documents attached to the request |
+| `list_change_requests` | Read | Change management, searched by status, equipment, date of planned start or words |
+| `get_equipment_served` | Read | The network and service inventory, with the customer record behind it |
 | `get_change_rules` | Read | The operator's change policy, held in change management or in a document store |
 | `save_change_review` | Draft | A store for drafts that you choose, beside change management |
 
@@ -42,6 +45,30 @@ Each part is marked one of three ways:
 | CR-1, CR-2, CR-4 and CR-6, left to reading: each rule's text, which document to read, the equipment at a core site, the services that lose their only path and the home and mobile lines on them | Joined, then Computed | The rules to the facts above, then two sums of lines |
 | For CR-1 and CR-2: each equipment id a numbered step of the document names that the request does not, with the step's number and text, and whether it is one end of a link the request names | Computed | A letter-for-letter match of the ids in each numbered step against the request's ids and the inventory's link ends |
 
+## What `get_change_request_as_raised` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The request: id, summary, description, category, status, priority, impact, risk, the date raised, who raised it and in what role, the equipment and links by id, the planned and actual times | Raw | The change management record |
+| The rollback time the request gives, what it says about a customer notice, the approvals with role, name and time, and the board's decision once recorded | Raw | The same record |
+| The method of procedure and the rollback plan as text, each with its own id | Raw | The documents attached to the request |
+
+## What `list_change_requests` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Each change request that matches, as it was received, with its documents as text and the notices recorded as sent | Raw | Change management, searched by status, by equipment, by the date of the planned start and by words |
+| The count of reviews and of notice drafts on file for each | Computed | A count in the draft store |
+| The count, and a sentence that says what was looked for | Computed | A count over the search |
+
+## What `get_equipment_served` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The equipment or link: its name, role, site, region and the equipment at its ends | Raw | The network inventory |
+| The services that rest on it, each with whether it has a second path and through which link | Joined | Inventory to the service inventory, by the equipment's id |
+| The business customers with their contracts, and the home and mobile lines it carries, with a sentence | Joined, then Computed | Services to the customer record, then two sums |
+
 ## What `get_change_rules` returns
 
 This read is a document: the operator's change policy. Most parts are Raw.
@@ -56,7 +83,7 @@ This read is a document: the operator's change policy. Most parts are Raw.
 
 ## What the agent takes as given
 
-The workflow measures nothing. For CR-3, CR-5, CR-7, CR-8 and CR-9 each row is the system's sentence in full, and its mark follows the system's standing: cannot be told becomes not stated. For CR-4 it takes the system's word on which equipment stands at a core site, and reads the approvals as they stand. For CR-6 it takes the system's list of services that lose their only path. It takes the system's word that a request was raised by a partner operator. Code itself counts the numbered steps of the two documents, finds the rollback plan's time estimate in minutes, and compares the ids in each step with the ids the request names. Your layer returns the same figures, standings and lists. Where it does not return the sentences, change the code step that writes the rows to build them from the figures.
+The workflow measures nothing, and the change reader measures nothing. For CR-3, CR-5, CR-7, CR-8 and CR-9 each row is the system's sentence in full, and its mark follows the system's standing: cannot be told becomes not stated. For CR-4 it takes the system's word on which equipment stands at a core site, and reads the approvals as they stand. For CR-6 it takes the system's list of services that lose their only path. It takes the system's word that a request was raised by a partner operator. Code itself counts the numbered steps of the two documents, finds the rollback plan's time estimate in minutes, and compares the ids in each step with the ids the request names. The change reader reads the words: what a document leaves out or says other than the request, what each step that names other equipment does to it, what another change in the same window says, where the request plans a customer notice, and why the rules do not cover a request. Code holds each of its quotes to the records the graph read. Your layer returns the same figures, standings and lists. Where it does not return the sentences, change the code step that writes the rows to build them from the figures.
 
 ## What the save refuses
 
@@ -64,17 +91,18 @@ The workflow measures nothing. For CR-3, CR-5, CR-7, CR-8 and CR-9 each row is t
 
 - a rule is left out or given more than once: the review holds one row for each of CR-1 to CR-9;
 - a mark, a rule id or the proposal is not one of the fixed choices, or a row has no words for what the request shows;
+- a finding's rule or kind is not one of the fixed choices;
 - the system holds no such change request.
 
 Your layer makes the same checks, or the code step before the save does.
 
 ## Where the draft is kept
 
-The simulated operator keeps each review on the change request, with who wrote it, a time and a version number, and keeps earlier versions. It stores the rows in the order of the rules, whatever order they arrive in. It leaves the status of the request as it was, approves and rejects nothing and moves no window. Choose where reviews live in your estate: a table beside change management, or a field of the request that only a draft may fill. The change board reads them with `list_change_reviews`. The board's decision is recorded with a separate change, `record_change_decision`, which needs a named member of the board and which the agent does not hold.
+The simulated operator keeps each review on the change request, with who wrote it, a time and a version number, and keeps earlier versions. It stores the rows in the order of the rules, whatever order they arrive in. The findings, each with its rule, its kind, what it says and the words of its records, and the notes for the change board are stored only when they are sent, so a review of the earlier shape is kept as it was. It leaves the status of the request as it was, approves and rejects nothing and moves no window. Choose where reviews live in your estate: a table beside change management, or a field of the request that only a draft may fill. The change board reads them with `list_change_reviews`. The board's decision is recorded with a separate change, `record_change_decision`, which needs a named member of the board and which the agent does not hold.
 
 ## What reaches the model
 
-One step calls the model. It is given the change request's id, the ids of the equipment and links the request names, the two ends of each link it names, and each numbered step of the method of procedure or the rollback plan that names an id the request does not name, with the step's reference, its whole text and that id. Where the request is of the operator's own team and a service loses its only path, it is also given those service ids and the request's own sentence on a customer notice. The measures, the windows, the freezes, the approvals, the customers and the lines are not sent to it. No personal data is in what it is given.
+Two agent steps call the published change reader, which holds four reads: the request as it was raised, the change rules, the list of change requests and what rests on a piece of equipment. Its first message is one sentence with the request's id. Its second message is either one fixed sentence that asks for the word unchanged, or the first message, the faults code found in its answer and that answer. The system's measures, the windows, the freezes and the sentences about each rule are not sent to it, and none of its reads gives them. What rests on a piece of equipment gives business customers by name and contract, and lines as counts. No person's personal data is in what it reads.
 
 ## The largest piece of work
 

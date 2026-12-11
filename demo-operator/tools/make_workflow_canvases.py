@@ -14,6 +14,7 @@ its body's fields as separate arguments.
 Run from demo-operator:  python tools/make_workflow_canvases.py [agent ...]
 The same as, from the top of the repository:  py tools/make_canvases.py telecom [agent ...]
 A canvas ends at the Result step. An Approve step and what follows it are added in the builder: the README says how.
+A model-led agent, whose agent.yaml names model_agents, keeps its Approve steps and the steps after them in the canvas.
 """
 import sys
 from pathlib import Path

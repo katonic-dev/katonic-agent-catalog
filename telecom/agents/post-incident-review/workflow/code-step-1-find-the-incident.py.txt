@@ -14,5 +14,7 @@ def find_incident_id(message):
     return found[0]
 
 
+# The message and the form's field incident_id are both pasted into the line below. A placeholder is not named in
+# this comment: the desk's message runs over many lines, and pasted here it would break out of it.
 message = r'''$trigger.message'''
 print(find_incident_id(message), end="")

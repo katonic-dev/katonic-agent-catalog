@@ -96,7 +96,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Telecom
 
-32 agents and 381 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
+32 agents and 396 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
