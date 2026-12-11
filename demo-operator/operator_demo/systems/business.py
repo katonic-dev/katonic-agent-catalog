@@ -927,6 +927,17 @@ def build(ctx: Ctx):
     def get_contract_service_levels(contract_id: str = ctr_p):
         return contract_view(contract_or_404(contract_id))
 
+    @reg(app, "get", "/contracts/{contract_id}/as-recorded", "get_contract_as_recorded", "Get a contract as it was recorded",
+         "Read one contract as it was recorded and nothing more: the customer by id and name, the service by id, the service level "
+         "bought, the start date and the term in months, the service manager, where the report goes, and the numbered terms SL-1 to "
+         "SL-6, each with its id, title, text word for word, its figure and whether it is a target or an exclusion. Nothing is "
+         "added: no notice term of the change system, no sentence on what the terms cover, no report sent and no count of drafts. "
+         "An id the system does not hold answers 404 with the id written out.")
+    def get_contract_as_recorded(contract_id: str = ctr_p):
+        c = contract_or_404(contract_id)
+        return {k: copy.deepcopy(c[k]) for k in ("id", "customer_id", "customer_name", "service_id", "service_level", "starts_on",
+                                                  "term_months", "service_manager", "report_to", "service_levels")}
+
     # ------------------------------------------------------------ the month's figures
     def month_window(first: date) -> tuple[str, str, int]:
         after = month_after(first)
@@ -1112,6 +1123,32 @@ def build(ctx: Ctx):
     def get_service_level_month(contract_id: str = ctr_p, month: str = month_p):
         c = contract_or_404(contract_id)
         return month_view(c, parse_month(month, today()))
+
+    @reg(app, "get", "/contracts/{contract_id}/months/{month}/as-recorded", "get_service_level_month_as_recorded",
+         "Get the outages and tickets of a contract's month as they were recorded",
+         "Read one contract's month as it was recorded and nothing more: the outages of its service in the month in order, each "
+         "with its id from the assurance system, what was recorded of it, its start, its end, its minutes, whether it was planned, "
+         "the ids of the tickets raised while it lasted and, for planned work, the day the notice to the customer was sent and how; "
+         "and the tickets of the service raised in the month, each with its id, name, status and the time it was raised. The notes "
+         "of a ticket are read with the ticket itself, from the assurance system. Nothing is worked out: no measure, no standing, "
+         "no count of days between a notice and the work, no minutes to a first response and no sentence. For a month that is not "
+         "over on the operator date, or before the contract started, the answer is 200 with month_complete false, no outage, no "
+         "ticket and a sentence that says why. An id the system does not hold answers 404.")
+    def get_service_level_month_as_recorded(contract_id: str = ctr_p, month: str = month_p):
+        c = contract_or_404(contract_id)
+        first = parse_month(month, today())
+        complete, why = month_state(c, first)
+        base = {"contract_id": c["id"], "service_id": c["service_id"], "month": first.isoformat()[:7], "month_written_out": month_label(first),
+                "operator_date": today().isoformat(), "month_complete": complete}
+        if not complete:
+            return {**base, "outages": [], "tickets": [], "sentence": why}
+        outages = [{"outage_id": o["outage_id"], "description": o["description"], "start": o["start"], "end": o["end"],
+                    "minutes": o["minutes_in_the_month"], "planned": o["planned"], "ticket_ids": list(o["ticket_ids"]),
+                    "notice_to_the_customer": ({"sent_on": o["notice"]["sent_on"], "means": o["notice"]["means"]}
+                                               if o["planned"] and o["notice"] and o["notice"]["sent_on"] else None)}
+                   for o in outages_of(c, first)]
+        tickets = [{"id": t["id"], "name": t["name"], "status": t["status"], "creationDate": t["creationDate"]} for t in tickets_of(c, first)]
+        return {**base, "outages": outages, "tickets": tickets, "sentence": ""}
 
     def checked_exclusions(c: dict, first: date, exclusions: list, ending: str = "Nothing was worked out.") -> dict:
         outages = {o["outage_id"]: o for o in outages_of(c, first)}

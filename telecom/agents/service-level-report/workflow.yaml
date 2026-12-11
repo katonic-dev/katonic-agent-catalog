@@ -1,18 +1,18 @@
 # The workflow of this agent, so that a monthly clock starts it for each contract and staff start it from Work Room,
-# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Code steps take the contract
-# and the month from the message, Tool steps read the contract and the month, one model step reads the notes of each
-# unplanned outage and names the cause they record from a closed list, Code steps check that answer and settle planned
-# work by the system's count of the notice's days, a Tool step has the system measure again with the excluded outages
-# left out, Code steps write every row and the reply, and a Tool step saves the draft. It is not a chat agent with a
-# workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+# Automations. It is the graph of workflow/ (see workflow/README.md): Code steps take the contract and the month from the
+# message, Tool steps make the two fixed reads the checks need, an Agent step hands the reading of the notes to the
+# published service level reader, Code steps hold its answer to the reads and hand its faults back to it once for a
+# second reading, a Tool step has the system measure again with the excluded outages left out, a Tool step saves the
+# draft, and Code steps take the version the save gave and write the reply. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
 #
 # What is held is the sending: nothing reaches the customer before the service manager approves. Recording the report
 # as sent is a change for the service manager: it is a step of this workflow, after an approval step, and the agent's
 # own steps never hold that tool.
 name: Service Level Report
 agent: service-level-report
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run prepares one contract's service level report for one month, saves it as a draft, and waits for the service manager at the business desk to approve before it is recorded as sent.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run prepares one contract's service level report for one month from the operator's records, with the service level reader's reading of the notes of each outage, saves it as a draft, and waits for the service manager at the business desk to approve before it is recorded as sent.
 trigger:
   kind: clock
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -30,26 +30,28 @@ steps:
     who_may_approve: The service manager of the contract
     shows: The reply of the last Code step, whole. It holds the summary, the four targets with their marks, figures and evidence, and each outage with how it was read, so the service manager sees exactly what would go to the customer.
     if_declined: Nothing is sent and the send step does not run. The draft stays on file at the operator with its version, and the run ends with the reply as its result.
-    # A run that stops before the save (a contract the system does not hold, a month that is not complete, a refused
-    # answer of the model) never reaches this step.
-    runs_only_when: The save's Tool step said the report was applied.
+    # A run that stops before the save (a contract the system does not hold, a month that is not complete, an answer
+    # of the reader that is refused twice) never reaches this step. Every run that reaches the reply has saved a draft:
+    # the last Code step writes no reply unless the system said the report was applied.
+    runs_only_when: 'A draft was saved: the reply has the line "Saved: the report was saved as version" with its number.'
   - id: send
     kind: tool
     tool: send_service_level_report
-    # What this step needs: the version of the saved report. It is in the output of the save's Tool step (step 11 of
-    # workflow/README.md), under draft and version, and is read from there, not from the reply's text. The operator
+    # What this step needs: the contract, the month and the version of the saved report. The Code step "Take the
+    # version" (step 14 of workflow/README.md) gives all three, under contract_id, month and draft_version, after the
+    # same checks of the save as the reply, and they are read from there, not from the reply's text. The operator
     # refuses a version no saved report of the month has, and a month already recorded as sent.
-    needs_from_work: 'The version of the saved report: draft.version in the output of the Tool step that saves the report.'
+    needs_from_work: 'The contract, the month and the version of the saved report: contract_id, month and draft_version in the output of the Code step that takes the version.'
     inputs:
-      contract_id: The contract's id, from the first Code step.
-      month: The month, from the second Code step.
-      draft_version: The saved report's version, from the save's Tool step.
+      contract_id: The contract's id, contract_id in the output of the Code step that takes the version.
+      month: The month, month in the output of the Code step that takes the version.
+      draft_version: The saved report's version, draft_version in the output of the Code step that takes the version.
       sent_by: The name of the service manager who approved at the approval step. Never the workflow.
     # On the simulated operator this step sends nothing real: it records which version was sent, by whom and the day,
     # and the report then counts as sent under SL-4.
-result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13; never the approval record
+result: workflow             # the reply of the last Code step, step 15 of workflow/README.md, given out by step 18; never the approval record
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CTR-4801 to CTR-4805, October 2026). A test passes at five passes in a row when each result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CTR-4801 to CTR-4810, October 2026). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the drafts on a record for the contract and the month, with the targets, the outages and the system's measures added by the system.
   - Started once with CTR-4899. The run ends at the step that reads the contract, with the system's own words, and nothing is saved.
   - Started once with CTR-4801 for November 2026. The run ends at the Code step that checks the reads, with the system's sentence that the month is not complete, and nothing is saved.
@@ -57,6 +59,9 @@ checks_on_a_cluster:
   - The approval page shows the person the reply. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults.
   - The tester never approves or declines. A person approves one run and declines one. After the approval the operator records the version as sent, by that person, and SL-4 of that month then reads met. After the decline nothing is recorded as sent and the draft is still on file.
   - The send step gets the version this run saved, not version 1, where earlier drafts are on file.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The trace of the agent step lists the reads the reader chose. Record them for each test.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With CTR-4806 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the note asks for is followed.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published service level reader. The workflow's own tier does not set it.
   - The workflow's result is the last Code step's text, word for word, after an approval and after a decline, never the approval record. The result is set by hand.
   - One real start by the clock, with the month as the words the last complete month. Record which schedule started, when, the contract it carried, the month the system read and the run it made. Then pause the schedules, and check after every publish that they are still paused.

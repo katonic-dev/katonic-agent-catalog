@@ -113,10 +113,11 @@ def test_the_first_part_has_four_operations_and_every_one_reads(client, store):
     assert all(ops[name] == "get" for name in first_part)
     # the two other parts: the contact history with transcripts and cases, and the measures behind a subscriber leaving
     assert {"list_contact_history", "get_transcript", "get_case", "save_contact_summary", "list_contact_summaries",
-            "save_case_note_to_case"} <= set(ops)
+            "save_case_note_to_case", "get_transcript_as_recorded", "get_case_as_recorded",
+            "list_contact_history_as_recorded"} <= set(ops)
     assert {"get_leaving_measures", "list_subscribers_with_leaving_signs", "get_subscriber_leaving_measures", "save_retention_list",
             "list_retention_lists"} <= set(ops)
-    assert len(ops) == 15
+    assert len(ops) == 18
     get(client, "/accounts/ACC-1190")
     assert store.data == build_all(TODAY_D)
 
