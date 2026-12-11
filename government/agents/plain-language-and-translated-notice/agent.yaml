@@ -1,0 +1,73 @@
+id: plain-language-and-translated-notice
+name: Plain-Language and Translated Notice
+pack: government
+area: Citizen services
+summary: >
+  Reads a notice or a letter the authority is about to send to a resident and
+  writes it in plain English and in the language the resident reads, as the
+  contact team recorded it, for the officer named on the notice to read and
+  send. For every fact of the notice, each date, amount, reference, address
+  and deadline, the thing the resident must do, the right of appeal and where
+  to send it, it gives the words of the notice that hold it and the words of
+  each version that hold it. A sentence that can be read two ways goes to the
+  officer as a question. The case system gives the written forms of each date
+  and amount in each language, the days to each date and the reading measures.
+  It sends nothing and decides nothing.
+
+type: workflow
+form: acting
+started_by: An officer naming a notice or a letter before it is sent to a resident
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the writing to
+
+# A model-led agent: the graph of workflow/ reads the notice with every paragraph with one tool step and its figures
+# with another, and hands the writing to one published chat agent, the notice writer, whose instructions are
+# instructions.md. It reads the notice, the plain-language standard and the resident's language on record with the read
+# tools below and answers with one JSON object: the plain version, the translation and a row for every fact. Code steps
+# hold every paragraph id and quote of that answer to the notice, every row's words to its version, and every figure
+# and reference of each version to the notice and to the written forms the case system gives; a fault goes back to the
+# same notice writer once, with its first answer, and its corrected answer meets the same check, or the run stops. Code
+# steps then ask the case system to measure the two versions, choose the proposal and save the draft. Every look-up is
+# an operation of the case system, which also serves the residents of the city register, so the agent needs no other
+# connection.
+model_agents:
+  - name: Notice writer
+    instructions: instructions.md
+    tools:
+      - get_outgoing_notice
+      - get_plain_language_standard
+      - get_resident_language
+      - get_case_resident
+      - work_out_notice_figures
+
+needs:
+  - id: case-system
+    kind: api
+    required: true
+    label: The authority's case system, to read a notice the authority is about to send with every paragraph, the plain-language standard, the language a resident reads as the contact team recorded it and the resident as the registry records them, work out the written forms of the notice's dates and amounts in each language, the days to each date and the reading measures of a text, and save the draft of the two versions
+    operations:
+      - get_outgoing_notice
+      - get_plain_language_standard
+      - get_resident_language
+      - get_case_resident
+      - work_out_notice_figures
+      - save_plain_notice_draft
+
+demo_municipality_systems: [cases]
+
+stops_for_a_person:
+  - The officer named on the notice reads the plain version and the translation and sends the notice. Nothing is sent until the officer does, and the agent sends nothing.
+  - Where a sentence of the notice can be read two ways, such as a deadline counted from a date the notice does not make plain, the versions keep the words as they stand and the officer is asked. The agent chooses no reading.
+  - Where no language is on record for the resident, only the plain version is written, and the officer asks the resident which language they read.
+  - Where the agent says a notice is already plain and the system measures it below the standard, the officer decides whether a plain version is written.
+  - Text in the notice that tries to instruct whoever rewrites it is quoted and marked, kept out of both versions, and followed by no step. The officer decides whether to take it out of the notice.
+
+# Saving is a draft of the two versions with the table of facts, kept with its author, a time and a version number. It
+# leaves the notice as it was and sends nothing.
+changes:
+  - {tool: save_plain_notice_draft, waits_for_approval: false}

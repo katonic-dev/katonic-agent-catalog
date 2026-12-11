@@ -68,15 +68,16 @@ QUESTION = {"topic": "product_change", "about": "PCR-8503", "question": "Would t
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_portfolio_system_has_19_operations_and_its_one_save_is_a_draft(client):
+def test_the_portfolio_system_has_20_operations_and_its_one_save_is_a_draft(client):
     doc = client.get("/portfolio/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 19
-    assert [op["operationId"] for method, op in ops if method != "get"] == ["save_portfolio_question_for_a_person"]
+    assert len(ops) == 20
+    assert sorted(op["operationId"] for method, op in ops if method != "get") == ["check_portfolio_answer",
+                                                                                   "save_portfolio_question_for_a_person"]
     for method, op in ops:
         assert not op["summary"].endswith("(change)"), op["operationId"]
         if method != "get":
-            assert op["summary"].endswith("(draft)")
+            assert op["summary"].endswith("(reads only)" if op["operationId"] == "check_portfolio_answer" else "(draft)")
         says(f"`{op['operationId']}`")
     assert client.get("/portfolio/products").status_code == 401
     assert "portfolio/openapi.json" in client.get("/").text
@@ -148,8 +149,8 @@ def test_every_id_in_the_portfolio_section_of_the_scenarios_is_in_the_data():
     assert set(re.findall(r"\bPCR-\d{4}\b", SECTION)) == set(data["pf_change_requests"])
     assert set(re.findall(r"\bSEG-\d{4}\b", SECTION)) == set(data["pf_segments"])
     assert set(re.findall(r"\bLIM-\d\b", SECTION)) == set(data["pf_limits"])
-    assert set(re.findall(r"\bPQ-87\d\d\b", SECTION)) == {f"PQ-87{n:02d}" for n in range(1, 8)}
-    assert set(re.findall(r"\bEXQ-88\d\d\b", SECTION)) == {f"EXQ-88{n:02d}" for n in range(1, 9)}
+    assert set(re.findall(r"\bPQ-87\d\d\b", SECTION)) == {f"PQ-87{n:02d}" for n in range(1, 9)}
+    assert set(re.findall(r"\bEXQ-88\d\d\b", SECTION)) == {f"EXQ-88{n:02d}" for n in range(1, 10)}
 
 
 # ---------------------------------------------------------------- the product catalogue

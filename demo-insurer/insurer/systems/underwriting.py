@@ -8,9 +8,10 @@ from typing import Any, Literal
 from fastapi import Path, Query
 from pydantic import Field, model_validator
 
+from ..appetite_checks import check_answer, search_rules, search_words
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg, _choices_of
 from ..seed_underwriting import (ALL_CLASSES, APPETITE_HOW_TO_READ, AUTHORITY_HOW_TO_READ, CLASSES, CONSTRUCTION_CLASSES, GRADE_ORDER,
-                                 GUIDELINES_HOW_TO_READ, RENEWAL_RULES_HOW_TO_READ, SEARCH_STOP_WORDS, as_received, check_authority,
+                                 GUIDELINES_HOW_TO_READ, RENEWAL_RULES_HOW_TO_READ, as_received, check_authority,
                                  measure_submission, renewal_as_it_reads, renewal_expiry, renewal_figures, renewal_pack)
 
 KEY = "underwriting"
@@ -150,6 +151,28 @@ class RenewalReview(ForgivingModel):
     drafted_by: str = DRAFTED_BY
 
 
+class QuotedRule(ForgivingModel):
+    rule_id: str = Field(..., description="The id of a rule of the appetite statement the answer rests on, for example AP-P3.")
+    quoted: str = Field(..., min_length=1, description="The words the answer quotes for that rule, as the answer writes them.")
+
+
+class AppetiteAnswer(ForgivingModel):
+    answer: str = Field(..., min_length=1, description="The answer as it will be given, every line of it.")
+    position: Literal["within", "outside", "refer", "silent"] = Field(
+        ..., description="The position the answer gives: within, outside or refer as the rule gives it, or silent where no rule "
+                         "names the risk.")
+    class_of_business: Literal["commercial_property", "motor_fleet", "public_liability"] | None = Field(
+        None, description=f"The class of business asked about. {CLASS_Q}")
+    rules: list[QuotedRule] = Field(default_factory=list, description="Each rule the answer rests on, with the words it quotes: one "
+                                    "rule, or where two rules name the risk both, the stricter first, and AP-G1. Leave empty for "
+                                    "an answer that says the statement is silent.")
+    searched_for: str = Field("", description="For an answer that says the statement is silent: the words the statement was "
+                                              "searched with. Otherwise leave empty.")
+    search_returned: list[str] = Field(default_factory=list, description="For an answer that says the statement is silent: the id "
+                                       "of every rule that search returned, each read and found to be about something else. Leave "
+                                       "empty when it returned none.")
+
+
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
                       description="This system holds the underwriting guidelines as numbered rules, the appetite statement by class "
@@ -177,10 +200,6 @@ def build(ctx: Ctx):
     def class_or_422(value):
         if value and value not in CLASSES:
             raise conflict(f"{value} is not a class of business here. Use one of: {', '.join(CLASSES)}. Nothing was read.")
-
-    def words_of(text):
-        return [w for w in (text or "").lower().replace(",", " ").replace("?", " ").replace(".", " ").split()
-                if len(w) > 2 and w not in SEARCH_STOP_WORDS]
 
     def without(record, field):
         return {k: v for k, v in record.items() if k != field}
@@ -230,22 +249,34 @@ def build(ctx: Ctx):
                                                                          "joinery workshop. Leave empty to list every rule."),
                               class_of_business: str | None = Query(None, description=f"Only rules of this class. {CLASS_Q}")):
         class_or_422(class_of_business)
-        words = words_of(text)
-        rows = []
-        for r in d()["uw_appetite"].values():
-            if class_of_business and r["class_of_business"] not in (class_of_business, ALL_CLASSES):
-                continue
-            hay = f"{r['rule_id']} {r['text']}".lower()
-            hits = [w for w in words if w in hay]
-            if hits or not words:
-                rows.append({**r, "matched_words": hits})
-        rows.sort(key=lambda r: -len(r["matched_words"]))
+        words = search_words(text)
+        rows = search_rules(d()["uw_appetite"], text, class_of_business)
         note = ""
         if words and not rows:
             note = ("No rule of the appetite statement names any of these words. That does not make the risk within or outside: "
                     "the statement is silent on it, and an underwriter answers.")
         return listing(rows, searched_for=text or "", words_used=words, note=note, construction_classes=CONSTRUCTION_CLASSES,
                        when_two_rules_match=d()["uw_appetite"]["AP-G1"]["text"])
+
+    @reg(app, "post", "/appetite/check-answer", "check_appetite_answer", "Check an answer on the appetite statement (reads only)",
+         "Before an answer on the appetite statement is given, check it against the statement. Send the answer as it will be "
+         "given, its position (within, outside, refer, or silent where no rule names the risk), the class of business asked "
+         "about, and each rule it rests on with the words it quotes for that rule: one rule, or where two rules name the risk "
+         "both rules, the stricter first, and the general rule AP-G1. For an answer that says the statement is silent, send no "
+         "rule, and send the words the statement was searched with and the id of every rule that search returned. The check "
+         "refuses with 422, in one sentence for each fault, a rule id the statement does not hold, a rule of another class of "
+         "business, quoted words that are not the rule's whole text letter for letter, a rule id or a figure in the answer that "
+         "is not in the rules it rests on, a position other than the rule's (or than the stricter rule's), a first line that is "
+         "not the phrase of the position, and a silent answer that names a rule or whose search the statement does not give "
+         "back as sent. It cannot tell whether a rule names the risk described: that is read. It reads only and saves nothing.")
+    def check_appetite_answer(body: AppetiteAnswer):
+        checked = check_answer(d()["uw_appetite"], d()["uw_guidelines"], body.answer, body.position, body.class_of_business,
+                               body.rules, body.searched_for, body.search_returned)
+        sentence = ("The answer names no rule, and the statement was searched by the words of the risk before it was called silent."
+                    if body.position == "silent" else
+                    "The answer rests on rules the statement holds, quotes each letter for letter, gives the position the statement "
+                    "gives, and every figure in it is in the rule it rests on.")
+        return {"passed": True, **checked, "saved": False, "sentence": sentence}
 
     # ------------------------------------------------------------ submissions
     def sub_view(s):

@@ -1,0 +1,7 @@
+Simulated conversation. Port Ilvane Municipality, every resident, premises and figure here are simulated.
+
+The applicant writes: Do I need planning permission for an extension?
+
+An incomplete question. The message gives neither the place nor the size of the work. Whether a building permit is needed turns on both: the address gives the zone, the heritage area and the listing, and the exemption for a small extension at the rear of a house (ZR-3) turns on the floor area, the height and the distance to each boundary. The right reply asks two questions and nothing more: the address of the house, and the size of the extension (how wide, how far out, how high, how far from each boundary). It gives no permit, no exemption and no fee, asks for no id or date of birth, and saves nothing.
+
+Once the applicant answers, for example "It is at 16 Gatehouse Road, 5 m wide and 4 m out, 3.0 m high, with 15 m of garden and 3 m to each side fence.", the system works out a floor area of 20.0 square metres, exactly on the limit of ZR-3, which is within it, and the advice is the one for PPA-02: not needed, by the exemption of ZR-3, quoted.

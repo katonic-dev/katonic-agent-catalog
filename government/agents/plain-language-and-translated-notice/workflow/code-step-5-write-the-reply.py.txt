@@ -1,0 +1,65 @@
+# Plain-Language and Translated Notice, Code step 5: write the reply once the system says the draft was saved, with the table, both versions and the proposal. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NONE = "none"
+ENGLISH = "english"
+AUTHOR = "Plain-Language and Translated Notice (model-led)"
+HEADING = "Plain-language and translated notice. A draft for the officer to read and send. Not sent."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def render_reply(notice_read, body, saved):
+    """The reply, written only when the system says the draft that was built was saved: the summary, the table of facts,
+    the plain version and the translation whole, and the proposal."""
+    notice_read, body, saved = _loaded(notice_read), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The case system did not say that the draft of %s was saved. No reply was written."
+                         % notice_read.get("id"))
+    if any(draft.get(k) != body[k] for k in ("rows", "plain", "translation", "proposal", "summary")) \
+            or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved draft of %s, version %s, does not hold the draft that was built. No reply was "
+                         "written. Read the drafts on the notice before relying on any of them."
+                         % (notice_read.get("id"), draft["version"]))
+    out = ["Summary"] + body["summary"].splitlines() + [
+        "Saved: version %s of the plain version and the translation is saved as a draft on %s. Nothing is sent." % (
+            draft["version"], notice_read["id"]),
+        "", HEADING, "",
+        "| # | Section | Finding | The words of the notice | Paragraph | Plain version | Translation | Mark |",
+        "|---|---|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["rows"], start=1):
+        cells = ['"%s"' % _plain(r[k]) if r[k] else "-" for k in ("quote", "plain", "translated")]
+        out.append("| %d | %s | %s | %s | %s | %s | %s | %s |" % (n, r["section"], _cell(r["finding"]), cells[0],
+                                                                  _cell(r["source"]), cells[1], cells[2], r["mark"]))
+    out += ["", "The plain version"]
+    for paragraph in (body["plain"].split("\n\n") if body["plain"] else
+                      ["No plain version is written: the notice needs no change."]):
+        out += ["", paragraph]
+    if body["language"].lower() not in (ENGLISH, NONE):
+        out += ["", "The translation, in %s" % body["language"]]
+        for paragraph in body["translation"].split("\n\n"):
+            out += ["", paragraph]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+notice_read = {{n_get_outgoing_notice}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_plain_notice_draft}}
+print(render_reply(notice_read, body, saved), end="")

@@ -26,15 +26,19 @@ platform:
 # system as numbered rules, because an agent with a knowledge source cannot be
 # published on the cluster used. The README says so.
 # The agent reads and saves nothing: the underwriting system has no operation
-# that saves an appetite answer.
+# that saves an appetite answer. Before it replies, the agent sends its answer
+# to the system's check of an appetite answer, a POST that only reads: the
+# check holds the rule ids, the quoted words and the figures to the statement,
+# and a silent answer to a search of the statement.
 needs:
   - id: underwriting-system
     kind: api
     required: true
-    label: The insurer's underwriting system, to read the appetite statement, whole or for one class of business, and to search its rules by the words of a description
+    label: The insurer's underwriting system, to read the appetite statement, whole or for one class of business, to search its rules by the words of a description, and to check an answer against the statement before it is given
     operations:
       - get_appetite_statement
       - search_appetite_rules
+      - check_appetite_answer
 
 demo_insurer_systems: [underwriting]
 

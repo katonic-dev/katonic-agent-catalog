@@ -1,0 +1,105 @@
+# The steps of one government workflow, for tools/make_workflow_files.py, which writes from them and from the
+# folder's workflow/step.py the Code step files. The README of each workflow/ folder gives the same steps as a table,
+# in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to the published chat agent
+# whose instructions are the folder's instructions.md; a Code step reads its reply as $n_<step>.text.
+# A Tool step's arguments are named as the operation names its parameters: the test of the workflow holds them to the
+# records system's own OpenAPI document.
+
+name: Legacy Record to Data
+connection: records system
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_record
+    kind: code
+    title: Find the record
+    file: code-step-1-find-the-record.py.txt
+    does: the one legacy record id in the message
+    runs: [find_record_id]
+    tail: |
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.record_id: read both.
+      message = r'''$trigger.message $trigger.record_id'''
+      print(find_record_id(message), end="")
+  - id: n_get_legacy_record
+    kind: tool
+    title: Read the record
+    args: {record_id: $n_find_the_record.result}
+  - id: n_get_legacy_data_standards
+    kind: tool
+    title: Read the data standards
+    args: {}
+  - id: n_record_reader
+    kind: agent
+    title: Record reader
+    display_name: Record reader
+    message: Read the legacy record $n_find_the_record.result into its data standard.
+    timeout_s: 300
+  - id: n_check_the_first_reading
+    kind: code
+    title: Check the first reading
+    file: code-step-2-check-the-first-reading.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
+    tail: |
+      record = {{n_get_legacy_record}}
+      standards = {{n_get_legacy_data_standards}}
+      answer = r'''$n_record_reader.text'''
+      print(json.dumps(first_check(answer, record, standards, "$n_find_the_record.result")), end="")
+  - id: n_record_reader_second_reading
+    kind: agent
+    title: Record reader, second reading
+    display_name: Record reader
+    message: $n_check_the_first_reading.json.message
+    timeout_s: 300
+  - id: n_check_the_reading
+    kind: code
+    title: Check the reading
+    file: code-step-3-check-the-reading.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print the figures question
+    runs: [final_answer, figures_question]
+    tail: |
+      record = {{n_get_legacy_record}}
+      standards = {{n_get_legacy_data_standards}}
+      first = r'''$n_record_reader.text'''
+      second = r'''$n_record_reader_second_reading.text'''
+      checked = final_answer(first, second, record, standards, "$n_find_the_record.result")
+      print(json.dumps(figures_question(checked)), end="")
+  - id: n_work_out_legacy_figures
+    kind: tool
+    title: Work out the figures
+    args: {record_id: $n_find_the_record.result, readings: $n_check_the_reading.json.readings}
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-4-build-the-draft.py.txt
+    does: take the same checked answer again, set it beside the figures the system worked out, and print every field of the save
+    runs: [final_answer, draft_body]
+    tail: |
+      record = {{n_get_legacy_record}}
+      standards = {{n_get_legacy_data_standards}}
+      figures = {{n_work_out_legacy_figures}}
+      first = r'''$n_record_reader.text'''
+      second = r'''$n_record_reader_second_reading.text'''
+      checked = final_answer(first, second, record, standards, "$n_find_the_record.result")
+      print(json.dumps(draft_body(checked, figures)), end="")
+  - id: n_save_legacy_data_draft
+    kind: tool
+    title: Save the draft
+    args: {record_id: $n_find_the_record.result, rows: $n_build_the_draft.json.rows,
+           questions: $n_build_the_draft.json.questions, proposal: $n_build_the_draft.json.proposal,
+           summary: $n_build_the_draft.json.summary, drafted_by: $n_build_the_draft.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-5-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      record = {{n_get_legacy_record}}
+      body = json.loads(r'''$n_build_the_draft.result''')
+      saved = {{n_save_legacy_data_draft}}
+      print(render_reply(record, body, saved), end="")

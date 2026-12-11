@@ -1,0 +1,357 @@
+# Business Setup Team, Code step 2: run the whole check of the plan on the planner's first answer, and print whether it passed, its faults and the message of the planner's second reading. The same text as checked_file and first_plan_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RECORD_ID = re.compile(r"^(?:BSE-\d{4}|BSD-\d{4}-\d{1,2}|BSH-\d{4}-\d{1,2}|PRM-\d{4}|ZR-\d{1,2}|BR-\d{1,2}|PG-\d{1,2}"
+                       r"|LR-\d|IS-\d{1,2}|BSG-\d)$")
+SECTION = re.compile(r"^(?:ZR|BR|PG|LR|IS|BSG)-\d+$")
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was prepared or saved."
+LICENCE = "licence"
+CHANGE = "change of use permit"
+BUILDING = "building permit"
+SIGN = "advertisement consent"
+INSPECTION = "pre-opening inspection"
+STEPS = (LICENCE, CHANGE, BUILDING, SIGN, INSPECTION)
+ANSWERS = ("needed", "not needed", "not known")
+FOOD = "food business licence"
+TRADING = "general trading licence"
+INDUSTRIAL = "light industrial licence"
+HOME = "home food business registration"
+ID_DOC = "proof of identity of the owner"
+LEASE = "lease or title"
+INSURANCE = "public liability insurance"
+HYGIENE = "food hygiene certificate of the person in charge"
+PLAN = "floor plan"
+WASTE = "waste disposal contract"
+FOODS = "list of the foods to be made"
+DOCUMENTS = {FOOD: (ID_DOC, LEASE, INSURANCE, HYGIENE, PLAN), TRADING: (ID_DOC, LEASE, INSURANCE, PLAN),
+             INDUSTRIAL: (ID_DOC, LEASE, INSURANCE, WASTE), HOME: (ID_DOC, HYGIENE, FOODS)}
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the enquiry, the premises or the "
+          "rules again with your tools and copy the words exactly as they stand. Give the object and nothing else.")
+FILE_KEYS = ("id", "received_written_out", "resident_name", "premises_id", "business", "description", "documents",
+             "premises", "rules")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and "..." not in bare and "…" not in bare and bare in _plain(text)
+
+
+def _join(items):
+    items = list(items)
+    if not items:
+        return "none"
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def read_date(text):
+    """1 March 2027, 1 Mar 2027 or 2027-03-01 as 2027-03-01; None when it is not a date."""
+    text = _plain(text)
+    if re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text):
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def figures_in(text):
+    """The dates (as 2027-03-01) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def checked_file(file, asked_for=""):
+    """The read of the enquiry with the texts, held to the enquiry asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the business setup enquiry did not come back as one enquiry. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the enquiry that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the setup pack is written from: read it with the texts. %s"
+                         % (file["id"], ", ".join(missing), NOTHING))
+    if file["premises_id"] and not file["premises"]:
+        raise SystemExit("The read of %s does not give the premises %s as recorded. %s"
+                         % (file["id"], file["premises_id"], NOTHING))
+    return file
+
+
+def texts_of(file):
+    """The words of every record and section the pack may cite, by id."""
+    out = {file["id"]: file["description"]}
+    out.update({d["document_id"]: d["text"] for d in file["documents"]})
+    prem = file.get("premises")
+    if prem:
+        out[prem["id"]] = "%s %s" % (prem["sentence"], prem["record"])
+        out.update({h["id"]: h["text"] for h in prem.get("history") or []})
+    out.update(file["rules"])
+    return out
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _held_row(file, label, item, need_finding=True):
+    """One finding of an answer held to the records: its finding, its sources and its quotes. A quote that holds the
+    resident's name is checked like any other and then left out of the row. Gives the row and its faults."""
+    texts, name = texts_of(file), _plain(file["resident_name"]).lower()
+    item = item if isinstance(item, dict) else {}
+    here = []
+    finding = _plain(item.get("finding"))
+    if need_finding and not finding:
+        here.append("%s has no finding" % label)
+    given = item.get("sources") if isinstance(item.get("sources"), list) else []
+    sources = list(dict.fromkeys(_bare(s).upper() for s in given if _bare(s)))
+    if not sources:
+        here.append("%s names no source" % label)
+    for s in sources:
+        if not RECORD_ID.match(s):
+            here.append("%s names %s, which is not a well formed id" % (label, s))
+        elif s not in texts:
+            here.append("%s names %s, which the system does not hold for %s" % (label, s, file["id"]))
+    quotes = []
+    for q in item.get("quotes") if isinstance(item.get("quotes"), list) else []:
+        q = q if isinstance(q, dict) else {}
+        src = _bare(q.get("source")).upper()
+        if src not in texts:
+            here.append("%s quotes %s, which the system does not hold for %s" % (label, src or "no source", file["id"]))
+        elif not _in(q.get("words"), texts[src]):
+            here.append("a quote of %s is not in %s" % (label, src))
+        elif not (name and name in _bare(q["words"]).lower()):
+            quotes.append({"source": src, "words": _bare(q["words"])})
+    if name and name in finding.lower():
+        here.append("%s names the resident by name: name the enquiry by its id only" % label)
+    if not here and finding:
+        known = [q["words"] for q in quotes] + [texts[s] for s in sources if s in texts]
+        dates, numbers = figures_in(" ".join(known))
+        said_dates, said_numbers = figures_in(finding)
+        stray = sorted(_written(x) for x in said_dates - dates) + sorted("%g" % x for x in said_numbers - numbers)
+        if stray:
+            here.append("the finding of %s gives %s, found in no quote or record of the row" % (label, ", ".join(stray)))
+    return {"finding": _sentence(finding) if finding else "", "sources": sources, "quotes": quotes}, here
+
+
+def _questions(file, answer, label):
+    """The questions of an answer, each one line, and a fault for a figure found in no record of the run."""
+    texts = texts_of(file)
+    everything = figures_in(" ".join(texts.values()))
+    out, faults = [], []
+    for q in answer.get("questions") if isinstance(answer.get("questions"), list) else []:
+        q = re.sub(r"^\d+[.)]\s*", "", _plain(q))
+        if not q:
+            continue
+        d, n = figures_in(q)
+        if d - everything[0] or n - everything[1]:
+            faults.append("a question of the %s gives a figure found in no record of the run" % label)
+        out.append(_sentence(q))
+    return out, faults
+
+
+def _is_section(source):
+    return bool(SECTION.match(source))
+
+
+def plan_faults(file, answer):
+    """The planner's answer held to the words and the rules: the enquiry is the one read; either every step is answered
+    once, or none is and the plan asks questions; every answer is on its list; a licence that is needed has a kind of the
+    list; an answer of needed or not needed quotes a section it rests on; every source is a well formed id the system
+    holds for the enquiry; every quote is in its source; every figure of a finding is in its quotes or its records; each
+    step waits only on steps the plan holds as needed, and none in a ring; a matter the rules are silent on quotes the
+    resident's words; words aimed at a reader are in the enquiry. Gives the checked plan, or None, and the faults."""
+    file = _loaded(file)
+    try:
+        answer = parse_answer(answer, "The plan")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    faults, steps = [], {}
+    if _bare(answer.get("enquiry")).upper() != file["id"]:
+        faults.append("the plan is for %s, not %s" % (_plain(answer.get("enquiry")) or "no enquiry", file["id"]))
+    given = answer.get("steps")
+    if not isinstance(given, list):
+        faults.append("the plan must give the steps as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        step = _bare(item.get("step")).lower()
+        if step not in STEPS:
+            faults.append("%s is not a step of a setup plan" % (step or "a step with no name"))
+            continue
+        if step in steps:
+            faults.append("the %s is answered twice" % step)
+            continue
+        row, here = _held_row(file, "the %s" % step, item)
+        said = _bare(item.get("answer")).lower()
+        if said not in ANSWERS:
+            here.append("the answer of the %s is %s, which is not one of %s" % (step, _plain(item.get("answer")) or "empty",
+                                                                                ", ".join(ANSWERS)))
+        kind = _bare(item.get("kind")).lower()
+        if step == LICENCE and said == "needed" and kind not in DOCUMENTS:
+            here.append("the licence is needed and its kind is %s, which is not one of %s"
+                        % (kind or "empty", ", ".join(DOCUMENTS)))
+        if (step != LICENCE or said != "needed") and kind:
+            kind = ""
+        given_quotes = item.get("quotes") if isinstance(item.get("quotes"), list) else []
+        cited = [_bare(q.get("source")).upper() for q in given_quotes if isinstance(q, dict)]
+        if said in ("needed", "not needed") and not any(_is_section(s) for s in cited):
+            here.append("the %s is %s and quotes no section it rests on" % (step, said))
+        after = [_bare(a).lower() for a in item.get("after") or [] if _bare(a)] if isinstance(item.get("after"), list) else []
+        after = list(dict.fromkeys(after))
+        if after and said != "needed":
+            here.append("the %s is %s and waits on other steps; only a step that is needed waits" % (step, said))
+        for a in after:
+            if a not in STEPS:
+                here.append("the %s waits on %s, which is not a step of a setup plan" % (step, a))
+            elif a == step:
+                here.append("the %s waits on itself" % step)
+        if here:
+            faults += here
+            steps[step] = None
+            continue
+        steps[step] = dict(row, step=step, answer=said, kind=kind, after=after)
+    if steps and len(steps) < len(STEPS):
+        faults += ["the %s is missing" % s for s in STEPS if s not in steps]
+    needed = [s for s in STEPS if steps.get(s) and steps[s]["answer"] == "needed"]
+    for s in needed:
+        for a in steps[s]["after"]:
+            if steps.get(a) and a not in needed:
+                faults.append("the %s waits on the %s, which the plan does not hold as needed" % (s, a))
+    done, left = set(), [s for s in needed]
+    while left:
+        ready = [s for s in left if all(a in done or a not in needed for a in steps[s]["after"])]
+        if not ready:
+            faults.append("the %s wait on each other in a ring" % _join(["the " + s for s in left]))
+            break
+        done |= set(ready)
+        left = [s for s in left if s not in ready]
+    silent = []
+    for n, item in enumerate(answer.get("silent") if isinstance(answer.get("silent"), list) else [], start=1):
+        item = item if isinstance(item, dict) else {}
+        matter = _plain(item.get("matter"))
+        row, here = _held_row(file, "silent matter %d" % n, item)
+        if not matter:
+            here.append("silent matter %d names no matter" % n)
+        if not any(q["source"] == file["id"] for q in row["quotes"]):
+            here.append("silent matter %d quotes none of the resident's words in %s" % (n, file["id"]))
+        if here:
+            faults += here
+            continue
+        silent.append(dict(row, matter=matter))
+    aimed = []
+    for q in answer.get("aimed") if isinstance(answer.get("aimed"), list) else []:
+        q = q if isinstance(q, dict) else {}
+        if not _in(q.get("words"), file["description"]):
+            faults.append("words given as aimed at a reader are not in the resident's words of %s" % file["id"])
+        else:
+            aimed.append({"source": file["id"], "words": _bare(q["words"])})
+    questions, more = _questions(file, answer, "plan")
+    faults += more
+    if not steps and not questions:
+        faults.append("the plan gives no step and no question: give every step, or ask what the plan needs")
+    if any(r and r["answer"] == "not known" for r in steps.values()) and not questions:
+        faults.append("a step is not known and the plan asks no question")
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    rows = [steps[s] for s in STEPS if s in steps]
+    return {"enquiry_id": file["id"], "steps": rows, "needed": needed, "silent": silent, "aimed": aimed,
+            "questions": questions,
+            "ask_steps": [{"step": r["step"], "kind": r["kind"], "after": [a for a in r["after"] if a in needed]}
+                          for r in rows if r["answer"] == "needed"]}, []
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def planner_task(file):
+    """The message the setup planner was handed, word for word, as its agent step gives it."""
+    return "Plan the setup of business setup enquiry %s." % _loaded(file)["id"]
+
+
+def first_plan_check(file, answer):
+    """The first check of the planner's answer. A fault does not stop the run: it is named and handed back to the
+    planner for a second reading. Gives whether it passed, the faults and that message."""
+    _, faults = plan_faults(file, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(planner_task(file), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+answer = r'''$n_setup_planner.text'''
+print(json.dumps(first_plan_check(file, answer)), end="")

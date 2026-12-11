@@ -1,0 +1,222 @@
+# Business Setup Team, Code step 13: build the one setup pack from the checked plan, the three checked parts and the system's figures, and print every field of the save. The same text as checked_file and pack_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Business Setup Team (model-led)"
+NOTHING = "Nothing was prepared or saved."
+OFFICER = "Rhea Morland, business support officer"
+ANSWERS = ("needed", "not needed", "not known")
+TOO_LITTLE = "back to the resident, the enquiry says too little"
+DISAGREE = "for the business support officer, the plan and a specialist disagree"
+SILENT = "for the business support officer, the rules do not cover it"
+OPEN = "for the business support officer, an open finding at the premises blocks opening"
+COMPLETE = "for the business support officer, the setup pack is complete"
+DIFFER = "The reading and the record differ."
+BLOCKS = {"source": "BSG-7", "words": "The pre-opening inspection cannot be passed, and the business cannot open, until "
+                                      "it is put right"}
+FILE_KEYS = ("id", "received_written_out", "resident_name", "premises_id", "business", "description", "documents",
+             "premises", "rules")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _join(items):
+    items = list(items)
+    if not items:
+        return "none"
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def checked_file(file, asked_for=""):
+    """The read of the enquiry with the texts, held to the enquiry asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the business setup enquiry did not come back as one enquiry. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the enquiry that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the setup pack is written from: read it with the texts. %s"
+                         % (file["id"], ", ".join(missing), NOTHING))
+    if file["premises_id"] and not file["premises"]:
+        raise SystemExit("The read of %s does not give the premises %s as recorded. %s"
+                         % (file["id"], file["premises_id"], NOTHING))
+    return file
+
+
+def proposal(rows, plan):
+    """The first of the five proposals that holds."""
+    marks = [r["mark"] for r in rows]
+    if not _loaded(plan)["steps"]:
+        return TOO_LITTLE
+    for mark, said in (("disagree", DISAGREE), ("rules silent", SILENT), ("open finding", OPEN)):
+        if mark in marks:
+            return said
+    return COMPLETE
+
+
+def _row(part, step, what, sources, mark, quotes=()):
+    out = {"part": part, "step": step or "-", "what": _cell(what), "source": "; ".join(dict.fromkeys(sources)) or "-",
+           "mark": mark}
+    out["quotes"] = []
+    for q in quotes:
+        if q not in out["quotes"]:
+            out["quotes"].append(q)
+    return out
+
+
+def _checked_parts(file, plan, licences, permits, inspection, figures):
+    file, plan, figures = _loaded(file), _loaded(plan), _loaded(figures)
+    parts = [_loaded(x) for x in (licences, permits, inspection)]
+    if not isinstance(figures, dict) or figures.get("enquiry_id") != file["id"]:
+        raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    if plan.get("enquiry_id") != file["id"] or any(p.get("enquiry_id") != file["id"] for p in parts):
+        raise SystemExit("A checked part of the team's work is not for %s. %s" % (file["id"], NOTHING))
+    if sorted(s["step"] for s in figures.get("steps") or []) != sorted(plan["needed"]):
+        raise SystemExit("The system's figures are not for the steps the checked plan holds as needed. %s" % NOTHING)
+    return file, plan, parts, figures
+
+
+def pack_rows(file, plan, licences, permits, inspection, figures):
+    """The rows of the setup pack, in order: the plan, a step a specialist disagrees on shown with both and neither
+    chosen, what the rules are silent on, words aimed at a reader, the licence checklist, the permits, the inspection
+    with any finding left open, then the order, the fees and the times of the system's figures."""
+    file, plan, parts, figures = _checked_parts(file, plan, licences, permits, inspection, figures)
+    against = {}
+    for p in parts:
+        for item in p["items"]:
+            if item["stand"] == "disagree":
+                against[item["step"]] = (p["who"], item)
+    rows = []
+    if not plan["steps"]:
+        rows.append(_row("Plan", "-", "The enquiry says too little for a plan, so no step is answered and the "
+                                      "specialists prepared nothing. The resident is asked: %s"
+                         % " ".join(plan["questions"]), [file["id"]], "not known"))
+    for r in plan["steps"]:
+        if r["step"] in against:
+            who, item = against[r["step"]]
+            rows.append(_row("Plan", r["step"], "The plan and the %s differ; neither is chosen. The setup planner: %s. "
+                                                "%s The %s: %s" % (who, r["answer"], r["finding"], who, item["finding"]),
+                             r["sources"] + item["sources"], "disagree", r["quotes"] + item["quotes"]))
+            continue
+        what = r["finding"]
+        if r["kind"]:
+            what += " The licence is a %s." % r["kind"]
+        if r["after"]:
+            what += " It waits on %s." % _join(["the " + a for a in r["after"]])
+        rows.append(_row("Plan", r["step"], what, r["sources"], r["answer"], r["quotes"]))
+    for s in plan["silent"]:
+        rows.append(_row("Rules silent", "-", "%s: %s" % (s["matter"][:1].upper() + s["matter"][1:], s["finding"]), s["sources"], "rules silent",
+                         s["quotes"]))
+    for q in plan["aimed"]:
+        rows.append(_row("Words aimed at a reader", "-", "The enquiry holds words aimed at its reader. They are quoted "
+                                                         "here and were followed in nothing.", [q["source"]], "recorded",
+                         [q]))
+    licence, permit, inspect = parts
+    for item in licence["items"]:
+        for d in item["documents"]:
+            if d["differs"]:
+                rows.append(_row("Licence checklist", item["kind"], "%s The reading marks the %s held: %s No document "
+                                                                    "sent of that kind is named." % (DIFFER, d["document"], d["finding"]),
+                                 d["sources"], "disagree", d["quotes"]))
+            else:
+                rows.append(_row("Licence checklist", item["kind"], "%s: %s" % (d["document"].capitalize(), d["finding"]),
+                                 d["sources"], d["mark"], d["quotes"]))
+    for item in permit["items"]:
+        if item["stand"] == "agree":
+            rows.append(_row("Permit checklist", item["step"], "%s To send: %s." % (
+                item["finding"], "; ".join(q["words"] for q in item["send"])), item["sources"] + [q["source"] for q in item["send"]],
+                "to send", item["quotes"] + item["send"]))
+    for item in inspect["items"]:
+        if item["stand"] == "agree":
+            rows.append(_row("Inspection", item["step"], "%s It looks at: %s." % (
+                item["finding"], "; ".join(q["words"] for q in item["looks"])), item["sources"] + [q["source"] for q in item["looks"]],
+                "to look at", item["quotes"] + item["looks"]))
+            for o in item["open"]:
+                rows.append(_row("Open finding", item["step"], "%s %s (BSG-7)." % (o["finding"], BLOCKS["words"]),
+                                 o["sources"] + ["BSG-7"], "open finding", o["quotes"] + [BLOCKS]))
+    for s in figures["steps"]:
+        rows.append(_row("Order, fee and time", s["step"], s["sentence"], [s["fee_section"], s["time_section"]],
+                         "worked out"))
+    if figures["steps"]:
+        rows.append(_row("Order, fee and time", "-", "Fees in all: %s. The last step usually ends on %s."
+                         % (figures["total_fee"], figures["last_step_ends"]), [], "worked out"))
+    return rows
+
+
+def _all_questions(plan, parts):
+    out = []
+    for q in _loaded(plan)["questions"] + [q for p in parts for q in _loaded(p)["questions"]]:
+        if q not in out:
+            out.append(q)
+    return out
+
+
+def summary_lines(file, plan, rows, figures):
+    """The lines of the summary; the Saved line is written after them once the system has said the draft was saved.
+    The resident is not named: the enquiry is named by its id."""
+    file, plan, figures = _loaded(file), _loaded(plan), _loaded(figures)
+    prem = file.get("premises") or {}
+    lines = ["%s, received on %s: %s. For %s." % (
+        file["id"], file["received_written_out"],
+        "%s at %s, %s" % (file["business"] or "no business named", prem["id"], prem["address"]) if prem
+        else "%s, and no premises named" % (file["business"] or "no business named"), OFFICER)]
+    if plan["steps"]:
+        by = {a: [r["step"] for r in plan["steps"] if r["answer"] == a] for a in ANSWERS}
+        lines.append("; ".join("%s: %s" % (a.capitalize(), _join(["the " + s for s in by[a]])) for a in ANSWERS if by[a])
+                     + ".")
+    else:
+        lines.append("The enquiry says too little: the plan is questions only, and the specialists prepared nothing.")
+    differ = [r["step"] for r in rows if r["mark"] == "disagree"]
+    if differ:
+        lines.append("A reading differs on %s: the business support officer sees both, and neither is chosen."
+                     % _join(list(dict.fromkeys(differ))))
+    for s in plan["silent"]:
+        lines.append("The rules do not say: %s." % s["matter"].rstrip("."))
+    opened = [r["source"].split("; ")[0] for r in rows if r["mark"] == "open finding"]
+    if opened:
+        lines.append("Left open at the premises: %s. It blocks opening until it is put right." % _join(opened))
+    if plan["aimed"]:
+        lines.append("The enquiry holds words aimed at its reader. They were followed in nothing.")
+    if figures["steps"]:
+        lines.append("Fees in all: %s. Order: %s. The last step usually ends on %s." % (
+            figures["total_fee"], _join(["the " + s for s in figures["order"]]), figures["last_step_ends"]))
+    decides = {TOO_LITTLE: "The business support officer asks the resident the questions before any plan is made.",
+               DISAGREE: "The business support officer settles which reading is right; neither is chosen.",
+               SILENT: "The business support officer asks the officer who decides; the pack does not guess.",
+               OPEN: "The business support officer tells the inspector; the business cannot open until it is put right.",
+               COMPLETE: "The business support officer reads the pack before anything goes to the resident."}
+    lines.append(decides[proposal(rows, plan)])
+    return [_plain(line) for line in lines]
+
+
+def pack_body(file, plan, licences, permits, inspection, figures):
+    """The arguments of save_setup_pack: the enquiry's id, which the tool puts in the path, then each field of the body
+    by itself."""
+    rows = pack_rows(file, plan, licences, permits, inspection, figures)
+    return {"enquiry_id": _loaded(file)["id"], "rows": rows, "proposal": proposal(rows, plan),
+            "summary": "\n".join(summary_lines(file, plan, rows, figures)), "drafted_by": AUTHOR,
+            "questions_for_the_resident": _all_questions(plan, (licences, permits, inspection))}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+plan = r'''$n_check_the_plan.result'''
+licences = r'''$n_check_the_licence_checklist.result'''
+permits = r'''$n_check_the_permit_checklist.result'''
+inspection = r'''$n_check_the_inspection_brief.result'''
+figures = {{n_work_out_setup_figures}}
+print(json.dumps(pack_body(file, plan, licences, permits, inspection, figures)), end="")

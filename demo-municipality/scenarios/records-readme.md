@@ -1,6 +1,6 @@
 ## Table row
 
-| records | /records | The retention schedule RS-1 to RS-7, also as text, and the file series the authority keeps (FSR-), each with its files (RCF-), a sample of each file's pages, the legal holds, the dates worked out for a reading and classifications saved as drafts | 14 |
+| records | /records | The retention schedule RS-1 to RS-7, also as text, and the file series the authority keeps (FSR-), each with its files (RCF-), a sample of each file's pages, the legal holds, the dates worked out for a reading and classifications saved as drafts | 20 |
 
 ## Things to know
 

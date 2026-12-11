@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-588 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+593 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -10,7 +10,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Insurance](#insurance) | 31 | [HR](#hr) | 18 |
 | [Telecom](#telecom) | 32 | [Procurement](#procurement) | 18 |
 | [Healthcare](#healthcare) | 18 | [Sales](#sales) | 18 |
-| [Government and public sector](#government-and-public-sector) | 36 | [Customer service](#customer-service) | 18 |
+| [Government and public sector](#government-and-public-sector) | 41 | [Customer service](#customer-service) | 18 |
 | [Retail and restaurants](#retail-and-restaurants) | 36 | [Legal](#legal) | 18 |
 | [Manufacturing](#manufacturing) | 30 | [IT](#it) | 37 |
 | [Oil, gas and energy](#oil-gas-and-energy) | 30 | [Security](#security) | 35 |
@@ -58,7 +58,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Insurance
 
-31 agents and 403 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
+31 agents and 407 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-36 agents and 474 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+41 agents and 536 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -168,11 +168,13 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Case File Summary](../government/agents/case-file-summary/README.md) | Citizen services | Reads the whole file of a request for review, fifteen to twenty-five pages from many hands, and writes the summary the reviewing officer starts from. | Workflow, event-triggered |
 | [Citizen Case Triage](../government/agents/citizen-case-triage/README.md) | Citizen services | Reads a resident's message in their own words, by email, the contact form, a letter or a voicemail, and sets out for the case officer who sent it, each matter it raises with its service, the details the words give and lack, any sign of danger or of a vulnerable resident, and any open request it repeats or follows, each point with the words or the record it rests on. | Workflow, event-triggered |
 | [Citizen Correspondence Reply](../government/agents/citizen-correspondence-reply/README.md) | Citizen services | For a case ready for a reply, reads the resident's letters and the records and drafts the reply sentence by sentence, each sentence with the records it rests on and the words it quotes. | Workflow, event-triggered |
+| [Contact Adviser Assist](../government/agents/contact-adviser-assist/README.md) | Citizen services | Helps an adviser of the authority's contact centre while a resident is on a call or a chat. | Conversational, answering |
 | [Council Complaints Annual Report](../government/agents/council-complaints-annual-report/README.md) | Citizen services | For one calendar year, reads every complaint with its final reply and its lesson note and prepares the yearly complaints report for the complaints manager. | Workflow, acting |
 | [Inbound Post Triage](../government/agents/inbound-post-triage/README.md) | Citizen services | Reads each item the post room scans or a shared mailbox receives, a letter, an email or a paper handed in, and sets out for the post room supervisor what kind of paper it is, the case or cases it belongs to anywhere in the authority and how each was matched, each date it gives, any sign of urgency or of a vulnerable person, what it encloses and any text that tries to instruct its reader, each point with the words or the record it rests on. | Workflow, event-triggered |
 | [Member Enquiry Briefing](../government/agents/member-enquiry-briefing/README.md) | Citizen services | For one enquiry a councillor has sent about a matter in their ward, gathers what the authority's records say into a briefing for the officer named on it, with a draft reply. | Workflow, event-triggered |
 | [Ombudsman Enquiry Response Pack](../government/agents/ombudsman-enquiry-response-pack/README.md) | Citizen services | For one enquiry from the ombudsman about a complaint that has been through both stages, reads the ombudsman's letter and the whole complaint file and drafts the authority's account point by point, each sentence with the documents it rests on and the words it quotes. | Workflow, acting |
 | [Parking and Fine Appeal Review](../government/agents/parking-and-fine-appeal-review/README.md) | Citizen services | Reads an appeal against a parking penalty charge notice as the motorist wrote it, with what they attached, and reads the officer's notes, the photographs' record, the signage record of the street, the permits, badges and pay-by-phone sessions and the appeal policy. | Workflow, acting |
+| [Plain-Language and Translated Notice](../government/agents/plain-language-and-translated-notice/README.md) | Citizen services | Reads a notice or a letter the authority is about to send to a resident and writes it in plain English and in the language the resident reads, as the contact team recorded it, for the officer named on the notice to read and send. | Workflow, acting |
 | [Policy and Rulings Assistant](../government/agents/policy-and-rulings-assistant/README.md) | Citizen services | Answers a caseworker's question on what the rules say on a point, from the legislation of Meridia, the by-laws of the city, the authority's policies and the past rulings of the ombudsman, the appeal tribunal and the court. | Conversational, answering |
 | [Service and Policy Q&A](../government/agents/service-and-policy-qa/README.md) | Citizen services | Answers a resident signed in to the authority's portal about the city's services, fees and procedures, from the service guide's forty numbered sections only, with the section after every statement; says where the resident's own requests stand, quoting the team's updates, with the due date and the working days the case system gives; and writes a new request in the resident's words as a draft for the contact team, asking first for any detail the service needs. | Conversational, answering |
 | [Social Housing Application Check](../government/agents/social-housing-application-check/README.md) | Citizen services | Reads an application to join the social housing register in its own words, the form's free-text answers, the identity document, the tenancy agreement or bill, payslips or benefit letters, a notice to quit, a medical letter and an employer's or landlord's letter, and checks it against the rules HR-1 to HR-6, one row for each rule with the finding and the records and words it rests on. | Workflow, acting |
@@ -182,6 +184,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Councillor Interest Agenda Check](../government/agents/councillor-interest-agenda-check/README.md) | Council and democracy | Reads the agenda of a meeting to come against the register of members' interests, and lists each possible interest item by item for the monitoring officer, with the members who have no register entry. | Workflow, acting |
 | [Public Consultation Summary](../government/agents/public-consultation-summary/README.md) | Council and democracy | Reads every response to a public consultation as the resident, the business, the body or the petition wrote it, and prepares the summary for the engagement lead. | Workflow, acting |
 | [Budget Bid Review](../government/agents/budget-bid-review/README.md) | Council, finance and records | Reads a department's budget bid in its own words against the budget guidance: the business case, the cost table and each attachment. | Workflow, acting |
+| [Legacy Record to Data](../government/agents/legacy-record-to-data/README.md) | Council, finance and records | Reads an old planning decision or licence held only as text read off its scan, page by page, against the authority's data standard for its kind, and drafts the data record for the records officer. | Workflow, acting |
 | [Records Classification and Retention](../government/agents/records-retention-check/README.md) | Council, finance and records | Reads a sample of each file of a series, a cover sheet, letters, forms and notes, and sets out for the records manager which class of the retention schedule each file belongs to, with the schedule's words and the page's words, or that the sample does not settle it, or that the schedule does not cover it; the date that starts each file's clock as the page writes it; anything the records manager should see before any disposal; and any text that tries to instruct its reader. | Workflow, acting |
 | [Disclosure Redaction Proposal](../government/agents/disclosure-redaction-proposal/README.md) | Grants and procurement | Starts from the review Information Request Review saved on an information request and reads every page of the records it puts in scope, and proposes the passages to redact. | Workflow, acting |
 | [Grant Application Screening](../government/agents/grant-application-screening/README.md) | Grants and procurement | Reads the documents of a grant application to the community fund in their own words and screens it against the fund criteria GC-1 to GC-9, one row for each criterion with the finding and the records and words it rests on. | Workflow, scheduled |
@@ -200,6 +203,8 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Licensed Premises Complaint Review](../government/agents/licensed-premises-complaint-review/README.md) | Licensing | Reads the residents' complaints about a licensed premises in their own words, beside the licence's conditions and hours, its history, the noise readings, the notes of other bodies and the licensing policy on reviews, and sets out for the licensing officer what each complaint says happened, the condition or policy section it touches, the records that bear on it and what each shows, what each complaint adds, the complaints and records that disagree and any words aimed at a reader, each with its words quoted exactly. | Workflow, acting |
 | [Permit Drawing Figures Extraction](../government/agents/permit-drawing-figures-extraction/README.md) | Licensing | Reads the drawing sheets submitted with a building permit application and drafts the figures they show (plot area, footprint, height, storeys, setbacks, parking), each with the sheet and the sentence it comes from, set beside the figure the applicant gave on the form. | Workflow, acting |
 | [Premises Pre-Inspection Brief](../government/agents/premises-pre-inspection-brief/README.md) | Licensing | Before a booked inspection, reads the history of the premises as an inspector would: the earlier inspection reports in the inspectors' own words, the letters sent after a visit and the replies, the complaints and the file notes. | Workflow, event-triggered |
+| [Business Setup Team](../government/agents/business-setup-team/README.md) | Permits and licensing | Four model agents work as a team on one enquiry from a resident who wants to open a business. | Workflow, acting |
+| [Permit Pre-Application Adviser](../government/agents/permit-pre-application-adviser/README.md) | Permits and licensing | Answers a person who plans building work or a change of use, before any application, in their own words: an extension, a fence, a sign, a loft conversion, a cafe in a shop, a business run from home. | Conversational, answering |
 
 ## Retail and restaurants
 

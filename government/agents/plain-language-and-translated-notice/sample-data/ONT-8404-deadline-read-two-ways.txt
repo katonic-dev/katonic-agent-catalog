@@ -1,0 +1,22 @@
+Simulated notice, not sent. Port Ilvane Municipality, every resident, paragraph and figure here are simulated.
+
+Notice: ONT-8404
+Title: Assisted collection: declaration needed
+Resident: RES-3154 Daria Venn
+Language on record: English
+Service: waste services
+Officer: Mina Osei, waste services officer
+Notice date: 1 Dec 2026
+Status: draft, not sent
+
+ONT-8404-P01 | Date and reference
+Date: 1 December 2026. Our reference: ONT-8404. Assisted collection: ACR-5521.
+
+ONT-8404-P02 | About this notice
+Following the assessment visit carried out at 24 Gull Terrace, Saltmarsh on 24 November 2026, the authority is in a position to consider the continuation of the assisted collection of household waste from the property, subject to receipt of the enclosed declaration duly completed and signed by the householder.
+
+ONT-8404-P03 | What you must do
+You must return the completed declaration to the Waste Services Team, Civic Centre, 1 Harbour Square, Port Ilvane within 14 days of the date above, failing which the assisted collection will be withdrawn without further notice.
+
+ONT-8404-P04 | Your right of appeal
+Should the assisted collection be withdrawn, you may ask for that decision to be reviewed by writing to the Waste Services Manager at the same address within 28 days of the withdrawal.

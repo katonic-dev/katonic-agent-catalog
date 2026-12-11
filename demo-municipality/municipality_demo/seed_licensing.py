@@ -178,6 +178,8 @@ def build_licensing(today: date) -> dict:
                  seed_licensing_visits.build_visits(today), seed_licensing_drawings.build_drawings(today),
                  seed_licensing_due.build_due(today), seed_licensing_premises.build_premises(today)):
         own.update(part)
+    from .seed_licensing_preapp import build_preapp; own.update(build_preapp(today))  # noqa: E702 (reads this module)
+    from .seed_licensing_setup import build_setup; own.update(build_setup(today))  # noqa: E702 (reads this module)
     return own
 
 
