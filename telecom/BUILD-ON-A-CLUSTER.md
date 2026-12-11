@@ -48,10 +48,10 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: orders` | 12 | 5 |
 | `Larkstone demo operator: field` | 7 | 5 |
 | `Larkstone demo operator: business` | 27 | 16 |
-| `Larkstone demo operator: wholesale` | 15 | 7 |
+| `Larkstone demo operator: wholesale` | 17 | 9 |
 | `Larkstone demo operator: compliance` | 22 | 14 |
 
-That is 144 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+That is 146 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
 
 The billing connection also holds `list_own_bills` and `get_own_bill`, the reads of a customer's own bills. No agent attaches them as built, and they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of [Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with "Forward caller identity" on, to put that agent in front of customers.
 
@@ -167,7 +167,7 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [SIM Swap Check](agents/sim-swap-check/) | fraud | `get_sim_swap_request`, `get_sim_swap_request_as_received`, `get_sim_swap_account`, `list_sim_swap_contacts`, `get_identity_procedure`, `check_recent_sim_change`, `save_sim_swap_check` | the arrival `sim-swap-request`, or by hand | SIM swap request | `Check SIM swap request <request_id> against the identity procedure.` | 21 |
 | [Tender Response](agents/tender-response/) | business | `get_tender`, `get_tender_document`, `search_approved_answers`, `search_approved_answers_as_recorded`, `save_tender_response` | a call, or by hand | Tender | `Prepare the response to tender <tender_id>.` | 12 |
 | [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/) | assurance | `get_trouble_ticket`, `get_trouble_ticket_as_recorded`, `list_alarms_as_raised`, `get_alarm`, `list_changes_on_equipment`, `get_equipment_as_recorded`, `list_trouble_tickets`, `count_time_between`, `save_ticket_enrichment`, and `add_trouble_ticket_note` after approval | the arrival `trouble-ticket`, or by hand | Trouble ticket | `Prepare the summary of trouble ticket <ticket_id>.` | 19 |
-| [Wholesale Agreement Review](agents/wholesale-agreement-review/) | wholesale | `get_agreement`, `get_standard_terms`, `get_review_checklist`, `save_agreement_review` | a call, or by hand | Agreement | `Review agreement <agreement_id> against the standard terms.` | 8 |
+| [Wholesale Agreement Review](agents/wholesale-agreement-review/) | wholesale | `get_agreement`, `get_agreement_as_sent`, `get_agreement_schedule`, `get_standard_terms`, `get_review_checklist`, `save_agreement_review` | a call, or by hand | Agreement | `Review agreement <agreement_id> against the standard terms.` | 13 |
 
 Things to know:
 
