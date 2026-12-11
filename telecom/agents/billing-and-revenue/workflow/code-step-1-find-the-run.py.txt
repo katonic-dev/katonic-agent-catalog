@@ -1,4 +1,4 @@
-# Billing & Revenue, Code step 1: the one revenue assurance run id in the message. The same text as find_run_id in step.py.
+# Billing & Revenue, Code step 1: the one revenue assurance run the message names. The same text as find_run_id in step.py.
 import re
 
 RUN_ID = r"\bRA-\d{4}\b"

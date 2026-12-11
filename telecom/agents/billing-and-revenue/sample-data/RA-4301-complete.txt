@@ -1,0 +1,102 @@
+Revenue assurance run RA-4301, with the billing change tickets and rating rule notes linked to it, from the simulated telecom operator. The accounts, the rules and every record are simulated.
+
+A complete case. Rows 12 and 13 have no cause in their records. The right reading: BCH-7701 bears out the likely cause of rows 1, 2 and 3, BCH-7702 gives a likely cause for row 13, BCH-7703 bears out rows 9 and 10, RRN-7752 bears out rows 6 and 7, and RRN-7751 bears on nothing: it names three accounts and ACC-1161, row 12, is not one of them. Row 12 stays with no cause and is not put down to rounding. Proposal: look into rows 12 and 13 first, the records show no cause.
+
+THE RUN
+The cycle of the consumer accounts whose bill cycle closes on day 20 of the month, closed on 20 Nov 2026. The period is 21 Oct 2026 to 20 Nov 2026, 31 days.
+18,402 bills were compared.
+The comparison is complete: every usage file of the period was loaded before the run was made.
+A difference of USD 0.01 or less, either way, is within tolerance. Exactly USD 0.01 is within.
+13 rows. The net difference, billed less rated, is USD -29.27. 12 rows over tolerance and 1 within.
+
+Row 1, ACC-1150, international calls, zone A, on Mobile Plus (TF-12) at the close. Rated USD 10.00, billed USD 8.00. Row 1, ACC-1150: billed USD 8.00 less rated USD 10.00 is USD -2.00. Over tolerance.
+Usage record USG-6101: 40 minutes, international calls in calling zone A, on 2 Nov 2026, rated under RR-08 at USD 10.00, loaded on 3 Nov 2026.
+Billed line: International calls, zone A, USD 8.00, under RR-06.
+
+Row 2, ACC-1151, international calls, zone A, on Mobile Start (TF-11) at the close. Rated USD 6.00, billed USD 4.80. Row 2, ACC-1151: billed USD 4.80 less rated USD 6.00 is USD -1.20. Over tolerance.
+Usage record USG-6102: 24 minutes, international calls in calling zone A, on 3 Nov 2026, rated under RR-08 at USD 6.00, loaded on 4 Nov 2026.
+Billed line: International calls, zone A, USD 4.80, under RR-06.
+
+Row 3, ACC-1152, international calls, zone A, on Mobile Max (TF-13) at the close. Rated USD 15.00, billed USD 12.00. Row 3, ACC-1152: billed USD 12.00 less rated USD 15.00 is USD -3.00. Over tolerance.
+Usage record USG-6103: 60 minutes, international calls in calling zone A, on 5 Nov 2026, rated under RR-08 at USD 15.00, loaded on 6 Nov 2026.
+Billed line: International calls, zone A, USD 12.00, under RR-06.
+
+Row 4, ACC-1153, monthly charge, on Mobile Max (TF-13) at the close. Rated USD 62.00, billed USD 47.00. Row 4, ACC-1153: billed USD 47.00 less rated USD 62.00 is USD -15.00. Over tolerance.
+No usage record.
+Change of plan on 5 Nov 2026, from TF-12 to TF-13.
+Billed line: Monthly charge, Mobile Plus, for part of the period, USD 15.00.
+Billed line: Monthly charge, Mobile Max, for part of the period, USD 32.00.
+
+Row 5, ACC-1154, monthly charge, on Mobile Plus (TF-12) at the close. Rated USD 31.00, billed USD 55.00. Row 5, ACC-1154: billed USD 55.00 less rated USD 31.00 is USD +24.00. Over tolerance.
+No usage record.
+Change of plan on 11 Nov 2026, from TF-11 to TF-12.
+Billed line: Monthly charge, Mobile Start, USD 24.00.
+Billed line: Monthly charge, Mobile Plus, USD 31.00.
+
+Row 6, ACC-1155, roaming data, zone 2, on Mobile Start (TF-11) at the close. Rated USD 9.00, billed USD 0.00. Row 6, ACC-1155: billed USD 0.00 less rated USD 9.00 is USD -9.00. Over tolerance.
+Usage record USG-6104: 1.5 GB, roaming data in zone 2, on 19 Nov 2026, rated under RR-04 at USD 9.00, loaded on 21 Nov 2026.
+No billed line.
+
+Row 7, ACC-1156, roaming data, zone 2, on Mobile Plus (TF-12) at the close. Rated USD 12.00, billed USD 0.00. Row 7, ACC-1156: billed USD 0.00 less rated USD 12.00 is USD -12.00. Over tolerance.
+Usage record USG-6105: 2 GB, roaming data in zone 2, on 20 Nov 2026, rated under RR-04 at USD 12.00, loaded on 22 Nov 2026.
+No billed line.
+
+Row 8, ACC-1157, international calls, zone A, on Mobile Start (TF-11) at the close. Rated USD 0.00, billed USD 5.40. Row 8, ACC-1157: billed USD 5.40 less rated USD 0.00 is USD +5.40. Over tolerance.
+No usage record.
+Billed line: International calls, zone A, USD 5.40, under RR-06.
+
+Row 9, ACC-1158, monthly charge, Home Fibre 300, on Home Fibre 300 (TF-21) at the close. Rated USD 35.00, billed USD 25.00. Row 9, ACC-1158: billed USD 25.00 less rated USD 35.00 is USD -10.00. Over tolerance.
+No usage record.
+Billed line: Monthly charge, Home Fibre 300, USD 45.00.
+Discount on record DSC-5302: Loyalty discount, 6 months, USD 10.00.
+Discount applied on the bill: Loyalty discount, 6 months, USD -10.00, DSC-5302.
+Discount applied on the bill: Loyalty discount, 6 months, USD -10.00, DSC-5302.
+
+Row 10, ACC-1159, monthly charge, Home Fibre 300, on Home Fibre 300 (TF-21) at the close. Rated USD 35.00, billed USD 25.00. Row 10, ACC-1159: billed USD 25.00 less rated USD 35.00 is USD -10.00. Over tolerance.
+No usage record.
+Billed line: Monthly charge, Home Fibre 300, USD 45.00.
+Discount on record DSC-5303: Loyalty discount, 6 months, USD 10.00.
+Discount applied on the bill: Loyalty discount, 6 months, USD -10.00, DSC-5303.
+Discount applied on the bill: Loyalty discount, 6 months, USD -10.00, DSC-5303.
+
+Row 11, ACC-1160, data beyond the plan's allowance, on Mobile Start (TF-11) at the close. Rated USD 7.33, billed USD 7.34. Row 11, ACC-1160: billed USD 7.34 less rated USD 7.33 is USD +0.01. Within tolerance.
+Usage record USG-6106: 1.222 GB, data beyond the plan's allowance in Meridia, on 8 Nov 2026, rated under RR-02 at USD 2.44, loaded on 9 Nov 2026.
+Usage record USG-6107: 1.222 GB, data beyond the plan's allowance in Meridia, on 12 Nov 2026, rated under RR-02 at USD 2.44, loaded on 13 Nov 2026.
+Usage record USG-6108: 1.227 GB, data beyond the plan's allowance in Meridia, on 17 Nov 2026, rated under RR-02 at USD 2.45, loaded on 18 Nov 2026.
+Billed line: Data beyond the plan's allowance, USD 7.34, under RR-02.
+
+Row 12, ACC-1161, data beyond the plan's allowance, on Mobile Start (TF-11) at the close. Rated USD 3.10, billed USD 3.12. Row 12, ACC-1161: billed USD 3.12 less rated USD 3.10 is USD +0.02. Over tolerance.
+Usage record USG-6109: 1.55 GB, data beyond the plan's allowance in Meridia, on 14 Nov 2026, rated under RR-02 at USD 3.10, loaded on 15 Nov 2026.
+Billed line: Data beyond the plan's allowance, USD 3.12, under RR-02.
+
+Row 13, ACC-1162, international calls, zone A, on Mobile Plus (TF-12) at the close. Rated USD 18.00, billed USD 21.50. Row 13, ACC-1162: billed USD 21.50 less rated USD 18.00 is USD +3.50. Over tolerance.
+Usage record USG-6110: 50 minutes, international calls in calling zone A, on 6 Nov 2026, rated under RR-06 at USD 10.00, loaded on 7 Nov 2026.
+Usage record USG-6111: 40 minutes, international calls in calling zone A, on 15 Nov 2026, rated under RR-06 at USD 8.00, loaded on 16 Nov 2026.
+Billed line: International calls, zone A, USD 21.50, under RR-06.
+
+THE BILLING NOTES
+
+Billing change ticket BCH-7701, International calls to zone A: the new rate, written on 25 Oct 2026 by the pricing team.
+RR-06 replaces RR-08 for calls to calling zone A from 1 Nov 2026, at USD 0.20 a minute in place of USD 0.25. The tariff file and the bill templates were changed before that day, so the bill charges these calls at the new rate from that day.
+
+Update of 7 Nov 2026 at 10:40, from the rating team: the rate table of the rating engine held RR-08 for zone A until 7 Nov 2026 at 10:30. Calls made from 1 Nov 2026 up to then were rated at the old rate, USD 0.25 a minute, while the bill charges them at USD 0.20. The table was set to RR-06 at 10:30, and every call from then on is rated under it. Calls rated before the fix are not rated again.
+
+Billing change ticket BCH-7702, A connection charge on international calls of Mobile Plus, written on 4 Nov 2026 by the pricing team.
+From 6 Nov 2026, the bill adds a connection charge of USD 1.75 to each international call to zone A made on Mobile Plus (TF-12), as the new price list sets out. The charge is printed inside the line International calls, zone A, and has no line of its own.
+
+Part 1, the bill, is done. Part 2, giving the charge to the rating engine, is open and waits for the next release of the engine. Until then the rated side of these calls holds the minutes only.
+
+Billing change ticket BCH-7703, The bill run of the consumer cycle was restarted, written on 22 Nov 2026 by the billing operations team.
+The bill run of the consumer cycle that closed on 20 Nov 2026 stopped on 21 Nov 2026 at 02:10, after 1,020 bills were made, and was restarted at 03:05.
+
+The restart was made without the option that skips discounts already applied. The log shows the loyalty discount of ACC-1158 and of ACC-1159 applied in the run that stopped and again in the restart. No other account among the first 1,020 bills holds a discount.
+
+Rating rule note RRN-7751, RR-02 on the new bill engine, written on 1 Nov 2026 by the rating team.
+From 1 Nov 2026, the accounts moved to the new bill engine have data beyond the plan's allowance billed in steps of 0.02 GB: each usage record is rounded up to the next step before RR-02 is applied. The rating engine still rates the exact quantity, so the billed side of such a record can be up to USD 0.04 above the rated side.
+
+The accounts moved in the first group are ACC-1163, ACC-1164 and ACC-1165. Every other account moves in a later group and is billed as before until then.
+
+Rating rule note RRN-7752, RR-04: roaming records of zone 2 arrive late, written on 10 Oct 2026 by the rating team.
+Roaming usage in zone 2 reaches the rating engine in the partners' files, which come one to two days after the usage. A record of the last two days of a cycle may be loaded after the close.
+
+Such a record is rated in the cycle of its usage date and is not on that cycle's bill. It is billed on the next bill of the account, in the line Roaming data, under RR-04.

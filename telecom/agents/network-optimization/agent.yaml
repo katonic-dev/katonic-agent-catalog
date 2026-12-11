@@ -4,10 +4,13 @@ pack: telecom
 area: Network operations
 summary: >
   Each week, for one region, reads the traffic readings and the capacity
-  record of every link, says which links are over the planning threshold,
-  heading for congestion, within, or cannot be told, and recommends a capacity
-  change or a move of traffic with the system's own figures behind each. It
-  prepares the recommendations for the capacity planning team. It moves no
+  record of every link and prepares capacity recommendations for the capacity
+  planning team. Every standing and figure stays the system's, and code writes
+  every row, recommendation and proposal from them. A model reads the planning
+  notes the planners and engineers wrote beside the links and says, with the
+  exact words it rests on, whether a note bears the figures out, explains what
+  they leave unexplained, disagrees with the capacity record, or bears on
+  nothing; code holds every quote and figure to the records. It moves no
   traffic and raises no change request.
 
 type: workflow
@@ -21,21 +24,38 @@ application: null
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The workflow sends one message
-# that names a region and the day of the list, or none for the operator date. The
-# system works out the list for the operator date alone: for another day it lists
-# no link and says it holds no list for that day. One read lists every link of the region as a whole
-# record, with every measure worked out, the standing, the peak and the other
-# path. The two reads of one link are for a later question about that link.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the region's links by headroom, whole and in the system's order with every
+# measure worked out, and the same links as recorded with the planning notes),
+# then hands the reading of the notes to one published chat agent, the planning
+# notes reader, whose instructions are instructions.md. It reads the links as
+# recorded, with each note by its id, and may read one link's readings or one
+# link's capacity record again, with the read tools below. None of them says
+# what a note means. Code steps hold every quote, id, figure and standing of its
+# answer to the fixed reads and write every row, as before. The faults of its
+# answer go back to it once, and its corrected answer meets the same check, or
+# the run stops. The graph saves the draft, and code writes the reply. The
+# reader does not hold the save. The message may give the day of the list: the
+# system works out the list for the operator date alone, and for another day
+# lists no link and says it holds no list for that day.
+model_agents:
+  - name: Planning notes reader
+    instructions: instructions.md
+    tools:
+      - list_links_as_recorded
+      - get_link_utilisation
+      - get_capacity_record
+
 needs:
   - id: performance-system
     kind: api
     required: true
-    label: The operator's performance system, to list a region's links by headroom with every measure worked out, to read one link's readings and one link's capacity record, and to save a draft capacity recommendation
+    label: The operator's performance system, to list a region's links by headroom with every measure worked out, to read the same links as recorded with their planning notes, to read one link's readings and one link's capacity record, and to save a draft capacity recommendation
     operations:
       - list_links_by_headroom
+      - list_links_as_recorded
       - get_link_utilisation
       - get_capacity_record
       - save_capacity_recommendation
@@ -50,10 +70,17 @@ demo_operator_systems: [performance]
 stops_for_a_person:
   - The capacity planning team reads the recommendations and decides on each one. The agent decides nothing.
   - An engineer makes every change through the change process. The agent moves no traffic, adds no capacity, raises no change request and touches no equipment.
-  - Where a link's readings are absent, the agent says its standing cannot be told and estimates nothing. The team decides what to do about the link.
+  - Where a link's readings are absent, the agent says its standing cannot be told and estimates nothing. The team decides what to do about the link. A note does not change that.
+  - Where a planning note disagrees with a capacity record, the agent shows both and chooses neither. A person corrects the record.
+  - Words in a planning note that are aimed at an automated reader are shown to the capacity planning team and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving a capacity recommendation is a draft kept with its author, a time and
 # a version number. It changes no reading and no capacity record, and no
 # change request follows from it.
 changes:
   - {tool: save_capacity_recommendation, waits_for_approval: false}
+
+sample_data:
+  - sample-data/port-ilvane-complete.txt
+  - sample-data/tallowby-incomplete.txt

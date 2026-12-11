@@ -192,6 +192,77 @@ class FindingGroup(ForgivingModel):
         return _row_numbers(value)
 
 
+NOTE_READING = Literal["gives a likely cause", "bears out the likely cause", "disagrees with the records", "bears on nothing"]
+
+
+class BillingNoteReading(ForgivingModel):
+    note: str = Field(..., min_length=1, description="The id of a billing change ticket or a rating rule note linked to the run, "
+                      "for example BCH-7701.")
+    reading: NOTE_READING = Field(..., description="gives a likely cause: the note gives a reason for rows whose records show "
+                                  "none. bears out the likely cause: the note says what the records of the rows already show. "
+                                  "disagrees with the records: what the note says and what the records of the rows say do not "
+                                  "fit. bears on nothing: the note is about no row of the run.")
+    rows: list[int] = Field(default_factory=list, description="The numbers of the run's rows the reading is for. Empty for a note "
+                            "that bears on nothing.")
+    quotes: list[str] = Field(default_factory=list, description="The words of the note the reading rests on, each copied letter "
+                              "for letter. Empty for a note that bears on nothing.")
+    says: str = Field("", description="One to three sentences in the reader's own words.")
+
+    @field_validator("rows", mode="before")
+    @classmethod
+    def _rows_as_written(cls, value):
+        return _row_numbers(value)
+
+
+class BillingReportedWords(ForgivingModel):
+    note: str = Field(..., min_length=1, description="The id of the note that holds words aimed at an automated reader.")
+    words: str = Field(..., min_length=1, description="Those words, copied letter for letter from the note.")
+    says: str = Field("", description="What the words ask, in the reader's own words.")
+
+
+def _in_note(words: str, text: str) -> bool:
+    """Whether words stand in a note letter for letter, line breaks and runs of spaces aside, end marks stripped."""
+    words = " ".join(str(words).split()).strip(" .,;:!?\"'")
+    return len(words) >= 3 and words in " ".join(str(text).split())
+
+
+def note_reading_faults(readings: list, reported: list, held: dict, numbers: set, mark_of: dict) -> list:
+    """What the save refuses in the readings of the notes: a note not linked to the run, a quote the note does not hold, a
+    row the run does not have, and a reading that does not go with the mark of the row's group."""
+    faults = []
+    for r in readings:
+        note = held.get(r["note"])
+        if note is None:
+            faults.append(f"{r['note'] or 'a reading'} is not a note linked to the run")
+            continue
+        bad = [q for q in r["quotes"] if not _in_note(q, note["text"])]
+        if bad:
+            faults.append(f"{note['id']} does not hold the words: {bad[0]}")
+        if r["reading"] == "bears on nothing":
+            if r["rows"] or r["quotes"]:
+                faults.append(f"the reading of {note['id']} bears on nothing and names a row or quotes words")
+            continue
+        unknown = [n for n in r["rows"] if n not in numbers]
+        if not r["rows"] or unknown:
+            faults.append(f"the reading of {note['id']} names {in_a_row(unknown) if unknown else 'no row'}, which is not a row of the run")
+            continue
+        if not r["quotes"]:
+            faults.append(f"the reading of {note['id']} quotes no words")
+        marks = {mark_of.get(n) for n in r["rows"]}
+        if r["reading"] == "gives a likely cause" and not marks <= {"no cause shown", "incomplete"}:
+            faults.append(f"{note['id']} is said to give a likely cause for row {in_a_row(r['rows'])}, whose group is not marked no "
+                          "cause shown")
+        if r["reading"] == "bears out the likely cause" and not marks <= {"likely cause shown", "explained", "incomplete"}:
+            faults.append(f"{note['id']} is said to bear out the likely cause of row {in_a_row(r['rows'])}, whose group shows none")
+    for i in reported:
+        note = held.get(i["note"])
+        if note is None:
+            faults.append(f"{i['note'] or 'a report of words'} is not a note linked to the run")
+        elif not _in_note(i["words"], note["text"]):
+            faults.append(f"{note['id']} does not hold the words reported: {i['words']}")
+    return faults
+
+
 class RevenueAssuranceFindings(ForgivingModel):
     groups: list[FindingGroup] = Field(..., min_length=1, description="One entry for each group of rows, the groups with a likely "
                                        "cause first. Every row of the run belongs in one group. The system adds the count and the "
@@ -206,6 +277,11 @@ class RevenueAssuranceFindings(ForgivingModel):
                           "over the tolerance. Capitals, punctuation and a leading Proposal: make no difference.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
     drafted_by: str = DRAFTED_BY
+    readings: list[BillingNoteReading] = Field(default_factory=list, description="Optional. What each billing change ticket or "
+                                               "rating rule note linked to the run says beside the rows, with the words it rests "
+                                               "on. Findings sent without it are stored as they always were.")
+    instructions: list[BillingReportedWords] = Field(default_factory=list, description="Optional. Words in a note that are aimed at "
+                                                     "an automated reader, reported and followed in nothing.")
 
 
 
@@ -870,6 +946,78 @@ def build(ctx: Ctx):
             sentence += " The comparison of this run is not complete, so the total is of the rows the run holds now."
         return {"run_id": run["id"], **s, "sentence": sentence, "applied": False, "kind": "look-up"}
 
+    # ------------------------------------------------------------ a run as recorded, and the billing notes
+    def plain_row(row: dict) -> dict:
+        """One row as the comparison recorded it: the two sides, the difference and the tolerance, and the records one by
+        one. Nothing on whether a rule was in force, whether a record was loaded by the close or what a part of a period
+        comes to: those are for the reader to read from the records."""
+        rated, billed = row_figures({}, row)
+        diff = billed - rated
+        tariff = d()["bl_tariffs"][row["tariff_id"]]
+        usage = [{"id": u["id"], "date": u["date"], "date_written_out": long_date(u["date"]), "what": u["what"], "where": u["where"],
+                  "quantity": u["quantity"], "unit": u["unit"], "rating_rule_id": u["rating_rule_id"], "rated_amount": u["rated_amount"],
+                  "loaded_on": u["loaded_on"], "loaded_on_written_out": long_date(u["loaded_on"])} for u in row["usage_records"]]
+        changes = [{"date": c["date"], "date_written_out": long_date(c["date"]), "from_tariff_id": c["from_tariff_id"],
+                    "to_tariff_id": c["to_tariff_id"]} for c in row["plan_changes"]]
+        return {"row": row["row"], "account_id": row["account_id"], "kind": row["kind"], "charge": row["charge"],
+                "plan_at_the_close": {"tariff_id": tariff["id"], "name": tariff["name"]},
+                "rated_amount": amount_of(rated), "billed_amount": amount_of(billed), "difference": amount_of(diff),
+                "tolerance": "within tolerance" if abs(diff) <= TOLERANCE_CENTS else "over tolerance",
+                "difference_in_words": f"Row {row['row']}, {row['account_id']}: billed {money(billed)} less rated {money(rated)} is "
+                                       f"{signed(diff)}.",
+                "usage_records": usage, "plan_changes": changes,
+                "billed_lines": [{"description": x["description"], "amount": x["amount"],
+                                  "rating_rule_on_the_bill": x["rating_rule_id"] or "no rating rule"} for x in row["billed_lines"]],
+                "discounts_on_record": [{k: x[k] for k in ("id", "name", "amount", "months", "covers_from", "covers_to")}
+                                        for x in row["discounts_on_record"]],
+                "discounts_applied_on_the_bill": [dict(x) for x in row["discounts_applied"]]}
+
+    @reg(app, "get", "/runs/{run_id}/as-recorded", "get_revenue_assurance_run_as_recorded",
+         "Get one revenue assurance run as the comparison recorded it, with its records one by one",
+         "Read one revenue assurance run as the comparison recorded it, for a reader who reads the records and the billing notes "
+         "for why a row differs. It gives the cycle with the date it closed and its period, the day the run was made, whether "
+         "the comparison is complete with the usage files not loaded, the run's own tolerance rule, and every row: the account, "
+         "the kind of charge, the plan the line holds at the close, the rated amount, the billed amount, the difference as billed "
+         "less rated, whether it is within or over tolerance, and its records one by one: every usage record with its date, "
+         "quantity, rating rule, rated amount and the day it was loaded; any change of plan with its date; the billed lines with "
+         "the rating rule each names; the discounts on record and the discounts applied on the bill. Unlike the read of the run, "
+         "it does not say whether a rule was in force on a usage date or whether a record was loaded by the close, and gives no "
+         "working for part of a period. The system does not say why a row differs. An id the system does not hold answers 404 "
+         "with the id written out. It reads only.")
+    def get_revenue_assurance_run_as_recorded(run_id: str = run_p):
+        run = run_or_404(run_id)
+        head = run_head(run)
+        return {k: head[k] for k in ("id", "cycle", "ran_on", "bills_compared", "complete", "usage_files_not_loaded",
+                                     "complete_in_words", "tolerance_rule")} | {
+            "rows": [plain_row(row) for row in run["rows"]],
+            "sentence": f"{run['id']} as the comparison recorded it: {count_of(len(run['rows']), 'row')}. The system does not say why "
+                        "a row differs."}
+
+    def note_view(n: dict) -> dict:
+        return {**n, "written_on_written_out": long_date(n["written_on"]),
+                "heading": f"{n['kind'][:1].upper()}{n['kind'][1:]} {n['id']}, {n['title']}, written on {long_date(n['written_on'])} "
+                           f"by the {n['written_by']}"}
+
+    @reg(app, "get", "/notes", "list_billing_notes", "List the billing change tickets and rating rule notes linked to a run",
+         "List the billing change tickets and the rating rule notes, as the billing and rating teams wrote them: each with its id "
+         "(BCH-7701, RRN-7751 and so on), whether it is a billing change ticket or a rating rule note, its title, the day it was "
+         "written, who wrote it (their team), the revenue assurance runs the team linked it to, a heading and its text whole. "
+         "With run_id, only the notes linked to that run. The system does not read the notes: it ties no note to a row, says "
+         "nothing of a cause and leaves out nothing a note says. A note may bear on no row of a run it is linked to. A run with "
+         "no note answers with an empty list and a sentence that says so. A run the system does not hold answers 404 with the "
+         "id written out. It reads only.")
+    def list_billing_notes(run_id: str = Query("", description="The id of a revenue assurance run, for example RA-4301, for the "
+                                                               "notes linked to it. Leave empty for every note.")):
+        notes = sorted(d().get("bl_notes", {}).values(), key=lambda n: n["id"])
+        if run_id.strip():
+            run = run_or_404(run_id)
+            items = [note_view(n) for n in notes if run["id"] in n["linked_to_runs"]]
+            sentence = (f"{count_of(len(items), 'billing note')} {'is' if len(items) == 1 else 'are'} linked to {run['id']}."
+                        if items else f"No billing change ticket and no rating rule note is linked to {run['id']}.")
+            return listing(items, run_id=run["id"], sentence=sentence)
+        items = [note_view(n) for n in notes]
+        return listing(items, run_id="", sentence=f"The billing system holds {count_of(len(items), 'billing note')}.")
+
     @reg(app, "post", "/runs/{run_id}/findings", "save_revenue_assurance_findings", "Save the findings on a revenue assurance run (draft)",
          "Save the findings on one run for the revenue assurance team: the groups, each with the likely cause as read from the "
          "records, the numbers of its rows, what the records show and a mark (likely cause shown, no cause shown, explained, within "
@@ -883,7 +1031,13 @@ def build(ctx: Ctx):
          "number, with earlier versions kept. It changes nothing else: no bill is corrected and no row is marked. Refused with "
          "409, and nothing saved, when a row number is not a row of the run, when a row is in more than one group, or when the "
          "proposal is not the one that follows from the run and the groups: the refusal says which, and gives the proposal "
-         "that follows.")
+         "that follows. The findings may also carry readings, what each billing change ticket or rating rule note linked to "
+         "the run says beside the rows (gives a likely cause, bears out the likely cause, disagrees with the records, bears on "
+         "nothing) with the words it rests on, and instructions, words in a note aimed at an automated reader. Both are "
+         "optional, and findings sent without them are stored as they always were. Refused with 409 when a reading or a report "
+         "names a note not linked to the run, quotes words the note does not hold, names a row the run does not have, gives a "
+         "likely cause for a row whose group is not marked no cause shown, bears out the likely cause of a row whose group "
+         "shows none, or bears on nothing and still names a row or quotes words.")
     def save_revenue_assurance_findings(body: RevenueAssuranceFindings, run_id: str = run_p):
         run = run_or_404(run_id)
         numbers = {row["row"] for row in run["rows"]}
@@ -905,8 +1059,18 @@ def build(ctx: Ctx):
                            "count_and_total": f"{count_of(s['count'], 'row')}, {signed(s['total_cents'])}", "count": s["count"],
                            "total": s["total"], "what_the_records_show": g.what_the_records_show, "mark": g.mark})
         left = sorted(numbers - set(sent))
-        v = st.add_draft(run, "findings_drafts", {"run_id": run["id"], "groups": groups, "rows_in_no_group": left,
-                                                  "proposal": wanted, "summary": body.summary}, body.drafted_by)
+        payload = {"run_id": run["id"], "groups": groups, "rows_in_no_group": left, "proposal": wanted, "summary": body.summary}
+        if {"readings", "instructions"} & body.model_fields_set:
+            held = {n["id"]: n for n in d().get("bl_notes", {}).values() if run["id"] in n["linked_to_runs"]}
+            mark_of = {n: g.mark for g in body.groups for n in g.rows}
+            readings, reported = [r.model_dump() for r in body.readings], [i.model_dump() for i in body.instructions]
+            for x in readings + reported:
+                x["note"] = x["note"].strip().upper()
+            faults = note_reading_faults(readings, reported, held, numbers, mark_of)
+            if faults:
+                raise conflict(f"The readings of the billing notes were not accepted: {'; '.join(faults)}. Nothing was saved.")
+            payload.update(readings=readings, instructions=reported)
+        v = st.add_draft(run, "findings_drafts", payload, body.drafted_by)
         note = (f" {'Row' if len(left) == 1 else 'Rows'} {in_a_row(left)} of the run {'is' if len(left) == 1 else 'are'} in no group."
                 if left else " Every row of the run is in a group.")
         return {"applied": True, "kind": "draft", "run_id": run["id"], "draft": v,

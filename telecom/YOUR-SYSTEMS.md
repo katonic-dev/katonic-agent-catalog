@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 900 parts: 316 raw, 129 joined and 455 computed.
+Across the 32 agents the pages list 915 parts: 322 raw, 131 joined and 462 computed.
 
 ## Agent by agent
 
@@ -18,7 +18,7 @@ Across the 32 agents the pages list 900 parts: 316 raw, 129 joined and 455 compu
 |---|---|---|---|---|---|
 | [Bill Dispute Investigation](agents/bill-dispute-investigation/YOUR-SYSTEMS.md) | 8 | 8 | 9 | 17 | A dispute case service on top of rating and billing. |
 | [Bill Explanation](agents/bill-explanation/YOUR-SYSTEMS.md) | 1 | 2 | 6 | 9 | A bill explanation service on top of rating and billing. |
-| [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 2 | 4 | 6 | 13 | A revenue assurance comparison engine. |
+| [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 5 | 8 | 8 | 17 | A revenue assurance comparison engine. |
 | [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 5 | 14 | 3 | 18 | A change rule measures service over change management, the inventory and the change calendar. |
 | [Churn Prediction](agents/churn-prediction/YOUR-SYSTEMS.md) | 5 | 13 | 6 | 19 | A churn feature pipeline. |
 | [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 6 | 14 | 4 | 12 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
@@ -29,7 +29,7 @@ Across the 32 agents the pages list 900 parts: 316 raw, 129 joined and 455 compu
 | [Field Operations](agents/field-operations/YOUR-SYSTEMS.md) | 4 | 10 | 0 | 16 | A dispatch measurement service. |
 | [Fraud Detection](agents/fraud-detection/YOUR-SYSTEMS.md) | 4 | 7 | 7 | 14 | A fraud measurement service that gathers, for each account, registrations, line openings across all accounts, call detail records and bills, and measures the seven patterns with the records behind each value. |
 | [Inventory Reconciliation](agents/inventory-reconciliation/YOUR-SYSTEMS.md) | 3 | 6 | 5 | 13 | A discovery-versus-inventory reconciliation engine. |
-| [Network Optimization](agents/network-optimization/YOUR-SYSTEMS.md) | 3 | 8 | 1 | 19 | A capacity measures service over performance monitoring. |
+| [Network Optimization](agents/network-optimization/YOUR-SYSTEMS.md) | 4 | 10 | 1 | 22 | A capacity measures service over performance monitoring. |
 | [Network Security](agents/network-security/YOUR-SYSTEMS.md) | 6 | 8 | 3 | 20 | A security case read across the SIEM, log collection and the inventory. |
 | [Number Porting Check](agents/number-porting-check/YOUR-SYSTEMS.md) | 6 | 10 | 5 | 14 | A porting case read that joins the request and the losing operator's response to the CRM and to open orders, compares the fields, and counts days and working days against a calendar of weekends and public holidays. |
 | [Order Fallout](agents/order-fallout/YOUR-SYSTEMS.md) | 2 | 2 | 0 | 10 | A step clock in order management. |

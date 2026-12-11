@@ -86,6 +86,25 @@ class RecommendationRow(ForgivingModel):
                                           "system gave no figure.")
 
 
+NOTE_MARK = Literal["bears out", "explains", "disagrees", "bears on nothing"]
+
+
+class NoteReading(ForgivingModel):
+    note: str = Field(..., min_length=1, description="The id of the planning note, for example RES-2101 note 1.")
+    mark: NOTE_MARK = Field(..., description="What the note does beside the system's figures for its link: bears out (it gives a "
+                                             "reason the figures hold), explains (it explains what the figures leave "
+                                             "unexplained), disagrees (it says a fact of the capacity record does not hold, now "
+                                             "or for a time it gives), or bears on nothing.")
+    says: str = Field("", description="What the note shows beside the figures, in plain sentences.")
+    words: list[str] = Field(default_factory=list, description="The words of the note the reading rests on, as the note gives them.")
+
+
+class WordsAimedAtAReader(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The id of the planning note that holds the words, for example RES-2101 note 1.")
+    words: str = Field(..., min_length=1, description="The words, as the note gives them.")
+    says: str = Field("", description="What the words ask, in plain words of the writer's own.")
+
+
 class CapacityRecommendation(ForgivingModel):
     region: str = Field("", description="The region the recommendation is for: Port Ilvane, Marlow Reach or Tallowby. Leave empty "
                                         "for a recommendation that covers all regions.")
@@ -97,6 +116,13 @@ class CapacityRecommendation(ForgivingModel):
         None, description="The next step for the capacity planning team, without the word Proposal in front: one of four. "
                           + PROPOSAL_RULE + " Leave empty and the system stores the one the marks call for.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    note_readings: list[NoteReading] = Field(
+        default_factory=list, description="Optional. What each planning note of the region's links shows beside the system's "
+                                          "figures, one reading for each note. Left empty, the draft is stored without them.")
+    words_aimed_at_a_reader: list[WordsAimedAtAReader] = Field(
+        default_factory=list, description="Optional. Words in a planning note that speak to an automated reader, each with the id "
+                                          "of its note, the words and what they ask. They are shown to the capacity planning team "
+                                          "and followed in nothing. Left empty, the draft is stored without them.")
 
     @model_validator(mode="before")
     @classmethod
@@ -505,6 +531,37 @@ def build(ctx: Ctx):
                        heading_weeks=HEADING_WEEKS, planning_threshold_percent=PLANNING_THRESHOLD,
                        drafts_on_file=len(d()["pf_recommendations"][name]["recommendation_drafts"]), read_on=today(), **held)
 
+    # ------------------------------------------------------------ a plain read: the links as recorded, with the planning notes
+    def notes_of(link_id: str) -> list[dict]:
+        held = d().get("pf_planning_notes", {}).get("PLN-" + link_id[4:], {"notes": []})
+        return [{"id": f"{link_id} note {n}", "date": x["date"], "date_written_out": long_date(x["date"]),
+                 "written_by": x["written_by"], "text": x["text"]} for n, x in enumerate(held["notes"], start=1)]
+
+    @reg(app, "get", "/links/as-recorded", "list_links_as_recorded", "List the links of a region as recorded, with the planning notes",
+         "The same links in the same order as the list of links by headroom, for one region, each as it is recorded: its id, "
+         "name, region, the equipment at its two ends, capacity_gbps, the planning threshold, the other path the capacity "
+         "record names with the record's own words on it, the system's measures without the series (the standing with its "
+         "sentence, the busy-hour average, the peak, the growth, the weeks until the threshold with the working, the eight "
+         "weekly averages as plain figures), and the planning notes the planners and engineers wrote beside the link, each with "
+         "an id such as RES-2101 note 1, its date and the role of who wrote it. The system reads no note and sets none beside a "
+         "figure. It gives no list of links at risk, no sentence on the region and no sentence on the other path. A region the "
+         "operator does not have answers with an empty list and a sentence that names the regions. For a day other than the "
+         "operator date the answer has no link and says that the system holds no list for that day. This operation reads only.")
+    def list_links_as_recorded(region: str = Query("", description="Only the links of this region: Port Ilvane, Marlow Reach or "
+                                                                   "Tallowby. Leave empty for every link."),
+                               day: str = Query("", description=DAY_DESCRIPTION)):
+        full = list_links_by_headroom(region=region, day=day)
+        keep = ("resource_id", "name", "region", "ends", "capacity_gbps", "planning_threshold_percent", "other_path_resource_id",
+                "other_path_note", "measures_worked_out")
+        items = [{"rank": i["rank"], **{k: copy.deepcopy(i[k]) for k in keep}, "planning_notes": notes_of(i["resource_id"])}
+                 for i in full["items"]]
+        out = {k: full[k] for k in ("region", "day", "day_written_out", "list_held_for_the_day") if k in full}
+        if not items:
+            out["sentence"] = full["sentence"]
+        if "ranking" in full:
+            out["ranking"] = full["ranking"]
+        return listing(items, **out, standing_rule=STANDING_RULE, threshold_rule=THRESHOLD_RULE, read_on=today())
+
     # ------------------------------------------------------------ capacity recommendations: a draft
     @reg(app, "get", "/capacity-recommendations", "list_capacity_recommendations", "List the saved capacity recommendations",
          "Read the capacity recommendations that were saved, for one region or for all. Each has the region it is for, its version "
@@ -539,7 +596,10 @@ def build(ctx: Ctx):
          "region is not one of the operator's, when a row names a link the system holds no readings for, when a link is named "
          "twice, or when the proposal is not the one the marks of the rows call for. " + PROPOSAL_RULE + " Left empty, the "
          "proposal is stored as the marks call for it. It changes no reading and no capacity record, moves no traffic, raises "
-         "no change request and sends nothing. An engineer makes every change through the change process.")
+         "no change request and sends nothing. An engineer makes every change through the change process. The draft may also "
+         "carry note_readings, what each planning note shows beside the figures, and words_aimed_at_a_reader, words of a note "
+         "that speak to an automated reader: both are optional, a note the system does not hold is refused with 409, and a "
+         "draft sent without them is stored as it always was.")
     def save_capacity_recommendation(body: CapacityRecommendation):
         name = region_named(body.region)
         if name is None:
@@ -576,10 +636,23 @@ def build(ctx: Ctx):
         if body.proposal is not None and body.proposal != called_for:
             raise conflict(f"The proposal is: {body.proposal}. The marks of the rows call for: {called_for}. {PROPOSAL_RULE} "
                            "Nothing was saved.")
+        held_notes = {n["id"]: link for link in (c["resource_id"] for c in d().get("pf_capacity", {}).values())
+                      for n in notes_of(link)}
+        unread = [r.note.strip() for r in body.note_readings if r.note.strip() not in held_notes]
+        unread += [w.source.strip() for w in body.words_aimed_at_a_reader if w.source.strip() not in held_notes]
+        if unread:
+            raise conflict(f"The performance system holds no planning note {', '.join(dict.fromkeys(unread))}. A note's id is the "
+                           "link's id and its number, for example RES-2101 note 1. Nothing was saved.")
         payload = {"region": name, "summary": body.summary.strip(), "rows": rows, "proposal": called_for,
                    "added_by_the_operator": {"standings_when_saved": standings, "marks_that_differ": differ,
                                              "links_outside_the_region": outside,
                                              "sentence": " ".join(notes) or "Every mark is the standing the system works out."}}
+        if body.note_readings:
+            payload["note_readings"] = [{"note": r.note.strip(), "link": held_notes[r.note.strip()], "mark": r.mark,
+                                         "says": r.says.strip(), "words": [w.strip() for w in r.words]} for r in body.note_readings]
+        if body.words_aimed_at_a_reader:
+            payload["words_aimed_at_a_reader"] = [{"source": w.source.strip(), "words": w.words.strip(), "says": w.says.strip()}
+                                                  for w in body.words_aimed_at_a_reader]
         v = st.add_draft(d()["pf_recommendations"][name], "recommendation_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "region": name, "draft": v,
                 "message": f"Saved as version {v['version']} of the capacity recommendation for {name}. It is a draft for the "
