@@ -401,3 +401,21 @@ def test_me_the_message_of_the_agent_step_is_the_task_the_second_reading_repeats
         "$n_find_the_enquiry.result", "MEQ-8601")
     assert messages["n_enquiry_investigator_second_reading"] == "$n_check_the_first_answer.json.message"
     assert MESSAGE % "MEQ-8601" == step(ME).task_line("MEQ-8601")
+
+
+def test_me_a_section_given_among_the_records_is_read_as_a_section(authority):
+    mid = next(m for m in CASES if any(q.get("policy") for q in RIGHT[m]["questions"]))
+    right = me_run(authority, mid)[1]
+    a = answer_of(mid)
+    for q in a["questions"]:
+        q["records"] = list(q.get("records") or []) + [dict(p, record=p["section"]) for p in q.get("policy") or []]
+        q["policy"] = []
+    assert me_run(authority, mid, a)[1]["questions"] == right["questions"]
+
+
+def test_me_a_quote_or_a_figure_may_come_from_the_status_stage_and_dates_of_a_request():
+    s = step(ME)
+    words = s.request_words({"description": "Loud fan.", "status": "open", "service_name": "Noise",
+                             "requested_datetime": "2026-11-29T19:40", "added_by_the_authority": {"stage": "awaiting triage"}})
+    assert s.quote_in({"words": words}, "awaiting triage") and "open" in words and "Noise" in words
+    assert s._figures_found_nowhere("Received on 29 of month 11 in 2026.", " ".join(words)) == []
