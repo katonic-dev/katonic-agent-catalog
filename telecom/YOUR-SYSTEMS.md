@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 858 parts: 295 raw, 123 joined and 440 computed.
+Across the 32 agents the pages list 868 parts: 301 raw, 124 joined and 443 computed.
 
 ## Agent by agent
 
@@ -43,7 +43,7 @@ Across the 32 agents the pages list 858 parts: 295 raw, 123 joined and 440 compu
 | [Runbook Q&A](agents/runbook-qa/YOUR-SYSTEMS.md) | 3 | 12 | 0 | 8 | The work is small: a document store that keeps each runbook and manual as numbered sections. |
 | [Scam Report Triage](agents/scam-report-triage/YOUR-SYSTEMS.md) | 3 | 5 | 3 | 13 | A grouping and counting service over the scam reports of a period. |
 | [Service Level Report](agents/service-level-report/YOUR-SYSTEMS.md) | 6 | 12 | 5 | 21 | A service level measurement service. |
-| [Settlement Reconciliation](agents/settlement-reconciliation/YOUR-SYSTEMS.md) | 2 | 7 | 5 | 19 | A settlement reconciliation service. |
+| [Settlement Reconciliation](agents/settlement-reconciliation/YOUR-SYSTEMS.md) | 4 | 13 | 6 | 22 | A settlement reconciliation service. |
 | [SIM Swap Check](agents/sim-swap-check/YOUR-SYSTEMS.md) | 6 | 16 | 7 | 10 | A request read that joins SIM swap intake to the CRM, line provisioning and contact history, compares the requester's details to the customer record and counts the days of each account change before the request. |
 | [Tender Response](agents/tender-response/YOUR-SYSTEMS.md) | 4 | 13 | 1 | 7 | Small. A library of approved answers and certificates, each with its approval date, its owner and its expiry date, that can be read whole in one call and searched by words, and that marks each source in date against today. |
 | [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/YOUR-SYSTEMS.md) | 8 | 8 | 8 | 15 | A correlation read across ticketing, alarms, inventory and change management. |
