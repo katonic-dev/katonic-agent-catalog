@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 831 parts: 285 raw, 116 joined and 430 computed.
+Across the 32 agents the pages list 843 parts: 291 raw, 119 joined and 433 computed.
 
 ## Agent by agent
 
@@ -20,7 +20,7 @@ Across the 32 agents the pages list 831 parts: 285 raw, 116 joined and 430 compu
 | [Bill Explanation](agents/bill-explanation/YOUR-SYSTEMS.md) | 1 | 2 | 6 | 9 | A bill explanation service on top of rating and billing. |
 | [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 2 | 4 | 6 | 13 | A revenue assurance comparison engine. |
 | [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 5 | 14 | 3 | 18 | A change rule measures service over change management, the inventory and the change calendar. |
-| [Churn Prediction](agents/churn-prediction/YOUR-SYSTEMS.md) | 2 | 7 | 3 | 16 | A churn feature pipeline. |
+| [Churn Prediction](agents/churn-prediction/YOUR-SYSTEMS.md) | 5 | 13 | 6 | 19 | A churn feature pipeline. |
 | [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 6 | 14 | 4 | 12 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
 | [Contact Summary](agents/contact-summary/YOUR-SYSTEMS.md) | 5 | 8 | 5 | 7 | A transcript service that gives every contact as numbered turns with speakers told apart, joined to the CRM's account with its lines and to the case by id. |
 | [Data Subject Request](agents/data-subject-request/YOUR-SYSTEMS.md) | 5 | 9 | 4 | 16 | A personal data index. |
