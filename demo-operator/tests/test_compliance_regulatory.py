@@ -392,14 +392,15 @@ OPERATIONS = {
     "list_obligations", "list_regulatory_publications", "get_regulatory_publication", "record_publication_noted",
     "list_regulatory_impact_notes", "save_regulatory_impact_note", "list_returns_owed", "get_return_format", "get_return_data",
     "list_regulatory_returns", "save_regulatory_return", "submit_regulatory_return", "get_privacy_procedure", "get_data_map",
-    "list_data_subject_requests", "get_data_subject_request", "list_data_subject_assemblies", "save_data_subject_assembly",
+    "list_data_subject_requests", "get_data_subject_request", "get_data_subject_request_as_received", "count_records_held",
+    "list_data_subject_assemblies", "save_data_subject_assembly",
     "release_data_subject_response", "erase_customer_records", "search_policies", "get_policy_section"}
 
 
 def test_the_system_has_its_operations_by_the_names_of_the_area_file(client):
     doc = client.get(f"{C}/openapi.json").json()
     ops = {op["operationId"]: op["summary"] for item in doc["paths"].values() for op in item.values()}
-    assert set(ops) == OPERATIONS and len(ops) == 22
+    assert set(ops) == OPERATIONS and len(ops) == 24
     assert {n for n, s in ops.items() if s.endswith("(draft)")} == {"save_regulatory_impact_note", "save_regulatory_return",
                                                                     "save_data_subject_assembly"}
     assert {n for n, s in ops.items() if s.endswith("(change)")} == {"record_publication_noted", "submit_regulatory_return",
@@ -452,7 +453,7 @@ def test_no_sentence_the_regulatory_part_returns_holds_a_field_name(client):
 
 def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert counts["returns_not_submitted"] == 5 and counts["data_subject_requests_open"] == 7
+    assert counts["returns_not_submitted"] == 5 and counts["data_subject_requests_open"] == 12
 
 
 def test_the_quarters_extract_is_the_last_whole_quarter_and_moves_with_the_operator_date():

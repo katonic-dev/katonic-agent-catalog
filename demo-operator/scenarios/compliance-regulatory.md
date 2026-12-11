@@ -1,6 +1,6 @@
 ## Compliance (system: compliance)
 
-The compliance system holds the publications of two simulated regulators, the Meridia Communications Authority (MCA) and the Meridia Data Protection Office (MDPO), the obligations register OBL-01 to OBL-10, the five returns RET-5501 to RET-5505 with their formats, the records the quarter's return is worked out from, the privacy procedure PP-1 to PP-8, the data map DM-1 to DM-6, the data subject requests DSR-5601 to DSR-5607, and the staff policies POL-11 to POL-15. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+The compliance system holds the publications of two simulated regulators, the Meridia Communications Authority (MCA) and the Meridia Data Protection Office (MDPO), the obligations register OBL-01 to OBL-10, the five returns RET-5501 to RET-5505 with their formats, the records the quarter's return is worked out from, the privacy procedure PP-1 to PP-8, the data map DM-1 to DM-6, the data subject requests DSR-5601 to DSR-5612, and the staff policies POL-11 to POL-15. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
 
 The system does the sums, the counts and the dates. It does not say which obligation a publication bears on, it reads no note, it leaves no record out of a figure on its own reading, and it does not say what is released or erased. Those are the agents' readings, for a person.
 
