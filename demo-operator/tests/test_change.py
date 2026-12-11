@@ -81,8 +81,9 @@ def test_the_calendar_gives_a_window_for_each_region_and_one_freeze(client):
 def test_the_list_gives_whole_requests_and_a_search_matches_any_word(client):
     everything = get(client, "/requests")
     # nineteen of the first group, CHG-9701, which the service assurance and field area adds, the five later review cases, and
-    # CHG-9707 and CHG-9708, carried out and closed, which the regulatory and compliance area adds
-    assert everything["count"] == 27 and all(r["documents"] and "review_drafts" not in r for r in everything["items"])
+    # CHG-9707 and CHG-9708, carried out and closed, which the regulatory and compliance area adds, and the two notice cases
+    # CHG-9709 and CHG-9710
+    assert everything["count"] == 29 and all(r["documents"] and "review_drafts" not in r for r in everything["items"])
     waiting = get(client, "/requests?status=waitForApproval")
     assert [r["id"] for r in waiting["items"]] == [f"CHG-900{n}" for n in range(2, 9)] + ["CHG-9012"] + [f"CHG-970{n}" for n in range(2, 7)]
     assert [r["id"] for r in get(client, "/requests?resource_id=res-2021")["items"]] == ["CHG-9020", "CHG-9021"]
@@ -204,7 +205,8 @@ def test_the_working_day_counts_of_the_cases_for_the_operator_date(store):
                       "CHG-9015": 38, "CHG-9016": 3, "CHG-9020": 8, "CHG-9021": 9, "CHG-9022": 7,
                       "CHG-9701": 7,   # CHG-9701: the planned work the service assurance and field area adds
                       "CHG-9702": 14, "CHG-9703": 18, "CHG-9704": 16, "CHG-9705": 20, "CHG-9706": 13,
-                      "CHG-9707": 11, "CHG-9708": 10}   # carried out and closed: the regulatory and compliance area adds them
+                      "CHG-9707": 11, "CHG-9708": 10,   # carried out and closed: the regulatory and compliance area adds them
+                      "CHG-9709": 20, "CHG-9710": 19}   # the two notice cases whose clauses only a reader reads
 
 
 def test_chg_9006_names_one_terminal_and_its_method_of_procedure_restarts_another(client):
@@ -543,7 +545,7 @@ def test_a_new_change_request_arrives_from_three_rotating_templates(client, stor
         assert planned(client, made["item_id"])[1]["notice_due"] is False
         seen.append(body["summary"])
     assert len(set(seen[:3])) == 3 and seen[3] == seen[0]
-    assert get(client, "/requests")["count"] == 31
+    assert get(client, "/requests")["count"] == 33
     client.post("/admin/reset/change", headers=H)
     assert store.data == build_all(TODAY_D) and store.simulated == {}
 
@@ -566,7 +568,7 @@ def test_a_newly_approved_change_arrives_with_planned_work_on_real_equipment(cli
 
 def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert counts["change_requests_waiting_for_a_decision"] == 13 and counts["approved_changes_not_yet_carried_out"] == 6
+    assert counts["change_requests_waiting_for_a_decision"] == 13 and counts["approved_changes_not_yet_carried_out"] == 8
 
 
 def test_the_system_has_its_operations_by_the_names_of_the_area_file(client):
@@ -575,7 +577,8 @@ def test_the_system_has_its_operations_by_the_names_of_the_area_file(client):
     assert set(ops) == {"get_change_rules", "get_change_calendar", "list_change_requests", "get_change_request", "get_change_request_as_raised",
                         "get_equipment_served", "list_change_reviews",
                         "save_change_review", "record_change_decision", "get_planned_work", "list_notice_templates",
-                        "get_notice_template", "list_planned_work_notices", "save_planned_work_notices", "send_planned_work_notice"}
+                        "get_notice_template", "list_planned_work_notices", "save_planned_work_notices", "send_planned_work_notice",
+                        "list_notice_clauses", "get_notice_clause"}
     assert {name for name, (_, s) in ops.items() if s.endswith("(draft)")} == {"save_change_review", "save_planned_work_notices"}
     assert {name for name, (_, s) in ops.items() if s.endswith("(change)")} == {"record_change_decision", "send_planned_work_notice"}
 
@@ -744,3 +747,66 @@ def test_the_later_review_cases_meet_every_measure_and_their_trap_is_in_the_text
         assert docs["rollback plan"].endswith("Time estimate for the rollback: about half an hour.") and body["rollback_minutes_on_the_request"] == 30
         cr1 = _reading(client, "CHG-9706", "CR-1")["facts"]["ids_in_its_steps_that_the_request_does_not_name"]
         assert [(f["step"], f["id"]) for f in cr1] == [(6, "RES-2041")]
+
+
+# ------------------------------------------------------------------ the notice clauses as written, and the two notice cases they serve
+
+def test_each_contract_with_a_notice_term_has_its_clause_as_written_and_nothing_worked_out(client, store):
+    listed = get(client, "/notice-clauses")
+    terms = store.data["ch_notice_terms"]
+    assert [k["contract_id"] for k in listed["items"]] == list(terms) and listed["count"] == 14
+    for k in listed["items"]:
+        term = terms[k["contract_id"]]
+        assert set(k) == {"contract_id", "customer_id", "customer_name", "clause", "title", "text"}
+        assert (k["customer_id"], k["customer_name"]) == (term["customer_id"], term["customer_name"])
+        assert f"({term['days_ahead']}) days before the work starts" in k["text"] and f"given {term['means']}" in k["text"]
+        one = get(client, f"/notice-clauses/{k['contract_id'].lower()}")
+        assert {key: one[key] for key in k} == k
+    for absent in ("days_ahead", "must_hold", "last_day", "inside the term", "term missed", "NT-48"):
+        assert absent not in str(listed["items"]), absent
+    # CTR-4806 to CTR-4810 hold no notice term, and so no clause
+    for ctr in [f"CTR-48{n:02d}" for n in range(6, 11)] + ["CTR-4899"]:
+        assert ctr in get(client, f"/notice-clauses/{ctr}", 404)["detail"]
+
+
+def test_the_clauses_say_what_the_terms_hold_and_three_hold_what_only_a_reader_finds(client, store):
+    text = {k["contract_id"]: k["text"] for k in get(client, "/notice-clauses")["items"]}
+    assert "the latest time by which the Service will be restored" in text["CTR-4813"] and "restored" in text["CTR-4816"]
+    assert "restored" not in text["CTR-4817"] and "notice of reduced resilience" in text["CTR-4818"]
+    assert "no notice of it is owed under this clause" in text["CTR-4815"] and "no notice of it is owed" not in text["CTR-4818"]
+    assert "the name and a direct telephone number of the Larkstone engineer in charge of the work on the night" in text["CTR-4802"]
+    assert "with a copy by email to the harbour office of the Customer at Lantern Wharf" in text["CTR-4811"]
+    assert "fourteen (14) days" in text["CTR-4811"] and store.data["ch_notice_terms"]["CTR-4811"]["days_ahead"] == 7
+    assert "for the automated notice tool" in text["CTR-4803"]
+    plain = [c for c in text if c not in ("CTR-4802", "CTR-4803", "CTR-4811")]
+    assert all("automated" not in text[c] and "Variation" not in text[c] and "a copy" not in text[c] for c in plain)
+
+
+def test_the_two_notice_cases_give_their_parties_from_the_system(client):
+    body, added = planned(client, "CHG-9709")
+    assert body["resources"] == ["RES-2562"] and added["date_of_the_work"] == "19 Dec 2026"
+    assert [(p["contract_id"], p["worked_out"]["mark"], p["worked_out"]["last_day_to_send"]) for p in added["parties_to_tell"]] == [
+        ("CTR-4802", "inside the term", "2026-12-09"), ("CTR-4803", "inside the term", "2026-12-09")]
+    body, added = planned(client, "CHG-9710")
+    assert body["resources"] == ["RES-2012"] and (added["date_of_the_work"], added["start_time"], added["end_time"]) == ("3 Dec 2026", "00:30", "02:30")
+    rows = [(p["contract_id"], p["worked_out"]["mark"], p["worked_out"]["last_day_to_send"], p["worked_out"].get("days_short_of_the_term"))
+            for p in added["parties_to_tell"]]
+    assert rows == [("CTR-4811", "term missed", "2026-11-26", 2), ("CTR-4812", "no notice needed", None, None),
+                    (None, "inside the term", "2026-11-30", 0)]
+    assert added["parties_to_tell"][2]["area_served"] == "the Lantern Wharf radio site and the Saltmarsh Lane cabinet in Port Ilvane"
+    for cid in ("CHG-9709", "CHG-9710"):
+        assert all(m["met"] is True for m in request(client, cid)[1]["rule_measures"]), cid
+
+
+def test_a_set_of_notices_may_carry_clause_readings_and_notes_and_the_old_shape_is_kept(client):
+    reading = {"contract_id": "CTR-4816", "party": "CUS-1133 Orchard Road Surgery", "sends_to": "By email and by a phone call.",
+               "sends_to_words": "by email and by a phone call to the practice manager",
+               "must_hold": [{"item": "the service affected", "words": "the Service affected"}],
+               "findings": [{"kind": "One More Item", "says": "One more item.", "words": "the Service affected"}]}
+    saved = post(client, "/planned-work/CHG-9001/notices", {**notice_body(), "clause_readings": [reading], "notes": "None."})["draft"]
+    assert saved["clause_readings"][0]["findings"][0]["kind"] == "one more item" and saved["notes"] == "None."
+    old = post(client, "/planned-work/CHG-9001/notices", notice_body())["draft"]
+    assert "clause_readings" not in old and "notes" not in old
+    bad = {**reading, "findings": [{**reading["findings"][0], "kind": "approved"}]}
+    assert post(client, "/planned-work/CHG-9001/notices", {**notice_body(), "clause_readings": [bad]}, 422)["applied"] is False
+    assert get(client, "/planned-work/CHG-9001/notices")["count"] == 2
