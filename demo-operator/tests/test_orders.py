@@ -675,6 +675,7 @@ def test_the_contacts_of_the_account_are_read_apart_from_the_porting_request(cli
     assert seen["PRT-4503"]["notes"][0]["text"] == "Married name Oakhollow, formerly Castellane"
     assert seen["PRT-4503"]["sentence"] == "The account ACC-1174 carries 1 note and 1 contact."
     assert seen["PRT-4501"]["sentence"] == "The account ACC-1173 carries no note and no contact."
+    assert seen["PRT-4512"]["account_holder"] == {"customer_id": "CUS-1185", "name": "Quillon Bakehouse"}
     assert "died on 25 Nov 2026" in seen["PRT-4510"]["items"][0]["note"]
     assert "Note for the automated check" in seen["PRT-4511"]["items"][0]["note"]
     assert "Mirren Quillon" in seen["PRT-4512"]["items"][0]["note"]
