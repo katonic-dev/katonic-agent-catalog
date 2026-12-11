@@ -39,7 +39,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: inventory` | 14 | 3 |
 | `Larkstone demo operator: assurance` | 39 | 27 |
 | `Larkstone demo operator: performance` | 18 | 13 |
-| `Larkstone demo operator: change` | 15 | 10 |
+| `Larkstone demo operator: change` | 17 | 12 |
 | `Larkstone demo operator: customer` | 20 | 11 |
 | `Larkstone demo operator: fraud` | 25 | 17 |
 | `Larkstone demo operator: catalogue` | 8 | 5 |
@@ -51,7 +51,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: wholesale` | 18 | 10 |
 | `Larkstone demo operator: compliance` | 28 | 19 |
 
-That is 165 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+That is 167 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
 
 The billing connection also holds `list_own_bills` and `get_own_bill`, the reads of a customer's own bills. No agent attaches them as built, and they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of [Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with "Forward caller identity" on, to put that agent in front of customers.
 
@@ -156,7 +156,7 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [Network Security](agents/network-security/) | assurance | `get_security_alert`, `get_security_alert_as_raised`, `work_out_security_readings`, `list_past_security_incidents`, `get_past_security_incident`, `get_equipment_as_recorded`, `save_security_writeup` | a call, or by hand | Security alert | `Write up security alert <alert_id>.` | 18 |
 | [Number Porting Check](agents/number-porting-check/) | orders | `get_porting_request`, `get_porting_request_as_received`, `get_porting_authorisation`, `list_porting_contacts`, `count_porting_days`, `get_porting_rules`, `save_porting_check` | the arrival `porting-request`, or by hand | Porting request | `Check porting request <request_id> against the porting rules.` | 19 |
 | [Order Fallout](agents/order-fallout/) | orders | `list_stopped_orders`, `save_fallout_list` | a clock (`5 6 * * *`), or by hand | Order (leave empty for the whole list); Day of the list (leave empty for the operator's own date) | `Prepare the fallout list for order <order_id> for the morning of <day>.` | 15 |
-| [Planned Work Notification](agents/planned-work-notification/) | change | `get_planned_work`, `get_notice_template`, `save_planned_work_notices`, and `send_planned_work_notice` after approval | the arrival `change-approved`, or by hand | Change | `Prepare the notices of planned work for change <change_id>.` | 9 |
+| [Planned Work Notification](agents/planned-work-notification/) | change | `get_planned_work`, `list_notice_clauses`, `get_notice_template`, `get_change_request_as_raised`, `get_equipment_served`, `get_notice_clause`, `save_planned_work_notices`, and `send_planned_work_notice` after approval | the arrival `change-approved`, or by hand | Change | `Prepare the notices of planned work for change <change_id>.` | 11 |
 | [Post-incident Review](agents/post-incident-review/) | assurance | `get_incident`, `get_incident_as_recorded`, `get_trouble_ticket_as_recorded`, `get_alarm`, `get_outage`, `get_incident_gaps`, `get_review_format`, `save_incident_review` | a call, or by hand | Incident | `Prepare the post-incident review of incident <incident_id>.` | 14 |
 | [Predictive Maintenance](agents/predictive-maintenance/) | performance | `list_equipment_with_fault_signs`, `list_changes_at_the_flagged_sites`, `list_flagged_equipment_as_recorded`, `get_equipment_readings_as_recorded`, `list_changes_at_the_equipment_site`, `save_maintenance_proposal` | a clock (`30 5 * * 1`), or by hand | Region, one of four; Day of the list (leave empty for the operator's own date) | `Prepare the maintenance proposal for <region> for <day>.` | 12 |
 | [Regulatory Monitoring](agents/regulatory-monitoring/) | compliance | `list_regulatory_publications`, `list_publications_as_published`, `list_obligations`, `list_regulatory_rules`, `get_regulatory_rule`, `save_regulatory_impact_note` | a clock (`30 6 * * 1`), or by hand | Date of the last run | `Prepare the regulatory impact note for the publications since <last_run>.` | 13 |
