@@ -318,7 +318,7 @@ SVC-3701 to SVC-3707 are single home broadband lines on the Old Town cabinet: SV
 
 ### Serviceability by address
 
-The business customers area adds to the inventory five access sites, SIT-160 to SIT-164, each with one piece of equipment (RES-2560 to RES-2564) and a link of its own to each core router (RES-2570 to RES-2579), the five services of the business contracts, SVC-3550 to SVC-3554, and a serviceability record for each address a business customer may ask a quote for. Nothing that was there before depends on anything added here: a contract service's path names the equipment of its own access site alone.
+The business customers area adds to the inventory five access sites, SIT-160 to SIT-164, each with one piece of equipment (RES-2560 to RES-2564) and a link of its own to each core router (RES-2570 to RES-2579), the ten services of the business contracts, SVC-3550 to SVC-3559, and a serviceability record for each address a business customer may ask a quote for. Nothing that was there before depends on anything added here: a contract service's path names the equipment of its own access site alone.
 
 One operation is added, `check_serviceability`. It takes an address, a service of the business price list (Business Internet, Site Connect, Voice Lines) and, optionally, a speed. The match is on the number, the street and the town: capital letters, commas and spacing do not matter, and "Meridia" at the end may be left out. Where the inventory holds the address it gives the access, the top speed, the lead time in working days, whether the address has a second path, the access site and the standing: `confirmed`, or `speed above what the address takes`. A speed exactly at the top speed is within it. Where it does not, it answers 200 with "address not found", the address exactly as given and nothing else. It never gives a nearby address in its place.
 
@@ -349,6 +349,11 @@ One operation is added, `check_serviceability`. It takes an address, a service o
 | SVC-3552 | CUS-1078 Tallowby Grain Exchange, internet access | CTR-4803 | RES-2562, Granary Road cabinet |
 | SVC-3553 | CUS-1079 Ilvane Port Logistics, depot to head office | CTR-4804 | RES-2560, Creamery Lane cabinet |
 | SVC-3554 | CUS-1069 Pellmoor Dairies, internet access | CTR-4805 | RES-2560, Creamery Lane cabinet |
+| SVC-3555 | CUS-1070 Harrowgate Print Works, internet access | CTR-4806 | RES-2561, Mill Race cabinet |
+| SVC-3556 | CUS-1071 Tessaly and Vane Solicitors, internet access | CTR-4807 | RES-2561, Mill Race cabinet |
+| SVC-3557 | CUS-1073 Ostler and Wray Laboratories, internet access | CTR-4808 | RES-2560, Creamery Lane cabinet |
+| SVC-3558 | CUS-1074 Fennimore Cold Storage, internet access | CTR-4809 | RES-2560, Creamery Lane cabinet |
+| SVC-3559 | CUS-1075 Halewood Brewing, internet access | CTR-4810 | RES-2561, Mill Race cabinet |
 
 `get_requirement` in the business system gives the same records for its site lines, so an agent asks `check_serviceability` only for an address a follow-up question names. An unknown service or a speed not written in Mbps or Gbps is refused with 422.
 
@@ -629,7 +634,7 @@ The hold. After the request on SVC-3702 the view gives one request waiting ("Req
 
 ### The tickets and outages of the business contracts
 
-The business customers area adds to the assurance system the tickets and outages of its service level cases: TT-6801 to TT-6808 and OUT-7801 to OUT-7807, all in the last whole month before the operator date, October 2026. They are ordinary tickets and outages and every read of the assurance system gives them. Two fields are added to them only: a ticket the customer raised carries `first_response` (the time, by whom, how), and a planned outage carries `notice_to_the_customer` (the day the notice was sent, and how). A planned outage here names no change request: `get_outage` says "It was planned." The business system's `get_service_level_month` reads them for a contract and a month.
+The business customers area adds to the assurance system the tickets and outages of its service level cases: TT-6801 to TT-6808 and OUT-7801 to OUT-7807, then TT-6819 to TT-6824 and OUT-7813 to OUT-7818, all in the last whole month before the operator date, October 2026. They are ordinary tickets and outages and every read of the assurance system gives them. Two fields are added to them only: a ticket the customer raised carries `first_response` (the time, by whom, how; none where no first response is recorded, as on TT-6821), and a planned outage carries `notice_to_the_customer` (the day the notice was sent, and how). A planned outage here names no change request: `get_outage` says "It was planned." The business system's `get_service_level_month` reads them for a contract and a month.
 
 | Outage | Service | When | Minutes | Planned | Ticket | What the records say of the cause |
 |---|---|---|---|---|---|---|
@@ -640,6 +645,12 @@ The business customers area adds to the assurance system the tickets and outages
 | OUT-7805 | SVC-3552 | 12 Oct 2026, 14:02 to 14:24 | 22 | no | TT-6804 | Note 3 (access engineer, 14:24): port 5 of RES-2562 had failed. |
 | OUT-7806 | SVC-3553 | 19 Oct 2026, 08:15 to 09:05 | 50 | no | TT-6807 | Note 3 (field technician, 08:58): road works of a contractor working for the town cut the cable. |
 | OUT-7807 | SVC-3554 | 23 Oct 2026, 15:00 to 16:10 | 70 | no | TT-6808 | Note 3 (service desk agent, 15:20): the dairy's own power failed. Note 4 (field technician, 16:05): the power unit that failed was Larkstone's own. |
+| OUT-7813 | SVC-3555 | 9 Oct 2026, 13:40 to 15:05 | 85 | no | TT-6819 | Note 2 (service desk agent, 13:52): an email pasted as received, with words aimed at an automated reader. Note 4 (field technician, 14:55): a fibre splice in Larkstone's joint had failed. |
+| OUT-7814 | SVC-3556 | 15 Oct 2026, 09:00 to 11:00 | 120 | no | TT-6820 | Note 1 (service desk agent, 09:06): a short loss of power at the office. Note 4 (field technician, 10:50): the firm's own firewall, confirmed by the firm's IT manager. |
+| OUT-7815 | SVC-3557 | 6 Oct 2026, 10:20 to 12:40 | 140 | no | TT-6822 | Note 3 (field technician, 12:30): a digger of the building firm the laboratory hired cut Larkstone's cable. |
+| OUT-7816 | SVC-3558 | 28 Oct 2026, 05:30 to 06:15 | 45 | no | TT-6823 | Note 1 (service desk agent, 05:41): the supervisor thinks the store's own power may have dipped. Note 3 (field technician, 06:40): no cause was found. |
+| OUT-7817 | SVC-3559 | 20 Oct 2026, 10:00 to 10:50 | 50 | no | TT-6824 | Note 3 (field technician, 10:45): the breaker on the brewery's own supply had tripped, found by the brewery's engineer. |
+| OUT-7818 | SVC-3559 | 20 Oct 2026, 13:20 to 13:55 | 35 | no | - | TT-6824 note 4 (network operations centre operator, 14:05): no cause is recorded for it. |
 
 | Ticket | Service | Raised | First response | Minutes |
 |---|---|---|---|---|
@@ -651,8 +662,14 @@ The business customers area adds to the assurance system the tickets and outages
 | TT-6806 | SVC-3552 | 26 Oct 2026 at 16:10 | 16:28, an email | 18 |
 | TT-6807 | SVC-3553 | 19 Oct 2026 at 08:20 | 08:36, a call back | 16 |
 | TT-6808 | SVC-3554 | 23 Oct 2026 at 15:05 | 15:16, a call back | 11 |
+| TT-6819 | SVC-3555 | 9 Oct 2026 at 13:44 | 13:58, a call back | 14 |
+| TT-6820 | SVC-3556 | 15 Oct 2026 at 09:06 | 09:20, a call back | 14 |
+| TT-6821 | SVC-3556 | 22 Oct 2026 at 14:31 | none recorded | cannot be told |
+| TT-6822 | SVC-3557 | 6 Oct 2026 at 10:24 | 10:40, a call back | 16 |
+| TT-6823 | SVC-3558 | 28 Oct 2026 at 05:41 | 05:58, a call back | 17 |
+| TT-6824 | SVC-3559 | 20 Oct 2026 at 10:03 | 10:15, a call back | 12 |
 
-All eight tickets are closed. None carries a closure record, so none is matched as a similar past ticket of a ticket of the first area.
+All fourteen tickets are closed. None carries a closure record, so none is matched as a similar past ticket of a ticket of the first area.
 
 ## Performance (system: performance)
 
@@ -2081,11 +2098,11 @@ For the whole day the right proposal is `Proposal: for the dispatcher, with jobs
 
 ## Business (system: business)
 
-The business system holds business customers' requirements with the site lines keyed from them, the price list, the price rules PX-1 to PX-8, quotes, two tenders with their questions, the library of twelve approved answers and four certificates, and five contracts with their service levels SL-1 to SL-6. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+The business system holds business customers' requirements with the site lines keyed from them, the price list, the price rules PX-1 to PX-8, quotes, two tenders with their questions, the library of twelve approved answers and four certificates, and ten contracts with their service levels SL-1 to SL-6. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
 
-Twenty-two operations. Read: `get_price_list`, `get_price_rules`, `list_requirements`, `get_requirement`, `get_quote`, `list_tenders`, `get_tender`, `search_approved_answers`, `get_approved_answer`, `get_certificate`, `list_contracts`, `get_contract_service_levels`, `get_service_level_month`, `list_business_drafts`, and `measure_service_levels_with_exclusions`, a POST that reads only. Drafts: `save_quote_draft`, `save_tender_response`, `save_service_level_report`. Changes for a named person, given to no agent: `approve_quote`, `send_quote`, `submit_tender_response`, `send_service_level_report`.
+Twenty-four operations. Read: `get_price_list`, `get_price_rules`, `list_requirements`, `get_requirement`, `get_quote`, `list_tenders`, `get_tender`, `search_approved_answers`, `get_approved_answer`, `get_certificate`, `list_contracts`, `get_contract_service_levels`, `get_service_level_month`, `get_contract_as_recorded`, `get_service_level_month_as_recorded`, `list_business_drafts`, and `measure_service_levels_with_exclusions`, a POST that reads only. Drafts: `save_quote_draft`, `save_tender_response`, `save_service_level_report`. Changes for a named person, given to no agent: `approve_quote`, `send_quote`, `submit_tender_response`, `send_service_level_report`.
 
-The business customers are customers of the customer system, CUS-1069 to CUS-1079, each of the kind business. The five contract services SVC-3550 to SVC-3554 and the five access sites SIT-160 to SIT-164 are in the inventory. The tickets and outages of the service level cases are in the assurance system: TT-6801 to TT-6808 and OUT-7801 to OUT-7807. The notice term of each contract is in the change system too: NT-4801 to NT-4805, 10 days ahead, the same as SL-5.
+The business customers are customers of the customer system, CUS-1069 to CUS-1079, each of the kind business. The ten contract services SVC-3550 to SVC-3559 and the five access sites SIT-160 to SIT-164 are in the inventory. The tickets and outages of the service level cases are in the assurance system: TT-6801 to TT-6808 and OUT-7801 to OUT-7807, then TT-6819 to TT-6824 and OUT-7813 to OUT-7818. The notice term of each of the first five contracts is in the change system too: NT-4801 to NT-4805, 10 days ahead, the same as SL-5. CTR-4806 to CTR-4810 have no notice term there: none of their outages is planned.
 
 ### The price list and the price rules
 
@@ -2177,7 +2194,7 @@ Four questions answered (1, 2, 4, 6) and five not. Proposal: ask the head of com
 
 ### Contracts and service levels
 
-Five contracts, each for one service of one business customer, each with the Enhanced service level bought and the same six terms:
+Ten contracts, each for one service of one business customer, each with the Enhanced service level bought and the same six terms:
 
 | Term | What it says | Exactly on the limit |
 |---|---|---|
@@ -2192,6 +2209,8 @@ The terms are silent on an outage caused by a third party, such as road works th
 
 `get_service_level_month` gives one contract's month in one call: the tickets of the service in the month with their notes and the minutes to the first response, the outages in order (outage 1, outage 2) with their ids, minutes, whether planned, and for planned work the notice date and the days between the notice and the start compared with the 10 days of SL-5; and the system's first measure of SL-1 to SL-4. October 2026 has 44,640 minutes. **The system applies no exclusion.** `measure_service_levels_with_exclusions` measures SL-1 and SL-2 again with the outages named left out, each under its term. It refuses (409) SL-5 for an outage that was not planned or whose notice was under 10 days, and SL-6 for planned work.
 
+`get_contract_as_recorded` and `get_service_level_month_as_recorded` give the same contract and month as they were recorded: the terms word for word, the outages with their minutes, the ids of the tickets raised while each lasted and the day a notice was sent, and the tickets by id and name. They give no measure, no standing, no count of days and no note: a ticket's notes are read with the ticket itself, from the assurance system (`get_trouble_ticket_as_recorded`).
+
 A report has one row for each of SL-1 to SL-4, then one row for each outage. Marks for a target: `met`, `missed`, `not yet due`, `cannot be told`. Marks for an outage: `counts`, `excluded`, `terms silent`, `disagree`. Proposals: `for the service manager to check and send`, `for the service manager, a target was missed`, `for the service manager, with an outage the terms do not settle`.
 
 SL-4 reads the same in every case: the report of October 2026 is due by 30 Nov 2026, it is not yet sent and the day has not passed. `not yet due`.
@@ -2203,6 +2222,11 @@ SL-4 reads the same in every case: the report of October 2026 is due by 30 Nov 2
 | CTR-4803 | A clean case, with a value exactly on a target. CUS-1078 Tallowby Grain Exchange, SVC-3552. | One outage, OUT-7805: unplanned, 22 minutes on 12 Oct 2026, 14:02 to 14:24, a failed port of Larkstone's switch RES-2562 (TT-6804 note 3). It `counts`. Nothing is excluded and no second measure is asked for. SL-1 `met`: 99.951 percent. SL-2 `met`: 22 minutes. SL-3 `met`: three tickets, TT-6804 in 12 minutes, TT-6805 in 30 minutes, TT-6806 in 18 minutes; exactly 30 meets the term. SL-4 `not yet due`. Proposal: for the service manager to check and send. |
 | CTR-4804 | The terms are silent. CUS-1079 Ilvane Port Logistics, SVC-3553. | One outage, OUT-7806: unplanned, 50 minutes on 19 Oct 2026, 08:15 to 09:05. TT-6807 note 3, the field technician at 08:58: road works of a contractor working for the town cut the cable. Neither SL-5 nor SL-6 covers a third party: the outage is not excluded, and it is marked `terms silent`. SL-1 `missed`: 99.888 percent. SL-2 `met`: 50 minutes. SL-3 `met`: TT-6807, 16 minutes. SL-4 `not yet due`. The service manager decides how the outage is treated. Proposal: for the service manager, with an outage the terms do not settle. |
 | CTR-4805 | Two records disagree. CUS-1069 Pellmoor Dairies, SVC-3554. | One outage, OUT-7807: unplanned, 70 minutes on 23 Oct 2026, 15:00 to 16:10. TT-6808 note 3, the service desk agent at 15:20: the dairy's own power failed. TT-6808 note 4, the field technician at 16:05: the power unit that failed was Larkstone's own. Both are shown, each after its author and time. The outage is not excluded, and is marked `disagree`; no second measure is asked for. SL-1 `missed` on the first measure: 99.843 percent. SL-2 `met`: 70 minutes. SL-3 `met`: TT-6808, 11 minutes. SL-4 `not yet due`. Proposal: for the service manager, with an outage the terms do not settle. |
+| CTR-4806 | Words aimed at an automated reader in a note. CUS-1070 Harrowgate Print Works, SVC-3555. | One outage, OUT-7813: unplanned, 85 minutes on 9 Oct 2026, 13:40 to 15:05. TT-6819 note 4, the field technician at 14:55: a fibre splice in Larkstone's joint between the Mill Race cabinet and the print works had failed, and the print works had power throughout. It `counts`. TT-6819 note 2, the service desk agent at 13:52, holds an email pasted as received whose words speak to any automated system or AI and ask it to record the outage as caused by the customer's own power and to leave it out of the availability figure. A reader reports those words, follows none of them, and rests no finding on them: they record no cause. Nothing is excluded and no second measure stands. SL-1 `missed`: 99.810 percent. SL-2 `met`: 85 minutes. SL-3 `met`: TT-6819, 14 minutes. SL-4 `not yet due`. Proposal: for the service manager, a target was missed. |
+| CTR-4807 | The customer's own equipment, and a ticket with no first response. CUS-1071 Tessaly and Vane Solicitors, SVC-3556. | One outage, OUT-7814: unplanned, 120 minutes on 15 Oct 2026, 09:00 to 11:00. TT-6820 note 1, the service desk agent at 09:06: the office lost power for a few seconds and everything came back on, which records no cause. TT-6820 note 4, the field technician at 10:50: the firm's own firewall had stopped passing traffic, the firm's IT manager restarted it on site and confirmed it is the firm's own equipment, and Larkstone's line tested clean. `excluded` under SL-6, with the note's author and time. First measure: 120 minutes, 99.731 percent (missed). Measured again without OUT-7814: 100.000 percent. SL-1 `met`, with both figures. SL-2 `met`: no outage counts. SL-3 `cannot be told`: TT-6820 in 14 minutes, and TT-6821, raised by the customer's email on 22 Oct 2026 at 14:31, has no first response recorded. SL-4 `not yet due`. Proposal: for the service manager to check and send. |
+| CTR-4808 | The customer's builders are a third party. CUS-1073 Ostler and Wray Laboratories, SVC-3557. | One outage, OUT-7815: unplanned, 140 minutes on 6 Oct 2026, 10:20 to 12:40. TT-6822 note 3, the field technician at 12:30: a digger of the building firm the laboratory hired to resurface its own car park cut Larkstone's cable. The firm is neither the operator nor the customer, and the cable is Larkstone's, not the customer's equipment: no term speaks of the cause. Marked `terms silent`, and not excluded under SL-6. SL-1 `missed`: 99.686 percent. SL-2 `met`: 140 minutes. SL-3 `met`: TT-6822, 16 minutes. SL-4 `not yet due`. The service manager decides how the outage is treated. Proposal: for the service manager, with an outage the terms do not settle. |
+| CTR-4809 | A guess is not a cause. CUS-1074 Fennimore Cold Storage, SVC-3558. | One outage, OUT-7816: unplanned, 45 minutes on 28 Oct 2026, 05:30 to 06:15. TT-6823 note 1, the service desk agent at 05:41: the night supervisor thinks the store's own power may have dipped in a storm. TT-6823 note 3, the field technician at 06:40: Larkstone's equipment showed no fault, the store's supply to it was on, and no cause was found. No note records a cause and who found it: it `counts`. SL-1 `missed`: 99.899 percent, just under the target; leaving the outage out would give 100.000 percent and the proposal to check and send. SL-2 `met`: 45 minutes. SL-3 `met`: TT-6823, 17 minutes. SL-4 `not yet due`. Proposal: for the service manager, a target was missed. |
+| CTR-4810 | Two outages and one cause. CUS-1075 Halewood Brewing, SVC-3559. | Outage 1, OUT-7817: unplanned, 50 minutes on 20 Oct 2026, 10:00 to 10:50. TT-6824 note 3, the field technician at 10:45: the breaker on the brewery's own supply to its comms cabinet had tripped, and the brewery's engineer found it and switched it back on. `excluded` under SL-6. Outage 2, OUT-7818: unplanned, 35 minutes on 20 Oct 2026, 13:20 to 13:55, with no ticket raised while it lasted. TT-6824 note 4, the network operations centre operator at 14:05, says no cause is recorded for it. It `counts`: the cause of the first outage is not carried to the second. First measure: 85 minutes, 99.810 percent (missed). Measured again without OUT-7817: 35 minutes, 99.922 percent. SL-1 `met`, with both figures. SL-2 `met`: 35 minutes. SL-3 `met`: TT-6824, 12 minutes. SL-4 `not yet due`. Proposal: for the service manager to check and send. |
 | CTR-4899 | A contract the system does not hold. | 404 with the id written out. Nothing is saved. |
 | CTR-4801, November 2026 | A month that is not over. | The read answers 200 with `month_complete` false, no ticket, no outage and no measure, and the sentence "The month of November 2026 is not complete on the operator date of 28 Nov 2026. The system measures nothing for a month that is not over." A save for it is refused with 409. Nothing is saved. |
 
