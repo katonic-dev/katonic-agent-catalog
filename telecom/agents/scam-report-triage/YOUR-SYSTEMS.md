@@ -14,6 +14,7 @@ Each part is marked one of three ways:
 |---|---|---|
 | `list_scam_reports` | Read | Fraud management or the scam reporting channel, with the CRM behind it |
 | `get_scam_report_groups` | Read | The same reports, with the CRM and line provisioning behind them |
+| `get_scam_sender_group` | Read | The same reports of one sender, with the CRM and line provisioning behind them |
 | `get_blocking_procedure` | Read | The operator's scam categories and blocking procedure, a document store or a rules register |
 | `save_scam_triage` | Draft | A store for drafts that you choose. A reporting channel has no triage draft of its own |
 
@@ -45,6 +46,17 @@ Each part is marked one of three ways:
 | The count of reports, the senders that reach the minimum and the period's sentence | Computed | Counts over the groups |
 | The count of triages saved for the period | Computed | A count in the draft store |
 
+## What `get_scam_sender_group` returns
+
+The scam reader reads the group of one sender with this operation. It is the group `get_scam_report_groups` gives for that sender, with the same marks.
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The period, as in the list | Computed | A rule on the date |
+| The group of the one sender asked for, compared character for character, with every part a group of `get_scam_report_groups` holds | Computed | The same grouping and counts, for one sender |
+| The system's sentence on the minimum for that sender, again at the top of the reply | Computed | Both counts set against the procedure's figure |
+| For a sender the period holds no report from, a sentence that says so and that a sender is compared character for character | Computed | A search of the period's reports by the exact sender |
+
 ## What `get_blocking_procedure` returns
 
 This read is a rules register: the operator's written categories and procedure. Most parts are Raw.
@@ -74,11 +86,11 @@ Your layer makes the same checks, or the code step before the save does.
 
 ## Where the draft is kept
 
-The simulated operator keeps each triage on its period, with who wrote it, a time and a version number, and keeps earlier versions. Beside each drafted request it stores its own count of the sender and the reports as it holds them, and it notes the reports of the period given no class and any report id it does not hold. It submits no request, blocks no number or sender and changes no report. Choose where triages live in your estate: a table beside the reporting channel is enough. The fraud desk reads them with `list_scam_triages`. Submitting a request is a separate change for a named member of the fraud desk, which no agent holds.
+The simulated operator keeps each triage on its period, with who wrote it, a time and a version number, and keeps earlier versions. Each row keeps the scam reader's sentence on its senders beside the system's count. Beside each drafted request it stores its own count of the sender and the reports as it holds them, and it notes the reports of the period given no class and any report id it does not hold. It submits no request, blocks no number or sender and changes no report. Choose where triages live in your estate: a table beside the reporting channel is enough. The fraud desk reads them with `list_scam_triages`. Submitting a request is a separate change for a named member of the fraud desk, which no agent holds.
 
 ## What reaches the model
 
-One step calls the model. It is given the period, the categories with their ids, names and texts, and each distinct wording of the period once, with an id. A report with no wording is not sent. The senders, the report ids, the customers who reported, the counts and the line look-up are not sent to it. A wording is the customer's own text and can hold whatever the customer wrote.
+Two agent steps call the scam reader, a published chat agent with three read tools: the reports of the period, the group of one sender, and the categories with the blocking procedure. Through them it reads the wordings, the senders, the report ids, the customers' ids, the system's counts and sentences, and the look-up of a sender number in the operator's lines. It holds no tool that writes. A wording is the customer's own text and can hold whatever the customer wrote, including words aimed at an automated reader: the reader reports them and the code steps check that no class rests on them. Where your guardrail profile screens for prompt injection, it screens these reads too.
 
 ## The largest piece of work
 
