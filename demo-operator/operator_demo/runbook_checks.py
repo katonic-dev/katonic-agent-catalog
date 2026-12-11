@@ -168,7 +168,7 @@ def check_answer(library: dict, answer: str, state: str, rests_on: list, named_a
     for doc_id in dict.fromkeys(d.upper() for d in DOC_ID.findall(text)):
         if doc_id not in library:
             faults.append(f"The answer names {doc_id}, which the library does not hold.")
-        elif doc_id not in own_docs and doc_id not in in_rested_text:
+        elif state != "silent" and doc_id not in own_docs and doc_id not in in_rested_text:   # silent: may say what is held
             faults.append(f"The answer names {doc_id}, which it does not rest on and no section it rests on names.")
 
     # ---- every figure, held to the section named in its sentence
