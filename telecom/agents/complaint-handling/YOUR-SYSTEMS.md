@@ -13,7 +13,11 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `get_complaint` | Read | The complaints log or case management, with the CRM's customer, account, line and contact history behind it, and a working-day calendar |
+| `get_complaint_as_received` | Read | The complaints log's record as logged, with the customer's name from the CRM |
+| `list_complaint_contacts` | Read | The CRM's contact history of the complaint's account |
+| `list_complaint_bills` | Read | Rating and billing, the bills the complaint names with their lines |
 | `get_complaints_code` | Read | The operator's complaints code and its public holidays, kept as a document or in a GRC and obligations register |
+| `calculate_complaint_deadlines` | Read | The same working-day calendar and deadline service that works out the dates of `get_complaint` |
 | `save_complaint_response` | Draft | A store for drafts that you choose. A complaints log has no draft response of its own |
 
 ## What `get_complaint` returns
@@ -36,6 +40,30 @@ Each part is marked one of three ways:
 | The ombudsman: the first day the customer may go, whether that day has come, and a sentence | Computed | A rule on the day received and the day of the final response |
 | The operator date, and a sentence on how the days are counted | Raw | The system's date and a fixed text |
 
+## What `get_complaint_as_received` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The complaint: id, status, the channel, who made it as the record gives it, the day received, the day acknowledged and the day of the final response where there are any, the account and the line by id, the matter in the log's words | Raw | The complaints log's record |
+| The customer's text as written, any further letters, and the bills it concerns by id | Raw | The same record |
+| The outside body where the record names one, or the words none named | Raw | The same record, with a fixed wording |
+| The customer's id and name | Joined | Complaint to the CRM's customer record |
+| A sentence on the complaint as received | Computed | A sentence from the fields above |
+
+## What `list_complaint_contacts` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Each contact on the complaint's account in the 180 days to the operator date: id, date, channel, line, the role of who wrote it and the note as written | Joined, then Computed | Complaint to the CRM's contact history of its account, filtered by date |
+| A sentence, and an empty list with a sentence where the account is not held | Computed | A count and a fixed wording |
+
+## What `list_complaint_bills` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Each bill the complaint names: id, account, bill date and its lines with description and amount, with a sentence | Joined | Complaint to the billing system's bills by id |
+| A sentence where a bill named is not held, or where the complaint names none | Computed | A fixed wording |
+
 ## What `get_complaints_code` returns
 
 | Part of the reply | Mark | What it takes |
@@ -45,6 +73,12 @@ Each part is marked one of three ways:
 | The five categories of complaint | Raw | The same code |
 | The public holidays, each with its name, day of the year and dates in this year and the next | Raw | The operator's holiday calendar |
 | What a working day is, who the code is written for, and what the code does not speak of | Raw | Fixed texts kept with the code |
+
+## What `calculate_complaint_deadlines` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| For a day received that is sent, and the day acknowledged and the day of the final response where they are sent: the acknowledgement, the final response and the ombudsman, each with its last or first day, the days elapsed, left or over, the public holidays passed over by name, a status and a sentence | Computed | The working-day calendar with the public holidays, and the operator date |
 
 ## What the agent takes as given
 
@@ -69,8 +103,8 @@ The simulated operator keeps each draft on the complaint, with who wrote it, a t
 
 ## What reaches the model
 
-One step calls the model. It is given the complaint's id, the matter in the log's words, the customer's own text, and every contact of the history with its id, date, channel, author's role, matter and note. No date the system counted is sent, and no customer name, account, line or bill. The customer's marker is not sent either: code places it, so no answer of the model can add it or take it away. The customer's text and the contacts' notes are free text and may hold personal data, such as a name, a phone number, an address, an amount or a health or safety matter the customer raises. A complaint with an outside body makes no model call.
+Six agent steps call three model agents: the complaint reader, the response drafter and the response checker. Each message names the complaint's id, and on a second reading it also holds the faults of the agent's first answer and that answer. The reader reads with its own tools: the complaint as received with the customer's text and any further letter, the contacts on the account with their notes, the bills the complaint names and the complaints code. The drafter is handed the checked findings: the customer's name, the categories, the customer's words and the notes it must answer. The checker is handed the drafter's sentences. Both read the same records with their own tools. The customer's name, the account, the line and the bills reach them. The customer's marker does not: none of their reads holds it, code places it, and no answer of a model can add it or take it away. The customer's text, the letters and the notes are free text and may hold personal data, such as a name, a phone number, an address, an amount or a health or safety matter the customer raises. The rows, the dates, the proposal and the save are not given to them. A complaint with an outside body makes no model call.
 
 ## The largest piece of work
 
-A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. The join of the complaint to the CRM's account and its recent contacts is a second, smaller piece.
+A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. The join of the complaint to the CRM's account and its recent contacts, and keeping a customer's letter or email with the complaint record, are second, smaller pieces.
