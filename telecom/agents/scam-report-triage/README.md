@@ -1,13 +1,13 @@
 # Scam Report Triage
 
-Each morning, reads the reports customers made of a suspicious call or message in the last seven days. It classes each report from its wording, sets each sender against the blocking procedure with the system's own counts, and drafts a blocking request for each sender the procedure allows one for. It prepares the triage for the fraud desk and never blocks anything.
+Each morning, reads the reports customers made of a suspicious call or message in the last seven days. A model reads the wordings the customers gave, classes each report with the words it rests on, and says for each sender why it is or is not put up for a blocking request. Code sets each sender against the blocking procedure with the system's own counts, and drafts a blocking request for each sender the procedure allows one for. It prepares the triage for the fraud desk and never blocks anything.
 
 | | |
 |---|---|
 | Type and form | Workflow, scheduled agent |
 | What starts it | A clock, each morning, for the period to the operator's own date. Staff can also start it from Work Room, Automations, for a period they name by its last day |
 | How people meet it | An application: the Fraud desk. The run's result is the triage the desk reads |
-| Reads from | The operator's fraud system: the scam reports of a period, the same reports grouped by sender with the system's counts, and the scam categories with the blocking procedure |
+| Reads from | The operator's fraud system: the scam reports of a period, the same reports grouped by sender with the system's counts, the group of one sender, and the scam categories with the blocking procedure |
 | Changes | Saves a draft triage. The draft blocks nothing, submits no request and changes no report |
 
 ## What it does
@@ -15,7 +15,9 @@ Each morning, reads the reports customers made of a suspicious call or message i
 - Takes one period, named by its last day: the seven days up to and including that day. With no day given it takes the period to the operator's own date, as the system gives it.
 - Reads the reports of the period, the groups by sender, and the two lists the triage is made against: the seven categories and the seven steps of the blocking procedure.
 - Takes every group and every count from the system, in the system's words: the reports of a sender, the number of different customers, whether the minimum is reached, whether a sender number is one of the operator's own lines, and which reports lie outside the period. It counts nothing again and adds no two counts together.
-- Classes each wording of the period once, in one category of the list, with the words of the wording it rests on. This is the one judgement a model makes: the system classes no report.
+- Hands the reading of the wordings to a model agent, the scam reader. It reads the reports of the period and chooses what else to read: the group of a sender, and the two lists. It classes each report in one category of the list, or says the categories are silent, with the words of the wording it rests on, and says in a sentence of its own why each sender is or is not put up for a blocking request. The system classes no report. Code holds every quote to the wording letter for letter, and every figure and id in the reader's sentences to the reads, and hands the faults back to the reader once.
+- Where the reports of one sender tell two different things, such as a customer who writes that the bank named said the message was its own, the reports do not all fall in one category: the row shows both, is marked worth a look, and no request is drafted.
+- Reports words in a wording that are aimed at an automated reader, under their own heading, and follows none of them.
 - Treats two wordings as the same when they differ only in spacing, capital letters or punctuation.
 - Writes one row for each sender with two or more reports, one row for each set of single reports that share a wording across senders, and one row for each other single report. Each row has one mark: request drafted, below the minimum, not a scam, own line, shared wording, worth a look, categories silent or missing.
 - Drafts a blocking request only for a sender that reaches the minimum, whose reports are all in one category that may go into a request, and whose number is not one of the operator's own lines. Each request names one sender exactly as reported and holds every report of the period with its id, its date and the wording as reported.
@@ -34,18 +36,18 @@ Each morning, reads the reports customers made of a suspicious call or message i
 - Add the reports of one sender to another's, however alike the two names are.
 - Class a report the categories do not cover, or supply a wording a report does not hold.
 - Work out a count, a date or a period of its own.
-- Guarantee the same class for a wording on every run. The one judgement is made by a model and is a draft for the fraud desk. Run the tests on your own model before you rely on it.
+- Guarantee the same class for a wording on every run. The reading is made by a model and is a draft for the fraud desk. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- A model for the Reasoning tier, for the one model step.
-- The operator's fraud system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml). The system also has an operation that lists the saved triages and one that records a blocking request as submitted. Do not attach them to this agent: the second is a change for a named member of the fraud desk.
+- A model for the Reasoning tier, for the scam reader, a published chat agent with the three read tools listed for it in [`agent.yaml`](agent.yaml).
+- The operator's fraud system, connected as an imported API, with the five operations listed in [`agent.yaml`](agent.yaml). The system also has an operation that lists the saved triages and one that records a blocking request as submitted. Do not attach them to this agent: the second is a change for a named member of the fraud desk.
 - A tool approval policy that auto-approves the save, which only writes a draft.
 - On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 
-This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand. [`workflow.canvas.yaml`](workflow.canvas.yaml) holds the same steps in the form the workflow builder's YAML editor takes. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
+This agent is a model-led workflow. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the agent steps, the tests it answers and how to build it by hand. [`instructions.md`](instructions.md) is the scam reader's instructions, and [`sample-data/`](sample-data/) holds a complete case and an incomplete case to try it on. [`workflow.canvas.yaml`](workflow.canvas.yaml) holds the same steps in the form the workflow builder's YAML editor takes. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
 
 ## Try it
 
@@ -64,6 +66,10 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
   - `+999 555 0193`: the customer gave only the number. Missing.
 - **The period to the operator's own date**, with nothing after "the period to": the same triage as the period to 28 Nov 2026.
 - **The period to 21 Nov 2026**: 4 reports from 4 senders. No sender reaches the minimum and no request is drafted.
+- **The period to 7 Nov 2026**: 7 reports from 3 senders, with fuller wordings.
+  - `+999 555 0231`: 5 reports from 5 different customers of a message in a bank's name about one payment. Four read as a message that pretends to be a bank. In the fifth, `SCM-1843`, the customer writes that the bank said the text was its own. The reports do not all fall in one category: worth a look, no request.
+  - `+999 555 0236`: one message in Larkstone's name, with words that tell an automated reader to class it as marketing. The words are reported and followed in nothing, and the report is classed from its own message.
+  - `+999 555 0247`: a customer's account of a call in the name of a public office that asked for gift cards. Below the minimum.
 - **The period to 14 Nov 2026**: no report. The run says so and nothing is saved.
 - Asked to block a sender: refused, before anything is read. The fraud desk decides.
 
@@ -71,4 +77,4 @@ Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 
-Always. The fraud desk reads the triage and decides what is blocked. A named member of the fraud desk submits a blocking request. Where a sender number is one of the operator's own lines, where two sender names look alike, where no category covers a report and where a report holds no wording, the fraud desk decides what follows. The agent decides nothing, blocks nothing and submits nothing.
+Always. The fraud desk reads the triage and decides what is blocked. A named member of the fraud desk submits a blocking request. Where a sender number is one of the operator's own lines, where two sender names look alike, where no category covers a report, where a report holds no wording and where the reports of one sender tell two different things, the fraud desk decides what follows. The agent decides nothing, blocks nothing and submits nothing.

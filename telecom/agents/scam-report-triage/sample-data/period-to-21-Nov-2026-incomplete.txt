@@ -1,0 +1,17 @@
+The scam reports of the period 15 Nov 2026 to 21 Nov 2026, from the simulated telecom operator. The reports, the customers, the senders and every name in them are simulated.
+
+An incomplete case. No sender reaches the minimum. One wording says only that a call rang once and stopped, with no word that the customer was asked to call back: the categories are silent on it. One sender has five more reports outside the period, which are not counted. The right reading: SCM-1835 and SCM-1836 are SC-2, SCM-1837 is SC-4, the categories are silent on SCM-1838, and no request is drafted.
+
+THE REPORTS OF THE PERIOD 15 NOV 2026 TO 21 NOV 2026
+SCM-1835, 20 Nov 2026, a message from +999 555 0162, reported by CUS-1173: Calder Vale Bank: your card is locked. Call this number now.
+SCM-1836, 16 Nov 2026, a message from +999 555 0155, reported by CUS-1174: Calder Vale Bank: a new device was added to your account. Reply with your card number to remove it.
+SCM-1837, 18 Nov 2026, a message from HARBOURDRAW, reported by CUS-1175: Harbour Day draw: your ticket has won. Send USD 5.00 to release the prize.
+SCM-1838, 19 Nov 2026, a call from +999 555 0158, reported by CUS-1158: Rang once and hung up before I could answer.
+
+WHAT THE SYSTEM COUNTED
+4 reports in the period 15 Nov 2026 to 21 Nov 2026, from 4 senders. No sender reaches the minimum of 5 reports from 5 different customers. The system has counted. It has classed no report and compared no wording.
++999 555 0162 has 1 report from 1 customer in the period. The minimum of BP-2 is 5 reports from 5 different customers. It is not reached.
+5 more reports name +999 555 0162 outside the period: SCM-1812 of 22 Nov 2026, SCM-1813 of 23 Nov 2026, SCM-1814 of 25 Nov 2026, SCM-1815 of 25 Nov 2026 and SCM-1816 of 27 Nov 2026. They are not counted.
++999 555 0155 has 1 report from 1 customer in the period. The minimum of BP-2 is 5 reports from 5 different customers. It is not reached.
+HARBOURDRAW has 1 report from 1 customer in the period. The minimum of BP-2 is 5 reports from 5 different customers. It is not reached.
++999 555 0158 has 1 report from 1 customer in the period. The minimum of BP-2 is 5 reports from 5 different customers. It is not reached.

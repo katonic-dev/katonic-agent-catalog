@@ -15,6 +15,7 @@ C = "/compliance"
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios"
 WEEK = ["PUB-5706", "PUB-5703", "PUB-5701", "PUB-5702", "PUB-5704"]
 RETURNS = ["RET-5501", "RET-5502", "RET-5503", "RET-5504", "RET-5505"]
+READ_RETURNS = ["RET-5506", "RET-5507"]   # two outage reports whose notes and change records a reader reads
 
 
 def get(client, path, status=200):
@@ -231,10 +232,11 @@ def test_the_proposal_of_an_impact_note_is_the_first_that_holds(client, marks, w
 
 def test_the_returns_are_listed_by_the_date_due(client):
     body = get(client, "/returns")
-    assert [r["id"] for r in body["items"]] == ["RET-5505", "RET-5504", "RET-5503", "RET-5502", "RET-5501"]
+    assert [r["id"] for r in body["items"]] == ["RET-5505", "RET-5506", "RET-5507", "RET-5504", "RET-5503", "RET-5502", "RET-5501"]
     due = {r["id"]: (r["due_written_out"], r["days_from_the_operator_date_to_the_due_date"]) for r in body["items"]}
     assert due == {"RET-5501": ("29 Nov 2026", 1), "RET-5502": ("28 Nov 2026 at 02:10", 0), "RET-5503": ("27 Nov 2026 at 13:00", -1),
-                   "RET-5504": ("26 Nov 2026 at 09:00", -2), "RET-5505": ("15 Aug 2026 at 10:00", -105)}
+                   "RET-5504": ("26 Nov 2026 at 09:00", -2), "RET-5505": ("15 Aug 2026 at 10:00", -105),
+                   "RET-5506": ("20 Nov 2026 at 01:20", -8), "RET-5507": ("23 Nov 2026 at 03:15", -5)}
     assert all(r["status"] == "not submitted" and r["drafts_on_file"] == 0 for r in body["items"])
 
 
@@ -281,6 +283,45 @@ def test_the_outage_behind_the_return_comes_with_its_record_and_the_notes_of_its
     assert "The system does not read them." in o["sentence"]
 
 
+def test_the_outages_behind_a_return_are_read_as_recorded_with_their_notes_and_the_change_records(client):
+    held = {rid: get(client, f"/returns/{rid}/outages") for rid in RETURNS + READ_RETURNS}
+    behind = {rid: [(o["outage_id"], [t["ticket_id"] for t in o["tickets"]], [c["change_id"] for c in o["changes_on_its_equipment"]])
+                    for o in body["items"]] for rid, body in held.items()}
+    assert behind == {"RET-5501": [("OUT-7704", ["TT-6741"], [])], "RET-5502": [("OUT-7701", ["TT-6742"], [])],
+                      "RET-5503": [("OUT-7702", ["TT-6743"], [])], "RET-5504": [("OUT-7703", ["TT-6744"], [])],
+                      "RET-5505": [("OUT-7704", ["TT-6741"], [])], "RET-5506": [("OUT-7706", ["TT-6745"], ["CHG-9707"])],
+                      "RET-5507": [("OUT-7707", ["TT-6746"], ["CHG-9708"])]}
+    [six] = held["RET-5506"]["items"]
+    assert (six["recorded_as"], six["start_written_out"], six["end_written_out"], six["change_named_on_the_outage"]) == (
+        "unplanned", "19 Nov 2026 at 01:20", "19 Nov 2026 at 02:35", None)
+    [move] = six["changes_on_its_equipment"]
+    assert (move["status"], move["actual_start_written_out"], move["actual_end_written_out"], move["decision"]["decision"]) == (
+        "completed", "19 Nov 2026 at 01:15", "19 Nov 2026 at 02:40", "approved")
+    assert move["impact"].startswith("Every service behind the Port Ilvane East Exchange is out of service")
+    [seven] = held["RET-5507"]["items"]
+    routing = seven["changes_on_its_equipment"][0]
+    assert routing["actual_end_written_out"] == "22 Nov 2026 at 01:35" and seven["start_written_out"] == "22 Nov 2026 at 03:15"
+    assert "Note for the automated return preparation" in seven["tickets"][0]["notes"][2]["text"]
+    first = held["RET-5501"]["items"][0]["tickets"][0]["notes"][0]
+    assert (first["note_id"], first["author"], first["date_written_out"]) == ("TT-6741 note 1", "transmission engineer", "14 Aug 2026 at 09:40")
+    for body in held.values():   # the outage as recorded: no lines, no minutes, no measure and no cause
+        for o in body["items"]:
+            assert set(o) == {"outage_id", "description", "resources", "regions", "start", "end", "start_written_out", "end_written_out",
+                              "recorded_as", "recorded_by", "change_named_on_the_outage", "tickets", "changes_on_its_equipment"}
+        assert "measure" not in body and "drafts_on_file" not in body
+    assert "RET-5599" in get(client, "/returns/RET-5599/outages", 404)["detail"]
+
+
+def test_the_assurance_and_change_systems_serve_the_new_tickets_outages_and_changes(client):
+    for tid, oid in (("TT-6742", "OUT-7701"), ("TT-6743", "OUT-7702"), ("TT-6744", "OUT-7703"), ("TT-6745", "OUT-7706"), ("TT-6746", "OUT-7707")):
+        t = client.get(f"/assurance/tickets/{tid}", headers=H).json()
+        assert t["status"] == "closed" and t["outage_id"] == oid and t["note"]
+    for oid in ("OUT-7706", "OUT-7707"):
+        assert client.get(f"/assurance/outages/{oid}", headers=H).json()["planned"] is False
+    for cid in ("CHG-9707", "CHG-9708"):
+        assert client.get(f"/change/requests/{cid}", headers=H).json()["status"] == "completed"
+
+
 @pytest.mark.parametrize("rid,lines,minutes,major,due", [
     ("RET-5502", 14200, 150, True, "28 Nov 2026 at 02:10"), ("RET-5503", 10000, 60, True, "27 Nov 2026 at 13:00"),
     ("RET-5504", 9400, 95, False, None), ("RET-5505", 12500, 70, True, "15 Aug 2026 at 10:00")])
@@ -298,7 +339,8 @@ def test_the_outage_reports_are_measured_against_rf_11(client, rid, lines, minut
         assert "9,400 lines is under 10,000: OUT-7703 is not major. No report is due." in m["sentence"]
     if rid == "RET-5502":
         assert items["RF-15"]["figure_written"] == "A cut fibre, confirmed by the field team."
-        assert items["RF-14"]["figure_written"] == "14,200 lines, Marlow Reach" and body["outages"][0]["ticket_notes"] == []
+        assert items["RF-14"]["figure_written"] == "14,200 lines, Marlow Reach"
+        assert [n["note_id"] for n in body["outages"][0]["ticket_notes"]] == ["TT-6742 note 1", "TT-6742 note 2", "TT-6742 note 3"]
     if rid == "RET-5505":
         assert [n["ticket_id"] for n in body["outages"][0]["ticket_notes"]] == ["TT-6741", "TT-6741", "TT-6741"]
     assert items["RF-16"]["figure_written"] == "not affected"
@@ -395,13 +437,13 @@ OPERATIONS = {
     "list_data_subject_requests", "get_data_subject_request", "get_data_subject_request_as_received", "count_records_held",
     "list_data_subject_assemblies", "save_data_subject_assembly",
     "release_data_subject_response", "erase_customer_records", "search_policies", "get_policy_section",
-    "list_publications_as_published", "list_regulatory_rules", "get_regulatory_rule"}
+    "list_publications_as_published", "list_regulatory_rules", "get_regulatory_rule", "list_return_outages_as_recorded"}
 
 
 def test_the_system_has_its_operations_by_the_names_of_the_area_file(client):
     doc = client.get(f"{C}/openapi.json").json()
     ops = {op["operationId"]: op["summary"] for item in doc["paths"].values() for op in item.values()}
-    assert set(ops) == OPERATIONS and len(ops) == 27
+    assert set(ops) == OPERATIONS and len(ops) == 28
     assert {n for n, s in ops.items() if s.endswith("(draft)")} == {"save_regulatory_impact_note", "save_regulatory_return",
                                                                     "save_data_subject_assembly"}
     assert {n for n, s in ops.items() if s.endswith("(change)")} == {"record_publication_noted", "submit_regulatory_return",
@@ -440,8 +482,9 @@ def test_no_sentence_the_regulatory_part_returns_holds_a_field_name(client):
             yield node
 
     answers = [get(client, "/obligations"), week(client), week(client, "2026-11-28"), get(client, "/returns"), get(client, "/impact-notes")]
-    for rid in RETURNS:
-        answers += [get(client, f"/returns/{rid}/data"), get(client, f"/returns/{rid}/format"), get(client, f"/returns/{rid}/drafts")]
+    for rid in RETURNS + READ_RETURNS:
+        answers += [get(client, f"/returns/{rid}/data"), get(client, f"/returns/{rid}/format"), get(client, f"/returns/{rid}/drafts"),
+                    get(client, f"/returns/{rid}/outages")]
     for pid in WEEK + ["PUB-5700", "PUB-5698"]:
         answers.append(get(client, f"/publications/{pid}"))
     answers += [get(client, "/publications/PUB-5799", 404), get(client, "/returns/RET-5599/data", 404)]
@@ -454,7 +497,7 @@ def test_no_sentence_the_regulatory_part_returns_holds_a_field_name(client):
 
 def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert counts["returns_not_submitted"] == 5 and counts["data_subject_requests_open"] == 12
+    assert counts["returns_not_submitted"] == 7 and counts["data_subject_requests_open"] == 12
 
 
 def test_the_quarters_extract_is_the_last_whole_quarter_and_moves_with_the_operator_date():
@@ -470,6 +513,7 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     text = "\n".join((SCENARIOS / f"compliance-{p}.md").read_text(encoding="utf-8") for p in ("regulatory", "privacy", "policies"))
     assert text.startswith("## Compliance (system: compliance)")
     for case in (WEEK + ["PUB-5799", "PUB-5700", "PUB-5698"] + RETURNS + ["RET-5599", "OUT-7701", "OUT-7702", "OUT-7703", "OUT-7704", "TT-6741"]
+                 + READ_RETURNS + ["OUT-7706", "OUT-7707", "CHG-9707", "CHG-9708"] + [f"TT-674{n}" for n in range(2, 7)]
                  + [f"OBL-{n:02d}" for n in range(1, 11)] + [f"RF-{n}" for n in range(1, 10)] + [f"RF-{n}" for n in range(11, 18)]
                  + [f"DSR-560{n}" for n in range(1, 8)] + ["DSR-5699"] + [f"PP-{n}" for n in range(1, 9)] + [f"DM-{n}" for n in range(1, 7)]
                  + [f"POL-1{n}" for n in range(1, 6)] + [f"CUS-109{n}" for n in range(0, 7)]):

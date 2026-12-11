@@ -4,7 +4,7 @@ format asks for worked out from the records, and the drafts of a return."""
 from __future__ import annotations
 
 import copy
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 
@@ -246,6 +246,51 @@ def register(app, ctx: Ctx) -> None:
         ]
         return items, [outage_with_notes(o["id"])], m
 
+    def outage_ids(r: dict) -> list[str]:
+        """The outages a return rests on: for the quarter's return, those its tickets are linked to; else the one outage."""
+        if r["kind"] == "quality of service return":
+            return sorted({t[2] for t in d()["cp_quarter_records"]["tickets"] if t[2]})
+        return [r["outage_id"]]
+
+    def changes_near(o: dict) -> list[dict]:
+        """The change records of the change system that name equipment of the outage and whose planned or actual time
+        falls between 24 hours before the outage's start and its end, each as the change system holds it."""
+        first = (datetime.fromisoformat(o["start"]) - timedelta(hours=24)).isoformat(timespec="minutes")
+        out = []
+        for c in d().get("ch_requests", {}).values():
+            if not set(c.get("resources") or []) & set(o["resources"]):
+                continue
+            spans = [(c["plannedStartTime"], c["plannedEndTime"])]
+            if c.get("actualStartTime"):
+                spans.append((c["actualStartTime"], c.get("actualEndTime") or c["actualStartTime"]))
+            if not any(start <= o["end"] and end >= first for start, end in spans):
+                continue
+            times = {k: c.get(f) for k, f in (("planned_start", "plannedStartTime"), ("planned_end", "plannedEndTime"),
+                                              ("actual_start", "actualStartTime"), ("actual_end", "actualEndTime"))}
+            decision = c.get("decision") or {}
+            out.append({"change_id": c["id"], "summary": c["summary"], "description": c.get("description", ""),
+                        "category": c.get("category"), "status": c["status"], "resources": list(c["resources"]),
+                        "impact": c.get("impact", ""), "customer_notice": c.get("customer_notice", ""),
+                        "decision": ({"decision": decision.get("decision"), "by_role": decision.get("role"),
+                                      "decided_on": decision.get("decided_on"),
+                                      "decided_on_written_out": long_time(decision["decided_on"]) if decision.get("decided_on") else None}
+                                     if decision else None),
+                        **times, **{f"{k}_written_out": (long_time(t) if t else None) for k, t in times.items()}})
+        return sorted(out, key=lambda x: (x["actual_start"] or x["planned_start"], x["change_id"]))
+
+    def outage_as_recorded(oid: str) -> dict:
+        o = d()["as_outages"][oid]
+        tickets = [t for t in d()["as_tickets"].values() if t.get("outage_id") == oid]
+        return {"outage_id": oid, "description": o["description"], "resources": list(o["resources"]), "regions": list(o["regions"]),
+                "start": o["start"], "end": o["end"], "start_written_out": long_time(o["start"]), "end_written_out": long_time(o["end"]),
+                "recorded_as": "planned" if o["planned"] else "unplanned",
+                "recorded_by": o.get("recorded_by", "the assurance system"), "change_named_on_the_outage": o.get("change_id"),
+                "tickets": [{"ticket_id": t["id"], "name": t["name"],
+                             "notes": [{"note_id": n["id"], "author": n["author"], "date": n["date"],
+                                        "date_written_out": long_time(n["date"]), "text": n["text"]} for n in t.get("note", [])]}
+                            for t in tickets],
+                "changes_on_its_equipment": changes_near(o)}
+
     def data_of(r: dict) -> dict:
         if r["kind"] == "quality of service return":
             items, outages = qos_items(r)
@@ -299,6 +344,23 @@ def register(app, ctx: Ctx) -> None:
          "reading. " + DRAFT_NOTE + " An id the system does not hold answers 404 with the id written out.")
     def get_return_data(return_id: str = ret_p):
         return data_of(return_or_404(return_id))
+
+    @reg(app, "get", "/returns/{return_id}/outages", "list_return_outages_as_recorded",
+         "List the outages a return rests on, as they were recorded",
+         "Read the outages a return rests on as they were recorded: for the quality of service return the outages its tickets "
+         "of the quarter are linked to, for the report of an outage that one outage. Each gives its description, equipment, "
+         "regions, start and end, whether the network operations centre recorded it as planned or unplanned, and the change it "
+         "names, if any; each trouble ticket linked to it with its notes word for word, each with its id, author and time; and "
+         "the change records of the change system that name its equipment and whose planned or carried out time falls between "
+         "24 hours before the outage's start and its end, each with its summary, description, status, impact, customer notice, "
+         "decision and times as the change system holds them. It works out no figure, gives no measure of a major outage and "
+         "says nothing about whether an outage belongs in the return: that is a reading of the notes and the change records. "
+         "An id the system does not hold answers 404 with the id written out.")
+    def list_return_outages_as_recorded(return_id: str = ret_p):
+        r = return_or_404(return_id)
+        items = [outage_as_recorded(oid) for oid in outage_ids(r)]
+        return listing(items, return_id=r["id"], kind=r["kind"], title=r["title"],
+                       sentence=f"{len(items)} outage{'s' if len(items) != 1 else ''} behind {r['id']}, as recorded.")
 
     @reg(app, "get", "/returns/{return_id}/drafts", "list_regulatory_returns", "List the drafts saved on a return",
          "Read every draft saved on one return, oldest first, each with its version number, who wrote it and when, its rows "

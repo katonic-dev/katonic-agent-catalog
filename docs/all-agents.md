@@ -96,7 +96,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Telecom
 
-32 agents and 460 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
+32 agents and 463 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -113,7 +113,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Fraud Detection](../telecom/agents/fraud-detection/README.md) | Fraud and security | Each night, reads the accounts the screening put up, each already measured against the operator's written fraud patterns, sets the notes on each account and the letters and statements on file for it beside what the system measured, and prepares a draft referral list for the fraud desk. | Workflow, scheduled |
 | [Network Security](../telecom/agents/network-security/README.md) | Fraud and security | Started with a security alert's id, it writes the alert up for the security team: what the logs show, what a past incident like it turned out to be, and what the records do not show, with the system's urgency mark. | Workflow, API |
 | [SIM Swap Check](../telecom/agents/sim-swap-check/README.md) | Fraud and security | Sets a SIM swap request against the operator's identity procedure, one row for each step: what the request, its documents, the account and the network's own record of the last SIM change show. | Workflow, event-triggered |
-| [Scam Report Triage](../telecom/agents/scam-report-triage/README.md) | Fraud and security | Each morning, reads the reports customers made of a suspicious call or message in the last seven days, classes each from its wording, sets each sender against the blocking procedure with the system's own counts, and drafts a blocking request for each sender the procedure allows one for. | Workflow, scheduled |
+| [Scam Report Triage](../telecom/agents/scam-report-triage/README.md) | Fraud and security | Each morning, reads the reports customers made of a suspicious call or message in the last seven days, sets each sender against the blocking procedure with the system's own counts, and prepares a draft triage for the fraud desk. | Workflow, scheduled |
 | [Change Request Review](../telecom/agents/change-request-review/README.md) | Network operations | Sets a change request against the operator's change rules, one row for each rule: what the request, its documents and the system's own measures show, and whether the rule is met. | Workflow, event-triggered |
 | [Network Optimization](../telecom/agents/network-optimization/README.md) | Network operations | Each week, for one region, reads the traffic readings and the capacity record of every link, says which links are over the planning threshold, heading for congestion, within, or cannot be told, and recommends a capacity change or a move of traffic with the system's own figures behind each. | Workflow, scheduled |
 | [Planned Work Notification](../telecom/agents/planned-work-notification/README.md) | Network operations | For an approved change, lists everyone a notice of planned work is owed to, with the notice term of each contract and the last day each notice may go, and writes each notice from the template the system names. | Workflow, event-triggered |
