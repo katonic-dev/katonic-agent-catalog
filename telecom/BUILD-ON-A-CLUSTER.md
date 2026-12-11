@@ -49,9 +49,9 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: field` | 7 | 5 |
 | `Larkstone demo operator: business` | 27 | 16 |
 | `Larkstone demo operator: wholesale` | 18 | 10 |
-| `Larkstone demo operator: compliance` | 28 | 19 |
+| `Larkstone demo operator: compliance` | 29 | 20 |
 
-That is 173 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+That is 174 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
 
 The billing connection also holds `list_own_bills` and `get_own_bill`, the reads of a customer's own bills. No agent attaches them as built, and they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of [Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with "Forward caller identity" on, to put that agent in front of customers.
 
@@ -117,7 +117,7 @@ Whether the workspace also wants a "Requires approval" rule in Control Room, Pol
 | [Fault Diagnosis](agents/fault-diagnosis/) | chat | reasoning | assurance | `get_service_fault_view`, `get_diagnosis_procedure`, `save_fault_diagnosis`, `run_intrusive_line_test`, `request_field_visit` | 13 |
 | [Field Operations](agents/field-operations/) | team | reasoning | field | `get_dispatch_view`, `get_job`, `save_dispatch_proposal`, `search_site_manuals`, `get_site_manual_page` | 12 |
 | [Plan and Product Q&A](agents/plan-and-product-qa/) | chat | balanced | catalogue | `search_catalogue`, `get_plan`, `get_roaming_rates`, `get_published_terms` | 16 |
-| [Policy and Procedure Q&A](agents/policy-and-procedure-qa/) | chat | balanced | compliance | `search_policies`, `get_policy_section` | 10 |
+| [Policy and Procedure Q&A](agents/policy-and-procedure-qa/) | chat | balanced | compliance | `search_policies`, `get_policy_section`, `check_policy_answer` | 14 |
 | [Runbook Q&A](agents/runbook-qa/) | chat | balanced | performance | `search_runbooks`, `get_runbook`, `get_manual_section` | 11 |
 
 For each agent, read its whole folder first: `agent.yaml`, `instructions.md`, `tests.yaml`, `README.md`, and [docs/agent-folder-format.md](../docs/agent-folder-format.md) for what every field and every kind of check means.
