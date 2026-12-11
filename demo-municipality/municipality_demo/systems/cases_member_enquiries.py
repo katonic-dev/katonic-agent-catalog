@@ -64,8 +64,12 @@ def _quote_in(texts: list[str], quote: str) -> bool:
 
 
 def request_words(req: dict) -> list[str]:
-    """The fields of a service request a quote may come from, each on its own."""
+    """The fields of a service request a quote or a figure may come from, each on its own: its words, and the
+    service, status, dates and stage the record gives it."""
     out = [req.get("address"), req.get("description"), req.get("status_notes")]
+    out += [req.get(k) for k in ("service_name", "status", "agency_responsible", "requested_datetime",
+                                 "expected_datetime")]
+    out += [v for v in (req.get("added_by_the_authority") or {}).values() if isinstance(v, str)]
     out += [v if isinstance(v, str) else "; ".join(v) for v in (req.get("attributes") or {}).values()
             if isinstance(v, (str, list))]
     for h in req.get("history") or []:

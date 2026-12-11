@@ -166,8 +166,12 @@ def checked_reads(enquiry_read, requests_read, guide_read, asked_for=""):
 
 
 def request_words(req):
-    """The fields of a service request a quote may come from, each on its own."""
+    """The fields of a service request a quote or a figure may come from, each on its own: its words, and the
+    service, status, dates and stage the record gives it."""
     out = [req.get("address"), req.get("description"), req.get("status_notes")]
+    out += [req.get(k) for k in ("service_name", "status", "agency_responsible", "requested_datetime",
+                                 "expected_datetime")]
+    out += [v for v in (req.get("added_by_the_authority") or {}).values() if isinstance(v, str)]
     out += [v if isinstance(v, str) else "; ".join(v) for v in (req.get("attributes") or {}).values()
             if isinstance(v, (str, list))]
     for h in req.get("history") or []:
@@ -279,6 +283,12 @@ def answer_faults(answer, enquiry_read, requests_read, guide_read):
             faults.append("%s has the kind %r, which is not on the list" % (name, q.get("kind")))
         if answered not in ANSWERED:
             faults.append("%s has the mark %r, which is not on the list" % (name, q.get("answered")))
+        # A section given among the records is read as a section: the model put it in the wrong list, no more.
+        given = _list(q.get("records", []), faults, "records read for %s" % name)
+        misplaced = [r for r in given if re.fullmatch(SECTION, _plain(r.get("record")).upper())]
+        q = dict(q, records=[r for r in given if r not in misplaced],
+                 policy=_list(q.get("policy", []), faults, "sections for %s" % name)
+                 + [dict(r, section=r.get("record")) for r in misplaced])
         records, where = [], [words, whole]
         for j, r in enumerate(_list(q.get("records", []), faults, "records read for %s" % name), start=1):
             rid, rname = _plain(r.get("record")).upper(), "record %d of %s" % (j, name)
