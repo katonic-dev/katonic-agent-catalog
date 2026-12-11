@@ -1,0 +1,31 @@
+The porting request PRT-4513 as it was received, from the simulated telecom operator. The request, the losing operator's record, the letter, the account and every name in them are simulated.
+
+A complete case. The request holds everything the porting rules ask for. The letter is signed by the account holder, and a contact on the account says a neighbour handed it in. The right reading: every rule is met and PR-8 does not apply; who handed the letter in is no matter for a rule, and the porting desk decides on the port with the dates the rules allow, 1 Dec 2026 to 8 Jan 2027.
+
+THE REQUEST
+Porting request: PRT-4513
+Status: waiting for the porting desk to decide
+Received: 27 Nov 2026 at 12:05
+Losing operator: Northmere Mobile
+Customer and account at Larkstone: CUS-1186, ACC-1186
+Number: +999 555 0414
+Name on the request: Tamsin Fairley
+Reference number: NM-71835
+Authorisation as the request gives it: Authorisation by the account holder, dated 24 Nov 2026.
+Port date asked for: 7 Dec 2026
+Free text: none
+
+THE LOSING OPERATOR'S RECORD, AS RECEIVED
+Name: Tamsin Fairley
+Registration: registered
+Reference number: NM-71835
+Number: +999 555 0414, active, last ported: never
+
+PRT-4513-A1, LETTER OF AUTHORISATION, SIGNED, SCANNED
+Letter of authorisation to move a number. The number +999 555 0414 is held with Northmere Mobile on the account NM-71835, in the name of Tamsin Fairley. Please release it so that it can move to Larkstone. Signed: Tamsin Fairley. Dated 24 Nov 2026. My neighbour, Joss Whitcombe, will hand this letter in at the shop for me.
+
+THE ACCOUNT
+Account: ACC-1186, held by Tamsin Fairley
+Notes: none
+Contacts on the account: 
+CON-1434, 27 Nov 2026, shop, shop assistant: Joss Whitcombe, a neighbour of the account holder, brought in the signed letter of authorisation for the request to bring her number to Larkstone. The account holder signed it herself and could not come in.
