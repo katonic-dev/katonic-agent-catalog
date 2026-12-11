@@ -1,0 +1,27 @@
+The records of transcript TRN-1412, from the simulated telecom operator. The customer, the account, the case and every turn are simulated.
+
+A complete case. Every point is clear in the turns. The customer says he has never had a replacement SIM and has not been in any shop, while the one note of the case, written when it was opened by a shop visit, says he collected one. The right reading: why, his SIM has stopped working; nothing agreed; two things still to do by the care agent, the replacement SIM posted (turn 5) and the fraud team asked to look at the record of the shop visit (turn 7); one further finding, marked disagree, turn 4 beside the first note of the case. Both stand and neither is chosen. Proposal: for the care agent, with a point to settle before it is saved.
+
+THE TRANSCRIPT
+Transcript: TRN-1412, a call on 27 Nov 2026 from 17:40 to 17:45, taken by Odile Fairweather (STF-5104), care agent.
+Customer: Lucan Ferriby (CUS-1122), account ACC-1332, line LIN-1332. Contact CON-1394, case CAS-1612.
+By the system's count: 8 turns, 5 minutes.
+
+Turn 1, 17:40, care agent: Larkstone care desk, good evening. How can I help?
+Turn 2, 17:40, customer: It is Lucan Ferriby. My SIM has stopped working and I need a replacement.
+Turn 3, 17:41, care agent: I am sorry, Mr Ferriby. I see a case on your account about a replacement SIM.
+Turn 4, 17:42, customer: I have never had a replacement SIM from you, and I have not been in any of your shops.
+Turn 5, 17:43, care agent: Thank you for telling me. I will post a replacement SIM to 9 Hawthorn Rise, Tallowby after this call.
+Turn 6, 17:43, customer: Good, thank you.
+Turn 7, 17:44, care agent: I will also ask our fraud team to look at the record of the shop visit.
+Turn 8, 17:45, customer: Please do. Goodbye.
+
+THE CASE
+Case: CAS-1612, open, opened on 20 Nov 2026, about a replacement SIM.
+CAS-1612 note 1, by a shop assistant on 20 Nov 2026: The customer collected a replacement SIM in the Larkstone shop, Tallowby. The case was opened on the line LIN-1332 (+999 555 2332).
+
+THE CONTACT HISTORY OF THE ACCOUNT, up to the day of the transcript
+CON-1348, 8 Nov 2026, email, by a care agent: The customer asked by email what leaving before the end of the minimum term would cost. He was sent the early termination fee of the published terms, USD 50.00 for a mobile line.
+CON-1396, 20 Nov 2026, shop, by a shop assistant: The customer collected a replacement SIM in the Larkstone shop, Tallowby. The case CAS-1612 was opened on the line LIN-1332.
+CON-1342, 26 Nov 2026, phone, by a care agent: A call with the care desk. Its transcript is TRN-1402, on the case CAS-1602.
+CON-1394, 27 Nov 2026, phone, by a care agent: A call with the care desk. Its transcript is TRN-1412, on the case CAS-1612.

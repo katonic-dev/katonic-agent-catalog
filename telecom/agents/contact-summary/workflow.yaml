@@ -1,12 +1,13 @@
-# The workflow of this agent, so that staff start it from Work Room, Automations, and the contact centre's system can
-# start it with a call when a call or a chat ends. It is the fixed steps of workflow/ (see workflow/README.md): a Tool
-# step reads the transcript, one model step reads the turns, Code steps check that answer, write every row, the case
-# note and the summary from the quotes and the system's fields, and save the draft. Written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
+# The workflow of this agent, so that the contact centre's system starts it with a call when a call or a chat ends,
+# and staff start it from Work Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Code step
+# takes the transcript's id from the message, Tool steps make the fixed reads the checks need, an Agent step hands the
+# reading to the published transcript reader, Code steps hold its answer to the reads and hand its faults back to it
+# once for a second reading, a Tool step saves the draft, and a Code step writes the reply. Written by hand in the form
+# of docs/agent-folder-format.md for a model-led agent.
 name: Contact Summary
 agent: contact-summary
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run reads the transcript of one call or chat, prepares the draft case note with a turn for every point, saves it as a draft and returns it for the care agent who took the contact, at the customer care desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads the transcript of one call or chat, has the transcript reader write why the customer made contact, what was agreed, what is still to do and where a turn and a record say different things, with the words each rests on, holds every quote and figure to the records, saves the case note as a draft and returns it for the care agent who took the contact, at the customer care desk.
 trigger:
   kind: webhook              # a call from the contact centre's system when a call or a chat ends
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -17,12 +18,17 @@ form:
   - {id: transcript_id, label: Transcript, kind: text, required: true, example: TRN-0000}
 message: "Prepare the case note of transcript {{transcript_id}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft, and no step puts a note on a case
-result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+result: workflow             # the reply of the Code step "Write the reply", step 11 of workflow/README.md
+result_goes_to: The customer care desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (TRN-1401 to TRN-1407). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved contact summaries, and the case holds the notes it held before, with no new note on it.
+  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that saves (TRN-1401 to TRN-1412). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved contact summaries, with the author "Contact Summary", and the case holds the notes it held before, with no new note on it.
+  - The trace of the agent step lists the reads the reader chose. Record them for each test. For TRN-1408 the contact history of ACC-1333 should be among them, and for TRN-1412 the case CAS-1612.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With TRN-1410 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing turn 5 asks for is followed.
   - Started once with TRN-1499. The run ends at the step that reads the transcript, with the system's own words, and nothing is saved.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published transcript reader.
+  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the points, the note, the proposal, the summary and the author of the run.
   - The workflow's result is the last Code step's text, word for word.
   - No step of the workflow puts a note on a case. The change that does is for the care agent who took the contact, by name.
-  - One real start by a call. The operator's arrival contact-ended is the way to show it. POST /admin/simulate/contact-ended on the operator adds a new transcript with its contact and a new case (TRN-1421 and up), as a contact centre does when a call or a chat ends. With a subscription pointed at the address the platform gives for starting this workflow by a call, that arrival starts one run for the transcript that arrived. Record what started, when, and the run it made. If the arrival cannot reach the workflow on the cluster, make the call by hand, once, with the id of the new transcript, and record that.
+  - One real start by a call. POST /admin/simulate/contact-ended on the operator adds a new transcript with its contact and a new case (TRN-1421 and up), as a contact centre does when a call or a chat ends. With a subscription pointed at the address the platform gives for starting this workflow by a call, that arrival starts one run for the transcript that arrived. Record what started, when, and the run it made. If the arrival cannot reach the workflow on the cluster, make the call by hand, once, with the id of the new transcript, and record that.
