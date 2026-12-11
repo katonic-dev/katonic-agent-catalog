@@ -40,7 +40,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: assurance` | 39 | 27 |
 | `Larkstone demo operator: performance` | 18 | 13 |
 | `Larkstone demo operator: change` | 15 | 10 |
-| `Larkstone demo operator: customer` | 18 | 8 |
+| `Larkstone demo operator: customer` | 20 | 11 |
 | `Larkstone demo operator: fraud` | 22 | 14 |
 | `Larkstone demo operator: catalogue` | 8 | 5 |
 | `Larkstone demo operator: care` | 13 | 8 |
@@ -51,7 +51,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: wholesale` | 17 | 9 |
 | `Larkstone demo operator: compliance` | 27 | 18 |
 
-That is 157 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+That is 160 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
 
 The billing connection also holds `list_own_bills` and `get_own_bill`, the reads of a customer's own bills. No agent attaches them as built, and they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of [Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with "Forward caller identity" on, to put that agent in front of customers.
 
@@ -145,7 +145,7 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [Bill Dispute Investigation](agents/bill-dispute-investigation/) | billing | `get_bill_dispute`, `get_bill_dispute_as_recorded`, `list_bill_dispute_contacts`, `get_bill_dispute_figures`, `get_bill`, `get_tariff`, `get_rating_rule`, `get_adjustment_rules`, `save_dispute_investigation` | the arrival `bill-dispute`, or by hand | Bill dispute | `Investigate bill dispute <dispute_id>.` | 15 |
 | [Billing & Revenue](agents/billing-and-revenue/) | billing | `get_revenue_assurance_run`, `sum_revenue_assurance_rows`, `save_revenue_assurance_findings` | the arrival `bill-cycle-closed`, or by hand | Revenue assurance run | `Prepare the revenue assurance findings for run <run_id>.` | 9 |
 | [Change Request Review](agents/change-request-review/) | change | `get_change_request`, `get_change_request_as_raised`, `get_change_rules`, `list_change_requests`, `get_equipment_served`, `save_change_review` | the arrival `change-request`, or by hand | Change request | `Check change request <change_id> against the change rules.` | 16 |
-| [Churn Prediction](agents/churn-prediction/) | customer, catalogue | `list_subscribers_with_leaving_signs`, `save_retention_list`, `list_approved_retention_offers` | a clock (`0 7 * * 1`), or by hand | Segment (not used when a line is given), one of two; Line (leave empty for the whole segment); Day of the list (leave empty for the operator's own date) | `Prepare the retention list for the <segment> segment, for line <line_id>, for <day>.` | 19 |
+| [Churn Prediction](agents/churn-prediction/) | customer, catalogue | `list_subscribers_with_leaving_signs`, `get_leaving_measures`, `get_line_leaving_measures_as_measured`, `get_line_notes_as_recorded`, `save_retention_list`, `list_approved_retention_offers` | a clock (`0 7 * * 1`), or by hand | Segment (not used when a line is given), one of two; Line (leave empty for the whole segment); Day of the list (leave empty for the operator's own date) | `Prepare the retention list for the <segment> segment, for line <line_id>, for <day>.` | 20 |
 | [Complaint Handling](agents/complaint-handling/) | care | `get_complaint`, `get_complaint_as_received`, `list_complaint_contacts`, `list_complaint_bills`, `get_complaints_code`, `calculate_complaint_deadlines`, `save_complaint_response` | the arrival `complaint`, or by hand | Complaint | `Prepare the draft response to complaint <complaint_id>.` | 19 |
 | [Contact Summary](agents/contact-summary/) | customer | `get_transcript`, `list_contact_history`, `get_transcript_as_recorded`, `get_case_as_recorded`, `list_contact_history_as_recorded`, `save_contact_summary` | the arrival `contact-ended`, or by hand | Transcript | `Prepare the case note of transcript <transcript_id>.` | 17 |
 | [Data Subject Request](agents/data-subject-request/) | compliance | `get_data_subject_request`, `get_data_subject_request_as_received`, `get_privacy_procedure`, `get_data_map`, `count_records_held`, `save_data_subject_assembly` | the arrival `data-subject-request`, or by hand | Data subject request | `Prepare the data subject request <request_id> for the privacy officer.` | 16 |

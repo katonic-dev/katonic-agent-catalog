@@ -116,8 +116,8 @@ def test_the_first_part_has_four_operations_and_every_one_reads(client, store):
             "save_case_note_to_case", "get_transcript_as_recorded", "get_case_as_recorded",
             "list_contact_history_as_recorded"} <= set(ops)
     assert {"get_leaving_measures", "list_subscribers_with_leaving_signs", "get_subscriber_leaving_measures", "save_retention_list",
-            "list_retention_lists"} <= set(ops)
-    assert len(ops) == 18
+            "list_retention_lists", "get_line_notes_as_recorded", "get_line_leaving_measures_as_measured"} <= set(ops)
+    assert len(ops) == 20
     get(client, "/accounts/ACC-1190")
     assert store.data == build_all(TODAY_D)
 

@@ -1,0 +1,21 @@
+The line LIN-1343 as the retention list reads it, from the simulated telecom operator. The line, the account, the customer, the notes, the contacts and every name in them are simulated.
+
+An incomplete case. The system counts one porting enquiry on the line, so CH-6 is met. The contact the enquiry was counted from says the practice manager asked how to bring a new receptionist's number in from another operator, and did not ask about moving any number of the practice away. The right reading: the contact disputes what the system counted. The line is marked disagree, both are shown and neither is chosen, no offer is proposed, and a person settles it before any contact.
+
+THE LINE
+Line: LIN-1343, +999 555 2343, a postpaid mobile line on PLN-02 Mobile Plus
+Status: active since the line was opened
+Customer and account: CUS-1178 Pennock Dental Practice, ACC-1343, a business account
+Marketing contact: allowed
+Unpaid balance: USD 0.00
+Tenure: 18 months
+
+THE MEASURES, AS THE SYSTEM MEASURED THEM ON 28 NOV 2026
+CH-6 Porting enquiry: 1 porting enquiry is recorded on LIN-1343 in the 30 days to 28 Nov 2026: on 22 Nov 2026, contact CON-1444. The measure asks for 1 or more. CH-6 is met.
+No other measure is met.
+
+THE NOTES
+ACC-1343 note 1, by the business account manager: The practice manager, Orla Pennock, looks after the account. The practice holds one line with Larkstone, the phone at reception.
+
+THE CONTACTS OF THE LAST 90 DAYS
+CON-1444, 22 Nov 2026, phone, care agent, moving the number to another operator: Orla Pennock, the practice manager, asked how to bring the mobile number of a new receptionist from her old operator onto the practice's account. She was told the steps of a porting request and the forms needed. She did not ask about moving any number of the practice away from Larkstone.
