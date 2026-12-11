@@ -608,8 +608,8 @@ def test_cr_a_draft_mended_in_the_second_reading_is_saved_from_the_second_answer
     checked = s_.first_draft_check(case, as_text(first))
     assert checked["passed"] is False and any(named in f for f in checked["faults"]), checked["faults"]
     lines = checked["message"].splitlines()
-    assert lines[0] == "Draft the reply to service request REQ-6121." and lines[2] == "Your answer was refused for these faults:"
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s_.REPAIR)
+    assert lines[0] == "Draft the reply to service request REQ-6121." and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s_.REPAIR)
     mended = copy.deepcopy(RIGHT["REQ-6121"])
     mended["sentences"][1]["text"] = "Thank you for your email of 27 Nov 2026, which we have read."
     *_, body, saved, reply = cr_run(authority, "REQ-6121", first, second_draft=mended)
@@ -634,8 +634,8 @@ def test_cr_the_checker_is_handed_its_own_faults_with_its_task_and_its_first_ans
     assert first["faults"] == ['The checker\'s words "Bin emptied ... 11:20" for sentence 3 are not in REQ-6121.']
     task = ("Check each sentence of the draft reply to service request REQ-6121 against the records. The draft: %s"
             % json.dumps(handed))
-    assert first["message"].startswith(task + "\n\nYour answer was refused for these faults:\n- The checker")
-    assert json.dumps(verdicts) in first["message"] and first["message"].endswith(s_.REPAIR)
+    assert first["message"].startswith(task + "\n\nYour first answer to this task was refused for these faults:\n- The checker")
+    assert json.dumps(verdicts) not in first["message"] and first["message"].endswith(s_.REPAIR)
     *_, body, saved, _ = cr_run(authority, "REQ-6121", verdicts=verdicts, second_verdicts=checked_by(handed))
     assert saved["applied"] is True and all(x["verdict"] == "supported" for x in body["statements"])
     said = stops(authority, "REQ-6121", verdicts=verdicts, second_verdicts=verdicts)

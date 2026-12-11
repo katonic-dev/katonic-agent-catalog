@@ -522,7 +522,7 @@ def test_bt_a_plan_mended_in_the_second_reading_is_used_and_one_still_wrong_stop
     checked = s.first_plan_check(file, as_text(first))
     assert checked["faults"] == ["A quote of the advertisement consent is not in BSG-4."]
     lines = checked["message"].splitlines()
-    assert lines[0] == "Plan the setup of business setup enquiry BSE-6103." and lines[2] == "Your answer was refused for these faults:"
+    assert lines[0] == "Plan the setup of business setup enquiry BSE-6103." and lines[2] == "Your first answer to this task was refused for these faults:"
     assert checked["message"].endswith(s.REPAIR)
     *_, args, saved, reply = bt_run(authority, "BSE-6103", plan=first, second_plan=right_plan("BSE-6103"))
     assert saved["applied"] is True and marks(args, "Plan")[SIGN] == "needed"

@@ -526,9 +526,9 @@ def test_lp_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
         return
     assert first["passed"] is False and any(named in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
-    assert lines[0] == MESSAGE % lid and lines[2] == "Your answer was refused for these faults:"
-    assert lines[3].startswith("- ") and "Your answer was:" in lines
-    assert as_text(a) in first["message"] and first["message"].endswith(s.REPAIR)
+    assert lines[0] == MESSAGE % lid and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert lines[3].startswith("- ")
+    assert as_text(a) not in first["message"] and first["message"].endswith(s.REPAIR)
     mended = wrong(lid)
     complaint(mended, "LPC-5982")["finding"] = "The complaint says the music was loud, read again."
     *_, body, saved, reply = lp_run(authority, lid, a, mended)

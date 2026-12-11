@@ -329,7 +329,7 @@ def test_rr_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     a["files"][0]["kinds"][0]["words"] += " and more"
     values.update(file_classifier=as_text(a), file_classifier_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))
 
 
@@ -386,8 +386,8 @@ def test_rr_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
     first = s.first_check(as_text(a), samples, schedule, sid)
     assert first["passed"] is False and any("is not on RCF-4664-P02" in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
-    assert lines[0] == "Classify the files of file series %s." % sid and lines[2] == "Your answer was refused for these faults:"
-    assert lines[3].startswith("- ") and "Your answer was:" in lines and first["message"].endswith(s.REPAIR)
+    assert lines[0] == "Classify the files of file series %s." % sid and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert lines[3].startswith("- ") and first["message"].endswith(s.REPAIR)
     mended = wrong(sid)
     file_of(mended, "RCF-4661")["kinds"][0]["finding"] = "A formal complaint, read again."
     *_, body, saved, reply = rr_run(authority, sid, a, mended)

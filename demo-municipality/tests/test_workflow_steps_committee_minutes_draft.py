@@ -362,5 +362,5 @@ def test_cm_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     item(a, 3)["motions"][0]["seconder"] = "Councillor Ines Moor"
     values.update(minutes_drafter=as_text(a), minutes_drafter_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))

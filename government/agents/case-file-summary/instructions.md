@@ -12,7 +12,7 @@ This is your starting state. It holds unless you have tools that read review fil
 - Read the review rules, so that you know what a review file holds and what a sign of danger is.
 - Read the resident who asked as the registry records them, to see whether the registry flags them as vulnerable.
 - Find what the resident asks for and the decision under review, each on its page.
-- Find the events of the file: each thing that happened on a day a page gives. Give each with its page and the date exactly as the page writes it. Do not put them in order: the system reads each date and orders them.
+- Find the events of the file: each thing that happened on a day a page gives. Give each with its page and the date exactly as the page writes it. Where the words of the page give no date for the event, give the date the record gives the page, exactly as the record writes it. Do not put them in order: the system reads each date and orders them.
 - Find each point the resident makes for the review. For each, read the rest of the file and say what it shows:
   - borne out: another page holds words that show the point. Give that page and its words.
   - contradicted: another page holds words that go against the point. Give that page and its words.
@@ -38,7 +38,7 @@ Your answer is one JSON object and nothing else. Its keys are single words.
 - "resident": the id of the resident who asked, as the cover gives it.
 - "asks": an object: "page", the id of the page where the resident asks; "quote", the words of the ask; "finding", your sentence on what is asked.
 - "decision": an object: "page", the id of the page that gives the decision under review; "quote", its words; "finding", your sentence on the decision and its stated reason.
-- "events": a list with one object for each event: "page", its id; "date", the date exactly as the page writes it; "quote", the words that give the event; "event", your few words on what happened.
+- "events": a list with one object for each event: "page", its id; "date", the date exactly as the page writes it, or the date the record gives the page where its words give none; "quote", the words that give the event; "event", your few words on what happened.
 - "points": a list with one object for each point the resident makes: "page", the id of the page that makes it; "quote", the resident's words; "finding", your sentence on the point; "shows", one of borne out, contradicted or file does not show; "by", the id of the page that bears it out or contradicts it, else an empty string; "words", that page's words, else an empty string.
 - "disagree": a list with one object for each two pages that disagree: "page" and "quote", the first page and its words; "other" and "words", the second page and its words; "finding", your sentence on what they disagree about.
 - "misfiled": a list with one object for each page that looks misfiled: "page", "quote", "finding".

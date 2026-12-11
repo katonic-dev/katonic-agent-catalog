@@ -399,7 +399,7 @@ def test_pn_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     a["facts"][0]["original"] = a["facts"][0]["original"] + " and more"
     values.update(notice_writer=as_text(a), notice_writer_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))
 
 
@@ -434,8 +434,8 @@ def test_pn_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
     assert first["passed"] is False and any("is not in ONT-8402-P01" in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
     assert lines[0] == "Write the plain-language and translated versions of notice %s." % nid
-    assert lines[2] == "Your answer was refused for these faults:" and lines[3].startswith("- ")
-    assert "Your answer was:" in lines and first["message"].endswith(s.REPAIR)
+    assert lines[2] == "Your first answer to this task was refused for these faults:" and lines[3].startswith("- ")
+    assert first["message"].endswith(s.REPAIR)
     mended = wrong(nid)
     mended["facts"][0]["what"] = "The date of the notice, read again."
     *_, body, saved, reply = pn_run(authority, nid, a, mended)
