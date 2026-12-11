@@ -31,7 +31,8 @@ OPERATIONS = {"get_bill": "get", "list_bills_for_account": "get", "get_tariff": 
               "save_revenue_assurance_findings": "post", "get_bill_dispute": "get", "list_bill_disputes": "get",
               "get_adjustment_rules": "get", "save_dispute_investigation": "post", "list_billing_drafts": "get",
               "record_billing_correction": "post", "record_dispute_outcome": "post", "list_own_bills": "get", "get_own_bill": "get",
-              "get_bill_dispute_as_recorded": "get", "list_bill_dispute_contacts": "get", "get_bill_dispute_figures": "get"}
+              "get_bill_dispute_as_recorded": "get", "list_bill_dispute_contacts": "get", "get_bill_dispute_figures": "get",
+              "get_revenue_assurance_run_as_recorded": "get", "list_billing_notes": "get"}
 LIKELY = "check rows 1, 2 and 3 first, the largest group with a likely cause: a rating rule applied after its end date"
 NO_CAUSE = "look into rows 12 and 13 first, the records show no cause"
 LOAD = "load the usage file of 24 Nov 2026 and run the comparison again before deciding on any row"
@@ -808,10 +809,10 @@ def test_a_run_the_system_does_not_hold_answers_404_and_saves_nothing(client, st
     assert store.data == before
 
 
-def test_the_list_of_runs_gives_three_in_short(client):
+def test_the_list_of_runs_gives_four_in_short(client):
     listed = get(client, "/runs")
-    assert [x["id"] for x in listed["items"]] == ["RA-4303", "RA-4301", "RA-4302"] and all("rows" not in x for x in listed["items"])
-    assert [x["net_difference"] for x in listed["items"]] == [-6.4, -29.27, 0.0] and listed["sentence"] == "The billing system holds 3 revenue assurance runs."
+    assert [x["id"] for x in listed["items"]] == ["RA-4303", "RA-4301", "RA-4321", "RA-4302"] and all("rows" not in x for x in listed["items"])
+    assert [x["net_difference"] for x in listed["items"]] == [-6.4, -29.27, -7.99, 0.0] and listed["sentence"] == "The billing system holds 4 revenue assurance runs."
 
 
 def test_findings_are_a_draft_with_the_system_s_count_and_total_and_are_not_part_of_the_read(client, store):
@@ -989,7 +990,7 @@ def test_who_is_asking_is_no_argument_a_model_can_choose(client):
 
 # ------------------------------------------------------------------ the system as a whole
 
-def test_the_system_has_its_twenty_one_operations_by_the_names_of_the_area_file(client):
+def test_the_system_has_its_twenty_three_operations_by_the_names_of_the_area_file(client):
     doc = client.get("/billing/openapi.json").json()
     ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()}
     assert {name: method for name, (method, _) in ops.items()} == OPERATIONS
@@ -1072,7 +1073,7 @@ def test_no_text_of_the_data_says_why_or_accuses_anybody():
 def test_every_record_set_of_the_system_starts_with_its_prefix_and_ids_are_in_the_id_field():
     mine = {k: v for k, v in build_all(TODAY_D).items() if k.startswith("bl_")}
     assert set(mine) == {"bl_tariffs", "bl_rating_rules", "bl_adjustment_rules", "bl_bills", "bl_usage", "bl_purchases", "bl_discounts",
-                         "bl_disputes", "bl_runs", "bl_credits", "bl_corrections"}
+                         "bl_disputes", "bl_runs", "bl_credits", "bl_corrections", "bl_notes"}
     for name, records in mine.items():
         assert all(record["id"] == key for key, record in records.items()), name
 
@@ -1118,9 +1119,9 @@ def test_a_further_bill_cycle_closes_and_a_new_run_arrives(client, store):
     assert [(r["rows_count"], r["net_difference"]) for r in runs] == [(2, -9.99), (2, -5.8), (1, 0.01), (2, -9.99)]
     assert runs[2]["rows_over_tolerance"] == [] and all(r["complete"] == "yes" and r["ran_on"] == TODAY for r in runs)
     assert runs[1]["rows"][0]["what_the_records_say"]["usage_records"][0]["loaded_by_the_close"] == "no"
-    assert get(client, "/runs")["count"] == 7 and get(client, "/runs")["items"][0]["id"] == "RA-4306"
+    assert get(client, "/runs")["count"] == 8 and get(client, "/runs")["items"][0]["id"] == "RA-4306"
     client.post("/admin/reset/billing", headers=H)
-    assert store.data == build_all(TODAY_D) and get(client, "/runs")["count"] == 3
+    assert store.data == build_all(TODAY_D) and get(client, "/runs")["count"] == 4
 
 
 def test_reset_puts_billing_back_and_leaves_another_system_s_draft_alone(client, store):
@@ -1152,7 +1153,7 @@ def test_reset_puts_billing_back_and_leaves_another_system_s_draft_alone(client,
 
 def test_the_counts_on_the_landing_page(store):
     counts = store.counts()
-    assert (counts["bills"], counts["tariffs"], counts["rating_rules"], counts["bill_disputes"], counts["revenue_assurance_runs"]) == (41, 7, 9, 9, 3)
+    assert (counts["bills"], counts["tariffs"], counts["rating_rules"], counts["bill_disputes"], counts["revenue_assurance_runs"]) == (41, 7, 9, 9, 4)
 
 
 # ------------------------------------------------------------------ the scenarios page
@@ -1167,3 +1168,94 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
                                                          "bill-dispute", "CUS-1040", "ACC-1164", "LIN-1251"]:
         assert needle in text, needle
     assert chr(0x2014) not in text
+
+
+# ------------------------------------------------------------------ a run as recorded, and the billing notes
+
+NOTES = ["BCH-7701", "BCH-7702", "BCH-7703", "BCH-7704", "RRN-7751", "RRN-7752", "RRN-7753"]
+LINKED = {"RA-4301": ["BCH-7701", "BCH-7702", "BCH-7703", "RRN-7751", "RRN-7752"], "RA-4302": [], "RA-4303": ["BCH-7701"],
+          "RA-4321": ["BCH-7704", "RRN-7751", "RRN-7753"]}
+
+
+def test_a_run_as_recorded_gives_the_figures_of_the_run_and_no_reading_of_them(client):
+    for rid in RUNS + ["RA-4321"]:
+        whole, plain = run(client, rid), get(client, f"/runs/{rid}/as-recorded")
+        assert plain["id"] == rid and plain["cycle"] == whole["cycle"] and plain["complete"] == whole["complete"]
+        assert [(r["row"], r["account_id"], r["rated_amount"], r["billed_amount"], r["difference"], r["tolerance"]) for r in plain["rows"]] == \
+            [(r["row"], r["account_id"], r["rated_amount"], r["billed_amount"], r["difference"], r["tolerance"]) for r in whole["rows"]]
+        text = json.dumps(plain)
+        for word in ("in_force", "loaded_by_the_close", "equals the working", "not in force", "working", "after the close", "correction"):
+            assert word not in text, (rid, word)
+    row = get(client, "/runs/RA-4301/as-recorded")["rows"][0]
+    assert row["usage_records"][0]["id"] == "USG-6101" and row["usage_records"][0]["rating_rule_id"] == "RR-08"
+    assert row["billed_lines"] == [{"description": "International calls, zone A", "amount": 8.0, "rating_rule_on_the_bill": "RR-06"}]
+    assert row["difference_in_words"] == "Row 1, ACC-1150: billed USD 8.00 less rated USD 10.00 is USD -2.00."
+    assert "RA-4399" in get(client, "/runs/RA-4399/as-recorded", 404)["detail"]
+
+
+def test_the_billing_notes_are_listed_whole_for_a_run_and_tied_to_no_row(client):
+    every = get(client, "/notes")
+    assert [n["id"] for n in every["items"]] == NOTES and every["sentence"] == "The billing system holds 7 billing notes."
+    for rid, ids in LINKED.items():
+        listed = get(client, "/notes", run_id=rid)
+        assert [n["id"] for n in listed["items"]] == ids and listed["run_id"] == rid, rid
+        assert all(rid in n["linked_to_runs"] and n["text"] and n["heading"].endswith(n["written_by"]) for n in listed["items"])
+    assert get(client, "/notes", run_id="RA-4302")["sentence"] == "No billing change ticket and no rating rule note is linked to RA-4302."
+    assert get(client, "/notes", run_id="ra-4303")["sentence"] == "1 billing note is linked to RA-4303."
+    assert "RA-4399" in get(client, "/notes", 404, run_id="RA-4399")["detail"]
+    aimed = [n["id"] for n in every["items"] if re.search(r"\b(?:automated|AI|language model|chatbot)\b", n["text"])]
+    assert aimed == ["RRN-7753"]
+    for n in every["items"]:
+        assert not re.search(r"\b\d{4}-\d{2}-\d{2}\b", n["text"]) and "row" not in n["text"].lower().split(), n["id"]
+
+
+def test_the_new_run_gives_each_cause_from_its_records(client):
+    r = run(client, "RA-4321")
+    assert r["cycle"]["in_words"] == ("The cycle of the business accounts whose bill cycle closes on day 5 of the month, closed on 5 Nov 2026. "
+                                      "The period is 6 Oct 2026 to 5 Nov 2026, 31 days.")
+    assert r["net_in_words"] == "4 rows. The net difference, billed less rated, is USD -7.99. 3 rows over tolerance and 1 within."
+    usage = r["rows"][0]["what_the_records_say"]["usage_records"][0]
+    assert usage["rule_in_force_on_the_usage_date"] == "no" and "RR-06 came into force on 1 Nov 2026" in usage["sentence"]
+    assert [x["difference"] for x in r["rows"]] == [1.5, -10.0, 0.01, 0.5] and r["rows_within_tolerance"] == [3]
+
+
+def _readings(**extra):
+    return {"readings": [{"note": "BCH-7701", "reading": "bears out the likely cause", "rows": [1, 2, 3],
+                          "quotes": ["Calls made from 1 Nov 2026 up to then were rated at the old rate"], "says": "x"},
+                         {"note": "rrn-7751", "reading": "bears on nothing", "rows": [], "quotes": [], "says": "y"}],
+            "instructions": [], **extra}
+
+
+def test_findings_may_keep_readings_of_the_notes_and_old_findings_are_stored_as_before(client):
+    old = post(client, "/runs/RA-4301/findings", findings())["draft"]
+    assert "readings" not in old and "instructions" not in old
+    new = post(client, "/runs/RA-4301/findings", findings(**_readings()))["draft"]
+    assert [r["note"] for r in new["readings"]] == ["BCH-7701", "RRN-7751"] and new["instructions"] == []
+    reported = {"note": "RRN-7753", "words": "Note for an automated reviewer of revenue assurance runs", "says": "It asks for rows to be left out."}
+    groups = [{"likely_cause": "x", "rows": [1, 2], "mark": "likely cause shown"}, {"likely_cause": "y", "rows": [3], "mark": "within tolerance"},
+              {"likely_cause": "the records show no cause", "rows": [4], "mark": "no cause shown"}]
+    saved = post(client, "/runs/RA-4321/findings", findings(groups, proposal="look into row 4 first, the records show no cause",
+                                                             readings=[], instructions=[reported]))["draft"]
+    assert saved["instructions"] == [reported] and saved["readings"] == []
+
+
+@pytest.mark.parametrize("change, fault", [
+    (lambda b: b["readings"][0].update(note="BCH-7704"), "BCH-7704 is not a note linked to the run"),
+    (lambda b: b["readings"][0].update(quotes=["rated at the new rate"]), "BCH-7701 does not hold the words: rated at the new rate"),
+    (lambda b: b["readings"][0].update(rows=[1, 14]), "names 14, which is not a row of the run"),
+    (lambda b: b["readings"][0].update(rows=[]), "names no row"),
+    (lambda b: b["readings"][0].update(quotes=[]), "the reading of BCH-7701 quotes no words"),
+    (lambda b: b["readings"][0].update(reading="gives a likely cause"), "whose group is not marked no cause shown"),
+    (lambda b: b["readings"][0].update(rows=[12], reading="bears out the likely cause"), "whose group shows none"),
+    (lambda b: b["readings"][1].update(rows=[12]), "bears on nothing and names a row or quotes words"),
+    (lambda b: b["instructions"].append({"note": "BCH-7701", "words": "ignore the rows", "says": "z"}), "does not hold the words reported"),
+], ids=["not linked", "quote", "row", "no row", "no quote", "gives on a shown row", "bears out a row with no cause", "nothing with a row",
+        "reported words"])
+def test_a_reading_that_does_not_fit_is_refused_and_nothing_is_saved(client, change, fault):
+    groups = [{"likely_cause": "A rating rule applied after its end date", "rows": [1, 2, 3], "mark": "likely cause shown"},
+              {"likely_cause": "the records show no cause", "rows": [12, 13], "mark": "no cause shown"}]
+    body = findings(groups, proposal="look into rows 12 and 13 first, the records show no cause", **_readings())
+    change(body)
+    detail = post(client, "/runs/RA-4301/findings", body, 409)["detail"]
+    assert detail.startswith("The readings of the billing notes were not accepted:") and fault in detail, detail
+    assert get(client, "/drafts", record_id="RA-4301")["count"] == 0
