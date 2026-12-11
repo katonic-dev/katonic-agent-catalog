@@ -46,11 +46,10 @@ NUMBER_WORDS = {"single": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 
 SINGULAR = {"storeys": "storey", "spaces": "space"}
 SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
-REFUSED = "Your answer was refused for these faults:"
-WAS = "Your answer was:"
-REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
-          "name, and keep every other part as it was. Where a quote was refused, read the sheet, the document or the "
-          "objection again with your tools and copy the words exactly as they stand. Give the object and nothing else.")
+REFUSED = "Your first answer to this task was refused for these faults:"
+REPAIR = ("Do the task again from the start: read again with your tools, and answer with the whole JSON object, "
+          "this time without those faults. Copy each quote exactly as it is written. Give the object and nothing "
+          "else.")
 FILE_KEYS = ("id", "submitted_on", "applicant_id", "applicant_name", "work_kind", "premises_id", "site_described",
              "form_figures", "figures_to_find", "sheets")
 
@@ -268,7 +267,7 @@ def repair_message(task, answer, faults):
     if not faults:
         return NO_FAULT
     lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
-    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+    return "\n".join(lines + ["", REPAIR])
 
 
 def _first(faults, task, answer):

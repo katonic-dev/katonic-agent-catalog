@@ -376,7 +376,7 @@ def test_plan_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     ground(a, "PRM-1151")["quote"] += " and more"
     values.update(programme_reader=as_text(a), programme_reader_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))
 
 
@@ -409,8 +409,8 @@ def test_plan_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answ
     first = s.first_check(as_text(a), due, papers_read, policy, month)
     assert first["passed"] is False and any("is not on IPP-6308" in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
-    assert lines[0] == MESSAGE % month and lines[2] == "Your answer was refused for these faults:"
-    assert lines[3].startswith("- ") and "Your answer was:" in lines and first["message"].endswith(s.REPAIR)
+    assert lines[0] == MESSAGE % month and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert lines[3].startswith("- ") and first["message"].endswith(s.REPAIR)
     mended = wrong(month)
     ground(mended, "PRM-1139")["finding"] = "A customer saw cockroaches by the cake fridge, read again."
     *_, body, saved, _ = plan_run(authority, month, a, mended)

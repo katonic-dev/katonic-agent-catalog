@@ -329,7 +329,7 @@ def test_cf_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     a["asks"]["quote"] = a["asks"]["quote"] + " and more"
     values.update(file_reader=as_text(a), file_reader_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))
 
 
@@ -364,8 +364,8 @@ def test_cf_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
     first = s.first_check(as_text(a), file_read, fid)
     assert first["passed"] is False and any("is not on RVF-9403-P10" in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
-    assert lines[0] == "Summarise review file %s." % fid and lines[2] == "Your answer was refused for these faults:"
-    assert lines[3].startswith("- ") and "Your answer was:" in lines and first["message"].endswith(s.REPAIR)
+    assert lines[0] == "Summarise review file %s." % fid and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert lines[3].startswith("- ") and first["message"].endswith(s.REPAIR)
     mended = wrong(fid)
     mended["asks"]["finding"] = "The resident asks for band B, read again."
     *_, body, saved, reply = cf_run(authority, fid, a, mended)

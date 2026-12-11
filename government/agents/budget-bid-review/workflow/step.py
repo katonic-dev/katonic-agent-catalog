@@ -75,12 +75,10 @@ DECIDES = {COMPLETE: "The budget panel decides the bid.",
            CANNOT: "The budget panel settles the figure the papers cannot."}
 SAVED = "Saved: version %s of the review is saved as a draft. The bid is unchanged and nothing was approved or cut."
 NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
-REFUSED = "Your answer was refused for these faults:"
-WAS = "Your answer was:"
-REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
-          "name, and keep every other part as it was. Where a quote was refused, read the part of the bid, the section of "
-          "the guidance or the earlier bid again with your tools and copy the words exactly as they stand. Give the "
-          "object and nothing else.")
+REFUSED = "Your first answer to this task was refused for these faults:"
+REPAIR = ("Do the task again from the start: read again with your tools, and answer with the whole JSON object, "
+          "this time without those faults. Copy each quote exactly as it is written. Give the object and nothing "
+          "else.")
 FILE_KEYS = ("id", "department", "service_id", "title", "lines", "parts", "guidance", "earlier_bids")
 READ_KEYS = ("id", "status", "department", "title", "lines", "added_by_the_authority")
 WORKED_KEYS = ("submitted_written_out", "amount_asked", "lines_total", "line_measures", "rule_measures", "evidence_needed")
@@ -515,7 +513,7 @@ def repair_message(task, answer, faults):
     if not faults:
         return NO_FAULT
     lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
-    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+    return "\n".join(lines + ["", REPAIR])
 
 
 def first_check(file, answer, asked_for=""):

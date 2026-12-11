@@ -476,9 +476,9 @@ def test_pa_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
     first = s.first_check(as_text(a), appeal_read, texts_of(authority, as_text(a)), aid)
     assert first["passed"] is False and any(named in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
-    assert lines[0] == MESSAGE % aid and lines[2] == "Your answer was refused for these faults:"
-    assert lines[3].startswith("- ") and "Your answer was:" in lines
-    assert as_text(a) in first["message"] and first["message"].endswith(s.REPAIR)
+    assert lines[0] == MESSAGE % aid and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert lines[3].startswith("- ")
+    assert as_text(a) not in first["message"] and first["message"].endswith(s.REPAIR)
     mended = wrong(aid)
     mended["grounds"][0]["records"][0]["finding"] = "The session record, read again."
     *_, body, saved, reply = pa_run(authority, aid, a, mended)

@@ -451,7 +451,7 @@ def test_bb_an_answer_mended_in_the_second_reading_is_saved_from_the_second(auth
     assert checked["faults"] == ["The quote of C4 is not in BBP-4511-1."]
     lines = checked["message"].splitlines()
     assert lines[0] == "Read budget bid BBD-4511 against the budget guidance." and lines[2] == s.REFUSED
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     mended = copy.deepcopy(reading(file))
     mended["contents"][0]["finding"] = "Read again."
     *_, body, saved, reply = bb_run(authority, "BBD-4511", answer=first, second=mended)

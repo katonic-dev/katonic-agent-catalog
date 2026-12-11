@@ -11,11 +11,9 @@ EVENT_KINDS = ("complaint received", "acknowledged", "stage 1 reply", "escalated
 STAGE_KINDS = ("complaint received", "stage 1 reply", "escalated", "stage 2 reply")
 END_MARKS = " .,;:!?\"'"
 NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
-REFUSED = "Your answer was refused for these faults:"
-WAS = "Your answer was:"
-REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
-          "name, and keep every other part as it was. Where a quote was refused, read the document again with your tools "
-          "and copy the words exactly as it writes them, from its title or one paragraph. Give the object and nothing "
+REFUSED = "Your first answer to this task was refused for these faults:"
+REPAIR = ("Do the task again from the start: read again with your tools, and answer with the whole JSON object, "
+          "this time without those faults. Copy each quote exactly as it is written. Give the object and nothing "
           "else.")
 MONTHS = {m: n for n, names in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
                                           ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
@@ -275,7 +273,7 @@ def repair_message(task, answer, faults):
     if not faults:
         return NO_FAULT
     lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
-    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+    return "\n".join(lines + ["", REPAIR])
 
 
 def first_reading_check(answer, enquiry, file_read, asked_for=""):

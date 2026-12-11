@@ -513,8 +513,8 @@ def test_gs_a_reading_mended_in_the_second_reading_gives_the_facts_of_the_second
     checked = s.first_facts_check(file, as_text(first))
     assert checked["faults"] == ["The quote given for total of GAD-8101-2 is not in the document."]
     lines = checked["message"].splitlines()
-    assert lines[0] == "Read the documents of grant application GAP-8101." and lines[2] == "Your answer was refused for these faults:"
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert lines[0] == "Read the documents of grant application GAP-8101." and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     mended = copy.deepcopy(reading(file))
     mended["notes"] = [{"document": "GAD-8101-2", "quote": "Total project cost: USD 30,000.00", "note": "Read again."}]
     *_, args, saved, reply = gs_run(authority, "GAP-8101", reader=first, second_reader=mended)

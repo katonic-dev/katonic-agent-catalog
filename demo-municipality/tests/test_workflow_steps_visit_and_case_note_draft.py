@@ -399,7 +399,7 @@ def test_vn_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     a["said"][0]["quote"] = a["said"][0]["quote"] + " and more"
     values.update(note_drafter=as_text(a), note_drafter_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))
 
 
@@ -433,8 +433,8 @@ def test_vn_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
     first = s.first_check(as_text(a), visit_read, vid)
     assert first["passed"] is False and any("is not in VIS-7306-T03" in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
-    assert lines[0] == "Draft the case note of visit %s." % vid and lines[2] == "Your answer was refused for these faults:"
-    assert lines[3].startswith("- ") and "Your answer was:" in lines and first["message"].endswith(s.REPAIR)
+    assert lines[0] == "Draft the case note of visit %s." % vid and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert lines[3].startswith("- ") and first["message"].endswith(s.REPAIR)
     mended = wrong(vid)
     mended["purpose"]["finding"] = "The officer came about the meter and the machine, read again."
     *_, body, saved, reply = vn_run(authority, vid, a, mended)

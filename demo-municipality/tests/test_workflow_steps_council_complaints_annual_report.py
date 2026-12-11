@@ -498,7 +498,7 @@ def test_cc_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     entry(a, "CPL-7202")["quote"] += " and more"
     values.update(complaints_reader=as_text(a), complaints_reader_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))
 
 
@@ -547,7 +547,7 @@ def test_cc_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
     assert body["narrative"].startswith("What residents complained about\nResidents wrote most about missed collections")
 
 
-REFUSED_LINE = "Your answer was refused for these faults:"
+REFUSED_LINE = "Your first answer to this task was refused for these faults:"
 
 
 def test_cc_a_second_answer_that_still_has_a_fault_stops_the_run_and_names_it(authority):
