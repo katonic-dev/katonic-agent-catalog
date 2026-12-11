@@ -13,8 +13,10 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `list_regulatory_publications` | Read | A collector of the regulators' publications, with the GRC record of what the compliance officer has already dealt with |
-| `get_regulatory_publication` | Read | The same collector, asked for one publication by its id |
+| `list_publications_as_published` | Read | The same collector, giving each publication as the regulator published it, with what it came with |
 | `list_obligations` | Read | GRC and obligations register |
+| `list_regulatory_rules` | Read | A library of the rules the register cites, paragraph by paragraph |
+| `get_regulatory_rule` | Read | The same library, asked for one rule by its reference |
 | `save_regulatory_impact_note` | Draft | A store for drafts that you choose. A GRC tool may hold impact notes of its own |
 
 ## What `list_regulatory_publications` returns
@@ -36,15 +38,20 @@ Each part is marked one of three ways:
 | The count published after the last run, and a sentence for the whole list | Computed | A count over the list |
 | With one publication's id: that publication alone, whatever its age | Raw | The collector, asked by id |
 
-## What `get_regulatory_publication` returns
+## What `list_publications_as_published` returns
 
 | Part of the reply | Mark | What it takes |
 |---|---|---|
-| The publication whole: id, regulator, reference, kind, date published, title, whole text, attachments | Raw | The regulator's publication as collected |
+| Each publication: id, regulator, the regulator's own reference, kind, date published, title | Raw | The regulator's publication as collected |
+| Its text: the whole document, with its heading and numbered paragraphs, word for word | Raw | The document as the regulator published it. A feed that gives only a summary needs the document fetched from the regulator's site |
+| Each document it came with, by number, with its title and its text word for word | Raw | The attachments as published. An annex the regulator published as a separate file needs fetching and keeping with the publication |
 | The regulator's full name | Joined | Publication to the list of regulators |
-| Where the compliance officer has dealt with it: the date, the obligations and by whom, and whether it is noted | Joined, then Computed | Publication to the record of review, then a rule on it |
-| The date published and every date in its text, each with the days from the operator date | Computed | Dates picked out of the text, then a count of days |
-| A sentence for the whole publication | Computed | Written from the parts above |
+| Where the compliance officer has dealt with it: the date, the obligations recorded against it and by whom | Joined | Publication to the record of review, by the publication's id |
+| For each regulator: whether its feed was read, and when | Raw | The collector's own log of each attempt |
+| The window: the 30 days up to and including the operator date, newest first, leaving out a regulator whose feed was not read | Computed | A selection by date over the collected publications |
+| With one publication's id: that publication alone, whatever its age | Raw | The collector, asked by id |
+
+Nothing in it is counted or written by the system: no days, no standing against the last run and no sentence.
 
 ## What `list_obligations` returns
 
@@ -56,9 +63,26 @@ Each part is marked one of three ways:
 
 The register says nothing about any publication. Which obligation a publication bears on is the model's reading, not the system's.
 
+## What `list_regulatory_rules` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Each rule the register cites: its reference, the regulator, its title | Raw | A library of the regulators' rules, kept as they stand |
+| Its paragraphs, each with its number and its text word for word | Raw | The rule split into numbered paragraphs, as the regulator numbers them |
+| The rules in order of their reference | Computed | A sort over the library |
+
+## What `get_regulatory_rule` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| One rule by its reference: the regulator, its title, its paragraphs each with its number and text word for word | Raw | The library, asked by reference |
+| A reference the library does not hold: 404 with the reference written out | Computed | A rule on the lookup |
+
+A rule the register cites is held as it stands in the operator's records, not as a later publication would change it. The licence, which one obligation cites, is not a rule of either regulator and is not held. A rule the library does not hold is not a fault of the run: the reader quotes the publication alone, and code asks for a rule's words only where it holds that rule.
+
 ## What the agent takes as given
 
-The agent works out no date and no count. Whether a publication came after the last run, whether it is already noted, every date of its text with its days, and whether each feed was read are the system's. Code writes a row marked noted earlier, and a row marked feed not read, from those fields alone, and writes every date in the note from the system's own sentences. Your layer returns the same marks and dates. Where you do not return the sentences, change the code steps that write the note and the reply to build them from the dates and the days.
+The agent works out no date and no count. Whether a publication came after the last run, whether it is already noted, every date of its text with its days, and whether each feed was read are the system's. Code writes a row marked noted earlier, and a row marked feed not read, from those fields alone, and holds every quote of the reader to the publications as published and the rules, and writes every date in the note from the system's own sentences. Your layer returns the same marks and dates. Where you do not return the sentences, change the code steps that write the note and the reply to build them from the dates and the days.
 
 ## What the save refuses
 
@@ -79,8 +103,8 @@ The simulated operator keeps each note in one list of impact notes, not on a pub
 
 ## What reaches the model
 
-One step calls the model. For each publication that is not already noted, it is given the id, the regulator, the reference, the kind, the title, the whole text, how many attachments it came with, and the system's sentence for each date of its text. It is also given the register: each obligation's id, what it says and its owner by role. The date published, the standing against the last run, the records of review, the status of the feeds, and the register's rules, procedures and figures are not sent. No customer's data is in any of it.
+The publication reader, a model agent, makes its own reads. It is given the run's message and reads the publications as published, whole, with their attachments and the compliance officer's record of review, the obligations register, and each rule it chooses by reference. The system's dates, counts of days, standings and sentences are not in any of its reads. No customer's data is in any of it. The words of the publications reach the model as written, words aimed at an automated reader included: code checks that they are reported and that no reading rests on them.
 
 ## The largest piece of work
 
-A collector that reads each regulator's publications into one store, keeps a record of every attempt to read a feed, and picks out every date in a publication's text. Without the record of attempts, a feed that failed looks like a week with nothing published. The obligations register and the record of what the compliance officer has dealt with are smaller pieces, joined to the publications by id.
+A collector that reads each regulator's publications into one store, whole and with every annex they came with, keeps a record of every attempt to read a feed, and picks out every date in a publication's text. A library of the rules the register cites, paragraph by paragraph, kept up to date as the regulators change them. Without the record of attempts, a feed that failed looks like a week with nothing published. The obligations register and the record of what the compliance officer has dealt with are smaller pieces, joined to the publications by id.

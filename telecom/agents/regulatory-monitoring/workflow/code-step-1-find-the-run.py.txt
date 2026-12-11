@@ -1,7 +1,7 @@
 # Regulatory Monitoring, Code step 1: the date of the last run, or one publication's id, from the message. The same text as find_run in step.py.
 import json
 import re
-from datetime import date, datetime
+from datetime import datetime
 
 PUB_ID = r"\bPUB-\d{4}\b"
 ISO_DAY = r"\b(\d{4}-\d{2}-\d{2})\b"
