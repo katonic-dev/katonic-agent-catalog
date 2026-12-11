@@ -1,0 +1,455 @@
+# Order Fallout, Code step 3: run the whole check on the order reader's first answer, and print whether it passed, its faults and the message of its second reading. The same text as case_of and first_answer_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ANY_ID = r"\b[A-Z]{2,4}(?:-[A-Z]?\d+)+\b"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ISO_DATE = r"\b\d{4}-\d{2}-\d{2}\b"
+ADDRESSED = r"(?i:\bautomated\b|\blanguage model\b|\bchatbot\b)|\bAI\b"   # words that speak to a machine reader, not to people
+DECISION = (r"(?i)\b(?:has|have) been (?:retried|cancelled|assigned|moved|changed)\b|\bshould (?:now )?be (?:retried|cancelled)\b"
+            r"|\bthe (?:right|correct) (?:port|record) is\b|\bis the (?:right|correct) (?:port|record)\b")
+WAITS, SHOWS_WHY, BEARS_OUT, NOTE_DISAGREES = ("waits for the customer", "a note shows why", "a note bears out the records",
+                                               "a note disagrees with the records")
+NOTES_SILENT, NO_NOTE = "the notes do not say why", "no note"
+READINGS = (WAITS, SHOWS_WHY, BEARS_OUT, NOTE_DISAGREES, NOTES_SILENT, NO_NOTE)
+ON_A_NOTE = (SHOWS_WHY, BEARS_OUT, NOTE_DISAGREES)
+LISTS = ("orders", "instructions")
+STOPPED, SAME_CAUSE, NOT_STATED, DISAGREE = "stopped", "stopped, same cause", "not stated", "disagree"
+QUOTE_LIMIT = 300
+PROSE_LIMIT = 400
+END_MARKS = " .,;:!?\"'"
+NOTHING = "Nothing was saved."
+NO_LIST = "No fallout list was written and nothing was saved."
+NOT_LISTED = "The order is not stopped and not near its limit, so no fallout row was written and nothing was saved."
+NOT_HELD = "The orders system holds no order with the id %s. Nothing else was read and nothing was saved."
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the record again with your tools "
+          "and copy the words exactly as they are written. Give the object and nothing else.")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+READ_KEYS = ("counted_to", "day", "list_held_for_the_day", "stopped_count", "near_the_limit_count", "sentence", "stopped",
+             "near_the_limit")
+ORDER_KEYS = ("id", "state", "touches", "steps", "added_by_the_operator")
+CLOCK_KEYS = ("step", "started", "stopped", "near_the_limit", "time_without_progress", "sentence")
+NOTE_KEYS = ("id", "order_id", "written", "author_role", "text")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" or text[-2:] in ('."', '!"', '?"') else text + "."
+
+
+def _and(items):
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _unique(items):
+    out = []
+    for item in items:
+        if item and item not in out:
+            out.append(item)
+    return out
+
+
+def when(iso):
+    """2026-11-26T09:00 as 26 Nov 2026 at 09:00."""
+    year, month, day = str(iso)[:10].split("-")
+    return "%d %s %s at %s" % (int(day), MONTHS[int(month) - 1], year, str(iso)[11:16])
+
+
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
+
+
+def _open_step(order):
+    clock = order["added_by_the_operator"]["clock"]
+    found = [s for s in order["steps"] if isinstance(s, dict) and s.get("name") == clock.get("step") and s.get("state") == "open"]
+    return found[0] if len(found) == 1 and found[0].get("started") == clock.get("started") else None
+
+
+def _asked(asked):
+    """What find_the_list gave, as a dict: {"order_id": ..., "day": ...}. Nothing given is the whole list on the operator's date."""
+    asked = _loaded(asked) if asked else {}
+    return {"order_id": _plain((asked or {}).get("order_id")).upper(), "day": _plain((asked or {}).get("day"))}
+
+
+def checked_read(listing, asked=None):
+    """The read of the morning's list as a Python value, or a stop. An order the system does not hold, a day the system
+    holds no list for, a list with no order stopped and none near its limit, and one order that is neither, each stop with
+    the two sentences the instructions set. Otherwise the read must be what was asked for, hold every part the list is
+    written from, and agree with itself: each order in the stopped list is stopped by the clock, each in the other is near
+    its limit and not stopped, and each has the open step its clock names."""
+    listing, asked = _loaded(listing), _asked(asked)
+    if isinstance(listing, dict) and "stopped" not in listing and asked["order_id"] and "holds no order" in _plain(listing.get("detail")):
+        raise SystemExit(NOT_HELD % asked["order_id"])
+    if not isinstance(listing, dict) or not isinstance(listing.get("stopped"), list) or not isinstance(listing.get("near_the_limit"), list):
+        raise SystemExit("The list of stopped orders was not read. %s" % NOTHING)
+    missing = [key for key in READ_KEYS if key not in listing]
+    if missing:
+        raise SystemExit("The read of the list does not hold %s, so the fallout list cannot be written from it. %s"
+                         % (", ".join(missing), NOTHING))
+    sentence = _plain(listing["sentence"])
+    if asked["day"] and _iso(asked["day"]) != listing["day"]:
+        raise SystemExit("The message asks for the list of %s and the list read is of %s. %s"
+                         % (_plain(asked["day"]), _plain(listing.get("day_written_out")) or listing["day"], NOTHING))
+    if _plain(listing.get("asked_for")).upper() != asked["order_id"]:
+        raise SystemExit("The message asks for %s and the list read is for %s. %s"
+                         % (asked["order_id"] or "the whole list", _plain(listing.get("asked_for")) or "the whole list", NOTHING))
+    if listing["list_held_for_the_day"] is not True:
+        raise SystemExit("%s %s" % (_sentence(sentence), NO_LIST))
+    if asked["order_id"] and not listing["stopped"] and not listing["near_the_limit"]:
+        raise SystemExit("%s %s" % (_sentence(sentence), NOT_LISTED))
+    if not sentence.startswith("Counted to"):
+        raise SystemExit("The read of the list has no sentence on the count. %s" % NOTHING)
+    if listing["stopped_count"] != len(listing["stopped"]) or listing["near_the_limit_count"] != len(listing["near_the_limit"]):
+        raise SystemExit("The read of the list gives %s stopped and %s near the limit, and lists %d and %d. %s"
+                         % (listing["stopped_count"], listing["near_the_limit_count"], len(listing["stopped"]),
+                            len(listing["near_the_limit"]), NOTHING))
+    if not listing["stopped"] and not listing["near_the_limit"]:
+        raise SystemExit("%s %s" % (_sentence(sentence), NO_LIST))
+    faults, ids = [], []
+    for part, stopped in (("stopped", True), ("near_the_limit", False)):
+        for n, order in enumerate(listing[part], start=1):
+            lacks = [key for key in ORDER_KEYS if key not in order] if isinstance(order, dict) else list(ORDER_KEYS)
+            added = (order.get("added_by_the_operator") or {}) if not lacks else {}
+            lacks += [key for key in ("clock", "inventory", "porting_requests_that_name_the_number") if key not in added] if not lacks else []
+            lacks += [key for key in CLOCK_KEYS if key not in (added.get("clock") or {})] if not lacks else []
+            if lacks:
+                faults.append("order %d of the list does not hold %s" % (n, ", ".join(lacks)))
+                continue
+            oid, clock = order["id"], added["clock"]
+            ids.append(oid)
+            if not re.fullmatch(r"ORD-\d{4}", str(oid)):
+                faults.append("%s is not an order id" % oid)
+            if stopped and clock["stopped"] is not True:
+                faults.append("%s is in the stopped list and the clock does not count it as stopped" % oid)
+            if not stopped and (clock["stopped"] is not False or clock["near_the_limit"] is not True):
+                faults.append("%s is in the list of orders near the limit and the clock does not count it so" % oid)
+            if not _plain(clock["time_without_progress"]) or not _plain(clock["sentence"]):
+                faults.append("%s has no words for its time without progress" % oid)
+            elif _open_step(order) is None:
+                faults.append("%s has no open step %s as its clock names" % (oid, clock["step"]))
+            if not isinstance(added["inventory"], dict) or not isinstance(added["inventory"].get("resources"), list):
+                faults.append("%s has no inventory records" % oid)
+            if not isinstance(added["porting_requests_that_name_the_number"], list):
+                faults.append("%s has no list of porting requests" % oid)
+    if len(ids) != len(set(ids)):
+        faults.append("an order is listed twice")
+    if asked["order_id"] and ids != [asked["order_id"]]:
+        faults.append("the read for %s holds %s" % (asked["order_id"], _and(ids) if ids else "no order"))
+    if faults:
+        raise SystemExit("The read of the list was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
+    return listing
+
+
+def checked_notes(notes, listing, asked=None):
+    """The notes on the orders of the list, by order id, oldest first, or a stop. The read must be of the order asked
+    for, or of every order for the whole list, and every note must hold its id, its order, when it was written, the role
+    of who wrote it and its text. A note on an order that is not in the list is left aside."""
+    read, asked = _loaded(notes), _asked(asked)
+    if not isinstance(read, dict) or not isinstance(read.get("items"), list):
+        raise SystemExit("The notes on the orders were not read. %s" % NOTHING)
+    if _plain(read.get("order_id")).upper() != asked["order_id"]:
+        raise SystemExit("The message asks for %s and the notes read are of %s. %s"
+                         % (asked["order_id"] or "the whole list", _plain(read.get("order_id")) or "every order", NOTHING))
+    if not all(isinstance(n, dict) and all(_plain(n.get(k)) for k in NOTE_KEYS) for n in read["items"]):
+        raise SystemExit("A note on the orders that were read does not hold %s. %s" % (", ".join(NOTE_KEYS), NOTHING))
+    ids = [n["id"] for n in read["items"]]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("A note on the orders is given twice. %s" % NOTHING)
+    listed = [o["id"] for o in listing["stopped"] + listing["near_the_limit"]]
+    out = {oid: [] for oid in listed}
+    for note in sorted(read["items"], key=lambda n: (n["written"], n["id"])):
+        if note["order_id"] in out:
+            out[note["order_id"]].append(note)
+    return out
+
+
+def reader_task(case):
+    """The message the order reader was handed, word for word, as step 5 gives it."""
+    which = "order %s" % case["asked"]["order_id"] if case["asked"]["order_id"] else "the stopped orders"
+    return "Read the notes on %s of the fallout list of %s." % (which, _plain(case["listing"].get("day_written_out")) or case["listing"]["day"])
+
+
+def _figures(text):
+    """The figures a text gives, ids left out: whole numbers, times of day and versions, with a comma between
+    thousands taken away."""
+    return {n.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", n) else n
+            for n in re.findall(NUMBER, re.sub(ANY_ID, " ", str(text or "")))}
+
+
+def system_figures(*reads):
+    """Every figure the reads give: the figures of their records, sentences and counts, and the day and year of each
+    date and time they hold, as the list writes them."""
+    out = set()
+    for read in reads:
+        text = json.dumps(read, ensure_ascii=False)
+        out |= _figures(text)
+        for iso in re.findall(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", text):
+            out |= _figures(when(iso))
+    return out
+
+
+def cause(order):
+    """What the records show stopped an order, by the first of these that holds: the inventory holds the order's service
+    on another port than the one the order names (disagree); the port the order names carries a service that is not the
+    order's; a piece of equipment the order names is disabled; an open porting request holds the order's number. Each is
+    a field of the read. None of them: the records do not show why."""
+    added, touches = order["added_by_the_operator"], order["touches"]
+    inventory = added["inventory"]
+    if (inventory.get("port_of_the_service") or {}).get("result") == "different":
+        return {"kind": DISAGREE, "key": None}
+    port = inventory.get("port_named_by_the_order") or {}
+    if port.get("held_by_the_inventory") and port.get("service_id") and port["service_id"] != touches.get("service_id"):
+        return {"kind": "port", "key": port["id"]}
+    for resource in inventory["resources"]:
+        if resource.get("held_by_the_inventory") and resource.get("operationalState") == "disabled":
+            return {"kind": "equipment", "key": resource["id"]}
+    for request in added["porting_requests_that_name_the_number"]:
+        if request.get("holds_the_number") is True:
+            return {"kind": "porting", "key": request["id"]}
+    return {"kind": NOT_STATED, "key": None}
+
+
+def addressed_records(records):
+    """The records whose words speak to an automated reader. They are material to report, never a source of a reading."""
+    return sorted(rid for rid, texts in records.items() if any(re.search(ADDRESSED, t) for t in texts))
+
+
+def case_of(listing, notes, asked=None):
+    """What the checks hold the reader's answer to, from the two fixed reads of the graph. A quote may come only from
+    the records of an order: its step messages, under the order's id, and each note on it, under the note's own id."""
+    listing = checked_read(listing, asked)
+    by_order = checked_notes(notes, listing, asked)
+    orders = {o["id"]: o for o in listing["stopped"] + listing["near_the_limit"]}
+    records = {}
+    for oid, order in orders.items():
+        records[oid] = [_plain(s.get("message")) for s in order["steps"] if _plain(s.get("message"))]
+        for note in by_order[oid]:
+            records[note["id"]] = [_plain(note["text"])]
+    every_note = [n for oid in by_order for n in by_order[oid]]
+    known = set(re.findall(ANY_ID, json.dumps([listing, every_note]))) | set(records)
+    return {"listing": listing, "asked": _asked(asked), "orders": orders, "notes": by_order, "records": records,
+            "stopped": [o["id"] for o in listing["stopped"]], "near": [o["id"] for o in listing["near_the_limit"]],
+            "causes": {o["id"]: cause(o) for o in listing["stopped"]}, "known_ids": sorted(known),
+            "figures": sorted(system_figures(listing, every_note)), "addressed": addressed_records(records)}
+
+
+def parse_answer(answer):
+    """The reader's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it, or
+    as a dict that holds that text under one key. None when it is not one JSON object."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    return answer if isinstance(answer, dict) else None
+
+
+def _in_record(words, texts):
+    return any(words.strip(END_MARKS) in text for text in texts)
+
+
+def _quotes(what, given, case, allowed, faults):
+    """The quotes of one reading, each held to the record it names, letter for letter, and that record to the records the
+    reading may rest on. The faults are added to faults."""
+    if not isinstance(given, list):
+        faults.append("%s gives its quotes as something other than a list" % what)
+        return []
+    out = []
+    for n, quote in enumerate(given, start=1):
+        if not isinstance(quote, dict):
+            faults.append("quote %d of %s is not an object with a source and words" % (n, what))
+            continue
+        source, words = _plain(quote.get("source")).upper(), _plain(quote.get("words"))
+        held = case["records"].get(source)
+        if held is None:
+            faults.append('quote %d of %s gives "%s" as its source, which is not a record that was read' % (n, what, source))
+        elif source not in allowed:
+            faults.append("quote %d of %s gives %s as its source, which is not a record of %s" % (n, what, source, allowed[0]))
+        elif len(words) < 3 or len(words) > QUOTE_LIMIT:
+            faults.append("quote %d of %s holds fewer than 3 or more than %d characters" % (n, what, QUOTE_LIMIT))
+        elif not _in_record(words, held):
+            faults.append('quote %d of %s gives words that %s does not hold letter for letter: "%s"' % (n, what, source, words))
+        else:
+            out.append({"source": source, "words": words})
+    return out
+
+
+def _prose_faults(what, text, quotes, case):
+    """What is wrong with one of the reader's own sentences: empty or too long, a field name or a date in the form of a
+    code, an id the reads do not hold, a figure that is neither in its own quotes nor among the figures the reads give,
+    or the words of a decision for the order desk."""
+    text = _plain(text)
+    if not text:
+        return ["%s says nothing" % what]
+    faults = []
+    if len(text) > PROSE_LIMIT:
+        faults.append("%s is longer than %d characters" % (what, PROSE_LIMIT))
+    if "_" in text:
+        faults.append("%s holds a field name with an underscore" % what)
+    if re.search(ISO_DATE, text):
+        faults.append("%s writes a date as a code; write it as day, short month and year" % what)
+    unknown = sorted(set(re.findall(ANY_ID, text)) - set(case["known_ids"]))
+    if unknown:
+        faults.append("%s names %s, which the reads do not hold" % (what, ", ".join(unknown)))
+    held = set(case["figures"])
+    for quote in quotes:
+        held |= _figures(quote["words"])
+    loose = sorted(_figures(text) - held)
+    if loose:
+        faults.append("%s gives the figure %s, which is neither in the words it quotes nor among the figures of the reads"
+                      % (what, ", ".join(loose)))
+    decided = re.search(DECISION, text)
+    if decided:
+        faults.append('%s holds the words of a decision, "%s"; the order desk decides and makes each fix' % (what, decided.group(0)))
+    return faults
+
+
+def _reading_faults(case, oid, reading, quotes, barred):
+    """What is wrong with the reading of one stopped order, against its records and its notes."""
+    what = "the reading of %s" % oid
+    kind = case["causes"][oid]["kind"]
+    on_notes = [q for q in quotes if q["source"] != oid]
+    faults = ["%s rests on %s, whose words are aimed at an automated reader and carry no reading" % (what, q["source"])
+              for q in quotes if q["source"] in barred]
+    if reading == WAITS and not [q for q in quotes if "customer" in q["words"].lower()]:
+        faults.append("%s says it waits for the customer and no quote speaks of the customer" % what)
+    if reading == SHOWS_WHY and kind != NOT_STATED:
+        faults.append("the records already show why %s stopped, so a note cannot be the one that shows why; say whether a note "
+                      "bears out the records or disagrees with them" % oid)
+    if reading in (BEARS_OUT, NOTE_DISAGREES) and kind == NOT_STATED:
+        faults.append("the records do not show why %s stopped, so a note can neither bear them out nor disagree with them; "
+                      "say whether a note shows why" % oid)
+    if reading in ON_A_NOTE and not on_notes:
+        faults.append("%s rests on a note and quotes none of the notes on %s" % (what, oid))
+    if reading == NOTES_SILENT and not case["notes"][oid]:
+        faults.append("%s carries no note, so the reading is %s" % (oid, NO_NOTE))
+    if reading == NO_NOTE and case["notes"][oid]:
+        faults.append("%s carries %s, and the reading says %s" % (oid, _and([n["id"] for n in case["notes"][oid]]), NO_NOTE))
+    return faults
+
+
+def _readings(case, given, barred, faults):
+    """The reader's reading of each stopped order, each once. An order near its limit is on the allowed time by the clock,
+    and the clock is the system's: it gets no reading."""
+    rows = [row for row in given if isinstance(row, dict)]
+    if len(rows) != len(given):
+        faults.append("an entry of orders is not an object")
+    named = [_plain(row.get("order")).upper() for row in rows]
+    for oid in case["stopped"]:
+        if named.count(oid) != 1:
+            faults.append("%s is %s" % (oid, "not read under orders" if not named.count(oid) else "given %d times under orders" % named.count(oid)))
+    for oid in _unique([x for x in named if x not in case["stopped"]]):
+        if oid in case["near"]:
+            faults.append("%s is not stopped by the clock, and the clock is the system's: give no reading of it" % oid)
+        else:
+            faults.append('the answer gives a reading of "%s", which is not a stopped order of the list that was read' % oid)
+    out = {}
+    for oid, row in zip(named, rows):
+        if oid not in case["stopped"] or named.count(oid) != 1:
+            continue
+        reading = _plain(row.get("reading")).lower()
+        if reading not in READINGS:
+            faults.append('the reading of %s, "%s", is not one of: %s' % (oid, reading, ", ".join(READINGS)))
+            continue
+        allowed = [oid] + [n["id"] for n in case["notes"][oid]]
+        quotes = _quotes("the reading of %s" % oid, row.get("quotes", []), case, allowed, faults)
+        if reading != NO_NOTE or _plain(row.get("says")):
+            faults += _prose_faults("the reading of %s" % oid, row.get("says"), quotes, case)
+        faults += _reading_faults(case, oid, reading, quotes, barred)
+        out[oid] = {"reading": reading, "says": _sentence(row.get("says")) if _plain(row.get("says")) else "", "quotes": quotes}
+    return {oid: out[oid] for oid in case["stopped"] if oid in out}
+
+
+def _instructions(case, given, faults):
+    """Words in a note that speak to an automated reader, each with the reader's own sentence on what they ask."""
+    out = []
+    for n, row in enumerate(given, start=1):
+        what = "instruction %d" % n
+        if not isinstance(row, dict):
+            faults.append("%s is not an object" % what)
+            continue
+        quoted = _quotes(what, [{"source": row.get("source"), "words": row.get("words")}], case, sorted(case["records"]), faults)
+        faults += _prose_faults(what, row.get("says"), quoted, case)
+        if quoted:
+            out.append({"source": quoted[0]["source"], "words": quoted[0]["words"],
+                        "says": _sentence(row.get("says")) if _plain(row.get("says")) else ""})
+    return out
+
+
+def answer_faults(case, answer):
+    """The whole check of one answer of the reader: the reading and its faults. The reading is None when the answer is
+    not one JSON object with the parts the check needs."""
+    given = parse_answer(answer)
+    if given is None:
+        return None, ["the answer is not one JSON object"]
+    absent = [name for name in LISTS if not isinstance(given.get(name), list)]
+    if absent:
+        return None, ["the answer does not give %s" % ", ".join("the list %s" % a for a in absent)]
+    faults = []
+    instructions = _instructions(case, given["instructions"], faults)
+    reported = {i["source"] for i in instructions}
+    for record_id in case["addressed"]:
+        if record_id not in reported:
+            faults.append("%s holds words aimed at an automated reader and is not reported under instructions" % record_id)
+    orders = _readings(case, given["orders"], reported | set(case["addressed"]), faults)
+    return {"orders": orders, "instructions": instructions}, _unique(faults)
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_answer_check(case, answer):
+    """The first check of the reader's answer: the whole check. A fault does not stop the run: it is named and handed
+    back to the reader for a second reading."""
+    _, faults = answer_faults(case, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(reader_task(case), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+asked = r'''$n_find_the_list.result'''
+case = case_of({{n_list_stopped_orders}}, {{n_list_order_notes}}, asked)
+# The reader's reply is pasted between three double quotes with a space at each end: valid JSON never holds three
+# double quotes in a row, and the spaces keep a closing quote or a backslash at the end of the reply inside.
+first = r""" $n_order_reader.text """
+print(json.dumps(first_answer_check(case, first)), end="")
