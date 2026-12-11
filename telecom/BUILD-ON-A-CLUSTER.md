@@ -41,7 +41,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: performance` | 18 | 13 |
 | `Larkstone demo operator: change` | 15 | 10 |
 | `Larkstone demo operator: customer` | 20 | 11 |
-| `Larkstone demo operator: fraud` | 24 | 16 |
+| `Larkstone demo operator: fraud` | 25 | 17 |
 | `Larkstone demo operator: catalogue` | 8 | 5 |
 | `Larkstone demo operator: care` | 13 | 8 |
 | `Larkstone demo operator: billing` | 21 | 12 |
@@ -51,7 +51,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: wholesale` | 17 | 9 |
 | `Larkstone demo operator: compliance` | 27 | 18 |
 
-That is 162 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+That is 163 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
 
 The billing connection also holds `list_own_bills` and `get_own_bill`, the reads of a customer's own bills. No agent attaches them as built, and they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of [Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with "Forward caller identity" on, to put that agent in front of customers.
 
@@ -161,7 +161,7 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [Predictive Maintenance](agents/predictive-maintenance/) | performance | `list_equipment_with_fault_signs`, `list_changes_at_the_flagged_sites`, `list_flagged_equipment_as_recorded`, `get_equipment_readings_as_recorded`, `list_changes_at_the_equipment_site`, `save_maintenance_proposal` | a clock (`30 5 * * 1`), or by hand | Region, one of four; Day of the list (leave empty for the operator's own date) | `Prepare the maintenance proposal for <region> for <day>.` | 12 |
 | [Regulatory Monitoring](agents/regulatory-monitoring/) | compliance | `list_regulatory_publications`, `list_publications_as_published`, `list_obligations`, `list_regulatory_rules`, `get_regulatory_rule`, `save_regulatory_impact_note` | a clock (`30 6 * * 1`), or by hand | Date of the last run | `Prepare the regulatory impact note for the publications since <last_run>.` | 13 |
 | [Regulatory Return Preparation](agents/regulatory-return-preparation/) | compliance | `get_return_format`, `get_return_data`, `save_regulatory_return`, and `submit_regulatory_return` after approval | a clock (`0 7 15 1,4,7,10 *`), or by hand | Return | `Prepare the regulatory return <return_id> for the compliance officer.` | 10 |
-| [Scam Report Triage](agents/scam-report-triage/) | fraud | `list_scam_reports`, `get_scam_report_groups`, `get_blocking_procedure`, `save_scam_triage` | a clock (`0 7 * * *`), or by hand | Last day of the period | `Prepare the scam report triage for the period to <last_day>.` | 10 |
+| [Scam Report Triage](agents/scam-report-triage/) | fraud | `list_scam_reports`, `get_scam_report_groups`, `get_scam_sender_group`, `get_blocking_procedure`, `save_scam_triage` | a clock (`0 7 * * *`), or by hand | Last day of the period | `Prepare the scam report triage for the period to <last_day>.` | 11 |
 | [Service Level Report](agents/service-level-report/) | business, assurance | `get_contract_service_levels`, `get_service_level_month`, `get_contract_as_recorded`, `get_service_level_month_as_recorded`, `measure_service_levels_with_exclusions`, `save_service_level_report`, `get_trouble_ticket_as_recorded`, and `send_service_level_report` after approval | a clock (`0 6 3 * *`), or by hand | Contract; Month | `Prepare the service level report of contract <contract_id> for <month>.` | 18 |
 | [Settlement Reconciliation](agents/settlement-reconciliation/) | wholesale | `get_settlement_statement`, `measure_statement_against_own_records`, `save_settlement_differences` | the arrival `settlement-statement`, or by hand | Settlement statement | `Reconcile settlement statement <statement_id> against the operator's own records.` | 8 |
 | [SIM Swap Check](agents/sim-swap-check/) | fraud | `get_sim_swap_request`, `get_sim_swap_request_as_received`, `get_sim_swap_account`, `list_sim_swap_contacts`, `get_identity_procedure`, `check_recent_sim_change`, `save_sim_swap_check` | the arrival `sim-swap-request`, or by hand | SIM swap request | `Check SIM swap request <request_id> against the identity procedure.` | 21 |
