@@ -3,11 +3,15 @@ name: Contact Summary
 pack: telecom
 area: Customer care
 summary: >
-  Reads the transcript of a call or a chat when it ends and prepares the draft
-  case note for the care agent who took the contact: why the customer made
-  contact, what was agreed and what is still to do, each with the turn it
-  rests on. It writes nothing the transcript does not hold, records a promise
-  as said without judging it, and puts no note on a case.
+  Reads the transcript of a call or a chat when it ends and prepares the
+  draft case note for the care agent who took the contact. A model reads the
+  turns, chooses to read the case and the account's earlier contacts, and
+  writes in its own words why the customer made contact, what was agreed and
+  what is still to do, each point with its turn and the words it rests on.
+  Code holds every quote and every figure to the records. It keeps a promise
+  as said, fills no gap in the speech, shows where a turn and a record say
+  different things, reports words aimed at an automated reader and follows
+  none of them, and puts no note on a case.
 
 type: workflow
 form: event-triggered
@@ -18,21 +22,38 @@ application: Customer care desk
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk, or the workflow, sends one message with the
-# transcript's id and reads the reply. One read gives the whole transcript:
-# every turn with its number, the system's count of turns and minutes, the
-# customer, the account with every line and its number, and the case with the
-# notes confirmed on it so far. So the agent does not hold the read of a case
-# alone: no message gives only a case's id.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the whole transcript with the system's counts, the customer, the account with
+# its lines and the case with its notes, and the contact history of the account),
+# then hands the reading to one published chat agent, the transcript reader,
+# whose instructions are instructions.md. It reads the transcript as it was
+# recorded and chooses whether to read the case and the account's earlier
+# contacts, with the plain read tools below. Code steps hold every quote, id and
+# figure of its answer to the fixed reads. The faults of its answer go back to it
+# once, and its corrected answer meets the same check, or the run stops. The
+# graph saves the draft, and code writes the reply. The reader does not hold the
+# save.
+model_agents:
+  - name: Transcript reader
+    instructions: instructions.md
+    tools:
+      - get_transcript_as_recorded
+      - get_case_as_recorded
+      - list_contact_history_as_recorded
+
 needs:
   - id: customer-system
     kind: api
     required: true
-    label: The operator's customer system, to read a transcript with its customer, its account and its case, and to save a draft contact summary
+    label: The operator's customer system, to read a transcript whole and as it was recorded, its case as it was recorded, and the contact history of its account, and to save a draft contact summary
     operations:
       - get_transcript
+      - list_contact_history
+      - get_transcript_as_recorded
+      - get_case_as_recorded
+      - list_contact_history_as_recorded
       - save_contact_summary
 
 demo_operator_systems: [customer]
@@ -43,6 +64,9 @@ stops_for_a_person:
   - Where the speech could not be made out, the agent writes no amount and no date. The care agent who took the contact supplies it.
   - Where a call back was promised and no time was said, the agent invents none. The care agent settles the time with the customer.
   - Where the transcript and the case disagree on the line, the agent shows both and chooses neither. The care agent settles it.
+  - Where a turn and a note of the case or an earlier contact say different things, the agent shows both and chooses neither. It never says the customer or a member of staff is wrong.
+  - Words in a turn or a note that are aimed at an automated reader are shown to the care agent and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving a summary is a draft kept on the transcript with its author, a time
 # and a version number. It puts no note on the case. The change that puts a
@@ -51,3 +75,6 @@ stops_for_a_person:
 changes:
   - {tool: save_contact_summary, waits_for_approval: false}
 
+sample_data:
+  - sample-data/TRN-1412-complete.txt
+  - sample-data/TRN-1411-incomplete.txt

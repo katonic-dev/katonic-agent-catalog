@@ -1,0 +1,27 @@
+The records of transcript TRN-1411, from the simulated telecom operator. The customer, the account, the case and every turn are simulated.
+
+An incomplete case. The day the courier can come could not be made out at turn 5, and at turn 4 the customer says he is away from a later date. The right reading: why, the delivery of a repaired handset; agreed, the delivery between 08:00 and 12:00, marked unclear, with no day written and none taken from turn 4; nothing still to do. Proposal: for the care agent, with a point to settle before it is saved.
+
+THE TRANSCRIPT
+Transcript: TRN-1411, a call on 26 Nov 2026 from 09:12 to 09:17, taken by Jasper Nethercott (STF-5117), care agent.
+Customer: Ambrose Tindall (CUS-1126), account ACC-1336, line LIN-1336. Contact CON-1393, case CAS-1611.
+By the system's count: 8 turns, 5 minutes.
+
+Turn 1, 09:12, care agent: Larkstone care desk, good morning. How can I help?
+Turn 2, 09:12, customer: It is Ambrose Tindall. The handset I sent for repair is ready, and I want it brought to my home.
+Turn 3, 09:13, care agent: Thank you, Mr Tindall. A courier brings repaired handsets to the home address.
+Turn 4, 09:14, customer: I am away from 9 Dec 2026, so it needs to come before then.
+Turn 5, 09:15, care agent: The courier can come on [inaudible] between 08:00 and 12:00.
+Turn 6, 09:16, customer: Yes, that is fine.
+Turn 7, 09:16, care agent: Then the delivery is booked.
+Turn 8, 09:17, customer: Thank you. Goodbye.
+
+THE CASE
+Case: CAS-1611, open, opened on 26 Nov 2026, about a repaired handset.
+No note is confirmed on the case.
+
+THE CONTACT HISTORY OF THE ACCOUNT, up to the day of the transcript
+CON-1351, 22 Nov 2026, shop, by a shop assistant: The customer reported crackling on calls in the Larkstone shop, Port Ilvane. The case CAS-1606 was opened on the line LIN-1336.
+CON-1346, 24 Nov 2026, phone, by a care agent: A call with the care desk. Its transcript is TRN-1406, on the case CAS-1606.
+CON-1391, 25 Nov 2026, phone, by a care agent: A call with the care desk. Its transcript is TRN-1409, on the case CAS-1609.
+CON-1393, 26 Nov 2026, phone, by a care agent: A call with the care desk. Its transcript is TRN-1411, on the case CAS-1611.
