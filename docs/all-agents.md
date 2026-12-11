@@ -96,7 +96,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Telecom
 
-32 agents and 399 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
+32 agents and 409 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -111,7 +111,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Contact Summary](../telecom/agents/contact-summary/README.md) | Customer care | Reads the transcript of a call or a chat when it ends and prepares the draft case note for the care agent who took the contact: why the customer made contact, what was agreed and what is still to do, each with the turn it rests on. | Workflow, event-triggered |
 | [Plan and Product Q&A](../telecom/agents/plan-and-product-qa/README.md) | Customer care | For care and shop staff. Answers a member of staff's question about plans, add-ons, roaming, devices and the published terms, from the operator's own catalogue, with the id of the record or the clause after every statement. | Conversational, answering |
 | [Fraud Detection](../telecom/agents/fraud-detection/README.md) | Fraud and security | Each night, reads the accounts the screening put up, each already measured against the operator's written fraud patterns, sets the notes on each account beside what the system measured, and prepares a draft referral list for the fraud desk. | Workflow, scheduled |
-| [Network Security](../telecom/agents/network-security/README.md) | Fraud and security | Started with a security alert's id, it reads the alert with the log lines around it, the system's readings, the coverage of each log, the system's urgency mark and the past security incidents like it, and writes the alert up for the security team. | Workflow, API |
+| [Network Security](../telecom/agents/network-security/README.md) | Fraud and security | Started with a security alert's id, it writes the alert up for the security team: what the logs show, what a past incident like it turned out to be, and what the records do not show, with the system's urgency mark. | Workflow, API |
 | [SIM Swap Check](../telecom/agents/sim-swap-check/README.md) | Fraud and security | Sets a SIM swap request against the operator's identity procedure, one row for each step: what the request, its documents, the account and the network's own record of the last SIM change show. | Workflow, event-triggered |
 | [Scam Report Triage](../telecom/agents/scam-report-triage/README.md) | Fraud and security | Each morning, reads the reports customers made of a suspicious call or message in the last seven days, classes each from its wording, sets each sender against the blocking procedure with the system's own counts, and drafts a blocking request for each sender the procedure allows one for. | Workflow, scheduled |
 | [Change Request Review](../telecom/agents/change-request-review/README.md) | Network operations | Sets a change request against the operator's change rules, one row for each rule: what the request, its documents and the system's own measures show, and whether the rule is met. | Workflow, event-triggered |
