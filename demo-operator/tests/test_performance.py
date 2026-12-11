@@ -738,6 +738,17 @@ def test_a_silent_answer_on_an_alarm_no_runbook_is_written_for_passes(client):
     assert post(client, CHECK, body)["passed"] is True
 
 
+def test_a_silent_answer_may_say_which_manuals_the_library_holds(client):
+    found = get(client, "/runbooks?text=operating temperature range access switch AS-2")
+    body = {"state": "silent", "searched_with": "operating temperature range access switch AS-2", "search_returned": ids(found),
+            "answer": "The documents are silent.\n\nNo runbook and no manual covers this: the operating temperature range of the "
+                      "access switch AS-2.\n\nThe library holds manuals for the core router LR-9 (MAN-21), the aggregation router "
+                      "AR-4 (MAN-22) and the fibre line terminal FT-3 (MAN-23) only.\n\n" + SILENT_END}
+    assert post(client, CHECK, body)["passed"] is True
+    refused(client, {**body, "answer": body["answer"].replace("only.", "only. MAN-22 gives 0 to 40 degrees Celsius.")},
+            "An answer that says the documents are silent gives no figure, and this one gives 0", "this one gives 40")
+
+
 def test_a_figure_from_the_other_document_is_refused(client):
     swapped = waits(answer=waits()["answer"].replace("says wait 10 minutes", "says wait 5 minutes"))
     refused(client, swapped, "The figure 5 in the sentence 'RB-12 section 3.2 says wait 5 minutes", "is not in RB-12 section 3.2",
