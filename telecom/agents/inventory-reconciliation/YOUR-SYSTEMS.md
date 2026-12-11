@@ -48,7 +48,17 @@ Each part is marked one of three ways:
 | Each note: its id, the equipment and its name, the port it was written on, the day, who wrote it, as a role, and its text as written | Raw | The field service or work log |
 | A heading for each note, naming the day, the role and the port, and the read's sentence with the count | Computed | A sentence from the fields and a count |
 
-The read judges nothing and ties no note to a row. Which row a note bears on, and how, is the reader's reading, held by code to the note's equipment and port.
+The read of the notes judges nothing and ties no note to a row. Which row a note bears on, and how, is the reader's reading, held by code to the note's equipment and port.
+
+## What `list_ports_on_resource` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Each port the inventory holds on the equipment: its id, number, status, the service on it, its speed profile and its last update, with a sentence | Raw | The network inventory's port records |
+| For a port in service: the service in short, its name, kind, state and the date it is in service since | Joined | Port to service inventory, by the service's id |
+| The numbers of the free ports, the counts of ports in service and free, and a sentence | Computed | Counts over the ports |
+
+It is what the inventory says, not what the network reports. The reader reads it only where a note or an order speaks of a port it cannot place.
 
 ## What the agent takes as given
 
