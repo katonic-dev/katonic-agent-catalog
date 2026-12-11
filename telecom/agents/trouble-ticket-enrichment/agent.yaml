@@ -6,8 +6,13 @@ summary: >
   Sets out what the operator's records hold about a trouble ticket: the alarms
   around it and where each one sits, the changes on the same equipment, what
   depends on that equipment, the other open tickets and the similar past
-  tickets. It prepares the summary for the engineer who owns the ticket. It
-  names no cause as found, closes nothing and adds nothing to the ticket.
+  tickets. A model reads the ticket's notes against the alarms, changes,
+  inventory and past tickets it chooses to read, and writes the points worth a
+  look, what a note says that a record contradicts and what was not done, each
+  with the ids and the exact words of its records; code holds every id, quote
+  and figure to the read of the ticket. It prepares the summary for the
+  engineer who owns the ticket. It names no cause as found, closes nothing and
+  adds nothing to the ticket.
 
 type: workflow
 form: event-triggered
@@ -20,21 +25,44 @@ platform:
   kind: workflow
   tier: reasoning
 
-# The desk, or the workflow, sends one message with the
-# ticket's id and reads the reply. One read gives the whole case: the ticket,
-# the equipment and service it names with what depends on them, every alarm in
-# the window with where it sits, the changes on the same equipment, the other
-# open tickets and the similar past tickets. So the agent holds no operation of
-# the inventory: the ticket's read already returns what those reads would give.
-# The agent never holds the operation that adds a note to a ticket. In the
-# workflow, that step comes after an approval step.
+# A model-led agent: the graph of workflow/ makes the one fixed read the checks
+# need, the ticket with its whole case, then hands the reading to one published
+# chat agent, the ticket reader, whose instructions are instructions.md. It
+# reads the ticket as it was recorded and chooses which alarms, changes,
+# equipment and past tickets to read with the plain read tools below, which
+# give records and no placing, standing or sentence of the system. Code steps
+# hold every quote, id and figure of its answer to the fixed read. The faults
+# of its answer go back to it once, and its corrected answer meets the same
+# check, or the run stops. Code writes every row, the groups and the proposal
+# from the system's fields, the graph saves the draft, and code writes the
+# reply. The reader does not hold the save. No step holds the operation that
+# adds a note to a ticket until after the approval step of the workflow.
+model_agents:
+  - name: Ticket reader
+    instructions: instructions.md
+    tools:
+      - get_trouble_ticket_as_recorded
+      - list_alarms_as_raised
+      - get_alarm
+      - list_changes_on_equipment
+      - get_equipment_as_recorded
+      - list_trouble_tickets
+      - count_time_between
+
 needs:
   - id: assurance-system
     kind: api
     required: true
-    label: The operator's assurance system, to read a trouble ticket with its whole case, and to save a draft enrichment
+    label: The operator's assurance system, to read a trouble ticket with its whole case, the ticket as it was recorded, its alarms, the changes and the inventory record of its equipment and past tickets, to count the time between two times, and to save a draft enrichment
     operations:
       - get_trouble_ticket
+      - get_trouble_ticket_as_recorded
+      - list_alarms_as_raised
+      - get_alarm
+      - list_changes_on_equipment
+      - get_equipment_as_recorded
+      - list_trouble_tickets
+      - count_time_between
       - save_ticket_enrichment
   - id: metrics-server
     kind: server
@@ -50,6 +78,9 @@ stops_for_a_person:
   - The engineer who owns the ticket accepts the summary or not. In the workflow, the summary is added to the ticket as a note only after that engineer approves, and it is the summary of the saved draft, word for word.
   - Where the ticket and the alarms name different sites, the agent shows both and chooses neither. The engineer settles it first.
   - Where the records hold no alarm for the ticket, the agent says what would settle it, a test of the service, and an engineer decides whether to run one.
+  - Where a note says something another record does not bear out, the agent shows both with their words and chooses neither. The engineer settles it.
+  - Words in a note that are aimed at an automated reader are shown to the engineer and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving an enrichment is a draft kept with its author, a time and a version
 # number. It leaves the status and the notes of the ticket as they were.
@@ -57,3 +88,7 @@ stops_for_a_person:
 # owns the ticket and is not an operation of the agent: see workflow.yaml.
 changes:
   - {tool: save_ticket_enrichment, waits_for_approval: false}
+
+sample_data:
+  - sample-data/TT-6002-complete.txt
+  - sample-data/TT-6818-incomplete.txt

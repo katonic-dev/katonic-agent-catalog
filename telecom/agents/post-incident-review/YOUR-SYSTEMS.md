@@ -1,6 +1,6 @@
 # Post-incident Review: what your systems must give
 
-The simulated operator answers one read of an incident with the whole case: the bridge notes split into lines with ids, the outage counted, the tickets and alarms placed side by side, and one timeline already put in order from three kinds of record. A second read works out the waits between the steps of the review and marks each one as a gap or not. An incident management system does neither. This page lists what those reads return, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
+The simulated operator answers one read of an incident with the whole case: the bridge notes split into lines with ids, the outage counted, the tickets and alarms placed side by side, and one timeline already put in order from three kinds of record. A second read works out the waits between the steps of the review and marks each one as a gap or not. An incident management system does neither. The model agent of this workflow reads the records plainly, as they were recorded, with three more reads that work nothing out. This page lists what those reads return, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
 
 Each part is marked one of three ways:
 
@@ -13,6 +13,10 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `get_incident` | Read | Incident management, with the bridge notes, the outage record, trouble ticketing, the alarm system, the alarm reference, the inventory and change management behind it |
+| `get_incident_as_recorded` | Read | Incident management, with the bridge notes kept on the incident |
+| `get_trouble_ticket_as_recorded` | Read | Trouble ticketing |
+| `get_alarm` | Read | The alarm system |
+| `get_outage` | Read | The outage record, with the inventory, the service inventory and the customer record behind it |
 | `get_incident_gaps` | Read | Incident management and trouble ticketing, with a layer that works out the times of the steps and the waits between them |
 | `get_review_format` | Read | A document store or knowledge source that holds the operator's review template |
 | `save_incident_review` | Draft | A store for drafts that you choose. Incident management has no review draft of its own |
@@ -37,6 +41,35 @@ Each part is marked one of three ways:
 | The changes linked to the incident, with a count and a sentence | Joined | Change management, asked by the ids on the incident |
 | The timeline: every alarm raised and cleared, every status change of a ticket and every bridge note line, in one order, each with its place, time, kind, source id, role and words | Joined, then Computed | Three kinds of record merged, then sorted by time |
 | The restore times: the time on the incident against the end of the outage, whether they agree, the minutes apart, with a sentence that chooses neither | Computed | A comparison of two records |
+
+## What `get_incident_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The incident: id, name, status, priority, the times it was opened and closed, the restore time entered and who entered it, the ids of its outage, tickets, alarms and changes | Raw | The incident management record |
+| The bridge notes as one text, each line starting with a time and a role | Raw | The notes typed on the incident call, kept on the incident |
+| The bridge notes line by line, each with an id such as `INC-8001 note 4`, its full time, its role and its text | Computed | A split of the notes by line, with the date of the call set before each time |
+| The date the read was made | Computed | The day the system answers |
+
+## What `get_trouble_ticket_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The ticket as stored: its id, name, description, status, priority, the records it is about, its notes with their ids, authors and times, its status history, and for a closed ticket the cause and fix it recorded on closing | Raw | Trouble ticketing, by the ticket's id |
+
+## What `get_alarm` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The alarm as the network sent it: its id, the equipment it is on, its specific problem and details, its severity, the times it was raised and cleared, and how many times it fired | Raw | The alarm system, by the alarm's id |
+
+## What `get_outage` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The outage: what it was, its start and end, its minutes, its equipment, the services that lost service and those that stayed up on a second path, whether it was planned and under which change | Raw | The outage record |
+| The equipment named with its name and role, and the services named with their name and kind | Joined | Outage to the inventory and the service inventory |
+| The business customers that lost service, their count, the home and mobile lines, whether it still lasts, with a sentence | Joined, then Computed | Services to the customer record, then a count and two sums |
 
 ## What `get_incident_gaps` returns
 
@@ -66,13 +99,13 @@ This read is a document: the operator's template for a post-incident review. Mos
 
 ## What the agent takes as given
 
-The agent counts no minutes and orders nothing. The order of the timeline, the time of each step, every wait, whether a wait is a gap, the two restore times and the outage's customers and lines are the system's, and the code steps write every row and section from those fields and their sentences. The model only reads the notes and quotes them. Your layer returns the same figures and marks. Where it does not return the sentences, change the code steps that write the rows and sections to build them from the figures.
+The agent counts no minutes and orders nothing. The order of the timeline, the time of each step, every wait, whether a wait is a gap, the two restore times and the outage's customers and lines are the system's, and the code steps write every row and section from those fields and their sentences. The model reads the records, writes the cause, the decisions and the gaps in its own words, and quotes the records' words; code holds every quote, id and figure to the reads. Your layer returns the same figures and marks. Where it does not return the sentences, change the code steps that write the rows and sections to build them from the figures.
 
 ## What the save refuses
 
 `save_incident_review` stores nothing and answers with a reason when:
 
-- a row's mark, the cause statement or the proposal is not one of the fixed choices;
+- a row's mark, the cause statement, the proposal, or a finding's part or mark is not one of the fixed choices;
 - section RV-1 or section RV-4 is empty, or a row has no words for what happened;
 - the system holds no such incident.
 
@@ -84,7 +117,7 @@ The simulated operator keeps each draft on the incident, with who wrote it, a ti
 
 ## What reaches the model
 
-One step calls the model. It is given the incident's id and name, the three cause sentences, each ticket's id, name, description and the cause it recorded on closing, every note with its id, time, the role of who wrote it and its text (the bridge note lines and the ticket notes), and each alarm's id, specific problem, equipment and times. Notes can name business customers. The waits, the outage's figures, the customers and lines and the review sections are not sent to it.
+Two agent steps call the model agent, the incident reader. Its message names the incident's id, and on a second reading it also holds the faults of its first answer and that answer. It reads with its own tools: the incident as recorded with its bridge note lines, each ticket with its notes and the cause and fix it recorded, the alarms, the outage with its services, business customers and counts of lines, and the waits. Notes and the outage can name business customers. The review sections and the save are not given to it.
 
 ## The largest piece of work
 

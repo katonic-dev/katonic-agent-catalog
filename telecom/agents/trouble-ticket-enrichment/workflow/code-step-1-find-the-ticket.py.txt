@@ -14,6 +14,7 @@ def find_ticket_id(message):
     return found[0]
 
 
-# The note a person types reaches the step as $trigger.message, the form's field as $trigger.ticket_id: read both.
-message = r'''$trigger.message $trigger.ticket_id'''
+# The message and the form's field ticket_id are both pasted into the line below. A placeholder is not named in
+# this comment: the desk's message runs over many lines, and pasted here it would break out of it.
+message = r'''$trigger.message'''
 print(find_ticket_id(message), end="")
