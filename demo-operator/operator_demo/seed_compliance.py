@@ -152,7 +152,8 @@ def returns(today: date) -> dict:
                         "quarter": {"first": first.isoformat(), "last": last.isoformat()},
                         "outage_id": None, "due": (last + timedelta(days=QOS_DAYS)).isoformat(), "obligation": "OBL-02",
                         "status": "not submitted", "drafts": [], "submission": None}}
-    for rid, oid in (("RET-5502", "OUT-7701"), ("RET-5503", "OUT-7702"), ("RET-5504", "OUT-7703"), ("RET-5505", "OUT-7704")):
+    for rid, oid in (("RET-5502", "OUT-7701"), ("RET-5503", "OUT-7702"), ("RET-5504", "OUT-7703"), ("RET-5505", "OUT-7704"),
+                     ("RET-5506", "OUT-7706"), ("RET-5507", "OUT-7707")):
         start = outages[oid]["start"]
         due = (datetime.fromisoformat(start) + timedelta(hours=REPORT_HOURS)).isoformat(timespec="minutes")
         out[rid] = {"id": rid, "kind": "major outage report", "format_id": "FMT-MOR",
