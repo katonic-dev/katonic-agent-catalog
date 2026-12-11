@@ -1,0 +1,25 @@
+The records of contract CTR-4801 for October 2026, from the simulated telecom operator. The customer, the contract, the tickets, the outages and every note are simulated.
+
+A complete case. Both outages of the month have tickets raised while they lasted, each with the note of the person who found the cause. The right reading: OUT-7801 is a fault of the operator's own, a failed line card of Larkstone's switch, and counts; the customer's word that the site had power is not a cause. OUT-7802 is the customer's own power, found by the field technician and confirmed by the customer's facilities contact, and is excluded under SL-6. SL-1 is 99.720 percent with every outage counted and 99.933 percent without OUT-7802: met. SL-3 is missed: TT-6802 was first answered in 41 minutes. Proposal: for the service manager, a target was missed.
+
+THE CONTRACT
+Contract: CTR-4801, Marlow Reach Cold Chain (CUS-1076), service SVC-3550, internet access. Enhanced service level, 36 months. Service manager: Edwin Farraday.
+SL-1 Availability: Availability of the service in the calendar month is at least 99.900 percent. A value exactly on the target meets it.
+SL-2 Time to restore: Every outage that counts is restored within 240 minutes. Exactly 240 minutes meets the term.
+SL-3 First response: Every ticket the customer raises gets a first response within 30 minutes. Exactly 30 minutes meets the term.
+SL-4 The monthly report: The report of a month reaches the customer by the last day of the month after it.
+SL-5: Exclusion: planned work of which the customer was given notice at least 10 days before it started does not count under SL-1 and SL-2. Exactly 10 days is in time.
+SL-6: Exclusion: an outage caused by the customer's own equipment or the customer's own power does not count under SL-1 and SL-2, where the ticket's notes record the cause and who found it.
+
+THE OUTAGES
+OUT-7801: unplanned, 7 Oct 2026, 09:10 to 09:40, 30 minutes. Ticket raised while it lasted: TT-6801.
+OUT-7802: unplanned, 21 Oct 2026, 10:05 to 11:40, 95 minutes. Ticket raised while it lasted: TT-6802.
+
+THE NOTES
+TT-6801 note 1 (service desk agent, 7 Oct 2026 at 09:12): The customer called at 09:11. The internet access of the cold store is down. The customer says the site has had power throughout and its own equipment is running.
+TT-6801 note 3 (access engineer, 7 Oct 2026 at 09:40): A line card of RES-2561, Larkstone's access switch at the Mill Race cabinet, had failed. The service was moved to the spare card. The cause was the failed line card of Larkstone's switch. Service back at 09:40.
+TT-6802 note 3 (field technician, 21 Oct 2026 at 10:40): On site. The customer's own power supply to the rack that holds Larkstone's equipment was switched off. The customer's facilities contact, Imogen Treadwell, confirmed on site that the customer's electrician had switched it off during work on the building. Larkstone's equipment is sound.
+
+THE FIRST RESPONSES
+TT-6801: raised 7 Oct 2026 at 09:12, first response at 09:26 by a call back, 14 minutes.
+TT-6802: raised 21 Oct 2026 at 10:07, first response at 10:48 by a call back, 41 minutes.

@@ -35,10 +35,10 @@ def test_the_network_is_the_size_the_design_gives(client):
     assert sum(1 for k in kinds if k.startswith("access site")) == 18
     everything = get(client, "/resources")
     assert everything["count"] == 82 and sum(1 for r in everything["items"] if r["is_link"]) == 44   # 19 from the field area, 15 from the business area
-    assert get(client, "/services")["count"] == 38
+    assert get(client, "/services")["count"] == 43
     old = [r for r in everything["items"] if r["id"] < "RES-2500"]
     assert len(old) == 34 and sum(1 for r in old if r["is_link"]) == 17   # the network of the first group, as it was
-    assert sum(1 for s in get(client, "/services")["items"] if not s.get("single_line")) == 23
+    assert sum(1 for s in get(client, "/services")["items"] if not s.get("single_line")) == 28
 
 
 def test_the_four_pieces_of_equipment_other_areas_name_are_where_the_design_puts_them(client):
