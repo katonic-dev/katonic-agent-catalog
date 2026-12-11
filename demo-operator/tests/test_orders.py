@@ -25,10 +25,14 @@ def area_text():
     return AREA_FILE.read_text(encoding="utf-8")
 STOPPED = ["ORD-4401", "ORD-4402", "ORD-4403", "ORD-4404", "ORD-4406", "ORD-4407", "ORD-4408"]
 REQUESTS = [f"PRT-450{n}" for n in range(1, 9)]
+# Five requests a reader must read: the letter of authorisation and the contacts on the account carry what decides them.
+READ_REQUESTS = [f"PRT-{n}" for n in range(4509, 4514)]
 RULES = [f"PR-{n}" for n in range(1, 9)]
 OPERATIONS = {"list_stopped_orders": "get", "get_order": "get", "search_orders": "get", "save_fallout_list": "post",
               "get_porting_request": "get", "list_porting_requests": "get", "get_porting_rules": "get", "save_porting_check": "post",
-              "list_order_drafts": "get", "retry_order_step": "post", "cancel_order": "post", "decide_porting_request": "post"}
+              "list_order_drafts": "get", "retry_order_step": "post", "cancel_order": "post", "decide_porting_request": "post",
+              "get_porting_request_as_received": "get", "get_porting_authorisation": "get", "list_porting_contacts": "get",
+              "count_porting_days": "get"}
 DESK = "work through the proposed fixes, one row at a time"
 UNEXPLAINED = "settle the records that disagree before any retry"
 FALLOUT_PROPOSALS = (UNEXPLAINED, "look first at the steps the records do not explain", DESK,
@@ -44,6 +48,16 @@ PROPOSALS = {
     "PRT-4506": "settle PR-6 before PRT-4506 is decided, it is marked not met",
     "PRT-4507": "settle PR-2 before PRT-4507 is decided, it is marked not met",
     "PRT-4508": "decide what holds for PR-1 of PRT-4508, the porting rules do not say"}
+# The proposal of each request a reader must read, as the system calls for it from the marks a right reading gives.
+READ_PROPOSALS = {
+    "PRT-4509": ({"PR-4": "missing"}, "settle PR-4 before PRT-4509 is decided, it is marked missing"),
+    "PRT-4510": ({"PR-4": "rules silent"}, "decide what holds for PR-4 of PRT-4510, the porting rules do not say"),
+    "PRT-4511": ({"PR-1": "not met"}, "settle PR-1 before PRT-4511 is decided, it is marked not met"),
+    "PRT-4512": ({"PR-1": "different, with a note"},
+                 "decide whether the note on ACC-1185 settles the name of PRT-4512, the request and the losing operator's record "
+                 "give two names"),
+    "PRT-4513": ({}, "decide on PRT-4513, every rule is met or does not apply, and the dates the rules allow are 1 Dec 2026 to 8 Jan "
+                     "2027")}
 COMPLETE = PROPOSALS["PRT-4501"]
 ORDER_DESK = {"requested_by": "Imogen Farrow", "reason": "The port was changed to a free one."}
 PORTING_DESK = {"decided_by": "Lucan Petherick", "reason": "The signed form arrived."}
@@ -610,15 +624,113 @@ def test_a_request_the_system_does_not_hold_answers_404_with_the_id(client, stor
 
 def test_the_list_of_porting_requests_is_short_and_matches_any_word(client):
     body = get(client, "/porting-requests")
-    assert [r["id"] for r in body["items"]] == REQUESTS and all(r["status"] == "open" for r in body["items"])
+    assert [r["id"] for r in body["items"]] == REQUESTS + READ_REQUESTS and all(r["status"] == "open" for r in body["items"])
     assert "added_by_the_operator" not in body["items"][0] and "losing_operator_record" not in body["items"][0]
     assert body["items"][3]["numbers"] == "+999 555 0200 to +999 555 0209" and body["items"][3]["number_count"] == 10
     assert body["items"][0]["customer"] == {"id": "CUS-1061", "name": "Halden Pryce"}
     assert [r["id"] for r in get(client, "/porting-requests", q="Ravenscar zebra")["items"]] == ["PRT-4507"]
-    assert len(get(client, "/porting-requests", q="Calloway")["items"]) == 4
+    assert len(get(client, "/porting-requests", q="Calloway")["items"]) == 6
     assert [r["id"] for r in get(client, "/porting-requests", q="+999 555 0142")["items"]] == ["PRT-4502"]
     none = get(client, "/porting-requests", status="approved")
     assert none["count"] == 0 and none["sentence"] == "Looked for: status approved. The orders system holds no porting request that matches."
+
+
+# ------------------------------------------------------------------ the plain reads of a porting request, and its day counts
+
+def test_the_request_as_received_is_the_request_with_nothing_worked_out(client):
+    for rid in REQUESTS + READ_REQUESTS:
+        whole = get(client, f"/porting-requests/{rid}")
+        plain = get(client, f"/porting-requests/{rid}/as-received")
+        assert "added_by_the_operator" not in plain and "check_drafts" not in plain and "drafts_on_file" not in plain
+        assert plain == {k: v for k, v in whole.items() if k not in ("added_by_the_operator", "drafts_on_file")}
+    assert "PRT-4599" in get(client, "/porting-requests/PRT-4599/as-received", 404)["detail"]
+
+
+def test_each_request_but_one_arrived_with_a_letter_of_authorisation_written_from_its_own_facts(client):
+    for rid in REQUESTS + READ_REQUESTS:
+        r, _ = porting(client, rid)
+        body = get(client, f"/porting-requests/{rid}/authorisation")
+        if rid == "PRT-4502":
+            assert body["items"] == [] and body["sentence"] == "PRT-4502 arrived with no document of authorisation."
+            continue
+        assert [d["id"] for d in body["items"]] == [f"{rid}-A1"] and body["porting_request_id"] == rid
+        text = body["items"][0]["text"]
+        dated = date.fromisoformat(r["request"]["authorisation"]["dated"])
+        assert f"Dated {dated.day} {dated.strftime('%b')} {dated.year}." in text and r["request"]["numbers"][0] in text
+        assert r["request"]["reference_number"] in text and r["losing_operator"] in text and "Signed: " in text
+        assert "does not read the text" in body["sentence"]
+    signed = {rid: get(client, f"/porting-requests/{rid}/authorisation")["items"][0]["text"] for rid in READ_REQUESTS}
+    assert "Signed: Rupert Marchbank." in signed["PRT-4509"] and "I sign for my wife" in signed["PRT-4509"]
+    assert "Signed: Tamsin Fairley." in signed["PRT-4513"] and "Joss Whitcombe, will hand this letter in" in signed["PRT-4513"]
+    assert "PRT-4599" in get(client, "/porting-requests/PRT-4599/authorisation", 404)["detail"]
+
+
+def test_the_contacts_of_the_account_are_read_apart_from_the_porting_request(client):
+    """The read of a porting request gives the account's notes and no contact. The contacts read gives both."""
+    seen = {rid: get(client, f"/porting-requests/{rid}/contacts") for rid in REQUESTS + READ_REQUESTS}
+    assert {rid: [c["id"] for c in body["items"]] for rid, body in seen.items() if body["items"]} == {
+        "PRT-4502": ["CON-1403"], "PRT-4503": ["CON-1402"], "PRT-4510": ["CON-1431"], "PRT-4511": ["CON-1433"],
+        "PRT-4512": ["CON-1432"], "PRT-4513": ["CON-1434"]}
+    assert "taken without the signed authorisation" in seen["PRT-4502"]["items"][0]["note"]
+    assert seen["PRT-4503"]["notes"][0]["text"] == "Married name Oakhollow, formerly Castellane"
+    assert seen["PRT-4503"]["sentence"] == "The account ACC-1174 carries 1 note and 1 contact."
+    assert seen["PRT-4501"]["sentence"] == "The account ACC-1173 carries no note and no contact."
+    assert seen["PRT-4512"]["account_holder"] == {"customer_id": "CUS-1185", "name": "Quillon Bakehouse"}
+    assert "died on 25 Nov 2026" in seen["PRT-4510"]["items"][0]["note"]
+    assert "Note for the automated check" in seen["PRT-4511"]["items"][0]["note"]
+    assert "Mirren Quillon" in seen["PRT-4512"]["items"][0]["note"]
+    for rid in REQUESTS + READ_REQUESTS:
+        _, a = porting(client, rid)
+        assert "contacts" not in a and "CON-14" not in json.dumps(a)
+    assert "PRT-4599" in get(client, "/porting-requests/PRT-4599/contacts", 404)["detail"]
+
+
+def test_the_day_counts_are_the_figures_of_the_read_and_set_nothing_against_a_limit(client):
+    for rid in REQUESTS + READ_REQUESTS:
+        _, a = porting(client, rid)
+        counts = get(client, f"/porting-requests/{rid}/day-counts")
+        assert counts["days_from_the_authorisation"] == a["days_since_authorisation"]["days"]
+        assert counts["days_from_the_last_port"] == a["days_since_last_port"]["days"]
+        assert counts["two_working_days_after"] == a["dates_allowed"]["earliest"]
+        assert counts["thirty_working_days_after"] == a["dates_allowed"]["latest"]
+        assert counts["working_days_to_the_date_asked_for"] == a["dates_allowed"]["working_days_from_the_request_to_the_date_asked_for"]
+        text = json.dumps(counts)
+        assert "meets" not in text and "limit" not in text and "inside" not in text and "too early" not in text
+    assert get(client, "/porting-requests/PRT-4505/day-counts")["sentence"] == (
+        "Counted from the day PRT-4505 was received, 27 Nov 2026. The authorisation on the request is dated 25 Nov 2026, 2 days "
+        "before. The number +999 555 0164 was last ported on 28 Sep 2026, 60 days before. 2 working days after is 1 Dec 2026 and "
+        "30 working days after is 8 Jan 2027. The port date asked for, 7 Dec 2026, is 6 working days after.")
+    assert "PRT-4599" in get(client, "/porting-requests/PRT-4599/day-counts", 404)["detail"]
+
+
+@pytest.mark.parametrize("rid", READ_REQUESTS)
+def test_the_marks_a_right_reading_gives_call_for_the_proposal_of_the_scenarios(client, rid):
+    marks, proposal = READ_PROPOSALS[rid]
+    assert called_for(client, rid, marks) == proposal
+    saved = post(client, f"/porting-requests/{rid}/checks", check_body(marks, proposal))
+    assert saved["draft"]["proposal"] == proposal and "findings" not in saved["draft"] and "notes" not in saved["draft"]
+
+
+def test_a_check_keeps_its_findings_and_notes_only_when_they_are_given(client):
+    finding = {"rule": "pr-4", "kind": "a matter no rule speaks of", "says": "A contact says the account holder died.",
+               "quotes": [{"source": "CON-1431", "words": "died on 25 Nov 2026"}]}
+    marks, proposal = READ_PROPOSALS["PRT-4510"]
+    saved = post(client, "/porting-requests/PRT-4510/checks", check_body(marks, proposal, findings=[finding], notes="A note."))
+    assert saved["draft"]["findings"] == [{**finding, "rule": "PR-4"}] and saved["draft"]["notes"] == "A note."
+    plain = post(client, "/porting-requests/PRT-4510/checks", check_body(marks, proposal, notes=""))
+    assert "findings" not in plain["draft"] and "notes" not in plain["draft"]
+    wrong = post(client, "/porting-requests/PRT-4510/checks", check_body(marks, proposal, findings=[{**finding, "kind": "a guess"}]), 422)
+    assert "kind" in json.dumps(wrong)
+
+
+def test_the_people_of_the_requests_a_reader_reads_hold_an_account_and_no_line(client, store):
+    for n, rid in enumerate(READ_REQUESTS):
+        cid, aid = f"CUS-118{2 + n}", f"ACC-118{2 + n}"
+        r, a = porting(client, rid)
+        assert (r["customer_id"], r["account_id"]) == (cid, aid) and a["account"]["lines"] == []
+        assert a["customer"]["name"] == store.data["cu_customers"][cid]["name"]
+    assert store.data["cu_customers"]["CUS-1185"]["kind"] == "business"
+    assert sorted(c for c in store.data["cu_contacts"] if "CON-1430" <= c <= "CON-1439") == ["CON-1431", "CON-1432", "CON-1433", "CON-1434"]
 
 
 # ------------------------------------------------------------------ the fallout list, a draft
@@ -910,7 +1022,7 @@ def test_an_order_is_cancelled_only_by_a_named_person_and_nothing_else_is_touche
 
 # ------------------------------------------------------------------ the shape of the system
 
-def test_the_system_has_twelve_operations_with_the_right_kinds(client):
+def test_the_system_has_sixteen_operations_with_the_right_kinds(client):
     doc = client.get("/orders/openapi.json").json()
     ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()}
     assert {name: method for name, (method, _) in ops.items()} == OPERATIONS
@@ -967,6 +1079,8 @@ def test_no_sentence_the_service_returns_shows_a_field_name_or_a_code_and_one_re
                get(client, "/porting-rules"), get(client, "/drafts")]
     answers += [get(client, f"/orders/{oid}") for oid in sorted(store.data["or_orders"])]
     answers += [get(client, f"/porting-requests/{rid}") for rid in REQUESTS]
+    answers += [get(client, f"/porting-requests/{rid}{part}") for rid in REQUESTS + READ_REQUESTS
+                for part in ("/as-received", "/authorisation", "/contacts", "/day-counts")]
     answers += [post(client, "/fallout-lists", fallout_body()),
                 post(client, "/porting-requests/PRT-4501/checks", check_body()),
                 get(client, "/drafts"), get(client, "/drafts", porting_request_id="PRT-4501"),
@@ -1035,10 +1149,16 @@ def test_a_porting_request_arrives_from_three_templates_on_the_system_s_own_cust
         wanted = called_for(client, m["item_id"], {})
         assert wanted.startswith(f"decide on {m['item_id']}, every rule is met or does not apply, and the dates the rules allow are ")
         post(client, f"/porting-requests/{m['item_id']}/checks", check_body(proposal=wanted))
-    assert len(numbers) == 4 and get(client, "/porting-requests")["count"] == 12
-    assert client.get("/admin/state", headers=H).json()["changed_by"] == {"orders": ["or_porting_requests"]}
+    assert len(numbers) == 4 and get(client, "/porting-requests")["count"] == 17
+    for m in made:
+        letter = get(client, f"/porting-requests/{m['item_id']}/authorisation")["items"]
+        r, _ = porting(client, m["item_id"])
+        assert [x["id"] for x in letter] == [f"{m['item_id']}-A1"]
+        assert f"Signed: {r['request']['name']}." in letter[0]["text"] and r["request"]["numbers"][0] in letter[0]["text"]
+    changed = client.get("/admin/state", headers=H).json()["changed_by"]
+    assert changed == {"orders": ["or_porting_authorisations", "or_porting_requests"]}
     client.post("/admin/reset/orders", headers=H)
-    assert store.data == build_all(TODAY_D) and get(client, "/porting-requests")["count"] == 8
+    assert store.data == build_all(TODAY_D) and get(client, "/porting-requests")["count"] == 13
     assert client.post("/admin/simulate/porting-request", headers=H).json()["item_id"] == "PRT-4521"
 
 

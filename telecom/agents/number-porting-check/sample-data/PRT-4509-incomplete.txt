@@ -1,0 +1,30 @@
+The porting request PRT-4509 as it was received, from the simulated telecom operator. The request, the losing operator's record, the letter, the account and every name in them are simulated.
+
+An incomplete case. The system finds the name, the reference number and the number the same, and the authorisation 4 days old. The letter of authorisation is signed by the account holder's husband, who writes that he signs for his wife. The right reading: PR-4 is missing, because the letter is not signed by the account holder, and the porting desk settles PR-4 before the request is decided.
+
+THE REQUEST
+Porting request: PRT-4509
+Status: waiting for the porting desk to decide
+Received: 26 Nov 2026 at 09:50
+Losing operator: Northmere Mobile
+Customer and account at Larkstone: CUS-1182, ACC-1182
+Number: +999 555 0410
+Name on the request: Ottilie Marchbank
+Reference number: NM-55127
+Authorisation as the request gives it: Authorisation by the account holder, dated 22 Nov 2026.
+Port date asked for: 3 Dec 2026
+Free text: none
+
+THE LOSING OPERATOR'S RECORD, AS RECEIVED
+Name: Ottilie Marchbank
+Registration: registered
+Reference number: NM-55127
+Number: +999 555 0410, active, last ported: never
+
+PRT-4509-A1, LETTER OF AUTHORISATION, SIGNED, SCANNED
+Letter of authorisation to move a number. The number +999 555 0410 is held with Northmere Mobile on the account NM-55127, in the name of Ottilie Marchbank. Please release it so that it can move to Larkstone. I sign for my wife, who is abroad and cannot sign herself. Signed: Rupert Marchbank. Dated 22 Nov 2026.
+
+THE ACCOUNT
+Account: ACC-1182, held by Ottilie Marchbank
+Notes: none
+Contacts on the account: none
