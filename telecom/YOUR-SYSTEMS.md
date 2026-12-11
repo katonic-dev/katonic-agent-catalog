@@ -10,13 +10,13 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 724 parts: 229 raw, 98 joined and 397 computed.
+Across the 32 agents the pages list 733 parts: 231 raw, 102 joined and 400 computed.
 
 ## Agent by agent
 
 | Agent | Reads | Raw | Joined | Computed | The largest piece of work |
 |---|---|---|---|---|---|
-| [Bill Dispute Investigation](agents/bill-dispute-investigation/YOUR-SYSTEMS.md) | 2 | 4 | 5 | 13 | A dispute case service on top of rating and billing. |
+| [Bill Dispute Investigation](agents/bill-dispute-investigation/YOUR-SYSTEMS.md) | 5 | 6 | 9 | 16 | A dispute case service on top of rating and billing. |
 | [Bill Explanation](agents/bill-explanation/YOUR-SYSTEMS.md) | 1 | 2 | 6 | 9 | A bill explanation service on top of rating and billing. |
 | [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 2 | 4 | 6 | 13 | A revenue assurance comparison engine. |
 | [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 5 | 14 | 3 | 18 | A change rule measures service over change management, the inventory and the change calendar. |
