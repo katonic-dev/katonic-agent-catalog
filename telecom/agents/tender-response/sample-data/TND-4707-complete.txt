@@ -1,0 +1,27 @@
+The document of tender TND-4707 and the approved answers it is read with, from the simulated telecom operator. The buyer, the tender and every answer are simulated.
+
+A complete case. Each of the four questions has an approved source in date that answers it. The right reading: question 1 from ANS-02, question 2 from CRT-01, question 3 from ANS-05, question 4 from ANS-08. ANS-07 shares the word data with question 4 only and is not used. Proposal: read each answer of TND-4707 and decide on it before the tender closes.
+
+THE DOCUMENT
+Ilvane Valley Water
+Reference IVW-IT-31
+Request for tender: business internet for the water company's two treatment works
+
+About Ilvane Valley Water
+Ilvane Valley Water supplies water to Port Ilvane from two treatment works. It wants business internet at both.
+
+How to respond
+Answer the four questions that follow. The tender closes on 23 Dec 2026.
+
+The questions
+Question 1. Describe your company.
+Question 2. Do you hold a certificate for information security?
+Question 3. How are major incidents managed?
+Question 4. How do you check the staff who work with our data?
+
+THE APPROVED ANSWERS AND CERTIFICATES IT IS READ WITH
+ANS-02, approved answer, The company. Larkstone Telecom is an operator in Meridia. It sells mobile, home broadband and business services, and it runs its own network in three regions.
+CRT-01, certificate, Information security management certificate. Larkstone Telecom holds the information security management certificate, number MAB-IS-2207, issued by the Meridia Assurance Board.
+ANS-05, approved answer, How a major incident is managed. A major incident is declared by the duty manager when a fault interrupts the service of many customers or a business customer's main site. The duty manager opens an incident call, names an incident manager and keeps the affected business customers informed until service is restored. Every major incident is reviewed in writing after it is closed.
+ANS-07, approved answer, Where customers' data is stored. Customers' data is stored in Meridia, at Larkstone's two core sites in Port Ilvane. It is not stored outside Meridia.
+ANS-08, approved answer, Staff vetting. Every member of staff who works on the network or with customers' data has an identity and reference check before they start.
