@@ -308,7 +308,7 @@ def test_pt_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     a["findings"][0]["quote"] = a["findings"][0]["quote"] + " and more"
     values.update(post_reader=as_text(a), post_reader_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))
 
 
@@ -359,9 +359,9 @@ def test_pt_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
     assert first["passed"] is False and any(named in f for f in first["faults"]), first["faults"]
     message = first["message"]
     lines = message.splitlines()
-    assert lines[0] == "Triage post item %s." % pid and lines[2] == "Your answer was refused for these faults:"
-    assert lines[3].startswith("- ") and "Your answer was:" in lines
-    assert as_text(a) in message and message.endswith(s.REPAIR)
+    assert lines[0] == "Triage post item %s." % pid and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert lines[3].startswith("- ")
+    assert as_text(a) not in message and message.endswith(s.REPAIR)
     mended = wrong(pid)
     mended["findings"][0]["finding"] = "The words show the kind of paper, read again."
     *_, body, saved, reply = pt_run(authority, pid, a, mended)

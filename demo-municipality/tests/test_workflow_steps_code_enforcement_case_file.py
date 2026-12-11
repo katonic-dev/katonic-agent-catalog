@@ -514,9 +514,9 @@ def test_ce_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
     first = s.first_check(as_text(a), report_read, texts_of(authority, as_text(a)), rid)
     assert first["passed"] is False and any(named in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
-    assert lines[0] == MESSAGE % rid and lines[2] == "Your answer was refused for these faults:"
-    assert lines[3].startswith("- ") and "Your answer was:" in lines
-    assert as_text(a) in first["message"] and first["message"].endswith(s.REPAIR)
+    assert lines[0] == MESSAGE % rid and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert lines[3].startswith("- ")
+    assert as_text(a) not in first["message"] and first["message"].endswith(s.REPAIR)
     mended = wrong(rid)
     mended["reported"][0]["finding"] = "The report says what was seen, read again."
     *_, body, saved, reply = ce_run(authority, rid, a, mended)
