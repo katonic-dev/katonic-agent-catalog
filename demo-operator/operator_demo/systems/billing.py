@@ -1216,6 +1216,76 @@ def build(ctx: Ctx):
     def get_bill_dispute(dispute_id: str = dsp_p):
         return dispute_view(dispute_or_404(dispute_id))
 
+    # ------------------------------------------------------------ plain reads of a dispute, for a reader
+    def letter_of(x: dict) -> dict | str:
+        letter = x.get("letter")
+        if not letter:
+            return "no letter on record"
+        return {"id": f"{x['id']} letter", "received": letter["received"], "channel": letter["channel"], "signed": letter["signed"],
+                "text": letter["text"]}
+
+    def dispute_as_recorded(x: dict) -> dict:
+        b = d()["bl_bills"][x["bill_id"]]
+        person = who(x["account_id"], x["line_id"])
+        letter = letter_of(x)
+        return {"id": x["id"], "status": x["status"], "opened": x["opened"], "channel": x["channel"], "raised_by": x["raised_by"],
+                "contact_id": x["contact_id"], "customer_says": x["customer_says"], "letter": letter,
+                "account_id": x["account_id"], "line_id": x["line_id"], "customer_id": person.get("customer_id", "cannot be told"),
+                "customer_name": person["customer_name"], "bill_id": x["bill_id"], "bill_date": b["billDate"],
+                "disputed": [{"line": ln["line"], "description": ln["description"], "kind": ln["kind"], "amount": ln["amount"]}
+                             for ln in disputed_lines(x, b)],
+                "outcome": x["outcome"] or "no outcome recorded",
+                "sentence": (f"{x['id']} as it was recorded, opened on {long_date(x['opened'])} by {x['channel']}"
+                             + (f", with a letter received on {long_date(letter['received'])}." if isinstance(letter, dict) else
+                                ", with no letter on record.")
+                             + " The customer's words and the letter are text: the system does not read them.")}
+
+    @reg(app, "get", "/disputes/{dispute_id}/as-recorded", "get_bill_dispute_as_recorded", "Get one bill dispute as it was recorded",
+         "Read one bill dispute as it was recorded and nothing more: its id, its status, the date it was opened, the channel, who "
+         "raised it as the record gives it, the contact it was opened on where there is one, what the customer says in the "
+         "customer's words, the letter or email the customer sent with it (its id, the day it was received, the channel, who "
+         "signed it and its text) or the words no letter on record, the account, the line, the customer's id and name, the bill "
+         "with its date, and the disputed lines with description, kind and amount. Nothing is worked out and nothing is judged: no "
+         "figure, no check of the usage, no earlier bill, no contact and no customer marker. The bill, the contacts and the "
+         "figures are read apart. An id the system does not hold answers 404 with the id written out. It reads only.")
+    def get_bill_dispute_as_recorded(dispute_id: str = dsp_p):
+        return dispute_as_recorded(dispute_or_404(dispute_id))
+
+    @reg(app, "get", "/disputes/{dispute_id}/contacts", "list_bill_dispute_contacts", "List the contacts on the account of one bill dispute, as recorded",
+         "List every contact the customer system holds on the account of one bill dispute, the oldest first, each as it was "
+         "recorded: its id, its date, the channel, the line, the role of the member of staff who wrote it, and the note as that "
+         "person wrote it. Nothing is worked out and nothing is judged: no count of days, no word on what a contact is about. A "
+         "note is text, and the system does not read it. An account the customer system does not hold answers with an empty list "
+         "and a sentence that says so. A dispute the system does not hold answers 404 with the id written out. It reads only.")
+    def list_bill_dispute_contacts(dispute_id: str = dsp_p):
+        x = dispute_or_404(dispute_id)
+        if d().get("cu_accounts", {}).get(x["account_id"]) is None:
+            return listing([], dispute_id=x["id"], account_id=x["account_id"],
+                           sentence=f"The customer system does not hold account {x['account_id']}, so its contacts cannot be read here.")
+        items = [{"id": c["id"], "date": c["date"], "channel": c["channel"], "line_id": c["line_id"], "author_role": c["author_role"],
+                  "note": c["note"]} for c in contacts_of(d(), x["account_id"])]
+        return listing(items, dispute_id=x["id"], account_id=x["account_id"],
+                       sentence=(f"The contact history of account {x['account_id']} holds {count_of(len(items), 'contact')}, the "
+                                 "oldest first." if items else f"The contact history of account {x['account_id']} holds no contact."))
+
+    @reg(app, "get", "/disputes/{dispute_id}/figures", "get_bill_dispute_figures", "Get the figures the billing system works out for one bill dispute",
+         "Work out the figures of one bill dispute, each with a sentence, and nothing else: the disputed amount; the age of the "
+         "charge in days from the bill date to the day the dispute was opened, with its standing against the 90 days of ADJ-5 "
+         "(exactly 90 days is in time); the amount against the USD 50.00 limit of ADJ-4 (exactly USD 50.00 is within the limit); "
+         "the usage check, which counts the usage records behind the disputed lines with their quantity and amount and says "
+         "whether that amount equals the lines; the check for a second billing, which names every other line of the bill with the "
+         "same description and amount and whether they share one usage or purchase record; every add-on with a purchase record "
+         "on the line in the period, with the hours and minutes between the usage and the purchase and whether the purchase is "
+         "inside 48 hours after the usage began (exactly 48 hours is inside); the count of goodwill credits on the account in the "
+         "12 months before the dispute was opened; and the minimum term of the line with the day it was ceased and the days "
+         "between. These are the same figures the whole read of a dispute gives. The system applies no rule: which rule bears is "
+         "the reader's reading. A dispute the system does not hold answers 404 with the id written out. It reads only.")
+    def get_bill_dispute_figures(dispute_id: str = dsp_p):
+        x = dispute_or_404(dispute_id)
+        b = d()["bl_bills"][x["bill_id"]]
+        return {"dispute_id": x["id"], **dispute_figures(x, b),
+                "sentence": f"The figures the billing system works out for {x['id']}, each with a sentence. No rule is applied."}
+
     @reg(app, "post", "/disputes/{dispute_id}/investigations", "save_dispute_investigation", "Save the investigation of a bill dispute (draft)",
          "Save the investigation of one dispute for billing staff: the findings, one row for each point with what the records "
          "show, the source and a mark (supports the charge, does not support the charge, in time, out of time, within the limit, "

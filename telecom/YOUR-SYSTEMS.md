@@ -10,13 +10,13 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 724 parts: 229 raw, 98 joined and 397 computed.
+Across the 32 agents the pages list 759 parts: 245 raw, 106 joined and 408 computed.
 
 ## Agent by agent
 
 | Agent | Reads | Raw | Joined | Computed | The largest piece of work |
 |---|---|---|---|---|---|
-| [Bill Dispute Investigation](agents/bill-dispute-investigation/YOUR-SYSTEMS.md) | 2 | 4 | 5 | 13 | A dispute case service on top of rating and billing. |
+| [Bill Dispute Investigation](agents/bill-dispute-investigation/YOUR-SYSTEMS.md) | 8 | 8 | 9 | 17 | A dispute case service on top of rating and billing. |
 | [Bill Explanation](agents/bill-explanation/YOUR-SYSTEMS.md) | 1 | 2 | 6 | 9 | A bill explanation service on top of rating and billing. |
 | [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 2 | 4 | 6 | 13 | A revenue assurance comparison engine. |
 | [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 5 | 14 | 3 | 18 | A change rule measures service over change management, the inventory and the change calendar. |
@@ -30,7 +30,7 @@ Across the 32 agents the pages list 724 parts: 229 raw, 98 joined and 397 comput
 | [Fraud Detection](agents/fraud-detection/YOUR-SYSTEMS.md) | 2 | 4 | 5 | 10 | A fraud measurement service that gathers, for each account, registrations, line openings across all accounts, call detail records and bills, and measures the seven patterns with the records behind each value. |
 | [Inventory Reconciliation](agents/inventory-reconciliation/YOUR-SYSTEMS.md) | 1 | 3 | 3 | 11 | A discovery-versus-inventory reconciliation engine. |
 | [Network Optimization](agents/network-optimization/YOUR-SYSTEMS.md) | 3 | 8 | 1 | 19 | A capacity measures service over performance monitoring. |
-| [Network Security](agents/network-security/YOUR-SYSTEMS.md) | 1 | 3 | 2 | 14 | A security case read across the SIEM, log collection and the inventory. |
+| [Network Security](agents/network-security/YOUR-SYSTEMS.md) | 6 | 8 | 3 | 20 | A security case read across the SIEM, log collection and the inventory. |
 | [Number Porting Check](agents/number-porting-check/YOUR-SYSTEMS.md) | 2 | 6 | 2 | 9 | A porting case read that joins the request and the losing operator's response to the CRM and to open orders, compares the fields, and counts days and working days against a calendar of weekends and public holidays. |
 | [Order Fallout](agents/order-fallout/YOUR-SYSTEMS.md) | 1 | 1 | 0 | 7 | A step clock in order management. |
 | [Plan and Product Q&A](agents/plan-and-product-qa/YOUR-SYSTEMS.md) | 4 | 11 | 2 | 17 | Small. Most of it is a product catalogue and a document of terms that the operator already holds, indexed so that a search returns only what is on sale. |
@@ -44,7 +44,7 @@ Across the 32 agents the pages list 724 parts: 229 raw, 98 joined and 397 comput
 | [Scam Report Triage](agents/scam-report-triage/YOUR-SYSTEMS.md) | 3 | 5 | 3 | 13 | A grouping and counting service over the scam reports of a period. |
 | [Service Level Report](agents/service-level-report/YOUR-SYSTEMS.md) | 3 | 8 | 3 | 19 | A service level measurement service. |
 | [Settlement Reconciliation](agents/settlement-reconciliation/YOUR-SYSTEMS.md) | 2 | 7 | 5 | 19 | A settlement reconciliation service. |
-| [SIM Swap Check](agents/sim-swap-check/YOUR-SYSTEMS.md) | 3 | 9 | 4 | 9 | A request read that joins SIM swap intake to the CRM, line provisioning and contact history, compares the requester's details to the customer record and counts the days of each account change before the request. |
+| [SIM Swap Check](agents/sim-swap-check/YOUR-SYSTEMS.md) | 6 | 16 | 7 | 10 | A request read that joins SIM swap intake to the CRM, line provisioning and contact history, compares the requester's details to the customer record and counts the days of each account change before the request. |
 | [Tender Response](agents/tender-response/YOUR-SYSTEMS.md) | 2 | 8 | 1 | 5 | Small. A library of approved answers and certificates, each with its approval date, its owner and its expiry date, that can be searched for every question of a tender in one call and that marks each source in date against today. |
 | [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/YOUR-SYSTEMS.md) | 8 | 8 | 8 | 15 | A correlation read across ticketing, alarms, inventory and change management. |
 | [Wholesale Agreement Review](agents/wholesale-agreement-review/YOUR-SYSTEMS.md) | 3 | 12 | 2 | 7 | An agreement register that keeps each agreement as numbered clauses and schedule paragraphs, with the figures of each part held as named records and the schedules each clause refers to, beside the standard terms and the checklist kept the same way. |
