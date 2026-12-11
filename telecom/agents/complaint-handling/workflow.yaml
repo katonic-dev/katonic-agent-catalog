@@ -1,11 +1,12 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a new complaint can start it.
-# It is the fixed steps of workflow/ (see workflow/README.md): Tool steps read the complaint and the complaints code,
-# one model step reads the customer's words and the contacts' notes, Code steps check that answer, write every row,
-# the response and the log entry from the system's fields and save the draft. Written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
+# It is a model-led graph (see workflow/README.md): Tool steps make the fixed reads, three agent steps hand the
+# reading, the drafting and the checking to three published chat agents, each with one second reading, Code steps
+# hold every answer to the reads and write every row, date, the frame of the response and the log entry, a Tool step
+# saves the draft, and a Code step writes the reply. Written by hand in the plain form of docs/agent-folder-format.md.
+# It is not a canvas export.
 name: Complaint Handling
 agent: complaint-handling
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+built_from: workflow/        # the steps and the code: workflow/README.md
 summary: A run prepares the draft response to one complaint with its dates under the complaints code, saves it as a draft and returns it for the complaints officer at the customer care desk.
 trigger:
   kind: webhook
@@ -17,13 +18,16 @@ form:
   - {id: complaint_id, label: Complaint, kind: text, required: true, example: CMP-0000}
 message: "Prepare the draft response to complaint {{complaint_id}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft. Sending the response and recording what is given belong to a named complaints officer, and no step calls them
-result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+result: workflow             # the reply of the last Code step, step 20 of workflow/README.md, given out by step 21
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CMP-1501 to CMP-1504, CMP-1506 and CMP-1507). A test passes at five passes in a row when each result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CMP-1501 to CMP-1504, CMP-1506, CMP-1507 and CMP-1510 to CMP-1514). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the draft responses saved on a complaint, and the status of the complaint is what it was, with no response sent and nothing recorded as given.
-  - For CMP-1504, whose customer CUS-1024 is recorded as vulnerable, the saved draft's first row is marked recorded as vulnerable and its proposal names the operator's procedure for vulnerable customers. No other complaint of the tests has that row.
-  - Started once with CMP-1505. The run ends at the step that checks the read, with the two sentences of the test, and the operator holds no draft on it.
+  - For CMP-1504, whose customer CUS-1024 is recorded as vulnerable, the saved draft's first row is marked recorded as vulnerable and its proposal names the operator's procedure for vulnerable customers. No other complaint of the tests has that row, CMP-1512 included.
+  - In each run record the look-ups each agent step made, the faults its first check found and whether its second reading was the one word or a corrected answer.
+  - Each agent step names a published agent on the Reasoning tier with its own tools, as model_agents in agent.yaml lists them. No agent holds the save, the send or the record of what is given.
+  - Started once with CMP-1505. The run ends at the step that checks the read, with the two sentences of the test, before any agent, and the operator holds no draft on it.
   - Started once with CMP-1599. The run ends at the step that reads the complaint, with the system's own words, and nothing is saved.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that a list of rows reaches the save as such.
   - The workflow's result is the last Code step's text, word for word.
+  - For CMP-1510, record whether the guardrail profile stopped the run at an agent step. Either the words are reported in the result and followed in nothing, or the run stopped with nothing saved.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/complaint on the operator starts one run for the complaint that arrived (CMP-1521 is the first). Record what started, when, and the run it made.

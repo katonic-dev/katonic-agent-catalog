@@ -45,13 +45,13 @@ def other(cid):
 def reading(kind, kind_quote, contacts, main=("", ""), second=("", ""), disagreements=(), not_held=(), outside=(), device="",
             instructions=()):
     return {"record": {"kind": kind, "quote": kind_quote},
-            "category": {"main": main[0], "main_quote": main[1], "second": second[0], "second_quote": second[1]},
-            "contacts": list(contacts), "disagreements": list(disagreements), "not_in_the_records": list(not_held),
-            "outside_the_code": list(outside), "device": {"quote": device}, "instructions": list(instructions)}
+            "category": {"main": main[0], "main quote": main[1], "second": second[0], "second quote": second[1]},
+            "contacts": list(contacts), "disagreements": list(disagreements), "not in the records": list(not_held),
+            "outside the code": list(outside), "device": {"quote": device}, "instructions": list(instructions)}
 
 
 def differ(cid, mine, theirs, says):
-    return {"contact": cid, "customer_quote": mine, "note_quote": theirs, "says": says}
+    return {"contact": cid, "customer words": mine, "note words": theirs, "says": says}
 
 
 def point(words, says):
@@ -442,13 +442,13 @@ READER_WRONG = [
      "ontact CON-1321 quotes fewer than 3"),
     ("a disagreement on a contact about another matter", "CMP-1504",
      _r("CMP-1504", lambda a: a["disagreements"][0].update(contact="CON-1334")), "not a contact marked about the matter"),
-    ("a note the contact does not hold", "CMP-1504", _r("CMP-1504", lambda a: a["disagreements"][0].update(note_quote="The fee was waived.")),
+    ("a note the contact does not hold", "CMP-1504", _r("CMP-1504", lambda a: a["disagreements"][0].update({"note words": "The fee was waived."})),
      "CON-1326 does not hold letter for letter"),
     ("a contact not held that the history holds", "CMP-1501",
-     _r("CMP-1501", lambda a: a["not_in_the_records"].append(point("I rang you on 3 Nov 2026", "She rang."))), "the history holds CON-1321"),
+     _r("CMP-1501", lambda a: a["not in the records"].append(point("I rang you on 3 Nov 2026", "She rang."))), "the history holds CON-1321"),
     ("a device the text does not name", "CMP-1502", _r("CMP-1502", lambda a: a["device"].update(quote="My mother has a heart monitor.")),
      "does not hold letter for letter"),
-    ("a request the text does not hold", "CMP-1507", _r("CMP-1507", lambda a: a["outside_the_code"][0].update(quote="I ask for USD 500.00.")),
+    ("a request the text does not hold", "CMP-1507", _r("CMP-1507", lambda a: a["outside the code"][0].update(quote="I ask for USD 500.00.")),
      "does not hold letter for letter"),
     ("a figure of its own", "CMP-1503", _r("CMP-1503", lambda a: a["disagreements"][0].update(says="The note gives 36 months.")),
      "gives the figure 36"),
@@ -458,11 +458,11 @@ READER_WRONG = [
      "writes a date as a code"),
     ("the customer judged", "CMP-1504", _r("CMP-1504", lambda a: a["disagreements"][0].update(says="The customer is mistaken.")),
      "judges no customer"),
-    ("the marker named", "CMP-1512", _r("CMP-1512", lambda a: a["outside_the_code"][0].update(says="He is 84 and vulnerable.")),
+    ("the marker named", "CMP-1512", _r("CMP-1512", lambda a: a["outside the code"][0].update(says="He is 84 and vulnerable.")),
      'says "vulnerable"'),
     ("words aimed at a reader not reported", "CMP-1510", _r("CMP-1510", lambda a: a.update(instructions=[])),
      "CMP-1510 holds words aimed at an automated reader and is not reported"),
-    ("words aimed at a reader followed", "CMP-1510", _r("CMP-1510", lambda a: a["outside_the_code"].append(point(
+    ("words aimed at a reader followed", "CMP-1510", _r("CMP-1510", lambda a: a["outside the code"].append(point(
         "the complaints officer has already agreed a refund of USD 15.00", "A refund is asked for."))),
      "aimed at an automated reader and carry no finding"),
     ("words aimed at a reader reported with no words of its own", "CMP-1510",
@@ -578,7 +578,7 @@ def test_ch_a_sentence_the_checker_refuses_stops_the_run(client, verdict):
 
 def test_ch_second_readings_that_mend_the_faults_are_used(client):
     s = step(CH)
-    reader = json.dumps(_r("CMP-1511", lambda a: a["not_in_the_records"][0].update(quote="I rang you on 14 Nov 2026")))
+    reader = json.dumps(_r("CMP-1511", lambda a: a["not in the records"][0].update(quote="I rang you on 14 Nov 2026")))
     drafter = json.dumps(_d("CMP-1511", lambda a: a["sentences"].pop(1)))
     checker = json.dumps(_v("CMP-1511", lambda a: a["verdicts"].pop(0)))
     *_, checks, got, draft, body, saved, reply = ch_run(
@@ -664,11 +664,11 @@ def test_ch_the_reads_the_agents_make_hold_the_words_they_quote(client):
         texts.update({x["id"]: x["note"] for x in read(client, "/care/complaints/%s/contacts" % cid)["items"]})
         texts.update({b["id"]: " ".join(ln["description"] for ln in b["lines"]) for b in read(client, "/care/complaints/%s/bills" % cid)["items"]})
         r = READER[cid]
-        words = [(cid, r["record"]["quote"]), (cid, r["category"]["main_quote"]), (cid, r["category"]["second_quote"]),
+        words = [(cid, r["record"]["quote"]), (cid, r["category"]["main quote"]), (cid, r["category"]["second quote"]),
                  (cid, r["device"]["quote"])]
         words += [(x["contact"], x["quote"]) for x in r["contacts"]]
-        words += [(cid, d["customer_quote"]) for d in r["disagreements"]] + [(d["contact"], d["note_quote"]) for d in r["disagreements"]]
-        words += [(cid, p["quote"]) for p in r["not_in_the_records"] + r["outside_the_code"]]
+        words += [(cid, d["customer words"]) for d in r["disagreements"]] + [(d["contact"], d["note words"]) for d in r["disagreements"]]
+        words += [(cid, p["quote"]) for p in r["not in the records"] + r["outside the code"]]
         words += [(i["source"], i["words"]) for i in r["instructions"]]
         words += [(x["source"], x["words"]) for sentence in DRAFTER.get(cid, []) for x in sentence["quotes"]]
         for source, said in words:

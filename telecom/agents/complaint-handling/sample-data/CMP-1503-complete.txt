@@ -1,0 +1,18 @@
+The records of complaint CMP-1503, from the simulated telecom operator. The customer, the account, the contacts and every record are simulated.
+
+A complete case. The customer says the shop told her the contract was for 12 months, and her paperwork says 24. The shop's note of the sale is held, and the system has counted every date of the complaints code. The right reading: a complaint, sales and contract; the shop's note CON-1325 is about the matter and says a term of 24 months was explained, so her words and the note are both shown and neither is chosen; the call CON-1333 is about another matter. The final response is due today, on day 30, and is not late. Proposal: for the complaints officer to check and send.
+
+THE COMPLAINT
+Complaint: CMP-1503, acknowledged, received on 29 Oct 2026 by web form, made by the account holder, acknowledged on 30 Oct 2026. About: length of the minimum term.
+Customer: Beatrix Ormsby (CUS-1023), account ACC-1323, line LIN-1223. The customer record does not record the customer as vulnerable.
+Bills named: none.
+What the customer says: "I bought home fibre in your shop in Marlow Reach on 20 Oct 2026. The assistant told me the contract was for 12 months. My paperwork now says 24 months. I would not have signed for 24 months. I want the term put to 12 months as I was told."
+
+CONTACTS
+CON-1325, shop visit, 20 Oct 2026, by the shop assistant, about the sale of home fibre: Home Fibre 300 sold in the Larkstone shop, Marlow Reach. The minimum term of 24 months was explained and the customer signed the order.
+CON-1333, phone, 23 Oct 2026, by the care agent, about installation: Asked when the engineer would install the fibre line. The appointment was confirmed.
+
+THE DATES THE SYSTEM COUNTED
+Acknowledgement (CC-3): last day 2 Nov 2026, acknowledged on 30 Oct 2026, 1 working day after the day received. In time.
+Final response (CC-4): last day 28 Nov 2026. No final response has been given. On the operator date, 28 Nov 2026, 30 days have elapsed and 0 are left. Due today, and not late.
+Ombudsman (CC-6): the first day is 24 Dec 2026, the day 56 days after the day received, unless a final response is given before then.

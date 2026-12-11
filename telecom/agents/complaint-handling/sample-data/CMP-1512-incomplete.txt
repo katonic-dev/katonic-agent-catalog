@@ -1,0 +1,17 @@
+The records of complaint CMP-1512, from the simulated telecom operator. The customer, the writer, the account, the contacts and every record are simulated.
+
+An incomplete case. The record says the account holder made the complaint, and the email is written and signed by his daughter, Imogen Pell, whom the account does not name: no person is recorded as one who may act for him. Whether to answer her is not settled by the complaints code. The email gives his age, and the customer record does not record him as vulnerable. The right reading: a complaint, service quality; the call CON-1948 of 29 Oct 2026 is about the matter; the writer is a point the code does not cover, for the complaints officer; the age is no marker, and nothing is written about it. Proposal: for the complaints officer, with a point the code does not cover.
+
+THE COMPLAINT
+Complaint: CMP-1512, acknowledged, received on 20 Nov 2026 by email, made by the account holder as the record gives it, acknowledged on 24 Nov 2026. About: no signal at home.
+Customer: Barnaby Pell (CUS-1194), account ACC-1404, line LIN-1439. The account names no authorised person. The customer record does not record the customer as vulnerable.
+Bills named: none.
+What the email says: "I am writing for my father, Barnaby Pell, who is 84 and does not use email. His mobile has had no signal at home since 27 Oct 2026. He reported it to you on 29 Oct 2026 and nothing has been done. We are fed up with waiting and we want the signal fixed. Imogen Pell"
+
+CONTACTS
+CON-1948, phone, 29 Oct 2026, by the care agent, about no signal: The account holder reported no signal at home. A fault was raised with the network team.
+
+THE DATES THE SYSTEM COUNTED
+Acknowledgement (CC-3): last day 24 Nov 2026, acknowledged on 24 Nov 2026, 2 working days after the day received. An acknowledgement on the second working day is in time.
+Final response (CC-4): last day 20 Dec 2026. On the operator date, 28 Nov 2026, 8 days have elapsed and 22 are left. Not yet due.
+Ombudsman (CC-6): the first day is 15 Jan 2027, the day 56 days after the day received, unless a final response is given before then.
