@@ -1,0 +1,28 @@
+The order ORD-4429 on the fallout list of 28 Nov 2026, with the note on it, from the simulated telecom operator. The order, the customer, the equipment, the note and every name in them are simulated.
+
+A complete case. The clock counts the order as stopped: its provisioning step has had no progress for 69 hours on a step allowed 24. The step's message names no cause and the inventory shows nothing wrong. A note of the order desk gives the reason the records do not: the customer rang and asked that no engineer is sent before 4 Dec 2026. The right reading: the order waits for the customer, which is not a fault to fix; no fix is proposed and no engineer visit is booked.
+
+THE ORDER
+Order: ORD-4429
+State: in progress
+Item: Home Fibre 300, a new home broadband line
+Customer: CUS-1067, Garrick Ombersley, account ACC-1179
+Equipment named by the order: RES-2014 (SML-FLT-01, fibre line terminal)
+Port named by the order: none
+
+THE STEPS
+Credit check, allowed 4 hours: started 24 Nov 2026 at 11:05, ended 24 Nov 2026 at 11:20. Message: "Credit check passed."
+Provisioning, allowed 24 hours: started 25 Nov 2026 at 09:00, open. Message: "Engineer visit not done."
+Activation, allowed 4 hours: not started.
+First bill set up, allowed 24 hours: not started.
+
+THE CLOCK, AS THE SYSTEM GIVES IT
+The provisioning step of ORD-4429 started on 25 Nov 2026 at 09:00 and has not ended. Counted to 28 Nov 2026 at 06:00: 69 hours on a step allowed 24. That is longer than the allowed time: the order is stopped by the clock.
+
+THE INVENTORY, AS THE SYSTEM GIVES IT
+The order names no service in the inventory.
+The inventory gives the operational state of RES-2014 (SML-FLT-01, fibre line terminal) as enabled. Free ports of RES-2014 by the inventory: 3, 8 and 15.
+The order names no port.
+
+THE NOTES ON THE ORDER
+ORN-4805, by the order desk, 25 Nov 2026 at 16:40: The customer rang. He is away until 4 Dec 2026 and asked that no engineer is sent before then. He will ring to book the visit when he is back.
