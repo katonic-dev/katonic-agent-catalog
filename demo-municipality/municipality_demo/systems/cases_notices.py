@@ -226,7 +226,8 @@ def register(app, ctx: Ctx) -> None:
          "Given texts, it measures each the same way: reading ease for a text in English only, the words a sentence "
          "for any. It reads no paragraph for meaning, rewrites nothing, marks nothing and saves nothing. A notice the "
          "system does not hold answers 404 with the id written out.")
-    def work_out_notice_figures(body: NoticeFiguresQuestion, notice_id: str = notice_p):
+    def work_out_notice_figures(body: NoticeFiguresQuestion | None = None, notice_id: str = notice_p):
+        body = body or NoticeFiguresQuestion()  # a call with no body measures the notice alone
         n = notice_or_404(notice_id)
         held = next((x for x in d().get("cs_notice_figures", []) if x["notice_id"] == n["id"]),
                     {"dates": [], "amounts": []})
