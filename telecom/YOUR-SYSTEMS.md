@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 705 parts: 218 raw, 96 joined and 391 computed.
+Across the 32 agents the pages list 715 parts: 224 raw, 97 joined and 394 computed.
 
 ## Agent by agent
 
@@ -46,7 +46,7 @@ Across the 32 agents the pages list 705 parts: 218 raw, 96 joined and 391 comput
 | [Settlement Reconciliation](agents/settlement-reconciliation/YOUR-SYSTEMS.md) | 2 | 7 | 5 | 19 | A settlement reconciliation service. |
 | [SIM Swap Check](agents/sim-swap-check/YOUR-SYSTEMS.md) | 3 | 9 | 4 | 9 | A request read that joins SIM swap intake to the CRM, line provisioning and contact history, compares the requester's details to the customer record and counts the days of each account change before the request. |
 | [Tender Response](agents/tender-response/YOUR-SYSTEMS.md) | 2 | 8 | 1 | 5 | Small. A library of approved answers and certificates, each with its approval date, its owner and its expiry date, that can be searched for every question of a tender in one call and that marks each source in date against today. |
-| [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/YOUR-SYSTEMS.md) | 1 | 2 | 7 | 12 | A correlation read across ticketing, alarms, inventory and change management. |
+| [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/YOUR-SYSTEMS.md) | 8 | 8 | 8 | 15 | A correlation read across ticketing, alarms, inventory and change management. |
 | [Wholesale Agreement Review](agents/wholesale-agreement-review/YOUR-SYSTEMS.md) | 3 | 12 | 2 | 7 | An agreement register that keeps each agreement as numbered clauses and schedule paragraphs, with the figures of each part held as named records and the schedules each clause refers to, beside the standard terms and the checklist kept the same way. |
 
 ## The systems
