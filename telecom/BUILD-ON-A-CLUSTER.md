@@ -37,7 +37,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | Connection | Tools in it | Operations the agents use |
 |---|---|---|
 | `Larkstone demo operator: inventory` | 14 | 3 |
-| `Larkstone demo operator: assurance` | 35 | 23 |
+| `Larkstone demo operator: assurance` | 39 | 27 |
 | `Larkstone demo operator: performance` | 14 | 10 |
 | `Larkstone demo operator: change` | 15 | 10 |
 | `Larkstone demo operator: customer` | 15 | 4 |
@@ -51,7 +51,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: wholesale` | 15 | 7 |
 | `Larkstone demo operator: compliance` | 22 | 14 |
 
-That is 124 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+That is 128 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
 
 The billing connection also holds `list_own_bills` and `get_own_bill`, the reads of a customer's own bills. No agent attaches them as built, and they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of [Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with "Forward caller identity" on, to put that agent in front of customers.
 
@@ -153,7 +153,7 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [Fraud Detection](agents/fraud-detection/) | fraud | `list_flagged_accounts`, `get_fraud_patterns`, `save_fraud_referral` | a clock (`30 2 * * *`), or by hand | Account (leave empty for the whole night's list); Night of the screening (leave empty for the operator's own date) | `Prepare the fraud referral for account <account_id> for the night of <day>.` | 17 |
 | [Inventory Reconciliation](agents/inventory-reconciliation/) | inventory | `get_inventory_reconciliation`, `save_reconciliation_findings` | a clock (`30 6 * * *`), or by hand | Region, one of three; Row (leave empty for every row of the region); Day of the report (leave empty for the operator's own date) | `Prepare the inventory reconciliation for the <region> region, for row <row_id>, for the report of <day>.` | 15 |
 | [Network Optimization](agents/network-optimization/) | performance | `list_links_by_headroom`, `get_link_utilisation`, `get_capacity_record`, `save_capacity_recommendation` | a clock (`0 6 * * 1`), or by hand | Region, one of three; Day of the list (leave empty for the operator's own date) | `Prepare the capacity recommendations for the <region> region for <day>.` | 11 |
-| [Network Security](agents/network-security/) | assurance | `get_security_alert`, `save_security_writeup` | a call, or by hand | Security alert | `Write up security alert <alert_id>.` | 13 |
+| [Network Security](agents/network-security/) | assurance | `get_security_alert`, `get_security_alert_as_raised`, `work_out_security_readings`, `list_past_security_incidents`, `get_past_security_incident`, `get_equipment_as_recorded`, `save_security_writeup` | a call, or by hand | Security alert | `Write up security alert <alert_id>.` | 18 |
 | [Number Porting Check](agents/number-porting-check/) | orders | `get_porting_request`, `get_porting_rules`, `save_porting_check` | the arrival `porting-request`, or by hand | Porting request | `Check porting request <request_id> against the porting rules.` | 14 |
 | [Order Fallout](agents/order-fallout/) | orders | `list_stopped_orders`, `save_fallout_list` | a clock (`5 6 * * *`), or by hand | Order (leave empty for the whole list); Day of the list (leave empty for the operator's own date) | `Prepare the fallout list for order <order_id> for the morning of <day>.` | 15 |
 | [Planned Work Notification](agents/planned-work-notification/) | change | `get_planned_work`, `get_notice_template`, `save_planned_work_notices`, and `send_planned_work_notice` after approval | the arrival `change-approved`, or by hand | Change | `Prepare the notices of planned work for change <change_id>.` | 9 |

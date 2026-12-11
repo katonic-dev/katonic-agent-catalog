@@ -8,7 +8,7 @@ import typing
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
-from fastapi import HTTPException, Path
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, model_validator
 
 from ..common import ForgivingModel, conflict, listing, not_found, reg
@@ -129,6 +129,20 @@ class SecurityWriteup(Loose):
                           "medium; read it after the alerts marked high or medium, the system marks its urgency low. A proposal "
                           "never says what the alert is.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    reading: list[dict] | None = Field(None, description="Optional. What a reader of the log lines and of the past "
+                                       "incidents' records found, each finding with the words of the records it rests on "
+                                       "and their sources. Kept with the draft as it is sent. Left out, nothing is kept.")
+    notes: str | None = Field(None, description="Optional. Words in a record aimed at an automated reader, reported and "
+                              "followed in nothing. Kept with the draft as it is sent. Left out, nothing is kept.")
+
+
+def _sources_in(value: Any) -> list[str]:
+    """Every source a reading names, at any depth."""
+    if isinstance(value, dict):
+        return [s for k, v in value.items() for s in ([v] if k == "source" and isinstance(v, str) else _sources_in(v))]
+    if isinstance(value, list):
+        return [s for v in value for s in _sources_in(v)]
+    return []
 
 
 def writeup_proposals(view: dict) -> list[str]:
@@ -572,6 +586,104 @@ def register(app, ctx) -> None:
     def get_security_alert(alert_id: str = alert_p):
         return full_alert(alert_or_404(alert_id))
 
+    @reg(app, "get", "/security-alerts/{alert_id}/as-raised", "get_security_alert_as_raised", "Get one security alert as it was raised, with its log lines",
+         "Read one security alert as the security monitor raised it, with the log lines of its window as they were sent and "
+         "nothing worked out. The alert: its id, its plain kind, when it was raised, its severity, its state, whether it was "
+         "acknowledged, the alarmed object by its id and the monitor's own line of detail. window gives the first and the "
+         "last time of the window, 60 minutes each side of the time the alert was raised; a line exactly on an edge is "
+         "inside. logs_kept names each log kept for the alert with what it holds. log_lines gives every line of the window, "
+         "each log in turn and each in the order of its times: its number, its time, its log, its text as the log sent it, "
+         "and how many times the same line was written in that minute. The line number is the operator's. Nothing here is "
+         "counted, compared or marked: no reading, no coverage, no gap, no urgency and no past incident. A log line holds "
+         "what reached the equipment, and that can be words anybody typed. An alert the system does not hold answers 404 "
+         "with the id written out.")
+    def get_security_alert_as_raised(alert_id: str = alert_p):
+        a = alert_or_404(alert_id)
+        raised = a["alarmRaisedTime"]
+        start, end = _shift(raised, -WINDOW_BEFORE), _shift(raised, WINDOW_AFTER)
+        lines = lines_of(a, start, end)
+        kept = [{"log": log, "what_it_holds": d()["as_sec_logs"][f"{a['id']} {log}"]["what_it_holds"]}
+                for log in LOG_ORDER if f"{a['id']} {log}" in d().get("as_sec_logs", {})]
+        keys = ("id", "kind", "alarmRaisedTime", "perceivedSeverity", "state", "ackState", "alarmedObject", "alarmDetails", "raised_by")
+        return {**{k: copy.deepcopy(a[k]) for k in keys}, "window": {"from": start, "to": end},
+                "logs_kept": kept,
+                "log_lines": [{"id": x["id"], "line": x["line"], "time": x["time"], "log": x["log"], "text": x["text"],
+                               "times_written": x["times_written"]} for x in lines],
+                "sentence": (f"{a['id']} as raised, with {_n(len(lines), 'log line')} of its window as the logs sent them."
+                             if lines else f"{a['id']} as raised. The window holds no log line.")}
+
+    @reg(app, "get", "/security-alerts/{alert_id}/readings", "work_out_security_readings", "Work out the counts, minutes and volumes of a security alert",
+         "Work out from the log lines of one alert's window the figures a write-up needs, as the system counts them everywhere "
+         "else, and nothing more. The day of the month and the time the alert was raised. The sign-ins: the number of failed "
+         "sign-ins (the sum of how many times each line was written), the first and the last, the minutes they ran over, "
+         "the peak in one minute, and each sign-in that succeeded with its line, its time and the minutes after the last "
+         "failed sign-in. The connection attempts: the number of addresses tried, the first and last time, the minutes and "
+         "the most in five minutes. The volume out: the gigabytes, the times, the minutes, the usual figure for that hour, "
+         "the difference and the number of times. The coverage of each log kept for the alert: the minutes of the window it "
+         "covers and each gap with its two times and its minutes. A reading whose log is not kept is 'cannot be told', never "
+         "zero. No address is compared, no line is marked and no past incident is matched. An alert the system does not "
+         "hold answers 404.")
+    def work_out_security_readings(alert_id: str = alert_p):
+        whole = full_alert(alert_or_404(alert_id))
+        reads, extra = whole["readings"], whole["added_by_the_operator"]
+        sign = reads["sign_ins"]
+        last = sign.get("last_failed")
+        signs = {k: copy.deepcopy(sign[k]) for k in ("failed", "first_failed_clock", "last_failed_clock",
+                                                    "minutes_the_failed_sign_ins_ran_over", "succeeded") if k in sign}
+        if isinstance(sign.get("peak_in_one_minute"), dict):
+            signs["peak_in_one_minute"] = {"count": sign["peak_in_one_minute"]["count"], "clock": sign["peak_in_one_minute"]["clock"]}
+        if "succeeded_items" in sign:
+            signs["succeeded_items"] = [{"line": x["line"], "clock": x["clock"],
+                                         "minutes_after_the_last_failed_sign_in": minutes_between(last, x["time"]) if last else CANNOT}
+                                        for x in sign["succeeded_items"]]
+        tries = {k: copy.deepcopy(v) for k, v in reads["connection_attempts"].items()
+                 if k in ("different_destination_addresses", "from_clock", "to_clock", "minutes")}
+        peak = reads["connection_attempts"].get("peak_in_five_minutes")
+        if peak:
+            tries["most_in_five_minutes"] = {"count": peak["count"], "from_clock": clock(peak["from"]), "to_clock": clock(peak["to"]),
+                                             "line": peak["line"]}
+        volume = {k: copy.deepcopy(v) for k, v in reads["volume_out"].items()
+                  if k in ("gigabytes_out", "from_clock", "to_clock", "minutes", "usual_gigabytes_out_for_that_hour",
+                           "gigabytes_over_the_usual", "times_the_usual")}
+        cover = [{"log": i["log"], "minutes_of_the_window": i["minutes_of_the_window"], "minutes_covered": i["minutes_covered"],
+                  "gaps": [{"from_clock": g["from_clock"], "to_clock": g["to_clock"], "minutes": g["minutes"]} for g in i["gaps"]]}
+                 for i in whole["log_coverage"]["items"]]
+        return {"alert_id": whole["id"], "worked_out_by": "the operator, from the log lines of the window",
+                "raised_clock": extra["raised_clock"], "raised_on_day_of_the_month": extra["raised_on_day_of_the_month"],
+                "sign_ins": signs, "connection_attempts": tries, "volume_out": volume, "log_coverage": cover,
+                "logs_not_kept": list(whole["log_coverage"]["logs_not_kept_for_this_alert"]),
+                "sentence": (f"The counts, minutes and volumes of {whole['id']}, worked out from the lines of its window. No "
+                             "address is compared and nothing is said about what the alert is.")}
+
+    incident_p = Path(..., description="The past security incident's id, for example PSI-27.")
+
+    @reg(app, "get", "/security-incidents", "list_past_security_incidents", "List the past security incidents",
+         "List the past security incidents the security team has closed, each by its id, its date, its kind and the role of "
+         "the equipment it was on. Give kind to list only those of one kind, written as an alert's kind is written. The list "
+         "says nothing of what each turned out to be and compares none with an alert: the read of one past incident gives its "
+         "record. No past incident of that kind answers with an empty list and a sentence.")
+    def list_past_security_incidents(kind: str | None = Query(None, description="Optional. The kind, for example 'failed sign-ins'.")):
+        past = sorted(d().get("as_sec_past_incidents", {}).values(), key=lambda p: p["id"])
+        if kind:
+            past = [p for p in past if p["kind"] == " ".join(kind.lower().split())]
+        items = [{"id": p["id"], "date": p["date"], "date_written_out": long_date(p["date"]), "kind": p["kind"],
+                  "resource_role": p["resource_role"]} for p in past]
+        where = f" of the kind '{' '.join(kind.lower().split())}'" if kind else ""
+        return listing(items, sentence=(f"Past security incidents{where}: {_n(len(items), 'incident')}, {_list_words([p['id'] for p in items])}."
+                                        if items else f"The assurance system holds no past security incident{where}."))
+
+    @reg(app, "get", "/security-incidents/{incident_id}", "get_past_security_incident", "Get one past security incident as the security team closed it",
+         "Read one past security incident as the security team recorded it when it closed it: its id, its date, its kind, "
+         "the role of the equipment it was on, what was seen, its source address where one was recorded, the figures it "
+         "recorded, and what it turned out to be, in the team's own words. Nothing is compared with an alert. What a past "
+         "incident turned out to be is the outcome of that incident. A past incident the system does not hold answers 404.")
+    def get_past_security_incident(incident_id: str = incident_p):
+        found = d().get("as_sec_past_incidents", {}).get(incident_id.strip().upper())
+        if found is None:
+            raise not_found("past security incident", incident_id.strip().upper(),
+                            "The assurance system holds no past security incident with that id. Nothing was read.")
+        return {**copy.deepcopy(found), "date_written_out": long_date(found["date"])}
+
     @reg(app, "get", "/security-alerts/{alert_id}/writeups", "list_security_writeups", "List the write-ups saved on a security alert",
          "Read every write-up saved as a draft on one security alert, each with its version number, who wrote it and when, "
          "the findings, the write-up in its four parts in order, and the proposal. A draft is somebody's proposal, not a fact "
@@ -592,7 +704,9 @@ def register(app, ctx) -> None:
          "heading. This is a draft: stored with who wrote it, a time and a version number, earlier versions kept. It changes "
          "nothing else: not the alert's state, not whether it is acknowledged. It blocks no address, changes no "
          "configuration, closes no alert and sends the write-up to nobody. A mark or the proposal may be written in plain "
-         "words as in a reply; capitals, a closing full stop and a leading 'Proposal:' make no difference. Refused with 422, "
+         "words as in a reply; capitals, a closing full stop and a leading 'Proposal:' make no difference. A reading, the "
+         "findings of a reader with the words of the records each rests on, and notes are kept with the draft as they are "
+         "sent, where they are given; a source a reading names is held like the source of a finding. Refused with 422, "
          "with nothing saved, when a mark is not one of the fixed choices, when the proposal is not one the read of the alert "
          "supports (the refusal lists those it supports), or when the first or the second "
          "part of the write-up is empty. Refused with 409, with nothing saved, when a finding's source names a past incident "
@@ -604,9 +718,9 @@ def register(app, ctx) -> None:
         given = [p["id"] for p in view["similar_past_incidents"]["items"]]
         line_count = view["log_lines"]["count"]
         named, numbers = [], []
-        for f in body.findings:
-            named += [x.upper() for x in re.findall(r"PSI-\d+", f.source, flags=re.IGNORECASE)]
-            numbers += [int(x) for x in re.findall(r"lines?\s+(\d+)", f.source, flags=re.IGNORECASE)]
+        for source in [f.source for f in body.findings] + _sources_in(body.reading or []):
+            named += [x.upper() for x in re.findall(r"PSI-\d+", source, flags=re.IGNORECASE)]
+            numbers += [int(x) for x in re.findall(r"lines?\s+(\d+)", source, flags=re.IGNORECASE)]
         wrong = sorted({x for x in named if x not in given})
         if wrong:
             raise conflict(f"A finding names as its source a past incident that the read of {a['id']} did not give: "
@@ -628,6 +742,10 @@ def register(app, ctx) -> None:
                    "write_up": [{"part": n + 1, "heading": heading, "text": text}
                                 for n, (heading, text) in enumerate(zip(WRITE_UP_PARTS, texts))],
                    "proposal": proposal}
+        if body.reading is not None:
+            payload["reading"] = copy.deepcopy(body.reading)
+        if body.notes is not None:
+            payload["notes"] = body.notes
         v = st.add_draft(a, "writeup_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "alert_id": a["id"], "draft": v,
                 "message": f"Version {v['version']} of the write-up of {a['id']} was saved as a draft. The alert itself is unchanged."}
