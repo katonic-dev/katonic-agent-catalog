@@ -189,8 +189,9 @@ def answer_faults(answer, papers_read):
         if not when:
             if needed:
                 faults.append("%s gives no date as the paper writes it" % name)
-        elif pid and when not in _plain(papers[pid]["text"]):
-            faults.append("the date of %s, %r, is not on %s as written" % (name, when, pid))
+        elif pid and when not in _plain(papers[pid]["text"]) and when not in (
+                _plain(papers[pid].get("dated_written_out")), _plain(papers[pid].get("dated"))):
+            faults.append("the date of %s, %r, is not on %s as written, and is not the date the record gives the paper" % (name, when, pid))
         return when
 
     def own(name, said, quotes, pids):
