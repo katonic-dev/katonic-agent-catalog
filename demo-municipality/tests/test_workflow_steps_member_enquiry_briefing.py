@@ -380,7 +380,7 @@ def test_me_an_answer_mended_in_the_second_reading_is_saved_from_the_second(auth
     assert checked["faults"] == ["The quote of REQ-6124 is not in REQ-6124: 'Routed to street lighting'."]
     lines = checked["message"].splitlines()
     assert lines[0] == MESSAGE % "MEQ-8602" and lines[2] == s.REFUSED
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     mended = answer_of("MEQ-8602")
     mended["questions"][0]["records"][0]["finding"] = "Read again."
     *_, body, saved, reply = me_run(authority, "MEQ-8602", answer=first, second=mended)

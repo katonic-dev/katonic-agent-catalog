@@ -348,7 +348,7 @@ def test_pib_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     a["first"][0]["quote"] = a["first"][0]["quote"] + " and more"
     values.update(history_reader=as_text(a), history_reader_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))
 
 
@@ -381,8 +381,8 @@ def test_pib_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answe
     first = s.first_check(as_text(a), papers_read, bid)
     assert first["passed"] is False and any("is not on PBP-6152" in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
-    assert lines[0] == MESSAGE % bid and lines[2] == "Your answer was refused for these faults:"
-    assert lines[3].startswith("- ") and "Your answer was:" in lines and first["message"].endswith(s.REPAIR)
+    assert lines[0] == MESSAGE % bid and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert lines[3].startswith("- ") and first["message"].endswith(s.REPAIR)
     mended = wrong(bid)
     mended["risk"][0]["finding"] = "A dog in the yard went for the inspector, read again."
     *_, body, saved, _ = pib_run(authority, bid, a, mended)

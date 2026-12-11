@@ -363,7 +363,7 @@ def test_lr_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     a["fields"][1]["quote"] += " and more"
     values.update(record_reader=as_text(a), record_reader_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))
 
 
@@ -421,8 +421,8 @@ def test_lr_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
     assert first["passed"] is False and any("condition 3 is missing" in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
     assert lines[0] == "Read the legacy record %s into its data standard." % rid
-    assert lines[2] == "Your answer was refused for these faults:"
-    assert lines[3].startswith("- ") and "Your answer was:" in lines and first["message"].endswith(s.REPAIR)
+    assert lines[2] == "Your first answer to this task was refused for these faults:"
+    assert lines[3].startswith("- ") and first["message"].endswith(s.REPAIR)
     mended = wrong(rid)
     mended["notes"][0]["finding"] = "Read again: this page says it is page 2 and was scanned third."
     *_, body, saved, reply = lr_run(authority, rid, a, mended)

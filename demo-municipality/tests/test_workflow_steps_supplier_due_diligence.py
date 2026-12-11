@@ -651,7 +651,7 @@ def test_sd_a_reading_mended_in_the_second_reading_gives_the_facts_of_the_second
     assert checked["faults"] == ["SDP-2157-3 gives no registered number."]
     lines = checked["message"].splitlines()
     assert lines[0] == "Read the papers of supplier BUS-2157 for tender TND-9101." and lines[2] == REFUSED
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     mended = copy.deepcopy(reading(file))
     mended["notes"].append({"paper": "SDP-2157-1", "quote": "Holder: Pellmoor Contracting Ltd", "note": "Read again."})
     *_, args, saved, reply = sd_run(authority, "BUS-2157", "TND-9101", reader=first, second_reader=mended)
@@ -664,7 +664,7 @@ def test_sd_a_reading_mended_in_the_second_reading_gives_the_facts_of_the_second
     assert read(authority, path, {"tender_id": "TND-9101"})["count"] == before
 
 
-REFUSED = "Your answer was refused for these faults:"
+REFUSED = "Your first answer to this task was refused for these faults:"
 
 
 def test_sd_a_check_mended_in_the_second_reading_is_saved_from_the_second_answer(authority):

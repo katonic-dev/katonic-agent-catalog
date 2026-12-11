@@ -298,7 +298,7 @@ def test_oe_a_reading_fault_mended_in_the_second_reading_is_saved_from_the_secon
     first = s.first_reading_check(as_text(r), enquiry, file_read, "OEQ-8104")
     lines = first["message"].splitlines()
     assert first["passed"] is False and lines[0] == "Read ombudsman enquiry OEQ-8104 and the complaint file it is about."
-    assert lines[2] == "Your answer was refused for these faults:" and first["message"].endswith(s.REPAIR)
+    assert lines[2] == "Your first answer to this task was refused for these faults:" and first["message"].endswith(s.REPAIR)
     mended = reading("OEQ-8104")
     mended["events"][5]["what"] = "Waste Services delivered the bin, read again."
     *_, body, saved, _ = oe_run(authority, "OEQ-8104", first=r, second=mended)

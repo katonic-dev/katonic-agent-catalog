@@ -386,5 +386,5 @@ def test_pc_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     entry(a, "CSR-4451")["answers"][0]["quote"] += " and more"
     values.update(response_reader=as_text(a), response_reader_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))

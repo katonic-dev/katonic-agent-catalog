@@ -59,12 +59,10 @@ DECIDES = {NO_TEXT: "The licensing officer gets the text of each complaint taken
 DIFFER = "The reading and the sum differ."
 QUOTE_ENDS = " .,;:!?\"'"
 NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
-REFUSED = "Your answer was refused for these faults:"
-WAS = "Your answer was:"
-REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
-          "name, and keep every other part as it was. Where a quote was refused, read the complaint, record or section "
-          "again with your tools and copy the words exactly as written, from one field or one paragraph. Give the object "
-          "and nothing else.")
+REFUSED = "Your first answer to this task was refused for these faults:"
+REPAIR = ("Do the task again from the start: read again with your tools, and answer with the whole JSON object, "
+          "this time without those faults. Copy each quote exactly as it is written. Give the object and nothing "
+          "else.")
 
 
 def _loaded(value):
@@ -427,7 +425,7 @@ def repair_message(task, answer, faults):
     if not faults:
         return NO_FAULT
     lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
-    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+    return "\n".join(lines + ["", REPAIR])
 
 
 def first_check(answer, file_read, texts, asked_for=""):
