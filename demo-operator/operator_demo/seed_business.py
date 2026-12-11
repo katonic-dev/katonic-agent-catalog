@@ -276,6 +276,11 @@ def _contracts(today: date) -> dict:
         ("CTR-4803", "CUS-1078", "Tallowby Grain Exchange", "SVC-3552", 300),
         ("CTR-4804", "CUS-1079", "Ilvane Port Logistics", "SVC-3553", 700),
         ("CTR-4805", "CUS-1069", "Pellmoor Dairies", "SVC-3554", 515),
+        ("CTR-4806", "CUS-1070", "Harrowgate Print Works", "SVC-3555", 460),
+        ("CTR-4807", "CUS-1071", "Tessaly and Vane Solicitors", "SVC-3556", 380),
+        ("CTR-4808", "CUS-1073", "Ostler and Wray Laboratories", "SVC-3557", 650),
+        ("CTR-4809", "CUS-1074", "Fennimore Cold Storage", "SVC-3558", 540),
+        ("CTR-4810", "CUS-1075", "Halewood Brewing", "SVC-3559", 330),
     ]
     out = {}
     for cid, cus, name, svc, started in rows:
