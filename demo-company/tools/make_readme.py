@@ -20,7 +20,7 @@ PARTS = [("registry", "Registry"), ("payables", "Payables"), ("ledger", "Ledger"
          ("procurement", "Procurement"), ("sales", "Sales"), ("support", "Support"), ("marketing", "Marketing"), ("legal", "Legal")]
 EXTRA: list[str] = []
 
-STATUS = ("The agents of the six department packs ([finance](../finance/README.md), [HR](../hr/README.md), [procurement](../procurement/README.md), [sales](../sales/README.md), [customer service](../customer-service/README.md) and [legal](../legal/README.md)) are built against these systems.")
+STATUS = ("The agents of the seven department packs ([finance](../finance/README.md), [HR](../hr/README.md), [procurement](../procurement/README.md), [sales](../sales/README.md), [customer service](../customer-service/README.md), [legal](../legal/README.md) and [marketing](../marketing/README.md)) are built against these systems.")
 
 
 def note(name: str) -> tuple[list[str], list[str]]:
