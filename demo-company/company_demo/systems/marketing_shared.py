@@ -162,7 +162,8 @@ def claim_standing(d: dict, claim: dict, today: str) -> dict:
     reasons = []
     if status == "withdrawn":
         standing = "withdrawn"
-        reasons.append(f"Withdrawn on {long_date(claim['withdrawn_on'])}: {claim.get('withdrawn_because', '')}".rstrip(": "))
+        why = claim.get("withdrawn_because")
+        reasons.append(f"Withdrawn on {long_date(claim['withdrawn_on'])}" + (f": {why}." if why else "."))
     elif status == "waiting for approval":
         standing = "waiting for approval"
         reasons.append(f"Waiting for approval since {long_date(claim['submitted_on'])}; no approver is recorded.")
@@ -177,7 +178,7 @@ def claim_standing(d: dict, claim: dict, today: str) -> dict:
         standing = "approved"
     fig = figure_against_source(d, claim)
     if fig["standing"] == "differs":
-        reasons.append("Its figure differs from its source: " + fig["sentence"])
+        reasons.append("Its figure differs from its source: " + fig["sentence"][0].lower() + fig["sentence"][1:])
     usable = standing == "approved" and fig["standing"] != "differs"
     return {"standing": standing, "usable_today": usable, "figure_against_source": fig["standing"],
             "reasons": reasons or ["Approved and in date."]}
