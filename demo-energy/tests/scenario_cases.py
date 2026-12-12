@@ -74,6 +74,8 @@ CASES: list[str] = [
     "SOR-1202",
     "SOR-1203",
     "SOR-1204",
+    "SOR-1205",
+    "SOR-1206",
     "SOR-1299",
     # fuel-tank-replenishment-proposal
     "TSP-8501",
