@@ -1,4 +1,4 @@
-# AI agents for risk and compliance: 35 examples with tests
+# AI agents for risk and compliance: 36 examples with tests
 
 Thirty-six AI agent examples for a risk and compliance department: internal audit planning, workpapers and reports, control testing and evidence, key risk indicator breaches, regulatory change, third-party due diligence, AI system inventory and risk classification, policy attestations and more.
 
