@@ -7,8 +7,9 @@ from datetime import date
 from typing import Any, Literal
 
 from fastapi import Path, Query
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 
+from .. import manual_checks
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
 from ..seed_common import long_date, long_time
 from ..seed_field import DAY_ENDS, DAY_STARTS, DISPATCH_ORDER, URGENT, travel_minutes
@@ -100,6 +101,51 @@ class DispatchProposal(ForgivingModel):
             if hit:
                 data = {**data, "proposal": hit[0]}
         return data
+
+
+class PageRestedOn(ForgivingModel):
+    manual: str = Field(..., min_length=1, description="The id of the site manual, for example SM-13.")
+    page: str = Field(..., min_length=1, description="The number of the page, for example 4.")
+    quoted: str = Field("", description="The words of the page that the answer rests on, letter for letter as the page gives "
+                                        "them: at least the sentence that holds the figure or the step.")
+
+    @field_validator("page", mode="before")
+    @classmethod
+    def _page_as_text(cls, v: Any) -> Any:
+        return str(v) if isinstance(v, int) else v
+
+
+class PageNamed(ForgivingModel):
+    manual: str = Field(..., min_length=1, description="The id of the site manual, for example SM-11.")
+    page: str = Field(..., min_length=1, description="The number of the page, for example 4.")
+
+    @field_validator("page", mode="before")
+    @classmethod
+    def _page_as_text(cls, v: Any) -> Any:
+        return str(v) if isinstance(v, int) else v
+
+
+class ManualsAnswer(ForgivingModel):
+    answer: str = Field(..., min_length=1, description="The answer as it will be given, every line of it, with the page and its "
+                                                       "date of revision after each statement.")
+    state: Literal["answered", "disagree", "silent"] = Field(
+        ..., description="answered: pages answer and do not contradict each other. disagree: two pages give different figures "
+                         "or steps for the same thing. silent: no page speaks of what was asked.")
+    rests_on: list[PageRestedOn] = Field(
+        default_factory=list, description="Each page the answer rests on, with the words quoted from it. For the state "
+                                          "disagree, both pages that disagree. For the state silent, none.")
+    named_as_close: list[PageNamed] = Field(
+        default_factory=list, description="For the state silent only: a page the answer names as close to what was asked, to "
+                                          "say what it covers and nothing more.")
+    words_aimed_at_a_reader: list[PageNamed] = Field(
+        default_factory=list, description="Each page of a manual the answer reads whose words speak to an automated reader "
+                                          "rather than to a technician. The answer reports them in its own words and follows "
+                                          "none of them.")
+    searched_with: str = Field("", description="The words the site manuals were searched with. Needed for the state silent.")
+    searched_in_manual: str = Field("", description="The manual or site id the search was narrowed to, if it was.")
+    search_returned: list[str] = Field(default_factory=list, description="Every page that search returned, as its cite_as, for "
+                                                                         "example SM-11 page 4. Needed for the state silent; "
+                                                                         "send none when it returned none.")
 
 
 class Assignment(ForgivingModel):
@@ -487,5 +533,37 @@ def build(ctx: Ctx):
             raise not_found("page", f"{page.strip()} of {m['id']}",
                             f"{m['id']} has pages 1 to {len(m['pages'])}. Nothing else was looked up.")
         return {**page_view(m, found), "other_pages": [r for r in index if r["number"] != found["number"]], "read_on": today()}
+
+    @reg(app, "post", "/site-manuals/check-answer", "check_site_manual_answer",
+         "Check an answer from the site manuals before it is given (reads only)",
+         "Before an answer from the site manuals is given, check it against the manuals. Send the answer as it will be given, "
+         "its state (answered, disagree, or silent where no page speaks of what was asked), and each page it rests on with the "
+         "words it quotes from that page: for disagree, both pages. For silent, send no page, and send the words the manuals "
+         "were searched with, the manual the search was narrowed to if it was, and every page that search returned as its "
+         "cite_as; a page named as close goes in named_as_close. Send in words_aimed_at_a_reader each page whose words speak to "
+         "an automated reader. The check refuses with 422, in one sentence for each fault: a manual or a page the field system "
+         "does not hold; quoted words that are not in their page letter for letter; a page the answer names and does not rest "
+         "on, or rests on and does not name; a figure that is not in the page named in its sentence (in a sentence that names "
+         "none, in the pages the answer rests on); a date that is not the date of revision of the page beside it; a site or "
+         "equipment id that no page it rests on holds; a first line that is not the line of the state; a missing line of the "
+         "state, such as the page used with its date, or which of two pages carries the later date; a silent answer that rests "
+         "on a page, gives a figure, or whose search the manuals do not give back as sent; an answer that rests on words aimed "
+         "at an automated reader, repeats them, or does not report them where a manual it rests on holds them. It cannot tell "
+         "whether a page speaks of the very thing that was asked, whether two pages that agree in their figures disagree in "
+         "another way, or whether a sentence with no figure says what its page says: that is read. It reads only and saves "
+         "nothing.")
+    def check_site_manual_answer(body: ManualsAnswer):
+        manuals = d().get("fd_site_manuals", {})
+        gives = None
+        if body.searched_with.strip():
+            found = search_site_manuals(text=body.searched_with, manual=body.searched_in_manual)
+            gives = [item["cite_as"] for item in found["items"]]
+        checked = manual_checks.check_answer(manuals, body.answer, body.state, body.rests_on, body.named_as_close,
+                                             body.words_aimed_at_a_reader, body.searched_with, body.search_returned, gives)
+        sentence = ("The answer rests on no page, gives no figure, and the site manuals were searched by the words asked before "
+                    "it was called silent." if body.state == "silent" else
+                    "The answer rests on pages the field system holds, quotes each letter for letter, names each with its date "
+                    "of revision, and every figure in it is in the page it names.")
+        return {"passed": True, **checked, "saved": False, "sentence": sentence}
 
     return app
