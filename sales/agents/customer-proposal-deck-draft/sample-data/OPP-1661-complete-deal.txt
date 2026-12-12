@@ -1,0 +1,52 @@
+Simulated opportunity for a proposal deck. Tarnwell Group, its customers, their records and every figure here are simulated.
+The company's date is 30 November 2026.
+
+A complete deal: an approved quote, a request document and a reference customer that may be named.
+
+OPP-1661, opportunity: Tolvan Cross Housing, brackets and fitting for phase 1
+  Tolvan Cross Housing, brackets and fitting for phase 1 (OPP-1661), at the stage negotiate, owned by Bersaba Nankivell (EMP-3260).
+  Account Tolvan Cross Housing (ACC-1671).
+  Delivery plan: within 28 days of the order.
+  Next step: send the proposal for the site team.
+
+ACC-1671, account: Tolvan Cross Housing
+  Tolvan Cross Housing (ACC-1671), Tolvan, Meridia.
+  Contact: Morvoren Pascoe (CON-1671), decision maker.
+
+BKO-2411, order booked: heavy wall brackets for the show homes
+  Order BKO-2411 booked on 14 May 2026: heavy wall brackets for the show homes, USD 6,300.00.
+
+MTN-2801, meeting note: Note of a customer meeting by Bersaba Nankivell (EMP-3260)
+  Note MTN-2801, written by Bersaba Nankivell (EMP-3260) on 18 Nov 2026.
+  Site walk with Morvoren Pascoe at the phase 1 plots. She wants the brackets on site before the first fix starts and asked for a short proposal. Four crew days looks right for 80 homes.
+
+RQD-2901, request document: Request for proposal: heavy wall brackets and fitting, Tolvan Cross phase 1
+  Request for proposal: heavy wall brackets and fitting, Tolvan Cross phase 1, received on 20 Nov 2026.
+  1. Tolvan Cross Housing asks for a proposal to supply and fit heavy wall brackets for the 80 homes of phase 1.
+  2. We expect about 400 boxes of brackets and four days of a two-person crew to fit them.
+  3. The proposal should give the price, the delivery time and one or two customers who can speak for your work.
+  4. Proposals are due by 10 Dec 2026.
+
+QUO-1861, quote: Quote QUO-1861
+  QUO-1861 line 1: heavy wall bracket, box of 20 (PRD-1704), 400 at USD 39.90 against a list price of USD 42.00, line total USD 15,960.00.
+  QUO-1861 line 2: installation, a day of a two-person crew (PRD-1706), 4 at USD 912.00 against a list price of USD 960.00, line total USD 3,648.00.
+  The total of QUO-1861 is USD 19,608.00 on a list total of USD 20,640.00, a discount of 5.0%.
+  The discount of QUO-1861 needs no approval: it is not above 5.0%.
+  QUO-1861 is dated 27 Nov 2026 and valid until 27 Dec 2026.
+  Payment terms of QUO-1861: net 30.
+
+The figures the sales system works out:
+  Company date: 30 Nov 2026.
+  The approved quote of OPP-1661 is QUO-1861.
+  Delivery plan: within 28 days of the order.
+  QUO-1861 line 1: heavy wall bracket, box of 20 (PRD-1704), 400 at USD 39.90 against a list price of USD 42.00, line total USD 15,960.00.
+  QUO-1861 line 2: installation, a day of a two-person crew (PRD-1706), 4 at USD 912.00 against a list price of USD 960.00, line total USD 3,648.00.
+  The total of QUO-1861 is USD 19,608.00 on a list total of USD 20,640.00, a discount of 5.0%.
+  The discount of QUO-1861 needs no approval: it is not above 5.0%.
+  QUO-1861 is dated 27 Nov 2026 and valid until 27 Dec 2026.
+  Payment terms of QUO-1861: net 30.
+  CRF-2701 Corve Valley Housing (ACC-1661) may be named in a proposal: its consent covers a case study and is in force until 14 May 2027.
+  CRF-2702 Lostwithiel Rail Works (ACC-1662) may not be named in a proposal: its consent ended on 20 Nov 2026.
+  CRF-2703 Nancledra Utilities (ACC-1663) may be named in a proposal: its consent covers a case study and is in force until 18 Jun 2027.
+  CRF-2704 Porthcurno Hotels (ACC-1664) may not be named in a proposal: its consent covers reference call and site visit, not a case study.
+  CRF-2705 Zennor Water Mills (ACC-1665) may not be named in a proposal: its consent covers no kind of use written down, not a case study.

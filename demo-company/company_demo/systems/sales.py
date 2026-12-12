@@ -7,6 +7,7 @@ This file makes the app and lets each part register its operations on it:
 - sales_policy (group 3): the sales policy SLP-1 to SLP-40.
 - sales_accounts (group 4): account plans, discount approvals, commission statements, wins and losses, territories and
   customer references.
+- sales_proposals (part 5): the plain reads, the figures and the draft of a proposal deck.
 The rules of every part are listed by one read here. Nothing in this system sends to a customer, assigns a lead, merges a
 record, approves a discount without the approver the matrix names, signs, books or renews.
 """
@@ -16,14 +17,14 @@ from __future__ import annotations
 from fastapi import Query
 
 from ..common import Ctx, make_subapp, reg
-from . import sales_accounts, sales_deals, sales_leads, sales_pipeline, sales_policy
+from . import sales_accounts, sales_deals, sales_leads, sales_pipeline, sales_policy, sales_proposals
 from .sales_shared import any_word, found, looked_for, upper
 
 KEY = "sales"
 TITLE = "Sales"
 LINE = "Leads, accounts, opportunities, quotes, deal approvals, order forms, partners, forecasts and renewals."
 
-PARTS = [sales_leads, sales_deals, sales_pipeline, sales_policy, sales_accounts]
+PARTS = [sales_leads, sales_deals, sales_pipeline, sales_policy, sales_accounts, sales_proposals]
 
 
 def build(ctx: Ctx):
