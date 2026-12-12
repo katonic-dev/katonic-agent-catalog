@@ -1,0 +1,50 @@
+id: ai-agent-run-quality-review
+name: AI Agent Run Quality Review
+pack: risk-compliance
+area: Privacy and AI governance
+summary: >
+  Drafts the findings note of a review of five recorded runs of one AI agent
+  in service, against the run review rules RX-RQ-1 to RX-RQ-6: one row for
+  the sample and one for each run. A model reads each run (the request, the
+  steps and tool calls with what each tool returned, the reply and any
+  feedback) and picks no failure, the one cause of a closed list its failure
+  falls under, or words aimed at a model, with the words of the run it rests
+  on; the privacy system measures every pick, the sample against the
+  sampling rule, and each run's end, tools and time against the agent's
+  entry. The model risk reviewer with the AI system owner decides what
+  follows. It changes no agent, no prompt and no approval.
+
+type: workflow
+form: event-triggered
+started_by: The privacy system, when a sample of runs of an AI agent in service is drawn for review
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The privacy system, or staff, send one message with the id of the run review and read the reply. The first read
+# gives the agent's entry and the five runs of the sample as recorded, with the closed list of the review points for
+# each; the second read gives the review with the picks measured and one measure for each rule with a standing and a
+# sentence. So the model only picks, and code writes every row.
+needs:
+  - id: privacy-system
+    kind: api
+    required: true
+    label: The company's privacy system, to read the question of a run review, to read it with an answer measured, and to save a draft findings note
+    operations:
+      - get_run_review_question
+      - get_run_review_measured
+      - save_findings_note
+
+demo_company_risk_compliance_systems: [privacy]
+
+stops_for_a_person:
+  - The model risk reviewer with the AI system owner decides what follows. The agent changes no agent, prompt or approval.
+  - Where the sample does not follow the rule or a run is not held whole, the AI system owner has the sample put right.
+
+# Saving a findings note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_findings_note, waits_for_approval: false}
