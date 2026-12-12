@@ -510,8 +510,8 @@ def test_bl_a_reading_mended_in_the_second_reading_gives_the_facts_of_the_second
     checked = s.first_facts_check(file, as_text(first))
     assert checked["faults"] == ["The quote given for expiry of LAD-5101-4 is not in the document."]
     lines = checked["message"].splitlines()
-    assert lines[0] == "Read the documents of licence application LAP-5101." and lines[2] == "Your answer was refused for these faults:"
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert lines[0] == "Read the documents of licence application LAP-5101." and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     mended = copy.deepcopy(reading(file))
     mended["notes"] = [{"document": "LAD-5101-2", "quote": mended["documents"][1]["facts"][0]["quote"],
                         "note": "Read again in the second reading."}]

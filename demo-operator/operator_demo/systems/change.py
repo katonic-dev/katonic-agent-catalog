@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 from datetime import date, timedelta
 from typing import Literal
@@ -18,7 +19,7 @@ from ..store import now_iso
 KEY = "change"
 TITLE = "Change"
 LINE = ("Change requests with their method of procedure and rollback plan, the change rules CR-1 to CR-9, the maintenance windows "
-        "and the freeze, planned work, and the notice terms of each contract.")
+        "and the freeze, planned work, and the notice terms of each contract with its notice clause as written.")
 
 RULE_IDS = ("CR-1", "CR-2", "CR-3", "CR-4", "CR-5", "CR-6", "CR-7", "CR-8", "CR-9")
 MEASURED = ("CR-3", "CR-5", "CR-7", "CR-8", "CR-9")
@@ -29,6 +30,8 @@ RULE = Literal["CR-1", "CR-2", "CR-3", "CR-4", "CR-5", "CR-6", "CR-7", "CR-8", "
 REVIEW_MARK = Literal["met", "not met", "not stated", "disagree", "rules silent"]
 REVIEW_PROPOSAL = Literal["for the change board, complete", "back to the requester", "for the change manager, the rules do not cover it"]
 NOTICE_MARK = Literal["inside the term", "term missed", "no notice needed", "not stated"]
+FINDING_KIND = Literal["falls short", "differs from the request", "another change", "works on it", "only checks it",
+                       "says a notice is planned", "says no notice is planned", "does not say", "not covered"]
 # The proposals of a set of notices: each names what the service manager reads or decides first, filled from the read of
 # the planned work. None sends a notice, approves it, moves the work or proposes a new date.
 READ_MISSED = "read the notice to {party} first, {term} is missed by {short}, its last day to send was {last}"
@@ -91,6 +94,24 @@ class ReviewRow(ForgivingModel):
                               "request say different things. rules silent when no change rule covers the request.")
 
 
+class ReviewQuote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The id of the record the words are from: the change request (CHG-9006), a "
+                        "document (CHG-9006-MOP), a numbered step of a document (CHG-9006-MOP step 3) or another change request.")
+    words: str = Field(..., min_length=1, description="The words as the record holds them, letter for letter.")
+
+
+class ReviewFinding(ForgivingModel):
+    rule_id: RULE | None = Field(None, description="The change rule the finding is for. Empty for a finding on the whole request, "
+                                 "such as a request no rule covers.")
+    kind: FINDING_KIND = Field(..., description="falls short: a document leaves out what the work needs. differs from the request: "
+                               "a document says something other than the request. another change: what another change in the same "
+                               "window says. works on it, or only checks it: what a step does to equipment the request does not name. "
+                               "says a notice is planned, says no notice is planned, does not say: what the request says about a "
+                               "customer notice. not covered: the rules do not cover the request.")
+    says: str = Field("", description="The finding in one or two plain sentences.")
+    quotes: list[ReviewQuote] = Field(default_factory=list, description="The words of the records the finding rests on.")
+
+
 class ChangeReview(ForgivingModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description="One row for each of the nine rules CR-1 to CR-9, each rule once. "
                                   "They are stored in the order of the rules.")
@@ -98,6 +119,10 @@ class ChangeReview(ForgivingModel):
                                       "is not met, not stated or disagree. for the change manager, the rules do not cover it: the rules "
                                       "are silent on the request. Send the words without the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary of the review. May be left empty.")
+    findings: list[ReviewFinding] | None = Field(None, description="Optional. The findings the review rests on, each with its rule, "
+                                                 "its kind and the words of its records. Leave out when the review has none to give.")
+    notes: str | None = Field(None, description="Optional. A note for the change board about the records, for example words in a "
+                              "document that were aimed at an automated reader. Leave out when there is none.")
     drafted_by: str = DRAFTED_BY
 
     @field_validator("proposal", mode="before")
@@ -130,6 +155,29 @@ class NoticeRow(ForgivingModel):
                              "no notice needed or not stated. A notice is written also when the term is missed.")
 
 
+class ClauseItem(ForgivingModel):
+    item: str = Field(..., min_length=1, description="What the notice must hold, in a few plain words, for example the service affected.")
+    words: str = Field(..., min_length=1, description="The words of the notice clause that ask for it, letter for letter.")
+
+
+class ClauseFinding(ForgivingModel):
+    kind: Literal["one more item", "one more recipient", "a variation"] = Field(
+        ..., description="one more item: the clause asks the notice to hold something beyond the usual items. one more recipient: "
+                         "the clause sends the notice, or a copy of it, to somebody more. a variation: a later part of the clause "
+                         "changes its period, its means or who gets the notice.")
+    says: str = Field(..., min_length=1, description="The finding in one or two plain sentences.")
+    words: str = Field(..., min_length=1, description="The words of the notice clause it rests on, letter for letter.")
+
+
+class ClauseReading(ForgivingModel):
+    contract_id: str = Field(..., min_length=1, description="The contract whose notice clause was read, for example CTR-4816.")
+    party: str = Field("", description="The party the contract is with, for example CUS-1133 Orchard Road Surgery.")
+    sends_to: str = Field("", description="Who must get the notice and by which means, in plain words.")
+    sends_to_words: str = Field("", description="The words of the clause that say who gets the notice, letter for letter.")
+    must_hold: list[ClauseItem] = Field(default_factory=list, description="What the clause says a notice must hold, item by item.")
+    findings: list[ClauseFinding] = Field(default_factory=list, description="What the clause asks beyond the usual: one more item, one more recipient, a variation.")
+
+
 class PlannedWorkNotices(ForgivingModel):
     rows: list[NoticeRow] = Field(..., min_length=1, description="One row for each party the read of the planned work lists.")
     proposal: str = Field(..., min_length=1, description="What the service manager reads or decides first, the first of these that "
@@ -141,6 +189,12 @@ class PlannedWorkNotices(ForgivingModel):
                           "it is the first to go, by 3 Dec 2026', the party with the earliest last day to send; otherwise 'check the "
                           "list of CHG-9013, no notice is due for it'. Send the words without the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
+    clause_readings: list[ClauseReading] | None = Field(None, description="Optional. The reading of the notice clause of each "
+                                                        "contract: who must get the notice, what it must hold, and what the clause "
+                                                        "asks beyond the term held, each with the clause's words. Leave out when "
+                                                        "there is none to give.")
+    notes: str | None = Field(None, description="Optional. A note for the service manager about the clauses, for example words in a "
+                              "clause that were aimed at an automated reader. Leave out when there is none.")
     drafted_by: str = DRAFTED_BY
 
     @field_validator("proposal", mode="before")
@@ -485,22 +539,33 @@ def build(ctx: Ctx):
          "List the change requests the system holds, whole, as they were received: id, summary, description, category, status, "
          "priority, impact, risk, the date raised, who raised it, the equipment and links by id, the planned and actual times, the "
          "rollback time the request gives, what it says about a customer notice, the approvals, the decision once one is recorded, "
-         "the notices recorded as sent, and the documents as text. Three filters, all optional: a status, the id of a piece of "
-         "equipment or a link, and words. The words match any word, never all of them, over the id, the summary, the description, "
+         "the notices recorded as sent, and the documents as text. Four filters, all optional: a status, the id of a piece of "
+         "equipment or a link, the date of the planned start, and words. The words match any word, never all of them, over the id, "
+         "the summary, the description, "
          "the category and the equipment ids; with no words everything is listed. A list that finds nothing answers with an empty "
          "list and a sentence. The list holds no measure of any rule and no saved draft: drafts_on_file only counts the drafts.")
     def list_change_requests(
             status: str | None = Query(None, description="Only requests with this status, for example waitForApproval or approved."),
             resource_id: str | None = Query(None, description="Only requests that name this equipment or link, for example RES-2021."),
-            q: str | None = Query(None, description="Words to look for. Any word matches. Leave empty to list everything.")):
+            q: str | None = Query(None, description="Words to look for. Any word matches. Leave empty to list everything."),
+            planned_on: str | None = Query(None, description="Only requests whose planned start falls on this date, written "
+                                           "2026-12-15. Leave empty for every date.")):
         words = _words(q or "")
         rid = (resource_id or "").strip().upper()
         want = _flat(status or "").replace(" ", "")
+        day = (planned_on or "").strip()[:10]
+        if day:
+            try:
+                date.fromisoformat(day)
+            except ValueError:
+                raise HTTPException(422, f"The date {planned_on} is not a date written as year, month and day. Nothing was listed.")
         items = []
         for c in d()["ch_requests"].values():
             if want and c["status"].lower() != want:
                 continue
             if rid and rid not in c["resources"]:
+                continue
+            if day and c["plannedStartTime"][:10] != day:
                 continue
             if words:
                 hay = set(_words(" ".join([c["id"], c["summary"], c["description"], c["category"], *c["resources"]])))
@@ -508,6 +573,7 @@ def build(ctx: Ctx):
                     continue
             items.append(received(c))
         looked = "; ".join(x for x in (f"status {status}" if status else "", f"equipment {rid}" if rid else "",
+                                       f"a planned start on {long_date(day)}" if day else "",
                                        f"any of the words {', '.join(words)}" if words else "") if x) or "every change request"
         sentence = (f"Looked for: {looked}. Found {len(items)}." if items
                     else f"Looked for: {looked}. The change system holds no change request that matches.")
@@ -542,6 +608,30 @@ def build(ctx: Ctx):
     def get_change_request(change_id: str = chg_p):
         return full_request(change_or_404(change_id))
 
+    @reg(app, "get", "/requests/{change_id}/as-raised", "get_change_request_as_raised", "Get one change request as it was raised",
+         "Read one change request as it was raised and nothing more: id, summary, description, category, status, priority, impact, "
+         "risk, requestDate, who raised it and in what role, the equipment and links by id, the planned and actual times, the "
+         "rollback time the request gives, what it says about a customer notice, the approvals with role, name and time, the "
+         "decision once one is recorded, and the documents as text, each with its own id. Nothing is worked out: no window, no "
+         "freeze, no standing of a service, no measure of a rule and no sentence about one. What depends on a piece of equipment "
+         "is read by its id, and other changes from the list of change requests. Saved reviews and notices are not part of it. "
+         "An id the system does not hold answers 404 with the id written out.")
+    def get_change_request_as_raised(change_id: str = chg_p):
+        c = change_or_404(change_id)
+        return {k: copy.deepcopy(v) for k, v in c.items() if k not in DRAFT_SETS}
+
+    @reg(app, "get", "/equipment/{resource_id}", "get_equipment_served", "Get what rests on one piece of equipment or link",
+         "Read one piece of equipment or link as the inventory holds it: its name, role, site, region and the equipment at its "
+         "ends, the services that rest on it with whether each has a second path and through which link, the business customers "
+         "with their contracts, and the home and mobile lines it carries. It says nothing about a change: no window, no standing "
+         "during any work and no rule. An id the inventory does not hold answers 404 with the id written out.")
+    def get_equipment_served(resource_id: str = Path(..., description="The id of a piece of equipment or a link, for example RES-2014.")):
+        rid = resource_id.strip().upper()
+        if rid not in d().get("inv_resources", {}):
+            raise not_found("equipment", resource_id, "The inventory holds no equipment or link with that id. Nothing else was "
+                            "looked up and nothing was saved.")
+        return {**resource_view(d(), rid), **dependents(d(), rid)}
+
     @reg(app, "get", "/requests/{change_id}/reviews", "list_change_reviews", "List the reviews saved on a change request",
          "Read every review saved on one change request, oldest first, each with its version number, who wrote it and when, its nine "
          "rows (rule, what the request shows, source, mark), its proposal and its summary. A saved review is somebody's proposal for "
@@ -559,7 +649,8 @@ def build(ctx: Ctx):
          "is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing else: "
          "the status of the request stays as it was, nothing is approved or rejected and no window is moved. Refused with 422, and "
          "nothing saved, when a rule is left out or given twice: the refusal names the rules. The rows are stored in the order of "
-         "the rules whatever order they were sent in.")
+         "the rules whatever order they were sent in. Two parts are optional and are stored only when given: findings, each with "
+         "its rule, its kind, what it says and the words of its records; and notes for the change board.")
     def save_change_review(body: ChangeReview, change_id: str = chg_p):
         c = change_or_404(change_id)
         sent = [r.rule_id for r in body.rows]
@@ -570,8 +661,12 @@ def build(ctx: Ctx):
                                      f"Left out: {', '.join(left_out) or 'none'}. Given more than once: {', '.join(twice) or 'none'}. "
                                      "Nothing was saved.")
         rows = sorted((r.model_dump() for r in body.rows), key=lambda r: RULE_IDS.index(r["rule_id"]))
-        v = st.add_draft(c, "review_drafts", {"change_id": c["id"], "rows": rows, "proposal": body.proposal, "summary": body.summary},
-                         body.drafted_by)
+        payload = {"change_id": c["id"], "rows": rows, "proposal": body.proposal, "summary": body.summary}
+        if body.findings is not None:
+            payload["findings"] = [f.model_dump() for f in body.findings]
+        if body.notes is not None:
+            payload["notes"] = body.notes
+        v = st.add_draft(c, "review_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "change_id": c["id"], "draft": v,
                 "message": f"Review version {v['version']} is saved on {c['id']} as a draft. The request itself is unchanged."}
 
@@ -775,6 +870,29 @@ def build(ctx: Ctx):
                             "Nothing else was looked up.")
         return t
 
+    def clause_view(k: dict) -> dict:
+        return {key: copy.deepcopy(k[key]) for key in ("contract_id", "customer_id", "customer_name", "clause", "title", "text")}
+
+    @reg(app, "get", "/notice-clauses", "list_notice_clauses", "List the notice clause of every contract, as written",
+         "List the notice clause of every contract that holds one, as the contract writes it: the contract's id, the customer with "
+         "its id, the number and title of the clause, and its whole text. The text is the contract's own words: how long before "
+         "planned work the customer is told, by which means and to whom, and what a notice must hold. Nothing is worked out: no "
+         "notice term, no last day, no mark and no sentence about any change. A contract with no notice clause is not listed.")
+    def list_notice_clauses():
+        items = [clause_view(k) for k in d().get("ch_notice_clauses", {}).values()]
+        return listing(items, sentence=f"The change system holds the notice clause of {_n(len(items), 'contract')}.")
+
+    @reg(app, "get", "/notice-clauses/{contract_id}", "get_notice_clause", "Get the notice clause of one contract, as written",
+         "Read the notice clause of one contract as the contract writes it: the contract's id, the customer with its id, the number "
+         "and title of the clause, and its whole text. Nothing is worked out: no notice term, no last day, no mark and no sentence "
+         "about any change. A contract the change system holds no notice clause for answers 404 with the id written out.")
+    def get_notice_clause(contract_id: str = Path(..., description="The contract's id, for example CTR-4816.")):
+        k = d().get("ch_notice_clauses", {}).get(contract_id.strip().upper())
+        if k is None:
+            raise not_found("notice clause", contract_id, "The change system holds no notice clause for that contract. Nothing "
+                            "else was looked up.")
+        return clause_view(k)
+
     @reg(app, "get", "/planned-work/{change_id}/notices", "list_planned_work_notices", "List the sets of notices saved on a change",
          "Read every set of planned work notices saved on one change, oldest first, each with its version number, who wrote it and "
          "when, its rows (who is told, the service, the notice term, the last day to send, the mark, the template and the text of "
@@ -821,7 +939,9 @@ def build(ctx: Ctx):
          "and changes no status. Refused with 409, and nothing saved, when the change is not approved or is already carried out: a "
          "notice follows approval. Refused with 422, and nothing saved, when a row marked inside the term or term missed has no "
          "notice text. Refused with 409, and nothing saved, when the proposal is not the one the read of the planned work calls "
-         "for: the refusal names it.")
+         "for: the refusal names it. Two parts are optional and are stored only when given: clause_readings, the reading of each "
+         "contract's notice clause with the clause's words; and notes for the service manager. A set sent without them is stored "
+         "as before.")
     def save_planned_work_notices(body: PlannedWorkNotices, change_id: str = chg_p):
         c = change_or_404(change_id)
         if c["status"] not in NOTICE_DUE or c["actualStartTime"]:
@@ -835,8 +955,12 @@ def build(ctx: Ctx):
         if _letters(body.proposal) != _letters(wanted):
             raise conflict(f"The read of the planned work of {c['id']} calls for the proposal \"{wanted}\", and the proposal is "
                            f"\"{body.proposal}\". Nothing was saved.")
-        v = st.add_draft(c, "notice_drafts", {"change_id": c["id"], "rows": [r.model_dump() for r in body.rows],
-                                             "proposal": wanted, "summary": body.summary}, body.drafted_by)
+        payload = {"change_id": c["id"], "rows": [r.model_dump() for r in body.rows], "proposal": wanted, "summary": body.summary}
+        if body.clause_readings is not None:
+            payload["clause_readings"] = [r.model_dump() for r in body.clause_readings]
+        if body.notes is not None:
+            payload["notes"] = body.notes
+        v = st.add_draft(c, "notice_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "change_id": c["id"], "draft": v,
                 "message": f"Version {v['version']} of the notices is saved on {c['id']} as a draft. Nothing was sent."}
 

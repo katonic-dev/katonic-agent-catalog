@@ -1,6 +1,6 @@
 # Enterprise Quote Preparation: what your systems must give
 
-The simulated operator answers one read of a requirement with the customer's text, the lines keyed from it, the serviceability of every address and the price of every line, already worked out to the cent with its working. A CRM, an inventory and a price list do not. This page lists what each read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
+The simulated operator answers one read of a requirement with the documents it arrived with, the lines keyed from them, the serviceability of every address and the price of every line, already worked out to the cent with its working. A CRM, an inventory and a price list do not. This page lists what each read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
 
 Each part is marked one of three ways:
 
@@ -13,6 +13,7 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `get_requirement` | Read | The requirement as the CRM or the sales intake holds it, with the serviceability records of the network inventory and the price list and price rules of the product catalogue |
+| `get_requirement_as_received` | Read | The requirement as the CRM or the sales intake holds it, with the email and its attachments as they arrived and the notes of the account manager |
 | `get_price_rules` | Read | The product catalogue's pricing rules, or a pricing document |
 | `save_quote_draft` | Draft | A store for drafts that you choose. Quote management holds quotes, not drafts written for the pricing desk |
 | `check_serviceability` | Read | The network inventory, serviceability by address |
@@ -36,6 +37,16 @@ Each part is marked one of three ways:
 | The total for the term, or the sentence that says why there is none | Computed | Each monthly price times its term. None where a line's term has no factor |
 | The connection charges, with a sentence | Computed | USD 500.00 for each priced line on a term other than 36 months, waived on a 36-month term |
 | The total of the quote, the operator date, and the system's sentence that it priced what was keyed and did not read the text | Computed | The total for the term plus the connection charges |
+
+## What `get_requirement_as_received` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The requirement: id, the customer by id and name, when it was received and by whom, the account manager, the status, who keyed the lines | Raw | The requirement's record in the CRM or the sales intake |
+| Each document it arrived with, numbered: its kind, who it is from, when it came, its subject and its text word for word | Raw | The email and its attachments as they arrived, and the notes the account manager keeps on the requirement, kept as text. An attachment kept as a file needs its text taken out first |
+| The site lines as keyed: number, site, address, service, speed, service level, term in months, blocks of channels | Raw | Lines a member of the sales team keys against the requirement |
+
+Nothing in this read is worked out: no serviceability, no price, no total and no sentence of the system.
 
 ## What `get_price_rules` returns
 
@@ -73,7 +84,7 @@ The agent adds up nothing and applies no factor. Every line's standing, every mo
 - a line the system confirms is marked could not be confirmed or speed above what the address takes;
 - a line the system does not confirm is marked confirmed;
 - a line whose address is not found is marked speed above what the address takes, or a line found with a lower top speed is marked could not be confirmed;
-- the proposal is not the one the rows and the system's figures call for: the discount for the pricing desk; otherwise the term with no factor; otherwise the address not found; otherwise the speed above what the address takes; otherwise the line that differs from the text; otherwise what the price rules do not offer; otherwise a decision on a quote;
+- the proposal is not the one the rows and the system's figures call for: the discount for the pricing desk; otherwise the term with no factor; otherwise the address not found; otherwise the speed above what the address takes; otherwise the line that differs from the text; otherwise a site the text names and no line holds, for the sales team to key; otherwise what the price rules do not offer; otherwise a decision on a quote;
 - the system holds no such requirement.
 
 Your layer makes the same checks, or the code step before the save does.
@@ -84,7 +95,7 @@ The simulated operator keeps each draft on the requirement, with who wrote it, a
 
 ## What reaches the model
 
-One step calls the model. It is given the requirement's id, the customer's text word for word, the keyed lines (number, site, address, service, speed, service level, term), and the text of three price rules: the service levels with their note, the terms and the discounts. The customer's id and name, the account manager, the serviceability, the prices and the totals are not sent. The text goes as the customer wrote it, so whatever it holds, with the site addresses, reaches the model.
+The quote reader reads the requirement as received, whole: the customer by id and name, the account manager, every document word for word with its kind, its sender and its time, and the keyed lines. It reads the price rules, and the serviceability of each address it checks. The serviceability of the keyed lines as the system works it out, the prices and the totals are not sent to it. The documents go as they arrived, so whatever they hold, with the names, the site addresses and any note of the account manager, reaches the model. A document can hold words aimed at an automated reader: the code steps hold the reader's answer to the records, and a guardrail profile that screens for prompt injection can stop the run first.
 
 ## The largest piece of work
 

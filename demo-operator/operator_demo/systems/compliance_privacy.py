@@ -235,7 +235,8 @@ def register(app, ctx: Ctx) -> None:
         ident = identity(r)
         h = holder_of(r)
         acc = h["account"]
-        base = {**{k: copy.deepcopy(v) for k, v in r.items() if k != "assemblies"}, "drafts_on_file": {"assemblies": len(r.get("assemblies", []))}}
+        base = {**{k: copy.deepcopy(v) for k, v in r.items() if k not in ("assemblies", "letter")},
+                "drafts_on_file": {"assemblies": len(r.get("assemblies", []))}}
         added = {"operator_date": today().isoformat(), "identity_check": ident, "response_due": due(r),
                  "account": {"id": acc["id"], "status": acc["status"], "closed_on": acc.get("closed_on"),
                              "closed_on_written_out": long_date(acc["closed_on"]) if acc.get("closed_on") else None,
@@ -308,6 +309,48 @@ def register(app, ctx: Ctx) -> None:
          "hold answers 404 with the id written out.")
     def get_data_subject_request(request_id: str = dsr_p):
         return full(request_or_404(request_id))
+
+    @reg(app, "get", "/data-subject-requests/{request_id}/as-received", "get_data_subject_request_as_received",
+         "Get one data subject request as it was received, with the letter",
+         "Read one data subject request as it was received and nothing more: the requester with the relation to the account "
+         "holder as the requester gives it, the customer and the account by id, the kind the request was logged as (to see data, "
+         "or to erase data), the request's own text as it was logged, the date received, the channel, the status, and letter: "
+         "the letter or the email the request arrived as, word for word, with a blank line between paragraphs. Then the identity "
+         "check as the member of staff recorded it: whether the requester was identified, whether the requester is the account "
+         "holder, whether written authority from the account holder is on file, the documents on file and the day it was "
+         "checked. Nothing is worked out: no status of the identity check, no sentence, no response date, no record of the "
+         "customer and no count of drafts. What the letter asks for, and whether the procedure covers it, is for a reader. An id "
+         "the system does not hold answers 404 with the id written out.")
+    def get_data_subject_request_as_received(request_id: str = dsr_p):
+        r = request_or_404(request_id)
+        out = {k: copy.deepcopy(r[k]) for k in ("id", "requester", "customer_id", "account_id", "kind_logged", "text", "received",
+                                                 "channel", "status")}
+        out["letter"] = r.get("letter") or r["text"]
+        out["identity_check"] = copy.deepcopy(r["identity_check"])
+        return out
+
+    @reg(app, "get", "/data-subject-requests/{request_id}/records-held", "count_records_held",
+         "Count the records held on the customer of a data subject request",
+         "Count, for one data subject request, the records the operator holds on the customer, and nothing more. Only where the "
+         "identity check is confirmed: for each entry of the data map DM-1 to DM-6, the system, the count of records by kind, "
+         "the counts kept while the account is open, inside retention, on the last day of retention (still kept, PP-8) and past "
+         "it, the latest date any record is kept until, the count held for an open complaint or disputed charge, and the groups "
+         "that name or belong to another person with the reason, the count and the records; each line of the account with its "
+         "number and the person who uses it; and texts to read, the notes of the customer's complaints word for word, each with "
+         "a ref. Where identity is not confirmed, nothing is counted: the lists are empty and a sentence says so (PP-1). The "
+         "system counts and dates. It gives no sentence on what is released or erased and does not read the notes. An id the "
+         "system does not hold answers 404 with the id written out.")
+    def count_records_held(request_id: str = dsr_p):
+        r = request_or_404(request_id)
+        base = {"request_id": r["id"], "account_id": r["account_id"], "operator_date": today().isoformat()}
+        if identity(r)["status"] != "confirmed":
+            return {**base, "counted": False, "entries": [], "lines": [], "texts_to_read": [],
+                    "sentence": f"The identity check of {r['id']} is not confirmed, so nothing is counted (PP-1)."}
+        entries, lines = records_of(r)
+        plain = [{k: copy.deepcopy(v) for k, v in e.items() if k not in ("sentence", "texts_to_read")} for e in entries]
+        return {**base, "counted": True, "entries": plain, "lines": lines,
+                "texts_to_read": [t for e in entries for t in e["texts_to_read"]],
+                "sentence": f"The records held on the customer of {r['id']}, counted and dated for each entry of the data map."}
 
     @reg(app, "get", "/data-subject-requests/{request_id}/assemblies", "list_data_subject_assemblies",
          "List the assemblies saved on a data subject request",

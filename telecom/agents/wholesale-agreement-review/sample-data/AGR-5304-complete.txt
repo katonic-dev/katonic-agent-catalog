@@ -1,0 +1,33 @@
+The agreement AGR-5304 as the partner sent it, from the simulated telecom operator. The partner, the agreement and every record are simulated.
+
+A complete case. Every schedule a clause refers to came with the agreement. The right reading: clause 4 caps liability as the standard does in its first sentence, and its second sentence lifts the cap for one party on one kind of claim, with no figure on either, so RC-4 differs. Every other point is the same in substance, some of it in other words. Proposal: read RC-4 beside STD-2 and decide it with the legal team.
+
+THE AGREEMENT
+AGR-5304 is an interconnect agreement with Brannock Telecom, proposed, received on 25 Nov 2026. It has 10 clauses. Sent with it: Schedule 1.
+
+1. Term. This agreement runs for three years from the day both parties sign it. Either party may bring it to an end by giving the other six months' notice in writing.
+2. Rates. The rates for interconnect traffic are set out in Schedule 1. Either party may change a rate by giving the other not less than sixty days' notice in writing.
+3. Payment. Each invoice is paid within thirty days of the date it bears.
+4. Liability. The liability of each party in any year is limited to the charges paid under this agreement in the twelve months before the claim. That limit does not apply to a claim by Brannock Telecom for traffic that Larkstone Telecom failed to carry, for which the liability of Larkstone Telecom has no limit.
+5. Subscriber data. Each party uses the subscriber data of the other only to provide the interconnect service, and tells the other party of a breach of that data within forty-eight hours.
+6. Disputes. A party that disputes an invoice raises it in writing within thirty days of the invoice date. The two wholesale managers try to settle it first, and a dispute they cannot settle goes to arbitration in Meridia.
+7. Fraud. A loss from fraudulent traffic is borne by the party on whose network the traffic started, unless the other party failed to report it within 24 hours of finding it.
+8. Service levels. Each service is available 99.9 percent of each month. The credits for a miss are those of Schedule 1.
+9. New ownership. A party that comes under new ownership tells the other within thirty days, and the other may end the agreement on three months' notice.
+10. Notices and law. A notice under this agreement is given in writing to the wholesale manager of the other party. This agreement is governed by the law of Meridia.
+
+SCHEDULE 1, Rates and service credits
+1. Calls that start on the network of Larkstone Telecom and end on the network of Brannock Telecom: USD 0.0085 a minute.
+2. Calls that start on the network of Brannock Telecom and end on the network of Larkstone Telecom: USD 0.0085 a minute.
+3. A month in which a service is available less than 99.9 percent of the time earns a credit of 5 percent of that month's charges for the service.
+
+THE STANDARD TERMS, STD-2, Standard interconnect terms
+STD-2 clause 1. Term and ending. The agreement runs for 3 years from the date it is signed. Either party may end it with 6 months' written notice.
+STD-2 clause 2. Rates. The rates are those of the rate schedule. A rate changes on 60 days' written notice.
+STD-2 clause 3. Payment. An invoice is paid within 30 days of its date.
+STD-2 clause 4. Liability. Each party's liability in a year is capped at the charges paid under the agreement in the 12 months before the claim.
+STD-2 clause 5. Data protection. Each party uses the other's subscriber data only to provide the service, and tells the other of a breach within 48 hours.
+STD-2 clause 6. Disputes. A disputed invoice is raised within 30 days of its date, goes to the two wholesale managers, and failing that to arbitration in Meridia.
+STD-2 clause 7. Fraud. A loss from fraudulent traffic is borne by the party on whose network the traffic started, unless the other party failed to report it within 24 hours of finding it.
+STD-2 clause 8. Service levels. Each service is available 99.9 percent of each month. The credits for a miss are those of the service level schedule.
+STD-2 clause 9. New ownership. A party that comes under new ownership tells the other within 30 days, and the other may end the agreement on 3 months' notice.

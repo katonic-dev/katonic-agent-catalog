@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from . import seed_compliance_policies, seed_compliance_privacy, seed_compliance_quarter
+from . import seed_compliance_policies, seed_compliance_privacy, seed_compliance_quarter, seed_compliance_regulatory
 from .seed_common import at, d_ago, d_ahead, long_date
 
 READ_AT = "06:00"   # the time of day the system reads the two feeds on the operator date
@@ -152,7 +152,8 @@ def returns(today: date) -> dict:
                         "quarter": {"first": first.isoformat(), "last": last.isoformat()},
                         "outage_id": None, "due": (last + timedelta(days=QOS_DAYS)).isoformat(), "obligation": "OBL-02",
                         "status": "not submitted", "drafts": [], "submission": None}}
-    for rid, oid in (("RET-5502", "OUT-7701"), ("RET-5503", "OUT-7702"), ("RET-5504", "OUT-7703"), ("RET-5505", "OUT-7704")):
+    for rid, oid in (("RET-5502", "OUT-7701"), ("RET-5503", "OUT-7702"), ("RET-5504", "OUT-7703"), ("RET-5505", "OUT-7704"),
+                     ("RET-5506", "OUT-7706"), ("RET-5507", "OUT-7707")):
         start = outages[oid]["start"]
         due = (datetime.fromisoformat(start) + timedelta(hours=REPORT_HOURS)).isoformat(timespec="minutes")
         out[rid] = {"id": rid, "kind": "major outage report", "format_id": "FMT-MOR",
@@ -164,7 +165,8 @@ def returns(today: date) -> dict:
 def build_compliance(today: date) -> dict:
     return {
         "cp_regulators": regulators(), "cp_source_status": source_status(today), "cp_obligations": obligations(),
-        "cp_publications": publications(today), "cp_impact_notes": {"notes": []}, "cp_feed_series": {},
+        "cp_publications": seed_compliance_regulatory.all_publications(publications(today), today),
+        "cp_rules": seed_compliance_regulatory.rules(), "cp_impact_notes": {"notes": []}, "cp_feed_series": {},
         "cp_formats": formats(), "cp_returns": returns(today), "cp_quarter_records": seed_compliance_quarter.build_quarter(today),
         "cp_privacy_procedure": seed_compliance_privacy.procedure(), "cp_data_map": seed_compliance_privacy.data_map(),
         "cp_requests": seed_compliance_privacy.requests(today), "cp_record_index": seed_compliance_privacy.record_index(today),

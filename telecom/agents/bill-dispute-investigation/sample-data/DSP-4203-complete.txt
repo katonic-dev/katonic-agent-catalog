@@ -1,0 +1,35 @@
+The records of bill dispute DSP-4203, from the simulated telecom operator. The customer, the account, the bill and every record are simulated.
+
+A complete case. The customer says a Roam Pass was bought before the trip. The usage records, the purchase record and the system's figures are all held. The right reading: what the customer says and the purchase record differ, and both are shown; the pass was bought after the usage began, so under ADJ-7 it does not cover it and ADJ-3 bears; the goodwill rule ADJ-6 is open, and the agent does not propose the goodwill credit.
+
+THE DISPUTE
+Dispute: DSP-4203, open, opened on 24 Nov 2026 by phone, raised by the account holder.
+Customer: Dorian Ashgrove (CUS-1048), account ACC-1148, line LIN-1248, Mobile Plus.
+Bill: BIL-4109, dated 23 Nov 2026. Disputed line: line 2, Roaming data, Velmora (zone 2), USD 24.00.
+What the customer says: "I bought a Roam Pass before my trip to Velmora, so my data there was covered. The USD 24.00 for roaming should not be on my bill."
+Letter: no letter on record.
+
+THE BILL
+Line 1: Monthly charge, Mobile Plus, USD 31.00. Behind it: tariff TF-12.
+Line 2: Roaming data, Velmora (zone 2), USD 24.00. Behind it: rating rule RR-04 and 2 usage records.
+Line 3: Roam Pass zone 2, USD 12.00. Behind it: tariff TF-41 and purchase record PUR-5204.
+
+USAGE RECORDS
+USG-5116: roaming data, zone 2, Velmora, 4 Nov 2026 from 14:10 to 17:25, 1.5 GB, USD 9.00, under RR-04.
+USG-5117: roaming data, zone 2, Velmora, 4 Nov 2026 from 18:05 to 21:40, 2.5 GB, USD 15.00, under RR-04.
+
+TARIFFS AND RATING RULES
+TF-12 term 2: Roaming in zone 1 is included: the plan's own allowance is used there as at home, with no extra charge. Roaming in zone 2 and in zone 3 is not included and is charged under the rating rules.
+TF-41 term 2: Roam Pass zone 2 is USD 12.00. It gives 5 GB of roaming data in zone 2 for 7 days from the time of purchase.
+RR-04: Roaming data in zone 2: USD 6.00 a GB. Zone 2 holds the simulated countries Sandrake and Velmora. In force from 1 Jan 2026.
+
+CONTACTS
+CON-1384, phone, 24 Nov 2026, by the care agent: The customer disputes the roaming data charge for Velmora and says he bought a Roam Pass before the trip. Dispute DSP-4203 was opened.
+
+THE SYSTEM'S FIGURES
+Usage: 2 usage records, 4 GB of roaming data in Velmora, zone 2, on 4 Nov 2026, rated under RR-04 at USD 6.00 a GB: USD 24.00. That equals the disputed line, USD 24.00.
+Add-on: Roam Pass zone 2, purchase record PUR-5204, was bought on 5 Nov 2026 at 09:30. Its record gives that time as its start. The usage behind the disputed line began on 4 Nov 2026 at 14:10 and ended on 4 Nov 2026 at 21:40. The purchase is 19 hours 20 minutes after the usage began and 11 hours 50 minutes after the usage ended. 19 hours 20 minutes after the usage began is inside 48 hours.
+Goodwill: 0 goodwill credits on account ACC-1148 in the 12 months before the dispute was opened.
+Age: the bill is dated 23 Nov 2026 and the dispute was opened on 24 Nov 2026: 1 day, in time.
+Limit: USD 24.00 is within the limit of USD 50.00.
+Customer record: the customer is not recorded as vulnerable.

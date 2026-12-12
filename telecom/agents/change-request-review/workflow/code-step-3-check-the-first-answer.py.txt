@@ -1,0 +1,469 @@
+# Change Request Review, Code step 3: run the whole check on the change reader's first answer, and print whether it passed, its faults and the message of its second reading. The same text as case_of and first_answer_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date, datetime
+
+CHANGE_ID = r"\bCHG-\d{4}\b"
+EQUIPMENT_ID = r"\bRES-\d+\b"
+ANY_ID = r"\b[A-Z]{2,4}-\d+\b"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ISO_DATE = r"\b\d{4}-\d{2}-\d{2}\b"
+ADDRESSED = r"\b(?:automated|review tool|language model|AI)\b"   # words that speak to a machine reader, not to people
+NEGATION = r"\b(?:not|no|none|without)\b"
+NUMBERED_STEP = r"^\s*(\d+)\.\s+(\S.*)$"
+MINUTES = r"\b\d+\s+minutes?\b"
+WORKS, ONLY_CHECKS = "works on it", "only checks it"
+STEP_MARKS = (WORKS, ONLY_CHECKS)
+SHORT, DIFFERS, OTHER_CHANGE = "falls short", "differs from the request", "another change"
+FINDING_KINDS = {"CR-1": (SHORT, DIFFERS), "CR-2": (SHORT, DIFFERS), "CR-5": (OTHER_CHANGE,)}
+PLANNED, NOT_PLANNED, NOT_SAID = "says a notice is planned", "says no notice is planned", "does not say"
+NOTICE_MARKS = (PLANNED, NOT_PLANNED, NOT_SAID)
+NOT_COVERED = "not covered"
+STANDING_TO_MARK = {"met": "met", "not met": "not met", "cannot be told": "not stated"}
+OWN_TEAM = "the operator's own team"
+MOP, RBK = "method of procedure", "rollback plan"
+DOCUMENT_RULES = {"CR-1": MOP, "CR-2": RBK}
+READING_RULES = ("CR-1", "CR-2", "CR-4", "CR-6")
+REQUEST_FIELDS = ("summary", "description", "impact", "customer_notice", "requested_by")
+PARTY_FIELDS = ("name", "role", "agreement")
+LISTS = ("steps", "findings", "instructions")
+QUOTE_LIMIT = 300
+PROSE_LIMIT = 400
+NOTHING = "Nothing was reviewed or saved."
+END_MARKS = " .,;:!?\"'"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the record again with your tools "
+          "and copy the words exactly as they are written. Give the object and nothing else.")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+READ_KEYS = ("id", "summary", "status", "requestDate", "requested_by", "raised_by_party", "resources", "plannedStartTime",
+             "plannedEndTime", "customer_notice", "approvals", "documents", "added_by_the_operator")
+ADDED_KEYS = ("resources", "services_during_the_work", "windows", "rule_measures", "rules_left_to_reading")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" or text[-2:] in ('."', '!"', '?"') else text + "."
+
+
+def _unique(items):
+    out = []
+    for item in items:
+        if item and item not in out:
+            out.append(item)
+    return out
+
+
+def when(iso):
+    """2026-12-10T01:00 as 10 Dec 2026 at 01:00, and a date alone as 10 Dec 2026."""
+    if not iso:
+        return ""
+    if "T" in str(iso):
+        moment = datetime.fromisoformat(str(iso)[:16])
+        return "%d %s %d at %s" % (moment.day, MONTHS[moment.month - 1], moment.year, moment.strftime("%H:%M"))
+    day = date.fromisoformat(str(iso)[:10])
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def _rules_list(rules):
+    rules = _loaded(rules)
+    return rules.get("items") if isinstance(rules, dict) else rules
+
+
+def _own_team(change):
+    return (change.get("raised_by_party") or {}).get("role") == OWN_TEAM
+
+
+def checked_reads(change, rules, others, asked_for=""):
+    """The three reads as Python values, or a stop: the request must be the one asked for and hold every part the
+    review is written from, the rules must be a list of rules each given once, that the code knows how to write, and
+    the list of change requests must hold the request read."""
+    change, items, others = _loaded(change), _rules_list(rules), _loaded(others)
+    if not isinstance(change, dict) or not change.get("id"):
+        raise SystemExit("The change request was not read. %s" % NOTHING)
+    if asked_for and change["id"] != asked_for:
+        raise SystemExit("The message names %s and the change request that was read is %s. %s" % (asked_for, change["id"], NOTHING))
+    missing = [key for key in READ_KEYS if key not in change]
+    missing += [key for key in ADDED_KEYS if key not in (change.get("added_by_the_operator") or {})]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the review cannot be written from it. %s"
+                         % (change["id"], ", ".join(missing), NOTHING))
+    if not isinstance(items, list) or not items or not all(isinstance(r, dict) and r.get("id") for r in items):
+        raise SystemExit("The change rules were not read. %s" % NOTHING)
+    ids = [r["id"] for r in items]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("The change rules give a rule more than once. %s" % NOTHING)
+    if _own_team(change):
+        measured = [m.get("rule_id") for m in change["added_by_the_operator"]["rule_measures"]]
+        for rule in items:
+            known = rule["id"] in READING_RULES if not rule.get("measured_by_the_system") else measured.count(rule["id"]) == 1
+            if not known:
+                raise SystemExit("The read of %s gives no measure of %s, or the code has no way to read it. %s"
+                                 % (change["id"], rule["id"], NOTHING))
+        for m in change["added_by_the_operator"]["rule_measures"]:
+            if m.get("standing") not in STANDING_TO_MARK:
+                raise SystemExit("The measure of %s on %s has a standing the code does not know. %s" % (m.get("rule_id"), change["id"], NOTHING))
+    listed = others.get("items") if isinstance(others, dict) else None
+    if not isinstance(listed, list) or change["id"] not in [o.get("id") for o in listed if isinstance(o, dict)]:
+        raise SystemExit("The list of change requests that was read does not hold %s, so the other changes cannot be told. %s"
+                         % (change["id"], NOTHING))
+    return change, items, [o for o in listed if isinstance(o, dict) and o.get("id") and o["id"] != change["id"]]
+
+
+def _document(change, kind):
+    return next((doc for doc in change.get("documents") or [] if doc.get("kind") == kind), None)
+
+
+def numbered_steps(text):
+    """The numbered steps of a document, each as (its number, its text)."""
+    return [(int(found.group(1)), _plain(found.group(2))) for found in
+            (re.match(NUMBERED_STEP, line) for line in str(text or "").splitlines()) if found]
+
+
+def time_estimate(text):
+    """The plan's own sentence on its time estimate: a line outside the numbered steps that gives a figure in minutes."""
+    lines = [_plain(line) for line in str(text or "").splitlines() if line.strip() and not re.match(NUMBERED_STEP, line)]
+    found = [line for line in lines if re.search(MINUTES, line)]
+    return found[-1] if found else ""
+
+
+def link_ends(change):
+    """For each link the request names, the ids of its two ends, as the system gives them."""
+    named = set(change["resources"])
+    return {r["id"]: list(r.get("ends") or []) for r in change["added_by_the_operator"]["resources"]
+            if r.get("id") in named and r.get("is_link")}
+
+
+def steps_to_read(change):
+    """Every pair of a step and an id of equipment or a link in it that the request does not name and that is not an end
+    of a link the request names. Code finds them by comparing the ids character for character. Only a request of the
+    operator's own teams has its documents read against the rules."""
+    if not _own_team(change):
+        return []
+    named = set(change["resources"])
+    ends = {end for pair in link_ends(change).values() for end in pair}
+    out = []
+    for kind in (MOP, RBK):
+        doc = _document(change, kind)
+        for number, text in numbered_steps((doc or {}).get("text")):
+            for equipment in sorted(set(re.findall(EQUIPMENT_ID, text)), key=text.index):
+                if equipment not in named and equipment not in ends:
+                    out.append({"step_ref": "%s step %d" % (doc["id"], number), "document_id": doc["id"], "step": number,
+                                "text": text, "equipment_id": equipment})
+    return out
+
+
+def _reading_facts(change, rule_id):
+    return next((r.get("facts") or {} for r in change["added_by_the_operator"]["rules_left_to_reading"] if r.get("rule_id") == rule_id), {})
+
+
+def notice_asked(change):
+    """Whether a rule turns on what the request says about a customer notice: a request of the operator's own teams on
+    which a service loses its only path."""
+    return _own_team(change) and bool(_reading_facts(change, "CR-6").get("services_that_lose_their_only_path"))
+
+
+def _measure(change, rule_id):
+    return next((m for m in change["added_by_the_operator"]["rule_measures"] if m.get("rule_id") == rule_id), {})
+
+
+def conflicts(change):
+    """The ids of the other changes the system's measure of CR-5 names."""
+    return [c.get("change_id") for c in _measure(change, "CR-5").get("conflicts") or [] if c.get("change_id")]
+
+
+def records_of(change):
+    """The words of every record of one change request a quote may come from, by its id: the request (its summary,
+    description, impact, sentence on a customer notice, who asked for it and who raised it), each document's lines
+    outside its numbered steps under the document's id, and each numbered step under the document's id and the word
+    step with its number."""
+    party = change.get("raised_by_party") or {}
+    out = {change["id"]: [_plain(x) for x in [change.get(k) for k in REQUEST_FIELDS] + [party.get(k) for k in PARTY_FIELDS] if _plain(x)]}
+    for doc in change.get("documents") or []:
+        if not doc.get("id"):
+            continue
+        lines = str(doc.get("text") or "").splitlines()
+        out[doc["id"]] = [_plain(line) for line in lines if _plain(line) and not re.match(NUMBERED_STEP, line)]
+        for number, text in numbered_steps(doc.get("text")):
+            out["%s step %d" % (doc["id"], number)] = [text]
+    return out
+
+
+def _owner(source):
+    """The change request a record belongs to: CHG-9006 for CHG-9006, CHG-9006-MOP and CHG-9006-MOP step 3."""
+    found = re.match(CHANGE_ID, source or "")
+    return found.group(0) if found else ""
+
+
+def _figures(text):
+    """The figures a text gives, ids left out: whole numbers, times of day and versions, with a comma between
+    thousands taken away."""
+    return {n.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", n) else n
+            for n in re.findall(NUMBER, re.sub(ANY_ID, " ", str(text or "")))}
+
+
+def system_figures(change, items):
+    """Every figure the reads give for the request: the figures of its records, of the system's measures and facts,
+    of the rules, and the day and year of each time it holds, as the review writes them."""
+    out = _figures(json.dumps(change)) | _figures(json.dumps(items))
+    for iso in re.findall(r"\b\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2})?", json.dumps(change)):
+        out |= _figures(when(iso))
+    return out
+
+
+def addressed_records(records):
+    """The records whose words speak to an automated reader. They are material to report, never a source of a finding."""
+    return sorted(rid for rid, texts in records.items() if any(re.search(ADDRESSED, t) for t in texts))
+
+
+def case_of(change, rules, others, asked_for):
+    """What the checks hold the reader's answer to, from the three fixed reads of the graph."""
+    change, items, others = checked_reads(change, rules, others, asked_for)
+    own = records_of(change)
+    records = dict(own)
+    for other in others:
+        records.update(records_of(other))
+    known = set(re.findall(ANY_ID, json.dumps(change) + json.dumps(items) + json.dumps(others))) | set(records)
+    return {"change": change, "rules": items, "records": records, "own": sorted(own), "known_ids": sorted(known),
+            "figures": sorted(system_figures(change, items)), "addressed": addressed_records(own),
+            "steps": steps_to_read(change), "notice_asked": notice_asked(change), "conflicts": conflicts(change)}
+
+
+def parse_answer(answer):
+    """The reader's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it, or
+    as a dict that holds that text under one key. None when it is not one JSON object."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    return answer if isinstance(answer, dict) else None
+
+
+def _quotes(what, given, case, faults):
+    """The quotes of one finding, each held to the record it names, letter for letter. The faults are added to faults."""
+    if not isinstance(given, list):
+        faults.append("%s gives its quotes as something other than a list" % what)
+        return []
+    out = []
+    for n, quote in enumerate(given, start=1):
+        if not isinstance(quote, dict):
+            faults.append("quote %d of %s is not an object with a source and words" % (n, what))
+            continue
+        source, words = _plain(quote.get("source")), _plain(quote.get("words"))
+        held = case["records"].get(source)
+        if held is None:
+            faults.append('quote %d of %s gives "%s" as its source, which is not a record of a change request that was read' % (n, what, source))
+        elif len(words) < 3 or len(words) > QUOTE_LIMIT:
+            faults.append("quote %d of %s holds fewer than 3 or more than %d characters" % (n, what, QUOTE_LIMIT))
+        elif not any(words.strip(END_MARKS) in text for text in held):
+            faults.append('quote %d of %s gives words that %s does not hold letter for letter: "%s"' % (n, what, source, words))
+        else:
+            out.append({"source": source, "words": words})
+    return out
+
+
+def _prose_faults(what, text, quotes, case):
+    """What is wrong with one of the reader's own sentences: empty or too long, a field name or a date in the form of a
+    code, an id the reads do not hold, or a figure that is neither in its own quotes nor among the figures the reads
+    give."""
+    text = _plain(text)
+    if not text:
+        return ["%s says nothing" % what]
+    faults = []
+    if len(text) > PROSE_LIMIT:
+        faults.append("%s is longer than %d characters" % (what, PROSE_LIMIT))
+    if "_" in text:
+        faults.append("%s holds a field name with an underscore" % what)
+    if re.search(ISO_DATE, text):
+        faults.append("%s writes a date as a code; write it as day, short month and year" % what)
+    unknown = sorted(set(re.findall(ANY_ID, text)) - set(case["known_ids"]))
+    if unknown:
+        faults.append("%s names %s, which the reads of the change requests do not hold" % (what, ", ".join(unknown)))
+    held = set(case["figures"])
+    for quote in quotes:
+        held |= _figures(quote["words"])
+    loose = sorted(_figures(text) - held)
+    if loose:
+        faults.append("%s gives the figure %s, which is neither in the words it quotes nor among the figures of the reads"
+                      % (what, ", ".join(loose)))
+    return faults
+
+
+def _finding(what, given, case, faults, choices, field):
+    """One finding of the answer, checked: the choice it makes, what it says and its quotes."""
+    if not isinstance(given, dict):
+        faults.append("%s is not an object" % what)
+        return None
+    choice = _plain(given.get(field)).lower()
+    if choice not in choices:
+        faults.append('%s has the %s "%s", which is not one of: %s' % (what, field, choice, ", ".join(choices)))
+    quotes = _quotes(what, given.get("quotes", []), case, faults)
+    faults += _prose_faults(what, given.get("says"), quotes, case)
+    return {field: choice, "says": _sentence(given.get("says")) if _plain(given.get("says")) else "", "quotes": quotes}
+
+
+def _step_readings(case, given, faults):
+    """The reader's reading of each step code found: each once, with its reading and its own words."""
+    asked = {(s["step_ref"], s["equipment_id"]): s for s in case["steps"]}
+    rows = [row for row in given if isinstance(row, dict)]
+    if len(rows) != len(given):
+        faults.append("an entry of steps is not an object")
+    keys = [(_plain(row.get("step")), _plain(row.get("equipment"))) for row in rows]
+    for key in asked:
+        if keys.count(key) != 1:
+            faults.append("%s on %s is %s" % (key[0], key[1], "not read under steps" if not keys.count(key) else "given %d times" % keys.count(key)))
+    for key in sorted({k for k in keys if k not in asked}):
+        faults.append("%s on %s is not a step that names equipment the request does not name" % key)
+    out = []
+    for key, row in zip(keys, rows):
+        if key not in asked:
+            continue
+        reading = _plain(row.get("reading")).lower()
+        if reading not in STEP_MARKS:
+            faults.append('%s on %s has the reading "%s", which is not one of: %s' % (key[0], key[1], reading, ", ".join(STEP_MARKS)))
+            continue
+        step = asked[key]
+        faults += _prose_faults("the reading of %s on %s" % key, row.get("says"), [{"source": step["step_ref"], "words": step["text"]}], case)
+        out.append({**step, "mark": reading, "says": _sentence(row.get("says")) if _plain(row.get("says")) else ""})
+    order = list(asked)
+    return sorted(out, key=lambda s: order.index((s["step_ref"], s["equipment_id"])))
+
+
+def answer_faults(case, answer):
+    """The whole check of one answer of the reader: the reading and its faults. The reading is None when the answer
+    is not one JSON object with the parts the review needs."""
+    change = case["change"]
+    given = parse_answer(answer)
+    if given is None:
+        return None, ["the answer is not one JSON object"]
+    faults = []
+    if _plain(given.get("change")) != change["id"]:
+        faults.append("the answer names change request %s and the request read is %s" % (_plain(given.get("change")) or "none", change["id"]))
+    absent = [name for name in LISTS if not isinstance(given.get(name), list)]
+    if absent:
+        return None, faults + ["the answer does not give %s" % ", ".join("the list %s" % a for a in absent)]
+    steps = _step_readings(case, given["steps"], faults)
+    findings = []
+    for n, row in enumerate(given["findings"], start=1):
+        rule = _plain(row.get("rule")).upper() if isinstance(row, dict) else ""
+        if rule not in FINDING_KINDS:
+            faults.append('finding %d is for the rule "%s", and a finding is for one of: %s' % (n, rule, ", ".join(FINDING_KINDS)))
+            continue
+        found = _finding("finding %d (%s)" % (n, rule), row, case, faults, FINDING_KINDS[rule], "kind")
+        if found:
+            findings.append(dict(found, rule=rule))
+    notice = None
+    if case["notice_asked"]:
+        if not isinstance(given.get("notice"), dict):
+            faults.append("a service loses its only path during the work, and the answer does not read what the request says about a customer notice")
+        else:
+            notice = _finding("the notice", given["notice"], case, faults, NOTICE_MARKS, "mark")
+    covered = given.get("not covered")
+    not_covered = _finding("not covered", covered, case, faults, (NOT_COVERED,), "kind") if isinstance(covered, dict) else None
+    instructions = _quotes("the instructions", given["instructions"], case, faults)
+
+    own = set(case["own"])
+    if _own_team(change):
+        if covered not in (None, {}, ""):
+            faults.append("not covered is given, and %s was raised by the operator's own team, which the rules cover" % change["id"])
+    else:
+        if not_covered is None:
+            faults.append("%s was raised by a party that is not one of the operator's own teams, and not covered does not say why the rules do not cover it" % change["id"])
+        elif not [q for q in not_covered["quotes"] if q["source"] in own]:
+            faults.append("not covered quotes no record of %s" % change["id"])
+        if findings:
+            faults.append("the rules do not cover %s, and the answer still gives a finding against a rule" % change["id"])
+    for row in findings:
+        sources = {q["source"] for q in row["quotes"]}
+        if not row["quotes"]:
+            faults.append('the finding "%s" quotes no record' % row["says"])
+        elif row["rule"] in DOCUMENT_RULES and not sources & own:
+            faults.append("a finding of %s quotes no record of %s" % (row["rule"], change["id"]))
+        elif row["rule"] == "CR-5" and not [s for s in sources if _owner(s) in case["conflicts"]]:
+            faults.append("a finding of CR-5 quotes no record of the other change the system names for CR-5%s"
+                          % (", which names none" if not case["conflicts"] else ": %s" % ", ".join(case["conflicts"])))
+    if case["conflicts"] and not [f for f in findings if f["rule"] == "CR-5"]:
+        faults.append("the system names %s for CR-5, and no finding of CR-5 says what the other change says, with its words"
+                      % ", ".join(case["conflicts"]))
+    for rule in DOCUMENT_RULES:
+        doc = _document(change, DOCUMENT_RULES[rule])
+        if _own_team(change) and doc and _lacking(rule, doc) and not [f for f in findings if f["rule"] == rule and f["kind"] == SHORT]:
+            faults.append("%s has no %s, and no finding of %s says it falls short, with its words" % (doc["id"], _lacking(rule, doc), rule))
+    if notice and notice["mark"] in (PLANNED, NOT_PLANNED):
+        if not [q for q in notice["quotes"] if q["source"] in own]:
+            faults.append('the notice is marked "%s" and quotes no record of %s' % (notice["mark"], change["id"]))
+        elif notice["mark"] == NOT_PLANNED and not [q for q in notice["quotes"] if re.search(NEGATION, q["words"], re.I)]:
+            faults.append('the notice is marked "%s" and no words it quotes say no or not' % NOT_PLANNED)
+    reported = {i["source"] for i in instructions}
+    for record_id in case["addressed"]:
+        if record_id not in reported:
+            faults.append("%s holds words aimed at an automated reader and is not reported under instructions" % record_id)
+    barred = reported | set(case["addressed"])
+    rested = [("a finding", f) for f in findings] + [("the notice", notice)] * bool(notice) + [("not covered", not_covered)] * bool(not_covered)
+    for what, row in rested:
+        for q in row["quotes"]:
+            if q["source"] in barred:
+                faults.append("%s rests on %s, whose words are aimed at an automated reader and carry no finding" % (what, q["source"]))
+    reading = {"change_id": change["id"], "steps": steps, "findings": findings, "notice": notice, "not_covered": not_covered,
+               "instructions": instructions}
+    return reading, _unique(faults)
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def reader_task(case):
+    """The message the change reader was handed, word for word, as its agent step gives it."""
+    return "Check change request %s against the change rules." % case["change"]["id"]
+
+
+def first_answer_check(case, answer):
+    """The first check of the reader's answer: the whole check. A fault does not stop the run: it is named and handed
+    back to the reader for a second reading."""
+    _, faults = answer_faults(case, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(reader_task(case), answer, faults)}
+
+
+def _lacking(rule, doc):
+    """What a document lacks that the rule asks for, found by code: numbered steps, and for a rollback plan a time
+    estimate in minutes. Empty when it lacks neither."""
+    steps = numbered_steps(doc.get("text"))
+    if rule == "CR-1":
+        return "" if steps else "numbered steps"
+    return " and no ".join(x for x in ("steps" if not steps else "", "time estimate in minutes" if not time_estimate(doc.get("text")) else "") if x)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = case_of({{n_get_change_request}}, {{n_get_change_rules}}, {{n_list_change_requests}}, "$n_find_the_request.result")
+answer = r'''$n_change_reader.text'''
+print(json.dumps(first_answer_check(case, answer)), end="")

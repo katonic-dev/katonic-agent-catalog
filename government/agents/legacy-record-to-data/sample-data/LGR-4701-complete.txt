@@ -1,0 +1,33 @@
+Simulated legacy record of the simulated authority Port Ilvane Municipality: a clean planning decision, every field on the scan.
+As the records system serves it with MUNICIPALITY_TODAY=2026-11-30 (get_legacy_record LGR-4701).
+
+Record: LGR-4701
+Title: Planning decision P/1985/0233, 12 Heron Close
+Catalogued as: planning decision, Planning decisions, box 14
+Read against: LDS-1
+Bureau's note: Read off the scan by the scanning bureau's character reader. A mark the reader could not read is shown as ?. A stamp is shown as [stamp: ...], a struck word as [struck: ...], handwriting as [hand: ...] and a note in the margin as [margin: ...]. Line breaks are those of the paper.
+
+--- LGR-4701-P01 (page 1 of 2) ---
+PORT ILVANE BOROUGH COUNCIL
+TOWN AND COUNTRY PLANNING
+NOTICE OF DECISION
+Ref. P/1985/0233
+Applicant: Mrs Edith Corran
+Site: 12 Heron Close, Port Ilvane
+Parcel: 03318-9
+Application received 14th February, 1985.
+The Council, having considered the application for a single storey exten-
+sion at the rear of the dwelling, hereby GRANT permission subject to the
+following conditions:
+1. The work shall be begun within five years of the date of this notice.
+2. The materials of the walls and roof shall match those of the existing
+dwelling.
+3. No window shall be put in the side wall facing No. 14.
+Dated 9th May, 1985.
+Borough Planning Officer
+
+--- LGR-4701-P02 (page 2 of 2) ---
+SCHEDULE OF PLANS
+P/1985/0233
+Drawing 1, site plan. Drawing 2, floor plan and elevations.
+Both drawings stamped as approved with the notice of decision.

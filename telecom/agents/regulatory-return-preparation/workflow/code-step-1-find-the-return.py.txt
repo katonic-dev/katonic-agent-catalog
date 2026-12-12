@@ -1,4 +1,4 @@
-# Regulatory Return Preparation, Code step 1: the one return id in the message. The same text as find_return_id in step.py.
+# Regulatory Return Preparation, Code step 1: the one return the message names. The same text as find_return_id in step.py.
 import re
 
 RETURN_ID = r"\bRET-\d{4}\b"

@@ -1,4 +1,4 @@
-# Settlement Reconciliation, Code step 1: the one settlement statement id in the message. The same text as find_statement_id in step.py.
+# Settlement Reconciliation, Code step 1: the one settlement statement id the message names. The same text as find_statement_id in step.py.
 import re
 
 STATEMENT_ID = r"\bSTM-\d{4}\b"

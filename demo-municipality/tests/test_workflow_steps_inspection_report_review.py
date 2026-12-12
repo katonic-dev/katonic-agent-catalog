@@ -314,7 +314,7 @@ def test_in_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     a["findings"][0]["quote"] = a["findings"][0]["quote"] + " and more"
     values.update(report_reader=as_text(a), report_reader_second_reading=text)
     first = json.loads(run(pasted(files["2"], "", values, True)))
-    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert first["passed"] is False and "Your first answer to this task was refused for these faults:" in first["message"]
     assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))
 
 
@@ -341,8 +341,8 @@ def test_in_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
     first = s.first_check(as_text(a), as_filed(authority, rid), rid)
     assert first["passed"] is False and any("is not in part N2 of INR-5408" in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
-    assert lines[0] == "Review inspection report %s." % rid and lines[2] == "Your answer was refused for these faults:"
-    assert lines[3].startswith("- ") and "Your answer was:" in lines and first["message"].endswith(s.REPAIR)
+    assert lines[0] == "Review inspection report %s." % rid and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert lines[3].startswith("- ") and first["message"].endswith(s.REPAIR)
     mended = wrong(rid)
     mended["findings"][0]["why"] = "Food with no date label, read again."
     *_, body, saved, reply = in_run(authority, rid, a, mended)

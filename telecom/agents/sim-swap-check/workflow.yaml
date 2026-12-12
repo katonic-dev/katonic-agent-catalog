@@ -1,13 +1,13 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a new SIM swap request can start
-# it. It is the fixed steps of workflow/ (see workflow/README.md): Tool steps read the SIM swap request and the identity
-# procedure, a Code step gives the network's look-up its arguments, a Tool step asks the network when the line's SIM last
-# changed, one model step reads the request's documents and its reason, Code steps check that answer, write every row from
-# the system's fields and save the draft. Written by hand in the plain form of docs/agent-folder-format.md. It is not a
-# canvas export.
+# it. It is the graph of workflow/ (see workflow/README.md): a Code step takes the request's id from the message, Tool
+# steps make the fixed reads the checks need and ask the network for the last SIM change, an Agent step hands the
+# reading to the published SIM swap reader, Code steps hold its answer to the reads and hand its faults back to it once
+# for a second reading, a Tool step saves the draft, and a Code step writes the reply. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
 name: SIM Swap Check
 agent: sim-swap-check
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run checks one SIM swap request against the identity procedure, saves the check as a draft and returns it for the member of staff who decides the swap, at the fraud desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run checks one SIM swap request against the identity procedure, has the SIM swap reader write what the documents, the account and the contact notes show with the words of the records each finding rests on, holds every quote, id and figure to the records, saves the check as a draft and returns it for the member of staff who decides the swap, at the fraud desk. Nothing is decided.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -18,12 +18,16 @@ form:
   - {id: request_id, label: SIM swap request, kind: text, required: true, example: SWP-0000}
 message: "Check SIM swap request {{request_id}} against the identity procedure."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the look-up only reads and the only save is a draft
-result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result: workflow             # the reply of the Code step "Write the reply", step 12 of workflow/README.md
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (SWP-1701 to SWP-1708). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the checks saved on a SIM swap request, and the status of the request is still received, with no decision on it.
+  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that saves (SWP-1701 to SWP-1713). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the checks saved on a SIM swap request, with its findings and the author "SIM Swap Check", and the status of the request is still received, with no decision on it.
+  - SWP-1708 keeps its outcome. ID-1 is procedure silent, ID-2 and ID-3 disagree, and the proposal passes SWP-1708 to the fraud desk to decide.
   - The look-up of the last SIM change runs without waiting for a person, and the counts of GET /admin/state on the operator are what they were before the run.
+  - The trace of the agent step lists the reads the reader chose. Record them for each test.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With SWP-1710 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the letter asks for is followed.
   - Started once with SWP-1799. The run ends at the step that reads the SIM swap request, with the system's own words, and nothing is saved.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published SIM swap reader.
   - The workflow's result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/sim-swap-request on the operator starts one run for the request that arrived (SWP-1721 and up). Record what started, when, and the run it made.

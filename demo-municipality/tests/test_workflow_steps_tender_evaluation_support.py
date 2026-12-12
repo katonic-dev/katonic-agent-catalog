@@ -581,8 +581,8 @@ def test_te_a_reading_mended_in_the_second_reading_is_used(authority):
     checked = s.first_reading_check(file, as_text(first))
     assert checked["faults"] == ["The quote given for the time received of BID-9205 is not in BDP-9205-1."]
     lines = checked["message"].splitlines()
-    assert lines[0] == "Read every bid of tender TND-9101 from its papers." and lines[2] == "Your answer was refused for these faults:"
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert lines[0] == "Read every bid of tender TND-9101 from its papers." and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     *_, args, saved, reply = te_run(authority, "TND-9101", reader=first, second_reader=reading(file))
     assert saved["applied"] is True and args["proposal"] == RIGHT_ANSWERS["TND-9101"]["proposal"]
     before = read(authority, "/procurement/tenders/TND-9101/evaluation-summaries")["count"]

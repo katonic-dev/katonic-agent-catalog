@@ -638,6 +638,86 @@ def register(app, ctx: Ctx) -> None:
     def run_fraud_patterns(account_id: str = acc_p):
         return account_read(account_id)
 
+    # ------------------------------------------------------------ the plain reads: the list as recorded, and the measures alone
+    def documents_of(account_id: str) -> list:
+        return sorted((x for x in rs("documents").values() if x["account_id"] == account_id), key=lambda x: (x["received_on"], x["id"]))
+
+    def as_recorded(account_id: str) -> dict:
+        """One account of the list as the records hold it: no measure, no marker, no decision and no sentence."""
+        whole = account_whole(d(), account_id)
+        account = {k: whole[k] for k in ("id", "kind", "opened", "service_address")}
+        if whole.get("number_block"):
+            account["number_block"] = whole["number_block"]
+        return {"account_id": account_id, "account": account,
+                "customer": {k: whole["customer"][k] for k in ("id", "name", "kind")},
+                "lines": [{k: ln[k] for k in ("id", "number", "kind", "opened", "status")} for ln in whole["lines"]],
+                "notes": [{"note_id": f"{account_id} note {n}", **note} for n, note in enumerate(whole["notes"], start=1)],
+                "documents": [{"document_id": x["id"], **{k: x[k] for k in ("kind", "from", "received_on", "received_through", "text")}}
+                              for x in documents_of(account_id)]}
+
+    @reg(app, "get", "/flagged-accounts/as-recorded", "list_flagged_accounts_as_recorded",
+         "List the accounts the night's screening put up, as recorded",
+         "Read the accounts the night's screening put up as the records hold them, in the list's order, with nothing measured "
+         "and nothing worked out. For each account: the account (its id, whether consumer or business, the date it was "
+         "opened, the service address, and the block of numbers a business has for its own use where there is one); the "
+         "customer's id, name and kind; each line with its id, number, kind, the date it was opened and its status; the notes "
+         "on the account, each with an id of the account and its place (for example ACC-1104 note 1), its author's role, its "
+         "date and its text; and the letters and statements on file for the account, each with its own id, its kind, who it "
+         "is from, the day it was received, how it came in and its whole text. It gives no pattern, no measure, no count, no "
+         "comparison, no customer's marker and no decision: the measures are read with the measures of one account. With day, "
+         "the night of the screening, and with account_id, one account of the list, as the list of the night's screening "
+         "takes them: for another night the list is empty and the sentence says the system holds no list for it; for an "
+         "account the screening did not put up, no item and a sentence that says it is not on the list. An account the "
+         "operator does not hold answers 404 with the id written out. It reads only.")
+    def list_flagged_accounts_as_recorded(
+            day: str = Query("", description="The night of the screening. " + DAY_DESCRIPTION),
+            account_id: str = Query("", description="One account's id, for example ACC-1104, to read that account alone as it is "
+                                                    "recorded. Leave empty for the whole list.")):
+        nl = night_list()
+        asked_day = day_asked(day, today())
+        aid = " ".join(account_id.split()).upper()
+        if aid and ("cu_accounts" not in d() or account_whole(d(), aid) is None):
+            raise HTTPException(404, f"The fraud system holds no account with the id {aid}. Nothing else was read and nothing was saved.")
+        fields = day_fields(asked_day, today())
+        fields["list_held_for_the_day"] = asked_day == nl["screened_on"]
+        head = {"list_id": nl["id"], "screened_on": nl["screened_on"], "screened_on_written_out": long_date(nl["screened_on"]),
+                **fields, **({"asked_for": aid} if aid else {})}
+        if not fields["list_held_for_the_day"]:
+            return listing([], **head, sentence=f"The fraud system holds {list_words()} and no list for {long_date(asked_day)}.")
+        ids = [x for x in nl["account_ids"] if x in d().get("cu_accounts", {}) and (not aid or x == aid)]
+        items = [as_recorded(x) for x in ids]
+        if aid and not items:
+            sentence = f"{aid} is not on {list_words()}."
+        elif aid:
+            sentence = f"{aid} is on {list_words()}. It is given as recorded: nothing is measured here."
+        else:
+            sentence = (f"{_n(len(items), 'account')} {'is' if len(items) == 1 else 'are'} on {list_words()}. They are given as "
+                        "recorded: nothing is measured here.")
+        return listing(items, **head, sentence=sentence)
+
+    @reg(app, "get", "/accounts/{account_id}/measures", "get_fraud_account_measures", "Get the system's measures of one account",
+         "Read what the fraud system measured on one account, and nothing else: the seven patterns in order, FP-1 to FP-7, each "
+         "with the measured value in words (measured), the threshold in words (threshold), the standing (met, not met, or "
+         "cannot be told) and the system's sentence with the figures and the record ids, and for a pattern that is met the "
+         "records behind the value; the patterns met, the patterns that cannot be told and a sentence on the account; the "
+         "outgoing calls of each line on each day of the period, as a sentence; the service address the account holds set "
+         "beside the address the line-opening records give, as whether the two are the same and a sentence; whether the "
+         "account is on the night's list; and the period with its first and last day. It gives no note, no letter, no "
+         "customer's marker and no decision. " + LIMITS + "It works for any account the operator holds. An id the operator "
+         "does not hold answers 404 with the id written out, and nothing is measured. " + NOT_DONE)
+    def get_fraud_account_measures(account_id: str = acc_p):
+        aid = account_id.strip().upper()
+        whole = account_whole(d(), aid) if "cu_accounts" in d() else None
+        if whole is None:
+            raise not_found("account", aid, "The customer system holds no account with that id. Nothing was measured and "
+                            "nothing was saved.")
+        m = measure(whole, short=True)
+        return {"account_id": aid, "on_the_nights_list": aid in night_list()["account_ids"], "period": period(),
+                "measurement_worked_out": m,
+                "also_worked_out": {"outgoing_calls_by_day": calls_by_day(whole["lines"], short=True),
+                                    "addresses_compared": addresses(whole, short=True)},
+                "sentence": m["sentence"]}
+
     @reg(app, "get", "/fraud-referrals", "list_fraud_referrals", "List the saved drafts of the fraud referral list",
          "Read every saved draft of the fraud referral list, the earliest first. Each draft has its version number, who wrote "
          "it, the time it was saved, the id and the date of the night's list it is for, its entries (for each account the "

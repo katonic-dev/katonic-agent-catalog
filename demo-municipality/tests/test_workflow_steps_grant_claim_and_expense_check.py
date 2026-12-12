@@ -485,7 +485,7 @@ def test_gc_an_answer_mended_in_the_second_reading_is_saved_from_the_second(auth
     assert checked["faults"] == ["The quote of line 1, paper 1 is not in GCP-8503-2."]
     lines = checked["message"].splitlines()
     assert lines[0] == "Check grant claim GCL-8503 against its grant agreement." and lines[2] == s.REFUSED
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     mended = copy.deepcopy(reading(file))
     mended["lines"][1]["finding"] = "Read again."
     *_, body, saved, reply = gc_run(authority, "GCL-8503", answer=first, second=mended)

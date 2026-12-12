@@ -1,13 +1,16 @@
-# Settlement Reconciliation, Code step 2: check the statement and the measure that were read, and print what the model is given. The same text as prepare in step.py.
+# Settlement Reconciliation, Code step 2: check that the three reads are of the statement asked for and whole before the reader is asked, and print what the reader is to read. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
+import re
 
 NOTHING = "Nothing was reconciled or saved."
-STATEMENT_KEYS = ("id", "partner_name", "agreement_id", "period", "status", "cover_note", "rows", "stated_total", "sentence")
+STATEMENT_KEYS = ("id", "partner_id", "partner_name", "agreement_id", "period", "status", "cover_note", "rows", "stated_total",
+                  "sentence")
 MEASURE_KEYS = ("statement_id", "rows", "totals", "standing")
 ROW_KEYS = ("row", "route", "statement", "own_records", "difference", "same_on_both_sides", "within_tolerance", "tolerance_sentence",
             "rates_sentence", "statement_rate_is_an_earlier_rate_of_the_period", "days_at_the_edges", "edge_sentence",
             "declared_twice_with", "declared_twice_sentence", "counted_under_row", "operator_holds_records_of_the_route")
+CORRESPONDENCE_KEYS = ("statement_id", "partner_name", "mails", "dispute_history", "other_statements", "sentence")
 
 
 def _loaded(value):
@@ -15,20 +18,15 @@ def _loaded(value):
     return json.loads(value) if isinstance(value, str) else value
 
 
-def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
-
-
 def _listed(items):
     items = [str(x) for x in items]
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1] if items else ""
 
 
-def checked_reads(statement, measure, asked_for=""):
-    """The two reads as Python values, or a stop: the statement must be the one asked for, the measure must be of that
-    statement, and each must hold every part the reply is written from."""
-    statement, measure = _loaded(statement), _loaded(measure)
+def checked_reads(statement, measure, correspondence, asked_for=""):
+    """The three reads as Python values, or a stop: the statement must be the one asked for, the measure and the
+    correspondence must be of that statement, and each must hold every part the reply is written from."""
+    statement, measure, correspondence = _loaded(statement), _loaded(measure), _loaded(correspondence)
     if not isinstance(statement, dict) or not statement.get("id"):
         raise SystemExit("The settlement statement was not read. %s" % NOTHING)
     if asked_for and statement["id"] != asked_for:
@@ -51,17 +49,38 @@ def checked_reads(statement, measure, asked_for=""):
         lacking = [key for key in ROW_KEYS if key not in r]
         if lacking:
             raise SystemExit("The measure of row %s of %s does not hold %s. %s" % (r.get("row"), statement["id"], ", ".join(lacking), NOTHING))
-    return statement, measure
+    if not isinstance(correspondence, dict) or correspondence.get("statement_id") != statement["id"]:
+        raise SystemExit("The mails and earlier disputes that were read are not those of %s. %s" % (statement["id"], NOTHING))
+    missing = [key for key in CORRESPONDENCE_KEYS if key not in correspondence]
+    if missing:
+        raise SystemExit("The read of the mails and earlier disputes of %s does not hold %s. %s"
+                         % (statement["id"], ", ".join(missing), NOTHING))
+    records = correspondence["mails"] + correspondence["dispute_history"]
+    if not all(isinstance(x, dict) and x.get("id") and isinstance(x.get("text"), str) for x in records):
+        raise SystemExit("A mail or an earlier dispute of %s comes without its id or its text. %s" % (statement["id"], NOTHING))
+    ids = [x["id"] for x in records]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("The read of the mails and earlier disputes of %s gives a record twice. %s" % (statement["id"], NOTHING))
+    return statement, measure, correspondence
 
 
-def prepare(statement, measure, asked_for=""):
-    """Check the reads, then build what the model is given: the statement's id and the partner's cover note. Nothing else:
-    every row is marked and written by code from the system's measure."""
-    statement, measure = checked_reads(statement, measure, asked_for)
-    return {"statement_id": statement["id"], "partner": statement["partner_name"], "cover_note": _plain(statement["cover_note"])}
+def check_reads(statement, measure, correspondence, asked_for):
+    """The step after the three reads: they belong together and to the statement asked for, or the run stops before the
+    reader is asked."""
+    statement, measure, correspondence = checked_reads(statement, measure, correspondence, asked_for)
+    return {"statement_id": statement["id"], "rows": [r["row"] for r in measure["rows"]],
+            "records": [x["id"] for x in correspondence["mails"] + correspondence["dispute_history"]],
+            "task": reader_task(statement["id"])}
+
+
+def reader_task(statement_id):
+    """The message the settlement reader is handed, word for word, as its agent step gives it."""
+    return "Read the cover note, the partner's mails and the earlier disputes of settlement statement %s." % statement_id
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 statement = {{n_get_settlement_statement}}
 measure = {{n_measure_statement_against_own_records}}
-print(json.dumps(prepare(statement, measure, "$n_find_the_statement.result")), end="")
+correspondence = {{n_get_settlement_correspondence}}
+asked = r'''$n_find_the_statement.result'''
+print(json.dumps(check_reads(statement, measure, correspondence, asked)), end="")

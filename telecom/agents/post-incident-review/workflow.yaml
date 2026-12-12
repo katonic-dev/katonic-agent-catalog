@@ -1,12 +1,13 @@
 # The workflow of this agent, so that the incident manager starts it from Work Room, Automations, and the incident
-# system can start it with a call when an incident is closed. It is the fixed steps of workflow/ (see
-# workflow/README.md): Tool steps read the incident, its waits and the review format, one model step judges the cause
-# from the notes, Code steps check that answer, write every row and every section from the system's fields and save
-# the draft. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+# system can start it with a call when an incident is closed. It is the graph of workflow/ (see workflow/README.md):
+# a Code step takes the incident's id from the message, Tool steps make the fixed reads the checks need, an Agent step
+# hands the reading to the published incident reader, Code steps hold its answer to the reads and hand its faults back
+# to it once for a second reading, a Tool step saves the draft, and a Code step writes the reply. Written by hand in
+# the form of docs/agent-folder-format.md for a model-led agent.
 name: Post-incident Review
 agent: post-incident-review
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run writes the first draft of the review of one closed incident from the operator's records, saves it as a draft and returns it for the incident manager at the network operations desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one closed incident, has the incident reader write the cause, the decisions and the gaps with the words of the records each rests on, holds every quote, id and figure to the records, saves the review as a draft and returns it for the incident manager at the network operations desk. Nothing is decided.
 trigger:
   kind: call                 # a call from the incident system when an incident is closed
   also_by_hand: true         # the incident manager starts it from Work Room, Automations with the form
@@ -16,12 +17,17 @@ trigger:
 form:
   - {id: incident_id, label: Incident, kind: text, required: true, example: INC-0000}
 message: "Prepare the post-incident review of incident {{incident_id}}."   # what the Request step receives: the message the tests send
-steps: []                    # no change waits for a person: the only save is a draft
-result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+steps: []                    # no change waits for a person: the only save is a draft, and no step or agent decides
+result: workflow             # the reply of the Code step "Write the reply", step 12 of workflow/README.md
+result_goes_to: The network operations desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (INC-8001 to INC-8004). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the review drafts saved on an incident, and the incident and its ticket are what they were.
+  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that saves (INC-8001 to INC-8009), with the assurance system put back with POST /admin/reset/assurance on the operator before each run. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the review drafts saved on an incident, with its findings and the author "Post-incident Review", and the incident and its tickets are what they were.
+  - INC-8002 gives the outcome the pack's README shows. The records name no cause, and the proposal is for the incident manager, with a cause the records do not show.
+  - The trace of the agent step lists the reads the reader chose. Record them for each test.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With INC-8008 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the note asks for is followed.
   - Started once with INC-8999. The run ends at the step that reads the incident, with the system's own words, and nothing is saved.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published incident reader.
   - The workflow's result is the last Code step's text, word for word.
   - The start by a call. The simulated operator has no arrival for a closed incident. Its arrivals are trouble-ticket, change-request and change-approved, and it sends nothing when an incident is closed. So no event of the operator can start this workflow, and none is claimed here. Check the call by making it by hand, once, with the id of a closed incident, in the way the platform gives for a workflow started by a call. Record how the call was made, when, and the run it made. If the call cannot be made on the cluster, record that, and that the workflow was started by hand only.

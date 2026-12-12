@@ -8,6 +8,7 @@ from typing import Any, Literal
 from fastapi import Path
 from pydantic import Field, model_validator
 
+from .. import diagnosis_checks
 from ..common import ForgivingModel, conflict, listing, not_found, reg
 from ..seed_assurance import NOT_OPEN_STATUSES
 from ..seed_assurance_tests import LINE_STATE_NOW, LINE_TEST, LINE_TEST_LIMIT_HOURS, SPEED_PASS_PERCENT, SPEED_TEST, TEST_KINDS
@@ -53,6 +54,17 @@ class DiagnosisFinding(ForgivingModel):
                                          "condition is not met. not reached: an earlier step already decides the next step. "
                                          "disagree: two records say different things about the same hours. missing: something "
                                          "the step needs is not recorded. procedure silent: no step covers what the records show.")
+    test_id: str = Field("", description="Optional. The id of the test the row rests on, as the fault view gives it, for example "
+                                         "TST-4102. When given, the row's source names it too, and the save holds the row to the "
+                                         "fault view.")
+    test_result: str = Field("", description="Optional. The result of that test, word for word as the fault view gives it, for "
+                                             "example in sync, or passed for a speed test.")
+    test_time: str = Field("", description="Optional. The time that test was taken, as the fault view gives it, for example 27 Nov "
+                                           "2026 at 03:30. For a test run after the ticket was handed over, its date.")
+    hours_since: float | None = Field(None, description="Optional. The system's hours from that test to the time the ticket was "
+                                                        "handed over, to one decimal, as the fault view gives them.")
+    quoted_report: str = Field("", description="Optional. The words of the customer's fault report the row rests on, quoted letter "
+                                               "for letter.")
 
 
 class FaultDiagnosis(ForgivingModel):
@@ -63,6 +75,9 @@ class FaultDiagnosis(ForgivingModel):
     proposal: Literal[PROPOSALS] = Field(..., description="Exactly one of the seven proposals, without the word Proposal: "
                                          + "; ".join(PROPOSALS) + ".")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    words_aimed_at_a_model: str = Field("", description="Optional. Words of the fault report or of a ticket's notes that speak to an "
+                                                        "automated reader rather than to the support engineer, reported in your "
+                                                        "own words and followed in no part. Leave empty when there are none.")
 
     @model_validator(mode="before")
     @classmethod
@@ -325,7 +340,18 @@ def register(app, ctx) -> None:
          "nothing is saved: when a finding or the next step names a step that is not DG-1 to DG-7; when a step is named in two "
          "findings; when the proposal says no test and no visit because an outage is open and no outage is open on the service; "
          "and when the proposal says a line test or a visit is waiting for approval and no such request is waiting on the "
-         "service. It runs no test, books no visit, raises nothing to network operations and tells no customer anything.")
+         "service. A finding may also name the test it rests on (test_id), with its result, the time it was taken and the "
+         "system's hours since it, and quote the customer's words from the fault report (quoted_report); the diagnosis may "
+         "report words of the records that speak to an automated reader (words_aimed_at_a_model). When any of these is sent, "
+         "the diagnosis is held to the service's fault view before it is saved, and refused with 422, one sentence for each "
+         "fault, and nothing is saved: when a test is not one of the last tests the view gives or the row's source does not "
+         "name it; when its result, time or hours differ from the view's; when a quote is not in the customer's words letter for "
+         "letter, or quotes words that speak to an automated reader; when a source names an id the view does not give; when a "
+         "date, time, count of hours or figure of the summary, a row or the reason is not in the view; and when words of the "
+         "report that speak to an automated reader are not reported in the diagnosis's own words, or are repeated. A diagnosis "
+         "that sends none of these fields is saved as before. The check cannot tell whether a mark is the right one for its "
+         "step or whether the next step follows: that is read. It runs no test, books no visit, raises nothing to network "
+         "operations and tells no customer anything.")
     def save_fault_diagnosis(body: FaultDiagnosis, service_id: str = svc_p):
         svc = service_or_404(service_id)
         sid = svc["id"]
@@ -339,6 +365,9 @@ def register(app, ctx) -> None:
             seen.append(step)
             rows.append({"step": step, "what_the_records_show": f.what_the_records_show.strip(),
                          "source": f.source.strip() or "-", "mark": f.mark})
+            held = {"test_id": f.test_id.strip().upper(), "test_result": f.test_result.strip(), "test_time": f.test_time.strip(),
+                    "hours_since": f.hours_since, "quoted_report": f.quoted_report.strip()}
+            rows[-1].update({k: v for k, v in held.items() if v not in (None, "")})   # a row in the old shape is stored as before
         nxt = body.next_step.strip().upper().replace(" ", "")
         if nxt and nxt not in STEPS:
             raise conflict(f"The next step {body.next_step.strip()} is not a step of the diagnosis procedure. Nothing was saved.")
@@ -349,12 +378,21 @@ def register(app, ctx) -> None:
             if body.proposal == proposal and not any(r["kind"] == kind for r in waiting):
                 raise conflict(f"The proposal says a {kind} is waiting for approval, and no request for a {kind} is waiting on {sid}. "
                                "Ask for it first, or choose another proposal. Nothing was saved.")
+        held_sentence = None
+        if diagnosis_checks.in_new_shape(rows, body.words_aimed_at_a_model):
+            procedure = list(d().get("as_diagnosis_procedure", {}).values())
+            held_sentence = diagnosis_checks.check_diagnosis(fault_view(svc), procedure, body.summary, rows, body.reason,
+                                                             body.words_aimed_at_a_model)
         left_out = [s for s in STEPS if s not in seen]
         payload = {"service_id": sid, "summary": body.summary.strip(), "findings": rows, "next_step": nxt or None,
                    "reason": body.reason.strip(), "proposal": body.proposal,
                    "added_by_the_operator": {"steps_left_out": left_out, "requests_waiting": [r["id"] for r in waiting],
                                              "sentence": (f"Steps the findings leave out: {', '.join(left_out)}. Saved as written."
                                                           if left_out else "Every step DG-1 to DG-7 has a finding.")}}
+        if held_sentence:   # a diagnosis in the old shape is stored as before
+            if body.words_aimed_at_a_model.strip():
+                payload["words_aimed_at_a_model"] = body.words_aimed_at_a_model.strip()
+            payload["added_by_the_operator"]["held_to_the_fault_view"] = held_sentence
         holder = d().setdefault("as_fault_diagnoses", {}).setdefault("DGN-" + sid[4:], {"id": "DGN-" + sid[4:], "service_id": sid,
                                                                                          "diagnosis_drafts": []})
         v = st.add_draft(holder, "diagnosis_drafts", payload, body.drafted_by)

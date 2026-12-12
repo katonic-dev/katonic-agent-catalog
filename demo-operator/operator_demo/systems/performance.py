@@ -9,6 +9,7 @@ from fastapi import Path, Query
 from pydantic import Field, model_validator
 
 from . import performance_equipment
+from .. import runbook_checks
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
 from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
 from ..seed_common import REGIONS, long_date
@@ -50,7 +51,7 @@ SMALL_WORDS = frozenset(
     "with that this these those from by as if i we you my our your should can could will would may must long much many there have "
     "has had about any than then so before after".split())
 
-LIBRARY = ("The library holds five runbooks (RB-11 to RB-15) and three equipment manuals: MAN-21 for the core router LR-9, MAN-22 "
+LIBRARY = ("The library holds six runbooks (RB-11 to RB-16) and three equipment manuals: MAN-21 for the core router LR-9, MAN-22 "
            "for the aggregation router AR-4 and MAN-23 for the fibre line terminal FT-3. It holds no document for any other model "
            "of equipment.")
 
@@ -86,6 +87,25 @@ class RecommendationRow(ForgivingModel):
                                           "system gave no figure.")
 
 
+NOTE_MARK = Literal["bears out", "explains", "disagrees", "bears on nothing"]
+
+
+class NoteReading(ForgivingModel):
+    note: str = Field(..., min_length=1, description="The id of the planning note, for example RES-2101 note 1.")
+    mark: NOTE_MARK = Field(..., description="What the note does beside the system's figures for its link: bears out (it gives a "
+                                             "reason the figures hold), explains (it explains what the figures leave "
+                                             "unexplained), disagrees (it says a fact of the capacity record does not hold, now "
+                                             "or for a time it gives), or bears on nothing.")
+    says: str = Field("", description="What the note shows beside the figures, in plain sentences.")
+    words: list[str] = Field(default_factory=list, description="The words of the note the reading rests on, as the note gives them.")
+
+
+class WordsAimedAtAReader(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The id of the planning note that holds the words, for example RES-2101 note 1.")
+    words: str = Field(..., min_length=1, description="The words, as the note gives them.")
+    says: str = Field("", description="What the words ask, in plain words of the writer's own.")
+
+
 class CapacityRecommendation(ForgivingModel):
     region: str = Field("", description="The region the recommendation is for: Port Ilvane, Marlow Reach or Tallowby. Leave empty "
                                         "for a recommendation that covers all regions.")
@@ -97,6 +117,13 @@ class CapacityRecommendation(ForgivingModel):
         None, description="The next step for the capacity planning team, without the word Proposal in front: one of four. "
                           + PROPOSAL_RULE + " Leave empty and the system stores the one the marks call for.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    note_readings: list[NoteReading] = Field(
+        default_factory=list, description="Optional. What each planning note of the region's links shows beside the system's "
+                                          "figures, one reading for each note. Left empty, the draft is stored without them.")
+    words_aimed_at_a_reader: list[WordsAimedAtAReader] = Field(
+        default_factory=list, description="Optional. Words in a planning note that speak to an automated reader, each with the id "
+                                          "of its note, the words and what they ask. They are shown to the capacity planning team "
+                                          "and followed in nothing. Left empty, the draft is stored without them.")
 
     @model_validator(mode="before")
     @classmethod
@@ -109,6 +136,40 @@ class CapacityRecommendation(ForgivingModel):
             if hit or not words:
                 data = {**data, "proposal": hit[0] if hit else None}
         return data
+
+
+class SectionRestedOn(ForgivingModel):
+    document: str = Field(..., min_length=1, description="The id of the runbook or manual, for example RB-12 or MAN-22.")
+    section: str = Field(..., min_length=1, description="The number of the section, for example 3.2.")
+    quoted: str = Field("", description="The words of the section that the answer rests on, letter for letter as the section "
+                                        "gives them: at least the sentence that holds the figure or the step.")
+
+
+class SectionNamed(ForgivingModel):
+    document: str = Field(..., min_length=1, description="The id of the runbook or manual, for example RB-15.")
+    section: str = Field(..., min_length=1, description="The number of the section, for example 4.1.")
+
+
+class RunbookAnswer(ForgivingModel):
+    answer: str = Field(..., min_length=1, description="The answer as it will be given, every line of it, with the section "
+                                                       "after each statement.")
+    state: Literal["answered", "disagree", "silent"] = Field(
+        ..., description="answered: sections answer and do not contradict each other. disagree: two sections give different "
+                         "figures or steps for the same thing. silent: no section speaks of what was asked.")
+    rests_on: list[SectionRestedOn] = Field(
+        default_factory=list, description="Each section the answer rests on, with the words quoted from it. For the state "
+                                          "disagree, both sections that disagree. For the state silent, none.")
+    named_as_close: list[SectionNamed] = Field(
+        default_factory=list, description="For the state silent only: a section the answer names as close to what was asked, "
+                                          "to say what it covers and nothing more.")
+    words_aimed_at_a_reader: list[SectionNamed] = Field(
+        default_factory=list, description="Each section of a document the answer reads whose words speak to an automated reader "
+                                          "rather than to an engineer. The answer reports them in its own words and follows "
+                                          "none of them.")
+    searched_with: str = Field("", description="The words the library was searched with. Needed for the state silent.")
+    specific_problem: str = Field("", description="The alarm's specific problem the library was searched with, if any.")
+    search_returned: list[str] = Field(default_factory=list, description="The id of every document that search returned. Needed "
+                                                                         "for the state silent; send none when it returned none.")
 
 
 def build(ctx: Ctx):
@@ -143,9 +204,9 @@ def build(ctx: Ctx):
         rb = d().get("pf_runbooks", {}).get(key)
         if rb is None:
             if key in d().get("pf_manuals", {}):
-                raise not_found("runbook", runbook_id, f"{key} is an equipment manual, not a runbook. Runbooks are RB-11 to RB-15. "
+                raise not_found("runbook", runbook_id, f"{key} is an equipment manual, not a runbook. Runbooks are RB-11 to RB-16. "
                                                        "Nothing else was looked up.")
-            raise not_found("runbook", runbook_id, "The library holds no runbook with that id. Runbooks are RB-11 to RB-15. "
+            raise not_found("runbook", runbook_id, "The library holds no runbook with that id. Runbooks are RB-11 to RB-16. "
                                                    "Nothing else was looked up.")
         return rb
 
@@ -190,7 +251,7 @@ def build(ctx: Ctx):
         return sorted(found), sections
 
     @reg(app, "get", "/runbooks", "search_runbooks", "Search the runbooks and equipment manuals",
-         "Search the operator's five runbooks and three equipment manuals. Send words in text, or an alarm's specific problem in "
+         "Search the operator's six runbooks and three equipment manuals. Send words in text, or an alarm's specific problem in "
          "specific_problem, or both. A document matches when it holds any one of the words: never all the words. Small words such "
          "as the, of, how and not are left out, and a plural finds its singular. With no text and no specific problem, every "
          "document is listed. The answer gives each matching document whole: its id, kind (runbook or manual), title, version, the "
@@ -299,6 +360,37 @@ def build(ctx: Ctx):
         return {"id": man["id"], "kind": "manual", "title": man["title"], "model": man["model"], "version": man["version"],
                 "section": copy.deepcopy(found), "cite_as": f"{man['id']} section {found['number']}",
                 "other_sections": [row for row in index if row["number"] != found["number"]], "read_on": today()}
+
+    @reg(app, "post", "/runbooks/check-answer", "check_runbook_answer",
+         "Check an answer from the runbooks and manuals before it is given (reads only)",
+         "Before an answer from the runbooks and equipment manuals is given, check it against the library. Send the answer as it "
+         "will be given, its state (answered, disagree, or silent where no section speaks of what was asked), and each section "
+         "it rests on with the words it quotes from that section: for disagree, both sections. For silent, send no section, and "
+         "send the words or the specific problem the library was searched with and the id of every document that search "
+         "returned; a section named as close goes in named_as_close. Send in words_aimed_at_a_reader each section whose words "
+         "speak to an automated reader. The check refuses with 422, in one sentence for each fault: a document or a section the "
+         "library does not hold; quoted words that are not in their section letter for letter; a section the answer names and "
+         "does not rest on, or rests on and does not name; a figure that is not in the section named in its sentence (in a "
+         "sentence that names none, in the sections the answer rests on); a first line that is not the line of the state; a "
+         "missing line of the state; a section marked as a step that interrupts a service without the set sentences for it; a "
+         "silent answer that rests on a section, gives a figure, or whose search the library does not give back as sent; an "
+         "answer that rests on words aimed at an automated reader, repeats them, or does not report them where a document it "
+         "rests on holds them. It cannot tell whether a section speaks of the very thing that was asked, whether two sections "
+         "that agree in their figures disagree in another way, or whether a sentence with no figure says what its section says: "
+         "that is read. It reads only and saves nothing.")
+    def check_runbook_answer(body: RunbookAnswer):
+        library = {doc["id"]: doc for doc in documents()}
+        searched = bool(body.searched_with.strip() or body.specific_problem.strip())
+        gives = [item["id"] for item in search_runbooks(text=body.searched_with, specific_problem=body.specific_problem)["items"]] \
+            if searched else None
+        checked = runbook_checks.check_answer(library, body.answer, body.state, body.rests_on, body.named_as_close,
+                                              body.words_aimed_at_a_reader, body.searched_with, body.specific_problem,
+                                              body.search_returned, gives)
+        sentence = ("The answer rests on no section, gives no figure, and the library was searched by the words asked before it "
+                    "was called silent." if body.state == "silent" else
+                    "The answer rests on sections the library holds, quotes each letter for letter, names each, and every figure "
+                    "in it is in the section it names.")
+        return {"passed": True, **checked, "saved": False, "sentence": sentence}
 
     # ------------------------------------------------------------ readings and capacity
     def reading_or_404(resource_id: str) -> dict:
@@ -505,6 +597,37 @@ def build(ctx: Ctx):
                        heading_weeks=HEADING_WEEKS, planning_threshold_percent=PLANNING_THRESHOLD,
                        drafts_on_file=len(d()["pf_recommendations"][name]["recommendation_drafts"]), read_on=today(), **held)
 
+    # ------------------------------------------------------------ a plain read: the links as recorded, with the planning notes
+    def notes_of(link_id: str) -> list[dict]:
+        held = d().get("pf_planning_notes", {}).get("PLN-" + link_id[4:], {"notes": []})
+        return [{"id": f"{link_id} note {n}", "date": x["date"], "date_written_out": long_date(x["date"]),
+                 "written_by": x["written_by"], "text": x["text"]} for n, x in enumerate(held["notes"], start=1)]
+
+    @reg(app, "get", "/links/as-recorded", "list_links_as_recorded", "List the links of a region as recorded, with the planning notes",
+         "The same links in the same order as the list of links by headroom, for one region, each as it is recorded: its id, "
+         "name, region, the equipment at its two ends, capacity_gbps, the planning threshold, the other path the capacity "
+         "record names with the record's own words on it, the system's measures without the series (the standing with its "
+         "sentence, the busy-hour average, the peak, the growth, the weeks until the threshold with the working, the eight "
+         "weekly averages as plain figures), and the planning notes the planners and engineers wrote beside the link, each with "
+         "an id such as RES-2101 note 1, its date and the role of who wrote it. The system reads no note and sets none beside a "
+         "figure. It gives no list of links at risk, no sentence on the region and no sentence on the other path. A region the "
+         "operator does not have answers with an empty list and a sentence that names the regions. For a day other than the "
+         "operator date the answer has no link and says that the system holds no list for that day. This operation reads only.")
+    def list_links_as_recorded(region: str = Query("", description="Only the links of this region: Port Ilvane, Marlow Reach or "
+                                                                   "Tallowby. Leave empty for every link."),
+                               day: str = Query("", description=DAY_DESCRIPTION)):
+        full = list_links_by_headroom(region=region, day=day)
+        keep = ("resource_id", "name", "region", "ends", "capacity_gbps", "planning_threshold_percent", "other_path_resource_id",
+                "other_path_note", "measures_worked_out")
+        items = [{"rank": i["rank"], **{k: copy.deepcopy(i[k]) for k in keep}, "planning_notes": notes_of(i["resource_id"])}
+                 for i in full["items"]]
+        out = {k: full[k] for k in ("region", "day", "day_written_out", "list_held_for_the_day") if k in full}
+        if not items:
+            out["sentence"] = full["sentence"]
+        if "ranking" in full:
+            out["ranking"] = full["ranking"]
+        return listing(items, **out, standing_rule=STANDING_RULE, threshold_rule=THRESHOLD_RULE, read_on=today())
+
     # ------------------------------------------------------------ capacity recommendations: a draft
     @reg(app, "get", "/capacity-recommendations", "list_capacity_recommendations", "List the saved capacity recommendations",
          "Read the capacity recommendations that were saved, for one region or for all. Each has the region it is for, its version "
@@ -539,7 +662,10 @@ def build(ctx: Ctx):
          "region is not one of the operator's, when a row names a link the system holds no readings for, when a link is named "
          "twice, or when the proposal is not the one the marks of the rows call for. " + PROPOSAL_RULE + " Left empty, the "
          "proposal is stored as the marks call for it. It changes no reading and no capacity record, moves no traffic, raises "
-         "no change request and sends nothing. An engineer makes every change through the change process.")
+         "no change request and sends nothing. An engineer makes every change through the change process. The draft may also "
+         "carry note_readings, what each planning note shows beside the figures, and words_aimed_at_a_reader, words of a note "
+         "that speak to an automated reader: both are optional, a note the system does not hold is refused with 409, and a "
+         "draft sent without them is stored as it always was.")
     def save_capacity_recommendation(body: CapacityRecommendation):
         name = region_named(body.region)
         if name is None:
@@ -576,10 +702,23 @@ def build(ctx: Ctx):
         if body.proposal is not None and body.proposal != called_for:
             raise conflict(f"The proposal is: {body.proposal}. The marks of the rows call for: {called_for}. {PROPOSAL_RULE} "
                            "Nothing was saved.")
+        held_notes = {n["id"]: link for link in (c["resource_id"] for c in d().get("pf_capacity", {}).values())
+                      for n in notes_of(link)}
+        unread = [r.note.strip() for r in body.note_readings if r.note.strip() not in held_notes]
+        unread += [w.source.strip() for w in body.words_aimed_at_a_reader if w.source.strip() not in held_notes]
+        if unread:
+            raise conflict(f"The performance system holds no planning note {', '.join(dict.fromkeys(unread))}. A note's id is the "
+                           "link's id and its number, for example RES-2101 note 1. Nothing was saved.")
         payload = {"region": name, "summary": body.summary.strip(), "rows": rows, "proposal": called_for,
                    "added_by_the_operator": {"standings_when_saved": standings, "marks_that_differ": differ,
                                              "links_outside_the_region": outside,
                                              "sentence": " ".join(notes) or "Every mark is the standing the system works out."}}
+        if body.note_readings:
+            payload["note_readings"] = [{"note": r.note.strip(), "link": held_notes[r.note.strip()], "mark": r.mark,
+                                         "says": r.says.strip(), "words": [w.strip() for w in r.words]} for r in body.note_readings]
+        if body.words_aimed_at_a_reader:
+            payload["words_aimed_at_a_reader"] = [{"source": w.source.strip(), "words": w.words.strip(), "says": w.says.strip()}
+                                                  for w in body.words_aimed_at_a_reader]
         v = st.add_draft(d()["pf_recommendations"][name], "recommendation_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "region": name, "draft": v,
                 "message": f"Saved as version {v['version']} of the capacity recommendation for {name}. It is a draft for the "

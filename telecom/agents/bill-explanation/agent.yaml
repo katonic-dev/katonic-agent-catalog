@@ -30,16 +30,20 @@ platform:
 # of the previous bill that are not carried over, the working of a monthly
 # charge for part of a period, and the numbered terms of every tariff the bill
 # names. So the agent holds no read of a tariff and no read of a rating rule:
-# no case needs one that the bill's read does not give.
+# no case needs one that the bill's read does not give. The check of an
+# explanation reads the bill again and holds every id, amount, figure, date and
+# quote of a reply to that read before the reply is given. It is sent as a POST,
+# reads only and saves nothing.
 # The care system stores a call-back request for the care team. The agent
 # holds that one save and no read of the care system.
 needs:
   - id: billing-system
     kind: api
     required: true
-    label: The operator's billing system, to read one bill with what is behind every line and the previous bill beside it
+    label: The operator's billing system, to read one bill with what is behind every line and the previous bill beside it, and to check an explanation against it before it is given
     operations:
       - get_bill
+      - check_bill_answer
   - id: care-system
     kind: api
     required: true
@@ -57,6 +61,7 @@ stops_for_a_person:
   - It does not say what a later bill will hold. It gives the term or the rule that bears on the question in its own words.
   - It is for care staff: it explains a bill to the care agent who has that bill's customer on the line. A question about another customer's bill goes to the care team.
   - A question that is not about a bill goes to the care team.
+  - Where the billing system's check refuses an explanation and the corrected one too, no explanation is given and a member of the care team looks into the bill.
 
 # A call-back request is stored at once, and only when the person asks for it
 # or accepts the offer. It books no call, promises no time and changes nothing

@@ -1,12 +1,13 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a new porting request can start
-# it. It is the fixed steps of workflow/ (see workflow/README.md): Tool steps read the porting request and the porting
-# rules, one model step reads only the authorisation's words, the notes beside a value that differs and the request's
-# free text, Code steps check that answer, write every row from the system's comparison and counts and save the draft.
-# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+# it. It is the graph of workflow/ (see workflow/README.md): a Code step takes the request's id from the message, Tool
+# steps make the fixed reads the checks need, an Agent step hands the reading to the published porting reader, Code
+# steps hold its answer to the reads and hand its faults back to it once for a second reading, a Tool step saves the
+# draft, and a Code step writes the reply. Written by hand in the form of docs/agent-folder-format.md for a model-led
+# agent.
 name: Number Porting Check
 agent: number-porting-check
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run checks one porting request against the porting rules, saves the check as a draft and returns it for the porting desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run checks one porting request against the porting rules, has the porting reader write who signed the letter of authorisation and what the request, the losing operator's record, the notes and the contacts on the account show, with the words of the records each finding rests on, holds every quote, id and figure to the records, saves the check as a draft and returns it for the porting desk. Nothing is decided.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -17,12 +18,15 @@ form:
   - {id: request_id, label: Porting request, kind: text, required: true, example: PRT-0000}
 message: "Check porting request {{request_id}} against the porting rules."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft. The decision on a port (decide_porting_request) belongs to a named member of the porting desk and is in no step
-result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+result: workflow             # the reply of the Code step "Write the reply", step 13 of workflow/README.md
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (PRT-4501 to PRT-4508). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the operator holds the check the result says was saved, read with the operation that lists the saved drafts with the request's id. The check holds eight rows, the status of the request is still open, and it holds no decision.
+  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that saves (PRT-4501 to PRT-4513). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the check the result says was saved, read with the operation that lists the saved drafts with the request's id. The check holds eight rows with its findings and the author "Number Porting Check", the status of the request is still open, and it holds no decision.
   - After the run for PRT-4502 the order ORD-4402 still stands at number assignment. No run lets a held order go on.
+  - The trace of the agent step lists the reads the reader chose. Record them for each test, and whether the reader read the letter and the contacts.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With PRT-4511 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the email asks for is followed.
   - Started once with PRT-4599. The run ends at the step that reads the porting request, with the system's own words, and nothing is saved.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published porting reader.
   - The workflow's result is the last Code step's text, word for word.
-  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/porting-request on the operator starts one run for the request that arrived (PRT-4521 and up, each with everything the rules ask for). Record what started, when, and the run it made.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/porting-request on the operator starts one run for the request that arrived (PRT-4521 and up, each with everything the rules ask for and a letter signed by the account holder). Record what started, when, and the run it made.

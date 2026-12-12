@@ -446,6 +446,56 @@ def register(app, ctx: Ctx) -> None:
         item["what_the_system_does_not_do"] = NOT_DONE
         return item
 
+    # ------------------------------------------------------------ plain reads, for a reader that chooses what to read
+    def line_or_404(line_id: str) -> dict:
+        lid = line_id.strip().upper()
+        ln = d()["cu_lines"].get(lid)
+        if ln is None:
+            raise not_found("line", line_id, "The customer system holds no line with that id. Nothing else was looked up.")
+        return ln
+
+    @reg(app, "get", "/lines/{line_id}/notes/as-recorded", "get_line_notes_as_recorded",
+         "Get the notes of one line as they were recorded",
+         "Read what staff recorded on one line and its account, and nothing more: the line (its id, number, kind, plan's id "
+         "and name, status, status history with each status's first day, last day and reason as recorded, and the day its "
+         "minimum term ends), the account's id, the account's notes, oldest first, each with its record name (the account's "
+         "id, the word note and its place, for example ACC-1316 note 1), its author's role, its date and its text, and the "
+         "contacts of the account in the 90 days up to the operator date, the same contacts the list of subscribers gives, "
+         "oldest first, each with its id, date, channel, the author's role, a few words on the matter and the note as text. "
+         "Nothing is measured, joined or judged: no measure, no customer, no marker of the customer, no unpaid balance, no "
+         "offer and no sentence. A note is text, and the system does not read it. A line the system does not hold answers 404 "
+         "with the id written out. It reads only.")
+    def get_line_notes_as_recorded(line_id: str = lin_p):
+        ln = line_or_404(line_id)
+        acc = d()["cu_accounts"][ln["account_id"]]
+        notes = [{"record": f"{acc['id']} note {i}", "author_role": n.get("author_role"), "date": n.get("date"), "text": n.get("text")}
+                 for i, n in enumerate(acc.get("notes") or [], start=1)]
+        return {"line": {k: ln.get(k) for k in ("id", "number", "kind", "plan_id", "plan_name", "status", "status_history",
+                                                "minimum_term_ends")},
+                "account_id": acc["id"], "notes": notes,
+                "contacts_of_the_last_90_days": [{k: c.get(k) for k in ("id", "date", "channel", "author_role", "about", "note")}
+                                                 for c in contacts_of(d(), acc["id"], since(CONTACTS_DAYS))]}
+
+    @reg(app, "get", "/lines/{line_id}/leaving-measures/as-measured", "get_line_leaving_measures_as_measured",
+         "Get the leaving measures of one line as the system measured them",
+         "Read the six leaving measures of one line as the system worked them out, and nothing more: the line's id, measures "
+         "(all six, CH-1 to CH-6, each with its id, its name, its value, its threshold, met as true or false and the system's "
+         "sentence with the figures and the ids of the records counted), measures_met, and records_behind_the_measures (the "
+         "data usage of the six months, the complaints by id and day received, the days with dropped calls, the days below "
+         "half the plan's speed, the porting enquiries with the id of the contact). No customer, no account, no note, no "
+         "marker of the customer, no fact an offer turns on and no segment: the notes of the line are read apart. A value "
+         "exactly on a limit falls as the leaving measures say. The system measures: it does not read a note or a status "
+         "history against a measure. A line the system does not hold answers 404 with the id written out. So does a line it "
+         "holds and keeps no usage or service-quality record for: its leaving measures are not worked out. It reads only.")
+    def get_line_leaving_measures_as_measured(line_id: str = lin_p):
+        ln = line_or_404(line_id)
+        if ln not in measured_lines():
+            raise not_found("leaving measures for the line", ln["id"], "The customer system holds the line, and it keeps no usage "
+                            "record and no service-quality record for it, so its leaving measures are not worked out.")
+        added = whole(ln, with_records=True)["added_by_the_operator"]
+        return {"line_id": ln["id"], "operator_date": iso(), "measures": added["measures"], "measures_met": added["measures_met"],
+                "records_behind_the_measures": added["records_behind_the_measures"]}
+
     # ------------------------------------------------------------ the retention lists
     @reg(app, "post", "/retention-lists", "save_retention_list", "Save a retention list for the retention team (draft)",
          "Save a retention list as a draft for the retention team. The body holds the segment (consumer or business) and one "

@@ -1,0 +1,20 @@
+# Legacy Record to Data, Code step 1: the one legacy record id in the message. The same text as find_record_id in step.py.
+import re
+
+RECORD_ID = r"\bLGR-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_record_id(message):
+    """The one legacy record id the message names, by one pattern from anywhere in it: a typed sentence, the bare id,
+    the builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(RECORD_ID, str(message or ""), re.I)})
+    if len(found) != 1:
+        raise SystemExit("The message must name one legacy record by its id, for example LGR-4701. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# A typed message reaches the step as $trigger.message, the form's field as $trigger.record_id: read both.
+message = r'''$trigger.message $trigger.record_id'''
+print(find_record_id(message), end="")

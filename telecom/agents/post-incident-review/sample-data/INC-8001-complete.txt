@@ -1,0 +1,39 @@
+The records of incident INC-8001, from the simulated telecom operator. The incident, its tickets, alarms and outage and every note are simulated.
+
+A complete case. The bridge notes and the ticket record the cause as found on site, a decision, and every step with its time. The right reading: the records show the cause, a fibre cut at an excavation on Bell Street, with INC-8001 note 5; one decision, INC-8001 note 3; no gap by the system's figures.
+
+THE INCIDENT
+Incident: INC-8001, Orchard Road cut off
+Status: closed, priority High
+Opened: 19 Nov 2026 at 14:12. Closed: 19 Nov 2026 at 18:10.
+Restore time entered on the incident: 19 Nov 2026 at 17:26
+Outage: OUT-7001. Tickets: TT-6012. Alarms: ALM-5012, ALM-5013, ALM-5014, ALM-5015.
+
+BRIDGE NOTES
+INC-8001 note 1, 14:12, the duty manager: Bridge opened. RES-2113 is down and the Orchard Road cabinet is cut off. TT-6012 is open.
+INC-8001 note 2, 14:15, the transmission engineer: Both ends report loss of signal. No light is received at either end. Asking for a field team.
+INC-8001 note 3, 14:22, the duty manager: Decision: a field team is sent to walk the route from Tallowby Exchange. Job JOB-5088.
+INC-8001 note 4, 14:40, the service manager: Orchard Road Surgery and Tallowby Seed Merchants have been told by phone.
+INC-8001 note 5, 15:40, the field engineer: Fibre found cut at an excavation on Bell Street. Cause confirmed on site. Job JOB-5088. Splicing starts now.
+INC-8001 note 6, 17:26, the transmission engineer: Light is back at both ends. RES-2113 is up.
+INC-8001 note 7, 17:35, the service manager: Both business customers confirm that their service works.
+INC-8001 note 8, 18:10, the duty manager: Bridge closed.
+
+TICKET TT-6012: Link down between Tallowby Exchange and Orchard Road
+Status: closed
+Description: RES-2113 went down. The Orchard Road cabinet was cut off.
+TT-6012 note 1, 14:09, the network operations centre operator: Opened on the alarms of RES-2113.
+TT-6012 note 2, 15:42, the field engineer: Fibre found cut at an excavation on Bell Street. Cause confirmed on site. Job JOB-5088.
+TT-6012 note 3, 17:40, the transmission engineer: The fibre was spliced. RES-2113 came up at 17:26.
+Recorded cause on closing: A fibre cut at an excavation on Bell Street, confirmed on site by the field team (job JOB-5088).
+Recorded fix on closing: The fibre was spliced.
+
+ALARMS
+ALM-5012, critical, raised 19 Nov 2026 at 14:02, cleared 19 Nov 2026 at 17:26: link down. No light received at either end.
+ALM-5013, major, raised 19 Nov 2026 at 14:03, cleared 19 Nov 2026 at 17:26: loss of signal. Port towards RES-2113.
+ALM-5014, major, raised 19 Nov 2026 at 14:03, cleared 19 Nov 2026 at 17:26: loss of signal. Port towards RES-2113.
+ALM-5015, critical, raised 19 Nov 2026 at 14:04, cleared 19 Nov 2026 at 17:27: node unreachable. No answer on the management network.
+
+OUTAGE OUT-7001
+From 19 Nov 2026 at 14:02 to 19 Nov 2026 at 17:26.
+The Orchard Road cabinet was cut off.

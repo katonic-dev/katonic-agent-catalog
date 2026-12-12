@@ -1,0 +1,37 @@
+The records of security alert SEC-1906, from the simulated telecom operator. The alert, its log lines, the addresses and every past incident are simulated.
+
+A complete case. Every log kept for the alert covers the whole window. The right reading: what the logs show is the copy of the running configuration to 192.0.2.140 that SEC-1906 line 3 records, which no count of the system holds; PSI-18 is like it, and its outcome is its own; the urgency is low.
+
+THE ALERT
+
+SEC-1906, a sign-in out of hours, raised 25 Nov 2026 at 21:48, severity minor, state raised.
+Equipment: RES-2003.
+The security monitor's own line of detail: Sign-in to PIL-CORE-02 with the shared operations account netops-shared, outside the hours 07:00 to 19:00 set for that account.
+The window runs from 60 minutes before the alert was raised to 60 minutes after: 25 Nov 2026 at 20:48 to 25 Nov 2026 at 22:48. A log line exactly on either edge is inside.
+
+LOGS KEPT
+
+the device's own sign-in log: The device's own record of sign-ins and of the commands run in a session: one line for each sign-in that failed or succeeded, one for each command run, and one when a session ends.
+
+THE LOG LINES, AS THE LOGS SENT THEM
+
+SEC-1906 line 1, 25 Nov 2026 at 21:46, the device's own sign-in log, written once: Sign-in succeeded for the account netops-shared from 10.20.4.9.
+SEC-1906 line 2, 25 Nov 2026 at 21:51, the device's own sign-in log, written once: Command run in the session of netops-shared from 10.20.4.9: show running-config.
+SEC-1906 line 3, 25 Nov 2026 at 21:54, the device's own sign-in log, written once: Command run in the session of netops-shared from 10.20.4.9: copy running-config to 192.0.2.140.
+SEC-1906 line 4, 25 Nov 2026 at 22:02, the device's own sign-in log, written once: Session of the account netops-shared from 10.20.4.9 ended.
+
+THE SYSTEM'S COUNTS AND MINUTES
+
+The counts, minutes and volumes of SEC-1906, worked out from the lines of its window. No address is compared and nothing is said about what the alert is.
+The device's own sign-in log holds no failed sign-in in the window. A sign-in for the account netops-shared succeeded at 21:46 from 10.20.4.9 (line 1).
+The flow records are not kept for SEC-1906: connection attempts to other addresses cannot be told.
+The flow records are not kept for SEC-1906: the volume out cannot be told.
+the device's own sign-in log covers 120 of 120 minutes.
+
+THE URGENCY, BY THE SYSTEM'S RULE
+
+Urgency low: the severity of SEC-1906 is minor, and no service rests on RES-2003 with no second path. The urgency is the system's rule on the severity and on what rests on the equipment. It does not say what the alert is.
+
+PAST INCIDENTS OF ITS KIND, AS THE SECURITY TEAM CLOSED THEM
+
+PSI-18, 2 Feb 2026, a sign-in out of hours, on equipment of the role core router. What was seen: A sign-in to a core router with a shared operations account at 23:05, outside the hours set for that account. What it turned out to be: An engineer of the operations team working through the management host 10.20.4.9, as the engineer and the duty manager confirmed.

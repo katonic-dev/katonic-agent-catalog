@@ -550,8 +550,8 @@ def test_pcn_a_reading_mended_in_the_second_reading_gives_the_facts_of_the_secon
     checked = s.first_facts_check(award, as_text(first))
     assert checked["faults"] == ["The quote given for the value of AWP-9401-3 is not in the paper."]
     lines = checked["message"].splitlines()
-    assert lines[0] == "Read the papers of contract award AWD-9401." and lines[2] == "Your answer was refused for these faults:"
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert lines[0] == "Read the papers of contract award AWD-9401." and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     mended = copy.deepcopy(reading(award))
     mended["notes"] = [{"paper": "AWP-9401-3", "quote": "Total of the schedule: USD 215,000.00", "note": "Read again."}]
     *_, args, saved, reply = pcn_run(authority, "AWD-9401", reader=first, second_reader=mended)

@@ -1,4 +1,4 @@
-# Trouble Ticket Enrichment, Code step 2: check the ticket that was read, and print what the model is given. The same text as prepare in step.py.
+# Trouble Ticket Enrichment, Code step 2: check that the read is the ticket asked for and holds every part the reply is written from, before the reader is asked. The same text as check_read in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 
@@ -31,14 +31,12 @@ def checked_read(ticket, asked_for=""):
     return ticket
 
 
-def prepare(ticket, asked_for=""):
-    """Check the read, then build what the model is given: the ticket's notes, each with its id, its author and its text.
-    It is given nothing else: every other row is written by code from the system's fields."""
+def check_read(ticket, asked_for):
+    """The step after the read: it is the ticket asked for and holds every part, or the run stops before the reader
+    is asked."""
     ticket = checked_read(ticket, asked_for)
-    return {"ticket_id": ticket["id"],
-            "notes": [{"note_id": note["id"], "author": note.get("author", ""), "text": note.get("text", "")} for note in ticket["note"]]}
+    return {"ticket_id": ticket["id"], "notes": len(ticket["note"])}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-ticket = {{n_get_trouble_ticket}}
-print(json.dumps(prepare(ticket, "$n_find_the_ticket.result")), end="")
+print(json.dumps(check_read({{n_get_trouble_ticket}}, "$n_find_the_ticket.result")), end="")

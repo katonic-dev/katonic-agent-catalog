@@ -1,0 +1,34 @@
+The change request CHG-9704 as it was raised, from the simulated telecom operator. The request, its documents and every name in them are simulated.
+
+An incomplete case. The method of procedure powers the line terminal on in step 6 and closes the work in step 7. No step checks that the line ports and the services are back in service. The right reading: the method of procedure falls short of CR-1, quoted from steps 6 and 7, and the request goes back to the requester.
+
+THE REQUEST
+Change request: CHG-9704, Replacement of the battery set of the fibre line terminal at Orchard Road
+Status: waiting for the decision of the change board, priority medium, risk low
+Raised: 19 Nov 2026 at 10:15, by the access engineering team (Larkstone Telecom, the operator's own team)
+Equipment named: RES-2063
+Planned: from 12 Dec 2026 at 01:00 to 02:00
+Description: The battery set of the line terminal RES-2063 at the Orchard Road cabinet failed its yearly test and is replaced. The terminal is powered off while the batteries are changed.
+Impact: Every service on the Orchard Road cabinet is out of service while the terminal is powered off, for up to 30 minutes.
+Rollback time on the request: 20 minutes
+Customer notice: Planned. The business customers and the home customers of the Orchard Road cabinet are to be told.
+
+CHG-9704-MOP, METHOD OF PROCEDURE
+Method of procedure for CHG-9704: Replacement of the battery set of the fibre line terminal at Orchard Road. Work planned from 12 Dec 2026 at 01:00 to 02:00.
+
+1. Confirm with the network operations centre that no alarm is open on RES-2063.
+2. Tell the network operations centre that RES-2063 is about to be powered off.
+3. Power off RES-2063 at its breaker in the cabinet.
+4. Disconnect the old battery set and take it out of the cabinet.
+5. Fit the new battery set and connect it, keeping to the polarity marked on the shelf.
+6. Power on RES-2063 at its breaker.
+7. Tell the network operations centre that the work is done.
+
+CHG-9704-RBK, ROLLBACK PLAN
+Rollback plan for CHG-9704.
+
+1. Refit the old battery set if the new set does not hold its charge.
+2. Power on RES-2063 at its breaker.
+3. Check that every line port is back in service and that SVC-3011, SVC-3012 and SVC-3013 pass traffic.
+
+Time estimate for the rollback: 20 minutes.

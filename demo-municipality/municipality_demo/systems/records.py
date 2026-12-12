@@ -18,6 +18,7 @@ from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import long_date
 from ..seed_registry import months_back
 from . import records_files  # the file samples, the schedule as text, the figures of a reading and its save
+from . import records_legacy  # the legacy records read off their scans, the data standards, their figures and data drafts
 from .licensing_shared import clean_proposal, join, received_only
 
 KEY = "records"
@@ -221,4 +222,5 @@ def build(ctx: Ctx):
                             "no record was destroyed, transferred or reviewed.")}
 
     records_files.register(app, ctx)
+    records_legacy.register(app, ctx)
     return app

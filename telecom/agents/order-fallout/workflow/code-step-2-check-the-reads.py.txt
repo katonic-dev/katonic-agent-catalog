@@ -1,0 +1,247 @@
+# Order Fallout, Code step 2: check that the list of stopped orders and the notes that were read belong together and to what was asked for, before the reader is asked, and print the reader's task. The same text as check_reads in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ANY_ID = r"\b[A-Z]{2,4}(?:-[A-Z]?\d+)+\b"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ADDRESSED = r"(?i:\bautomated\b|\blanguage model\b|\bchatbot\b)|\bAI\b"   # words that speak to a machine reader, not to people
+STOPPED, SAME_CAUSE, NOT_STATED, DISAGREE = "stopped", "stopped, same cause", "not stated", "disagree"
+NOTHING = "Nothing was saved."
+NO_LIST = "No fallout list was written and nothing was saved."
+NOT_LISTED = "The order is not stopped and not near its limit, so no fallout row was written and nothing was saved."
+NOT_HELD = "The orders system holds no order with the id %s. Nothing else was read and nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+READ_KEYS = ("counted_to", "day", "list_held_for_the_day", "stopped_count", "near_the_limit_count", "sentence", "stopped",
+             "near_the_limit")
+ORDER_KEYS = ("id", "state", "touches", "steps", "added_by_the_operator")
+CLOCK_KEYS = ("step", "started", "stopped", "near_the_limit", "time_without_progress", "sentence")
+NOTE_KEYS = ("id", "order_id", "written", "author_role", "text")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" or text[-2:] in ('."', '!"', '?"') else text + "."
+
+
+def _and(items):
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def when(iso):
+    """2026-11-26T09:00 as 26 Nov 2026 at 09:00."""
+    year, month, day = str(iso)[:10].split("-")
+    return "%d %s %s at %s" % (int(day), MONTHS[int(month) - 1], year, str(iso)[11:16])
+
+
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
+
+
+def _open_step(order):
+    clock = order["added_by_the_operator"]["clock"]
+    found = [s for s in order["steps"] if isinstance(s, dict) and s.get("name") == clock.get("step") and s.get("state") == "open"]
+    return found[0] if len(found) == 1 and found[0].get("started") == clock.get("started") else None
+
+
+def _asked(asked):
+    """What find_the_list gave, as a dict: {"order_id": ..., "day": ...}. Nothing given is the whole list on the operator's date."""
+    asked = _loaded(asked) if asked else {}
+    return {"order_id": _plain((asked or {}).get("order_id")).upper(), "day": _plain((asked or {}).get("day"))}
+
+
+def checked_read(listing, asked=None):
+    """The read of the morning's list as a Python value, or a stop. An order the system does not hold, a day the system
+    holds no list for, a list with no order stopped and none near its limit, and one order that is neither, each stop with
+    the two sentences the instructions set. Otherwise the read must be what was asked for, hold every part the list is
+    written from, and agree with itself: each order in the stopped list is stopped by the clock, each in the other is near
+    its limit and not stopped, and each has the open step its clock names."""
+    listing, asked = _loaded(listing), _asked(asked)
+    if isinstance(listing, dict) and "stopped" not in listing and asked["order_id"] and "holds no order" in _plain(listing.get("detail")):
+        raise SystemExit(NOT_HELD % asked["order_id"])
+    if not isinstance(listing, dict) or not isinstance(listing.get("stopped"), list) or not isinstance(listing.get("near_the_limit"), list):
+        raise SystemExit("The list of stopped orders was not read. %s" % NOTHING)
+    missing = [key for key in READ_KEYS if key not in listing]
+    if missing:
+        raise SystemExit("The read of the list does not hold %s, so the fallout list cannot be written from it. %s"
+                         % (", ".join(missing), NOTHING))
+    sentence = _plain(listing["sentence"])
+    if asked["day"] and _iso(asked["day"]) != listing["day"]:
+        raise SystemExit("The message asks for the list of %s and the list read is of %s. %s"
+                         % (_plain(asked["day"]), _plain(listing.get("day_written_out")) or listing["day"], NOTHING))
+    if _plain(listing.get("asked_for")).upper() != asked["order_id"]:
+        raise SystemExit("The message asks for %s and the list read is for %s. %s"
+                         % (asked["order_id"] or "the whole list", _plain(listing.get("asked_for")) or "the whole list", NOTHING))
+    if listing["list_held_for_the_day"] is not True:
+        raise SystemExit("%s %s" % (_sentence(sentence), NO_LIST))
+    if asked["order_id"] and not listing["stopped"] and not listing["near_the_limit"]:
+        raise SystemExit("%s %s" % (_sentence(sentence), NOT_LISTED))
+    if not sentence.startswith("Counted to"):
+        raise SystemExit("The read of the list has no sentence on the count. %s" % NOTHING)
+    if listing["stopped_count"] != len(listing["stopped"]) or listing["near_the_limit_count"] != len(listing["near_the_limit"]):
+        raise SystemExit("The read of the list gives %s stopped and %s near the limit, and lists %d and %d. %s"
+                         % (listing["stopped_count"], listing["near_the_limit_count"], len(listing["stopped"]),
+                            len(listing["near_the_limit"]), NOTHING))
+    if not listing["stopped"] and not listing["near_the_limit"]:
+        raise SystemExit("%s %s" % (_sentence(sentence), NO_LIST))
+    faults, ids = [], []
+    for part, stopped in (("stopped", True), ("near_the_limit", False)):
+        for n, order in enumerate(listing[part], start=1):
+            lacks = [key for key in ORDER_KEYS if key not in order] if isinstance(order, dict) else list(ORDER_KEYS)
+            added = (order.get("added_by_the_operator") or {}) if not lacks else {}
+            lacks += [key for key in ("clock", "inventory", "porting_requests_that_name_the_number") if key not in added] if not lacks else []
+            lacks += [key for key in CLOCK_KEYS if key not in (added.get("clock") or {})] if not lacks else []
+            if lacks:
+                faults.append("order %d of the list does not hold %s" % (n, ", ".join(lacks)))
+                continue
+            oid, clock = order["id"], added["clock"]
+            ids.append(oid)
+            if not re.fullmatch(r"ORD-\d{4}", str(oid)):
+                faults.append("%s is not an order id" % oid)
+            if stopped and clock["stopped"] is not True:
+                faults.append("%s is in the stopped list and the clock does not count it as stopped" % oid)
+            if not stopped and (clock["stopped"] is not False or clock["near_the_limit"] is not True):
+                faults.append("%s is in the list of orders near the limit and the clock does not count it so" % oid)
+            if not _plain(clock["time_without_progress"]) or not _plain(clock["sentence"]):
+                faults.append("%s has no words for its time without progress" % oid)
+            elif _open_step(order) is None:
+                faults.append("%s has no open step %s as its clock names" % (oid, clock["step"]))
+            if not isinstance(added["inventory"], dict) or not isinstance(added["inventory"].get("resources"), list):
+                faults.append("%s has no inventory records" % oid)
+            if not isinstance(added["porting_requests_that_name_the_number"], list):
+                faults.append("%s has no list of porting requests" % oid)
+    if len(ids) != len(set(ids)):
+        faults.append("an order is listed twice")
+    if asked["order_id"] and ids != [asked["order_id"]]:
+        faults.append("the read for %s holds %s" % (asked["order_id"], _and(ids) if ids else "no order"))
+    if faults:
+        raise SystemExit("The read of the list was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
+    return listing
+
+
+def checked_notes(notes, listing, asked=None):
+    """The notes on the orders of the list, by order id, oldest first, or a stop. The read must be of the order asked
+    for, or of every order for the whole list, and every note must hold its id, its order, when it was written, the role
+    of who wrote it and its text. A note on an order that is not in the list is left aside."""
+    read, asked = _loaded(notes), _asked(asked)
+    if not isinstance(read, dict) or not isinstance(read.get("items"), list):
+        raise SystemExit("The notes on the orders were not read. %s" % NOTHING)
+    if _plain(read.get("order_id")).upper() != asked["order_id"]:
+        raise SystemExit("The message asks for %s and the notes read are of %s. %s"
+                         % (asked["order_id"] or "the whole list", _plain(read.get("order_id")) or "every order", NOTHING))
+    if not all(isinstance(n, dict) and all(_plain(n.get(k)) for k in NOTE_KEYS) for n in read["items"]):
+        raise SystemExit("A note on the orders that were read does not hold %s. %s" % (", ".join(NOTE_KEYS), NOTHING))
+    ids = [n["id"] for n in read["items"]]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("A note on the orders is given twice. %s" % NOTHING)
+    listed = [o["id"] for o in listing["stopped"] + listing["near_the_limit"]]
+    out = {oid: [] for oid in listed}
+    for note in sorted(read["items"], key=lambda n: (n["written"], n["id"])):
+        if note["order_id"] in out:
+            out[note["order_id"]].append(note)
+    return out
+
+
+def reader_task(case):
+    """The message the order reader was handed, word for word, as step 5 gives it."""
+    which = "order %s" % case["asked"]["order_id"] if case["asked"]["order_id"] else "the stopped orders"
+    return "Read the notes on %s of the fallout list of %s." % (which, _plain(case["listing"].get("day_written_out")) or case["listing"]["day"])
+
+
+def check_reads(listing, notes, asked=None):
+    """The step after the two reads: they belong together and to what was asked for, or the run stops before the reader
+    is asked. It gives the order asked for, the day, the stopped orders, the orders near the limit, the notes on them and
+    the reader's task."""
+    case = case_of(listing, notes, asked)
+    return {"order_id": case["asked"]["order_id"], "day": case["listing"]["day"], "stopped": case["stopped"],
+            "near_the_limit": case["near"], "notes": [n["id"] for oid in case["notes"] for n in case["notes"][oid]],
+            "task": reader_task(case)}
+
+
+def _figures(text):
+    """The figures a text gives, ids left out: whole numbers, times of day and versions, with a comma between
+    thousands taken away."""
+    return {n.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", n) else n
+            for n in re.findall(NUMBER, re.sub(ANY_ID, " ", str(text or "")))}
+
+
+def system_figures(*reads):
+    """Every figure the reads give: the figures of their records, sentences and counts, and the day and year of each
+    date and time they hold, as the list writes them."""
+    out = set()
+    for read in reads:
+        text = json.dumps(read, ensure_ascii=False)
+        out |= _figures(text)
+        for iso in re.findall(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", text):
+            out |= _figures(when(iso))
+    return out
+
+
+def cause(order):
+    """What the records show stopped an order, by the first of these that holds: the inventory holds the order's service
+    on another port than the one the order names (disagree); the port the order names carries a service that is not the
+    order's; a piece of equipment the order names is disabled; an open porting request holds the order's number. Each is
+    a field of the read. None of them: the records do not show why."""
+    added, touches = order["added_by_the_operator"], order["touches"]
+    inventory = added["inventory"]
+    if (inventory.get("port_of_the_service") or {}).get("result") == "different":
+        return {"kind": DISAGREE, "key": None}
+    port = inventory.get("port_named_by_the_order") or {}
+    if port.get("held_by_the_inventory") and port.get("service_id") and port["service_id"] != touches.get("service_id"):
+        return {"kind": "port", "key": port["id"]}
+    for resource in inventory["resources"]:
+        if resource.get("held_by_the_inventory") and resource.get("operationalState") == "disabled":
+            return {"kind": "equipment", "key": resource["id"]}
+    for request in added["porting_requests_that_name_the_number"]:
+        if request.get("holds_the_number") is True:
+            return {"kind": "porting", "key": request["id"]}
+    return {"kind": NOT_STATED, "key": None}
+
+
+def addressed_records(records):
+    """The records whose words speak to an automated reader. They are material to report, never a source of a reading."""
+    return sorted(rid for rid, texts in records.items() if any(re.search(ADDRESSED, t) for t in texts))
+
+
+def case_of(listing, notes, asked=None):
+    """What the checks hold the reader's answer to, from the two fixed reads of the graph. A quote may come only from
+    the records of an order: its step messages, under the order's id, and each note on it, under the note's own id."""
+    listing = checked_read(listing, asked)
+    by_order = checked_notes(notes, listing, asked)
+    orders = {o["id"]: o for o in listing["stopped"] + listing["near_the_limit"]}
+    records = {}
+    for oid, order in orders.items():
+        records[oid] = [_plain(s.get("message")) for s in order["steps"] if _plain(s.get("message"))]
+        for note in by_order[oid]:
+            records[note["id"]] = [_plain(note["text"])]
+    every_note = [n for oid in by_order for n in by_order[oid]]
+    known = set(re.findall(ANY_ID, json.dumps([listing, every_note]))) | set(records)
+    return {"listing": listing, "asked": _asked(asked), "orders": orders, "notes": by_order, "records": records,
+            "stopped": [o["id"] for o in listing["stopped"]], "near": [o["id"] for o in listing["near_the_limit"]],
+            "causes": {o["id"]: cause(o) for o in listing["stopped"]}, "known_ids": sorted(known),
+            "figures": sorted(system_figures(listing, every_note)), "addressed": addressed_records(records)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+asked = r'''$n_find_the_list.result'''
+print(json.dumps(check_reads({{n_list_stopped_orders}}, {{n_list_order_notes}}, asked)), end="")

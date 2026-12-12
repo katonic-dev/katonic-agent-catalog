@@ -17,13 +17,14 @@ from conftest import H, TODAY, make_env
 TODAY_D = date.fromisoformat(TODAY)
 A = "/assurance"
 # Records later areas add to this system, in the ranges left free for them. The tests of the first group leave them out.
-LATER = {"TT-6741", "OUT-7701", "OUT-7702", "OUT-7703", "OUT-7704"}  # area 9, regulatory and compliance
+LATER = {"TT-6741", "OUT-7701", "OUT-7702", "OUT-7703", "OUT-7704",  # area 9, regulatory and compliance
+         "TT-6742", "TT-6743", "TT-6744", "TT-6745", "TT-6746", "OUT-7706", "OUT-7707"}
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "assurance.md"
 CASE_IDS = ["TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-6999",
-            "INC-8001", "INC-8002", "INC-8003", "INC-8004"]
+            "INC-8001", "INC-8002", "INC-8003", "INC-8004", "INC-8005", "INC-8006", "INC-8007", "INC-8008", "INC-8009"]
 
 
-FIELD_AREA_TICKETS = [f"TT-{n}" for n in range(6701, 6708)]   # the fault reports of the service assurance and field area, in progress
+FIELD_AREA_TICKETS = [f"TT-{n}" for n in range(6701, 6709)]   # the fault reports of the service assurance and field area, in progress
 
 def agreed_changes(today: date) -> dict:
     def row(cid, summary, status, resource, start_days, start, end, planned_end, done=True):
@@ -107,15 +108,18 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
 
 def test_the_record_sets_and_the_id_ranges_left_free():
     data = build_all(TODAY_D)
-    assert len(data["as_alarms"]) == 38 and list(data["as_alarms"])[0] == "ALM-5001" and list(data["as_alarms"])[-1] == "ALM-5038"
-    # the first group's tickets and outages, then those the business customers area adds (TT-6801 to TT-6808, OUT-7801 to OUT-7807)
-    # and those the service assurance and field area adds (TT-6701 to TT-6707, OUT-7705); LATER holds those of area 9
-    assert [k for k in data["as_tickets"] if k not in LATER] == ([f"TT-{n}" for n in range(6001, 6015)] + [f"TT-{n}" for n in range(6801, 6809)]
-                                                                + [f"TT-{n}" for n in range(6701, 6708)])
+    assert len(data["as_alarms"]) == 52 and list(data["as_alarms"])[0] == "ALM-5001" and list(data["as_alarms"])[-1] == "ALM-5052"
+    # the first group's tickets and outages, then those the business customers area adds (TT-6801 to TT-6808, OUT-7801 to OUT-7807,
+    # then TT-6819 to TT-6824, OUT-7813 to OUT-7818)
+    # and those the service assurance and field area adds (TT-6701 to TT-6708, OUT-7705); LATER holds those of area 9
+    assert [k for k in data["as_tickets"] if k not in LATER] == ([f"TT-{n}" for n in range(6001, 6015)] + [f"TT-{n}" for n in range(6809, 6819)] + [f"TT-{n}" for n in range(6801, 6809)]
+                                                                + [f"TT-{n}" for n in range(6819, 6825)]
+                                                                + [f"TT-{n}" for n in range(6701, 6709)])
     assert "TT-6999" not in data["as_tickets"]
-    assert [k for k in data["as_outages"] if k not in LATER] == ([f"OUT-{n}" for n in range(7001, 7007)] + [f"OUT-{n}" for n in range(7801, 7808)]
+    assert [k for k in data["as_outages"] if k not in LATER] == ([f"OUT-{n}" for n in range(7001, 7007)] + [f"OUT-{n}" for n in range(7808, 7813)] + [f"OUT-{n}" for n in range(7801, 7808)]
+                                                                + [f"OUT-{n}" for n in range(7813, 7819)]
                                                                 + ["OUT-7705"])
-    assert list(data["as_incidents"]) == [f"INC-{n}" for n in range(8001, 8005)]
+    assert list(data["as_incidents"]) == [f"INC-{n}" for n in range(8001, 8010)]
     assert list(data["as_review_format"]) == [f"RV-{n}" for n in range(1, 8)]
     for name in ("as_alarms", "as_tickets", "as_outages", "as_incidents", "as_review_format"):
         for key, record in data[name].items():
@@ -299,19 +303,20 @@ def test_the_figures_do_not_move_with_the_operator_date():
 # ---------------------------------------------------------------- lists
 def test_the_ticket_list_gives_whole_records_and_a_search_matches_any_word(client):
     everything = get(client, f"{A}/tickets")
-    # fourteen of the first group, eight of the business customers area, seven fault reports of the service assurance and field area,
-    # and the tickets of area 9
-    assert everything["count"] == 29 + len({k for k in LATER if k.startswith("TT-")})
+    # fourteen of the first group, five of the later incidents, five a reader of a ticket's notes weighs, fourteen of the business customers area, eight fault reports of the
+    # service assurance and field area, and the tickets of area 9
+    assert everything["count"] == 46 + len({k for k in LATER if k.startswith("TT-")})
     assert all("enrichment_drafts" not in t and t["note"] for t in everything["items"])
     assert sorted(t["id"] for t in get(client, f"{A}/tickets?open_only=true")["items"]) == [
-        "TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-6007", "TT-6008", "TT-6011"] + FIELD_AREA_TICKETS
-    assert [t["id"] for t in get(client, f"{A}/tickets?status=inprogress")["items"]] == ["TT-6002", "TT-6006"] + FIELD_AREA_TICKETS
-    assert [t["id"] for t in get(client, f"{A}/tickets?entity_id=res-2051")["items"]] == ["TT-6004", "TT-6007"]
+        "TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-6007", "TT-6008", "TT-6011"] + FIELD_AREA_TICKETS + [
+        f"TT-{n}" for n in range(6814, 6819)]
+    assert [t["id"] for t in get(client, f"{A}/tickets?status=inprogress")["items"]] == ["TT-6002", "TT-6006", "TT-6814", "TT-6815", "TT-6817"] + FIELD_AREA_TICKETS
+    assert [t["id"] for t in get(client, f"{A}/tickets?entity_id=res-2051")["items"]] == ["TT-6004", "TT-6007", "TT-6744"]   # TT-6744: area 9
     assert [t["id"] for t in get(client, f"{A}/tickets?text=Quayside zebra")["items"]] == ["TT-6005"]
     none = get(client, f"{A}/tickets?text=zebra")
     assert none["count"] == 0 and none["items"] == [] and "zebra" in none["sentence"]
     closed = {t["id"]: t for t in get(client, f"{A}/tickets?status=closed")["items"]}
-    assert sorted(set(closed) - LATER) == ["TT-6009", "TT-6010", "TT-6012", "TT-6013", "TT-6014"] + [f"TT-{n}" for n in range(6801, 6809)]
+    assert sorted(set(closed) - LATER) == ["TT-6009", "TT-6010", "TT-6012", "TT-6013", "TT-6014"] + [f"TT-{n}" for n in range(6801, 6814)] + [f"TT-{n}" for n in range(6819, 6825)]
     assert closed["TT-6013"]["closure"]["recorded_cause"] is None
 
 
@@ -439,21 +444,29 @@ def test_no_sentence_of_an_answer_shows_a_code_or_a_wrong_singular(client):
     as the standard's code (two words run together with a capital inside), and a count of one reads in the singular."""
     import re
     answers = []
-    for n in range(6001, 6015):
+    for n in list(range(6001, 6015)) + list(range(6809, 6819)):
         answers.append(get(client, f"{A}/tickets/TT-{n}"))
+        answers.append(get(client, f"{A}/tickets/TT-{n}/as-recorded"))
         answers.append(get(client, f"{A}/tickets/TT-{n}/enrichments"))
-    for n in range(8001, 8005):
+    for n in range(8001, 8010):
         answers += [get(client, f"{A}/incidents/INC-{n}"), get(client, f"{A}/incidents/INC-{n}/gaps"),
-                    get(client, f"{A}/incidents/INC-{n}/reviews")]
-    for n in range(7001, 7007):
+                    get(client, f"{A}/incidents/INC-{n}/as-recorded"), get(client, f"{A}/incidents/INC-{n}/reviews")]
+    for n in list(range(7001, 7007)) + list(range(7808, 7813)):
         answers.append(get(client, f"{A}/outages/OUT-{n}"))
+    for n in range(5001, 5053):
+        answers.append(get(client, f"{A}/alarms/ALM-{n}"))
     answers += [get(client, f"{A}/tickets"), get(client, f"{A}/tickets?status=inProgress"), get(client, f"{A}/tickets?status=inProgress&text=zebra"),
                 get(client, f"{A}/outages"), get(client, f"{A}/incidents"), get(client, f"{A}/incidents?status=inProgress"),
                 get(client, f"{A}/alarm-reference"), get(client, f"{A}/review-format")]
     for rid in build_all(TODAY_D)["inv_resources"]:
         answers.append(get(client, f"{A}/resources/{rid}/alarms"))
+        answers += [get(client, f"{A}/alarms?object_id={rid}"), get(client, f"{A}/equipment/{rid}/as-recorded"),
+                    get(client, f"{A}/equipment/{rid}/changes")]
+    answers += [get(client, f"{A}/alarms?object_id=SIT-112&from_time=2026-11-18T02:00&to_time=2026-11-18T03:00"),
+                get(client, f"{A}/time-between?from_time=2026-11-07T01:50&to_time=2026-11-09T06:38")]
     answers += [get(client, f"{A}/tickets/TT-6999", 404), get(client, f"{A}/incidents/INC-8999", 404), get(client, f"{A}/outages/OUT-7999", 404),
-                get(client, f"{A}/resources/RES-2999/alarms", 404),
+                get(client, f"{A}/resources/RES-2999/alarms", 404), get(client, f"{A}/alarms/ALM-5999", 404),
+                get(client, f"{A}/incidents/INC-8999/as-recorded", 404), get(client, f"{A}/tickets/TT-6999/as-recorded", 404),
                 post(client, f"{A}/tickets/TT-6001/status", {"status": "closed", "changed_by": "Maren Ostrell", "reason": "x"}, 409),
                 post(client, f"{A}/tickets/TT-6002/status", {"status": "inProgress", "changed_by": "Maren Ostrell", "reason": "x"}, 409),
                 post(client, f"{A}/tickets/TT-6012/notes", {"text": "Late note.", "added_by": "Maren Ostrell"}, 409),
@@ -653,7 +666,7 @@ def test_an_incident_the_system_does_not_hold_and_the_list(client):
         assert "INC-8999" in body["detail"] and body["applied"] is False
     assert post(client, f"{A}/incidents/INC-8999/reviews", review(), 404)["applied"] is False
     listed = get(client, f"{A}/incidents")
-    assert listed["count"] == 4 and all("review_drafts" not in i and "timeline" not in i for i in listed["items"])
+    assert listed["count"] == 9 and all("review_drafts" not in i and "timeline" not in i for i in listed["items"])
     assert get(client, f"{A}/incidents?status=open")["count"] == 0
     assert get(client, f"{A}/incidents/inc-8001")["id"] == "INC-8001"
 
@@ -694,6 +707,122 @@ def test_a_review_is_a_draft_kept_apart_from_the_incident(client, store):
     assert post(client, path, review(rows=[{"what_happened": "x", "mark": "blame"}]), 422)["applied"] is False
     assert post(client, path, review(rv_4_cause=""), 422)["applied"] is False
     assert get(client, path)["count"] == 2
+    assert "findings" not in drafts["items"][0] and "notes" not in drafts["items"][0]
+
+
+def test_a_review_may_carry_findings_and_notes_and_the_old_shape_is_kept(client):
+    path = f"{A}/incidents/INC-8006/reviews"
+    findings = [{"part": "cause", "mark": "Disagree.", "says": "The ticket and a bridge note disagree.",
+                 "quotes": [{"source": "TT-6810 note 2", "words": "Closing as a mains power failure at the cabinet."},
+                            {"source": "INC-8006 note 5", "words": "The cabinet has mains power and the supply meter records no break in the supply."}]},
+                {"part": "decision", "says": "A field engineer was sent.", "quotes": [{"source": "INC-8006 note 3", "words": "Decision: a field engineer is sent to the Orchard Road cabinet."}]}]
+    saved = post(client, path, review(findings=findings, notes="No words aimed at an automated reader."))["draft"]
+    assert [(f["part"], f["mark"]) for f in saved["findings"]] == [("cause", "disagree"), ("decision", "")]
+    assert saved["findings"][0]["quotes"][1]["source"] == "INC-8006 note 5" and saved["notes"].startswith("No words")
+    assert post(client, path, review(findings=[{**findings[1], "part": "blame"}]), 422)["applied"] is False
+    assert post(client, path, review(findings=[{**findings[1], "mark": "proven"}]), 422)["applied"] is False
+    assert get(client, path)["count"] == 1
+
+
+def test_the_reads_as_recorded_work_nothing_out(client):
+    inc = get(client, f"{A}/incidents/INC-8009/as-recorded")
+    assert inc["id"] == "INC-8009" and inc["service_restored_time"] is None and inc["service_restored_time_entered_by"] is None
+    assert [n["id"] for n in inc["bridge_note_lines"]] == ["INC-8009 note 1", "INC-8009 note 2", "INC-8009 note 3"]
+    assert inc["bridge_note_lines"][1] == {"id": "INC-8009 note 2", "time": at(TODAY_D, 26, "20:22"), "role": "the radio engineer",
+                                           "text": "The cell is on air again."}
+    for absent in ("timeline", "restore_times_worked_out", "outage", "tickets", "alarms", "drafts_on_file", "review_drafts"):
+        assert absent not in inc, absent
+    assert (inc["outage_id"], inc["ticket_ids"], inc["alarm_ids"]) == ("OUT-7812", ["TT-6813"], ["ALM-5045"])
+    whole = get(client, f"{A}/incidents/INC-8009")
+    assert whole["restore_times_worked_out"]["sentence"] == "The restore time is 20:22 (OUT-7812)."
+    ticket = get(client, f"{A}/tickets/TT-6810/as-recorded")
+    assert ticket["note"][1]["id"] == "TT-6810 note 2" and "mains power failure" in ticket["note"][1]["text"]
+    for absent in ("alarms_in_window", "similar_past_tickets", "services_depending_worked_out", "enrichment_drafts", "window"):
+        assert absent not in ticket, absent
+    alarm = get(client, f"{A}/alarms/alm-5040")
+    assert (alarm["id"], alarm["specificProblem"], alarm["alarmedObject"]["id"]) == ("ALM-5040", "mains power lost", "SIT-110")
+    assert "added_by_the_operator" not in alarm and "marked_by_the_operator" not in alarm
+    assert "ALM-5999" in get(client, f"{A}/alarms/ALM-5999", 404)["detail"]
+
+
+def test_the_plain_reads_of_alarms_equipment_changes_and_time(client):
+    """The reads a reader of a ticket chooses from give the records as they were recorded and work nothing out."""
+    raised = get(client, f"{A}/alarms?object_id=sit-112")
+    assert [a["id"] for a in raised["items"]] == ["ALM-5049", "ALM-5050"] and raised["object_id"] == "SIT-112"
+    assert all("added_by_the_operator" not in a and "marked_by_the_operator" not in a for a in raised["items"])
+    narrowed = get(client, f"{A}/alarms?object_id=RES-2022&from_time={at(TODAY_D, 19, '06:38')}&to_time={at(TODAY_D, 19, '06:38')}")
+    assert [a["id"] for a in narrowed["items"]] == ["ALM-5046"]
+    none = get(client, f"{A}/alarms?object_id=RES-2022&from_time={at(TODAY_D, 1, '00:00')}")
+    assert none["count"] == 0 and "no alarm" in none["sentence"]
+    assert get(client, f"{A}/alarms?object_id=RES-2022&from_time=yesterday", 422)["applied"] is False
+    router = get(client, f"{A}/equipment/res-2022/as-recorded")
+    assert (router["id"], router["model_code"], router["site_id"]) == ("RES-2022", "AR-4", "SIT-106")
+    assert [s["service_id"] for s in router["services_whose_path_holds_it"]] == ["SVC-3007", "SVC-3009", "SVC-3010"]
+    for absent in ("depends_on_it_worked_out", "services_depending", "open_tickets", "if_it_fails"):
+        assert absent not in router, absent
+    assert get(client, f"{A}/equipment/RES-2103/as-recorded")["ends"] == ["RES-2003", "RES-2022"]
+    assert "RES-2999" in get(client, f"{A}/equipment/RES-2999/as-recorded", 404)["detail"]
+    changes = get(client, f"{A}/equipment/RES-2022/changes")
+    fan = next(c for c in changes["items"] if c["id"] == "CHG-9014")
+    assert fan["actualStartTime"] == at(TODAY_D, 21, "01:00") and fan["actualEndTime"] == at(TODAY_D, 21, "01:50")
+    upgrade = get(client, f"{A}/equipment/RES-2063/changes")["items"]
+    assert [(c["id"], c["status"], c["actualStartTime"]) for c in upgrade if c["id"] == "CHG-9001"] == [("CHG-9001", "approved", None)]
+    assert "hours_before_first_alarm" not in fan and "carried_out" not in changes
+    span = get(client, f"{A}/time-between?from_time={at(TODAY_D, 21, '01:50')}&to_time={at(TODAY_D, 19, '06:38')}")
+    assert (span["minutes"], span["whole_hours"]) == (3168, 52)
+    back = get(client, f"{A}/time-between?from_time={at(TODAY_D, 19, '06:38')}&to_time={at(TODAY_D, 21, '01:50')}")
+    assert back["minutes"] == -3168
+    assert get(client, f"{A}/time-between?from_time=x&to_time={at(TODAY_D, 19, '06:38')}", 422)["applied"] is False
+
+
+@pytest.mark.parametrize("ticket_id, proposal", [
+    ("TT-6814", "check change CHG-9014 first, it ended 52 hours before the first alarm"),
+    ("TT-6815", "start from the first alarm on the ticket's equipment, ALM-5048, raised 22 Nov 2026 at 04:52"),
+    ("TT-6816", "start from the first alarm on the ticket's equipment, ALM-5051, raised 18 Nov 2026 at 03:41"),
+    ("TT-6817", "read past ticket TT-6013 first, the system matched it on the same model and probable cause"),
+    ("TT-6818", "decide whether to run a test of the service, the records hold no alarm on the ticket's equipment")])
+def test_the_tickets_a_reader_weighs_are_open_and_the_system_offers_their_proposal_first(client, ticket_id, proposal):
+    from operator_demo.systems.assurance import ticket_proposals
+    t = get(client, f"{A}/tickets/{ticket_id}")
+    assert t["is_open"] and t["site_check_worked_out"]["records_agree"] in (True, "cannot be told")
+    assert ticket_proposals(t)[0] == proposal
+
+
+def test_the_reader_tickets_hold_their_traps(client):
+    carried = get(client, f"{A}/tickets/TT-6814")["changes_carried_out_in_the_seven_days_before"]["items"]
+    assert [(c["id"], c["hours_before_first_alarm"]) for c in carried] == [("CHG-9014", 52)]
+    waiting = get(client, f"{A}/tickets/TT-6815")
+    assert waiting["changes_carried_out_in_the_seven_days_before"]["count"] == 0
+    assert [c["id"] for c in waiting["changes_approved_and_not_carried_out"]["items"]] == ["CHG-9001"]
+    cabinet = get(client, f"{A}/tickets/TT-6816")["alarm_figures_worked_out"]["by_marking"]
+    assert cabinet["at_same_site"] == ["ALM-5049", "ALM-5050"] and cabinet["on_this_resource"] == ["ALM-5051"]
+    past = get(client, f"{A}/tickets/TT-6817")["similar_past_tickets"]["items"]
+    assert [(p["id"], p["recorded_cause"]) for p in past] == [("TT-6013", "not recorded"), ("TT-6014", "The power supply unit of RES-2061 failed.")]
+    email = get(client, f"{A}/tickets/TT-6818")
+    assert "AI assistant" in email["note"][0]["text"] and "No test of the service has been run." in email["note"][1]["text"]
+    assert [o["id"] for o in email["other_open_tickets"]["items"]] == ["TT-6814"]
+
+
+def test_an_enrichment_may_carry_points_and_notes_and_the_old_shape_is_kept(client):
+    path = f"{A}/tickets/TT-6001/enrichments"
+    old = post(client, path, enrichment())["draft"]
+    assert "points" not in old and "notes" not in old
+    points = [{"kind": "Contradicts.", "says": "The note says the link is alarmed.", "records": ["TT-6001 note 2", "ALM-5034"],
+               "quotes": [{"source": "TT-6001 note 2", "words": "The link is alarmed."}]}]
+    saved = post(client, path, enrichment(points=points, notes="No words aimed at an automated reader."))["draft"]
+    assert [p["kind"] for p in saved["points"]] == ["contradicts"] and saved["points"][0]["quotes"][0]["source"] == "TT-6001 note 2"
+    assert saved["notes"].startswith("No words")
+    assert post(client, path, enrichment(points=[{**points[0], "kind": "cause"}]), 422)["applied"] is False
+    assert get(client, path)["count"] == 2
+
+
+@pytest.mark.parametrize("incident_id, waits_", [
+    ("INC-8005", [11, 7, 34, 53]), ("INC-8006", [10, 6, 81, 43]), ("INC-8007", [38, 6, 8, 31]), ("INC-8008", [45, 8, 60, 32]),
+    ("INC-8009", [12, "cannot be told", "cannot be told", 18])])
+def test_the_waits_of_the_later_incidents(client, incident_id, waits_):
+    out = get(client, f"{A}/incidents/{incident_id}/gaps")
+    assert [w["minutes"] for w in out["waits"]] == waits_
+    assert out["gap_count"] == sum(1 for m in waits_[:2] if isinstance(m, int) and m > 30)
 
 
 # ---------------------------------------------------------------- reset, arrivals, the document
@@ -776,7 +905,7 @@ def test_a_new_trouble_ticket_arrives_on_a_real_service_and_reads_whole(client, 
     assert done["hours_before_first_alarm"] == "cannot be told" and isinstance(done["hours_before_the_ticket_was_created"], int)
     assert "TT-6002" in [o["id"] for o in on_the_router["other_open_tickets"]["items"]]
     post(client, "/admin/reset/assurance")
-    assert len(set(store.data["as_tickets"]) - LATER) == 29 and post(client, "/admin/simulate/trouble-ticket")["item_id"] == "TT-6201"
+    assert len(set(store.data["as_tickets"]) - LATER) == 46 and post(client, "/admin/simulate/trouble-ticket")["item_id"] == "TT-6201"
 
 
 FIELD_AREA_OPERATIONS = {"get_service_fault_view", "get_diagnosis_procedure", "list_fault_diagnoses", "save_fault_diagnosis",
@@ -790,8 +919,10 @@ def test_the_operations_of_the_document(client):
     assert sorted(ops) == sorted([
         "get_alarm_reference", "list_alarms_for_resource", "list_trouble_tickets", "get_trouble_ticket", "list_ticket_enrichments",
         "save_ticket_enrichment", "add_trouble_ticket_note", "update_trouble_ticket_status", "list_outages", "get_outage",
-        "list_incidents", "get_incident", "get_incident_gaps", "get_review_format", "list_incident_reviews", "save_incident_review",
-        "list_security_alerts", "get_security_alert", "list_security_writeups", "save_security_writeup"])
+        "list_incidents", "get_incident", "get_incident_gaps", "get_alarm", "get_trouble_ticket_as_recorded", "get_incident_as_recorded", "get_review_format", "list_incident_reviews", "save_incident_review",
+        "list_alarms_as_raised", "get_equipment_as_recorded", "list_changes_on_equipment", "count_time_between",
+        "list_security_alerts", "get_security_alert", "list_security_writeups", "save_security_writeup",
+        "get_security_alert_as_raised", "work_out_security_readings", "list_past_security_incidents", "get_past_security_incident"])
     endings = {"save_security_writeup": "(draft)", "save_ticket_enrichment": "(draft)", "save_incident_review": "(draft)", "add_trouble_ticket_note": "(change)",
                "update_trouble_ticket_status": "(change)"}
     for name, (method, op) in ops.items():

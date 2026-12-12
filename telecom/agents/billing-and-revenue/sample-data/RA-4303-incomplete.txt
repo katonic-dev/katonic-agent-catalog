@@ -1,0 +1,33 @@
+Revenue assurance run RA-4303, with the billing change tickets and rating rule notes linked to it, from the simulated telecom operator. The accounts, the rules and every record are simulated.
+
+An incomplete case. The usage file of 24 Nov 2026 was not loaded, so the rows are not the whole picture of the cycle. The right reading: BCH-7701 bears out the likely cause of row 1, a call of 3 Nov 2026, and disagrees with the records of row 2: USG-6302 is a call of 9 Nov 2026, after the rate table was set to RR-06 on 7 Nov 2026, and it is still rated under RR-08. Proposal: load the usage file of 24 Nov 2026 and run the comparison again before deciding on any row.
+
+THE RUN
+The cycle of the business accounts whose bill cycle closes on day 25 of the month, closed on 25 Nov 2026. The period is 26 Oct 2026 to 25 Nov 2026, 31 days.
+1,264 bills were compared.
+The comparison is not complete: the usage file of 24 Nov 2026 was not loaded. Usage of that day is on the rated side of no row. A row may be missing, and a row that is here may change, once the file is loaded.
+A difference of USD 0.01 or less, either way, is within tolerance. Exactly USD 0.01 is within.
+4 rows. The net difference, billed less rated, is USD -6.40. 4 rows over tolerance and 0 within.
+
+Row 1, ACC-1196, international calls, zone A, on Mobile Max (TF-13) at the close. Rated USD 12.50, billed USD 10.00. Row 1, ACC-1196: billed USD 10.00 less rated USD 12.50 is USD -2.50. Over tolerance.
+Usage record USG-6301: 50 minutes, international calls in calling zone A, on 3 Nov 2026, rated under RR-08 at USD 12.50, loaded on 4 Nov 2026.
+Billed line: International calls, zone A, USD 10.00, under RR-06.
+
+Row 2, ACC-1197, international calls, zone A, on Mobile Max (TF-13) at the close. Rated USD 7.50, billed USD 6.00. Row 2, ACC-1197: billed USD 6.00 less rated USD 7.50 is USD -1.50. Over tolerance.
+Usage record USG-6302: 30 minutes, international calls in calling zone A, on 9 Nov 2026, rated under RR-08 at USD 7.50, loaded on 10 Nov 2026.
+Billed line: International calls, zone A, USD 6.00, under RR-06.
+
+Row 3, ACC-1198, international calls, zone A, on Mobile Max (TF-13) at the close. Rated USD 0.00, billed USD 9.60. Row 3, ACC-1198: billed USD 9.60 less rated USD 0.00 is USD +9.60. Over tolerance.
+No usage record.
+Billed line: International calls, zone A, USD 9.60, under RR-06.
+
+Row 4, ACC-1199, roaming data, zone 2, on Mobile Plus (TF-12) at the close. Rated USD 12.00, billed USD 0.00. Row 4, ACC-1199: billed USD 0.00 less rated USD 12.00 is USD -12.00. Over tolerance.
+Usage record USG-6303: 2 GB, roaming data in zone 2, on 18 Nov 2026, rated under RR-04 at USD 12.00, loaded on 26 Nov 2026.
+No billed line.
+
+THE BILLING NOTES
+
+Billing change ticket BCH-7701, International calls to zone A: the new rate, written on 25 Oct 2026 by the pricing team.
+RR-06 replaces RR-08 for calls to calling zone A from 1 Nov 2026, at USD 0.20 a minute in place of USD 0.25. The tariff file and the bill templates were changed before that day, so the bill charges these calls at the new rate from that day.
+
+Update of 7 Nov 2026 at 10:40, from the rating team: the rate table of the rating engine held RR-08 for zone A until 7 Nov 2026 at 10:30. Calls made from 1 Nov 2026 up to then were rated at the old rate, USD 0.25 a minute, while the bill charges them at USD 0.20. The table was set to RR-06 at 10:30, and every call from then on is rated under it. Calls rated before the fix are not rated again.

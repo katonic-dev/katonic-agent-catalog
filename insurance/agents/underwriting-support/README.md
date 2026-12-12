@@ -35,7 +35,7 @@ Reads a broker's submission the way an underwriting assistant does: the form, an
 
 - The insurer's underwriting system, connected as an imported API, with the eight operations listed in [`agent.yaml`](agent.yaml) and no others. Auto-approve the draft save before the first publish.
 - The submission reader: a published chat agent on the Reasoning tier, with [`instructions.md`](instructions.md) and the five read tools listed under `model_agents` in [`agent.yaml`](agent.yaml). It does not hold the read of the submission whole with the system's measure, which only the workflow reads.
-- The [Underwriting desk](../../desks/underwriting/README.md), if you want to meet the agent through a screen. The desk sends its case to a chat agent today. Point its Submission cases at this workflow, or have it read the draft the workflow saved.
+- The [Underwriting desk](../../desks/underwriting/README.md), if you want to meet the agent through a screen. The desk sends its Submission cases to this workflow.
 
 ## Build it
 

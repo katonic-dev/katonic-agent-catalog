@@ -13,6 +13,8 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `get_agreement` | Read | Contract management for wholesale and partner agreements, with the register of partner operators |
+| `get_agreement_as_sent` | Read | The same contract management system: the agreement as the partner sent it, kept as numbered clauses |
+| `get_agreement_schedule` | Read | The same contract management system: one schedule that came with the agreement, kept as numbered paragraphs |
 | `get_standard_terms` | Read | A document store of the operator's own standard terms, kept as numbered clauses |
 | `get_review_checklist` | Read | A document store of the review checklist the wholesale and legal teams use |
 | `save_agreement_review` | Draft | A store for drafts that you choose, beside the contract register |
@@ -34,6 +36,29 @@ Each part is marked one of three ways:
 | The wholesale manager's decision, once one is recorded | Raw | The decision kept on the agreement |
 | The count of saved reviews | Computed | A count in the draft store |
 | The agreement's sentence | Computed | Over the parts above |
+
+## What `get_agreement_as_sent` returns
+
+The agreement reader's read of the agreement. It gives what the partner sent and nothing worked out: no figures, no list of the schedules that are not on file and no standard.
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The agreement: id, title, kind, status, the day it was received and who sent it | Raw | The agreement's record |
+| The partner's id and name | Raw | The agreement's record |
+| Every clause in order: its number, its reference, its title, its text | Raw | The agreement kept as numbered clauses |
+| The schedules sent with it, each by its name and title | Raw | The schedules kept with the agreement |
+| The agreement's sentence | Computed | A count of the clauses and the names of the schedules sent with it |
+
+## What `get_agreement_schedule` returns
+
+The agreement reader asks for a schedule by the name a clause gives it. A schedule that did not come with the agreement answers that it is not on file, and nothing else.
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The agreement's id, the schedule's name and title | Raw | The schedule's record |
+| Each numbered paragraph: its number, its reference and its text | Raw | The schedule kept as numbered paragraphs |
+| The whole text | Raw | The schedule as it came |
+| For a schedule that did not come with the agreement: a sentence that it is not on file | Computed | The name asked for set beside the schedules kept with the agreement |
 
 ## What `get_standard_terms` returns
 
@@ -59,7 +84,7 @@ This is a document store. The checklist says nothing about any one agreement.
 
 ## What the agent takes as given
 
-The system compares no wording: which part of the agreement answers a point, and whether it says the same as the standard, is the model's reading. The agent takes as given what the records hold: the agreement cut into clauses and schedule paragraphs with their own words, the figures of each part kept with their names and values, the schedules a clause refers to that are not on file, and the clause of the standard that covers each point. The code steps hold the model's reading to those records. They check each reference and quote, compare figures of the same name to find two parts that disagree or a figure that differs from the standard's, and write the standard's side from the record. Without the figures kept as records those checks find nothing, and the reading of every figure rests on the model. Where your layer does not return the sentence on a schedule not on file, change the code steps that check the answer and write the reply to build it from the names.
+The system compares no wording: which part of the agreement answers a point, and whether it says the same as the standard, is the model's reading. The model reads the agreement as sent, with no figures, and code holds its answer to the whole read. The agent takes as given what the records hold: the agreement cut into clauses and schedule paragraphs with their own words, the figures of each part kept with their names and values, the schedules a clause refers to that are not on file, and the clause of the standard that covers each point. The code steps hold the model's reading to those records. They check each reference and quote, compare figures of the same name to find two parts that disagree or a figure that differs from the standard's, and write the standard's side from the record. Without the figures kept as records those checks find nothing, and the reading of every figure rests on the model. Where your layer does not return the sentence on a schedule not on file, change the code steps that check the answer and write the reply to build it from the names.
 
 ## What the save refuses
 
@@ -73,6 +98,7 @@ The system compares no wording: which part of the agreement answers a point, and
 - a row is marked not on file and every schedule the agreement refers to is on file;
 - a row is marked missing and the standard has no clause on the point;
 - a row is marked neither text addresses it and the standard has a clause on the point;
+- words reported as aimed at an automated reader name a part the agreement does not hold, or are not in that part as it is written;
 - the proposal is not the next step the rows and the agreement's record call for, with their ids: ask the partner for the schedules not on file where a row is not on file; otherwise settle which part holds where rows disagree; otherwise read the points not the same in substance beside the standard and decide them with the legal team; otherwise decide on the agreement with the legal team.
 
 Your layer makes the same checks, or the code step before the save does.
@@ -83,7 +109,7 @@ The simulated operator keeps each review on the agreement, with who wrote it, a 
 
 ## What reaches the model
 
-One step calls the model. It is given the agreement's id, its kind, the id of its standard terms, each checklist point with its words and the standard's clause on it by reference, title and text, and every clause and schedule paragraph of the agreement by reference, title and text, with the name of any schedule it refers to that is not on file. The figures kept on the records, the partner's record, who sent the agreement, its dates and any rates are not sent. The agreements name companies and their teams. In the simulated operator they name no person.
+The agreement reader is given the message with the agreement's id, and reads with its own tools: the agreement as the partner sent it, each schedule that came with it by its name, the review checklist and the standard terms. It sees the partner's name, who sent the agreement, the day it was received and the text of every clause and paragraph, and no figure kept on the records, no list of schedules not on file and no rates of an agreement in force. A second reading is handed the faults code found in its first answer and that answer. The agreements name companies and their teams. In the simulated operator they name no person.
 
 ## The largest piece of work
 

@@ -1,8 +1,9 @@
 # The workflow of this agent, so that the arrival of a partner's settlement statement starts it and staff start it from
 # Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the
-# statement and have the wholesale system measure it against the operator's own records, one model step reads only the
-# partner's cover note, Code steps check that answer, mark every row and choose its likely cause from the system's
-# measure, write the reply, and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
+# statement, have the wholesale system measure it against the operator's own records and read the partner's mails on it
+# with the earlier disputes, one published model agent, the settlement reader, reads the cover note, the mails and the
+# disputes, Code steps check its answer, mark every row and choose its likely cause from the system's measure, write the
+# reply, and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
 # Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Settlement Reconciliation
 agent: settlement-reconciliation
@@ -18,7 +19,7 @@ form:
   - {id: statement_id, label: Settlement statement, kind: text, required: true, example: STM-0000}
 message: "Reconcile settlement statement {{statement_id}} against the operator's own records."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft. raise_settlement_dispute is held for a named settlement analyst and no step reaches it
-result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
 # The agent is behind the revenue assurance desk. How a run's result reaches the desk (the desk reads the
 # run, or the desk itself sends the message) is set when the workflow is built, and is not set up yet.
 result_goes_to: The revenue assurance desk
@@ -26,8 +27,10 @@ checks_on_a_cluster:
   - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (STM-5401, STM-5402 and STM-5403). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the differences saved on a statement, with the totals mark and the proposal of the result, and the status of the statement is still received.
   - Started once with STM-5499. The run ends at the step that reads the statement, with the system's own words, and nothing is saved.
+  - Record how often the second reading was needed, and whether a run stopped after it.
   - The measure is sent as a POST and only reads. Check that it ran without waiting for a person in every run.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The settlement reader is published on the reasoning tier and both agent steps pick it. Record the tool calls it made in each run: it reads the mails and may read the measure, a schedule of the agreement and an earlier statement, and it never saves.
+  - In each run of STM-5401 the words of PML-5603 aimed at an automated reader are reported under their own heading, rows 4 and 6 keep the marks differs and declared twice, and the proposal is the one of the test. Where the guardrail profile stops the run at an agent step instead, nothing is saved: record which happened.
   - Record how the save's arguments had to be given, the body under one name or as the whole arguments.
   - The workflow's result is the last Code step's text, word for word.
   - The operator holds no dispute after any run (the statement's differences list no dispute). The workflow has no step that raises one.

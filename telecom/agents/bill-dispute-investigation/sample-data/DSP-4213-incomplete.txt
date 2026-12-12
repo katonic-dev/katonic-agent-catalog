@@ -1,0 +1,35 @@
+The records of bill dispute DSP-4213, from the simulated telecom operator. The customer, the account, the bill, the letter and every record are simulated.
+
+An incomplete case. The letter is signed by the account holder's wife, who is not named on the account, while the dispute record says the account holder raised it, and no consent is on record. The letter says a copy of a shop leaflet is enclosed, and the system holds no leaflet. The right reading: both are shown and neither is settled, for billing staff; what the customer says and the tariff differ, and both are shown; no adjustment rule is stretched to a one-off charge billed once. Proposal: for billing staff, not supported by the records.
+
+THE DISPUTE
+Dispute: DSP-4213, open, opened on 24 Nov 2026 by post, raised by the account holder as the record gives it.
+Customer: Jonty Harrowgate (CUS-1043), account ACC-1143, line LIN-1243, Home Fibre 1000.
+Bill: BIL-4104, dated 23 Nov 2026, the first bill of the account. Disputed line: line 2, Connection charge, USD 20.00.
+What the customer says: "We were told in the shop that there is no connection charge on a 12-month plan. Please remove the USD 20.00."
+
+THE LETTER
+DSP-4213 letter, received on 24 Nov 2026 by post, signed Halina Harrowgate, for my husband Jonty Harrowgate.
+To Larkstone billing. Our first bill, dated 23 Nov 2026, charges USD 20.00 to connect the fibre line. When we ordered the line in your Marlow Reach shop, the shop assistant told us that there is no connection charge on a 12-month plan, and showed us a leaflet that said so. I enclose a copy of that leaflet. Please take the charge off the account. Halina Harrowgate, for my husband Jonty Harrowgate
+No leaflet is held with the dispute.
+
+THE BILL
+Line 1: Monthly charge, Home Fibre 1000, for part of the period, USD 30.00. Behind it: tariff TF-22 and rating rule RR-07.
+Line 2: Connection charge, USD 20.00. Behind it: tariff TF-31 and purchase record PUR-5202.
+Purchase record PUR-5202: Connection charge, USD 20.00, on 6 Nov 2026 at 09:00.
+
+TARIFFS
+TF-22 term 3: The connection of a new line is a one-off charge under tariff TF-31.
+TF-31 term 1: A one-off charge is made once, on the bill of the period in which its purchase record falls.
+TF-31 term 3: The connection charge of a new home fibre line is USD 20.00.
+
+CONTACTS
+CON-1389, phone, 23 Nov 2026, by the care agent: A caller gave her name as Halina Harrowgate and said she is the wife of the account holder, Jonty Harrowgate. She is not named on the account. She asked about the connection charge of USD 20.00 on the first bill and said the shop had told them the connection was free. She was told that a dispute is raised by the account holder, or by another person with his consent on record, and that she could write in. No consent is on record, and no dispute was opened on this call.
+
+THE SYSTEM'S FIGURES
+Usage: no usage record is behind the disputed line. What is behind it is a purchase record.
+Second billing: no other line of BIL-4104 has the same description and amount.
+Earlier bills: none. BIL-4104 is the first bill of the account.
+Age: the bill is dated 23 Nov 2026 and the dispute was opened on 24 Nov 2026: 1 day, in time.
+Limit: USD 20.00 is within the limit of USD 50.00.
+Customer record: the customer is not recorded as vulnerable.

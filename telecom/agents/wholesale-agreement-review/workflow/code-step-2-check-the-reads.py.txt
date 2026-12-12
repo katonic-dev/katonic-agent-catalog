@@ -1,9 +1,9 @@
-# Wholesale Agreement Review, Code step 2: check the agreement, the checklist and the standard terms that were read, and print what the model is given. The same text as prepare in step.py.
+# Wholesale Agreement Review, Code step 2: check that the agreement, the review checklist and the standard terms that were read belong together and to the agreement asked for, before the reader is asked. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 
 NOTHING = "Nothing was reviewed or saved."
-AGREEMENT_KEYS = ("id", "partner_name", "kind", "status", "clauses", "schedules_on_file", "schedules_not_on_file",
+AGREEMENT_KEYS = ("id", "partner_name", "partner_id", "kind", "status", "clauses", "schedules_on_file", "schedules_not_on_file",
                   "standard_terms_for_its_kind", "sentence")
 
 
@@ -48,6 +48,14 @@ def checked_reads(agreement, checklist, terms, asked_for=""):
     return agreement, points, standard
 
 
+def check_reads(agreement, checklist, terms, asked_for):
+    """The step after the three reads: they belong together and to the agreement asked for, or the run stops before the
+    reader is asked."""
+    agreement, points, standard = checked_reads(agreement, checklist, terms, asked_for)
+    return {"agreement_id": agreement["id"], "standard_terms": standard["id"], "points": [p["id"] for p in points],
+            "parts": [x["ref"] for x in agreement_parts(agreement)]}
+
+
 def agreement_parts(agreement):
     """Every part of the agreement a row may rest on, in order: each clause, then each paragraph of each schedule on file.
     A clause that refers to a schedule that is not on file names it."""
@@ -63,30 +71,5 @@ def agreement_parts(agreement):
     return out
 
 
-def standard_clause(standard, point):
-    """The clause of the standard that covers a point, or None where the standard has no such clause."""
-    return next((c for c in standard["clauses"] if c["number"] == point["standard_clause"]), None)
-
-
-def prepare(agreement, checklist, terms, asked_for=""):
-    """Check the reads, then build what the model is given: the points with the standard's clause on each, and every part of
-    the agreement with the schedule it refers to that is not on file. Nothing else: every cell is written by code."""
-    agreement, points, standard = checked_reads(agreement, checklist, terms, asked_for)
-    out_points = []
-    for p in points:
-        c = standard_clause(standard, p)
-        out_points.append({"point": p["id"], "point_in_words": p["point"], "text": p["text"],
-                           "standard_clause": ({"ref": "%s %s" % (standard["id"], c["ref"]), "title": c["title"], "text": _plain(c["text"])}
-                                               if c else None)})
-    parts = [{"ref": x["ref"], "title": x["title"], "text": x["text"],
-              "refers_to_a_schedule_not_on_file": x["not_on_file"][0]["schedule"] if x["not_on_file"] else None}
-             for x in agreement_parts(agreement)]
-    return {"agreement_id": agreement["id"], "kind": agreement["kind"], "standard_terms": standard["id"], "points": out_points,
-            "agreement_parts": parts}
-
-
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-agreement = {{n_get_agreement}}
-checklist = {{n_get_review_checklist}}
-terms = {{n_get_standard_terms}}
-print(json.dumps(prepare(agreement, checklist, terms, "$n_find_the_agreement.result")), end="")
+print(json.dumps(check_reads({{n_get_agreement}}, {{n_get_review_checklist}}, {{n_get_standard_terms}}, "$n_find_the_agreement.result")), end="")

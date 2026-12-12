@@ -706,8 +706,8 @@ def test_bp_a_reading_mended_in_the_second_reading_gives_the_figures_of_the_seco
     checked = s.first_figures_check(file, as_text(first))
     assert checked["faults"] == ["The quote for F-3 is not on sheet A-300."]
     lines = checked["message"].splitlines()
-    assert lines[0] == s.reader_task(file) and lines[2] == "Your answer was refused for these faults:"
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert lines[0] == s.reader_task(file) and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     got = bp_run(authority, "BPA-5301", reader=first, second_reader=drawings_reading(file))
     assert got["saved"]["applied"] is True
     before = read(authority, "/licensing/building-permit-applications/BPA-5301/reviews")["count"]

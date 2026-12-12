@@ -7,8 +7,9 @@ summary: >
   equipment manuals, with the document and the section after every statement,
   in one of four states: answered, the documents disagree, the documents are
   silent, or a set refusal. Where the documents are silent it fills no gap
-  from general knowledge and says the duty manager decides. It runs no command
-  and touches no equipment.
+  from general knowledge and says the duty manager decides. Before an answer is
+  given, the system checks every section, quote and figure in it against the
+  document read. It runs no command and touches no equipment.
 
 type: conversational
 form: answering
@@ -28,15 +29,18 @@ platform:
 # telecom/library/runbooks/. The README says how to try the agent with them.
 # The search returns each matching document whole, with every section. The two
 # other reads give one runbook, and one manual or one section of it, by id.
+# The check reads only: it holds an answer to the library before it is given,
+# and saves nothing.
 needs:
   - id: performance-system
     kind: api
     required: true
-    label: The operator's performance system, to search the runbooks and equipment manuals and to read one runbook, one manual or one section of a manual
+    label: The operator's performance system, to search the runbooks and equipment manuals, to read one runbook, one manual or one section of a manual, and to check an answer against them before it is given
     operations:
       - search_runbooks
       - get_runbook
       - get_manual_section
+      - check_runbook_answer
   - id: document-store-server
     kind: server
     required: false
@@ -56,5 +60,5 @@ stops_for_a_person:
   - Where a runbook and a manual disagree, the agent gives both with their sections and chooses neither. The duty manager settles which one is followed.
   - Where no runbook and no manual covers what is asked, the agent says so and adds nothing from general knowledge. The duty manager decides what is done.
 
-# It saves nothing and changes nothing. All three operations read.
+# It saves nothing and changes nothing. All four operations read.
 changes: []

@@ -35,10 +35,10 @@ def test_the_network_is_the_size_the_design_gives(client):
     assert sum(1 for k in kinds if k.startswith("access site")) == 18
     everything = get(client, "/resources")
     assert everything["count"] == 82 and sum(1 for r in everything["items"] if r["is_link"]) == 44   # 19 from the field area, 15 from the business area
-    assert get(client, "/services")["count"] == 38
+    assert get(client, "/services")["count"] == 44
     old = [r for r in everything["items"] if r["id"] < "RES-2500"]
     assert len(old) == 34 and sum(1 for r in old if r["is_link"]) == 17   # the network of the first group, as it was
-    assert sum(1 for s in get(client, "/services")["items"] if not s.get("single_line")) == 23
+    assert sum(1 for s in get(client, "/services")["items"] if not s.get("single_line")) == 28
 
 
 def test_the_four_pieces_of_equipment_other_areas_name_are_where_the_design_puts_them(client):
@@ -200,15 +200,15 @@ def test_an_id_in_small_letters_is_read_as_the_same_id(client):
     assert get(client, "/resources/res-2114")["id"] == "RES-2114" and get(client, "/services/svc-3001")["id"] == "SVC-3001"
 
 
-# ------------------------------------------------------------------ twelve reads, one draft, one held change
+# ------------------------------------------------------------------ thirteen reads, one draft, one held change
 
-def test_the_inventory_has_fourteen_operations_twelve_read_one_saves_a_draft_and_one_is_a_held_change(client):
+def test_the_inventory_has_fifteen_operations_thirteen_read_one_saves_a_draft_and_one_is_a_held_change(client):
     doc = client.get("/inventory/openapi.json").json()
     ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()}
     first_group = ["get_resource", "get_service", "get_site", "list_resources_at_site", "list_services_on_resource",
                    "list_sites", "search_resources", "search_services"]
-    orders_area = ["correct_inventory_record", "get_inventory_reconciliation", "list_inventory_drafts", "list_ports_on_resource",
-                   "save_reconciliation_findings"]
+    orders_area = ["correct_inventory_record", "get_inventory_reconciliation", "get_reconciliation_notes", "list_inventory_drafts",
+                   "list_ports_on_resource", "save_reconciliation_findings"]
     business_area = ["check_serviceability"]
     assert sorted(ops) == sorted(first_group + orders_area + business_area)
     assert all(ops[name][0] == "get" for name in first_group)   # the eight operations of the first group still only read
