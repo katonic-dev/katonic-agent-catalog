@@ -1392,7 +1392,7 @@ def test_the_landing_page_and_the_readme_show_version_1_3(client):
     for label in ("product listings", "stock lines", "price file lines", "loyalty members", "batches recalled"):
         assert label in text, label
     readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
-    assert "## The fourteen systems" in readme and "In all, 146 operations" in readme
+    assert "## The fourteen systems" in readme and "In all, 151 operations" in readme
     for system in NEW_SYSTEMS:
         doc = client.get(f"/{system}/openapi.json").json()
         ops = [op["operationId"] for item in doc["paths"].values() for op in item.values()]

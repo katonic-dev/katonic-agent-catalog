@@ -123,9 +123,9 @@ def test_operations_have_clean_unique_ids_summaries_descriptions(client):
                     assert p.get("description"), (oid, p["name"])
                 if "(change)" in op["summary"]:
                     assert method == "post", oid
-    assert counts == {"stores": 11, "foodsafety": 8, "care": 20, "purchasing": 20, "property": 3, "performance": 4, "tills": 4,
+    assert counts == {"stores": 11, "foodsafety": 8, "care": 20, "purchasing": 20, "property": 8, "performance": 4, "tills": 4,
                       "orders": 14, "catalogue": 12, "stock": 15, "pricing": 16, "loyalty": 10, "people": 5, "franchise": 4}
-    assert sum(counts.values()) == 146
+    assert sum(counts.values()) == 151
     assert sorted(seen) == sorted([
         "list_sites", "get_site", "list_site_visits", "get_site_visit", "save_visit_report",
         "get_food_safety_plan", "list_record_periods", "get_food_safety_records", "get_record_review", "save_record_check",
@@ -135,6 +135,7 @@ def test_operations_have_clean_unique_ids_summaries_descriptions(client):
         "list_supplier_invoices", "get_supplier_invoice", "save_invoice_match", "approve_invoice_for_payment",
         "raise_invoice_query",
         "list_leases", "get_lease", "save_lease_summary",
+        "get_site_proposal", "get_candidate_site", "get_site_rules", "get_site_measures", "save_site_assessment",
         "list_performance_periods", "get_restaurant_performance", "get_peer_group_performance", "save_performance_review",
         "get_till_rules", "list_till_entries", "get_till_audit", "save_till_audit",
         # version 1.2
@@ -204,7 +205,9 @@ def test_the_operations_that_change_a_record_say_so_in_the_summary(client):
                       "save_promotion_review", "save_range_review_pack", "save_demand_plan_note", "save_product_suggestions",
                       "save_campaign_brief",
                       # version 1.4
-                      "save_roster_check", "save_handover_note", "save_incident_report"}
+                      "save_roster_check", "save_handover_note", "save_incident_report",
+                      # the new store site proposals of the property system
+                      "save_site_assessment"}
 
 
 def test_servers_and_docs_under_a_prefix():
