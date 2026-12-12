@@ -121,7 +121,7 @@ EMP-30nn holds POS-20nn, and the position takes the employee's title. The start 
 | EMP-3059 | Morwenna Tregarth | company secretary | ENT-1 | DEP-25, CC-129 | G5 | EMP-3060 | 22 Apr 2016 | AL-3 |
 | EMP-3060 | Aurelio Banfield | chief executive | ENT-1 | DEP-25, CC-129 | G7 | none (reports to the board) | 7 Jan 2009 | AL-5, AL-8 |
 
-Later groups append their employees: HR 01 EMP-3100 to EMP-3137, finance 02 EMP-3150 to EMP-3153, finance 03 EMP-3170 to EMP-3179, HR 02 EMP-3200 to EMP-3220, HR 03 EMP-3240 to EMP-3267.
+Later groups append their employees: HR 01 EMP-3100 to EMP-3137, finance 02 EMP-3150 to EMP-3153, finance 03 EMP-3170 to EMP-3179, HR 02 EMP-3200 to EMP-3220, HR 03 EMP-3240 to EMP-3267, marketing EMP-3470 to EMP-3472.
 
 #### HR group 1
 
