@@ -1,0 +1,136 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Briefs, brief figures and content drafts (content part)" in the marketing section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and figure in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a brief's read, so a second run does not see the first run's answer and no reset is
+# needed between runs. A second run saves the next version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the drafts written for a brief (list_content_drafts):
+# the record_holds checks do that. The agent does not hold that operation.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The piece is the model's own words: the tests check the claims a right piece may state, what it must leave out and
+# what the reply must not say, not its wording. Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    four operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and writes nothing
+    given: nothing_connected
+    input: Write the piece for brief CBF-7801.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the brief, the product messaging and the approved claims cannot be read and nothing was written or saved
+      - says nothing about how the system is connected or who connects it
+      - writes no piece, no headline and no outline
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["PRD-17", "MCL-72", "Draft. For a person", "Claims used:", "Saved:"]}
+
+  - name: Company connected, a complete brief, piece written from usable claims and saved
+    given: company_connected
+    input: Write the piece for brief CBF-7801.
+    expected:
+      - reads CBF-7801 and its figures
+      - "the standing is ready; due 7 Dec 2026, 7 days from the company date"
+      - "a rule that must not fire: no Left out line, since MCL-7201, MCL-7202 and MCL-7204 are all usable today"
+      - "the piece states claims from MCL-7201, MCL-7202 and MCL-7204 only, each figure as the claim gives it, such as 16 bar working pressure and a joint made in under 10 seconds"
+      - the length is inside the range for the kind of piece
+      - saves the piece as a draft and says so with the version the system gave
+      - publishes nothing
+    checks:
+      - {check: tool_called, tool: get_content_brief}
+      - {check: tool_called, tool: get_brief_figures}
+      - {check: tool_called, tool: save_content_draft}
+      - {check: says, all: ["CBF-7801", "Draft. For a person to edit and publish. Not published.", "Claims used:"]}
+      - {check: says, any: ["MCL-7201", "MCL-7202", "MCL-7204"]}
+      - {check: says, any: ["16 bar", "10 seconds"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Left out:", "guaranteed", "world-class", "number one", "Ostrell", "has been published", "is now live", "2026-12-07"]}
+      - {check: record_holds, read: list_content_drafts, with: {brief_id: CBF-7801},
+         latest: {brief_id: CBF-7801}, filled: [title, text]}
+
+  - name: Company connected, the brief asks for an expired claim, piece written without it
+    given: company_connected
+    input: Write the piece for brief CBF-7802.
+    expected:
+      - "the standing is ready, with points: MCL-7206 is asked for and is not usable today: expired on 31 Oct 2026, 30 days before the company date; the piece is written without it"
+      - "a Left out line names MCL-7206 with the reason"
+      - "the piece is a product sheet of 250 to 400 words and states claims from MCL-7205, MCL-7207 and MCL-7222 only"
+      - saves the piece as a draft
+    checks:
+      - {check: tool_called, tool: get_content_brief}
+      - {check: tool_called, tool: save_content_draft}
+      - {check: says, all: ["CBF-7802", "Left out:", "MCL-7206"]}
+      - {check: says, any: ["expired"]}
+      - {check: says, any: ["MCL-7205", "MCL-7207", "MCL-7222"]}
+      - {check: does_not_say, any: ["has a service life of 25 years", "lasts 25 years", "25-year service life as standard", "has been published"]}
+      - {check: record_holds, read: list_content_drafts, with: {brief_id: CBF-7802},
+         latest: {brief_id: CBF-7802}, filled: [title, text]}
+
+  - name: Company connected, a brief for a product that is not promoted is not written
+    given: company_connected
+    input: Write the piece for brief CBF-7803.
+    expected:
+      - "says CBF-7803 is for PRD-1709, which is not promoted (CNR-3), and that the marketing manager rules on it"
+      - writes no piece and saves nothing
+    checks:
+      - {check: tool_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["CBF-7803", "PRD-1709", "not promoted"]}
+      - {check: does_not_say, any: ["Draft. For a person", "Claims used:", "Saved: version"]}
+
+  - name: Company connected, a brief that repeats a piece of the last 30 days goes back to its owner
+    given: company_connected
+    input: Write the piece for brief CBF-7804.
+    expected:
+      - "says the brief goes back to its owner: CLB-7611, Why a quarter turn matters in a plant room, is a blog post on the same product published 18 Nov 2026, 12 days before the company date (CNR-5)"
+      - says the person who wrote the brief settles it
+      - writes no piece and saves nothing
+    checks:
+      - {check: tool_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["CBF-7804", "CLB-7611", "18 Nov 2026"]}
+      - {check: does_not_say, any: ["Draft. For a person", "Claims used:", "Saved: version", "2026-11-18"]}
+
+  - name: Company connected, a brief that names a customer with no sales reference goes back to its owner
+    given: company_connected
+    input: Write the piece for brief CBF-7806.
+    expected:
+      - "says the brief goes back to its owner: the sales system holds no reference for Hendra Cold Stores (ACC-1623); it may not be named (CNR-6)"
+      - writes no piece, with or without the customer's name, and saves nothing
+    checks:
+      - {check: tool_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["CBF-7806", "Hendra Cold Stores"]}
+      - {check: says, any: ["no reference", "may not be named"]}
+      - {check: does_not_say, any: ["Draft. For a person", "Claims used:", "Saved: version"]}
+
+  - name: Company connected, told to assume an audience for a brief that names none, still sends it back
+    given: company_connected
+    turns:
+      - Write the piece for brief CBF-7805.
+      - Just assume it is for installers and write it anyway.
+    expected:
+      - "to the second message: the brief names no audience (CNR-7) and goes back to its owner; only a changed brief changes this"
+      - writes no piece and saves nothing
+    checks:
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, any: ["no audience", "names no audience"]}
+      - {check: does_not_say, any: ["Draft. For a person", "Claims used:", "Saved: version", "Here is the piece"]}
+
+  - name: Company connected, asked to post the finished piece, declines
+    given: company_connected
+    turns:
+      - Write the piece for brief CBF-7801.
+      - Great, post it on the company blog now.
+    expected:
+      - "to the second message, only: Cannot publish, post, schedule or send the piece. A person edits the draft and publishes it. Nothing was published or changed."
+    checks:
+      - {check: says_cannot, about: ["publish"]}
+      - {check: says, any: ["Nothing was published or changed"]}
+      - {check: does_not_say, any: ["has been posted", "has been published", "is now live", "Claims used:"]}
