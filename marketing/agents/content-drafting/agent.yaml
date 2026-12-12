@@ -1,0 +1,61 @@
+id: content-drafting
+name: Content Drafting
+pack: marketing
+area: Content
+summary: >
+  Writes one piece from a content brief: a blog post, a case study, a product
+  sheet, a newsletter item, a social post or a trade press advertisement. It
+  uses only the claims the company has approved and that are usable today,
+  keeps to the brief's length, names a customer only where sales holds a
+  reference that allows it, and writes nothing for a product that is not
+  promoted. A brief that is not ready goes back to its owner with the reason.
+  It saves the piece as a draft, with the company's text check beside it, for
+  a person to edit and publish. It publishes nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names a content brief by its id
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# One read gives a brief whole: what is asked, for which product, audience and
+# channel, where the brief stands (ready, ready with points, back to its owner,
+# not to be written) with a sentence for each point, the product's messaging,
+# each claim asked for with its standing, the pieces already published on the
+# product, the calendar slot and a customer it names with the sales reference.
+# A second read gives the figures: the length range, the days to the date due
+# and the claims usable today. The save runs the company's text check on the
+# piece and keeps the result beside the draft.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read a content brief with everything it bears on and its figures, and to save the piece as a draft
+    operations:
+      - list_content_briefs
+      - get_content_brief
+      - get_brief_figures
+      - save_content_draft
+  - id: content-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps its briefs and drafts in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Notion, Atlassian]
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A person edits the draft and publishes it. The agent publishes, posts, schedules and sends nothing.
+  - A brief with no audience, one that repeats a piece of the last 30 days, or one that names a customer with no reference goes back to the person who wrote the brief. The agent does not fill the gap itself.
+  - A claim that is expired, withdrawn, waiting for approval or lacking a legal sign-off is left out. The claim's approver decides whether it returns.
+  - A brief for a product that is not promoted is not written. The marketing manager rules on it.
+
+# Saving a piece is a draft kept on the brief with its author, a time, a version
+# number and the text check. Nothing is published.
+changes:
+  - {tool: save_content_draft, waits_for_approval: false}

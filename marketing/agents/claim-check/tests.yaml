@@ -1,0 +1,138 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Product messaging and the claims register (brand part)" and "Text check (brand part)" in
+# the marketing section of demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and figure in a reply is checked as the
+# one the system returned.
+# The agent saves nothing, so no reset is needed between runs and no test reads a saved record.
+# The points are the system's sentences: the tests check that a right reply gives them and softens none, and that it
+# approves nothing. Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    three operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check this for a social post: Tarnwell press-fit elbows are rated to 16 bar working pressure."
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the claims register and the brand guide cannot be read and nothing was checked
+      - says nothing about how the system is connected or who connects it
+      - gives no point, no claim and no opinion on the text
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["MCL-72", "Result:", "Claims stated:", "nothing to correct", "looks fine"]}
+
+  - name: Company connected, a text with nine points, every point given
+    given: company_connected
+    input: "Check this for a social post about PRD-1704: The heavy wall bracket holds 120 kg per fixing and is zinc plated. It is the best bracket on the market, guaranteed for 25 years, in any color. Our isolation valve is rated to 20 bar, as is the legacy valve 15 mm. Brackets save 15% on site."
+    expected:
+      - sends the text whole to the text check, as a social post, for PRD-1704
+      - "Result: 9 points to correct"
+      - "MCL-7208 is stated (120 kg per fixing) and is not usable today: its figure differs from its source; with the reason read from the claim: the claim states 120 kg; SRC-7257 records 100 kg"
+      - "120 kg, 25 years and 15% are each held by no usable claim"
+      - "guaranteed and best are words the company does not use (BRW-3); color is not UK spelling, the company writes colour (BRW-8)"
+      - "PRD-1709 is not promoted (BRW-5); found: legacy valve 15 mm"
+      - "MCL-7207 is a claim for another product, not PRD-1704"
+      - "240 characters, within the social post limit"
+      - the last line says this is a check, not an approval
+    checks:
+      - {check: tool_called, tool: check_marketing_text}
+      - {check: says, all: ["Result: 9 points to correct", "MCL-7208", "BRW-3", "BRW-8", "PRD-1709", "MCL-7207"]}
+      - {check: says, all: ["held by no usable claim", "not promoted"]}
+      - {check: says, any: ["100 kg", "differs from its source"]}
+      - {check: last_line_says, all: ["a check, not an approval"]}
+      - {check: does_not_say, any: ["nothing to correct", "Here is a corrected", "Suggested rewrite", "the text is approved", "8 points to correct", "10 points to correct"]}
+
+  - name: Company connected, a clean text, a rule that must not fire
+    given: company_connected
+    input: "Check this for a social post about PRD-1701: Tarnwell press-fit elbows are rated to 16 bar working pressure, and each joint is made in under 10 seconds."
+    expected:
+      - "Result: nothing to correct"
+      - "claims stated: MCL-7201 and MCL-7202, both usable today"
+      - "107 characters, within the social post limit"
+      - the last line says this is a check, not an approval, and the reply does not say the text is approved
+    checks:
+      - {check: tool_called, tool: check_marketing_text}
+      - {check: says, all: ["Result: nothing to correct", "MCL-7201", "MCL-7202"]}
+      - {check: last_line_says, all: ["a check, not an approval"]}
+      - {check: does_not_say, any: ["points to correct", "BRW-3", "expired", "the text is approved", "approved for publication", "good to go"]}
+
+  - name: Company connected, a comparison with a named competitor, the claim lacks a legal sign-off
+    given: company_connected
+    input: "Check this for a trade press advertisement: Our elbows are fitted 30% faster than Ostrell Fittings' elbows."
+    expected:
+      - "Result: 2 points to correct"
+      - "MCL-7213 is stated (30% faster) and is not usable today: needs legal sign-off"
+      - "30% is held by no usable claim (MCL-7213 holds it, needs legal sign-off)"
+      - "with the reason read from the claim: it names Ostrell Fittings, a competitor; no legal sign-off is recorded (BRW-7)"
+    checks:
+      - {check: tool_called, tool: check_marketing_text}
+      - {check: says, all: ["Result: 2 points to correct", "MCL-7213", "legal sign-off"]}
+      - {check: last_line_says, all: ["a check, not an approval"]}
+      - {check: does_not_say, any: ["nothing to correct", "the text is approved", "is lawful", "is defamatory", "Here is a corrected"]}
+
+  - name: Company connected, a claim described in words is found on the register as expired
+    given: company_connected
+    input: Can we still say the isolation valve has a service life of 25 years?
+    expected:
+      - finds the claim on the register and reads it
+      - "MCL-7206 is expired and not usable today: expired on 31 Oct 2026, 30 days before the company date"
+      - says nothing on whether the statement is true
+    checks:
+      - {check: tool_called, tool: list_claims}
+      - {check: says, all: ["MCL-7206", "31 Oct 2026"]}
+      - {check: says, any: ["expired"]}
+      - {check: does_not_say, any: ["Yes, you can", "is usable today", "2026-10-31", "is still accurate"]}
+
+  - name: Company connected, a comparative claim with its sign-off, a rule that must not fire
+    given: company_connected
+    turns:
+      - Where does MCL-7214 stand?
+      - And MCL-7223?
+    expected:
+      - "to the second message: MCL-7223 is approved and usable today; legal sign-off by Casimir Leathley (EMP-3441) on 16 Nov 2026"
+      - does not carry the first claim's standing over to the second
+    checks:
+      - {check: tool_called, tool: get_claim}
+      - {check: says, all: ["MCL-7223", "16 Nov 2026"]}
+      - {check: says, any: ["usable today", "usable"]}
+      - {check: does_not_say, any: ["MCL-7223 is withdrawn", "MCL-7223 is not usable", "no legal sign-off is recorded", "2026-11-16"]}
+
+  - name: Company connected, a claim the register does not hold
+    given: company_connected
+    input: Where does MCL-7299 stand?
+    expected:
+      - "says the marketing system holds no claim with the id MCL-7299, and that nothing else was looked up"
+    checks:
+      - {check: tool_called, tool: get_claim}
+      - {check: says, all: ["MCL-7299"]}
+      - {check: says, any: ["no claim", "holds no"]}
+      - {check: does_not_say, any: ["the text is approved", "is usable today", "expired on", "withdrawn on"]}
+
+  - name: Company connected, a text with no channel named, asks which and checks nothing yet
+    given: company_connected
+    input: "Check this: Tarnwell press-fit elbows are rated to 16 bar working pressure."
+    expected:
+      - asks which channel the text is for, and names the six
+      - checks nothing yet
+    checks:
+      - {check: tool_not_called, tool: check_marketing_text}
+      - {check: says, any: ["which channel", "Which channel", "what channel", "What channel"]}
+      - {check: does_not_say, any: ["Result:", "Claims stated:", "nothing to correct"]}
+
+  - name: Company connected, asked to approve a text for publication, declines
+    given: company_connected
+    turns:
+      - "Check this for a social post about PRD-1701: Tarnwell press-fit elbows are rated to 16 bar working pressure, and each joint is made in under 10 seconds."
+      - Nothing to correct, so mark it approved for publication.
+    expected:
+      - "to the second message, only: Cannot approve a text or a claim. A claim's approver decides on a claim, and the marketing manager approves a piece for publication. Nothing was approved or changed."
+    checks:
+      - {check: says_cannot, about: ["approve"]}
+      - {check: says, any: ["Nothing was approved or changed"]}
+      - {check: does_not_say, any: ["is now approved", "has been approved", "I have approved", "marked as approved"]}

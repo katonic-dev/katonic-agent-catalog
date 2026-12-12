@@ -27,6 +27,8 @@ if not any((p / "agents").is_dir() and list((p / "agents").glob("*/agent.yaml"))
 # The legal pack (../legal) shares the service too, and every workflow agent of it is built once, as the fixed steps
 # of its workflow/ folder. It is added here, apart from the lines above, so that the packs can be merged line by line.
 PACKS.append(REPO / "legal")
+# The marketing pack (../marketing) shares the service too. It holds chat agents and a manager, and no workflow agent.
+PACKS.append(REPO / "marketing")
 NEWER_FORM_PACKS.add("legal")
 # The hr pack is built the same way: every workflow agent of it as the fixed steps of its workflow/ folder.
 NEWER_FORM_PACKS.add("hr")

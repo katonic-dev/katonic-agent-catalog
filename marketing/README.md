@@ -1,0 +1,45 @@
+# AI agents for marketing: 4 examples with tests
+
+Four AI agent examples for a marketing team: a market research summary, content drafting from a brief, a claim check against the claims register and brand guide, and Mira, a coordinator that passes each request to the right specialist.
+
+A department starter pack: a marketing team can build them on the Katonic platform, whatever the company's industry. They are specified against the same simulated company as the finance, HR, procurement, sales, customer service and legal packs, Tarnwell Group, which sells building fittings and the services around them. Its marketing system holds the brand guide, the claims register, product messaging, market notes, competitor records, research requests, content briefs and the content library.
+
+The simulated company's systems run with their tests in [demo-company](../demo-company/README.md).
+
+Every agent follows one rule: it prepares the work, and a person decides. No agent publishes, posts, schedules or sends anything, approves a claim or a piece, promises a result, or writes about a named person. A claim is stated only where the company's register holds it as usable today, and the company's own text check runs on every piece before it is saved.
+
+## Three things to know before you read the table
+
+- **Each specialist is an agent of its own.** It has its own instructions, its own tools and its own tests, and it works alone. A team that wants only a claim check builds only that one.
+- **Mira is a coordinator, not a writer.** It holds no tool. It passes a request, unchanged, to one specialist and gives the reply back unchanged. The team grows one specialist at a time.
+- **The checks are the company's, not the model's.** Whether a claim is usable, whether a brief is ready and whether a research finding keeps to its sources are worked out by the marketing system. The agents report those answers and do not judge them again.
+
+## The agents
+
+| Agent | Kind | What it does | Saves |
+|---|---|---|---|
+| [Market Research Summary](agents/market-research-summary/README.md) | Chat | Answers one research request from the market notes and competitor records on file, each finding with its sources. Names a note that is old, unverified or a competitor's own statement, and gives both figures where two notes disagree | A draft report |
+| [Content Drafting](agents/content-drafting/README.md) | Chat | Writes one piece from a content brief using claims that are usable today, inside the channel's length. Sends back a brief that is not ready | A draft piece |
+| [Claim Check](agents/claim-check/README.md) | Chat | Checks a text a person brings, or one claim, against the claims register and the brand guide, and lists each point to correct | Nothing |
+| [Mira](agents/mira/README.md) | Coordinator with specialists | Passes each request to the one specialist whose work it is and gives its reply back unchanged | Nothing itself |
+
+## What you connect
+
+The company's marketing system, as an imported API (`marketing/openapi.json`) or as its MCP server. Each specialist is given only the operations its own `agent.yaml` lists; Mira is given none.
+
+| Tool | Held by | Approval |
+|---|---|---|
+| `save_research_report` | Market Research Summary | Auto-approve: a draft |
+| `check_research_report` | Market Research Summary | Auto-approve: a POST that only reads |
+| `save_content_draft` | Content Drafting | Auto-approve: a draft |
+| `check_marketing_text` | Claim Check | Auto-approve: a POST that only reads |
+
+Add these rows in Tool approval policies **before** the agent that holds the tool is published.
+
+## Build order
+
+1. Connect the marketing system.
+2. Build, publish and test the three specialists, each from its own folder.
+3. Build Mira, attach the three, publish and run its routing tests.
+
+Everyone and everything in the simulated company is simulated: its people, customers, competitors, publications and products.
