@@ -1,0 +1,42 @@
+id: customer-voice-summary
+name: Customer Voice Summary
+pack: marketing
+area: Customers and market
+summary: >
+  Sets out what customers wrote in the company's survey comments, as the
+  marketing system groups them: each theme with its count, share and average
+  score, and a few comments word for word with names already removed. It
+  names no customer, judges no employee, gives no cause and changes nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who asks what customers are saying, for all comments held or for one month
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# One read. It gives the comments of the support system's surveys grouped by
+# that system's themes, with counts, shares and average scores worked out in
+# code and names, emails and phone numbers removed, for all comments held or
+# for one month.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read the survey comments grouped by theme, names removed
+    operations:
+      - get_customer_survey_themes
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - The team's manager decides what to do about a theme. The agent gives what customers wrote and no cause.
+  - A manager judges a person's work, with the full record. The agent judges no one from a comment.
+  - A customer's words are used in marketing only with a reference the sales system holds. The agent writes no testimonial.
+
+# It saves nothing and changes nothing. Its one operation reads.
+changes: []

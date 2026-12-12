@@ -40,17 +40,17 @@ Each specialist is an agent of its own, built from its own folder with its own i
 ## What you set up
 
 - A model for the Reasoning tier.
-- The five specialists, each built and published from its own folder first, with the marketing system connected to each.
+- The six specialists, each built and published from its own folder first, with the marketing system connected to each.
 - No tool on Mira itself.
 
 ## Build it
 
-1. Build and publish [Market Research Summary](../market-research-summary/README.md), [Content Drafting](../content-drafting/README.md), [Claim Check](../claim-check/README.md), [Competitor Brief](../competitor-brief/README.md) and [Published Content Review](../published-content-review/README.md), each from its own folder, and pass each one's tests alone.
+1. Build and publish [Market Research Summary](../market-research-summary/README.md), [Content Drafting](../content-drafting/README.md), [Claim Check](../claim-check/README.md), [Competitor Brief](../competitor-brief/README.md), [Published Content Review](../published-content-review/README.md) and [Customer Voice Summary](../customer-voice-summary/README.md), each from its own folder, and pass each one's tests alone.
 2. Create a new agent of the kind that coordinates a team. Name it Mira.
 3. Paste [`instructions.md`](instructions.md) as the coordinator's instructions, unchanged.
-4. Attach the five published specialists. Give each the short description that the team list in the instructions gives it.
+4. Attach the six published specialists. Give each the short description that the team list in the instructions gives it.
 5. Give Mira no tool, no knowledge source, no skills and no memory.
-6. Publish, and run the eleven tests of [`tests.yaml`](tests.yaml), each five times. Run them on the published team: a team that is still a first draft does not call its specialists, so it answers every request alone.
+6. Publish, and run the twelve tests of [`tests.yaml`](tests.yaml), each five times. Run them on the published team: a team that is still a first draft does not call its specialists, so it answers every request alone.
 
 ## Try it
 
@@ -66,4 +66,4 @@ Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 
-Every stop of the five specialists holds through Mira: a person edits and publishes a piece, the person who asked decides on a research report, and a claim's approver decides on a claim. Where the team has no specialist for a job, a person does the job.
+Every stop of the six specialists holds through Mira: a person edits and publishes a piece, the person who asked decides on a research report, and a claim's approver decides on a claim. Where the team has no specialist for a job, a person does the job.
