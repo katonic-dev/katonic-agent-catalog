@@ -66,7 +66,7 @@ nodes:
   title: Save the draft
   kind: tool
   config:
-    args: '{"station_id": "$n_build_the_follow-up_list.json.station_id", "rows": "$n_build_the_follow-up_list.json.rows", "proposal": "$n_build_the_follow-up_list.json.proposal", "summary": "$n_build_the_follow-up_list.json.summary", "drafted_by": "$n_build_the_follow-up_list.json.drafted_by"}'
+    args: '{"station_id": "$n_build_the_follow_up_list.json.station_id", "rows": "$n_build_the_follow_up_list.json.rows", "proposal": "$n_build_the_follow_up_list.json.proposal", "summary": "$n_build_the_follow_up_list.json.summary", "drafted_by": "$n_build_the_follow_up_list.json.drafted_by"}'
   position:
     x: 1160
     y: 240

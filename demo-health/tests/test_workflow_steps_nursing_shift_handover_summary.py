@@ -468,10 +468,10 @@ def test_the_code_steps_pasted_as_text_give_what_step_py_gives(client, ident):
     got = one_run(client, ident)
     case, text = got["case"], got["text"]
     values = {"find_the_shift": ident, "get_nursing_handover_case": case, "handover_reader": text,
-              "name_the_first_records": json.dumps(s.answer_ids(text, case, ident)), "read_the_first_records": got["first_records"],
+              "name_the_records_of_the_first_answer": json.dumps(s.answer_ids(text, case, ident)), "read_the_records_of_the_first_answer": got["first_records"],
               "check_the_first_answer": json.dumps(got["first"]), "handover_reader_second_reading": got["second"],
-              "name_the_records": json.dumps(s.chosen_ids(text, got["second"], json.dumps(got["first"]), case, ident)),
-              "read_the_records": got["records"], "build_the_handover": json.dumps(got["body"]),
+              "name_the_records_of_the_answer": json.dumps(s.chosen_ids(text, got["second"], json.dumps(got["first"]), case, ident)),
+              "read_the_records_of_the_answer": got["records"], "build_the_handover": json.dumps(got["body"]),
               "save_nursing_handover": got["saved"]}
     for as_json in (False, True):
         assert run(pasted(files["1"], message(ident), values, as_json)) == ident

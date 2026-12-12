@@ -20,7 +20,7 @@ nodes:
     kind: tool
     title: Read the station's open bag files
     args: {station_id: $n_find_station.result}
-  - id: n_build_the_follow-up_list
+  - id: n_build_the_follow_up_list
     kind: code
     title: Build the follow-up list
     file: code-step-2-build-the-follow-up-list.py.txt
@@ -32,9 +32,9 @@ nodes:
   - id: n_save_bag_follow_up_list
     kind: tool
     title: Save the draft
-    args: {station_id: $n_build_the_follow-up_list.json.station_id, rows: $n_build_the_follow-up_list.json.rows,
-           proposal: $n_build_the_follow-up_list.json.proposal, summary: $n_build_the_follow-up_list.json.summary,
-           drafted_by: $n_build_the_follow-up_list.json.drafted_by}
+    args: {station_id: $n_build_the_follow_up_list.json.station_id, rows: $n_build_the_follow_up_list.json.rows,
+           proposal: $n_build_the_follow_up_list.json.proposal, summary: $n_build_the_follow_up_list.json.summary,
+           drafted_by: $n_build_the_follow_up_list.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
