@@ -39,7 +39,7 @@ In Control Room, Tools, import `<organisation>/<system>/openapi.json` once for e
 | Connection | Tools |
 |---|---|
 | `Halverne demo health: access` | 20 |
-| `Halverne demo health: inpatient` | 28 |
+| `Halverne demo health: inpatient` | 35 |
 | `Halverne demo health: revenue` | 30 |
 | `Halverne demo health: quality` | 32 |
 
@@ -47,7 +47,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-17 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+18 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -68,6 +68,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_outpatient_no_show_review` | Outpatient No-Show Review |
 | `save_medicines_reconciliation_check` | Medication Reconciliation Check |
 | `save_theatre_readiness_check` | Theatre List Readiness Check |
+| `save_nursing_handover` | Nursing Shift Handover Summary (a Tool step of the workflow) |
 
 Tools that change a record: `send_patient_letter`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_patient_letter` is a step of one workflow, after that workflow's approval by the billing team leader.
 
@@ -83,6 +84,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Medication Reconciliation Check](agents/medication-reconciliation-check/) | reasoning | inpatient | `get_medicines_reconciliation_check`, `save_medicines_reconciliation_check` | 7 |
 | [Outpatient No-Show Review](agents/outpatient-no-show-review/) | reasoning | access | `get_outpatient_no_show_review`, `save_outpatient_no_show_review` | 7 |
 | [Rota Gap Review](agents/rota-gap-review/) | reasoning | inpatient | `get_rota_gap_review`, `save_rota_gap_review` | 7 |
+| [Nursing Shift Handover Summary](agents/nursing-shift-handover-summary/): the handover reader, a model agent the workflow calls | reasoning | inpatient | `get_nursing_shift`, `get_nursing_handover_case`, `search_ward_records`, `read_ward_records` (no save: the workflow saves) | 11 |
 | [Complaint Acknowledgement Preparation](agents/complaint-acknowledgement-preparation/) | reasoning | quality | `get_complaint_acknowledgement_check`, `save_complaint_acknowledgement` | 8 |
 | [Medical Device Recall Check](agents/medical-device-recall-check/) | reasoning | quality | `get_device_recall_check`, `save_device_recall_check` | 7 |
 | [Referral Triage](agents/referral-triage/) | reasoning | access | `get_referral_triage`, `save_referral_triage` | 12 |
@@ -109,7 +111,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Patient and Staff Guide Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/guide](library/guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 17 workflows
+## Step 5: the 18 workflows
 
 Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
 
@@ -121,6 +123,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Medication Reconciliation Check | a call (the pharmacy system, when an admission's list of medicines is recorded), or by hand | Medicines reconciliation | `Check the medicines reconciliation {{reconciliation_id}}.` |
 | Outpatient No-Show Review | a clock (Each Monday at 08:00, for the week before; the field takes any day of the week), or by hand | Week (any day of it) | `Review the missed outpatient appointments for the week of {{week}}.` |
 | Rota Gap Review | a clock (Each Thursday at 09:00, for the week after; the field takes any day of the week), or by hand | Week (any day of it) | `Review the rota for the week of {{week}}.` |
+| Nursing Shift Handover Summary (model-led) | by hand, by the outgoing nurse at the end of each shift | Nursing shift | `Draft the handover for nursing shift {{shift_id}}.` The graph of its `workflow/README.md` calls the handover reader twice and saves the draft in a Tool step. |
 | Complaint Acknowledgement Preparation | a call when a complaint is logged, or by hand | Complaint | `Prepare the acknowledgement of complaint {{complaint_id}}.` |
 | Medical Device Recall Check | a call when a recall notice is logged, or by hand | Recall notice | `Check the device recall notice {{notice_id}}.` |
 | Referral Triage (automation) | the arrival `referral`, or by hand | Referral | `Triage referral {{referral_id}}.` |
