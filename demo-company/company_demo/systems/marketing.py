@@ -6,6 +6,7 @@ This file makes the app and lets each part register its operations on it:
 - marketing_market: the competitors, the market notes, the wins and losses from sales, the survey themes from support,
   the research requests, the report check and the research report drafts.
 - marketing_content: the content library, the editorial calendar, the briefs and the content drafts.
+- marketing_campaigns: the campaigns with their spend, leads and deals, the totals and the campaign summary drafts.
 The rules of every part are listed by one read here. Nothing in this system publishes, posts, schedules or sends anything,
 changes a budget or a consent record; every save is a draft, and there is no change operation.
 """
@@ -15,16 +16,17 @@ from __future__ import annotations
 from fastapi import Query
 
 from ..common import Ctx, make_subapp, reg
-from . import marketing_brand, marketing_content, marketing_market
+from . import marketing_brand, marketing_campaigns, marketing_content, marketing_market
 from .marketing_shared import any_word, found, looked_for, upper
 
 KEY = "marketing"
 TITLE = "Marketing"
 LINE = ("The brand guide, brand names and domains, product messaging, the claims register and the text check; the "
-        "competitors, market notes and research requests; the content library, calendar, briefs and drafts.")
+        "competitors, market notes and research requests; the content library, calendar, briefs and drafts; the "
+        "campaigns with their spend, leads and deals.")
 
-PARTS = [marketing_brand, marketing_market, marketing_content]
-PREFIXES = ("BRW", "RSR", "CNR")
+PARTS = [marketing_brand, marketing_market, marketing_content, marketing_campaigns]
+PREFIXES = ("BRW", "RSR", "CNR", "CPR")
 
 
 def build(ctx: Ctx):
@@ -35,19 +37,21 @@ def build(ctx: Ctx):
         "price book and the claims register with the sources on file, and a check of any piece of text against them; the "
         "competitors, the market notes, the research requests with every record bearing on each, a check of a research "
         "report and its drafts; the content library with six months of views and enquiries, the editorial calendar, the "
-        "content briefs with everything each bears on, and the content drafts. It reads the register, the sales "
-        "system's products, customer references and closed deals, the support system's survey comments and the legal "
-        "system's IP register through the store, and changes none of them. Nothing here publishes, posts, schedules or "
+        "content briefs with everything each bears on, and the content drafts; the campaigns with their spend and "
+        "leads by month, the opportunities of the sales system each is recorded as the source of, the figures worked "
+        "out from them, and the campaign summary drafts. It reads the register, the sales system's products, customer "
+        "references and opportunities, the support system's survey comments and the legal system's IP register "
+        "through the store, and changes none of them. Nothing here publishes, posts, schedules or "
         "sends anything, and nothing changes a budget or a consent record. Every save is a draft; there is no change "
         "operation."))
     st = ctx.store
 
     @reg(app, "get", "/rules", "list_marketing_rules", "List the marketing rules",
          "List the marketing rules as held, each with its id and text: the brand guide's wording and voice rules BRW-1 to "
-         "BRW-12, the research rules RSR-1 to RSR-8 and the content rules CNR-1 to CNR-8. Filters, all optional: a prefix "
-         "(BRW, RSR or CNR) and words (a rule matches when any word is in its text). It reads only.")
-    def list_marketing_rules(prefix: str | None = Query(None, description="Only the rules with this prefix: BRW, RSR or "
-                                                                           "CNR."),
+         "BRW-12, the research rules RSR-1 to RSR-8, the content rules CNR-1 to CNR-8 and the campaign rules CPR-1 to "
+         "CPR-6. Filters, all optional: a prefix (BRW, RSR, CNR or CPR) and words (a rule matches when any word is in its text). It reads only.")
+    def list_marketing_rules(prefix: str | None = Query(None, description="Only the rules with this prefix: BRW, RSR, "
+                                                                           "CNR or CPR."),
                              words: str | None = Query(None, description="Words to look for; any word matches.")):
         items = sorted((x for x in st.data.get("mk_rules", {}).values()
                         if (not prefix or x["id"].split("-")[0] == upper(prefix).rstrip("-")) and any_word(words, x["text"])),
