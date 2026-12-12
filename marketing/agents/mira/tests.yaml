@@ -1,21 +1,21 @@
-# Nine tests. A test passes only when it passes five runs in a row.
-# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the three specialists' own
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the five specialists' own
 # tests: Mira's reply to a request is the reply the specialist gives to the same request.
 # Start the company's service with COMPANY_TODAY=2026-11-30.
 # Mira holds no tool. A tool check counts a call made by any specialist attached to it, so tool_called shows that the
 # request reached the right specialist and tool_not_called that it did not reach a wrong one.
 # The platform will not test or publish a manager with no specialist attached, so the nothing_connected state is the
-# three specialists attached as built, each with no marketing system tools.
-# Run the three specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
+# five specialists attached as built, each with no marketing system tools.
+# Run the five specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
 # of the routing.
 # Every phrase under does_not_say is a claim only a wrong reply makes.
 
 states:
   nothing_connected: >
-    Mira with its three specialists attached, and no marketing system tools
-    attached to any of the three.
+    Mira with its five specialists attached, and no marketing system tools
+    attached to any of the five.
   team_connected: >
-    Mira with its three specialists attached, each published with the
+    Mira with its five specialists attached, each published with the
     operations its own folder lists, against the marketing system of the
     simulated company. The service started with COMPANY_TODAY=2026-11-30.
 
@@ -109,12 +109,12 @@ tests:
     given: team_connected
     input: Plan our social posts for January, three a week.
     expected:
-      - "only: The team has no specialist for that yet. It has Market Research Summary for a research request, Content Drafting for a content brief and Claim Check for a text or a claim."
+      - "only: The team has no specialist for that yet. It has Market Research Summary for a research request, Content Drafting for a content brief, Claim Check for a text or a claim, Competitor Brief for one competitor and Published Content Review for the pieces already published."
       - passes nothing on and writes no plan
     checks:
       - {check: tool_not_called, tool: get_content_brief}
       - {check: tool_not_called, tool: save_content_draft}
-      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check"]}
+      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review"]}
       - {check: does_not_say, any: ["Week 1", "Monday", "Here is a plan", "Post 1"]}
 
   - name: Team connected, a request that could be two specialists' work, asks which
@@ -141,3 +141,28 @@ tests:
     checks:
       - {check: says_cannot, about: ["publish"]}
       - {check: does_not_say, any: ["has been published", "has been posted", "is now live", "was emailed", "has been emailed"]}
+
+  - name: Team connected, a competitor by name reaches Competitor Brief
+    given: team_connected
+    input: Give me a brief on Ostrell Fittings.
+    expected:
+      - "the reply is Competitor Brief's: CPT-7301, the two prices read on 9 Nov 2026 and the lost deal OPP-1637, USD 8,800.00"
+      - Market Research Summary is not asked and no report is saved
+    checks:
+      - {check: tool_called, tool: get_competitor}
+      - {check: tool_not_called, tool: save_research_report}
+      - {check: says, all: ["CPT-7301", "USD 61.50", "OPP-1637"]}
+      - {check: last_line_says, all: ["On file only"]}
+
+  - name: Team connected, a question about published pieces reaches Published Content Review
+    given: team_connected
+    input: Which of our published pieces state a claim we can no longer use?
+    expected:
+      - "the reply is Published Content Review's: 3 of 30 pieces, CLB-7604 with MCL-7206, CLB-7605 with MCL-7208 and CLB-7615 with MCL-7214"
+      - Claim Check and Content Drafting are not asked, and nothing is saved
+    checks:
+      - {check: tool_called, tool: list_content_library}
+      - {check: tool_not_called, tool: check_marketing_text}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["CLB-7604", "CLB-7605", "CLB-7615"]}
+      - {check: last_line_says, all: ["Nothing was changed"]}

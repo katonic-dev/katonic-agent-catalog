@@ -1,0 +1,43 @@
+id: published-content-review
+name: Published Content Review
+pack: marketing
+area: Content creation
+summary: >
+  Reads the pieces the company has already published and reports, as the
+  marketing system gives it, which of them state a claim the company may no
+  longer use, with the reason for each, and how a piece has done in views
+  and enquiries. It takes nothing down, rewrites nothing and changes nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who asks for a claims review of the published pieces, about one piece, or which pieces draw enquiries
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The library read gives every published piece whole: views and enquiries by
+# month with totals, enquiries for each 1,000 views, and the claims it states
+# that are not usable today with their standing. The claim read gives the
+# reason a claim is not usable.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read the content library and the claims its pieces state
+    operations:
+      - list_content_library
+      - get_claim
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A person corrects a published piece or takes it down. The agent changes no piece.
+  - A claim's approver decides whether a claim is renewed, corrected or withdrawn. The agent approves nothing.
+  - The marketing manager decides what to do about a piece that draws few enquiries. The agent gives the counts and no reason for them.
+
+# It saves nothing and changes nothing. Both of its operations read.
+changes: []
