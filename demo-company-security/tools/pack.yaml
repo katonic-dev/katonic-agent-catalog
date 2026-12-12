@@ -36,6 +36,7 @@ index:
         - vulnerability-remediation-request
         - security-advisory-exposure-check
         - penetration-test-finding-tracker
+        - ai-assistant-red-team-test
         - cloud-posture-finding-triage
         - security-exception-request-review
     - area: Identity security
