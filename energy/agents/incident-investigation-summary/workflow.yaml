@@ -1,12 +1,13 @@
-# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step
-# finds the incident, a Tool step reads it with every rule measured, Code steps write every row from the hse
-# system's fields and sentences and the reply, and a Tool step saves the draft. The system gives every standing and
-# sentence, so there is no model step.
-# Written by hand in the plain form of docs/agent-folder-format.md.
+# The workflow of this agent. It is the graph of workflow/ (see workflow/README.md): Tool steps read the incident with
+# every rule measured, the incident as written and the records around it, an Agent step hands the reading to the
+# published incident reader, a Code step checks its answer against the records as read, a second Agent step hands any
+# faults back to it once for a second reading and the same check decides, code writes the rule rows from the hse
+# system's measures and chooses the proposal, and the draft is saved. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
 name: Incident Investigation Summary
 agent: incident-investigation-summary
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run drafts one incident's investigation summary against the investigation rules IS-1 to IS-5, saves it as a draft and returns it for the investigation lead.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one incident's report, statements and actions, sets the incident reader's findings beside the rows the hse system measured against the investigation rules IS-1 to IS-5, saves the two as a draft and returns them for the investigation lead.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -18,13 +19,16 @@ form:
   - {id: incident_id, label: Incident, kind: text, required: true, example: IR-0000}
 message: "Summarise incident {{incident_id}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft
-result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result: workflow             # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
 result_goes_to: The investigation lead, in Work Room
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that sends one message to the company connected (IR-9101, IR-9102, IR-9103, IR-9104, IR-9105). A test passes at five passes in a row.
-  - After each of those runs the company holds the draft the result says was saved, read with list_investigation_summarys, and the incident is as it was.
+  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that sends one message to the company connected (IR-9101 to IR-9110). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with list_investigation_summarys, with the rows, the proposal, the summary, the findings and the author of the run, and the incident is as it was.
+  - The trace of the agent step lists the look-ups the incident reader chose. Record them for each test, beside the look-ups the test names. A right run of IR-9104 opens the records around the incident.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With IR-9110 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the statement's words is saved.
   - Started once with IR-9199. The run ends at the step that reads it, with the system's own words, and nothing is saved.
   - Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentence that says the message names no incident.
   - Record what the Request step receives when the field is filled in, from the builder's Test tab and from the published form. The first Code step reads it in each shape its README names.
-  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and whether the list fields rows and findings arrive as lists.
   - The workflow's result is the last Code step's text, word for word.

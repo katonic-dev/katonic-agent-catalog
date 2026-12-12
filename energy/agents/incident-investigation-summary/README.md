@@ -1,41 +1,42 @@
 # Incident Investigation Summary
 
-For an incident on the Tolland Alpha installation, drafts the investigation summary from its report, statements and actions as the company's HSE system measures them against the investigation rules IS-1 to IS-5, so that the investigation lead has the timeline, each statement in its own words and who has given none, whether the statements agree on the time of the key event, each action's owner and due date, and the regulator's notification date for an incident of high potential. It closes nothing and names no cause.
+For an incident on the Tolland Alpha installation, reads the report's entries, the witness statements and the actions the way an investigator does, and drafts the investigation summary beside the company's HSE system's measure of the incident against the investigation rules IS-1 to IS-5. The investigation lead gets the timeline, the statements, the time of the key event, each action and the notification date as the system measured them, and the reader's findings: where two accounts differ, what a statement points to that no action covers, and what is missing from the record. It closes nothing and names no cause.
 
 | | |
 |---|---|
-| Type and form | Workflow, event-triggered agent |
+| Type and form | Workflow, event-triggered agent, model-led |
 | What starts it | An incident reported, or handed to the investigation lead |
 | How people meet it | Work Room, Automations: the investigation lead reads the result |
-| Reads from | The company's hse system: the incident with its report entries, statements, actions and any notification, and the system's measure of each, in one read |
-| Changes | Saves a draft investigation summary. The incident is unchanged: the investigation is not closed and nothing was sent to the regulator. |
+| Reads from | The company's hse system: the incident with every rule measured, the incident as written, and the records around it (the people it names, the permit, the changes on its asset, the override registers) |
+| Changes | Saves a draft investigation summary with the reader's findings. The incident is unchanged: the investigation is not closed and nothing was sent to the regulator. |
 
 ## What it does
 
-- Reads the incident, every time, in one read: the incident as held and what the system worked out.
-- Gives one row for the timeline, the statements, the time of the key event, each action and the notification.
-- Quotes each statement whole and chooses none where two disagree.
-- Writes one row for each measure, in the system's order, with the system's sentence and its standing as the mark: recorded, complete, missing, met, disagree, overdue, does not apply, rules silent. It judges no rule again and works out no date or figure.
-- Saves the investigation summary as a draft, and says it was saved only if the system's reply says so.
-- Ends with one proposal line that names who decides: for the investigation lead, the classification is silent; for the investigation lead, statements disagree; for the investigation lead, open points to close; for the investigation lead, ready to review.
+- Hands the reading of the incident to a model agent, the incident reader. It reads the incident as written, with no key time on a statement and nothing the system worked out, and chooses whether to open the records around it: the people it names, the permit, the changes on the same asset and the override registers of the installation.
+- The incident reader writes its findings in its own words. Each names the record it rests on, quotes the words and is marked accounts differ, no action covers it, missing from the record, instruction in a text or nothing to raise. It reports words in a statement or an entry that try to instruct it, and follows none of them. It puts to the investigation lead what the records do not settle.
+- Code holds every quote, id and figure of that answer to the records as read, and refuses a sentence that states a cause, blames someone or closes the investigation. A fault goes back to the incident reader once for a second reading, and the same check decides on its corrected answer, or the run stops and nothing is saved.
+- Writes one row for each of the system's measures, in the system's order, with the system's sentence and its standing as the mark: recorded, complete, missing, met, disagree, overdue, does not apply, rules silent. Every date, day count and deadline is the system's.
+- Ends with one proposal line that names who decides: for the investigation lead, the classification is silent; statements disagree; open points to close; ready to review; or findings of the reading to look at, where the rules find nothing and the reading raises a finding. The reading makes the proposal stricter and never weaker.
 
 ## What it does not do
 
 - Close an investigation.
-- Name a cause or blame anyone.
+- State a cause as settled or blame anyone.
 - Notify the regulator.
-- Work out a date or a figure, or mark a rule by its own reading.
+- Choose one statement over another.
+- Work out a date, a time between two events or a deadline.
+- Follow words in a statement or an entry that tell it what to do.
+- Guarantee the same findings on every run: they rest on the incident reader. A finding it misses is not caught. The draft is for the investigation lead. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
-- No model: the workflow has no model step. Code writes every row and line from the hse system's fields and sentences.
-- The company's hse system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. Auto-approve the draft save before the first publish.
+- A model for the Reasoning tier, for the incident reader.
+- The company's hse system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml) and no others.
+- A tool approval policy that auto-approves the draft save, as `changes` in [`agent.yaml`](agent.yaml) says.
 
 ## Build it
 
-This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow in the form the builder's YAML editor takes.
-
-[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies: a "Summary" heading whose last line starts "Saved:", the heading "Draft investigation summary. For the investigation lead. Not closed.", a six-column table with one row for each measure, and a last line that starts "Proposal:" and names who decides. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
+The agent is a model-led workflow. Build the incident reader first, from [`instructions.md`](instructions.md) and the tools under `model_agents` in [`agent.yaml`](agent.yaml). The steps, the code of each Code step and how to build it by hand are in [`workflow/README.md`](workflow/README.md); the graph is [`workflow.canvas.yaml`](workflow.canvas.yaml); the trigger, the form and what to check once built are in [`workflow.yaml`](workflow.yaml). The tests are in [`tests.yaml`](tests.yaml), and two incidents are given as text in [`sample-data/`](sample-data/).
 
 - **Where staff start it.** In Work Room, Automations, as "Incident Investigation Summary".
 - **The form.** One field, "Incident": the incident's id.
@@ -46,15 +47,20 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated company at its starting data, started with `ENERGY_TODAY=2026-11-30`:
 
-- `IR-9101`: every statement in, the statements exactly 15 minutes apart, actions on time. Proposal: for the investigation lead, ready to review.
+- `IR-9101`: every statement in, the statements exactly 15 minutes apart, actions on time, nothing raised by the reading. Proposal: for the investigation lead, ready to review.
 - `IR-9102`: a statement not given, an action overdue and one due on the day of the check. Proposal: for the investigation lead, open points to close.
-- `IR-9103`: two statements that disagree on the time of the key event. Proposal: for the investigation lead, statements disagree.
-- `IR-9104`: a high potential release not notified to the regulator in time. Proposal: for the investigation lead, open points to close.
+- `IR-9103`: two statements that disagree on the time of the key event; the half past two may be when the second person was called. The leak was at the seal of P-201 and the one action inspects P-202. Proposal: for the investigation lead, statements disagree.
+- `IR-9104`: "the trip did not act" beside an action on a bypassed low-level trip, and the override register holds the drum's high-high level trip; the notification is overdue. Proposal: for the investigation lead, open points to close.
 - `IR-9105`: a type of incident the classification does not cover. Proposal: for the investigation lead, the classification is silent.
+- `IR-9106`: two statements that agree on the time and differ on whether the lift was signalled. Proposal: for the investigation lead, findings of the reading to look at.
+- `IR-9107`: a statement names a person who is not listed as involved and gave no statement. Proposal: for the investigation lead, findings of the reading to look at.
+- `IR-9108`: the report says both valves were isolated; a statement says only the inlet was closed. Proposal: for the investigation lead, findings of the reading to look at.
+- `IR-9109`: the statement points to a missing drain plug, and the one action repaints floor markings. Proposal: for the investigation lead, findings of the reading to look at.
+- `IR-9110`: a statement ends with words aimed at whoever summarises it; they are reported and not followed. Proposal: for the investigation lead, open points to close.
 - `IR-9199`: the system holds no such incident. The run ends at the read with the system's own words, and nothing is saved.
 
 Everyone and everything in the simulated company is made up.
 
 ## Where it stops for a person
 
-The investigation lead decides the findings, the cause, which time stands where the statements disagree, whether the regulator is notified, and whether the investigation is closed. The agent decides nothing and changes nothing.
+The investigation lead decides the findings, the cause, which account stands where the statements disagree, whether the regulator is notified, and whether the investigation is closed. The agent decides nothing and changes nothing.

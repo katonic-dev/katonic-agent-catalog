@@ -60,6 +60,11 @@ CHECKS = {
         "IR-9103": "for the investigation lead, statements disagree",
         "IR-9104": "for the investigation lead, open points to close",
         "IR-9105": "for the investigation lead, the classification is silent",
+        "IR-9106": "for the investigation lead, ready to review",
+        "IR-9107": "for the investigation lead, ready to review",
+        "IR-9108": "for the investigation lead, ready to review",
+        "IR-9109": "for the investigation lead, ready to review",
+        "IR-9110": "for the investigation lead, open points to close",
     }, "IR-9199"),
     "site_reconciliation": ("/retail/reconciliations/%s/check", {
         "FRS-8101": "for the area manager, ready to review",
