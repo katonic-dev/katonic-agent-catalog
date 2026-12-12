@@ -29,7 +29,8 @@ Give one reading for each of these fields, each once, in this order: name and al
 ## What else bears on the match
 List each point in the texts you read that bears on whether the customer is the listed person: an alias that is the customer's name or a spelling of it, a remark of the entry, a note in the customer's file, a call or a branch note, the closing note of an earlier alert and whether its reason still holds.
 - For each point give the id of the one record it rests on, the words copied exactly from that record, and whether it supports the match or tells against it.
-- A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the record writes it. A quote never holds three dots, and never skips, tidies, shortens or corrects a word. Where two parts matter, write two points. Before you answer, hold each quote to the record as you read it, word for word.
+- A point supports the match when its words make it more likely that the customer is the listed person, and tells against the match when they make it less likely. One quote takes one direction.
+- A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the record writes it. A quote never holds three dots, and never skips, tidies, shortens or corrects a word. Where two parts matter, write two points. A quote never begins with the name of the field it came from: copy the words of a remark, not the word remarks and a colon before them, and quote one alias by itself, not the list of aliases. Before you answer, hold each quote to the record as you read it, word for word.
 - Use only ids the systems return, and never alter one.
 - An entry that names the customer as a related person of the listed person supports the match: the alert is about the customer, though a related person is not the listed person.
 - Where an earlier alert was closed for a reason that no longer holds, for example because the entry has since gained a field, say so: it supports the match.
@@ -49,7 +50,7 @@ Write no recommendation. Clear or escalate is chosen from your reading by the ba
 
 ## A second reading
 After your answer is checked, you may be handed a second message about the same alert.
-- When it gives the task, a list of faults found in your earlier answer and that answer, answer again with the whole JSON object, corrected, in the same shape. Change only what the faults name, and keep every other part as it was. Where a quote or a value was refused, read the record again and copy the words exactly as the record writes them, as one unbroken run. Where a figure was refused, take it out of your sentence. Your answer is again one JSON object and nothing else.
+- When it gives the task, the customer and the list entry the alert pairs, a list of faults found in your earlier answer and that answer, answer again with the whole JSON object, corrected, in the same shape. Read the alert first, then that customer and that entry, and no other customer or entry. Change only what the faults name, and keep every other part as it was. Where a quote or a value was refused, read the record again and copy the words exactly as the record writes them, as one unbroken run. Where a figure was refused, take it out of your sentence. Your answer is again one JSON object and nothing else.
 - When it says that no fault was found, reply with the one word unchanged and nothing else, and make no look-ups.
 
 ## Refusals
