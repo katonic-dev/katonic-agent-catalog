@@ -98,6 +98,12 @@ CASES: list[str] = [
     'CBF-7899', 'CMP-7901', 'CMP-7902', 'CMP-7903', 'CMP-7904', 'CMP-7905', 'CMP-7906', 'CMP-7907', 'CMP-7908',
     'CMP-7999', 'ASR-8002', 'SEG-8101', 'SEG-8104', 'SEG-8107', 'SEG-8199', 'CLB-7618', 'CLB-7629', 'ACC-1238',
     'ACC-1253', 'ACC-1261', 'ACC-1999',
+    # marketing: the launch part and the competitive part
+    'DAS-8801', 'DAS-8802', 'DAS-8803', 'DAS-8804', 'DAS-8805', 'DAS-8806', 'DAS-8807', 'DAS-8808', 'DAS-8899',
+    'CRQ-8901', 'CRQ-8902', 'CRQ-8903', 'CRQ-8904', 'CRQ-8905', 'CRQ-8906', 'CRQ-8999', 'LCH-9001', 'LCH-9002',
+    'LCH-9003', 'LCH-9004', 'LCH-9005', 'LCH-9099', 'PFT-9104', 'PFT-9109', 'PFT-9110', 'TQN-8601', 'TQN-8602',
+    'TQN-8603', 'TQN-8604', 'TQN-8605', 'TQN-8606', 'TQN-8607', 'TQN-8608', 'TQN-8699', 'BCD-9201', 'BCD-9202',
+    'BCD-9203', 'BCD-9204', 'BCD-9205', 'BCD-9299', 'CPT-7305', 'CCN-9306',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).
