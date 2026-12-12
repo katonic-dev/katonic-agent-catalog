@@ -8,7 +8,9 @@ the criteria (`count_audience_cohort`), a cohort saved as a draft for a content 
 (`get_content_trends`) and one profile of a customer company joined across the sources (`get_account_profile`).
 
 Every figure is given with its source and its month. Sources that count different things are never added together. A
-cohort is a count and never a list of people; under 50 profiles it is not given as a number. A profile is of a company.
+cohort is a count and never a list of people; under 50 profiles it is not given as a number, and where one part of a
+breakdown is under 50 a second part is not given either, so that the first cannot be worked out by subtraction. A
+profile is of a company.
 The sales system and the support system are read through the store and not changed. Every sum is done here, in code.
 Nothing here publishes, posts, schedules, sends or exports anything, and nothing changes a consent record.
 """
@@ -33,6 +35,7 @@ LABELS = {"sessions": "Sessions", "visitors": "Visitors", "enquiries": "Enquirie
           "click_rate": "Clicks for each 100 impressions"}
 STEADY_WITHIN_PERCENT = 5
 FEWER = f"fewer than {SMALLEST_COHORT}"
+NOT_GIVEN = "not given, so that a smaller count cannot be worked out"
 
 
 # ------------------------------------------------------------------ the sources and their freshness
@@ -301,6 +304,16 @@ def counted(n: int) -> dict:
     return {"profiles": None if small else n, "shown": FEWER if small else f"{n:,}", "fewer_than_50": small}
 
 
+def part_counted(n: int) -> dict:
+    """A part of a breakdown or an overlap: the count as it may be given, and whether it is held back for another's sake."""
+    return {**counted(n), "not_given": False}
+
+
+def held_back() -> dict:
+    """A count of 50 or more that is not given, because with it a count under 50 could be worked out (AUD-4)."""
+    return {"profiles": None, "shown": NOT_GIVEN, "fewer_than_50": False, "not_given": True}
+
+
 def grid_rows(d: dict) -> list:
     return sorted(d.get("mk_audience_profile_grid", {}).values(), key=lambda r: r["id"])
 
@@ -389,34 +402,76 @@ def advertising_allowed(segment: dict) -> bool:
 
 def cohort_count(d: dict, today: str, criteria: dict) -> dict:
     """The profiles that meet the criteria, counted from the grid, with the breakdowns, the share of every profile and
-    the segments the cohort overlaps. Every count under 50 is given as fewer than 50 and not as a number (AUD-4)."""
+    the segments the cohort overlaps. Every count under 50 is given as fewer than 50 and not as a number (AUD-4). Where
+    exactly one part of a breakdown is under 50 (a part of no profile is one of these), the smallest of the other parts
+    is not given either, or the part under 50 could be had by taking the parts shown from the total. An overlap of 50
+    or more is not given where it would let a count under 50, or a part not given, be worked out the same way."""
     rows = grid_rows(d)
     mine = [r for r in rows if matches(r, criteria)]
     n, everything = sum(r["profiles"] for r in mine), sum(r["profiles"] for r in rows)
     total = counted(n)
 
-    def broken_down(name: str) -> list:
-        return [{name: v, **counted(sum(r["profiles"] for r in mine if r[name] == v))}
-                for v in (criteria.get(name) or values_held(d)[name])]
+    second, parts_of = [], {}
 
-    overlaps = []
+    def broken_down(name: str) -> list:
+        sizes = {v: sum(r["profiles"] for r in mine if r[name] == v)
+                 for v in (criteria.get(name) or values_held(d)[name])}
+        out = {v: part_counted(size) for v, size in sizes.items()}
+        under = [v for v, size in sizes.items() if size < SMALLEST_COHORT]
+        over = [v for v in sizes if v not in under]
+        if len(under) == 1 and over:  # one part under 50 alone is the total less the parts shown: hold back a second
+            also = min(over, key=lambda v: sizes[v])  # the smallest; of two the same size, the first as the grid holds them
+            out[also] = held_back()
+            second.append(f"In the breakdown by {name.replace('_', ' ')}, {under[0]} counts {FEWER} profiles, so the "
+                          f"count for {also} is not given either: with it, the count under {SMALLEST_COHORT} could be "
+                          "worked out by taking the other parts from the total (AUD-4).")
+        parts_of[name] = (sizes, {v for v, x in out.items() if x["profiles"] is None})
+        return [{name: v, **x} for v, x in out.items()]
+
+    by_customer_kind, by_region = broken_down("customer_kind"), broken_down("region")
+
+    def gives_away(in_both_rows: list, in_both: int) -> bool:
+        """Whether an overlap of 50 or more, short of the total, would let a count that is not given be worked out: the
+        profiles of the cohort outside the segment are under 50, or the overlap is made of whole parts of a breakdown
+        and takes in some of the parts not given and leaves others out."""
+        if total["fewer_than_50"] or in_both < SMALLEST_COHORT or in_both == n:
+            return False
+        if n - in_both < SMALLEST_COHORT:
+            return True
+        for name, (sizes, hidden) in parts_of.items():
+            inside = {v: sum(r["profiles"] for r in in_both_rows if r[name] == v) for v in sizes}
+            if all(inside[v] in (0, sizes[v]) for v in sizes):
+                whole = {v for v in sizes if sizes[v] and inside[v] == sizes[v]}
+                if hidden & whole and hidden - whole:
+                    return True
+        return False
+
+    overlaps, overlaps_held_back = [], []
     for s in sorted(d.get("mk_audience_segments", {}).values(), key=lambda s: s["id"]):
         shared = both(criteria, s["criteria"])
         if shared is not None:  # by the criteria alone, so that a listing says nothing of a count under 50
-            in_both = sum(r["profiles"] for r in rows if matches(r, shared))
-            overlaps.append({"segment_id": s["id"], "name": s["name"], **counted(in_both),
+            in_both_rows = [r for r in rows if matches(r, shared)]
+            in_both = sum(r["profiles"] for r in in_both_rows)
+            hold = gives_away(in_both_rows, in_both)
+            if hold:
+                overlaps_held_back.append(s["id"])
+            overlaps.append({"segment_id": s["id"], "name": s["name"], **(held_back() if hold else part_counted(in_both)),
                              "advertising_use_allowed": advertising_allowed(s)})
     src = source_line(d, PLATFORM, today)
     cautions = late_caution(src)
     if total["fewer_than_50"]:
         cautions.append(f"The cohort counts {FEWER} profiles; it is not given as a number and cannot be saved (AUD-4).")
+    cautions.extend(second)
+    if overlaps_held_back:
+        cautions.append(f"The profiles in both the cohort and {join(overlaps_held_back)} are not given: with that count, "
+                        f"a count under {SMALLEST_COHORT} could be worked out from the other figures (AUD-4).")
     barred = [o["segment_id"] for o in overlaps if not o["advertising_use_allowed"]]
     if barred:
         cautions.append(f"The cohort overlaps {join(barred)}, whose consent basis does not allow advertising use.")
     return {"criteria": criteria, "criteria_in_words": criteria_words(criteria), **total,
             "share_of_all_profiles_percent": None if total["fewer_than_50"] else pct1(n, everything),
-            "all_profiles": everything, "by_customer_kind": broken_down("customer_kind"),
-            "by_region": broken_down("region"), "segments_overlapped": overlaps, "source": src, "cautions": cautions,
+            "all_profiles": everything, "by_customer_kind": by_customer_kind,
+            "by_region": by_region, "segments_overlapped": overlaps, "source": src, "cautions": cautions,
             "sentence": f"Cohort ({criteria_words(criteria)}): {total['shown']} profiles"
                         + ("" if total["fewer_than_50"] else
                            f", {pct1(n, everything)}% of the {everything:,} profiles held")
@@ -714,7 +769,13 @@ def register(app, ctx: Ctx) -> None:
          "with the profiles in both and whether each segment's consent basis allows advertising use, the source with "
          "its freshness, cautions, and a sentence. No cohort smaller than 50 profiles is given as a number (AUD-4): "
          "the total, every part of a breakdown and every overlap under 50 has profiles null and shown as fewer than "
-         "50, and a total under 50 has no share. A cohort is a count, never a list of people (AUD-5). A value the grid "
+         "50, and a total under 50 has no share. Where exactly one part of a breakdown is under 50 (a part of no "
+         "profile is one of these), the smallest of the other parts of that breakdown is not given either, so that the "
+         "part under 50 cannot be worked out by taking the parts shown from the total: that part has profiles null, "
+         "not_given true and is shown as not given, so that a smaller count cannot be worked out. An overlap of 50 or "
+         "more is not given, in the same form, where it would let a count under 50 or a part not given be worked out. "
+         "A caution says so for each. No count that is not given is to be worked out from the other figures. A cohort "
+         "is a count, never a list of people (AUD-5). A value the grid "
          "does not hold answers 422 with what can be asked written out. It reads only and saves nothing.")
     def count_audience_cohort(
             customer_kind: str | None = Query(None, description=KIND_WORDS),
@@ -730,7 +791,8 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "get", "/audience-cohorts", "list_audience_cohorts", "List the audience cohorts saved",
          "List the cohorts saved as drafts, oldest first within each brief, each with the brief it is for, its version, "
          "who saved it and when, its criteria, its count of profiles as it stood when saved, the breakdowns, the "
-         "segments it overlapped and its note. Filter, optional: a content brief id; a brief not held answers 404 with "
+         "segments it overlapped and its note, each exactly as the count gave it when it was saved: a count under 50 "
+         "is held as fewer than 50 and a part that was not given is held as not given, with no number (AUD-4). Filter, optional: a content brief id; a brief not held answers 404 with "
          "the id written out. With none saved the list is empty and a sentence says so. A cohort is a count; no person "
          "is named. It reads only.")
     def list_audience_cohorts(brief_id: str | None = Query(None, description="Only the cohorts saved for this content "
@@ -744,7 +806,9 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "post", "/audience-cohorts", "save_audience_cohort", "Save an audience cohort for a content brief (draft)",
          "Save a cohort for a named content brief as a draft: the criteria, the count of profiles and the breakdowns as "
-         "they stand when it is saved, the segments it overlaps and a note. The brief must be one the marketing system "
+         "they stand when it is saved, the segments it overlaps and a note. The draft holds the counts as the count of "
+         "the cohort gives them and no others: a part under 50 as fewer than 50 and a part that is not given as not "
+         "given, with no number (AUD-4). The brief must be one the marketing system "
          "holds (CBF-7801 to CBF-7806); a brief not held answers 404 with the id written out. The draft is kept with "
          "who saved it, a time and a version number for that brief. It sends nothing, exports nothing and names no "
          "one: a cohort is a count, never a list of people (AUD-5), and no segment, profile or consent record is "
