@@ -88,6 +88,12 @@ CASES: list[str] = [
     'LRQ-9501', 'LRQ-9502', 'LRQ-9503', 'LRQ-9504', 'LRQ-9505', 'LRQ-9599', 'DSR-4801', 'DSR-4802', 'DSR-4803',
     'DSR-4804', 'DSR-4805', 'DSR-4806', 'DSR-4807', 'DSR-4899', 'IPR-4901', 'IPR-4902', 'IPR-4903', 'IPR-4904',
     'IPR-4905', 'IPR-4906', 'IPR-4907', 'IPR-4999', 'LGP-2', 'LGP-6', 'LGP-9', 'LGP-10', 'LGP-25', 'LGP-27',
+    # marketing: the brand, the market and the content
+    'BNR-7101', 'BNR-7104', 'BNR-7105', 'BNR-7106', 'BNR-7108', 'MCL-7206', 'MCL-7208', 'MCL-7213', 'MCL-7214',
+    'MCL-7216', 'MCL-7218', 'MCL-7223', 'MCL-7299', 'PMS-1701', 'PMS-1709', 'MNT-7402', 'MNT-7409', 'MNT-7420',
+    'MNT-7425', 'MNT-7428', 'CPT-7303', 'CPT-7399', 'RRS-7501', 'RRS-7502', 'RRS-7503', 'RRS-7504', 'RRS-7505',
+    'RRS-7506', 'CLB-7604', 'CLB-7615', 'CBF-7801', 'CBF-7802', 'CBF-7803', 'CBF-7804', 'CBF-7805', 'CBF-7806',
+    'CBF-7899',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).
