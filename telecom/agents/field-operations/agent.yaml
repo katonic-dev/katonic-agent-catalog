@@ -6,8 +6,10 @@ summary: >
   A manager with two specialists. Dispatch proposes which technician to send to
   each open job of a day, from the field system's measures and the
   dispatcher's practice, and saves the proposal as a draft. Manuals answers a
-  technician's question from the site manuals, page by page. The dispatcher
-  assigns every job; where the manuals are silent the field supervisor decides.
+  technician's question from the site manuals, page by page, and before it
+  answers, the system checks every page number, date, quote and figure against
+  the page read. The dispatcher assigns every job; where the manuals are
+  silent the field supervisor decides.
 
 type: multi-agent
 form: manager
@@ -31,19 +33,20 @@ needs:
   - id: field-system
     kind: api
     required: true
-    label: The operator's field system, to read the dispatch view of a day and one job, to save a draft dispatch proposal, and to search and read the site manuals
+    label: The operator's field system, to read the dispatch view of a day and one job, to save a draft dispatch proposal, to search and read the site manuals, and to check an answer from them before it is given
     operations:
       - get_dispatch_view
       - get_job
       - save_dispatch_proposal
       - search_site_manuals
       - get_site_manual_page
+      - check_site_manual_answer
 
 demo_operator_systems: [field]
 
 # The three agents. Each holds only the operations listed here, all from the
 # need above. The manager holds none. Only Dispatch holds the operation that
-# writes.
+# writes. The check Manuals holds is a POST that reads only and saves nothing.
 manager:
   name: Field Operations
   instructions: instructions.md
@@ -61,8 +64,8 @@ specialists:
   - id: manuals
     name: Manuals
     instructions: specialists/manuals/instructions.md
-    purpose: Searches the site manuals and answers in one of four states (answered, the pages disagree, the manuals are silent, a short refusal), with the manual, the page and the date of revision after every statement
-    tools: [search_site_manuals, get_site_manual_page]
+    purpose: Searches the site manuals and answers in one of four states (answered, the pages disagree, the manuals are silent, a short refusal), with the manual, the page and the date of revision after every statement, and has each answer checked against the pages before it gives it
+    tools: [search_site_manuals, get_site_manual_page, check_site_manual_answer]
     writes: false
 
 stops_for_a_person:

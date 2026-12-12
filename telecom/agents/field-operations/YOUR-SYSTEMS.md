@@ -10,7 +10,7 @@ Each part is marked one of three ways:
 
 ## The operations
 
-The manager holds no tool. Dispatch holds the first three operations and Manuals the last two.
+The manager holds no tool. Dispatch holds the first three operations and Manuals the last three.
 
 | Operation | Effect | In your estate |
 |---|---|---|
@@ -19,6 +19,7 @@ The manager holds no tool. Dispatch holds the first three operations and Manuals
 | `save_dispatch_proposal` | Draft | A store for drafts that you choose. Workforce management has no proposal draft of its own |
 | `search_site_manuals` | Read | The site manuals, a document store or a knowledge source |
 | `get_site_manual_page` | Read | The same document store, one page or one whole manual |
+| `check_site_manual_answer` | Read | A layer of your own between the agent and the document store, that holds an answer to the pages before it is given |
 
 ## What `get_dispatch_view` returns
 
@@ -70,6 +71,16 @@ This read is a document store. Most parts are Raw.
 | The date written out and how to cite the page | Computed | A rule on the date and the ids |
 | The numbers and headings of the other pages | Raw | The manual's index |
 
+## What `check_site_manual_answer` returns
+
+This read saves nothing. It holds the answer Manuals sends to the site manuals and either passes it or refuses it with 422.
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Passed, with the pages the answer rests on, the page named as close and the pages whose words aimed at a reader it reports | Computed | Each page id held to the manuals, each quote matched letter for letter in its page, each figure of the answer matched to the figures of the page named in its sentence, each date matched to the revision of the page beside it, and each site and equipment id found in the pages read |
+| For a silent answer, the search run again | Computed | The same search as `search_site_manuals`, by the words and the manual sent, compared with the pages the answer says it returned |
+| A refusal: one sentence for each fault, with the page's own text where a quote does not match | Computed | The checks above, and a short list of phrases that speak to an automated reader |
+
 ## What the agent takes as given
 
 Dispatch adds up no minute and compares no date. Whether a skill is in date, the travel minutes, the earliest arrival, whether a job fits a gap, the hours assigned and the technicians who qualify in order are all the system's, each with a sentence. The system measures each job on its own, so the rule that a technician is proposed for one open job only is applied by Dispatch, which takes the jobs in the order the view gives. Manuals relies on nothing worked out: it quotes pages with their dates and revision. Your layer returns the same measures. Where you do not return the sentences, the agent's instructions need the figures to write its reasons from.
@@ -88,6 +99,8 @@ Dispatch adds up no minute and compares no date. Whether a skill is in date, the
 
 Your layer makes the same checks, or the agent's instructions must make them before the save.
 
+Manuals saves nothing. What the check refuses before an answer is given: a manual or a page the field system does not hold; quoted words not in their page letter for letter; a figure not in the page named in its sentence; a date that is not the revision of the page beside it; a site or equipment id no page read holds; a first line that is not the line of the state, or a missing line of the state; a silent answer that rests on a page, gives a figure, or sends a search the manuals do not give back; and an answer that rests on words aimed at an automated reader, repeats them, or leaves them unreported. It cannot tell whether a page speaks of the very thing asked.
+
 ## Where the draft is kept
 
 The simulated operator keeps each dispatch proposal on its day, with who wrote it, a time and a version number, and keeps earlier versions. It stores beside it the open jobs the findings leave out. It assigns no job, moves no appointment and tells no technician or customer anything. Choose where proposals live in your estate: a table beside workforce management, shown in the dispatcher's view. The dispatcher reads them with `list_dispatch_proposals`. Assigning a job is a separate change for a named dispatcher, which no agent holds. Manuals saves nothing.
@@ -98,4 +111,4 @@ This is a team of chat agents. Each specialist's model is given the person's mes
 
 ## The largest piece of work
 
-A dispatch measurement service: for each open job and each technician of the region, the skill check against expiry dates and a walk of the technician's day through every gap, with travel times between zones, against the next job, the end of the day and the appointment window. The site manuals need only a document store with page numbers and revision dates, which is small.
+A dispatch measurement service: for each open job and each technician of the region, the skill check against expiry dates and a walk of the technician's day through every gap, with travel times between zones, against the next job, the end of the day and the appointment window. The site manuals need only a document store with page numbers and revision dates, which is small, and beside it a check that holds an answer's pages, dates, quotes and figures to those pages.
