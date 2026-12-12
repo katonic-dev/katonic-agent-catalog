@@ -873,7 +873,7 @@ def test_the_landing_page_and_the_readme_show_version_1_4(client):
     for label in ("draft rosters", "roster checks", "shift logs", "handover notes", "incident accounts", "franchisees",
                   "franchisee questions"):
         assert label in text, label
-    assert "## The fourteen systems" in README and "In all, 146 operations" in README and "holds fourteen systems" in README
+    assert "## The fourteen systems" in README and "In all, 151 operations" in README and "holds fourteen systems" in README
     total = 0
     for system in ("stores", "people", "franchise"):
         doc = client.get(f"/{system}/openapi.json").json()
@@ -884,7 +884,7 @@ def test_the_landing_page_and_the_readme_show_version_1_4(client):
         total += len(ops)
     assert total == 20
     listed = [x for x in README.splitlines() if x.startswith("- ") and ": `" in x[:20]]
-    assert len(listed) == 14 and sum(x.count("`") // 2 for x in listed) == 146
+    assert len(listed) == 14 and sum(x.count("`") // 2 for x in listed) == 151
     for kind in ("shift-end", "incident-account"):
         assert f"`{kind}`" in README
     assert "tests/test_version_1_4.py" in README and "tests/test_version_1_4.py" in TEXT
