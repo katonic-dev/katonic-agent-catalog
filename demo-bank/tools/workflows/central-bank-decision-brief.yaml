@@ -1,0 +1,133 @@
+# The steps of one banking workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands the reading to the published chat agent whose
+# instructions are the folder's instructions.md; a Code step reads its reply as $n_<step>.text.
+#
+# Every Tool step is on the bank's research connection.
+
+name: Central Bank Decision Brief
+connection: research
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_decision
+    kind: code
+    title: Find the decision
+    file: code-step-1-find-the-decision.py.txt
+    does: the one rate decision id in the message
+    runs: [find_decision_id]
+    tail: |
+      # The message and the form's field reach the step on the next line: both are read. A message of many lines is
+      # held whole by the three quotes, so this comment names neither placeholder.
+      message = r'''$trigger.message $trigger.decision_id'''
+      print(find_decision_id(message), end="")
+  - id: n_get_rate_decision
+    kind: tool
+    title: Read the decision
+    args: {decision_id: $n_find_the_decision.result}
+  - id: n_check_the_read
+    kind: code
+    title: Check the read
+    file: code-step-2-check-the-read.py.txt
+    does: check the read and print the id of the decision before it
+    runs: [checked_read]
+    tail: |
+      decision = {{n_get_rate_decision}}
+      print(json.dumps(checked_read(decision, "$n_find_the_decision.result")), end="")
+  - id: n_get_previous_decision
+    kind: tool
+    tool: get_rate_decision
+    title: Read the previous decision
+    args: {decision_id: $n_check_the_read.json.previous_decision_id}
+  - id: n_get_statement_comparison
+    kind: tool
+    title: Compare the statements
+    args: {decision_id: $n_find_the_decision.result}
+  - id: n_get_treasury_rate_file
+    kind: tool
+    title: Read the treasury file
+    args: {decision_id: $n_find_the_decision.result}
+  - id: n_work_out_decision_figures
+    kind: tool
+    title: Work out the figures
+    args: {decision_id: $n_find_the_decision.result}
+  - id: n_decision_reader
+    kind: agent
+    title: Decision reader
+    display_name: Decision reader
+    message: Read rate decision $n_find_the_decision.result for the treasury committee's brief.
+    timeout_s: 240
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-3-check-the-first-answer.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
+    tail: |
+      decision = {{n_get_rate_decision}}
+      previous = {{n_get_previous_decision}}
+      comparison = {{n_get_statement_comparison}}
+      file = {{n_get_treasury_rate_file}}
+      figures = {{n_work_out_decision_figures}}
+      answer = r'''$n_decision_reader.text'''
+      print(json.dumps(first_check(answer, decision, previous, comparison, file, figures, "$n_find_the_decision.result")), end="")
+  - id: n_decision_reader_second_reading
+    kind: agent
+    title: Decision reader, second reading
+    display_name: Decision reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 240
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-4-check-the-answer.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print what was checked
+    runs: [final_answer, checked_summary]
+    tail: |
+      decision = {{n_get_rate_decision}}
+      previous = {{n_get_previous_decision}}
+      comparison = {{n_get_statement_comparison}}
+      file = {{n_get_treasury_rate_file}}
+      figures = {{n_work_out_decision_figures}}
+      first = r'''$n_decision_reader.text'''
+      second = r'''$n_decision_reader_second_reading.text'''
+      checked = final_answer(first, second, decision, previous, comparison, file, figures, "$n_find_the_decision.result")
+      print(json.dumps(checked_summary(checked)), end="")
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-5-build-the-draft.py.txt
+    does: take the same checked answer again, choose the proposal by the bank's rule and print every field of the save
+    runs: [final_answer, draft_body]
+    tail: |
+      decision = {{n_get_rate_decision}}
+      previous = {{n_get_previous_decision}}
+      comparison = {{n_get_statement_comparison}}
+      file = {{n_get_treasury_rate_file}}
+      figures = {{n_work_out_decision_figures}}
+      first = r'''$n_decision_reader.text'''
+      second = r'''$n_decision_reader_second_reading.text'''
+      checked = final_answer(first, second, decision, previous, comparison, file, figures, "$n_find_the_decision.result")
+      print(json.dumps(draft_body(checked, decision, previous, comparison, file, figures)), end="")
+  - id: n_save_decision_brief
+    kind: tool
+    title: Save the draft
+    args: {decision_id: $n_find_the_decision.result, rows: $n_build_the_draft.json.rows,
+           instructions: $n_build_the_draft.json.instructions, questions: $n_build_the_draft.json.questions,
+           proposal: $n_build_the_draft.json.proposal, brief_text: $n_build_the_draft.json.brief_text,
+           summary: $n_build_the_draft.json.summary, drafted_by: $n_build_the_draft.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-6-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      decision = {{n_get_rate_decision}}
+      body = json.loads(r'''$n_build_the_draft.result''')
+      saved = {{n_save_decision_brief}}
+      print(render_reply(decision, body, saved), end="")

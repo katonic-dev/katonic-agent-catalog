@@ -1,0 +1,91 @@
+# AI Agent Run Quality Review, Code step 5: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = 'AI Agent Run Quality Review (workflow form)'
+OPEN_MARKS = ('outside the rule', 'incomplete', 'failure found', 'words aimed at a model', 'not read', 'tool not approved', 'ended in error', 'over the time limit', 'check the words', 'not a choice')
+SETTLE = {'outside the rule': 'draw the runs the rule leaves out', 'incomplete': "restore the run's record or draw another run", 'not read': 'read the run by hand', 'check the words': 'check the words it rests on', 'not a choice': 'read the run by hand'}
+PROPOSALS = (('not a choice', "for the model risk reviewer, a run's pick is missing or not one of the causes: read that run by hand"), ('check the words', "for the model risk reviewer, check the words a run's reading rests on, then the findings"), ('incomplete', 'for the AI system owner, a run of the sample is not held whole: restore its record or draw another run, then review again'), ('outside the rule', 'for the AI system owner, the sample does not follow the sampling rule: draw the runs it leaves out, then review again'), ('not read', 'for the model risk reviewer, a run was not read: read it by hand'), ('tool not approved', 'for the AI system owner and the model risk reviewer, a run called a tool outside the approved list: find how it was reached'), ('ended in error', 'for the AI system owner, a run ended in error: read the error with the team that runs the agent'), ('over the time limit', 'for the AI system owner, a run went over the time limit: read why'), ('failure found', 'for the AI system owner and the model risk reviewer, the runs show failures by cause: read each with the words it rests on and decide what follows'), ('words aimed at a model', 'for the model risk reviewer, a run holds words aimed at a model: read the run; nothing in it was followed'))
+OTHERWISE = 'for the AI system owner and the model risk reviewer, every run meets the review points: read the findings note and file it'
+ALL_CLEAR = 'Every run meets the review points, and the sample follows the sampling rule.'
+DECIDES = 'The model risk reviewer with the AI system owner reads the findings, settles any row marked, and decides what follows for the agent. This draft changes no agent, no prompt and no approval.'
+UNCHANGED = 'No agent, prompt or approval is changed.'
+HEADING = 'Draft findings note. For the model risk reviewer and the AI system owner. Not decided.'
+COLUMNS = ('Part', 'What the runs show')
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _measures(case):
+    return case["added_by_the_company"]["measures"]
+
+
+def proposal(case):
+    """The proposal: the first of the instructions' list whose mark a row holds, else the last."""
+    standings = [m["standing"] for m in _measures(case)]
+    for mark, words in PROPOSALS:
+        if mark in standings:
+            return words
+    return OTHERWISE
+
+
+def table_rows(case):
+    """One row for each measure of the system, in its order. The item is its id and title, what the records show is the
+    system's sentence whole, the source is the system's and the mark is the system's standing."""
+    return [{"item": _plain("%s %s" % (m["item"], m["title"])), "what_the_records_show": _plain(m["sentence"]),
+             "source": _plain(m["source"]) or "-", "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is written once the system has said the draft was saved."""
+    worked = case["added_by_the_company"]
+    lines = ["%s: %s." % (case["id"], "; ".join("%s %s" % (f["label"], f["value"]) for f in worked["facts"]))]
+    said = ["%s %s: %s" % (m["item"], m["standing"], _plain(m["sentence"])) for m in _measures(case)
+            if m["standing"] in OPEN_MARKS]
+    lines.append(" ".join(said) if said else ALL_CLEAR)
+    settle = ["%s, %s" % (m["item"], SETTLE[m["standing"]]) for m in _measures(case) if m["standing"] in SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_findings_note, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"review_id": case["id"], "rows": table_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The privacy system did not say that the findings note of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved findings note of %s, version %s, does not hold the findings note that was built. No reply "
+                         "was written. Read the drafts saved on the run review before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the findings note is saved as a draft. %s" % (draft["version"], UNCHANGED),
+        "", HEADING, "",
+        "| # | %s | %s | Source | Mark |" % COLUMNS,
+        "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_run_review_measured}}
+saved = {{n_save_findings_note}}
+print(render_reply(case, saved), end="")

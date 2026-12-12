@@ -15,7 +15,7 @@ PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
 ORDER = ["registry", "access", "inpatient", "revenue", "quality"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
-PART_FILES: dict = {"inpatient": ["inpatient", "inpatient-theatre", "inpatient-medicines", "inpatient-rota"], "access": ["access", "access-noshow"], "quality": ["quality", "quality-complaints", "quality-devices"]}
+PART_FILES: dict = {"inpatient": ["inpatient", "inpatient-theatre", "inpatient-medicines", "inpatient-rota", "inpatient-handover"], "access": ["access", "access-noshow"], "quality": ["quality", "quality-complaints", "quality-devices"]}
 
 HEAD = """# Scenarios: the cases and their right answers
 

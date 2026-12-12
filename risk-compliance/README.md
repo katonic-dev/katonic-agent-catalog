@@ -1,6 +1,6 @@
-# AI agents for risk and compliance: 35 examples with tests
+# AI agents for risk and compliance: 36 examples with tests
 
-Thirty-five AI agent examples for a risk and compliance department: internal audit planning, workpapers and reports, control testing and evidence, key risk indicator breaches, regulatory change, third-party due diligence, AI system inventory and risk classification, policy attestations and more.
+Thirty-six AI agent examples for a risk and compliance department: internal audit planning, workpapers and reports, control testing and evidence, key risk indicator breaches, regulatory change, third-party due diligence, AI system inventory and risk classification, policy attestations and more.
 
 They are built on the Katonic platform and specified against the risk and compliance systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
@@ -10,7 +10,7 @@ Every agent follows one rule: it prepares the work for the risk and compliance d
 
 ## Three things to know before you read the table
 
-- **Thirty-four workflows of fixed steps, thirteen of them with a model step, and one chat agent.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved. Compliance Policy Q&A is a chat agent over the risk and compliance department's own pages.
+- **Thirty-five workflows of fixed steps, fourteen of them with a model step, and one chat agent.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved. Compliance Policy Q&A is a chat agent over the risk and compliance department's own pages.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's risk and compliance systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -62,6 +62,7 @@ Every agent follows one rule: it prepares the work for the risk and compliance d
 | 33 | [Processing Records Update Check](agents/processing-records-update-check/) | Lists systems holding personal data with no record of processing, records naming retired systems and processors missing from records, for the data protection officer | Workflow, event-triggered |
 | 34 | [Data Protection Impact Assessment Preparation](agents/data-protection-impact-assessment-preparation/) | Pre-fills the impact assessment template from a project brief and the vendor's documents, naming special category data, transfers and open questions, for the data protection officer to conclude | Workflow, event-triggered |
 | 35 | [AI System Technical File Check](agents/ai-system-technical-file-check/) | Sets each heading a high-risk AI system's technical file needs as present, partial, out of date or missing, with the source document, for the system owner | Workflow, event-triggered |
+| 36 | [AI Agent Run Quality Review](agents/ai-agent-run-quality-review/) | Drafts the findings note of a review of five recorded runs of an AI agent in service, each run read against the review points and any failure put to one cause, for the model risk reviewer and the AI system owner | Workflow, event-triggered |
 
 Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
