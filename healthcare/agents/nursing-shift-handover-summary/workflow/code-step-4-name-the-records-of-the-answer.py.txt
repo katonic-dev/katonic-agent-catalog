@@ -1,0 +1,122 @@
+# Nursing Shift Handover Summary, Code step 4: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second. The same text as chosen_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"\b(?:NSH|ENC|PAT|PRC|INC)-\d+\b"
+NOTHING = "Nothing was saved."
+MOST_IDS = 40
+MARKS = ('recorded', 'set missed', 'below trigger', 'at trigger', 'given', 'reason recorded', 'no record', 'acknowledged', 'unacknowledged', 'checked', 'no check', 'rules silent')
+ALLOWED = {'NH-1': ('recorded', 'set missed', 'rules silent'), 'NH-2': ('below trigger', 'at trigger'), 'NH-3': ('given', 'reason recorded', 'no record'), 'NH-4': ('acknowledged', 'unacknowledged'), 'NH-5': ('checked', 'no check')}
+REQUIRED = ('NH-1',)
+PROPOSALS = (('for the incoming nurse, the handover rules are silent', ('rules silent',)), ('for the incoming nurse, items open at the start of the shift', ('set missed', 'at trigger', 'no record', 'unacknowledged', 'no check')))
+DEFAULT = 'for the incoming nurse, everything recorded in order'
+READ_KEYS = ("id", "encounter_id", "patient_id", "observations", "medicine_doses", "orders", "devices", "nursing_notes", "doctors_notes", "added_by_the_organisation")
+WORKED_KEYS = ("headline", "identification", "background", "transfer", "rule_measures", "proposal_the_rules_give")
+MEASURE_KEYS = ("item", "rule", "standing", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("\u2019", "'").replace("\u2018", "'")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _worked(case):
+    return case["added_by_the_organisation"]
+
+
+def _measures(case):
+    return _worked(case)["rule_measures"]
+
+
+def _proposal(case):
+    """The first proposal of the rules whose marks a row has; otherwise the default."""
+    standings = {m["standing"] for m in _measures(case)}
+    for proposal, marks in PROPOSALS:
+        if standings & set(marks):
+            return proposal
+    return DEFAULT
+
+
+def checked_read(case, asked=""):
+    """The handover read of the shift, held to the shift asked for and to the parts the draft is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_organisation"), dict):
+        raise SystemExit("The read did not come back as one nursing shift with its measures. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("The message names %s and the nursing shift that was read is %s. %s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the draft is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    faults = []
+    if not _measures(case):
+        faults.append("it gives no measure")
+    for m in _measures(case):
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("a measure lacks %s" % ", ".join(lacks))
+        elif m["rule"] not in ALLOWED:
+            faults.append('a measure has the rule "%s", which is not one of %s' % (m["rule"], ", ".join(ALLOWED)))
+        elif m["standing"] not in MARKS:
+            faults.append('%s has the standing "%s", which is not one of: %s' % (m["rule"], m["standing"], ", ".join(MARKS)))
+        elif m["standing"] not in ALLOWED[m["rule"]]:
+            faults.append('%s has the standing "%s", which that rule does not give' % (m["rule"], m["standing"]))
+        elif not _plain(m["sentence"]) or not _plain(m["item"]):
+            faults.append("%s has no sentence or no item" % m["rule"])
+    if not faults:
+        given = [m["rule"] for m in _measures(case)]
+        absent = [r for r in REQUIRED if r not in given]
+        if absent:
+            faults.append("the measures give no row for %s" % ", ".join(absent))
+    for part in ("identification", "background", "transfer"):
+        if not isinstance(worked[part], list) or not worked[part] or not all(_plain(x) for x in worked[part]):
+            faults.append("it gives no lines for the %s" % part)
+    if not faults and _proposal(case) != worked["proposal_the_rules_give"]:
+        faults.append("the marks give the proposal %s and the read gives %s" % (_proposal(case), worked["proposal_the_rules_give"]))
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the shift names: its encounter, its patient and the shift before it."""
+    return _once([case["encounter_id"], case["patient_id"]] + ([case["previous_shift_id"]] if case.get("previous_shift_id") else []))
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the shift, the records it names and every id the answer names,
+    as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+def chosen_ids(first, second, result, case, asked=""):
+    """The ids to read for the answer the rest of the graph uses: the first where the first check passed, else the second."""
+    passed = (_loaded(result) or {}).get("passed") is True
+    return answer_ids(first if passed else second, case, asked)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_nursing_handover_case}}
+first = r'''$n_handover_reader.text'''
+second = r'''$n_handover_reader_second_reading.text'''
+result = r'''$n_check_the_first_answer.result'''
+print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_shift.result")), end="")

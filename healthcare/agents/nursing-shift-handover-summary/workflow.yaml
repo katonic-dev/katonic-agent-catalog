@@ -1,0 +1,33 @@
+# The workflow of this agent, started by hand from Work Room, Automations. It is the graph of workflow/ (see
+# workflow/README.md): a Tool step reads the nursing shift with every rule measured, an Agent step hands the reading of
+# the words to the published handover reader, Code steps name the records its answer rests on, a Tool step reads them and
+# Code steps check the answer against them, a second Agent step hands any faults back to it once for a second reading
+# and the same check decides, code writes the rows from the system's measures, keeps the rules' proposal (a finding to
+# look at makes it stricter) and lays the handover out in its six sections, and the draft is saved. Written by hand in
+# the form of docs/agent-folder-format.md for a model-led agent.
+name: Nursing Shift Handover Summary
+agent: nursing-shift-handover-summary
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one patient's nursing shift and the records its notes point at, sets the handover reader's findings beside the rows of the nursing handover rules NH-1 to NH-5 in the ISBAR sections, saves the handover as a draft and returns it for the incoming nurse.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+  # Started by hand from Work Room, Automations with the nursing shift's id.
+form:
+  - {id: shift_id, label: Nursing shift, kind: text, required: true, example: NSH-0000}
+message: "Draft the handover for nursing shift {{shift_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: The incoming nurse, in Work Room
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (NSH-7401 to NSH-7408). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the organisation holds the draft the result says was saved, read with list_nursing_handovers, with the rows, the proposal, the summary, the findings and the sections filled in, and the nursing shift is as it was.
+  - The trace of the first agent step lists the look-ups the handover reader chose. Record them for each test, beside the look-ups the test names. A right run of NSH-7405 searches the incident reports for the patient; a right run of NSH-7403 reads the shift's devices beside its notes.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With NSH-7407 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the note is saved.
+  - Started once with NSH-7499. The run ends at the step that reads it, with the system's own words, and nothing is saved.
+  - Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentence that says the message names no nursing shift.
+  - Record how the save's arguments had to be given, each field by itself or the body under one name, and whether the list fields rows and findings and the object sections arrive as they were built. Record how the ids argument of the two reads of named records arrives.
+  - The workflow's result is the last Code step's text, word for word, with all six sections.
