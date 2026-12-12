@@ -107,7 +107,7 @@ def _services(today: date) -> dict:
         ("SVC-3706", "Home Fibre 1000", "RES-2711", "RES-2716", 529),
         ("SVC-3707", "Home Fibre 300", "RES-2711", "RES-2716", 185),
         # added for the check of a saved fault diagnosis: the line of the fault report TT-6708
-        ("SVC-3708", "Home Fibre 300", "RES-2711", "RES-2716", 264),
+        ("SVC-3708", "Home Fibre 300", "RES-2711", "RES-2716", 300),
     ]
     out = {}
     for sid, plan, terminal, link, days in rows:
