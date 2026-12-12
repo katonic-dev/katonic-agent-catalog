@@ -24,7 +24,7 @@ CASE_IDS = ["TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "T
             "INC-8001", "INC-8002", "INC-8003", "INC-8004", "INC-8005", "INC-8006", "INC-8007", "INC-8008", "INC-8009"]
 
 
-FIELD_AREA_TICKETS = [f"TT-{n}" for n in range(6701, 6708)]   # the fault reports of the service assurance and field area, in progress
+FIELD_AREA_TICKETS = [f"TT-{n}" for n in range(6701, 6709)]   # the fault reports of the service assurance and field area, in progress
 
 def agreed_changes(today: date) -> dict:
     def row(cid, summary, status, resource, start_days, start, end, planned_end, done=True):
@@ -111,10 +111,10 @@ def test_the_record_sets_and_the_id_ranges_left_free():
     assert len(data["as_alarms"]) == 52 and list(data["as_alarms"])[0] == "ALM-5001" and list(data["as_alarms"])[-1] == "ALM-5052"
     # the first group's tickets and outages, then those the business customers area adds (TT-6801 to TT-6808, OUT-7801 to OUT-7807,
     # then TT-6819 to TT-6824, OUT-7813 to OUT-7818)
-    # and those the service assurance and field area adds (TT-6701 to TT-6707, OUT-7705); LATER holds those of area 9
+    # and those the service assurance and field area adds (TT-6701 to TT-6708, OUT-7705); LATER holds those of area 9
     assert [k for k in data["as_tickets"] if k not in LATER] == ([f"TT-{n}" for n in range(6001, 6015)] + [f"TT-{n}" for n in range(6809, 6819)] + [f"TT-{n}" for n in range(6801, 6809)]
                                                                 + [f"TT-{n}" for n in range(6819, 6825)]
-                                                                + [f"TT-{n}" for n in range(6701, 6708)])
+                                                                + [f"TT-{n}" for n in range(6701, 6709)])
     assert "TT-6999" not in data["as_tickets"]
     assert [k for k in data["as_outages"] if k not in LATER] == ([f"OUT-{n}" for n in range(7001, 7007)] + [f"OUT-{n}" for n in range(7808, 7813)] + [f"OUT-{n}" for n in range(7801, 7808)]
                                                                 + [f"OUT-{n}" for n in range(7813, 7819)]
@@ -303,9 +303,9 @@ def test_the_figures_do_not_move_with_the_operator_date():
 # ---------------------------------------------------------------- lists
 def test_the_ticket_list_gives_whole_records_and_a_search_matches_any_word(client):
     everything = get(client, f"{A}/tickets")
-    # fourteen of the first group, five of the later incidents, five a reader of a ticket's notes weighs, fourteen of the business customers area, seven fault reports of the
+    # fourteen of the first group, five of the later incidents, five a reader of a ticket's notes weighs, fourteen of the business customers area, eight fault reports of the
     # service assurance and field area, and the tickets of area 9
-    assert everything["count"] == 45 + len({k for k in LATER if k.startswith("TT-")})
+    assert everything["count"] == 46 + len({k for k in LATER if k.startswith("TT-")})
     assert all("enrichment_drafts" not in t and t["note"] for t in everything["items"])
     assert sorted(t["id"] for t in get(client, f"{A}/tickets?open_only=true")["items"]) == [
         "TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-6007", "TT-6008", "TT-6011"] + FIELD_AREA_TICKETS + [
@@ -905,7 +905,7 @@ def test_a_new_trouble_ticket_arrives_on_a_real_service_and_reads_whole(client, 
     assert done["hours_before_first_alarm"] == "cannot be told" and isinstance(done["hours_before_the_ticket_was_created"], int)
     assert "TT-6002" in [o["id"] for o in on_the_router["other_open_tickets"]["items"]]
     post(client, "/admin/reset/assurance")
-    assert len(set(store.data["as_tickets"]) - LATER) == 45 and post(client, "/admin/simulate/trouble-ticket")["item_id"] == "TT-6201"
+    assert len(set(store.data["as_tickets"]) - LATER) == 46 and post(client, "/admin/simulate/trouble-ticket")["item_id"] == "TT-6201"
 
 
 FIELD_AREA_OPERATIONS = {"get_service_fault_view", "get_diagnosis_procedure", "list_fault_diagnoses", "save_fault_diagnosis",

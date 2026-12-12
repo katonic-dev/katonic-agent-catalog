@@ -10,6 +10,9 @@ Each service is one customer's home broadband line, resting on a line terminal o
 names the terminal, the terminal's link and RES-2706, and nothing that was there before, so the figures of the older
 equipment do not move. The inventory holds no customer on a single line: the ticket and the fault report in the assurance
 system name whose line it is.
+
+An eighth line, SVC-3708, rests on RES-2711 as the others do. It carries the fault report TT-6708, on which the check of a
+saved fault diagnosis is tested.
 """
 
 from __future__ import annotations
@@ -103,6 +106,8 @@ def _services(today: date) -> dict:
         ("SVC-3705", "Home Fibre 300", "RES-2711", "RES-2716", 341),
         ("SVC-3706", "Home Fibre 1000", "RES-2711", "RES-2716", 529),
         ("SVC-3707", "Home Fibre 300", "RES-2711", "RES-2716", 185),
+        # added for the check of a saved fault diagnosis: the line of the fault report TT-6708
+        ("SVC-3708", "Home Fibre 300", "RES-2711", "RES-2716", 264),
     ]
     out = {}
     for sid, plan, terminal, link, days in rows:
