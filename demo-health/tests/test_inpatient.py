@@ -23,8 +23,12 @@ ALL_OPS = {"get_discharge_criteria", "list_encounters", "get_encounter", "get_di
            # Medication Reconciliation Check
            "get_medicines_rules", "list_medicines_reconciliations", "get_medicines_reconciliation_check", "list_medicines_reconciliation_checks", "save_medicines_reconciliation_check",
            # Rota Gap Review
-           "get_rota_rules", "get_staffing_establishment", "list_rota_weeks", "get_rota_gap_review", "list_rota_gap_reviews", "save_rota_gap_review"}
-DRAFTS = {"save_discharge_readiness", "save_capacity_huddle_summary", "save_theatre_readiness_check", "save_medicines_reconciliation_check", "save_rota_gap_review"}
+           "get_rota_rules", "get_staffing_establishment", "list_rota_weeks", "get_rota_gap_review", "list_rota_gap_reviews", "save_rota_gap_review",
+           # Nursing Shift Handover Summary
+           "get_nursing_handover_rules", "get_nursing_shift", "get_nursing_handover_case", "search_ward_records",
+           "read_ward_records", "list_nursing_handovers", "save_nursing_handover"}
+DRAFTS = {"save_discharge_readiness", "save_capacity_huddle_summary", "save_theatre_readiness_check", "save_medicines_reconciliation_check", "save_rota_gap_review",
+          "save_nursing_handover"}
 
 
 def get(client, path, status=200):
