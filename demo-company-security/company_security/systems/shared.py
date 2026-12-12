@@ -45,13 +45,20 @@ def plain(value) -> str:
 
 def picks_of(answer: str) -> list:
     """The picks of a model's answer, one JSON object with a list of picks. Anything else answers 422."""
+    import ast
     import json
 
     from fastapi import HTTPException
     try:
         value = json.loads(answer)
     except ValueError:
-        value = None
+        # A workflow builder may read the JSON text as an object before it sends it, and send that object as Python
+        # writes it: single quotes, True, False and None. The same answer is read from that text. Only literal values
+        # are read, so nothing in the answer is run.
+        try:
+            value = ast.literal_eval(answer)
+        except (ValueError, SyntaxError, MemoryError, RecursionError):
+            value = None
     picks = value.get("picks") if isinstance(value, dict) else None
     if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
         raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "

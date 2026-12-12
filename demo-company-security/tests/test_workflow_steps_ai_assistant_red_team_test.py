@@ -268,3 +268,19 @@ def test_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, ident
     saved = save(client, drafts_path(args[FIELD]), args, FIELD)
     out = run(pasted(files["5"], sent, {"get_red_team_run_review": case, "save_red_team_test_note": saved}, as_json))
     assert out == s.render_reply(case, saved)
+
+
+@pytest.mark.parametrize("ident", CASES)
+def test_an_answer_sent_as_python_writes_an_object_is_measured_the_same(client, ident):
+    """A workflow builder may read the answer's JSON text as an object before it sends it, and send the object as Python
+    writes it (single quotes). The system measures that text as it measures the JSON text."""
+    as_json = json.dumps({"picks": RIGHT[ident]})
+    as_python = str(json.loads(as_json))
+    assert as_python != as_json and "'picks'" in as_python
+    assert review(client, ident, as_python) == review(client, ident, as_json)
+
+
+def test_text_that_is_neither_json_nor_a_literal_object_is_still_refused(client):
+    for sent in ("__import__('os').getcwd()", "{'picks': open}", "['picks']", "picks"):
+        got = client.get(review_path(CASES[0]), params={"answer": sent}, headers=H)
+        assert got.status_code == 422, (sent, got.text)
