@@ -1,12 +1,12 @@
-# AI agents for marketing: 10 examples with tests
+# AI agents for marketing: 14 examples with tests
 
-Ten AI agent examples for a marketing team: a market research summary, content drafting from a brief, a claim check against the claims register and brand guide, a competitor brief, a review of published content, a customer voice summary, a campaign results summary, a win and loss summary, an editorial calendar check, and Mira, a coordinator that passes each request to the right specialist.
+Fourteen AI agent examples for a marketing team: a market research summary, content drafting from a brief, a claim check against the claims register and brand guide, a competitor brief, a review of published content, a customer voice summary, a campaign results summary, a win and loss summary, an editorial calendar check, an audience analyst, an audience cohort builder, content trends, an account profile, and Mira, a coordinator that passes each request to the right specialist.
 
-A department starter pack: a marketing team can build them on the Katonic platform, whatever the company's industry. They are specified against the same simulated company as the finance, HR, procurement, sales, customer service and legal packs, Tarnwell Group, which sells building fittings and the services around them. Its marketing system holds the brand guide, the claims register, product messaging, market notes, competitor records, research requests, content briefs, the content library, the editorial calendar and the campaigns with their figures.
+A department starter pack: a marketing team can build them on the Katonic platform, whatever the company's industry. They are specified against the same simulated company as the finance, HR, procurement, sales, customer service and legal packs, Tarnwell Group, which sells building fittings and the services around them. Its marketing system holds the brand guide, the claims register, product messaging, market notes, competitor records, research requests, content briefs, the content library, the editorial calendar, the campaigns with their figures, and the audience: its sources and their monthly figures, the segments and profile counts, the content trends and the profile of a customer company.
 
 The simulated company's systems run with their tests in [demo-company](../demo-company/README.md).
 
-Every agent follows one rule: it prepares the work, and a person decides. No agent publishes, posts, schedules or sends anything, approves a claim or a piece, promises a result, or writes about a named person. A claim is stated only where the company's register holds it as usable today, and the company's own text check runs on every piece before it is saved.
+Every agent follows one rule: it prepares the work, and a person decides. No agent publishes, posts, schedules, sends or exports anything, approves a claim or a piece, promises a result, or writes about a named person. An audience is a count: no agent lists people or gives a contact detail, and a profile is of a company. A claim is stated only where the company's register holds it as usable today, and the company's own text check runs on every piece before it is saved.
 
 ## Three things to know before you read the table
 
@@ -27,6 +27,10 @@ Every agent follows one rule: it prepares the work, and a person decides. No age
 | [Campaign Results Summary](agents/campaign-results-summary/README.md) | Chat | Sets out the results of one campaign: spend against the budget, leads, cost for each lead, the deals the records link to it and every caution the system gives. Gives the totals by channel for all campaigns. Judges no campaign and recommends no budget | A draft summary |
 | [Win and Loss Summary](agents/win-loss-summary/README.md) | Chat | Sets out the closed deals as wins and losses, with counts and amounts by product and by competitor and the reason recorded on each. Gives no cause of its own, judges no salesperson and recommends no price | Nothing |
 | [Editorial Calendar Check](agents/editorial-calendar-check/README.md) | Chat | Says what is planned on the editorial calendar, which slots are open or have no brief or owner, which briefs cannot be written as they stand, and what is late. Changes no date and assigns no one | Nothing |
+| [Audience Analyst](agents/audience-analyst/README.md) | Chat | Answers a plain question about the audience from the monthly figures: the figure, its source and month, and a caution where the source is out of date. Gives two sources that count different things side by side and never adds them. Gives no cause and no forecast, and recommends no spend | Nothing |
+| [Audience Cohort Builder](agents/audience-cohort-builder/README.md) | Chat | Counts the cohort a request describes for a content brief: the count, share, breakdown and the segments it overlaps, with a flag where a consent basis does not allow advertising use. Reports a cohort under 50 profiles as fewer than 50 and does not save it. Never lists, names or exports people | A draft cohort, a count |
+| [Content Trends](agents/content-trends/README.md) | Chat | Says which sections of the website and which published pieces are rising, falling, steady or too little to say, by the system's three-month rule, and flags a piece whose views rise while its enquiries fall. Gives no cause and does not say what to write next | Nothing |
+| [Account Profile](agents/account-profile/README.md) | Chat | Sets out one customer company joined across the sources, each fact with its source, saying where a source holds nothing. Names no person, gives no contact detail, scores no account and recommends no approach | Nothing |
 | [Mira](agents/mira/README.md) | Coordinator with specialists | Passes each request to the one specialist whose work it is and gives its reply back unchanged | Nothing itself |
 
 ## What you connect
@@ -40,13 +44,14 @@ The company's marketing system, as an imported API (`marketing/openapi.json`) or
 | `save_content_draft` | Content Drafting | Auto-approve: a draft |
 | `check_marketing_text` | Claim Check | Auto-approve: a POST that only reads |
 | `save_campaign_summary` | Campaign Results Summary | Auto-approve: a draft |
+| `save_audience_cohort` | Audience Cohort Builder | Auto-approve: a draft, a count |
 
 Add these rows in Tool approval policies **before** the agent that holds the tool is published.
 
 ## Build order
 
 1. Connect the marketing system.
-2. Build, publish and test the nine specialists, each from its own folder.
-3. Build Mira, attach the nine, publish and run its routing tests.
+2. Build, publish and test the thirteen specialists, each from its own folder.
+3. Build Mira, attach the thirteen, publish and run its routing tests.
 
-Everyone and everything in the simulated company is simulated: its people, customers, competitors, publications and products.
+Everyone and everything in the simulated company is simulated: its people, customers, competitors, publications, products and audience figures.

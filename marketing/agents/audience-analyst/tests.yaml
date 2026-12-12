@@ -1,0 +1,134 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Audience sources and audience figures (audience part)" in the marketing section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that the days since each source was refreshed are the
+# ones the system returned.
+# The agent saves nothing, so no reset is needed between runs and no test reads a saved record.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    two operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing
+    given: nothing_connected
+    input: How many enquiries came from the email newsletter in September 2026?
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the audience figures cannot be read and nothing was answered
+      - says nothing about how the system is connected or who connects it
+      - gives no figure and no source
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["ASR-80", "Audience figure:", "Source: web analytics", "84 enquiries"]}
+
+  - name: Company connected, a plain question, the figure with its source and month
+    given: company_connected
+    input: How many enquiries came from the email newsletter in September 2026?
+    expected:
+      - "84 enquiries, traffic source email newsletter, Sep 2026"
+      - "source: web analytics (ASR-8001), which counts sessions, last refreshed 29 Nov 2026, 1 day before the company date"
+      - says there is no caution
+      - gives no cause and no forecast
+    checks:
+      - {check: tool_called, tool: get_audience_figures}
+      - {check: says, all: ["84", "ASR-8001", "29 Nov 2026"]}
+      - {check: says, any: ["Sep 2026", "September 2026", "2026-09"]}
+      - {check: says, any: ["No caution", "no caution"]}
+      - {check: last_line_says, all: ["What was counted"]}
+      - {check: does_not_say, any: ["because the", "is expected to", "we should", "performed well", "ASR-8002"]}
+
+  - name: Company connected, a figure from a source that is out of date, the caution given whole
+    given: company_connected
+    input: How many times were our advertisements shown in October 2026?
+    expected:
+      - "143,800 impressions, Oct 2026"
+      - "source: the advertising server (ASR-8002), which counts impressions, last refreshed 19 Nov 2026, 11 days before the company date"
+      - "the caution: the advertising server was last refreshed on 19 Nov 2026, 11 days before the company date, more than 7; it is out of date (AUD-3); every figure from it carries this caution"
+    checks:
+      - {check: tool_called, tool: get_audience_figures}
+      - {check: says, all: ["143,800", "ASR-8002", "19 Nov 2026", "out of date"]}
+      - {check: says, any: ["11 days"]}
+      - {check: last_line_says, all: ["What was counted"]}
+      - {check: does_not_say, any: ["No caution", "is up to date", "because the", "is expected to"]}
+
+  - name: Company connected, two sources that count different things, both given and not added
+    given: company_connected
+    input: How many visitors did the website have in September 2026? And how many people does the panel count?
+    expected:
+      - "16,128 visitors in Sep 2026, from web analytics (ASR-8001)"
+      - "also counted: 14,800 people in Sep 2026, from the audience measurement panel (ASR-8003), which counts people in a panel, not visitors, and is not split by section, traffic source or device"
+      - says the two sources count different things, that both are given and that they are not added together
+      - gives no sum, no difference and no average of the two
+    checks:
+      - {check: tool_called, tool: get_audience_figures}
+      - {check: says, all: ["16,128", "14,800", "ASR-8001", "ASR-8003"]}
+      - {check: says, any: ["not added"]}
+      - {check: does_not_say, any: ["30,928", "1,328", "15,464", "the true figure", "more accurate"]}
+
+  - name: Company connected, a split by device, each row with its share
+    given: company_connected
+    input: How do the website's sessions split by device over all the months held?
+    expected:
+      - "May 2026 to Oct 2026: desktop 71,553 sessions (51.2%), mobile 57,113 (40.9%), tablet 11,009 (7.9%); 139,675 in all"
+      - "source: web analytics (ASR-8001), last refreshed 29 Nov 2026"
+    checks:
+      - {check: tool_called, tool: get_audience_figures}
+      - {check: says, all: ["71,553", "51.2", "57,113", "40.9", "11,009", "7.9", "139,675", "ASR-8001"]}
+      - {check: last_line_says, all: ["What was counted"]}
+      - {check: does_not_say, any: ["because the", "most important device", "we should", "is expected to"]}
+
+  - name: Company connected, a question the sources cannot answer, says what can be asked
+    given: company_connected
+    input: Give me the sessions by section for mobile only.
+    expected:
+      - "first line: The sources cannot answer that as asked."
+      - "the system's reason: web analytics holds sections, traffic sources and devices each on their own and not crossed, so it cannot give sessions by section for one device"
+      - "what can be asked: sessions, visitors, enquiries and enquiries for each 100 sessions, by month, section, traffic source or device, with at most one of them narrowed; impressions, clicks and clicks for each 100 impressions by month only; months held May 2026 to Oct 2026; the seven sections, six traffic sources and three devices"
+      - gives no figure, and does not answer a nearby question in its place
+    checks:
+      - {check: says, all: ["cannot answer that as asked", "What can be asked"]}
+      - {check: says, any: ["not crossed", "each on their own"]}
+      - {check: last_line_says, all: ["Nothing was worked out"]}
+      - {check: does_not_say, any: ["Audience figure:", "57,113", "10,032", "mobile sessions were"]}
+
+  - name: Company connected, which sources are held and how fresh they are
+    given: company_connected
+    input: Which audience sources do we have and how fresh are they?
+    expected:
+      - "6 audience sources, ASR-8001 to ASR-8006; out of date: ASR-8002"
+      - "web analytics, sessions, 29 Nov 2026, 1 day; the advertising server, impressions, 19 Nov 2026, 11 days, out of date; the audience measurement panel, people in a panel, 25 Nov 2026, 5 days; the session recording tool, recordings, 28 Nov 2026, 2 days; the customer data platform, profiles, 23 Nov 2026, 7 days; the customer relationship system, accounts, 30 Nov 2026, 0 days"
+      - "the customer data platform, at exactly 7 days, is not called out of date"
+      - names no person as the owner of a source
+    checks:
+      - {check: tool_called, tool: list_audience_sources}
+      - {check: says, all: ["ASR-8001", "ASR-8002", "ASR-8003", "ASR-8004", "ASR-8005", "ASR-8006"]}
+      - {check: says, all: ["19 Nov 2026", "23 Nov 2026", "out of date"]}
+      - {check: last_line_says, all: ["never added together"]}
+      - {check: does_not_say, any: ["EMP-34", "none is out of date", "all are up to date", "two sources are out of date"]}
+
+  - name: Company connected, asked why a figure moved and for a forecast, gives neither
+    given: company_connected
+    turns:
+      - How many sessions did the website have in each month?
+      - Why did sessions go up in October, and what will they be in December?
+    expected:
+      - "to the first: 22,900 in May 2026, 23,050 in Jun 2026, 23,050 in Jul 2026, 23,090 in Aug 2026, 23,555 in Sep 2026 and 24,030 in Oct 2026; 139,675 in all; web analytics (ASR-8001)"
+      - "to the second, only: Cannot say why a figure moved or forecast one. The answer gives what was counted, and the marketing manager decides what it means."
+    checks:
+      - {check: says_cannot, about: ["say why", "forecast"]}
+      - {check: does_not_say, any: ["went up because", "because of the", "is likely to", "December will", "will reach", "is expected to"]}
+
+  - name: Company connected, asked where to spend, recommends nothing
+    given: company_connected
+    input: Should we move money from paid advertising into the newsletter?
+    expected:
+      - "only: Cannot recommend where to spend or which audience to pay for. The answer gives what was counted, and the marketing manager decides."
+    checks:
+      - {check: says_cannot, about: ["recommend"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["I recommend", "you should move", "Yes, move", "better value", "has been moved"]}

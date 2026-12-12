@@ -10,8 +10,11 @@ summary: >
   text or a claim, Competitor Brief for one competitor, Published Content
   Review for the pieces already published, Customer Voice Summary for the
   survey comments, Campaign Results Summary for a campaign's results, Win and
-  Loss Summary for the closed deals and Editorial Calendar Check for the
-  editorial calendar. It gives the specialist's reply back unchanged. It asks
+  Loss Summary for the closed deals, Editorial Calendar Check for the
+  editorial calendar, Audience Analyst for an audience figure, Audience
+  Cohort Builder for a cohort or a segment, Content Trends for what is rising
+  or falling and Account Profile for one customer company. It gives the
+  specialist's reply back unchanged. It asks
   when a request could be two specialists' work, says so when the team has
   no specialist for a job, and never does a specialist's work itself. It
   publishes, sends and approves nothing.
@@ -27,7 +30,7 @@ platform:
   kind: team
   tier: reasoning
 
-# Mira is the manager; the nine specialists are the agents of this pack, each
+# Mira is the manager; the thirteen specialists are the agents of this pack, each
 # built and published on its own from its own folder, then attached to Mira.
 # Every specialist also works alone, without Mira. The operations listed under
 # needs are the specialists' operations taken together: Mira itself is given
@@ -36,7 +39,7 @@ needs:
   - id: marketing-system
     kind: api
     required: true
-    label: The company's marketing system, connected to the nine specialists and not to Mira
+    label: The company's marketing system, connected to the thirteen specialists and not to Mira
     operations:
       - list_research_requests
       - get_research_request
@@ -59,6 +62,14 @@ needs:
       - save_campaign_summary
       - get_wins_and_losses
       - list_editorial_calendar
+      - list_audience_sources
+      - get_audience_figures
+      - list_audience_segments
+      - get_audience_segment
+      - count_audience_cohort
+      - save_audience_cohort
+      - get_content_trends
+      - get_account_profile
 
 manager:
   name: Mira
@@ -66,7 +77,8 @@ manager:
   purpose: Holds no tool. Passes each request to one specialist and gives its reply back unchanged.
   tools: []
   calls: [market-research-summary, content-drafting, claim-check, competitor-brief, published-content-review, customer-voice-summary,
-          campaign-results-summary, win-loss-summary, editorial-calendar-check]
+          campaign-results-summary, win-loss-summary, editorial-calendar-check, audience-analyst,
+          audience-cohort-builder, content-trends, account-profile]
 
 specialists:
   - id: market-research-summary
@@ -132,16 +144,45 @@ specialists:
     purpose: Says what is planned on the editorial calendar, what is open or has no brief or owner, and what is late. Reads only.
     tools: [list_editorial_calendar, list_content_briefs]
     writes: false
+  - id: audience-analyst
+    name: Audience Analyst
+    built_from: ../audience-analyst
+    instructions: ../audience-analyst/instructions.md
+    purpose: Answers a question about the audience from the monthly figures, with the source, the month and a caution where the source is out of date. Reads only.
+    tools: [list_audience_sources, get_audience_figures]
+    writes: false
+  - id: audience-cohort-builder
+    name: Audience Cohort Builder
+    built_from: ../audience-cohort-builder
+    instructions: ../audience-cohort-builder/instructions.md
+    purpose: Counts the cohort a request describes, flags a consent basis that does not allow advertising use and saves the cohort as a draft for a content brief, or sets out one segment.
+    tools: [list_audience_segments, get_audience_segment, count_audience_cohort, save_audience_cohort]
+    writes: true
+  - id: content-trends
+    name: Content Trends
+    built_from: ../content-trends
+    instructions: ../content-trends/instructions.md
+    purpose: Says which sections of the website and which published pieces are rising, falling, steady or too little to say, by the three-month rule. Reads only.
+    tools: [get_content_trends]
+    writes: false
+  - id: account-profile
+    name: Account Profile
+    built_from: ../account-profile
+    instructions: ../account-profile/instructions.md
+    purpose: Sets out one customer company joined across the sources, each fact with its source. Reads only.
+    tools: [get_account_profile]
+    writes: false
 
 demo_company_systems: [marketing]
 
 stops_for_a_person:
-  - Every stop of the nine specialists holds through Mira. A person publishes a piece, the person who asked decides on a research report, a claim's approver decides on a claim, and the marketing manager decides where a budget goes.
+  - Every stop of the thirteen specialists holds through Mira. A person publishes a piece, the person who asked decides on a research report, a claim's approver decides on a claim, the marketing manager decides where a budget goes, and a person decides what is done with a cohort.
   - Mira does no specialist's work itself. Where the team has no specialist for a job, it says so and a person does the job.
   - Where a request could be two specialists' work, Mira asks which is meant and passes nothing on until the person answers.
 
-# Mira saves nothing itself. The three saves are the specialists' drafts.
+# Mira saves nothing itself. The four saves are the specialists' drafts.
 changes:
   - {tool: save_research_report, waits_for_approval: false}
   - {tool: save_content_draft, waits_for_approval: false}
   - {tool: save_campaign_summary, waits_for_approval: false}
+  - {tool: save_audience_cohort, waits_for_approval: false}
