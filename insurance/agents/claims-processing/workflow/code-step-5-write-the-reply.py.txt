@@ -590,7 +590,7 @@ def sort_claim(case, reading):
         because = [w for w, on in (("the estimate is %s, not under %s" % (usd(estimate), usd(COMPLEX_FROM)), big),
                                    ("another party is involved", party), (reason, cover["in_force"] is False)) if on]
         row("HG-2", "applies", "Rule HG-2 applies because %s. The team is the %s because %s. The severity is %s because the estimate is %s %s."
-            % ("; ".join(because), team, "another party is involved" if party else "no other party is involved",
+            % ("; ".join(w.rstrip(".") for w in because), team, "another party is involved" if party else "no other party is involved",
                "high" if big else "medium", "not under" if big else "under", usd(COMPLEX_FROM)))
         return sort_as(team, "high" if big else "medium")
     if estimate is None:

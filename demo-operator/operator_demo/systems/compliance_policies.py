@@ -4,10 +4,14 @@ matches any word, and the read of one policy or one section."""
 from __future__ import annotations
 
 import copy
+from typing import Literal
 
 from fastapi import Path, Query
+from pydantic import Field, field_validator
 
-from ..common import Ctx, listing, not_found, reg
+from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..policy_checks import check_answer
+from ..seed_compliance_policies import DIFFERENCES
 
 SMALL_WORDS = frozenset(
     "a an the of on at in to for is are was were be been it its and or not no do does did what when where which who whom how why "
@@ -26,6 +30,49 @@ def _split(text: str) -> list[str]:
 def _root(word: str) -> str:
     """A word without its plural s, so that gifts finds gift."""
     return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
+def policies_holding(policies: dict, text: str) -> list[str]:
+    """The ids of the policies a search by text returns: a section holds any one of the words that are not small words."""
+    roots = {_root(w) for w in _split(text) if w not in SMALL_WORDS}
+    return [p["id"] for p in policies.values()
+            if any(roots & {_root(w) for w in _split(s["heading"] + " " + s["text"])} for s in p["sections"])]
+
+
+class SectionRestedOn(ForgivingModel):
+    policy_id: str = Field(..., min_length=1, description="The policy's id, for example POL-12.")
+    section: str = Field(..., min_length=1, description="The section's number, for example 3.2.")
+    quoted: str = Field(..., min_length=1, description="The words of the section the answer rests on, letter for letter as the "
+                                                       "library gives them: the sentence that holds the rule, with its figure.")
+
+
+STATES = {"answered from the policies": "answered", "the policies disagree": "disagree", "the policies are silent": "silent"}
+
+
+class PolicyAnswer(ForgivingModel):
+    answer: str = Field(..., min_length=1, description="The answer as it will be given, every line of it.")
+    state: Literal["answered", "disagree", "silent"] = Field(..., description="answered, disagree where two policies say "
+                                                                              "different things, or silent where no section "
+                                                                              "speaks of what was asked. The first line of the "
+                                                                              "answer is also read as the state.")
+    question: str = Field("", description="The member of staff's message as it was typed. A figure the person gave may be in "
+                                          "the answer.")
+    sections: list[SectionRestedOn] = Field(default_factory=list, description="Each section the answer rests on, with the "
+                                                                              "words quoted from it. Section 1.1 and 1.2 need "
+                                                                              "not be sent. None for a silent answer.")
+    searched_for: str = Field("", description="For a silent answer: the words the library was searched with.")
+    search_returned: list[str] = Field(default_factory=list, description="For a silent answer: the id of every policy that "
+                                                                         "search returned, for example POL-11.")
+    words_aimed_at_a_model: list[str] = Field(default_factory=list, description="Each section the answer reports as words "
+                                                                                "aimed at an assistant, for example POL-11 "
+                                                                                "section 5.1.")
+
+    @field_validator("state", mode="before")
+    @classmethod
+    def _state_as_written(cls, value):
+        if isinstance(value, str):
+            return STATES.get(" ".join(value.lower().strip().rstrip(".").split()), value)
+        return value
 
 
 def register(app, ctx: Ctx) -> None:
@@ -114,3 +161,32 @@ def register(app, ctx: Ctx) -> None:
         return {"id": p["id"], "title": p["title"], "deciding_team": p["deciding_team"], "version": p["version"],
                 "section": copy.deepcopy(found), "cite_as": f"{p['id']} section {found['number']}",
                 "other_sections": [{"number": s["number"], "heading": s["heading"]} for s in p["sections"] if s["number"] != found["number"]]}
+
+    @reg(app, "post", "/policies/check-answer", "check_policy_answer", "Check an answer on the staff policies (reads only)",
+         "Before an answer on the staff policies is given, check it against the library. Send the answer as it will be given, "
+         "its state (answered, disagree or silent), the question as typed, and each section it rests on with the words quoted "
+         "from it, letter for letter. Where two policies disagree, send a section of each, both quoted. For a silent answer "
+         "send no section, and send the words the library was searched with and the id of every policy that search returned. "
+         "Send each section the answer reports as words aimed at an assistant. The check refuses with 422, in one sentence "
+         "for each fault: a policy id or a section number the library does not hold; quoted words that are not in the "
+         "section letter for letter; a section or a policy named in the answer that it does not rest on; a figure in the "
+         "answer that is not in the words quoted for its sections nor in the question; a first line that is not the line of "
+         "the state; an answer that rests on one side of a point the compliance team has recorded as two policies saying "
+         "different things, without the other side, or not in the state disagree; a disagree answer without a section of each "
+         "of two policies, its set sentences or section 1.2 of each; an answered reply without the deciding team of section "
+         "1.1; a silent answer that rests on a section, gives a figure of a policy, or whose search the library does not give "
+         "back as sent; an answer that rests on a section written to an assistant, quotes it, or rests on its policy without "
+         "reporting it. It cannot tell whether a section speaks of what was asked, or whether two sections the compliance "
+         "team has not recorded disagree: that is read. It reads only and saves nothing.")
+    def check_policy_answer(body: PolicyAnswer):
+        library = d()["cp_policies"]
+        checked = check_answer(library, DIFFERENCES, lambda text: policies_holding(library, text), body.answer, body.state,
+                               body.question, body.sections, body.searched_for, body.search_returned,
+                               body.words_aimed_at_a_model)
+        sentence = {"answered": "The answer rests on sections the library holds, quotes each letter for letter, names the "
+                                "deciding team, and every figure in it is in the words quoted or in the question.",
+                    "disagree": "The answer rests on a section of each of two policies, quotes each letter for letter, and "
+                                "chooses neither.",
+                    "silent": "The answer rests on no section, gives no figure of a policy, and the library was searched by "
+                              "the words of the question before it was called silent."}[body.state]
+        return {"passed": True, "state": body.state, **checked, "saved": False, "sentence": sentence}

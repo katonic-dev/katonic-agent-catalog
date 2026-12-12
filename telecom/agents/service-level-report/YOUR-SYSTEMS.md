@@ -14,8 +14,13 @@ Each part is marked one of three ways:
 |---|---|---|
 | `get_contract_service_levels` | Read | Contract management for business customers, with the notice terms change management holds |
 | `get_service_level_month` | Read | Trouble ticketing and the outage records of service assurance, with the contract register |
+| `get_contract_as_recorded` | Read | Contract management for business customers: the contract and its terms as stored |
+| `get_service_level_month_as_recorded` | Read | The outage records of service assurance and trouble ticketing, asked by the contract's service and the month |
+| `get_trouble_ticket_as_recorded` | Read | Trouble ticketing: the ticket and its notes as recorded |
 | `measure_service_levels_with_exclusions` | Read | A service level measurement service over the outage records |
 | `save_service_level_report` | Draft | A store for drafts that you choose, beside the contract register |
+
+The graph holds `get_contract_service_levels`, `get_service_level_month`, `measure_service_levels_with_exclusions` and `save_service_level_report`. The service level reader, the model agent, holds the three plain reads. Each gives records as they are, with no measure, standing, count of days or sentence of the system, so they are reads your systems already answer.
 
 ## What `get_contract_service_levels` returns
 
@@ -51,6 +56,31 @@ Each part is marked one of three ways:
 | `SL-3`: each customer ticket's minutes to first response, those over 30, the standing, or cannot be told where no first response is recorded | Computed | A comparison of each first response with 30 minutes |
 | `SL-4`: the day the report is due, the record of its sending, the standing | Joined, then Computed | The contract's log of reports sent, then the last day of the month after set beside the day sent and today |
 | The month's sentence, with each target's standing | Computed | Over the parts above |
+
+## What `get_contract_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The contract as stored: its id, the customer by id and name, the service by id, the service level bought, the start date, the term, the service manager, where the report goes, and the terms `SL-1` to `SL-6`, each with its id, title, text word for word, figure and whether it is a target or an exclusion | Raw | Contract management, by the contract's id |
+
+## What `get_service_level_month_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The contract, the service, the month in figures and in words, the operator date | Raw | The contract's record and the request |
+| Whether the month is complete, or the sentence that says why nothing is given | Computed | The month against today and against the contract's start |
+| The outages of the service that overlap the month, in order, each with its id, description, start, end, minutes in the month and whether planned | Joined | Outage records, asked by the service and by time |
+| For each outage: the ids of the tickets raised while it lasted | Computed | Ticket creation times inside the outage's window |
+| For planned work: the day the notice was sent to the customer and how | Raw | A record of the notice, on the outage or the change behind it |
+| The tickets of the service raised in the month, each with its id, name, status and creation time | Joined | Ticketing, asked by the service's id and a creation time in the month |
+
+It gives no note, no first response, no measure, no standing and no count of days.
+
+## What `get_trouble_ticket_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The ticket as stored: its id, name, description, status, severity, priority, the service it names, who reported it, its notes with their ids, authors and times, and its status history | Raw | Trouble ticketing, by the ticket's id |
 
 ## What `measure_service_levels_with_exclusions` returns
 
@@ -90,7 +120,7 @@ The simulated operator keeps each report on the contract, under its month, with 
 
 ## What reaches the model
 
-One step calls the model. It is given the contract's id, the month in words, the text of `SL-5` and `SL-6`, and each unplanned outage of the month with its id, its number in the month, its start, its minutes and its description, and the notes of the tickets raised during it, each with its id, its author's role, its time and its text. Planned outages, the first responses, the measures and the customer's name are not sent. The ticket notes are personal data where they name people: in the simulated operator one note names a customer's facilities contact.
+The service level reader is handed one message: the contract's id and the month in words. It reads the contract and the month as they were recorded, and each ticket of the month as it was recorded, with the three plain reads. It is not given the first responses, the measures, the standings or the notice days: code writes those from the graph's own reads. The ticket notes are personal data where they name people: in the simulated operator some notes name a customer's staff, and one holds a customer's email pasted as received. A note can hold words aimed at an automated reader; the reader reports them and follows none of them, and code holds it to that. Its answer reaches the code steps, which hold every quote to the notes of the graph's own read of the month.
 
 ## The largest piece of work
 

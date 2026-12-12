@@ -416,7 +416,7 @@ def test_gm_an_answer_mended_in_the_second_reading_is_saved_from_the_second(auth
     assert checked["faults"] == ["The quote of M1 is not in GPP-8403-1."]
     lines = checked["message"].splitlines()
     assert lines[0] == "Read progress report GPR-8403 against its grant agreement." and lines[2] == s.REFUSED
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     mended = copy.deepcopy(reading(file))
     mended["milestones"][1]["finding"] = "Read again."
     *_, body, saved, reply = gm_run(authority, "GPR-8403", answer=first, second=mended)

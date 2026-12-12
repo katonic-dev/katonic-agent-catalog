@@ -19,14 +19,15 @@ FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "
 SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 END_MARKS = " .,;:!?\"'“”‘’"
 NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
-REFUSED = "Your answer was refused for these faults:"
-WAS = "Your answer was:"
-REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
-          "name, and keep every other part as it was. Where a quote was refused, read the documents or the records "
-          "again with your tools and copy the words exactly as they stand. Give the object and nothing else.")
+REFUSED = "Your first answer to this task was refused for these faults:"
+REPAIR = ("Do the task again from the start: read again with your tools, and answer with the whole JSON object, "
+          "this time without those faults. Copy each quote exactly as it is written. Give the object and nothing "
+          "else.")
 FILE_KEYS = ("id", "status", "applied_written_out", "applicant_resident_id", "household", "income_per_month_usd",
              "savings_usd", "kind_in_words", "reason", "amount_applied_for", "amount_awarded", "guardian",
              "residence_claimed_written_out", "applicant_says", "documents")
+FIGURES_HANDED = ("The system's figures for these facts are in this JSON object. They are the system's figures: use "
+                  "them as they stand and ask the system for no other figures.")
 
 
 def _loaded(value):
@@ -144,12 +145,15 @@ def parse_answer(answer, what="The answer"):
     return answer
 
 
-def checker_message(checked):
-    """The message the records and rules checker is handed: the application form and the facts that were held."""
-    checked = _loaded(checked)
+def checker_message(checked, figures=None):
+    """The message the records and rules checker is handed: the application form and the facts that were held, then the system's
+    figures for those facts, as the system gave them, so that the checker works from the same figures as the check."""
+    checked, figures = _loaded(checked), _loaded(figures) if figures else None
     if not isinstance(checked, dict) or not checked.get("message"):
         raise SystemExit("The facts of the evidence were not handed on. %s" % NOTHING)
-    return checked["message"]
+    if not isinstance(figures, dict):
+        return checked["message"]
+    return "%s\n\n%s\n%s" % (checked["message"], FIGURES_HANDED, json.dumps(figures))
 
 
 def _household(figures):
@@ -383,7 +387,7 @@ def repair_message(task, answer, faults):
     if not faults:
         return NO_FAULT
     lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
-    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+    return "\n".join(lines + ["", REPAIR])
 
 
 def first_finding_check(file, checked, answer, figures):
@@ -391,7 +395,7 @@ def first_finding_check(file, checked, answer, figures):
     the run: it is named and handed back to the checker for a second reading, with the message it was first handed."""
     _, faults = finding_faults(file, checked, answer, figures, first=True)
     return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
-            "message": repair_message(checker_message(checked), answer, faults)}
+            "message": repair_message(checker_message(checked, figures), answer, faults)}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python

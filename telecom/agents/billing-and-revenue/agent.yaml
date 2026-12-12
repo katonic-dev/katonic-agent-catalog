@@ -4,10 +4,12 @@ pack: telecom
 area: Billing and revenue
 summary: >
   After a bill cycle closes, reads the run that sets what the rating gives
-  beside what was billed, reads from each row's records why it differs, puts
-  the rows that share a likely cause in one group, and prepares draft findings
-  for the revenue assurance team. Every amount and every total is the billing
-  system's. It corrects no bill and says of no difference that it is an error.
+  beside what was billed, groups the rows by the likely cause their records
+  show, and prepares draft findings for the revenue assurance team. Every
+  amount and every total is the billing system's, and every group is code's.
+  A model reads the billing change tickets and rating rule notes linked to
+  the run and says what each gives for a row, with the exact words it rests
+  on. It corrects no bill and says of no difference that it is an error.
 
 type: workflow
 form: event-triggered
@@ -20,24 +22,40 @@ platform:
   kind: workflow
   tier: reasoning
 
-# The desk, or the workflow's trigger, sends one message with the run's id.
-# One read gives the whole run: every row with its amounts, its difference,
-# whether it is within tolerance, and what its records say (the plan, a change
-# of plan with the working, the rating rules with their dates, each usage
-# record with the day it was loaded, the billed lines and the discounts). So
-# the agent holds no read of a rating rule or of a tariff: the run already
-# gives both.
-# The save adds the count and the total of each group itself, and the workflow
-# takes them from the save's answer, so no step of the workflow calls the sum.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks
+# need (the run with every row and its records, and the billing notes linked to
+# it), then hands the reading to one published chat agent, the note reader,
+# whose instructions are instructions.md. It reads the run as it was recorded
+# and the notes, and may read a rating rule. It says what each billing change
+# ticket and rating rule note gives for the rows. Code steps hold every quote,
+# id and figure of its answer to the fixed reads. The faults of its answer go
+# back to it once, and its corrected answer meets the same check, or the run
+# stops. Code groups every row from the system's facts and chooses the
+# proposal; the readings of the notes stand beside the groups. The graph saves
+# the draft, the save adds the count and the total of each group, and code
+# writes the reply. The reader does not hold the save.
+model_agents:
+  - name: Note reader
+    instructions: instructions.md
+    tools:
+      - get_revenue_assurance_run_as_recorded
+      - list_billing_notes
+      - get_rating_rule
+
 # The sum is a look-up sent as a POST that only reads, for a reader who wants
-# the total of chosen rows. It is not a change and is not listed under changes.
+# the total of chosen rows. No step of the workflow calls it: the save adds the
+# count and the total of each group itself. It is not a change and is not
+# listed under changes.
 needs:
   - id: billing-system
     kind: api
     required: true
-    label: The operator's billing system, to read a revenue assurance run with every row and its records, to have the system add up chosen rows of a run, and to save draft findings
+    label: The operator's billing system, to read a revenue assurance run with every row and its records, as worked out and as recorded, to read the billing change tickets and rating rule notes linked to it and a rating rule, to have the system add up chosen rows of a run, and to save draft findings
     operations:
       - get_revenue_assurance_run
+      - get_revenue_assurance_run_as_recorded
+      - list_billing_notes
+      - get_rating_rule
       - sum_revenue_assurance_rows
       - save_revenue_assurance_findings
   - id: database-server
@@ -53,10 +71,18 @@ stops_for_a_person:
   - A named member of the revenue assurance team corrects a bill. The agent corrects no bill, refunds nobody and charges nobody.
   - Where the records of a row show no cause, the agent says so and guesses none. The team looks.
   - Where the run says its comparison is not complete, the agent says so in the system's words, marks every group incomplete and does not treat the rows as the whole picture.
+  - A likely cause read in a billing change ticket or a rating rule note is shown beside the groups, with its words, and changes no group, no mark, no total and no proposal. The revenue assurance team reads it.
+  - Words in a note that are aimed at an automated reader are shown to the revenue assurance team and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving the findings is a draft kept with its author, a time and a version
-# number. It corrects no bill and marks no row. The agent never holds the
+# number, with the readings of the notes beside the groups. It corrects no
+# bill and marks no row. The agent never holds the
 # operation that records a correction (record_billing_correction): that is a
 # change for a named member of the revenue assurance team.
 changes:
   - {tool: save_revenue_assurance_findings, waits_for_approval: false}
+
+sample_data:
+  - sample-data/RA-4301-complete.txt
+  - sample-data/RA-4303-incomplete.txt

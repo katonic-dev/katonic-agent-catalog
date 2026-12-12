@@ -10,44 +10,44 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 696 parts: 213 raw, 95 joined and 388 computed.
+Across the 32 agents the pages list 946 parts: 325 raw, 133 joined and 488 computed.
 
 ## Agent by agent
 
 | Agent | Reads | Raw | Joined | Computed | The largest piece of work |
 |---|---|---|---|---|---|
-| [Bill Dispute Investigation](agents/bill-dispute-investigation/YOUR-SYSTEMS.md) | 2 | 4 | 5 | 13 | A dispute case service on top of rating and billing. |
-| [Bill Explanation](agents/bill-explanation/YOUR-SYSTEMS.md) | 1 | 2 | 6 | 9 | A bill explanation service on top of rating and billing. |
-| [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 2 | 4 | 6 | 13 | A revenue assurance comparison engine. |
-| [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 2 | 9 | 2 | 15 | A change rule measures service over change management, the inventory and the change calendar. |
-| [Churn Prediction](agents/churn-prediction/YOUR-SYSTEMS.md) | 2 | 7 | 3 | 16 | A churn feature pipeline. |
-| [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 2 | 11 | 2 | 7 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
-| [Contact Summary](agents/contact-summary/YOUR-SYSTEMS.md) | 1 | 4 | 4 | 4 | A transcript service that gives every contact as numbered turns with speakers told apart, joined to the CRM's account with its lines and to the case by id. |
-| [Data Subject Request](agents/data-subject-request/YOUR-SYSTEMS.md) | 3 | 6 | 3 | 13 | A personal data index. |
-| [Enterprise Quote Preparation](agents/enterprise-quote-preparation/YOUR-SYSTEMS.md) | 3 | 8 | 5 | 12 | A requirement read that sets each keyed line beside the serviceability record of its address and prices it by the rules with its working. |
+| [Bill Dispute Investigation](agents/bill-dispute-investigation/YOUR-SYSTEMS.md) | 8 | 8 | 9 | 17 | A dispute case service on top of rating and billing. |
+| [Bill Explanation](agents/bill-explanation/YOUR-SYSTEMS.md) | 2 | 3 | 7 | 17 | A bill explanation service on top of rating and billing. |
+| [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 5 | 8 | 8 | 17 | A revenue assurance comparison engine. |
+| [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 5 | 14 | 3 | 18 | A change rule measures service over change management, the inventory and the change calendar. |
+| [Churn Prediction](agents/churn-prediction/YOUR-SYSTEMS.md) | 5 | 13 | 6 | 19 | A churn feature pipeline. |
+| [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 6 | 14 | 4 | 12 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
+| [Contact Summary](agents/contact-summary/YOUR-SYSTEMS.md) | 5 | 8 | 5 | 7 | A transcript service that gives every contact as numbered turns with speakers told apart, joined to the CRM's account with its lines and to the case by id. |
+| [Data Subject Request](agents/data-subject-request/YOUR-SYSTEMS.md) | 5 | 9 | 4 | 16 | A personal data index. |
+| [Enterprise Quote Preparation](agents/enterprise-quote-preparation/YOUR-SYSTEMS.md) | 4 | 11 | 5 | 12 | A requirement read that sets each keyed line beside the serviceability record of its address and prices it by the rules with its working. |
 | [Fault Diagnosis](agents/fault-diagnosis/YOUR-SYSTEMS.md) | 2 | 9 | 2 | 8 | A fault view service that joins ticketing, the fault report, the service inventory, the outage record and the test systems, and works out each test's age against the time of handover and its place against the customer's hours. |
-| [Field Operations](agents/field-operations/YOUR-SYSTEMS.md) | 4 | 10 | 0 | 16 | A dispatch measurement service. |
-| [Fraud Detection](agents/fraud-detection/YOUR-SYSTEMS.md) | 2 | 4 | 5 | 10 | A fraud measurement service that gathers, for each account, registrations, line openings across all accounts, call detail records and bills, and measures the seven patterns with the records behind each value. |
-| [Inventory Reconciliation](agents/inventory-reconciliation/YOUR-SYSTEMS.md) | 1 | 3 | 3 | 11 | A discovery-versus-inventory reconciliation engine. |
-| [Network Optimization](agents/network-optimization/YOUR-SYSTEMS.md) | 3 | 8 | 1 | 19 | A capacity measures service over performance monitoring. |
-| [Network Security](agents/network-security/YOUR-SYSTEMS.md) | 1 | 3 | 2 | 14 | A security case read across the SIEM, log collection and the inventory. |
-| [Number Porting Check](agents/number-porting-check/YOUR-SYSTEMS.md) | 2 | 6 | 2 | 9 | A porting case read that joins the request and the losing operator's response to the CRM and to open orders, compares the fields, and counts days and working days against a calendar of weekends and public holidays. |
-| [Order Fallout](agents/order-fallout/YOUR-SYSTEMS.md) | 1 | 1 | 0 | 7 | A step clock in order management. |
-| [Plan and Product Q&A](agents/plan-and-product-qa/YOUR-SYSTEMS.md) | 4 | 11 | 2 | 17 | Small. Most of it is a product catalogue and a document of terms that the operator already holds, indexed so that a search returns only what is on sale. |
-| [Planned Work Notification](agents/planned-work-notification/YOUR-SYSTEMS.md) | 2 | 6 | 3 | 11 | A notice obligations service. |
-| [Policy and Procedure Q&A](agents/policy-and-procedure-qa/YOUR-SYSTEMS.md) | 2 | 7 | 0 | 7 | Small. It is a document store that holds the five policies with their section numbers intact, and a search over it that returns whole policies or whole sections. |
-| [Post-incident Review](agents/post-incident-review/YOUR-SYSTEMS.md) | 3 | 9 | 4 | 17 | A timeline service over incident management, ticketing, alarms and the outage record. |
-| [Predictive Maintenance](agents/predictive-maintenance/YOUR-SYSTEMS.md) | 2 | 7 | 5 | 18 | A fault signs service over performance monitoring and the fault history. |
-| [Regulatory Monitoring](agents/regulatory-monitoring/YOUR-SYSTEMS.md) | 3 | 6 | 3 | 13 | A collector that reads each regulator's publications into one store, keeps a record of every attempt to read a feed, and picks out every date in a publication's text. |
-| [Regulatory Return Preparation](agents/regulatory-return-preparation/YOUR-SYSTEMS.md) | 2 | 5 | 2 | 17 | A quarter-end return service. |
-| [Runbook Q&A](agents/runbook-qa/YOUR-SYSTEMS.md) | 3 | 12 | 0 | 8 | The work is small: a document store that keeps each runbook and manual as numbered sections. |
-| [Scam Report Triage](agents/scam-report-triage/YOUR-SYSTEMS.md) | 3 | 5 | 3 | 13 | A grouping and counting service over the scam reports of a period. |
-| [Service Level Report](agents/service-level-report/YOUR-SYSTEMS.md) | 3 | 8 | 3 | 19 | A service level measurement service. |
-| [Settlement Reconciliation](agents/settlement-reconciliation/YOUR-SYSTEMS.md) | 2 | 7 | 5 | 19 | A settlement reconciliation service. |
-| [SIM Swap Check](agents/sim-swap-check/YOUR-SYSTEMS.md) | 3 | 9 | 4 | 9 | A request read that joins SIM swap intake to the CRM, line provisioning and contact history, compares the requester's details to the customer record and counts the days of each account change before the request. |
-| [Tender Response](agents/tender-response/YOUR-SYSTEMS.md) | 2 | 8 | 1 | 5 | Small. A library of approved answers and certificates, each with its approval date, its owner and its expiry date, that can be searched for every question of a tender in one call and that marks each source in date against today. |
-| [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/YOUR-SYSTEMS.md) | 1 | 2 | 7 | 12 | A correlation read across ticketing, alarms, inventory and change management. |
-| [Wholesale Agreement Review](agents/wholesale-agreement-review/YOUR-SYSTEMS.md) | 3 | 12 | 2 | 7 | An agreement register that keeps each agreement as numbered clauses and schedule paragraphs, with the figures of each part held as named records and the schedules each clause refers to, beside the standard terms and the checklist kept the same way. |
+| [Field Operations](agents/field-operations/YOUR-SYSTEMS.md) | 5 | 10 | 0 | 19 | A dispatch measurement service. |
+| [Fraud Detection](agents/fraud-detection/YOUR-SYSTEMS.md) | 4 | 7 | 7 | 14 | A fraud measurement service that gathers, for each account, registrations, line openings across all accounts, call detail records and bills, and measures the seven patterns with the records behind each value. |
+| [Inventory Reconciliation](agents/inventory-reconciliation/YOUR-SYSTEMS.md) | 3 | 6 | 5 | 13 | A discovery-versus-inventory reconciliation engine. |
+| [Network Optimization](agents/network-optimization/YOUR-SYSTEMS.md) | 4 | 10 | 1 | 22 | A capacity measures service over performance monitoring. |
+| [Network Security](agents/network-security/YOUR-SYSTEMS.md) | 6 | 8 | 3 | 20 | A security case read across the SIEM, log collection and the inventory. |
+| [Number Porting Check](agents/number-porting-check/YOUR-SYSTEMS.md) | 6 | 10 | 5 | 14 | A porting case read that joins the request and the losing operator's response to the CRM and to open orders, compares the fields, and counts days and working days against a calendar of weekends and public holidays. |
+| [Order Fallout](agents/order-fallout/YOUR-SYSTEMS.md) | 2 | 2 | 0 | 10 | A step clock in order management. |
+| [Plan and Product Q&A](agents/plan-and-product-qa/YOUR-SYSTEMS.md) | 5 | 12 | 3 | 25 | Small. Most of it is a product catalogue and a document of terms that the operator already holds, indexed so that a search returns only what is on sale. |
+| [Planned Work Notification](agents/planned-work-notification/YOUR-SYSTEMS.md) | 6 | 15 | 4 | 12 | A notice obligations service. |
+| [Policy and Procedure Q&A](agents/policy-and-procedure-qa/YOUR-SYSTEMS.md) | 3 | 8 | 0 | 11 | Small. It is a document store that holds the five policies with their section numbers intact, and a search over it that returns whole policies or whole sections. |
+| [Post-incident Review](agents/post-incident-review/YOUR-SYSTEMS.md) | 7 | 14 | 5 | 20 | A timeline service over incident management, ticketing, alarms and the outage record. |
+| [Predictive Maintenance](agents/predictive-maintenance/YOUR-SYSTEMS.md) | 5 | 8 | 7 | 21 | A fault signs service over performance monitoring and the fault history. |
+| [Regulatory Monitoring](agents/regulatory-monitoring/YOUR-SYSTEMS.md) | 5 | 13 | 4 | 13 | A collector that reads each regulator's publications into one store, whole and with every annex they came with, keeps a record of every attempt to read a feed, and picks out every date in a publication's text. |
+| [Regulatory Return Preparation](agents/regulatory-return-preparation/YOUR-SYSTEMS.md) | 3 | 7 | 4 | 19 | A quarter-end return service. |
+| [Runbook Q&A](agents/runbook-qa/YOUR-SYSTEMS.md) | 4 | 12 | 0 | 11 | The work is small: a document store that keeps each runbook and manual as numbered sections. |
+| [Scam Report Triage](agents/scam-report-triage/YOUR-SYSTEMS.md) | 4 | 5 | 3 | 17 | A grouping and counting service over the scam reports of a period. |
+| [Service Level Report](agents/service-level-report/YOUR-SYSTEMS.md) | 6 | 12 | 5 | 21 | A service level measurement service. |
+| [Settlement Reconciliation](agents/settlement-reconciliation/YOUR-SYSTEMS.md) | 4 | 13 | 6 | 22 | A settlement reconciliation service. |
+| [SIM Swap Check](agents/sim-swap-check/YOUR-SYSTEMS.md) | 6 | 16 | 7 | 10 | A request read that joins SIM swap intake to the CRM, line provisioning and contact history, compares the requester's details to the customer record and counts the days of each account change before the request. |
+| [Tender Response](agents/tender-response/YOUR-SYSTEMS.md) | 4 | 13 | 1 | 7 | Small. A library of approved answers and certificates, each with its approval date, its owner and its expiry date, that can be read whole in one call and searched by words, and that marks each source in date against today. |
+| [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/YOUR-SYSTEMS.md) | 8 | 8 | 8 | 15 | A correlation read across ticketing, alarms, inventory and change management. |
+| [Wholesale Agreement Review](agents/wholesale-agreement-review/YOUR-SYSTEMS.md) | 5 | 19 | 2 | 9 | An agreement register that keeps each agreement as numbered clauses and schedule paragraphs, with the figures of each part held as named records and the schedules each clause refers to, beside the standard terms and the checklist kept the same way. |
 
 ## The systems
 
@@ -56,7 +56,7 @@ The simulated operator has fourteen systems. Each stands for a class of system a
 | System | Stands for | Agents that read it |
 |---|---|---|
 | `inventory` | Network and service inventory, topology, network discovery, address serviceability | Enterprise Quote Preparation, Inventory Reconciliation |
-| `assurance` | Trouble ticketing, fault and alarm management, incident management, security monitoring, line test | Fault Diagnosis, Network Security, Post-incident Review, Trouble Ticket Enrichment |
+| `assurance` | Trouble ticketing, fault and alarm management, incident management, security monitoring, line test | Fault Diagnosis, Network Security, Post-incident Review, Service Level Report, Trouble Ticket Enrichment |
 | `performance` | Performance management, capacity planning, equipment readings, the runbook store | Network Optimization, Predictive Maintenance, Runbook Q&A |
 | `change` | Change management, customer notification | Change Request Review, Planned Work Notification |
 | `customer` | The customer record, contact-centre transcripts, the measures of customers who may leave | Churn Prediction, Contact Summary |

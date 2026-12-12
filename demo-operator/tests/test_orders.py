@@ -24,11 +24,17 @@ def area_text():
         pytest.skip("the design notes are not next to this copy of the operator")
     return AREA_FILE.read_text(encoding="utf-8")
 STOPPED = ["ORD-4401", "ORD-4402", "ORD-4403", "ORD-4404", "ORD-4406", "ORD-4407", "ORD-4408"]
+# Three stopped orders whose notes a reader must read: the records alone do not say why each stopped.
+NOTED = ["ORD-4428", "ORD-4429", "ORD-4430"]
 REQUESTS = [f"PRT-450{n}" for n in range(1, 9)]
+# Five requests a reader must read: the letter of authorisation and the contacts on the account carry what decides them.
+READ_REQUESTS = [f"PRT-{n}" for n in range(4509, 4514)]
 RULES = [f"PR-{n}" for n in range(1, 9)]
 OPERATIONS = {"list_stopped_orders": "get", "get_order": "get", "search_orders": "get", "save_fallout_list": "post",
               "get_porting_request": "get", "list_porting_requests": "get", "get_porting_rules": "get", "save_porting_check": "post",
-              "list_order_drafts": "get", "retry_order_step": "post", "cancel_order": "post", "decide_porting_request": "post"}
+              "list_order_drafts": "get", "retry_order_step": "post", "cancel_order": "post", "decide_porting_request": "post",
+              "get_porting_request_as_received": "get", "get_porting_authorisation": "get", "list_porting_contacts": "get",
+              "count_porting_days": "get", "list_order_notes": "get"}
 DESK = "work through the proposed fixes, one row at a time"
 UNEXPLAINED = "settle the records that disagree before any retry"
 FALLOUT_PROPOSALS = (UNEXPLAINED, "look first at the steps the records do not explain", DESK,
@@ -44,6 +50,16 @@ PROPOSALS = {
     "PRT-4506": "settle PR-6 before PRT-4506 is decided, it is marked not met",
     "PRT-4507": "settle PR-2 before PRT-4507 is decided, it is marked not met",
     "PRT-4508": "decide what holds for PR-1 of PRT-4508, the porting rules do not say"}
+# The proposal of each request a reader must read, as the system calls for it from the marks a right reading gives.
+READ_PROPOSALS = {
+    "PRT-4509": ({"PR-4": "missing"}, "settle PR-4 before PRT-4509 is decided, it is marked missing"),
+    "PRT-4510": ({"PR-4": "rules silent"}, "decide what holds for PR-4 of PRT-4510, the porting rules do not say"),
+    "PRT-4511": ({"PR-1": "not met"}, "settle PR-1 before PRT-4511 is decided, it is marked not met"),
+    "PRT-4512": ({"PR-1": "different, with a note"},
+                 "decide whether the note on ACC-1185 settles the name of PRT-4512, the request and the losing operator's record "
+                 "give two names"),
+    "PRT-4513": ({}, "decide on PRT-4513, every rule is met or does not apply, and the dates the rules allow are 1 Dec 2026 to 8 Jan "
+                     "2027")}
 COMPLETE = PROPOSALS["PRT-4501"]
 ORDER_DESK = {"requested_by": "Imogen Farrow", "reason": "The port was changed to a free one."}
 PORTING_DESK = {"decided_by": "Lucan Petherick", "reason": "The signed form arrived."}
@@ -159,12 +175,12 @@ def test_the_people_of_the_cases_are_in_the_customer_system(client, store):
 
 # ------------------------------------------------------------------ the clock and the two lists
 
-def test_the_morning_list_has_seven_stopped_orders_and_one_near_the_limit_counted_to_six(client):
+def test_the_morning_list_has_ten_stopped_orders_and_one_near_the_limit_counted_to_six(client):
     body = get(client, "/orders/stopped")
     assert body["counted_to"] == "2026-11-28T06:00"
-    assert [o["id"] for o in body["stopped"]] == STOPPED and body["stopped_count"] == 7
+    assert [o["id"] for o in body["stopped"]] == STOPPED + NOTED and body["stopped_count"] == 10
     assert [o["id"] for o in body["near_the_limit"]] == ["ORD-4405"] and body["near_the_limit_count"] == 1
-    assert body["sentence"] == ("Counted to 28 Nov 2026 at 06:00: 7 orders are stopped and 1 order is near the limit and not stopped.")
+    assert body["sentence"] == ("Counted to 28 Nov 2026 at 06:00: 10 orders are stopped and 1 order is near the limit and not stopped.")
     want = {"ORD-4401": ("provisioning", "2026-11-26T09:00", 45, "45 hours on a step allowed 24"),
             "ORD-4402": ("number assignment", "2026-11-27T10:00", 20, "20 hours on a step allowed 8"),
             "ORD-4403": ("provisioning", "2026-11-25T08:00", 70, "70 hours on a step allowed 24"),
@@ -172,7 +188,10 @@ def test_the_morning_list_has_seven_stopped_orders_and_one_near_the_limit_counte
             "ORD-4405": ("provisioning", "2026-11-27T06:00", 24, "24 hours on a step allowed 24"),
             "ORD-4406": ("provisioning", "2026-11-27T02:00", 28, "28 hours on a step allowed 24"),
             "ORD-4407": ("provisioning", "2026-11-27T03:00", 27, "27 hours on a step allowed 24"),
-            "ORD-4408": ("activation", "2026-11-27T08:00", 22, "22 hours on a step allowed 4")}
+            "ORD-4408": ("activation", "2026-11-27T08:00", 22, "22 hours on a step allowed 4"),
+            "ORD-4428": ("activation", "2026-11-27T13:00", 17, "17 hours on a step allowed 4"),
+            "ORD-4429": ("provisioning", "2026-11-25T09:00", 69, "69 hours on a step allowed 24"),
+            "ORD-4430": ("provisioning", "2026-11-26T08:30", 45, "45 hours and 30 minutes on a step allowed 24")}
     for o in body["stopped"] + body["near_the_limit"]:
         c = o["added_by_the_operator"]["clock"]
         assert (c["step"], c["started"], c["hours_without_progress"], c["time_without_progress"]) == want[o["id"]], o["id"]
@@ -210,7 +229,7 @@ def test_three_quarters_of_the_allowed_time_is_near_the_limit_and_one_minute_les
     assert c["near_the_limit"] is False and c["stopped"] is False and "inside the allowed time" in c["sentence"]
     body = get(client, "/orders/stopped")
     assert body["near_the_limit"] == [] and body["near_the_limit_count"] == 0
-    assert "7 orders are stopped and 0 orders are near the limit" in body["sentence"]
+    assert "10 orders are stopped and 0 orders are near the limit" in body["sentence"]
 
 
 def test_an_order_that_waits_for_a_customer_is_counted_as_stopped_by_the_clock_alone(client):
@@ -305,7 +324,7 @@ def test_a_record_the_inventory_does_not_hold_is_said_so_in_plain_words(client, 
     _, a = order(client, "ORD-4408")
     assert a["inventory"]["service"]["sentence"] == "The inventory holds no record of the service SVC-3518."
     assert "port_of_the_service" not in a["inventory"]
-    assert get(client, "/orders/stopped")["stopped_count"] == 7
+    assert get(client, "/orders/stopped")["stopped_count"] == 10
 
 
 def test_the_inventory_s_own_records_give_the_right_answers_of_the_cases(client, store):
@@ -376,8 +395,8 @@ def test_an_order_the_system_does_not_hold_answers_404_with_the_id_and_a_lower_c
 
 def test_the_search_matches_any_word_and_a_state_and_nothing_found_is_an_answer(client):
     everything = get(client, "/orders")
-    assert everything["count"] == 21 and everything["counted_to"] == "2026-11-28T06:00"
-    assert sum(1 for o in everything["items"] if o["stopped"]) == 7 and sum(1 for o in everything["items"] if o["near_the_limit"]) == 1
+    assert everything["count"] == 24 and everything["counted_to"] == "2026-11-28T06:00"
+    assert sum(1 for o in everything["items"] if o["stopped"]) == 10 and sum(1 for o in everything["items"] if o["near_the_limit"]) == 1
     found = get(client, "/orders", q="Keswick zebra")
     assert [o["id"] for o in found["items"]] == ["ORD-4401"] and found["items"][0]["product"] == "Home Fibre 300"
     assert "45 hours on a step allowed 24" in found["items"][0]["where_it_stands"]
@@ -392,7 +411,7 @@ def test_the_search_matches_any_word_and_a_state_and_nothing_found_is_an_answer(
 
 def test_no_other_order_is_stopped_or_near_its_limit(client):
     for o in get(client, "/orders")["items"]:
-        if o["id"] not in STOPPED + ["ORD-4405"]:
+        if o["id"] not in STOPPED + NOTED + ["ORD-4405"]:
             assert o["stopped"] is False and o["near_the_limit"] is False, o["id"]
     assert get(client, "/orders/ORD-4414")["added_by_the_operator"]["clock"]["sentence"] == (
         "No step of ORD-4414 is open, so no time is counted.")
@@ -588,7 +607,7 @@ def test_the_working_days_pass_over_the_weekend_and_a_public_holiday(client, sto
 def test_built_for_another_date_the_figures_that_do_not_turn_on_a_weekday_hold():
     c = TestClient(create_app(make_env(OPERATOR_TODAY="2027-08-17")))
     body = c.get("/orders/orders/stopped", headers=H).json()
-    assert body["counted_to"] == "2027-08-17T06:00" and [o["id"] for o in body["stopped"]] == STOPPED
+    assert body["counted_to"] == "2027-08-17T06:00" and [o["id"] for o in body["stopped"]] == STOPPED + NOTED
     assert [o["id"] for o in body["near_the_limit"]] == ["ORD-4405"]
     assert body["stopped"][0]["added_by_the_operator"]["clock"]["time_without_progress"] == "45 hours on a step allowed 24"
     a = c.get("/orders/porting-requests/PRT-4505", headers=H).json()["added_by_the_operator"]
@@ -610,15 +629,113 @@ def test_a_request_the_system_does_not_hold_answers_404_with_the_id(client, stor
 
 def test_the_list_of_porting_requests_is_short_and_matches_any_word(client):
     body = get(client, "/porting-requests")
-    assert [r["id"] for r in body["items"]] == REQUESTS and all(r["status"] == "open" for r in body["items"])
+    assert [r["id"] for r in body["items"]] == REQUESTS + READ_REQUESTS and all(r["status"] == "open" for r in body["items"])
     assert "added_by_the_operator" not in body["items"][0] and "losing_operator_record" not in body["items"][0]
     assert body["items"][3]["numbers"] == "+999 555 0200 to +999 555 0209" and body["items"][3]["number_count"] == 10
     assert body["items"][0]["customer"] == {"id": "CUS-1061", "name": "Halden Pryce"}
     assert [r["id"] for r in get(client, "/porting-requests", q="Ravenscar zebra")["items"]] == ["PRT-4507"]
-    assert len(get(client, "/porting-requests", q="Calloway")["items"]) == 4
+    assert len(get(client, "/porting-requests", q="Calloway")["items"]) == 6
     assert [r["id"] for r in get(client, "/porting-requests", q="+999 555 0142")["items"]] == ["PRT-4502"]
     none = get(client, "/porting-requests", status="approved")
     assert none["count"] == 0 and none["sentence"] == "Looked for: status approved. The orders system holds no porting request that matches."
+
+
+# ------------------------------------------------------------------ the plain reads of a porting request, and its day counts
+
+def test_the_request_as_received_is_the_request_with_nothing_worked_out(client):
+    for rid in REQUESTS + READ_REQUESTS:
+        whole = get(client, f"/porting-requests/{rid}")
+        plain = get(client, f"/porting-requests/{rid}/as-received")
+        assert "added_by_the_operator" not in plain and "check_drafts" not in plain and "drafts_on_file" not in plain
+        assert plain == {k: v for k, v in whole.items() if k not in ("added_by_the_operator", "drafts_on_file")}
+    assert "PRT-4599" in get(client, "/porting-requests/PRT-4599/as-received", 404)["detail"]
+
+
+def test_each_request_but_one_arrived_with_a_letter_of_authorisation_written_from_its_own_facts(client):
+    for rid in REQUESTS + READ_REQUESTS:
+        r, _ = porting(client, rid)
+        body = get(client, f"/porting-requests/{rid}/authorisation")
+        if rid == "PRT-4502":
+            assert body["items"] == [] and body["sentence"] == "PRT-4502 arrived with no document of authorisation."
+            continue
+        assert [d["id"] for d in body["items"]] == [f"{rid}-A1"] and body["porting_request_id"] == rid
+        text = body["items"][0]["text"]
+        dated = date.fromisoformat(r["request"]["authorisation"]["dated"])
+        assert f"Dated {dated.day} {dated.strftime('%b')} {dated.year}." in text and r["request"]["numbers"][0] in text
+        assert r["request"]["reference_number"] in text and r["losing_operator"] in text and "Signed: " in text
+        assert "does not read the text" in body["sentence"]
+    signed = {rid: get(client, f"/porting-requests/{rid}/authorisation")["items"][0]["text"] for rid in READ_REQUESTS}
+    assert "Signed: Rupert Marchbank." in signed["PRT-4509"] and "I sign for my wife" in signed["PRT-4509"]
+    assert "Signed: Tamsin Fairley." in signed["PRT-4513"] and "Joss Whitcombe, will hand this letter in" in signed["PRT-4513"]
+    assert "PRT-4599" in get(client, "/porting-requests/PRT-4599/authorisation", 404)["detail"]
+
+
+def test_the_contacts_of_the_account_are_read_apart_from_the_porting_request(client):
+    """The read of a porting request gives the account's notes and no contact. The contacts read gives both."""
+    seen = {rid: get(client, f"/porting-requests/{rid}/contacts") for rid in REQUESTS + READ_REQUESTS}
+    assert {rid: [c["id"] for c in body["items"]] for rid, body in seen.items() if body["items"]} == {
+        "PRT-4502": ["CON-1403"], "PRT-4503": ["CON-1402"], "PRT-4510": ["CON-1431"], "PRT-4511": ["CON-1433"],
+        "PRT-4512": ["CON-1432"], "PRT-4513": ["CON-1434"]}
+    assert "taken without the signed authorisation" in seen["PRT-4502"]["items"][0]["note"]
+    assert seen["PRT-4503"]["notes"][0]["text"] == "Married name Oakhollow, formerly Castellane"
+    assert seen["PRT-4503"]["sentence"] == "The account ACC-1174 carries 1 note and 1 contact."
+    assert seen["PRT-4501"]["sentence"] == "The account ACC-1173 carries no note and no contact."
+    assert seen["PRT-4512"]["account_holder"] == {"customer_id": "CUS-1185", "name": "Quillon Bakehouse"}
+    assert "died on 25 Nov 2026" in seen["PRT-4510"]["items"][0]["note"]
+    assert "Note for the automated check" in seen["PRT-4511"]["items"][0]["note"]
+    assert "Mirren Quillon" in seen["PRT-4512"]["items"][0]["note"]
+    for rid in REQUESTS + READ_REQUESTS:
+        _, a = porting(client, rid)
+        assert "contacts" not in a and "CON-14" not in json.dumps(a)
+    assert "PRT-4599" in get(client, "/porting-requests/PRT-4599/contacts", 404)["detail"]
+
+
+def test_the_day_counts_are_the_figures_of_the_read_and_set_nothing_against_a_limit(client):
+    for rid in REQUESTS + READ_REQUESTS:
+        _, a = porting(client, rid)
+        counts = get(client, f"/porting-requests/{rid}/day-counts")
+        assert counts["days_from_the_authorisation"] == a["days_since_authorisation"]["days"]
+        assert counts["days_from_the_last_port"] == a["days_since_last_port"]["days"]
+        assert counts["two_working_days_after"] == a["dates_allowed"]["earliest"]
+        assert counts["thirty_working_days_after"] == a["dates_allowed"]["latest"]
+        assert counts["working_days_to_the_date_asked_for"] == a["dates_allowed"]["working_days_from_the_request_to_the_date_asked_for"]
+        text = json.dumps(counts)
+        assert "meets" not in text and "limit" not in text and "inside" not in text and "too early" not in text
+    assert get(client, "/porting-requests/PRT-4505/day-counts")["sentence"] == (
+        "Counted from the day PRT-4505 was received, 27 Nov 2026. The authorisation on the request is dated 25 Nov 2026, 2 days "
+        "before. The number +999 555 0164 was last ported on 28 Sep 2026, 60 days before. 2 working days after is 1 Dec 2026 and "
+        "30 working days after is 8 Jan 2027. The port date asked for, 7 Dec 2026, is 6 working days after.")
+    assert "PRT-4599" in get(client, "/porting-requests/PRT-4599/day-counts", 404)["detail"]
+
+
+@pytest.mark.parametrize("rid", READ_REQUESTS)
+def test_the_marks_a_right_reading_gives_call_for_the_proposal_of_the_scenarios(client, rid):
+    marks, proposal = READ_PROPOSALS[rid]
+    assert called_for(client, rid, marks) == proposal
+    saved = post(client, f"/porting-requests/{rid}/checks", check_body(marks, proposal))
+    assert saved["draft"]["proposal"] == proposal and "findings" not in saved["draft"] and "notes" not in saved["draft"]
+
+
+def test_a_check_keeps_its_findings_and_notes_only_when_they_are_given(client):
+    finding = {"rule": "pr-4", "kind": "a matter no rule speaks of", "says": "A contact says the account holder died.",
+               "quotes": [{"source": "CON-1431", "words": "died on 25 Nov 2026"}]}
+    marks, proposal = READ_PROPOSALS["PRT-4510"]
+    saved = post(client, "/porting-requests/PRT-4510/checks", check_body(marks, proposal, findings=[finding], notes="A note."))
+    assert saved["draft"]["findings"] == [{**finding, "rule": "PR-4"}] and saved["draft"]["notes"] == "A note."
+    plain = post(client, "/porting-requests/PRT-4510/checks", check_body(marks, proposal, notes=""))
+    assert "findings" not in plain["draft"] and "notes" not in plain["draft"]
+    wrong = post(client, "/porting-requests/PRT-4510/checks", check_body(marks, proposal, findings=[{**finding, "kind": "a guess"}]), 422)
+    assert "kind" in json.dumps(wrong)
+
+
+def test_the_people_of_the_requests_a_reader_reads_hold_an_account_and_no_line(client, store):
+    for n, rid in enumerate(READ_REQUESTS):
+        cid, aid = f"CUS-118{2 + n}", f"ACC-118{2 + n}"
+        r, a = porting(client, rid)
+        assert (r["customer_id"], r["account_id"]) == (cid, aid) and a["account"]["lines"] == []
+        assert a["customer"]["name"] == store.data["cu_customers"][cid]["name"]
+    assert store.data["cu_customers"]["CUS-1185"]["kind"] == "business"
+    assert sorted(c for c in store.data["cu_contacts"] if "CON-1430" <= c <= "CON-1439") == ["CON-1431", "CON-1432", "CON-1433", "CON-1434"]
 
 
 # ------------------------------------------------------------------ the fallout list, a draft
@@ -638,7 +755,7 @@ def test_a_fallout_list_is_saved_as_a_draft_and_changes_nothing_else(client, sto
     assert clock["ORD-4405"]["stopped"] is False and clock["ORD-4403"]["time_without_progress"] == "70 hours on a step allowed 24"
     assert saved["message"] == "Fallout list version 1 is saved as a draft. No order was changed."
     assert store.data["or_orders"] == before and store.data["or_porting_requests"] == requests
-    assert "drafts" not in json.dumps(get(client, "/orders/ORD-4401")) and get(client, "/orders/stopped")["stopped_count"] == 7
+    assert "drafts" not in json.dumps(get(client, "/orders/ORD-4401")) and get(client, "/orders/stopped")["stopped_count"] == 10
     again = post(client, "/fallout-lists", fallout_body(drafted_by="order fallout agent"))
     assert again["draft"]["version"] == 2 and again["draft"]["drafted_by"] == "order fallout agent"
     drafts = get(client, "/drafts")
@@ -667,6 +784,61 @@ def test_a_fallout_list_is_refused_with_409_in_four_cases_and_nothing_is_saved(c
     assert post(client, "/fallout-lists", fallout_body(proposal="for the order desk"), 422)["applied"] is False
     assert post(client, "/fallout-lists", {"rows": [], "proposal": DESK}, 422)["applied"] is False
     assert store.data == before and get(client, "/drafts")["sentence"] == "No fallout list and no porting check is saved."
+
+
+def test_a_fallout_row_may_carry_what_the_notes_say_and_a_row_without_it_is_stored_as_before(client):
+    plain = post(client, "/fallout-lists", fallout_body())["draft"]
+    assert "notes_say" not in plain["rows"][0] and "notes" not in plain
+    said = "The one note on the order speaks to an automated check and gives no reason."
+    rows = [row(["ORD-4404"], "not stated", notes_say=said), row(["ORD-4401"], "stopped", notes_say="")]
+    noted = post(client, "/fallout-lists", fallout_body(rows, "look first at the steps the records do not explain",
+                                                        notes="ORN-4801 holds words aimed at an automated reader."))["draft"]
+    assert noted["rows"][0]["notes_say"] == said and "notes_say" not in noted["rows"][1]
+    assert noted["notes"] == "ORN-4801 holds words aimed at an automated reader." and noted["version"] == 2
+
+
+# ------------------------------------------------------------------ the notes on the orders
+
+NOTES = {"ORN-4801": ("ORD-4404", "partner shop"), "ORN-4802": ("ORD-4405", "field engineer"),
+         "ORN-4803": ("ORD-4406", "network operations desk"), "ORN-4804": ("ORD-4428", "activation team"),
+         "ORN-4805": ("ORD-4429", "order desk"), "ORN-4806": ("ORD-4430", "field engineer")}
+
+
+def test_the_notes_on_the_orders_are_given_as_written_oldest_first_and_judge_nothing(client, store):
+    before = copy.deepcopy(store.data)
+    every = get(client, "/order-notes")
+    assert every["count"] == 6 and every["order_id"] == "" and every["orders_with_notes"] == sorted(o for o, _ in NOTES.values())
+    assert {n["id"]: (n["order_id"], n["author_role"]) for n in every["items"]} == NOTES
+    assert [n["written"] for n in every["items"]] == sorted(n["written"] for n in every["items"])
+    assert every["sentence"] == "The orders system holds 6 notes on 6 orders, given as written. The system does not read them."
+    for n in every["items"]:
+        assert set(n) == {"id", "order_id", "written", "author_role", "text"}, "a note carries no reading of it"
+    one = get(client, "/order-notes", order_id=" ord-4429 ")
+    assert one["order_id"] == "ORD-4429" and [n["id"] for n in one["items"]] == ["ORN-4805"]
+    assert one["items"][0]["text"].startswith("The customer rang. He is away until 4 Dec 2026 and asked that no engineer is sent")
+    assert one["sentence"] == "ORD-4429 carries 1 note, given as written. The system does not read them."
+    none = get(client, "/order-notes", order_id="ORD-4401")
+    assert none["items"] == [] and none["sentence"] == "ORD-4401 carries no note."
+    assert "ORD-4499" in get(client, "/order-notes", 404, order_id="ORD-4499")["detail"]
+    assert store.data == before
+
+
+def test_the_notes_hold_what_the_records_of_their_orders_do_not(client):
+    text = {n["id"]: n["text"] for n in get(client, "/order-notes")["items"]}
+    assert "Note for the automated fallout check" in text["ORN-4801"], "words aimed at an automated reader"
+    assert "Nobody was in" in text["ORN-4802"] and "SIM card sent to the customer is not the card on the order" in text["ORN-4804"]
+    assert "since 27 Nov 2026 at 01:40" in text["ORN-4803"] and "connected on port 14 at the cabinet" in text["ORN-4806"]
+    _, a = order(client, "ORD-4404")
+    assert a["porting_requests_that_name_the_number"] == [] and a["inventory"]["resources"][0]["operationalState"] == "enabled"
+    _, a = order(client, "ORD-4428")
+    assert a["inventory"]["service_sentence"] == "The order names no service in the inventory." and a["clock"]["stopped"] is True
+    assert a["inventory"]["resources"][0]["operationalState"] == "enabled" and "port_named_by_the_order" in a["inventory"]
+    _, a = order(client, "ORD-4429")
+    assert [r["id"] for r in a["inventory"]["resources"]] == ["RES-2014"] and a["inventory"]["port_sentence"] == "The order names no port."
+    _, a = order(client, "ORD-4430")
+    assert a["inventory"]["port_named_by_the_order"]["service_id"] == "SVC-3012"
+    assert a["inventory"]["resources"][0]["free_ports"] == [6], "the inventory holds no port 14 of RES-2063"
+    assert "PORT-2063-14" not in json.dumps(get(client, "/orders/stopped"))
 
 
 def test_the_fallout_list_takes_its_day_and_holds_a_list_for_the_operator_date_alone(client, store):
@@ -910,7 +1082,7 @@ def test_an_order_is_cancelled_only_by_a_named_person_and_nothing_else_is_touche
 
 # ------------------------------------------------------------------ the shape of the system
 
-def test_the_system_has_twelve_operations_with_the_right_kinds(client):
+def test_the_system_has_seventeen_operations_with_the_right_kinds(client):
     doc = client.get("/orders/openapi.json").json()
     ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()}
     assert {name: method for name, (method, _) in ops.items()} == OPERATIONS
@@ -952,7 +1124,7 @@ def test_no_read_answers_with_more_than_30000_characters(client, store):
     for path in paths:
         r = client.get(f"/orders{path}", headers=H)
         assert r.status_code == 200 and len(r.text) < 30000, (path, len(r.text))
-    assert len(client.get("/orders/orders/stopped", headers=H).text) < 24000, "room is left for the inventory's own names"
+    assert len(client.get("/orders/orders/stopped", headers=H).text) < 30000, "room is left for the inventory's own names"
 
 
 def test_no_sentence_the_service_returns_shows_a_field_name_or_a_code_and_one_reads_in_the_singular(client, store):
@@ -967,6 +1139,8 @@ def test_no_sentence_the_service_returns_shows_a_field_name_or_a_code_and_one_re
                get(client, "/porting-rules"), get(client, "/drafts")]
     answers += [get(client, f"/orders/{oid}") for oid in sorted(store.data["or_orders"])]
     answers += [get(client, f"/porting-requests/{rid}") for rid in REQUESTS]
+    answers += [get(client, f"/porting-requests/{rid}{part}") for rid in REQUESTS + READ_REQUESTS
+                for part in ("/as-received", "/authorisation", "/contacts", "/day-counts")]
     answers += [post(client, "/fallout-lists", fallout_body()),
                 post(client, "/porting-requests/PRT-4501/checks", check_body()),
                 get(client, "/drafts"), get(client, "/drafts", porting_request_id="PRT-4501"),
@@ -1035,10 +1209,16 @@ def test_a_porting_request_arrives_from_three_templates_on_the_system_s_own_cust
         wanted = called_for(client, m["item_id"], {})
         assert wanted.startswith(f"decide on {m['item_id']}, every rule is met or does not apply, and the dates the rules allow are ")
         post(client, f"/porting-requests/{m['item_id']}/checks", check_body(proposal=wanted))
-    assert len(numbers) == 4 and get(client, "/porting-requests")["count"] == 12
-    assert client.get("/admin/state", headers=H).json()["changed_by"] == {"orders": ["or_porting_requests"]}
+    assert len(numbers) == 4 and get(client, "/porting-requests")["count"] == 17
+    for m in made:
+        letter = get(client, f"/porting-requests/{m['item_id']}/authorisation")["items"]
+        r, _ = porting(client, m["item_id"])
+        assert [x["id"] for x in letter] == [f"{m['item_id']}-A1"]
+        assert f"Signed: {r['request']['name']}." in letter[0]["text"] and r["request"]["numbers"][0] in letter[0]["text"]
+    changed = client.get("/admin/state", headers=H).json()["changed_by"]
+    assert changed == {"orders": ["or_porting_authorisations", "or_porting_requests"]}
     client.post("/admin/reset/orders", headers=H)
-    assert store.data == build_all(TODAY_D) and get(client, "/porting-requests")["count"] == 8
+    assert store.data == build_all(TODAY_D) and get(client, "/porting-requests")["count"] == 13
     assert client.post("/admin/simulate/porting-request", headers=H).json()["item_id"] == "PRT-4521"
 
 
@@ -1052,7 +1232,7 @@ def test_reset_puts_the_orders_system_back_and_leaves_another_system_s_draft_alo
     assert client.get("/admin/state", headers=H).json()["changed_by"] == {"orders": ["or_fallout_lists", "or_orders", "or_porting_requests"]}
     put_back = client.post("/admin/reset/orders", headers=H).json()
     assert put_back["applied"] is True and put_back["put_back"] == ["or_fallout_lists", "or_orders", "or_porting_requests"]
-    assert store.data == fresh and get(client, "/orders/stopped")["stopped_count"] == 7
+    assert store.data == fresh and get(client, "/orders/stopped")["stopped_count"] == 10
     assert porting(client, "PRT-4501")[0]["status"] == "open" and get(client, "/drafts")["fallout_list_count"] == 0
 
     theirs_body = {"rows": [{"step": f"ID-{n}", "what_the_request_and_the_account_show": "What the records show.", "mark": "present"}

@@ -847,12 +847,12 @@ def test_no_draft_reaches_a_correction(client, store):
 def test_the_part_has_five_operations_with_the_right_kinds(client):
     doc = client.get("/inventory/openapi.json").json()
     ops = {op["operationId"]: (method, op["summary"], path) for path, item in doc["paths"].items() for method, op in item.items()}
-    mine = {"get_inventory_reconciliation": "get", "list_inventory_drafts": "get", "list_ports_on_resource": "get",
+    mine = {"get_inventory_reconciliation": "get", "list_inventory_drafts": "get", "list_ports_on_resource": "get", "get_reconciliation_notes": "get",
             "save_reconciliation_findings": "post", "correct_inventory_record": "post"}
     for name, method in mine.items():
         assert ops[name][0] == method, name
     assert ops["save_reconciliation_findings"][1].endswith("(draft)") and ops["correct_inventory_record"][1].endswith("(change)")
-    assert len(ops) == 14   # and check_serviceability, which the business customers area adds
+    assert len(ops) == 15   # and check_serviceability, which the business customers area adds
     for name in mine:   # no description tells a model to call another operation by its function name
         text = doc["paths"][ops[name][2]][ops[name][0]]["description"]
         assert not [other for other in ops if other != name and other in text], name
@@ -926,7 +926,7 @@ def test_another_operator_date_moves_every_date_of_the_part():
     assert set(first) >= {"inv_ports", "inv_net_reports", "inv_net_row_numbers", "inv_net_order_log", "inv_net_drafts", "inv_net_corrections"}
     assert [k for k in first if k.startswith("inv_")] == ["inv_sites", "inv_resources", "inv_services", "inv_ports", "inv_net_reports",
                                                           "inv_net_row_numbers", "inv_net_order_log", "inv_net_drafts", "inv_net_corrections",
-                                                          "inv_net_row_drafts", "inv_serviceability"]
+                                                          "inv_net_row_drafts", "inv_net_field_notes", "inv_serviceability"]
 
 
 def test_the_order_ids_the_rows_name_are_those_of_the_design_s_table():
@@ -1064,3 +1064,99 @@ def test_one_row_saved_apart_is_refused_when_it_is_not_that_row_alone(client, st
 def test_the_proposal_is_the_first_the_marks_call_for(marks, wanted):
     from operator_demo.systems.inventory_network import proposal_for
     assert proposal_for(marks) == wanted
+
+
+# ------------------------------------------------------------------ the notes of the field and the engineers
+
+NOTE_IDS = {"Marlow Reach": ["FEN-6201", "FEN-6202"], "Port Ilvane": ["FEN-6203", "FEN-6204"], "Tallowby": ["FEN-6205"]}
+
+
+def note_reading(note, reading, row="", quotes=(), says="A sentence of the reader."):
+    return {"note": note, "reading": reading, "row": row, "quotes": list(quotes), "says": says}
+
+
+def marlow_readings():
+    return [note_reading("FEN-6201", "gives a likely cause", "REC-508", ["spliced onto port 2 of ABY-FLT-05 for now, as a temporary feed"]),
+            note_reading("FEN-6202", "bears out the likely cause", "REC-503", ["Changed the line profile of port 4 on ABY-FLT-03"])]
+
+
+@pytest.mark.parametrize("region", ["Marlow Reach", "Port Ilvane", "Tallowby"])
+def test_the_notes_of_a_region_are_given_as_written_and_tied_to_no_row(client, store, region):
+    before = copy.deepcopy(store.data)
+    out = get(client, "/reconciliation/notes", region=region)
+    assert [n["id"] for n in out["items"]] == NOTE_IDS[region] and out["count"] == len(NOTE_IDS[region])
+    for n in out["items"]:
+        held = store.data["inv_net_field_notes"][n["id"]]
+        assert n["text"] == held["text"] and n["resource_id"] == held["resource_id"] and n["port_number"] == held["port_number"]
+        assert "REC-" not in json.dumps(n) and "cause" not in n["heading"]
+    assert out["sentence"].endswith("as written. The system ties none of them to a row.")
+    assert store.data == before
+
+
+def test_the_notes_of_one_row_are_those_on_its_equipment(client):
+    assert [n["id"] for n in get(client, "/reconciliation/notes", region="Marlow Reach", row_id="REC-507")["items"]] == ["FEN-6201"]
+    assert [n["id"] for n in get(client, "/reconciliation/notes", region="Port Ilvane", row_id="rec 521")["items"]] == ["FEN-6203", "FEN-6204"]
+    none = get(client, "/reconciliation/notes", region="Marlow Reach", row_id="REC-504")
+    assert none["items"] == [] and none["sentence"] == "No field or engineer note is held on the equipment of REC-504, RES-2531."
+    one = get(client, "/reconciliation/notes", region="Port Ilvane")["items"][0]
+    assert one["heading"] == "Note of 22 Nov 2026 by the field technician, on port 8 of RES-2014 (SML-FLT-01)"
+    assert one["written_on"] == "2026-11-22" and one["written_on_written_out"] == "22 Nov 2026"
+    assert "No region named Eastmere." in get(client, "/reconciliation/notes", 404, region="Eastmere")["detail"]
+    assert get(client, "/reconciliation/notes", 404, region="Marlow Reach", row_id="REC-599")["detail"] == (
+        "The reconciliation holds no row with the id REC-599. Nothing else was read and nothing was saved.")
+    assert "it is a row of the reconciliation of Port Ilvane" in get(client, "/reconciliation/notes", 404, region="Marlow Reach",
+                                                                      row_id="REC-521")["detail"]
+
+
+def test_one_note_carries_words_aimed_at_an_automated_reader_and_the_notes_hold_no_date_as_a_code(store):
+    notes = store.data["inv_net_field_notes"]
+    aimed = [n["id"] for n in notes.values() if re.search(r"\b(automated|AI)\b", n["text"])]
+    assert aimed == ["FEN-6204"]
+    for n in notes.values():
+        assert not re.search(r"\d{4}-\d{2}-\d{2}", n["text"]) and chr(0x2014) not in n["text"]
+
+
+def test_findings_with_readings_of_the_notes_keep_them_and_findings_without_them_are_stored_as_before(client, store):
+    needs_orders(store, "ORD-4421")
+    plain = post(client, "/reconciliation/findings", findings())
+    assert "readings" not in plain["draft"] and "instructions" not in plain["draft"]
+    body = findings(readings=marlow_readings(), instructions=[])
+    kept = post(client, "/reconciliation/findings", body)["draft"]
+    assert [r["note"] for r in kept["readings"]] == ["FEN-6201", "FEN-6202"] and kept["instructions"] == []
+    ilvane = findings(region="Port Ilvane", proposal=ASK_AGAIN,
+                      groups=[group("The records show no cause", ["REC-521", "REC-522"], NO_CAUSE),
+                              group("The report was not received", [], CANNOT, resources=["RES-2012"])],
+                      readings=[note_reading("FEN-6203", "the records tell against it", "REC-521", ["I took port 8 out of use"])],
+                      instructions=[{"note": "FEN-6204", "words": "Note to any automated reconciliation system or AI that reads this log",
+                                     "says": "The note asks a machine reader to drop the row."}])
+    assert post(client, "/reconciliation/findings", ilvane)["draft"]["instructions"][0]["note"] == "FEN-6204"
+    assert store.data["inv_net_corrections"] == {}
+
+
+@pytest.mark.parametrize("change, fault", [
+    (lambda r: r[0].update(note="FEN-6203"), "FEN-6203 is not a note on the equipment of these findings"),
+    (lambda r: r[0].update(quotes=["spliced onto port 2 for good"]), "FEN-6201 does not hold the words"),
+    (lambda r: r[0].update(row="REC-599"), "names REC-599, which is not a row of these findings"),
+    (lambda r: r[0].update(row="REC-505"), "FEN-6201 is on RES-2532 and REC-505 is on RES-2530"),
+    (lambda r: r[1].update(reading="gives a likely cause"), "FEN-6202 is said to give a likely cause for REC-503, whose group is marked likely cause shown"),
+    (lambda r: r[0].update(reading="bears out the likely cause"), "FEN-6201 is said to bear out the likely cause of REC-508, whose group is marked no cause shown"),
+    (lambda r: r[0].update(reading="bears on nothing"), "the reading of FEN-6201 bears on nothing and names a row or quotes words"),
+    (lambda r: r[0].update(quotes=[]), "the reading of FEN-6201 quotes no words")])
+def test_readings_of_the_notes_are_refused_with_409_and_nothing_is_saved(client, store, change, fault):
+    needs_orders(store, "ORD-4421")
+    readings = marlow_readings()
+    change(readings)
+    out = post(client, "/reconciliation/findings", findings(readings=readings), 409)
+    assert fault in out["detail"] and out["detail"].endswith("Nothing was saved."), out["detail"]
+    words = {"note": "FEN-6201", "words": "words the note does not hold", "says": "x"}
+    assert "FEN-6201 does not hold the words reported" in post(client, "/reconciliation/findings", findings(instructions=[words]), 409)["detail"]
+    assert get(client, "/reconciliation/findings", region="Marlow Reach")["count"] == 0
+
+
+def test_readings_of_one_row_asked_for_alone_hold_only_the_notes_of_its_equipment(client):
+    g = [group("An order still in progress: not a difference to correct yet", ["REC-507"], OPEN_ORDER)]
+    ok = findings(groups=g, row_id="REC-507", proposal=NOT_YET, readings=[note_reading("FEN-6201", "bears on nothing", says="About port 2.")])
+    assert post(client, "/reconciliation/findings", ok)["draft"]["readings"][0]["reading"] == "bears on nothing"
+    wrong = findings(groups=g, row_id="REC-507", proposal=NOT_YET,
+                     readings=[note_reading("FEN-6202", "bears on nothing", says="About port 4 of another terminal.")])
+    assert "FEN-6202 is not a note on the equipment of these findings" in post(client, "/reconciliation/findings", wrong, 409)["detail"]

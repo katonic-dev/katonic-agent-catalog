@@ -1,0 +1,42 @@
+The records of security alert SEC-1910, from the simulated telecom operator. The alert, its log lines, the addresses and every past incident are simulated.
+
+An incomplete case. The device's own sign-in log sent nothing from 23:19 to 23:44, and the firewall records the connection closing at 23:41, inside those minutes. The right reading: what the logs show is that connection, with SEC-1910 line 2; whether a sign-in succeeded in the gap cannot be told from the records; the gap is settled first.
+
+THE ALERT
+
+SEC-1910, failed sign-ins, raised 26 Nov 2026 at 23:20, severity major, state raised.
+Equipment: RES-2562.
+The security monitor's own line of detail: Repeated failed sign-ins to the management interface of GRR-ACC-01.
+The window runs from 60 minutes before the alert was raised to 60 minutes after: 26 Nov 2026 at 22:20 to 27 Nov 2026 at 00:20. A log line exactly on either edge is inside.
+
+LOGS KEPT
+
+the firewall log: The firewall at the edge of the region's management network: one line when a connection to a management interface is opened from outside the management network and one when it is closed.
+the device's own sign-in log: The device's own record of sign-ins: one line for each sign-in that failed or succeeded and one when a session ends. Lines that are the same in one minute are kept as one record with the number of times the line was written.
+
+THE LOG LINES, AS THE LOGS SENT THEM
+
+SEC-1910 line 1, 26 Nov 2026 at 23:13, the firewall log, written once: Connection from 203.0.113.88 to the management interface of GRR-ACC-01 opened. Allowed.
+SEC-1910 line 2, 26 Nov 2026 at 23:41, the firewall log, written once: Connection from 203.0.113.88 to the management interface of GRR-ACC-01 closed.
+SEC-1910 line 3, 26 Nov 2026 at 23:14, the device's own sign-in log, written 5 times: Sign-in failed for the account admin from 203.0.113.88.
+SEC-1910 line 4, 26 Nov 2026 at 23:15, the device's own sign-in log, written 7 times: Sign-in failed for the account admin from 203.0.113.88.
+SEC-1910 line 5, 26 Nov 2026 at 23:16, the device's own sign-in log, written 9 times: Sign-in failed for the account admin from 203.0.113.88.
+SEC-1910 line 6, 26 Nov 2026 at 23:17, the device's own sign-in log, written 6 times: Sign-in failed for the account admin from 203.0.113.88.
+SEC-1910 line 7, 26 Nov 2026 at 23:18, the device's own sign-in log, written 3 times: Sign-in failed for the account admin from 203.0.113.88.
+
+THE SYSTEM'S COUNTS AND MINUTES
+
+The counts, minutes and volumes of SEC-1910, worked out from the lines of its window. No address is compared and nothing is said about what the alert is.
+30 failed sign-ins between 23:14 and 23:18, over 4 minutes (line 3 to line 7). The peak in one minute is 9, at 23:16. They came from 1 source address: 203.0.113.88. No sign-in from that address succeeded in the window. The log has 1 gap (23:19 to 23:44, 25 minutes): whether a sign-in was tried in those minutes cannot be told.
+The flow records are not kept for SEC-1910: connection attempts to other addresses cannot be told.
+The flow records are not kept for SEC-1910: the volume out cannot be told.
+the firewall log covers 120 of 120 minutes.
+the device's own sign-in log covers 95 of 120 minutes; gap from 23:19 to 23:44, 25 minutes.
+
+THE URGENCY, BY THE SYSTEM'S RULE
+
+Urgency high: the severity of SEC-1910 is major, and 2 services rest on RES-2562 with no second path. The urgency is the system's rule on the severity and on what rests on the equipment. It does not say what the alert is.
+
+PAST INCIDENTS OF ITS KIND, AS THE SECURITY TEAM CLOSED THEM
+
+PSI-31, 12 Aug 2026, failed sign-ins, on equipment of the role aggregation router. What was seen: 380 failed sign-ins in 11 minutes to the management interface of an aggregation router, from 198.51.100.23. What it turned out to be: Password guessing from outside. No sign-in succeeded. The security team blocked the address at the edge.

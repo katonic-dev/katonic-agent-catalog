@@ -23,7 +23,8 @@ can be written from the folder alone: if a step table gives a Tool step no argum
 not there, or a code file a step name the table does not give, nothing of that pack is written and the faults are named.
 
 Telecom keeps its own entry point, demo-operator/tools/make_workflow_canvases.py, and the rules it was written with:
-its canvas ends before an Approve step, its Request step asks for the form's first field only, the form's field is
+its canvas ends before an Approve step (a model-led agent, whose agent.yaml names model_agents, keeps its Approve
+steps and the steps after them, as every other pack does), its Request step asks for the form's first field only, the form's field is
 pasted into a first Code step beside the message, and a save's body is written out field by field from the simulated
 operator's own OpenAPI document. Every other pack keeps its Approve steps and the steps after them, asks for every
 field of the form, and pastes each code file exactly as it is.
@@ -45,15 +46,17 @@ TELECOM_HEADER = """# The canvas of this workflow in the form the workflow build
 # title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
 """
 
+APPROVE_NOTE = """# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+"""
+
 HEADER = """# The canvas of this workflow in the form the workflow builder reads. It is written by
 # tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
 #
 # To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
 # press Apply. Then open each Tool step and pick its tool on your own connection to the simulated %s: the step's
 # title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
-# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
-# the text written there.
-"""
+""" + APPROVE_NOTE
 
 # What each pack differs in. A pack not named here takes DEFAULT.
 DEFAULT = {
@@ -73,7 +76,7 @@ DEFAULT = {
 }
 AGENT_ID = "PICK-YOUR-PUBLISHED-AGENT"   # the id of the published chat agent, set on your own cluster
 PACKS = {
-    "telecom": {"system": "operator", "hand_written": {"trouble-ticket-enrichment"}, "stop_at_approve": True,
+    "telecom": {"system": "operator", "hand_written": set(), "stop_at_approve": True,
                 "first_field_only": True, "field_beside_message": True, "bodies": True, "strict": False,
                 "header": TELECOM_HEADER},
     "insurance": {"system": "insurer", "left_out": {
@@ -253,7 +256,7 @@ def build(pack, agent, bodies):
                 wanted.append(name)
 
     ids, used = {}, set()
-    if conf["stop_at_approve"]:
+    if conf["stop_at_approve"] and not model_led(folder):
         for row in rows:
             if row["kind"] in ("approve", "approval"):
                 notes.append(f"step {row['n']} ({row['title']}) and the steps after it are not in the canvas: add them in the builder")
@@ -499,8 +502,19 @@ def build(pack, agent, bodies):
     return canvas, notes
 
 
+def model_led(folder):
+    """True for a model-led agent: its agent.yaml names the model agents its graph hands part of the job to."""
+    agent_file = folder / "agent.yaml"
+    return agent_file.is_file() and bool((yaml.safe_load(agent_file.read_text(encoding="utf-8")) or {}).get("model_agents"))
+
+
 def text_of(pack, canvas):
-    return settings(pack)["header"] + yaml.safe_dump(canvas, sort_keys=False, allow_unicode=True, width=10000)
+    """The canvas as its file holds it: the pack's header, with the note on Approve steps where the canvas has one and
+    the header does not already say it, then the canvas."""
+    header = settings(pack)["header"]
+    if any(n.get("kind") == "approve" for n in canvas["nodes"]) and APPROVE_NOTE not in header:
+        header += APPROVE_NOTE
+    return header + yaml.safe_dump(canvas, sort_keys=False, allow_unicode=True, width=10000)
 
 
 def main(argv):

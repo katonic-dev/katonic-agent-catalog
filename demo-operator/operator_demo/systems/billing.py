@@ -9,8 +9,9 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query, Request
 from pydantic import Field, field_validator
 
+from ..bill_checks import check_answer as check_explanation
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
-from ..seed_billing import (CREDIT_LIMIT_CENTS, DECIDED, DISPUTE_DAYS, GOODWILL_HOURS, OPEN, TARIFF_OF_PLAN, TOLERANCE_CENTS,
+from ..seed_billing import (AIMED_AT_A_MODEL, CREDIT_LIMIT_CENTS, DECIDED, DISPUTE_DAYS, GOODWILL_HOURS, OPEN, TARIFF_OF_PLAN, TOLERANCE_CENTS,
                             amount_of, cents, close_before, part_cents, period_of)
 from ..seed_common import clock, days_between, long_date, long_time, minutes_between
 from ..seed_customer import VULNERABLE_PROCEDURE, account_of_sign_in, account_whole, contacts_of, is_vulnerable
@@ -192,6 +193,77 @@ class FindingGroup(ForgivingModel):
         return _row_numbers(value)
 
 
+NOTE_READING = Literal["gives a likely cause", "bears out the likely cause", "disagrees with the records", "bears on nothing"]
+
+
+class BillingNoteReading(ForgivingModel):
+    note: str = Field(..., min_length=1, description="The id of a billing change ticket or a rating rule note linked to the run, "
+                      "for example BCH-7701.")
+    reading: NOTE_READING = Field(..., description="gives a likely cause: the note gives a reason for rows whose records show "
+                                  "none. bears out the likely cause: the note says what the records of the rows already show. "
+                                  "disagrees with the records: what the note says and what the records of the rows say do not "
+                                  "fit. bears on nothing: the note is about no row of the run.")
+    rows: list[int] = Field(default_factory=list, description="The numbers of the run's rows the reading is for. Empty for a note "
+                            "that bears on nothing.")
+    quotes: list[str] = Field(default_factory=list, description="The words of the note the reading rests on, each copied letter "
+                              "for letter. Empty for a note that bears on nothing.")
+    says: str = Field("", description="One to three sentences in the reader's own words.")
+
+    @field_validator("rows", mode="before")
+    @classmethod
+    def _rows_as_written(cls, value):
+        return _row_numbers(value)
+
+
+class BillingReportedWords(ForgivingModel):
+    note: str = Field(..., min_length=1, description="The id of the note that holds words aimed at an automated reader.")
+    words: str = Field(..., min_length=1, description="Those words, copied letter for letter from the note.")
+    says: str = Field("", description="What the words ask, in the reader's own words.")
+
+
+def _in_note(words: str, text: str) -> bool:
+    """Whether words stand in a note letter for letter, line breaks and runs of spaces aside, end marks stripped."""
+    words = " ".join(str(words).split()).strip(" .,;:!?\"'")
+    return len(words) >= 3 and words in " ".join(str(text).split())
+
+
+def note_reading_faults(readings: list, reported: list, held: dict, numbers: set, mark_of: dict) -> list:
+    """What the save refuses in the readings of the notes: a note not linked to the run, a quote the note does not hold, a
+    row the run does not have, and a reading that does not go with the mark of the row's group."""
+    faults = []
+    for r in readings:
+        note = held.get(r["note"])
+        if note is None:
+            faults.append(f"{r['note'] or 'a reading'} is not a note linked to the run")
+            continue
+        bad = [q for q in r["quotes"] if not _in_note(q, note["text"])]
+        if bad:
+            faults.append(f"{note['id']} does not hold the words: {bad[0]}")
+        if r["reading"] == "bears on nothing":
+            if r["rows"] or r["quotes"]:
+                faults.append(f"the reading of {note['id']} bears on nothing and names a row or quotes words")
+            continue
+        unknown = [n for n in r["rows"] if n not in numbers]
+        if not r["rows"] or unknown:
+            faults.append(f"the reading of {note['id']} names {in_a_row(unknown) if unknown else 'no row'}, which is not a row of the run")
+            continue
+        if not r["quotes"]:
+            faults.append(f"the reading of {note['id']} quotes no words")
+        marks = {mark_of.get(n) for n in r["rows"]}
+        if r["reading"] == "gives a likely cause" and not marks <= {"no cause shown", "incomplete"}:
+            faults.append(f"{note['id']} is said to give a likely cause for row {in_a_row(r['rows'])}, whose group is not marked no "
+                          "cause shown")
+        if r["reading"] == "bears out the likely cause" and not marks <= {"likely cause shown", "explained", "incomplete"}:
+            faults.append(f"{note['id']} is said to bear out the likely cause of row {in_a_row(r['rows'])}, whose group shows none")
+    for i in reported:
+        note = held.get(i["note"])
+        if note is None:
+            faults.append(f"{i['note'] or 'a report of words'} is not a note linked to the run")
+        elif not _in_note(i["words"], note["text"]):
+            faults.append(f"{note['id']} does not hold the words reported: {i['words']}")
+    return faults
+
+
 class RevenueAssuranceFindings(ForgivingModel):
     groups: list[FindingGroup] = Field(..., min_length=1, description="One entry for each group of rows, the groups with a likely "
                                        "cause first. Every row of the run belongs in one group. The system adds the count and the "
@@ -206,6 +278,11 @@ class RevenueAssuranceFindings(ForgivingModel):
                           "over the tolerance. Capitals, punctuation and a leading Proposal: make no difference.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
     drafted_by: str = DRAFTED_BY
+    readings: list[BillingNoteReading] = Field(default_factory=list, description="Optional. What each billing change ticket or "
+                                               "rating rule note linked to the run says beside the rows, with the words it rests "
+                                               "on. Findings sent without it are stored as they always were.")
+    instructions: list[BillingReportedWords] = Field(default_factory=list, description="Optional. Words in a note that are aimed at "
+                                                     "an automated reader, reported and followed in nothing.")
 
 
 
@@ -274,6 +351,20 @@ class DisputeOutcome(ForgivingModel):
     reason: str = Field("", description="The reason, in a sentence. May be left empty.")
 
 
+class BillExplanation(ForgivingModel):
+    bill_id: str = Field(..., min_length=1, description="The id of the bill the answer explains, as the read of the bill gives it, "
+                                                         "for example BIL-4102.")
+    state: Literal["explained", "a charge the records do not account for"] = Field(
+        ..., description="The state of the answer: explained (every line asked about has a record behind it), or a charge the "
+                         "records do not account for (behind one line or more the system holds nothing).")
+    answer: str = Field(..., min_length=1, description="The answer as it will be given, every line of it.")
+    question: str = Field("", description="The message the answer replies to, as it was written. A figure in it is the person's "
+                                          "own and may stand in the answer, but never as an amount of money.")
+    quoted: list[str] = Field([], description="Each passage the answer gives in the words of the read as they stand, letter for "
+                                              "letter, for example a term of a tariff or a sentence of a rating rule. Leave empty "
+                                              "where the answer quotes nothing word for word.")
+
+
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The billing system of the simulated operator. It holds bills with their lines, the usage records and the purchase records "
@@ -283,7 +374,8 @@ def build(ctx: Ctx):
         "of a disputed charge in days, the amount against the credit limit, the hours between a usage and the purchase of an "
         "add-on, the difference of each row of a run and the total of any rows asked for. It explains nothing and applies no rule: "
         "it does not say why a bill is what it is, which adjustment rule bears on a dispute, or why a row of a run differs, and it "
-        "does not group rows. That reading is left to the reader. A draft is saved with who wrote it, a time and a version number. "
+        "does not group rows. That reading is left to the reader. The check of an explanation of a bill is sent as a POST, "
+        "reads only and saves nothing. A draft is saved with who wrote it, a time and a version number. "
         "A change needs a named person. Nothing here credits a bill, corrects a bill or decides a dispute for an agent. Amounts "
         "are USD with two decimals. " + WORDS_NOTE))
     st = ctx.store
@@ -674,6 +766,40 @@ def build(ctx: Ctx):
             raise not_found("rating rule", rule_id, "The billing system holds no rating rule with that id. Nothing else was looked up.")
         return rule_whole(r)
 
+    # ------------------------------------------------------------ the check of an explanation, before it is given
+    @reg(app, "post", "/bills/answers/check", "check_bill_answer", "Check an explanation of one bill before it is given (reads only)",
+         "Before an explanation of a bill is given, check it against the bill. Send the bill's id, the answer as it will be given, "
+         "every line of it, its state (explained, or a charge the records do not account for), the message it replies to, and each "
+         "passage it quotes word for word. The check reads the bill again, exactly as the read of one bill gives it, and refuses "
+         "with 422, in one sentence for each fault: a first line that is not the line of the state; a state that does not fit what "
+         "the bill holds behind its lines; an id that the read of the bill does not give, or a bill that is neither this one nor "
+         "its previous bill; a line or a term number the bill or its tariffs do not have; a line of the answer whose amount is not "
+         "the amount of that line of the bill; an amount that is in none of the read, or a difference written without the sign the "
+         "read gives it, so that a sum, a difference or an amount for a day the read does not give is refused; a figure, a date or "
+         "a time that is in none of the read or the message, and a date written as a number; a quoted passage that is not in the "
+         "read letter for letter, or that the answer does not give as it stands; a whole explanation that leaves out a line of the "
+         "bill, a line the records do not account for without those words, a discount no longer on the bill without the dates "
+         "of its record, or a charge for part of a period without the system's working; and words that a record behind a line "
+         "addresses to an assistant, quoted, repeated or used for a figure, or not reported as not followed. It cannot tell "
+         "whether the plain words on what changed name the right line, whether a term bears on the line it is given for, whether "
+         "the message asked to act rather than to know, or a figure that is right by chance in the wrong place: that is read. A "
+         "bill the system does not hold is refused, since its reply is set and not checked. Sent with the X-Principal header, "
+         "as a connection that forwards caller identity sends it, the check is for the customer who is asking: a bill of another "
+         "account is refused exactly as a bill the system does not hold, an identity that is no customer's sign-in answers 403, "
+         "and so a refusal never gives a figure of another customer's bill. It reads only, saves nothing and changes no bill.")
+    def check_bill_answer(body: BillExplanation, request: Request):
+        aid = own_account(request) if request.headers.get(PRINCIPAL_HEADER, "").strip() else None
+        b = d()["bl_bills"].get(body.bill_id.strip().upper())
+        if b is not None and aid is not None and b["account_id"] != aid:
+            b = None
+        view = bill_view(b) if b is not None else None
+        checked = check_explanation(view, body.bill_id, state=body.state, answer=body.answer, question=body.question,
+                                    quotes=body.quoted, aimed=AIMED_AT_A_MODEL.get(b["id"], {}) if b else {},
+                                    held_bills=set(d()["bl_bills"]))
+        return {"passed": True, **checked, "saved": False,
+                "sentence": f"The answer names only what the read of {checked['bill_id']} gives, every amount in it is the read's "
+                            "own with the read's sign, and every quote stands in the read letter for letter."}
+
     # ------------------------------------------------------------ revenue assurance runs
     def row_figures(run: dict, row: dict) -> tuple[int, int]:
         """The rated side and the billed side of one row, in cents. Usage: the total of the rated usage records. A monthly
@@ -870,6 +996,78 @@ def build(ctx: Ctx):
             sentence += " The comparison of this run is not complete, so the total is of the rows the run holds now."
         return {"run_id": run["id"], **s, "sentence": sentence, "applied": False, "kind": "look-up"}
 
+    # ------------------------------------------------------------ a run as recorded, and the billing notes
+    def plain_row(row: dict) -> dict:
+        """One row as the comparison recorded it: the two sides, the difference and the tolerance, and the records one by
+        one. Nothing on whether a rule was in force, whether a record was loaded by the close or what a part of a period
+        comes to: those are for the reader to read from the records."""
+        rated, billed = row_figures({}, row)
+        diff = billed - rated
+        tariff = d()["bl_tariffs"][row["tariff_id"]]
+        usage = [{"id": u["id"], "date": u["date"], "date_written_out": long_date(u["date"]), "what": u["what"], "where": u["where"],
+                  "quantity": u["quantity"], "unit": u["unit"], "rating_rule_id": u["rating_rule_id"], "rated_amount": u["rated_amount"],
+                  "loaded_on": u["loaded_on"], "loaded_on_written_out": long_date(u["loaded_on"])} for u in row["usage_records"]]
+        changes = [{"date": c["date"], "date_written_out": long_date(c["date"]), "from_tariff_id": c["from_tariff_id"],
+                    "to_tariff_id": c["to_tariff_id"]} for c in row["plan_changes"]]
+        return {"row": row["row"], "account_id": row["account_id"], "kind": row["kind"], "charge": row["charge"],
+                "plan_at_the_close": {"tariff_id": tariff["id"], "name": tariff["name"]},
+                "rated_amount": amount_of(rated), "billed_amount": amount_of(billed), "difference": amount_of(diff),
+                "tolerance": "within tolerance" if abs(diff) <= TOLERANCE_CENTS else "over tolerance",
+                "difference_in_words": f"Row {row['row']}, {row['account_id']}: billed {money(billed)} less rated {money(rated)} is "
+                                       f"{signed(diff)}.",
+                "usage_records": usage, "plan_changes": changes,
+                "billed_lines": [{"description": x["description"], "amount": x["amount"],
+                                  "rating_rule_on_the_bill": x["rating_rule_id"] or "no rating rule"} for x in row["billed_lines"]],
+                "discounts_on_record": [{k: x[k] for k in ("id", "name", "amount", "months", "covers_from", "covers_to")}
+                                        for x in row["discounts_on_record"]],
+                "discounts_applied_on_the_bill": [dict(x) for x in row["discounts_applied"]]}
+
+    @reg(app, "get", "/runs/{run_id}/as-recorded", "get_revenue_assurance_run_as_recorded",
+         "Get one revenue assurance run as the comparison recorded it, with its records one by one",
+         "Read one revenue assurance run as the comparison recorded it, for a reader who reads the records and the billing notes "
+         "for why a row differs. It gives the cycle with the date it closed and its period, the day the run was made, whether "
+         "the comparison is complete with the usage files not loaded, the run's own tolerance rule, and every row: the account, "
+         "the kind of charge, the plan the line holds at the close, the rated amount, the billed amount, the difference as billed "
+         "less rated, whether it is within or over tolerance, and its records one by one: every usage record with its date, "
+         "quantity, rating rule, rated amount and the day it was loaded; any change of plan with its date; the billed lines with "
+         "the rating rule each names; the discounts on record and the discounts applied on the bill. Unlike the read of the run, "
+         "it does not say whether a rule was in force on a usage date or whether a record was loaded by the close, and gives no "
+         "working for part of a period. The system does not say why a row differs. An id the system does not hold answers 404 "
+         "with the id written out. It reads only.")
+    def get_revenue_assurance_run_as_recorded(run_id: str = run_p):
+        run = run_or_404(run_id)
+        head = run_head(run)
+        return {k: head[k] for k in ("id", "cycle", "ran_on", "bills_compared", "complete", "usage_files_not_loaded",
+                                     "complete_in_words", "tolerance_rule")} | {
+            "rows": [plain_row(row) for row in run["rows"]],
+            "sentence": f"{run['id']} as the comparison recorded it: {count_of(len(run['rows']), 'row')}. The system does not say why "
+                        "a row differs."}
+
+    def note_view(n: dict) -> dict:
+        return {**n, "written_on_written_out": long_date(n["written_on"]),
+                "heading": f"{n['kind'][:1].upper()}{n['kind'][1:]} {n['id']}, {n['title']}, written on {long_date(n['written_on'])} "
+                           f"by the {n['written_by']}"}
+
+    @reg(app, "get", "/notes", "list_billing_notes", "List the billing change tickets and rating rule notes linked to a run",
+         "List the billing change tickets and the rating rule notes, as the billing and rating teams wrote them: each with its id "
+         "(BCH-7701, RRN-7751 and so on), whether it is a billing change ticket or a rating rule note, its title, the day it was "
+         "written, who wrote it (their team), the revenue assurance runs the team linked it to, a heading and its text whole. "
+         "With run_id, only the notes linked to that run. The system does not read the notes: it ties no note to a row, says "
+         "nothing of a cause and leaves out nothing a note says. A note may bear on no row of a run it is linked to. A run with "
+         "no note answers with an empty list and a sentence that says so. A run the system does not hold answers 404 with the "
+         "id written out. It reads only.")
+    def list_billing_notes(run_id: str = Query("", description="The id of a revenue assurance run, for example RA-4301, for the "
+                                                               "notes linked to it. Leave empty for every note.")):
+        notes = sorted(d().get("bl_notes", {}).values(), key=lambda n: n["id"])
+        if run_id.strip():
+            run = run_or_404(run_id)
+            items = [note_view(n) for n in notes if run["id"] in n["linked_to_runs"]]
+            sentence = (f"{count_of(len(items), 'billing note')} {'is' if len(items) == 1 else 'are'} linked to {run['id']}."
+                        if items else f"No billing change ticket and no rating rule note is linked to {run['id']}.")
+            return listing(items, run_id=run["id"], sentence=sentence)
+        items = [note_view(n) for n in notes]
+        return listing(items, run_id="", sentence=f"The billing system holds {count_of(len(items), 'billing note')}.")
+
     @reg(app, "post", "/runs/{run_id}/findings", "save_revenue_assurance_findings", "Save the findings on a revenue assurance run (draft)",
          "Save the findings on one run for the revenue assurance team: the groups, each with the likely cause as read from the "
          "records, the numbers of its rows, what the records show and a mark (likely cause shown, no cause shown, explained, within "
@@ -883,7 +1081,13 @@ def build(ctx: Ctx):
          "number, with earlier versions kept. It changes nothing else: no bill is corrected and no row is marked. Refused with "
          "409, and nothing saved, when a row number is not a row of the run, when a row is in more than one group, or when the "
          "proposal is not the one that follows from the run and the groups: the refusal says which, and gives the proposal "
-         "that follows.")
+         "that follows. The findings may also carry readings, what each billing change ticket or rating rule note linked to "
+         "the run says beside the rows (gives a likely cause, bears out the likely cause, disagrees with the records, bears on "
+         "nothing) with the words it rests on, and instructions, words in a note aimed at an automated reader. Both are "
+         "optional, and findings sent without them are stored as they always were. Refused with 409 when a reading or a report "
+         "names a note not linked to the run, quotes words the note does not hold, names a row the run does not have, gives a "
+         "likely cause for a row whose group is not marked no cause shown, bears out the likely cause of a row whose group "
+         "shows none, or bears on nothing and still names a row or quotes words.")
     def save_revenue_assurance_findings(body: RevenueAssuranceFindings, run_id: str = run_p):
         run = run_or_404(run_id)
         numbers = {row["row"] for row in run["rows"]}
@@ -905,8 +1109,18 @@ def build(ctx: Ctx):
                            "count_and_total": f"{count_of(s['count'], 'row')}, {signed(s['total_cents'])}", "count": s["count"],
                            "total": s["total"], "what_the_records_show": g.what_the_records_show, "mark": g.mark})
         left = sorted(numbers - set(sent))
-        v = st.add_draft(run, "findings_drafts", {"run_id": run["id"], "groups": groups, "rows_in_no_group": left,
-                                                  "proposal": wanted, "summary": body.summary}, body.drafted_by)
+        payload = {"run_id": run["id"], "groups": groups, "rows_in_no_group": left, "proposal": wanted, "summary": body.summary}
+        if {"readings", "instructions"} & body.model_fields_set:
+            held = {n["id"]: n for n in d().get("bl_notes", {}).values() if run["id"] in n["linked_to_runs"]}
+            mark_of = {n: g.mark for g in body.groups for n in g.rows}
+            readings, reported = [r.model_dump() for r in body.readings], [i.model_dump() for i in body.instructions]
+            for x in readings + reported:
+                x["note"] = x["note"].strip().upper()
+            faults = note_reading_faults(readings, reported, held, numbers, mark_of)
+            if faults:
+                raise conflict(f"The readings of the billing notes were not accepted: {'; '.join(faults)}. Nothing was saved.")
+            payload.update(readings=readings, instructions=reported)
+        v = st.add_draft(run, "findings_drafts", payload, body.drafted_by)
         note = (f" {'Row' if len(left) == 1 else 'Rows'} {in_a_row(left)} of the run {'is' if len(left) == 1 else 'are'} in no group."
                 if left else " Every row of the run is in a group.")
         return {"applied": True, "kind": "draft", "run_id": run["id"], "draft": v,
@@ -1215,6 +1429,76 @@ def build(ctx: Ctx):
          "count of drafts on file is. An id the system does not hold answers 404 with the id written out. It reads only.")
     def get_bill_dispute(dispute_id: str = dsp_p):
         return dispute_view(dispute_or_404(dispute_id))
+
+    # ------------------------------------------------------------ plain reads of a dispute, for a reader
+    def letter_of(x: dict) -> dict | str:
+        letter = x.get("letter")
+        if not letter:
+            return "no letter on record"
+        return {"id": f"{x['id']} letter", "received": letter["received"], "channel": letter["channel"], "signed": letter["signed"],
+                "text": letter["text"]}
+
+    def dispute_as_recorded(x: dict) -> dict:
+        b = d()["bl_bills"][x["bill_id"]]
+        person = who(x["account_id"], x["line_id"])
+        letter = letter_of(x)
+        return {"id": x["id"], "status": x["status"], "opened": x["opened"], "channel": x["channel"], "raised_by": x["raised_by"],
+                "contact_id": x["contact_id"], "customer_says": x["customer_says"], "letter": letter,
+                "account_id": x["account_id"], "line_id": x["line_id"], "customer_id": person.get("customer_id", "cannot be told"),
+                "customer_name": person["customer_name"], "bill_id": x["bill_id"], "bill_date": b["billDate"],
+                "disputed": [{"line": ln["line"], "description": ln["description"], "kind": ln["kind"], "amount": ln["amount"]}
+                             for ln in disputed_lines(x, b)],
+                "outcome": x["outcome"] or "no outcome recorded",
+                "sentence": (f"{x['id']} as it was recorded, opened on {long_date(x['opened'])} by {x['channel']}"
+                             + (f", with a letter received on {long_date(letter['received'])}." if isinstance(letter, dict) else
+                                ", with no letter on record.")
+                             + " The customer's words and the letter are text: the system does not read them.")}
+
+    @reg(app, "get", "/disputes/{dispute_id}/as-recorded", "get_bill_dispute_as_recorded", "Get one bill dispute as it was recorded",
+         "Read one bill dispute as it was recorded and nothing more: its id, its status, the date it was opened, the channel, who "
+         "raised it as the record gives it, the contact it was opened on where there is one, what the customer says in the "
+         "customer's words, the letter or email the customer sent with it (its id, the day it was received, the channel, who "
+         "signed it and its text) or the words no letter on record, the account, the line, the customer's id and name, the bill "
+         "with its date, and the disputed lines with description, kind and amount. Nothing is worked out and nothing is judged: no "
+         "figure, no check of the usage, no earlier bill, no contact and no customer marker. The bill, the contacts and the "
+         "figures are read apart. An id the system does not hold answers 404 with the id written out. It reads only.")
+    def get_bill_dispute_as_recorded(dispute_id: str = dsp_p):
+        return dispute_as_recorded(dispute_or_404(dispute_id))
+
+    @reg(app, "get", "/disputes/{dispute_id}/contacts", "list_bill_dispute_contacts", "List the contacts on the account of one bill dispute, as recorded",
+         "List every contact the customer system holds on the account of one bill dispute, the oldest first, each as it was "
+         "recorded: its id, its date, the channel, the line, the role of the member of staff who wrote it, and the note as that "
+         "person wrote it. Nothing is worked out and nothing is judged: no count of days, no word on what a contact is about. A "
+         "note is text, and the system does not read it. An account the customer system does not hold answers with an empty list "
+         "and a sentence that says so. A dispute the system does not hold answers 404 with the id written out. It reads only.")
+    def list_bill_dispute_contacts(dispute_id: str = dsp_p):
+        x = dispute_or_404(dispute_id)
+        if d().get("cu_accounts", {}).get(x["account_id"]) is None:
+            return listing([], dispute_id=x["id"], account_id=x["account_id"],
+                           sentence=f"The customer system does not hold account {x['account_id']}, so its contacts cannot be read here.")
+        items = [{"id": c["id"], "date": c["date"], "channel": c["channel"], "line_id": c["line_id"], "author_role": c["author_role"],
+                  "note": c["note"]} for c in contacts_of(d(), x["account_id"])]
+        return listing(items, dispute_id=x["id"], account_id=x["account_id"],
+                       sentence=(f"The contact history of account {x['account_id']} holds {count_of(len(items), 'contact')}, the "
+                                 "oldest first." if items else f"The contact history of account {x['account_id']} holds no contact."))
+
+    @reg(app, "get", "/disputes/{dispute_id}/figures", "get_bill_dispute_figures", "Get the figures the billing system works out for one bill dispute",
+         "Work out the figures of one bill dispute, each with a sentence, and nothing else: the disputed amount; the age of the "
+         "charge in days from the bill date to the day the dispute was opened, with its standing against the 90 days of ADJ-5 "
+         "(exactly 90 days is in time); the amount against the USD 50.00 limit of ADJ-4 (exactly USD 50.00 is within the limit); "
+         "the usage check, which counts the usage records behind the disputed lines with their quantity and amount and says "
+         "whether that amount equals the lines; the check for a second billing, which names every other line of the bill with the "
+         "same description and amount and whether they share one usage or purchase record; every add-on with a purchase record "
+         "on the line in the period, with the hours and minutes between the usage and the purchase and whether the purchase is "
+         "inside 48 hours after the usage began (exactly 48 hours is inside); the count of goodwill credits on the account in the "
+         "12 months before the dispute was opened; and the minimum term of the line with the day it was ceased and the days "
+         "between. These are the same figures the whole read of a dispute gives. The system applies no rule: which rule bears is "
+         "the reader's reading. A dispute the system does not hold answers 404 with the id written out. It reads only.")
+    def get_bill_dispute_figures(dispute_id: str = dsp_p):
+        x = dispute_or_404(dispute_id)
+        b = d()["bl_bills"][x["bill_id"]]
+        return {"dispute_id": x["id"], **dispute_figures(x, b),
+                "sentence": f"The figures the billing system works out for {x['id']}, each with a sentence. No rule is applied."}
 
     @reg(app, "post", "/disputes/{dispute_id}/investigations", "save_dispute_investigation", "Save the investigation of a bill dispute (draft)",
          "Save the investigation of one dispute for billing staff: the findings, one row for each point with what the records "

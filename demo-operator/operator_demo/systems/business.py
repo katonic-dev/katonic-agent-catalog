@@ -42,6 +42,7 @@ ASK_SPEED_ONE = "ask the customer about the speed of line {line} before {req} is
 ASK_SPEEDS = ("ask the customer about the speeds of lines {lines} before {req} is quoted, their addresses take less than the "
               "speeds asked")
 SETTLE_KEYED = "settle with the customer which of the text and keyed {lines} holds before {req} is quoted, {tail}"
+KEY_SITE = "have the sales team key the {what} that the text of {req} names and no line holds, before {req} is quoted"
 ASK_BEYOND = "ask the customer about what {req} asks that the price rules do not offer, the draft prices only what was keyed"
 DECIDE_QUOTE = "decide on a quote for {req} with the pricing desk, every line of it is confirmed and priced by the system"
 TENDER_MARK = Literal["answered", "answered, source on its expiry day", "source expired", "close, not the same", "disagree", "no source"]
@@ -170,7 +171,8 @@ class QuoteRow(Loose):
     mark: QUOTE_MARK = Field(..., description="confirmed, could not be confirmed (address not found), speed above what the address "
                                               "takes, not in the catalogue, for the pricing desk (a discount is asked for), rules "
                                               "silent (the price rules do not price what was asked), or disagree (the customer's text "
-                                              "and the keyed line differ).")
+                                              "and the keyed line differ; on a row with no line, a site the text names and no line "
+                                              "holds).")
 
 
 class QuoteDraft(Loose):
@@ -188,7 +190,9 @@ class QuoteDraft(Loose):
                           "line 2 before REQ-4690 is quoted, the inventory does not find it'; where a row is marked speed above "
                           "what the address takes, 'ask the customer about the speed of line 2 before REQ-4690 is quoted, its "
                           "address takes at most 300 Mbps'; where a row is marked disagree, 'settle with the customer which of the "
-                          "text and keyed line 2 holds before REQ-4690 is quoted, the two differ'; where a row is marked not in "
+                          "text and keyed line 2 holds before REQ-4690 is quoted, the two differ'; where a row with no line is "
+                          "marked disagree (a site the text names and no line holds), 'have the sales team key the site that the "
+                          "text of REQ-4690 names and no line holds, before REQ-4690 is quoted'; where a row is marked not in "
                           "the catalogue, 'ask the customer about what REQ-4690 asks that the price rules do not offer, the draft "
                           "prices only what was keyed'; otherwise 'decide on a quote for REQ-4690 with the pricing desk, every line "
                           "of it is confirmed and priced by the system'. Send the words without the word Proposal in front.")
@@ -431,7 +435,7 @@ def build(ctx: Ctx):
 
     def requirement_view(req: dict) -> dict:
         figures = quote_figures(req)
-        return {**{k: copy.deepcopy(v) for k, v in req.items() if k not in ("quote_drafts", "lines")},
+        return {**{k: copy.deepcopy(v) for k, v in req.items() if k not in ("quote_drafts", "lines", "documents")},
                 "drafts_on_file": {"quote_drafts": len(req.get("quote_drafts", []))},
                 "lines": figures["lines"],
                 "added_by_the_operator": {"operator_date": today().isoformat(), **figures["totals"],
@@ -485,6 +489,29 @@ def build(ctx: Ctx):
         return listing(items, sentence=f"Requirements found: {len(items)}." if items else
                        "The business system holds no requirement that matches.")
 
+    @reg(app, "get", "/requirements/{requirement_id}/as-received", "get_requirement_as_received",
+         "Get one requirement as it was received, with its documents",
+         "Read one business customer's requirement as it was received and nothing more: the customer by id and name, when it was "
+         "received and by whom, the account manager, the status, and documents: each paper the requirement arrived with, in "
+         "order, with its number (document 1, document 2, ...), its kind (an email from the customer, a site list or a request "
+         "for quote attached to it, the customer's supplier request form, a note of the account manager), who it is from, when "
+         "it was received, its subject and its text word for word. Then lines: the site lines a member of the sales team keyed "
+         "from the documents, each with its number, the site's name, the address, the service, the speed, the service level, "
+         "the term in months and, for Voice Lines, the blocks of 10 channels. Nothing is worked out: no serviceability, no "
+         "price, no total, no standing, no sentence and no count of drafts. Whether a keyed line says what the documents ask is "
+         "for a reader; the serviceability of an address is read from the inventory. An id the system does not hold answers 404 "
+         "with the id written out.")
+    def get_requirement_as_received(requirement_id: str = req_p):
+        r = requirement_or_404(requirement_id)
+        out = {k: copy.deepcopy(r[k]) for k in ("id", "customer_id", "customer_name", "received", "received_by", "account_manager",
+                                                 "status", "keyed_by")}
+        out["documents"] = copy.deepcopy(r.get("documents") or [{"number": 1, "kind": "email from the customer",
+                                                                  "from": r["customer_name"], "received": r["received"],
+                                                                  "subject": "Requirement", "text": r["text"]}])
+        out["lines"] = [{k: copy.deepcopy(ln.get(k)) for k in ("line", "site", "address", "service", "speed", "service_level",
+                                                               "term_months", "blocks")} for ln in r["lines"]]
+        return out
+
     @reg(app, "get", "/requirements/{requirement_id}", "get_requirement", "Get one requirement with its serviceability and the system's prices",
          "Read one business customer's requirement, whole, in one call. First as it was received: the customer by id and name, "
          "when it was received, the account manager, the status, and text: what the customer sent, word for word. Then lines: the "
@@ -505,7 +532,7 @@ def build(ctx: Ctx):
         return requirement_view(requirement_or_404(requirement_id))
 
     def quote_proposal(req: dict, figures: dict, rows: list) -> str:
-        """The next step, the first of seven that fits, from the marks of the rows and the system's own figures."""
+        """The next step, the first of eight that fits, from the marks of the rows and the system's own figures."""
         def lines_marked(mark: str) -> list:
             return sorted(r.line for r in rows if r.mark == mark and r.line is not None)
         marks = [r.mark for r in rows]
@@ -534,6 +561,9 @@ def build(ctx: Ctx):
             one = len(differ) == 1
             return SETTLE_KEYED.format(lines=("line " if one else "lines ") + _and(differ), req=req["id"],
                                        tail="the two differ" if one else "each line differs from the text")
+        unkeyed = [r for r in rows if r.mark == "disagree" and r.line is None]
+        if unkeyed:
+            return KEY_SITE.format(what="site" if len(unkeyed) == 1 else "sites", req=req["id"])
         if "not in the catalogue" in marks:
             return ASK_BEYOND.format(req=req["id"])
         return DECIDE_QUOTE.format(req=req["id"])
@@ -548,10 +578,10 @@ def build(ctx: Ctx):
          "line the requirement does not hold. Refused with 409, and nothing saved, when a mark says the opposite of the "
          "serviceability: a line the system confirms marked could not be confirmed or speed above what the address takes; a line "
          "the system does not confirm marked confirmed; or a proposal that is not the one the rows and the system's figures call "
-         "for (the refusal names it). The proposal names the next step, the first of seven that fits: a discount for the pricing "
+         "for (the refusal names it). The proposal names the next step, the first of eight that fits: a discount for the pricing "
          "desk; a term the price rules hold no factor for; an address the inventory does not find; a speed above what the address "
-         "takes; a keyed line that differs from the text; something the price rules do not offer; otherwise a decision on a quote "
-         "with the pricing desk.")
+         "takes; a keyed line that differs from the text; a site the text names and no line holds; something the price rules do "
+         "not offer; otherwise a decision on a quote with the pricing desk.")
     def save_quote_draft(body: QuoteDraft, requirement_id: str = req_p):
         req = requirement_or_404(requirement_id)
         figures = quote_figures(req)
@@ -682,7 +712,7 @@ def build(ctx: Ctx):
         return [source_view(s) for s in sources().values() if words & set(s["search_words"])]
 
     def tender_view(t: dict) -> dict:
-        return {**{k: copy.deepcopy(v) for k, v in t.items() if k != "responses"},
+        return {**{k: copy.deepcopy(v) for k, v in t.items() if k not in ("responses", "document")},
                 "drafts_on_file": {"tender_responses": len(t.get("responses", []))},
                 "added_by_the_operator": {"operator_date": today().isoformat(),
                                           "days_to_the_closing_date": days_between(today().isoformat(), t["closes_on"]),
@@ -736,6 +766,37 @@ def build(ctx: Ctx):
         return listing(found, operator_date=today().isoformat(),
                        sentence=(f"Sources found: {len(found)}." if found else
                                  f"No approved answer or certificate matches any of these words: {text.strip()}."))
+
+    @reg(app, "get", "/tenders/{tender_id}/document", "get_tender_document", "Get a tender's document as it was received",
+         "Read the buyer's document of one tender as it was received: the buyer, its reference, the title, the date received, "
+         "the closing date, the bid manager, and the text whole, with its sections, its instructions to bidders and the questions "
+         "set among them as the buyer wrote them. Nothing is keyed, counted or worked out: no list of questions, no count of "
+         "days and no drafts. What the document asks, and of whom, is for a reader. An id the system does not hold answers 404 "
+         "with the id written out.")
+    def get_tender_document(tender_id: str = tnd_p):
+        t = tender_or_404(tender_id)
+        doc = t.get("document") or {}
+        return {"id": t["id"], "buyer": t["buyer"], "reference": doc.get("reference"), "title": doc.get("title"),
+                "received": t["received"], "closes_on": t["closes_on"], "bid_manager": t["bid_manager"],
+                "text": doc.get("text", "")}
+
+    def source_as_recorded(src: dict) -> dict:
+        return {k: copy.deepcopy(v) for k, v in src.items() if k != "search_words"}
+
+    @reg(app, "get", "/approved-answers/search/as-recorded", "search_approved_answers_as_recorded",
+         "Search the approved answers and certificates as they were recorded",
+         "Search the library of approved answers and certificates by the words given. A source matches when any word of the "
+         "text is one of its search words: any word, never all of them. With no text, every source is listed. Each match is "
+         "given as it was recorded: its id, kind, subject, text word for word, the date approved or issued, the role of its "
+         "owner and its expiry date, and for a certificate its name, number and the body that issued it. It gives no note of "
+         "whether a source is in date and takes no tender: which words to search for, and whether a source is about a "
+         "question, are for a reader.")
+    def search_approved_answers_as_recorded(text: str = Query("", description="Words to look for. Any word matches. Leave empty "
+                                                                              "to list every source.")):
+        words = set(_words(text))
+        found = [source_as_recorded(s) for s in sources().values() if not words or words & set(s["search_words"])]
+        return listing(found, sentence=(f"Sources found: {len(found)}." if found else
+                                        f"No approved answer or certificate matches any of these words: {text.strip()}."))
 
     @reg(app, "get", "/approved-answers/{answer_id}", "get_approved_answer", "Get one approved answer",
          "Read one approved answer by its id (ANS-01 to ANS-12): its subject, its text word for word, the date it was approved, the "
@@ -927,6 +988,17 @@ def build(ctx: Ctx):
     def get_contract_service_levels(contract_id: str = ctr_p):
         return contract_view(contract_or_404(contract_id))
 
+    @reg(app, "get", "/contracts/{contract_id}/as-recorded", "get_contract_as_recorded", "Get a contract as it was recorded",
+         "Read one contract as it was recorded and nothing more: the customer by id and name, the service by id, the service level "
+         "bought, the start date and the term in months, the service manager, where the report goes, and the numbered terms SL-1 to "
+         "SL-6, each with its id, title, text word for word, its figure and whether it is a target or an exclusion. Nothing is "
+         "added: no notice term of the change system, no sentence on what the terms cover, no report sent and no count of drafts. "
+         "An id the system does not hold answers 404 with the id written out.")
+    def get_contract_as_recorded(contract_id: str = ctr_p):
+        c = contract_or_404(contract_id)
+        return {k: copy.deepcopy(c[k]) for k in ("id", "customer_id", "customer_name", "service_id", "service_level", "starts_on",
+                                                  "term_months", "service_manager", "report_to", "service_levels")}
+
     # ------------------------------------------------------------ the month's figures
     def month_window(first: date) -> tuple[str, str, int]:
         after = month_after(first)
@@ -1112,6 +1184,32 @@ def build(ctx: Ctx):
     def get_service_level_month(contract_id: str = ctr_p, month: str = month_p):
         c = contract_or_404(contract_id)
         return month_view(c, parse_month(month, today()))
+
+    @reg(app, "get", "/contracts/{contract_id}/months/{month}/as-recorded", "get_service_level_month_as_recorded",
+         "Get the outages and tickets of a contract's month as they were recorded",
+         "Read one contract's month as it was recorded and nothing more: the outages of its service in the month in order, each "
+         "with its id from the assurance system, what was recorded of it, its start, its end, its minutes, whether it was planned, "
+         "the ids of the tickets raised while it lasted and, for planned work, the day the notice to the customer was sent and how; "
+         "and the tickets of the service raised in the month, each with its id, name, status and the time it was raised. The notes "
+         "of a ticket are read with the ticket itself, from the assurance system. Nothing is worked out: no measure, no standing, "
+         "no count of days between a notice and the work, no minutes to a first response and no sentence. For a month that is not "
+         "over on the operator date, or before the contract started, the answer is 200 with month_complete false, no outage, no "
+         "ticket and a sentence that says why. An id the system does not hold answers 404.")
+    def get_service_level_month_as_recorded(contract_id: str = ctr_p, month: str = month_p):
+        c = contract_or_404(contract_id)
+        first = parse_month(month, today())
+        complete, why = month_state(c, first)
+        base = {"contract_id": c["id"], "service_id": c["service_id"], "month": first.isoformat()[:7], "month_written_out": month_label(first),
+                "operator_date": today().isoformat(), "month_complete": complete}
+        if not complete:
+            return {**base, "outages": [], "tickets": [], "sentence": why}
+        outages = [{"outage_id": o["outage_id"], "description": o["description"], "start": o["start"], "end": o["end"],
+                    "minutes": o["minutes_in_the_month"], "planned": o["planned"], "ticket_ids": list(o["ticket_ids"]),
+                    "notice_to_the_customer": ({"sent_on": o["notice"]["sent_on"], "means": o["notice"]["means"]}
+                                               if o["planned"] and o["notice"] and o["notice"]["sent_on"] else None)}
+                   for o in outages_of(c, first)]
+        tickets = [{"id": t["id"], "name": t["name"], "status": t["status"], "creationDate": t["creationDate"]} for t in tickets_of(c, first)]
+        return {**base, "outages": outages, "tickets": tickets, "sentence": ""}
 
     def checked_exclusions(c: dict, first: date, exclusions: list, ending: str = "Nothing was worked out.") -> dict:
         outages = {o["outage_id"]: o for o in outages_of(c, first)}

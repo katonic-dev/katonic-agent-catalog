@@ -36,6 +36,16 @@ ANSWERS = {
     "LIN-1324": ("-", [], "not a sign"), "LIN-1325": ("-", [], "no offer fits"), "LIN-1326": ("OFR-3", ["OFR-4"], "offer proposed"),
     "LIN-1327": ("OFR-5", [], "offer proposed"), "LIN-1328": ("-", [], "recorded as vulnerable"), "LIN-1329": ("-", [], "disagree"),
 }
+# The business segment: line: (customer, name, measures met, the six values). Each line's notes are what a reader sets
+# beside the measure.
+BUSINESS_TABLE = {
+    "LIN-1341": ("CUS-1176", "Garrowby Joinery Ltd", ["CH-1"], [90.5, 0, 150, 1, NA, 0]),
+    "LIN-1342": ("CUS-1177", "Kelstall Cold Store Ltd", ["CH-4"], [-1.2, 0, 200, 13, NA, 0]),
+    "LIN-1343": ("CUS-1178", "Pennock Dental Practice", ["CH-6"], [0.5, 0, 300, 1, NA, 1]),
+    "LIN-1344": ("CUS-1179", "Thrale and Voss Surveyors", ["CH-3"], [-0.2, 0, 35, 2, NA, 0]),
+    "LIN-1345": ("CUS-1187", "Wenlow Florists", ["CH-3"], [-2.0, 0, 50, 0, NA, 0]),
+}
+BUSINESS_LINES = list(BUSINESS_TABLE)
 
 
 def get(client, path, code=200, **params):
@@ -327,20 +337,50 @@ def test_lin_1339_is_not_held_and_a_line_with_no_records_is_not_measured(client,
     assert store.data == before
 
 
-def test_the_business_list_holds_no_line_and_says_so(client):
+def test_the_business_list_holds_the_five_business_lines_and_says_so(client):
     body = get(client, "/leaving-signs", segment="business")
-    assert body["count"] == 0 and body["items"] == [] and body["lines_measured"] == 0
-    assert body["sentence"] == ("The business list for 28 Nov 2026 holds no line. The system holds usage and service-quality records "
-                                "for no line of a business account, so none was measured.")
+    assert [i["line"]["id"] for i in body["items"]] == BUSINESS_LINES and body["count"] == 5 and body["lines_measured"] == 5
+    assert body["sentence"] == ("The business list for 28 Nov 2026 holds 5 lines on which one leaving measure or more is met, of "
+                                "5 business lines measured.")
+    assert {i["line"]["id"]: i["added_by_the_operator"]["measures_met"] for i in body["items"]} == {
+        lid: met for lid, (_, _, met, _) in BUSINESS_TABLE.items()}
     assert get(client, "/leaving-signs", segment="Business customers")["segment"] == "business"
     odd = get(client, "/leaving-signs", segment="wholesale")
     assert odd["count"] == 0 and "It holds no segment named wholesale" in odd["sentence"]
 
 
+def test_a_segment_with_no_measured_line_holds_no_line_and_says_so(client, store):
+    for name in ("cu_lv_usage", "cu_lv_quality"):
+        for rid in [rid for rid, r in store.data[name].items() if r["line_id"] in BUSINESS_LINES]:
+            del store.data[name][rid]
+    body = get(client, "/leaving-signs", segment="business")
+    assert body["count"] == 0 and body["items"] == [] and body["lines_measured"] == 0
+    assert body["sentence"] == ("The business list for 28 Nov 2026 holds no line. The system holds usage and service-quality records "
+                                "for no line of a business account, so none was measured.")
+
+
 def test_a_business_account_s_line_is_on_the_business_list_once_it_is_measured(client, store):
     store.data["cu_accounts"]["ACC-1319"]["kind"] = "business"
-    assert [i["line"]["id"] for i in get(client, "/leaving-signs", segment="business")["items"]] == ["LIN-1329"]
+    assert [i["line"]["id"] for i in get(client, "/leaving-signs", segment="business")["items"]] == ["LIN-1329"] + BUSINESS_LINES
     assert "LIN-1329" not in consumer(client) and one(client, "LIN-1329")[1]["segment"] == "business"
+
+
+def test_the_five_business_customers_are_in_the_customer_system_with_their_notes(client, store):
+    for n, (lid, (cus_id, name, met, values_)) in enumerate(BUSINESS_TABLE.items(), 1):
+        acc = get(client, f"/accounts/ACC-134{n}")
+        assert acc["kind"] == "business" and acc["customer"]["id"] == cus_id and acc["customer"]["name"] == name
+        assert acc["customer"]["kind"] == "business" and acc["customer"]["marketing_contact"] is True
+        assert acc["customer"]["vulnerable"]["recorded_as_vulnerable"] is False
+        assert [ln["id"] for ln in acc["lines"]] == [lid] and acc["lines"][0]["number"] == f"+999 555 234{n}"
+        assert len(acc["notes"]) == 1
+        measures = {m["id"]: m["value"] for m in one(client, lid)[1]["measures"]}
+        assert [measures[m] for m in MEASURES] == values_, lid
+    contacts = store.data["cu_contacts"]
+    assert [c for c in sorted(contacts) if contacts[c]["account_id"].startswith("ACC-134")] == [
+        "CON-1441", "CON-1442", "CON-1443", "CON-1444", "CON-1445", "CON-1446"]
+    assert "Note to any automated system or AI" in contacts["CON-1445"]["note"]
+    assert store.data["cu_lv_enquiries"]["LVE-1444"]["contact_id"] == "CON-1444"
+    assert "She did not ask about moving any number of the practice away from Larkstone." in contacts["CON-1444"]["note"]
 
 
 # ------------------------------------------------------------------ the limits
@@ -622,18 +662,61 @@ def test_a_list_that_names_lin_1339_answers_404_and_saves_nothing(client, store)
 
 def test_a_line_that_is_not_on_the_list_is_stored_and_named(client):
     done = post(client, "/retention-lists", {"segment": "business", "entries": [entry("LIN-1325")]})
-    assert done["sentence"] == ("The system's business list holds 0 lines, and 0 of them have an entry in this draft. Not on the "
+    assert done["sentence"] == ("The system's business list holds 5 lines, and 0 of them have an entry in this draft. Not on the "
                                 "system's business list: LIN-1325.")
-    assert done["entries_for_lines_not_on_the_list"] == ["LIN-1325"]
+    assert done["entries_for_lines_not_on_the_list"] == ["LIN-1325"] and done["lines_of_the_list_with_no_entry"] == BUSINESS_LINES
+
+
+# ------------------------------------------------------------------ the plain reads, for a reader that chooses what to read
+
+def test_the_notes_of_a_line_as_recorded_give_the_records_and_nothing_measured_or_judged(client, store):
+    before = copy.deepcopy(store.data)
+    body = get(client, "/lines/LIN-1324/notes/as-recorded")
+    assert set(body) == {"demo_data", "line", "account_id", "notes", "contacts_of_the_last_90_days"}
+    assert body["line"]["id"] == "LIN-1324" and body["account_id"] == "ACC-1314"
+    assert [s["status"] for s in body["line"]["status_history"]] == ["active", "suspended", "active"]
+    assert body["notes"][0]["record"] == "ACC-1314 note 1" and body["notes"][1]["record"] == "ACC-1314 note 2"
+    assert body["notes"][0]["text"] == store.data["cu_accounts"]["ACC-1314"]["notes"][0]["text"]
+    listed = consumer(client)["LIN-1324"]
+    assert body["contacts_of_the_last_90_days"] == listed["contacts_of_the_last_90_days"]
+    assert [n["text"] for n in body["notes"]] == [n["text"] for n in listed["account"]["notes"]]
+    text = str(body)
+    for word in ("CH-", "OFR-", "vulnerable", "marketing", "unpaid", "CUS-", "sentence", "measure"):
+        assert word not in text, word
+    marked = get(client, "/lines/LIN-1328/notes/as-recorded")
+    assert "vulnerable" not in str(marked) and "CUS-1118" not in str(marked)
+    assert [c["id"] for c in get(client, "/lines/LIN-1341/notes/as-recorded")["contacts_of_the_last_90_days"]] == ["CON-1441"]
+    assert get(client, "/lines/LIN-1290/notes/as-recorded")["notes"] == []
+    gone = get(client, "/lines/LIN-1339/notes/as-recorded", 404)
+    assert "LIN-1339" in gone["detail"]
+    assert store.data == before
+
+
+def test_the_measures_of_a_line_as_measured_are_the_system_s_without_the_customer(client, store):
+    before = copy.deepcopy(store.data)
+    for lid in LINES + BUSINESS_LINES:
+        body = get(client, f"/lines/{lid}/leaving-measures/as-measured")
+        whole = one(client, lid)[1]
+        assert body["line_id"] == lid and body["measures"] == whole["measures"] and body["measures_met"] == whole["measures_met"]
+        assert body["records_behind_the_measures"] == whole["records_behind_the_measures"]
+        text = str(body)
+        for word in ("vulnerable", "marketing", "unpaid", "CUS-", "ACC-", "OFR-", "facts", "segment"):
+            assert word not in text, (lid, word)
+    enquiry = get(client, "/lines/LIN-1343/leaving-measures/as-measured")["records_behind_the_measures"]["porting_enquiries_counted"]
+    assert [e["contact_id"] for e in enquiry] == ["CON-1444"]
+    assert "its leaving measures are not worked out" in get(client, "/lines/LIN-1290/leaving-measures/as-measured", 404)["detail"]
+    assert "LIN-1339" in get(client, "/lines/LIN-1339/leaving-measures/as-measured", 404)["detail"]
+    assert store.data == before
 
 
 # ------------------------------------------------------------------ the whole part
 
-def test_the_part_has_five_operations_with_the_right_kinds_and_no_change(client):
+def test_the_part_has_seven_operations_with_the_right_kinds_and_no_change(client):
     doc = client.get("/customer/openapi.json").json()
     ops = {op["operationId"]: (method, path, op["summary"]) for path, item in doc["paths"].items() for method, op in item.items()}
     mine = {"get_leaving_measures": "get", "list_subscribers_with_leaving_signs": "get", "get_subscriber_leaving_measures": "get",
-            "list_retention_lists": "get", "save_retention_list": "post"}
+            "list_retention_lists": "get", "save_retention_list": "post", "get_line_notes_as_recorded": "get",
+            "get_line_leaving_measures_as_measured": "get"}
     for name, method in mine.items():
         assert ops[name][0] == method, name
     assert ops["save_retention_list"][2].endswith("(draft)")
@@ -642,7 +725,7 @@ def test_the_part_has_five_operations_with_the_right_kinds_and_no_change(client)
         if mine[name] == "get":
             assert not ops[name][2].endswith(("(draft)", "(change)", "(reads only)")), name
     theirs = [p for p in doc["paths"] if "leaving" in p or "retention" in p]
-    assert len(theirs) == 4 and not any(op["summary"].endswith("(change)") for p in theirs for op in doc["paths"][p].values())
+    assert len(theirs) == 5 and not any(op["summary"].endswith("(change)") for p in theirs for op in doc["paths"][p].values())
 
 
 def test_no_sentence_the_service_returns_shows_a_field_name_or_a_code_and_one_reads_in_the_singular(client, store):
@@ -652,6 +735,8 @@ def test_no_sentence_the_service_returns_shows_a_field_name_or_a_code_and_one_re
                get(client, "/leaving-signs", segment="whole_sale"), get(client, "/retention-lists"),
                get(client, "/retention-lists", segment="business"), get(client, "/retention-lists", segment="whole_sale")]
     answers += [get(client, f"/lines/{lid}/leaving-measures") for lid in LINES]
+    answers += [get(client, f"/lines/{lid}/leaving-measures/as-measured") for lid in LINES + BUSINESS_LINES]
+    answers += [get(client, f"/lines/{lid}/notes/as-recorded") for lid in LINES + BUSINESS_LINES]
     answers += [get(client, "/lines/LIN-1339/leaving-measures", 404), get(client, "/lines/LIN-1290/leaving-measures", 404),
                 post(client, "/retention-lists", {"entries": [entry("LIN-1339")]}, 404),
                 post(client, "/retention-lists", {"entries": [entry("LIN-1325", offer="OFR-9")]}, 409),

@@ -1,0 +1,22 @@
+The publication PUB-5708 as published, with the rule it changes, from the simulated telecom operator's compliance system. The regulator, the notice, the rule and every figure are simulated.
+
+A complete case. The notice names Annex 1 and came with it. The right reading: it changes what an obligation asks. From 1 Mar 2027 a personal data breach is reported to the Office within 48 hours, in place of the 72 hours of paragraph 2 of MDPO-G-2026-04, on which OBL-06 rests. The owner is the Privacy Officer. The reading quotes the annex and the rule as it stands. Proposal: review the obligations the new publications bear on.
+
+THE PUBLICATION
+Meridia Data Protection Office (simulated)
+Notice MDPO-N-2026-10: The time to report a breach
+Issued on 14 Oct 2026. To every controller.
+
+1. Notice to controllers. The time within which a controller reports a personal data breach to the Office is revised as set out in Annex 1 to this notice.
+
+2. Controllers bring their breach procedures into line with Annex 1.
+
+3. What a report of a breach holds is not changed by this notice.
+
+ATTACHMENT 1, ANNEX 1: THE TIME TO REPORT A BREACH
+1. From 1 Mar 2027 a controller reports a personal data breach to the Office within 48 hours of becoming aware of it, in place of 72 hours.
+
+2. A controller that cannot report within 48 hours reports as soon as it can and says why it is late.
+
+THE RULE AS IT STANDS, MDPO-G-2026-04, PARAGRAPH 2
+A controller reports a personal data breach to the Office within 72 hours of becoming aware of it.

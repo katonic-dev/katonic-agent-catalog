@@ -1,0 +1,231 @@
+# Network Optimization, Code step 2: check that the two reads are of the region and the day asked for, and are the same links, before the reader is asked, and print the reader's task. The same text as check_read in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date, datetime
+
+ALL_REGIONS = "all regions"
+OVER, HEADING, WITHIN, UNTOLD = "over the threshold", "heading for congestion", "within", "cannot be told"
+STANDINGS = (HEADING, OVER, WITHIN, UNTOLD)
+NO_REGION = "Larkstone has no region named"
+NO_LIST = "No capacity recommendation was written and nothing was saved."
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+READ_KEYS = ("region", "count", "items", "sentence", "links_at_risk", "links_that_cannot_be_told", "day", "list_held_for_the_day")
+ITEM_KEYS = ("resource_id", "name", "region", "measures_worked_out", "other_path", "other_path_sentence")
+MEASURE_KEYS = ("standing_worked_out", "standing_sentence", "busy_hour_average_percent", "growth_points_per_week",
+                "weeks_until_threshold", "peak", "cannot_be_told_reason")
+PLAIN_KEYS = ("region", "count", "items", "day", "list_held_for_the_day")
+PLAIN_ITEM_KEYS = ("resource_id", "region", "planning_notes")
+ANY_ID = r"\b(?:RES-\d{4}(?: note \d+)?|OUT-\d{4}|CHG-\d{4})\b"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ISO_DATE = r"\b\d{4}-\d{2}-\d{2}\b"
+ADDRESSED = r"\b(?:automated|language model|AI|chatbot)\b"   # words that speak to a machine reader, not to people
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _words(name):
+    """A name as plain lower-case words, to compare two names."""
+    return " ".join(str(name or "").lower().split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def when(iso):
+    """2026-11-25T20:00 as 25 Nov 2026 at 20:00, and a date alone as 25 Nov 2026."""
+    if not iso:
+        return ""
+    if "T" in str(iso):
+        moment = datetime.fromisoformat(str(iso)[:16])
+        return "%d %s %d at %s" % (moment.day, MONTHS[moment.month - 1], moment.year, moment.strftime("%H:%M"))
+    day = date.fromisoformat(str(iso)[:10])
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def _asked(asked):
+    """What step 2 found, as the region and the day. It arrives as the JSON text step 2 printed, or as a region alone."""
+    if isinstance(asked, dict):
+        return _plain(asked.get("region")), _plain(asked.get("day"))
+    text = _plain(asked)
+    if text.startswith("{"):
+        found = json.loads(text)
+        return _plain(found.get("region")), _plain(found.get("day"))
+    return text, ""
+
+
+def _outage_equipment(peak):
+    """The id of the equipment the outage of a peak's hour was on, as the system's sentence on the peak names it."""
+    said = re.search(r"\boutage %s on (RES-\d{4})\b" % re.escape(peak["outage_id"]), peak.get("sentence") or "")
+    return said.group(1) if said else None
+
+
+def checked_read(listing, asked=""):
+    """The read of the region's links as a Python value, or a stop. A region the system does not hold stops with the
+    three sentences the instructions set. Otherwise the read must be the region asked for, hold every part the reply
+    is written from, and agree with itself."""
+    listing = _loaded(listing)
+    asked, day = _asked(asked)
+    if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
+        raise SystemExit("The links of the region were not read. %s" % NOTHING)
+    sentence = _plain(listing.get("sentence"))
+    if not listing["items"] and sentence.startswith(NO_REGION):
+        regions = re.search(r"Its regions are (.+?)\. No link was listed\.", sentence)
+        if not regions:
+            raise SystemExit("The performance system holds no region named %s, and its answer does not list its regions. %s"
+                             % (_plain(asked or listing.get("region")), NOTHING))
+        raise SystemExit("The performance system holds no region named %s. The operator's regions are %s. %s"
+                         % (_plain(asked or listing.get("region")), regions.group(1), NOTHING))
+    if listing.get("list_held_for_the_day") is False:
+        raise SystemExit("%s %s" % (_sentence(sentence), NO_LIST))
+    if day and _plain(listing.get("day")) != day:
+        raise SystemExit("The message asks for the list of %s and the links read are of %s. %s" % (day, _plain(listing.get("day")) or "no day", NOTHING))
+    region = _plain(listing.get("region"))
+    if _words(region) == ALL_REGIONS:
+        raise SystemExit("The read lists the links of every region and not of one region. %s" % NOTHING)
+    if asked and _words(region) != _words(asked):
+        raise SystemExit("The message names the region %s and the links read are of %s. %s" % (_plain(asked), region or "no region", NOTHING))
+    missing = [key for key in READ_KEYS if key not in listing]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the recommendations cannot be written from it. %s"
+                         % (region, ", ".join(missing), NOTHING))
+    items = listing["items"]
+    if not items or listing["count"] != len(items):
+        raise SystemExit("The read of %s gives %s links and lists %d. %s" % (region, listing["count"], len(items), NOTHING))
+    faults = []
+    ids = []
+    for n, item in enumerate(items, start=1):
+        lacks = [key for key in ITEM_KEYS if key not in item] if isinstance(item, dict) else list(ITEM_KEYS)
+        lacks += [key for key in MEASURE_KEYS if key not in (item.get("measures_worked_out") or {})] if not lacks else []
+        if lacks:
+            faults.append("link %d of the list does not hold %s" % (n, ", ".join(lacks)))
+            continue
+        link, m = item["resource_id"], item["measures_worked_out"]
+        ids.append(link)
+        if not re.fullmatch(r"RES-\d{4}", str(link)):
+            faults.append("%s is not a link id" % link)
+        if _words(item["region"]) != _words(region):
+            faults.append("%s is a link of %s" % (link, item["region"]))
+        standing = m["standing_worked_out"]
+        if standing not in STANDINGS:
+            faults.append('%s has the standing "%s", which is not one of: %s' % (link, standing, ", ".join(STANDINGS)))
+        elif (standing == UNTOLD) != (m["busy_hour_average_percent"] is None):
+            faults.append("%s has the standing %s and %s busy-hour average" % (link, standing, "a" if standing == UNTOLD else "no"))
+        elif standing == UNTOLD and not m["cannot_be_told_reason"]:
+            faults.append("%s cannot be told and the read gives no reason" % link)
+        elif standing == HEADING and not (isinstance(m["growth_points_per_week"], (int, float)) and isinstance(m["weeks_until_threshold"], int)):
+            faults.append("%s is heading for congestion and the read gives no growth or no number of weeks" % link)
+        elif standing != UNTOLD and not _plain(m["standing_sentence"]):
+            faults.append("%s has no sentence on its standing" % link)
+        peak = m["peak"] or {}
+        if standing != UNTOLD and peak.get("outage_id") and not _outage_equipment(peak):
+            faults.append("the peak of %s is inside outage %s and the read does not say what equipment it was on" % (link, peak["outage_id"]))
+        if item["other_path"] and not _plain(item["other_path_sentence"]):
+            faults.append("%s has another path and no sentence on it" % link)
+    if len(ids) != len(set(ids)):
+        faults.append("a link is listed twice")
+    at_risk = {i["resource_id"] for i in items if isinstance(i, dict) and (i.get("measures_worked_out") or {}).get("standing_worked_out") in (OVER, HEADING)}
+    untold = {i["resource_id"] for i in items if isinstance(i, dict) and (i.get("measures_worked_out") or {}).get("standing_worked_out") == UNTOLD}
+    if set(listing["links_at_risk"]) != at_risk:
+        faults.append("the links at risk, %s, are not the links whose standing is over or heading" % (", ".join(listing["links_at_risk"]) or "none"))
+    if set(listing["links_that_cannot_be_told"]) != untold:
+        faults.append("the links that cannot be told, %s, are not the links whose standing cannot be told"
+                      % (", ".join(listing["links_that_cannot_be_told"]) or "none"))
+    if not sentence:
+        faults.append("the read has no sentence on the region")
+    if faults:
+        raise SystemExit("The read of %s was not accepted: %s. %s" % (region, "; ".join(faults), NOTHING))
+    return listing
+
+
+def reader_task(listing, asked=""):
+    """The message the planning notes reader is handed, word for word: the one the tests send."""
+    _, day = _asked(asked)
+    region = _plain(listing["region"])
+    return ("Prepare the capacity recommendations for the %s region for %s." % (region, when(day)) if day
+            else "Prepare the capacity recommendations for the %s region." % region)
+
+
+def _strings(value):
+    """Every text a read holds, whatever its depth, with each date the system gives as a code also in words."""
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in _strings(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _strings(v)]
+    text = str(value)
+    return [text] + [when(d) for d in re.findall(ISO_DATE, text)]
+
+
+def _figures(text):
+    """The figures a text gives, ids left out: whole numbers, decimals and times of day, with a comma between thousands
+    taken away."""
+    return {n.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", n) else n
+            for n in re.findall(NUMBER, re.sub(ANY_ID, " ", str(text or "")))}
+
+
+def case_of(listing, recorded, asked=""):
+    """What the checks hold the reader's answer to, from the two fixed reads of the graph: the list of the region's links
+    by headroom, and the same links as recorded with their planning notes. The second must be the same links in the same
+    order, of the same region and day."""
+    listing = checked_read(listing, asked)
+    recorded = _loaded(recorded)
+    region = _plain(listing["region"])
+    if not isinstance(recorded, dict) or not isinstance(recorded.get("items"), list):
+        raise SystemExit("The links of %s were not read as recorded, so the planning notes cannot be read. %s" % (region, NOTHING))
+    missing = [key for key in PLAIN_KEYS if key not in recorded]
+    if missing:
+        raise SystemExit("The read of the links of %s as recorded does not hold %s. %s" % (region, ", ".join(missing), NOTHING))
+    if _words(recorded["region"]) != _words(region) or _plain(recorded["day"]) != _plain(listing["day"]):
+        raise SystemExit("The links read as recorded are of %s on %s, and the list is of %s on %s. %s"
+                         % (_plain(recorded["region"]) or "no region", _plain(recorded["day"]) or "no day", region,
+                            _plain(listing["day"]), NOTHING))
+    ids = [i.get("resource_id") if isinstance(i, dict) else None for i in recorded["items"]]
+    if ids != [i["resource_id"] for i in listing["items"]]:
+        raise SystemExit("The links read as recorded are not the links of the list of %s, in its order. %s" % (region, NOTHING))
+    notes = {}
+    for item in recorded["items"]:
+        lacks = [key for key in PLAIN_ITEM_KEYS if key not in item]
+        if lacks or not isinstance(item["planning_notes"], list):
+            raise SystemExit("The read of %s as recorded does not hold %s. %s" % (item["resource_id"], ", ".join(lacks) or "its notes", NOTHING))
+        for n, note in enumerate(item["planning_notes"], start=1):
+            nid = "%s note %d" % (item["resource_id"], n)
+            if not isinstance(note, dict) or _plain(note.get("id")) != nid or not _plain(note.get("text")):
+                raise SystemExit("The planning notes of %s are not given in order, each with its id and its words. %s"
+                                 % (item["resource_id"], NOTHING))
+            notes[nid] = {"note_id": nid, "link": item["resource_id"], "date": _plain(note.get("date")),
+                          "written_by": _plain(note.get("written_by")), "text": _plain(note["text"])}
+    kept = [{k: v for k, v in item.items() if k != "planning_notes"} for item in recorded["items"]]
+    figures = set()
+    for text in _strings(listing) + _strings(kept) + [n["date"] for n in notes.values()]:
+        figures |= _figures(text)
+    figures |= {f for n in notes.values() for f in _figures(when(n["date"]))}
+    known = set(re.findall(ANY_ID, json.dumps(listing) + json.dumps(recorded))) | set(notes)
+    standings = {i["resource_id"]: i["measures_worked_out"]["standing_worked_out"] for i in listing["items"]}
+    return {"listing": listing, "notes": notes, "known_ids": sorted(known), "figures": sorted(figures), "standings": standings,
+            "task": reader_task(listing, asked),
+            "addressed": [nid for nid, n in notes.items() if re.search(ADDRESSED, n["text"], re.I)]}
+
+
+def check_read(listing, recorded, asked=""):
+    """The step after the two reads: they belong to the region and the day asked for, or the run stops before the reader
+    is asked. It gives the region, the day, the links of the list in the system's order, the notes and the reader's task."""
+    case = case_of(listing, recorded, asked)
+    _, day = _asked(asked)
+    return {"region": _plain(case["listing"]["region"]), "day": day,
+            "links": [i["resource_id"] for i in case["listing"]["items"]], "notes": list(case["notes"]), "task": case["task"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+asked = r'''$n_find_the_region.result'''
+print(json.dumps(check_read({{n_list_links_by_headroom}}, {{n_list_links_as_recorded}}, asked)), end="")

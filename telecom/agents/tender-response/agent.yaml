@@ -3,12 +3,16 @@ name: Tender Response
 pack: telecom
 area: Business customers
 summary: >
-  For a tender, finds the approved answers and certificates that match each
-  question, says of each whether it answers the question, is only close, is
-  out of date or is at odds with another, and drafts an answer only where an
-  approved source in date answers it, for the bid manager. It writes nothing
-  from general knowledge, names no customer as a reference and submits
-  nothing.
+  For a tender, reads the buyer's document, finds each question, searches the
+  approved answers and certificates, and prepares the draft response for the
+  bid manager. A model reads the document and the sources and says of each
+  question whether a source answers it, is only close, or is at odds with
+  another, with the exact words it rests on, and reports what the document
+  asks beyond its questions and any words in it aimed at an automated reader.
+  Code holds every quote, id and figure to the records, marks each question
+  by the system's dates, copies each answer from its source and chooses the
+  proposal. It writes nothing from general knowledge, names no customer as a
+  reference and submits nothing.
 
 type: workflow
 form: api
@@ -19,21 +23,37 @@ application: Business desk
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk, or the call that registers a tender, sends one message with the
-# tender's id. One read gives the tender with its numbered questions. One
-# search, given the tender's id, gives the matches of every question at once,
-# each whole and each with the system's note of whether it is in date on the
-# operator date. So no tender needs one search a question.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the tender with its questions as keyed and the system's count of days, the
+# buyer's document, and the whole library with the system's note on each source's
+# date), then hands the reading to one published chat agent, the tender reader,
+# whose instructions are instructions.md. It reads the document as it was
+# received and runs its own searches of the library as recorded, with the plain
+# read tools below. Neither gives a list of questions, a match of a question or a
+# note on a date. Code steps hold every quote, id and figure of its answer to the
+# fixed reads, mark each question by the system's dates and copy each answer from
+# its source. The faults of its answer go back to it once, and its corrected
+# answer meets the same check, or the run stops. The graph saves the draft, and
+# code writes the reply. The reader does not hold the save.
+model_agents:
+  - name: Tender reader
+    instructions: instructions.md
+    tools:
+      - get_tender_document
+      - search_approved_answers_as_recorded
+
 needs:
   - id: business-system
     kind: api
     required: true
-    label: The operator's business system, to read a tender with its questions, to search the approved answers and certificates for every question, and to save a draft response
+    label: The operator's business system, to read a tender with its questions and its document as received, to search the approved answers and certificates, and to save a draft response
     operations:
       - get_tender
+      - get_tender_document
       - search_approved_answers
+      - search_approved_answers_as_recorded
       - save_tender_response
   - id: document-text-server
     kind: server
@@ -53,9 +73,15 @@ stops_for_a_person:
   - Where the sources are silent, out of date, only close to the question, or at odds with each other, the agent says so and writes no answer. The bid manager decides what is done.
   - The agent writes nothing from general knowledge, names no customer as a reference and commits the operator to nothing a source does not state.
   - Where two approved answers disagree, the agent shows both, each after its id with its date of approval, and chooses neither.
+  - What the document asks beyond its questions is shown to the bid manager. Words in the document aimed at an automated reader are shown and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving a response is a draft kept with its author, a time and a version
 # number. It submits nothing. The agent never holds the operation that records
 # a submission (submit_tender_response): it is for the bid manager.
 changes:
   - {tool: save_tender_response, waits_for_approval: false}
+
+sample_data:
+  - sample-data/TND-4707-complete.txt
+  - sample-data/TND-4703-incomplete.txt

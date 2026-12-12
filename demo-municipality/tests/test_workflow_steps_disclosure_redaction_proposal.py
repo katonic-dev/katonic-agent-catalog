@@ -479,8 +479,8 @@ def test_dr_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer
     assert first["passed"] is False and any(named in f for f in first["faults"]), first["faults"]
     lines = first["message"].splitlines()
     assert lines[0] == "Propose the redactions for information request %s." % fid
-    assert lines[2] == "Your answer was refused for these faults:" and lines[3].startswith("- ")
-    assert as_text(a) in first["message"] and first["message"].endswith(s.REPAIR)
+    assert lines[2] == "Your first answer to this task was refused for these faults:" and lines[3].startswith("- ")
+    assert as_text(a) not in first["message"] and first["message"].endswith(s.REPAIR)
     mended = wrong(authority, fid)
     mended["passages"][0]["reason"] = "Her name, read again."
     body, saved, _ = dr_run(authority, fid, a, mended)

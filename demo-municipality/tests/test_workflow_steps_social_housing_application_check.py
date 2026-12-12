@@ -684,8 +684,8 @@ def test_sh_a_reading_mended_in_the_second_reading_gives_the_facts_of_the_second
     checked = s.first_facts_check(file, as_text(first))
     assert checked["faults"] == ["The quote given for employee of HRD-4301-4 is not in the document."]
     out = checked["message"].splitlines()
-    assert out[0] == "Read the documents of housing application HRA-4301." and out[2] == "Your answer was refused for these faults:"
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert out[0] == "Read the documents of housing application HRA-4301." and out[2] == "Your first answer to this task was refused for these faults:"
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     mended = copy.deepcopy(reading(file))
     mended["notes"] = [{"document": "HRD-4301-3", "quote": mended["documents"][2]["facts"][0]["quote"],
                         "note": "Read again in the second reading."}]

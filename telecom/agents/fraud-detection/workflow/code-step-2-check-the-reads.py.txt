@@ -1,0 +1,290 @@
+# Fraud Detection, Code step 2: check that the three reads are the list asked for, whole and in agreement, before the reader is asked, and print the reader's task. The same text as check_reads in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ANY_ID = r"\b[A-Z]{2,4}-\d+(?: note \d+)?\b"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ISO_DATE = r"\b\d{4}-\d{2}-\d{2}\b"
+ADDRESSED = r"\b(?:automated|language model|AI|chatbot)\b"   # words that speak to a machine reader, not to people
+WHOLE = "the whole night's list"
+PATTERN_IDS = ("FP-1", "FP-2", "FP-3", "FP-4", "FP-5", "FP-6", "FP-7")
+MET, NOT_MET, UNTOLD = "met", "not met", "cannot be told"
+STANDINGS = (MET, NOT_MET, UNTOLD)
+MARKER_KEYS = ("recorded_as_vulnerable", "sentence")
+NOT_BEHIND = ("lines_outside_the_period", "line_opening_records_that_give_none", "registrations_in_the_period")
+NOTHING = "Nothing was saved."
+NO_LIST = "No referral was written and nothing was saved."
+NOT_HELD = "The fraud system holds no account with the id %s. Nothing else was read and nothing was saved."
+TASK_WHOLE = "Read the notes, letters and statements on the accounts of the night's fraud screening list of %s."
+TASK_ONE = "Read the notes, letters and statements on account %s of the night's fraud screening list of %s."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+READ_KEYS = ("list_id", "screened_on", "screened_on_written_out", "day", "list_held_for_the_day", "count", "items", "sentence",
+             "accounts_with_a_pattern_met")
+ITEM_KEYS = ("account_id", "account", "customer", "lines", "notes_on_the_account", "measurement_worked_out", "also_worked_out",
+             "decision_of_the_fraud_desk")
+PATTERN_KEYS = ("pattern_id", "measured", "threshold", "standing", "sentence")
+DOCUMENT_KEYS = ("document_id", "kind", "from", "received_on", "received_through", "text")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def when(iso):
+    """2026-09-14 as 14 Sep 2026."""
+    year, month, day = str(iso)[:10].split("-")
+    return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
+
+
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
+
+
+def _asked(asked):
+    """What find_account gave, as a dict: {"account_id": ..., "day": ...}. Nothing given, or the words of the whole list, is
+    the whole night's list of the operator's own date."""
+    if isinstance(asked, dict):
+        value = asked
+    else:
+        text = _plain(asked)
+        value = json.loads(text) if text.startswith("{") else {"account_id": "" if text in ("", WHOLE) else text, "day": ""}
+    return {"account_id": _plain(value.get("account_id")).upper(), "day": _plain(value.get("day"))}
+
+
+def _one(asked):
+    """The one account asked for, or WHOLE for the whole night's list."""
+    return _asked(asked)["account_id"] or WHOLE
+
+
+def _behind(pattern):
+    """The ids of the records behind a value that is met, as the system gives them: never a line outside the period."""
+    out = []
+
+    def walk(node, key=""):
+        if key in NOT_BEHIND:
+            return
+        if isinstance(node, dict):
+            if isinstance(node.get("id"), str) and node["id"] not in out:
+                out.append(node["id"])
+            for k, v in node.items():
+                walk(v, k)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, key)
+
+    walk(pattern.get("records_behind") or {})
+    return out
+
+
+def checked_read(listing, patterns, asked=None):
+    """The two measured reads as Python values, or a stop. An account the operator does not hold, a night the system holds
+    no list for, and an account that is not on the night's list each stop with two sentences. Otherwise the list must be
+    what was asked for, hold every part the referrals are written from and agree with itself, and the written patterns
+    must be FP-1 to FP-7."""
+    listing, patterns, want = _loaded(listing), _loaded(patterns), _asked(asked)
+    if isinstance(listing, dict) and "items" not in listing and want["account_id"] and "holds no account" in _plain(listing.get("detail")):
+        raise SystemExit(NOT_HELD % want["account_id"])
+    if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
+        raise SystemExit("The night's list was not read. %s" % NOTHING)
+    if not isinstance(patterns, dict) or not isinstance(patterns.get("items"), list):
+        raise SystemExit("The written fraud patterns were not read. %s" % NOTHING)
+    given = [p.get("id") for p in patterns["items"] if isinstance(p, dict) and _plain(p.get("title")) and _plain(p.get("test"))]
+    if tuple(given) != PATTERN_IDS:
+        raise SystemExit("The written fraud patterns read are %s, each with a title and a test, and not FP-1 to FP-7 in order. %s"
+                         % (", ".join(str(g) for g in given) or "none", NOTHING))
+    missing = [key for key in READ_KEYS if key not in listing]
+    if missing:
+        raise SystemExit("The read of the night's list does not hold %s, so the referrals cannot be written from it. %s"
+                         % (", ".join(missing), NOTHING))
+    items = listing["items"]
+    if want["day"] and _iso(want["day"]) != listing["day"]:
+        raise SystemExit("The message asks for the list of the night of %s and the list read is of %s. %s"
+                         % (_plain(want["day"]), _plain(listing.get("day_written_out")) or listing["day"], NOTHING))
+    if _plain(listing.get("asked_for")).upper() != want["account_id"]:
+        raise SystemExit("The message asks for %s and the list read is for %s. %s"
+                         % (want["account_id"] or WHOLE, _plain(listing.get("asked_for")) or WHOLE, NOTHING))
+    if listing["list_held_for_the_day"] is not True or (not items and listing["count"] == 0):
+        raise SystemExit("%s %s" % (_sentence(listing["sentence"]), NO_LIST))
+    if listing["count"] != len(items):
+        raise SystemExit("The read of the night's list gives %s accounts and lists %d. %s" % (listing["count"], len(items), NOTHING))
+    faults, ids = [], []
+    for n, item in enumerate(items, start=1):
+        lacks = [key for key in ITEM_KEYS if key not in item] if isinstance(item, dict) else list(ITEM_KEYS)
+        if lacks:
+            faults.append("account %d of the list does not hold %s" % (n, ", ".join(lacks)))
+            continue
+        aid, m = item["account_id"], item["measurement_worked_out"] or {}
+        ids.append(aid)
+        if not re.fullmatch(r"ACC-\d+", str(aid)) or (item["account"] or {}).get("id") != aid:
+            faults.append("%s is not the id of the account it is given with" % aid)
+            continue
+        if not _plain((item["customer"] or {}).get("name")) or not item["lines"]:
+            faults.append("%s has no customer or no line" % aid)
+        marker = (item["customer"] or {}).get("vulnerable")
+        if not isinstance(marker, dict) or any(k not in marker for k in MARKER_KEYS) \
+                or marker["recorded_as_vulnerable"] not in (True, False) or not _plain(marker["sentence"]):
+            faults.append("the customer record of %s does not say whether the customer is recorded as vulnerable" % aid)
+        measured = m.get("patterns") or []
+        if [p.get("pattern_id") for p in measured] != list(PATTERN_IDS) or any(k not in p for p in measured for k in PATTERN_KEYS):
+            faults.append("the measurement of %s is not FP-1 to FP-7 in order, each with its value, threshold, standing and sentence" % aid)
+            continue
+        for p in measured:
+            if p["standing"] not in STANDINGS:
+                faults.append('%s of %s has the standing "%s", which is not one of: %s' % (p["pattern_id"], aid, p["standing"], ", ".join(STANDINGS)))
+            elif not _plain(p["sentence"]):
+                faults.append("%s of %s has no sentence" % (p["pattern_id"], aid))
+            elif p["standing"] == MET and not _behind(p):
+                faults.append("%s of %s is met and the read names no record behind it" % (p["pattern_id"], aid))
+            elif p["standing"] == UNTOLD and not _plain(p["measured"]).startswith(UNTOLD):
+                faults.append("%s of %s cannot be told and is given a value" % (p["pattern_id"], aid))
+        if m.get("patterns_met") != [p["pattern_id"] for p in measured if p["standing"] == MET] or not _plain(m.get("sentence")):
+            faults.append("the patterns met on %s are not the patterns whose standing is met, or the account has no sentence" % aid)
+        calls = (item["also_worked_out"] or {}).get("outgoing_calls_by_day")
+        if not isinstance(calls, list) or sorted(c.get("line_id") for c in calls) != sorted(ln.get("id") for ln in item["lines"]):
+            faults.append("the calls by day of %s are not one for each of its lines" % aid)
+        compared = (item["also_worked_out"] or {}).get("addresses_compared") or {}
+        if compared.get("same") not in (True, False, None) or not _plain(compared.get("sentence")):
+            faults.append("the addresses of %s are not compared with a sentence" % aid)
+        for note in item["notes_on_the_account"] or []:
+            if not (isinstance(note, dict) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(note.get("date"))[:10])
+                    and _plain(note.get("author_role")) and _plain(note.get("text"))):
+                faults.append("a note on %s has no date, no author's role or no text" % aid)
+    if len(ids) != len(set(ids)):
+        faults.append("an account is listed twice")
+    met = [i["account_id"] for i in items if isinstance(i, dict) and (i.get("measurement_worked_out") or {}).get("patterns_met")]
+    if not faults and listing["accounts_with_a_pattern_met"] != met:
+        faults.append("the accounts with a pattern met, %s, are not the accounts whose measurement has one" % (", ".join(listing["accounts_with_a_pattern_met"]) or "none"))
+    if not _plain(listing["sentence"]):
+        faults.append("the read has no sentence on the list")
+    if faults:
+        raise SystemExit("The read of the night's list was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
+    if want["account_id"] and ids != [want["account_id"]]:
+        raise SystemExit("The message asks for %s and the list read holds %s. %s" % (want["account_id"], ", ".join(ids), NOTHING))
+    return listing, patterns
+
+
+def checked_recorded(recorded, listing):
+    """The read of the list as recorded, held to the measured read of the same list: the same accounts in the same order,
+    the same notes word for word, and each letter or statement with its id, its kind, who it is from, its day, how it came
+    in and its text. Anything else stops the run."""
+    recorded = _loaded(recorded)
+    if not isinstance(recorded, dict) or not isinstance(recorded.get("items"), list):
+        raise SystemExit("The night's list as recorded was not read. %s" % NOTHING)
+    faults = []
+    if [i.get("account_id") for i in recorded["items"] if isinstance(i, dict)] != [i["account_id"] for i in listing["items"]]:
+        faults.append("it does not give the accounts of the measured list in the same order")
+    else:
+        for item, whole in zip(recorded["items"], listing["items"]):
+            notes = item.get("notes") if isinstance(item.get("notes"), list) else None
+            if notes is None or [n.get("text") for n in notes if isinstance(n, dict)] != [n["text"] for n in whole["notes_on_the_account"] or []] \
+                    or [n.get("note_id") for n in notes] != ["%s note %d" % (whole["account_id"], k) for k in range(1, len(notes) + 1)]:
+                faults.append("the notes on %s are not the notes of the measured list, each with its id" % whole["account_id"])
+            documents = item.get("documents")
+            if not isinstance(documents, list) or any(not isinstance(x, dict) or any(not _plain(x.get(k)) for k in DOCUMENT_KEYS)
+                                                      or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(x.get("received_on"))[:10])
+                                                      for x in documents):
+                faults.append("a letter or statement on %s has no id, kind, sender, day, way in or text" % whole["account_id"])
+    if faults:
+        raise SystemExit("The read of the night's list as recorded was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
+    return recorded
+
+
+def in_scope(listing, asked=None):
+    """The accounts this run writes up: the whole list, in its order, or the one account asked for."""
+    one = _one(asked)
+    return [item for item in listing["items"] if one == WHOLE or item["account_id"] == one]
+
+
+def _notes(item):
+    """The notes on an account, each with an id of the account and its place: ACC-0000 note 1."""
+    return [dict(note, note_id="%s note %d" % (item["account_id"], n)) for n, note in enumerate(item["notes_on_the_account"] or [], start=1)]
+
+
+def reader_task(listing, asked=None):
+    """The message the fraud reader is handed, word for word: the one the tests send."""
+    one = _asked(asked)["account_id"]
+    night = _plain(listing["screened_on_written_out"])
+    return TASK_ONE % (one, night) if one else TASK_WHOLE % night
+
+
+def _strings(value):
+    """Every text a read holds, whatever its depth, with each date the system gives as a code also in words."""
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in _strings(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _strings(v)]
+    text = str(value)
+    return [text] + [when(d) for d in re.findall(ISO_DATE, text)]
+
+
+def _figures(text):
+    """The figures a text gives, ids left out: whole numbers, decimals and times of day, with a comma between thousands
+    taken away."""
+    return {n.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", n) else n
+            for n in re.findall(NUMBER, re.sub(ANY_ID, " ", str(text or "")))}
+
+
+def case_of(listing, patterns, recorded, asked=None):
+    """What the checks hold the reader's answer to, from the three fixed reads of the graph: the accounts of the run, the
+    notes and the letters and statements on them by id, the ids and figures the reads hold, and the records whose words
+    speak to an automated reader."""
+    listing, patterns = checked_read(listing, patterns, asked)
+    recorded = checked_recorded(recorded, listing)
+    scope = [item["account_id"] for item in in_scope(listing, asked)]
+    sources = {}
+    for item, as_recorded in zip(listing["items"], recorded["items"]):
+        if item["account_id"] not in scope:
+            continue
+        for note in _notes(item):
+            sources[note["note_id"]] = {"id": note["note_id"], "account_id": item["account_id"], "date": str(note["date"])[:10],
+                                        "text": note["text"], "note": note}
+        for x in as_recorded["documents"]:
+            sources[x["document_id"]] = {"id": x["document_id"], "account_id": item["account_id"], "date": str(x["received_on"])[:10],
+                                         "text": x["text"], "document": x}
+    kept = [{k: v for k, v in item.items() if k != "notes_on_the_account"} for item in listing["items"]]
+    figures = set()
+    for text in _strings({"list": {k: v for k, v in listing.items() if k != "items"}, "items": kept, "patterns": patterns,
+                          "days": [s["date"] for s in sources.values()]}):
+        figures |= _figures(text)
+    known = set(re.findall(ANY_ID, json.dumps(listing) + json.dumps(patterns) + json.dumps(recorded))) | set(sources)
+    return {"listing": listing, "patterns": patterns, "asked": _asked(asked), "sources": sources,
+            "texts": {sid: [_plain(s["text"])] for sid, s in sources.items()}, "known_ids": sorted(known), "figures": sorted(figures),
+            "addressed": sorted(sid for sid, s in sources.items() if re.search(ADDRESSED, s["text"])),
+            "task": reader_task(listing, asked)}
+
+
+def check_reads(listing, patterns, recorded, asked):
+    """The step after the three reads: they are the list asked for, whole and in agreement, or the run stops before the
+    reader is asked. It gives the reader's task and the records the reader is to read."""
+    case = case_of(listing, patterns, recorded, asked)
+    return {"account_id": case["asked"]["account_id"], "night": case["listing"]["screened_on_written_out"],
+            "records_to_read": sorted(case["sources"]), "task": case["task"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_list_flagged_accounts}}
+patterns = {{n_get_fraud_patterns}}
+recorded = {{n_list_flagged_accounts_as_recorded}}
+asked = r'''$n_find_the_account.result'''
+print(json.dumps(check_reads(listing, patterns, recorded, asked)), end="")

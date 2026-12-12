@@ -1,7 +1,6 @@
-# Post-incident Review, Code step 2: check the incident, its waits and the review format that were read, and print what the model is given. The same text as prepare in step.py.
+# Post-incident Review, Code step 2: check that the incident, its waits and the review format that were read belong together and to the incident asked for, before the reader is asked. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
-from datetime import date, datetime
 
 SHOW = "The records show the cause:"
 SUGGEST = "The records suggest a cause and do not confirm it:"
@@ -10,7 +9,6 @@ STATEMENTS = (SHOW, SUGGEST, NO_CAUSE)
 SECTIONS = ("RV-1", "RV-2", "RV-3", "RV-4", "RV-5", "RV-6", "RV-7")
 STEP_NAMES = ("first alarm", "detection", "first action", "restore", "close")
 NOTHING = "Nothing was reviewed or saved."
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 READ_KEYS = ("id", "name", "status", "bridge_date", "outage_id", "ticket_ids", "bridge_note_lines", "outage", "tickets",
              "alarms", "timeline", "restore_times_worked_out")
 
@@ -18,22 +16,6 @@ READ_KEYS = ("id", "name", "status", "bridge_date", "outage_id", "ticket_ids", "
 def _loaded(value):
     """A step's output as a Python value. Some steps hand it on as JSON text."""
     return json.loads(value) if isinstance(value, str) else value
-
-
-def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
-
-
-def when(iso):
-    """2026-11-19T14:02 as 19 Nov 2026 at 14:02, and a date alone as 19 Nov 2026."""
-    if not iso:
-        return ""
-    if "T" in str(iso):
-        moment = datetime.fromisoformat(str(iso)[:16])
-        return "%d %s %d at %s" % (moment.day, MONTHS[moment.month - 1], moment.year, moment.strftime("%H:%M"))
-    day = date.fromisoformat(str(iso)[:10])
-    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
 
 
 def checked_reads(incident, gaps, review_format, asked_for=""):
@@ -66,6 +48,13 @@ def checked_reads(incident, gaps, review_format, asked_for=""):
     return incident, gaps, review_format
 
 
+def check_reads(incident, gaps, review_format, asked_for):
+    """The step after the three reads: they belong together and to the incident asked for, or the run stops before the
+    reader is asked."""
+    incident, _, _ = checked_reads(incident, gaps, review_format, asked_for)
+    return {"incident_id": incident["id"], "notes": len(notes_of(incident))}
+
+
 def notes_of(incident):
     """Every note a quote may come from: the bridge note lines, then the notes of each ticket, each with its id, its
     time, who wrote it (a role) and its text."""
@@ -77,26 +66,5 @@ def notes_of(incident):
     return out
 
 
-def prepare(incident, gaps, review_format, asked_for=""):
-    """Check the reads, then build what the model is given: the incident's tickets with the failure each is about and
-    the cause each recorded, every note with its id, and the incident's alarms. It is given no wait, no figure of the
-    outage and no section to write: code writes those from the system's fields."""
-    incident, gaps, review_format = checked_reads(incident, gaps, review_format, asked_for)
-    return {
-        "incident_id": incident["id"], "incident_name": incident.get("name", ""),
-        "cause_statements": list(STATEMENTS),
-        "tickets": [{"ticket_id": t["id"], "name": t.get("name", ""), "description": t.get("description", ""),
-                     "recorded_cause": _plain((t.get("closure") or {}).get("recorded_cause")) or "none recorded"}
-                    for t in incident["tickets"]],
-        "notes": [{"source": n["id"], "time": when(n["time"]), "who": n["who"], "text": n["text"]} for n in notes_of(incident)],
-        "alarms": [{"alarm_id": a["id"], "what": "%s on %s" % (a.get("specificProblem", ""), a["alarmedObject"]["id"]),
-                    "raised": when(a.get("alarmRaisedTime")), "cleared": when(a.get("alarmClearedTime")) or "not cleared"}
-                   for a in incident["alarms"]],
-    }
-
-
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-incident = {{n_get_incident}}
-gaps = {{n_get_incident_gaps}}
-review_format = {{n_get_review_format}}
-print(json.dumps(prepare(incident, gaps, review_format, "$n_find_the_incident.result")), end="")
+print(json.dumps(check_reads({{n_get_incident}}, {{n_get_incident_gaps}}, {{n_get_review_format}}, "$n_find_the_incident.result")), end="")

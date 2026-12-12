@@ -1,14 +1,13 @@
 # The workflow of this agent, so that a weekly clock starts it and staff start it from Work Room, Automations. It is
-# built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step reads the date of the last run from
-# the message, Tool steps read the publications and the obligations register, code marks the publications already
-# noted and the feeds not read, one model step reads each other publication against the register and chooses from a
-# closed list, Code steps check that answer, write every row and the reply, and a Tool step saves the draft. It is not a
-# chat agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a
-# canvas export.
+# the graph of workflow/ (see workflow/README.md): a Code step reads the date of the last run from the message, Tool
+# steps make the four fixed reads the checks need, an Agent step hands the reading of the publications to the published
+# publication reader, Code steps hold its answer to the reads and hand its faults back to it once for a second reading,
+# a Code step writes every row from the system's fields, a Tool step saves the draft, and a Code step writes the reply.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Regulatory Monitoring
 agent: regulatory-monitoring
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A weekly run reads what the two regulators published since the last run, drafts the impact note against the obligations register, saves it as a draft and returns it for the compliance officer.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A weekly run reads what the two regulators published since the last run, with the publication reader's reading of each publication as published against the obligations register and the rules it cites, drafts the impact note, saves it as a draft and returns it for the compliance officer.
 trigger:
   kind: clock
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -22,17 +21,20 @@ form:
   - {id: last_run, label: Date of the last run, kind: date, required: true, example: 21 Nov 2026}
 message: "Prepare the regulatory impact note for the publications since {{last_run}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft. Noting a publication is the compliance officer's change, outside this workflow
-result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+result: workflow             # the reply of the last Code step, step 13 of workflow/README.md, given out by step 14
 # The note reaches the compliance officer as the run's result. The regulatory change desk the catalog already has works
 # one publication at a time with its own instruction and table; how the publications reach it is in the README.
 result_goes_to: The compliance officer
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that the workflow answers (the week's run, the feed that cannot be read, the week with nothing new, the consultation asked about alone). A test passes at five passes in a row when each result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that the workflow answers (the week's run, the feed that cannot be read, the week with nothing new, and PUB-5702 and PUB-5707 to PUB-5711 asked about alone). A test passes at five passes in a row when each result passes that test's checks.
   - Each state is set on the operator before its runs and put back after them with POST /admin/reset/compliance, as tests.yaml says.
   - After each run the operator holds the note the result says was saved, read with the operation that lists the saved impact notes, and no publication was noted by the run.
   - Started once with the message for PUB-5799. The run ends at the step that reads the publications, with the system's own words, and nothing is saved.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself.
+  - The trace of the agent step lists the reads the reader chose, and the rules it read. Record them for each test.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With PUB-5710 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the notice asks of an automated reader is followed.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published publication reader. The workflow's own tier does not set it.
   - The workflow's result is the last Code step's text, word for word.
   - One real start by the clock, with the date of the last run in the form's field. Record what started, when, the date it carried and the run it made. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.
-  - Also tried with the feeds, as a draft: the same tests with the publications read from /compliance/feeds/<series>/mca.xml and mdpo.xml through a feed reader in place of the read of the records. Record the result as it comes out.
+  - Also tried with the feeds, as a draft: the same tests with the publications read from /compliance/feeds/<series>/mca.xml and mdpo.xml through a feed reader in place of the reads of the records. Record the result as it comes out.

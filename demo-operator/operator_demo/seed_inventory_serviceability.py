@@ -118,6 +118,11 @@ def _services() -> dict:
         ("SVC-3552", "Tallowby Grain Exchange: internet access", B_NET, "CUS-1078", "Tallowby Grain Exchange", "CTR-4803", "RES-2562"),
         ("SVC-3553", "Ilvane Port Logistics: depot to head office", B_S2S, "CUS-1079", "Ilvane Port Logistics", "CTR-4804", "RES-2560"),
         ("SVC-3554", "Pellmoor Dairies: internet access", B_NET, "CUS-1069", "Pellmoor Dairies", "CTR-4805", "RES-2560"),
+        ("SVC-3555", "Harrowgate Print Works: internet access", B_NET, "CUS-1070", "Harrowgate Print Works", "CTR-4806", "RES-2561"),
+        ("SVC-3556", "Tessaly and Vane Solicitors: internet access", B_NET, "CUS-1071", "Tessaly and Vane Solicitors", "CTR-4807", "RES-2561"),
+        ("SVC-3557", "Ostler and Wray Laboratories: internet access", B_NET, "CUS-1073", "Ostler and Wray Laboratories", "CTR-4808", "RES-2560"),
+        ("SVC-3558", "Fennimore Cold Storage: internet access", B_NET, "CUS-1074", "Fennimore Cold Storage", "CTR-4809", "RES-2560"),
+        ("SVC-3559", "Halewood Brewing: internet access", B_NET, "CUS-1075", "Halewood Brewing", "CTR-4810", "RES-2561"),
     ]
     return {sid: {"id": sid, "name": name, "kind": kind, "state": "active", "customer_id": cus, "customer_name": cus_name,
                   "contract_id": contract, "home_lines": 0, "mobile_lines": 0, "path": [resource], "second_way_in": None}
@@ -144,6 +149,16 @@ def _serviceability() -> dict:
         ("ADR-6114", "4 Quarry Lane, Tallowby", FIBRE, 1000, 20, False, "SIT-162"),
         ("ADR-6115", "11 Harbour Parade, Port Ilvane", FIBRE, 1000, 20, False, "SIT-160"),
         ("ADR-6116", "7 Moor Lane, Tallowby", FIXED_WIRELESS, 300, 10, False, "SIT-163"),
+        # the addresses of the requirements that arrived as documents, REQ-4608 to REQ-4612
+        ("ADR-6117", "14 Sawmill Road, Tallowby", FIXED_WIRELESS, 300, 10, False, "SIT-163"),
+        ("ADR-6118", "3 Market Square, Port Ilvane", FIBRE, 1000, 20, False, "SIT-160"),
+        ("ADR-6119", "5 Corn Street, Tallowby", FIBRE, 1000, 20, False, "SIT-162"),
+        ("ADR-6120", "22 Granary Road, Tallowby", FIBRE, 1000, 30, False, "SIT-162"),
+        ("ADR-6121", "8 Barley Lane, Tallowby", FIBRE, 1000, 20, False, "SIT-162"),
+        ("ADR-6122", "9 Quay Street, Port Ilvane", FIBRE, 1000, 20, False, "SIT-160"),
+        ("ADR-6123", "12 Frost Street, Marlow Reach", FIBRE, 1000, 20, False, "SIT-161"),
+        ("ADR-6124", "4 Frost Street, Marlow Reach", FIBRE, 1000, 20, False, "SIT-161"),
+        ("ADR-6125", "19 Ferry Road, Marlow Reach", FIBRE, 1000, 20, False, "SIT-161"),
     ]
     return {rid: {"id": rid, "address": f"{address}, Meridia", "access": access, "top_speed_mbps": top, "top_speed": speed_words(top),
                   "lead_time_working_days": lead, "second_path": second, "access_site_id": site,

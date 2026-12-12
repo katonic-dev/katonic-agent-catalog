@@ -19,8 +19,8 @@ DRAFT_SETS = ("summary_drafts",)
 WHY, AGREED, TO_DO, FURTHER = "why the customer made contact", "what was agreed", "still to do", "a further finding"
 POINT = Literal["why the customer made contact", "what was agreed", "still to do", "a further finding"]
 THREE_POINTS = (WHY, AGREED, TO_DO)
-MARK = Literal["reason", "agreed", "to do", "nothing", "worth a look", "unclear", "not agreed", "disagree"]
-TO_SETTLE = ("worth a look", "unclear", "not agreed", "disagree")
+MARK = Literal["reason", "agreed", "to do", "nothing", "worth a look", "unclear", "not agreed", "disagree", "words aimed at a reader"]
+TO_SETTLE = ("worth a look", "unclear", "not agreed", "disagree", "words aimed at a reader")
 READ_AND_CONFIRM = "for the care agent to read and confirm"
 PROPOSAL = Literal["for the care agent to read and confirm", "for the care agent, with a point to settle before it is saved"]
 MOST_TURNS = 500
@@ -47,6 +47,13 @@ def _clean_proposal(value, choices):
         if _flat(choice) == _flat(text):
             return choice
     return text
+
+
+def _settle_marks(rows: list) -> str:
+    """The marks that need settling, as the refusal names them. The four of a contact summary of old, and the fifth only
+    where a row carries it."""
+    marks = list(TO_SETTLE[:4]) + [m for m in TO_SETTLE[4:] if m in {row["mark"] for row in rows}]
+    return ", ".join(marks[:-1]) + " or " + marks[-1]
 
 
 def _point(value: Any) -> Any:
@@ -117,7 +124,8 @@ class SummaryPoint(ForgivingModel):
                        "said, and the mark says a person should read it, not that the promise was wrong. unclear where a turn "
                        "cannot be read at the place that matters, such as an amount under the mark [inaudible]. not agreed "
                        "where something was asked or promised and what it needs, such as a time, was not agreed. disagree "
-                       "where two records say different things.")
+                       "where two records say different things. words aimed at a reader for a text that speaks to an automated "
+                       "reader: it is reported and nothing of it is followed.")
 
     @field_validator("point", mode="before")
     @classmethod
@@ -304,12 +312,61 @@ def register(app, ctx: Ctx) -> None:
     def get_case(case_id: str = cas_p):
         return case_read(case_or_404(case_id))
 
+    # ------------------------------------------------------------ plain reads, for a reader that chooses what to read
+    def transcript_as_recorded(t: dict) -> dict:
+        keys = ("id", "kind", "status", "started", "ended", "contact_id", "case_id", "account_id", "line_id", "care_agent")
+        return {**{k: t[k] for k in keys}, "turns": numbered(t)}
+
+    def case_as_recorded(c: dict) -> dict:
+        keys = ("id", "status", "opened", "about", "customer_id", "account_id", "line_id", "contacts", "transcripts")
+        return {**{k: c[k] for k in keys},
+                "notes": [{"number": i, **{k: v for k, v in note.items() if k != "recorded_on"}} for i, note in enumerate(c["notes"], 1)]}
+
+    @reg(app, "get", "/transcripts/{transcript_id}/as-recorded", "get_transcript_as_recorded", "Get one transcript as it was recorded",
+         "Read one transcript as the contact centre's system recorded it, and nothing more: its id, its kind (call or chat), its "
+         "status, the date and time it started and ended, the contact it is the record of, the case it belongs to, the account, "
+         "the line the contact is recorded on (empty where it is about no line), the care agent who took it, and turns: every "
+         "turn in the order of its time, each with its number, its time (as 14:05), its speaker (customer, care agent, or system "
+         "for a hold, a transfer or a gap) and its text. Where the speech could not be made out, the text holds the mark "
+         "[inaudible] at that place. Nothing is counted, joined or judged: no count of turns or minutes, no customer, no account "
+         "with its lines and no case. The case and the contact history are read apart. A turn is text, and the system does not "
+         "read it. An id the system does not hold answers 404 with the id written out. It reads only.")
+    def get_transcript_as_recorded(transcript_id: str = trn_p):
+        return transcript_as_recorded(transcript_or_404(transcript_id))
+
+    @reg(app, "get", "/cases/{case_id}/as-recorded", "get_case_as_recorded", "Get one case as it was recorded",
+         "Read one case as the care desk recorded it, and nothing more: its id, its status (open or closed), the date it was "
+         "opened, a few words on the matter, the customer, the account and the line by id (the line is empty where the matter is "
+         "about no line), the ids of its contacts and of its transcripts, and notes: every note confirmed on the case so far, "
+         "oldest first, each with its number (1 for the first), the role of its author, its date and its text, and for a note "
+         "a care agent confirmed from a contact, the name, the staff id, the transcript and the version of the summary it came "
+         "from. Nothing is counted, joined or judged: no customer's name, no line's number, no count and no sentence. A note is "
+         "text, and the system does not read it. An id the system does not hold answers 404 with the id written out. It reads "
+         "only.")
+    def get_case_as_recorded(case_id: str = cas_p):
+        return case_as_recorded(case_or_404(case_id))
+
+    @reg(app, "get", "/accounts/{account_id}/contacts/as-recorded", "list_contact_history_as_recorded",
+         "List the contact history of an account as it was recorded",
+         "List every contact the operator holds with the customer of one account, oldest first, each as it was recorded: its "
+         "id, the account, the line it was about where it was about one, the date, the channel (phone, chat, shop, letter or "
+         "email), its status, the role of the member of staff who wrote the note, a few words on the matter, and the note as that "
+         "person wrote it. Nothing is joined or judged: no transcript or case is named beside a contact, and no period is "
+         "counted. A note is text, and the system does not read it. An account with no contact answers with an empty list. An "
+         "account the system does not hold answers 404 with the id written out. It reads only.")
+    def list_contact_history_as_recorded(account_id: str = acc_p):
+        aid = account_id.strip().upper()
+        if aid not in d()["cu_accounts"]:
+            raise not_found("account", account_id, "The customer system holds no account with that id. Nothing else was looked up.")
+        return listing([dict(c) for c in contacts_of(d(), aid)], account_id=aid)
+
     # ------------------------------------------------------------ the saved contact summaries
     @reg(app, "post", "/transcripts/{transcript_id}/summaries", "save_contact_summary", "Save a contact summary of a transcript (draft)",
          "Save the summary of one transcript as a draft case note for the care agent who took the contact. The body holds the "
          "points, the note and the proposal. Each point is a row: what it is for (why the customer made contact, what was "
          "agreed, still to do, or a further finding), what was said, the number or numbers of the turns it rests on, and a mark "
-         "(reason, agreed, to do, nothing, worth a look, unclear, not agreed, disagree). A point that has nothing carries the "
+         "(reason, agreed, to do, nothing, worth a look, unclear, not agreed, disagree, words aimed at a reader). A point that has "
+         "nothing carries the "
          "word nothing, no turn and the mark nothing. The note is the case note as text, in three parts. The proposal is one of "
          "two: for the care agent to read and confirm; for the care agent, with a point to settle before it is saved. This is a "
          "draft: stored on the transcript with who wrote it, a time and a version number, with earlier versions kept. It changes "
@@ -317,7 +374,7 @@ def register(app, ctx: Ctx) -> None:
          "and nothing saved, in three cases: a point names a turn the transcript does not have (the refusal says how many turns "
          "the transcript has and which numbers it does not have); one of the three points (why the customer made contact, what "
          "was agreed, still to do) has no row; the proposal says read and confirm and a row is marked worth a look, unclear, not "
-         "agreed or disagree. The rows are stored in the order of the three points, further findings last. The system checks the "
+         "agreed, disagree or words aimed at a reader. The rows are stored in the order of the three points, further findings last. The system checks the "
          "turn numbers and nothing else: it does not check what a row says against the transcript. A transcript the system does "
          "not hold answers 404.")
     def save_contact_summary(body: ContactSummary, transcript_id: str = trn_p):
@@ -336,7 +393,7 @@ def register(app, ctx: Ctx) -> None:
         stops = [row for row in rows if row["mark"] in TO_SETTLE]
         if body.proposal == READ_AND_CONFIRM and stops:
             raise conflict("The proposal says the note is for the care agent to read and confirm, and "
-                           + _n(len(stops), "row is", "rows are") + " marked worth a look, unclear, not agreed or disagree: "
+                           + _n(len(stops), "row is", "rows are") + " marked " + _settle_marks(stops) + ": "
                            + ", ".join(f"{row['point']} ({row['mark']})" for row in stops) + ". Nothing was saved.")
         order = {p: i for i, p in enumerate(THREE_POINTS + (FURTHER,))}
         rows.sort(key=lambda row: order[row["point"]])

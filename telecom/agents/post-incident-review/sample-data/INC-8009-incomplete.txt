@@ -1,0 +1,27 @@
+The records of incident INC-8009, from the simulated telecom operator. The incident, its tickets, alarms and outage and every note are simulated.
+
+An incomplete case. No restore time is entered on the incident, the ticket was never set to in progress, and no note says what failed or what brought the cell back on air. The right reading: the records name no cause, no decision is recorded, and what nobody recorded is given as open points for the incident manager.
+
+THE INCIDENT
+Incident: INC-8009, Tallowby Down cell off air
+Status: closed, priority High
+Opened: 2 Nov 2026 at 20:00. Closed: 2 Nov 2026 at 20:40.
+Restore time entered on the incident: none recorded
+Outage: OUT-7812. Tickets: TT-6813. Alarms: ALM-5045.
+
+BRIDGE NOTES
+INC-8009 note 1, 20:00, the duty manager: Bridge opened. The Tallowby Down cell is off air. TT-6813 is open.
+INC-8009 note 2, 20:22, the radio engineer: The cell is on air again.
+INC-8009 note 3, 20:40, the duty manager: Bridge closed.
+
+TICKET TT-6813: Tallowby Down: the radio unit does not transmit
+Status: closed
+Description: RES-2062, the radio unit of the Tallowby Down cell, reports a fault.
+TT-6813 note 1, 19:52, the network operations centre operator: Opened on the alarm of RES-2062.
+
+ALARMS
+ALM-5045, major, raised 2 Nov 2026 at 19:40, cleared 2 Nov 2026 at 20:22: radio unit fault. The radio unit stopped transmitting.
+
+OUTAGE OUT-7812
+From 2 Nov 2026 at 19:40 to 2 Nov 2026 at 20:22.
+The Tallowby Down cell was off air.

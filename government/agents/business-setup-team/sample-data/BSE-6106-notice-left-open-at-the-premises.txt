@@ -1,0 +1,57 @@
+Simulated business setup enquiry. Port Ilvane Municipality, every resident, business, premises and figure here are simulated.
+
+Business setup enquiry: BSE-6106
+Received: 29 Nov 2026
+Business: a pizza takeaway
+Premises: PRM-1193, Unit 2, 9 Tannery Yard, Ferry Row: commercial zone; not in the heritage area; not a listed building.
+Use as last recorded: food and drink. Last occupier: Tannery Fryer, a fish and chip takeaway, which closed on 11 Oct 2026. Floor area: 55 square metres.
+
+==== The resident's words
+
+I want to reopen the takeaway at Unit 2, 9 Tannery Yard as a pizza takeaway. It was a chip shop before and the kitchen is all there, so there is no building work.
+I will keep the old sign board, which is not lit and is 0.3 square metres.
+I would like to open as soon as I can.
+
+==== BSH-6106-1: food inspection, 24 May 2026
+
+Food inspection of Tannery Fryer. IS-5: there is no hand wash basin in the kitchen, only the pot sink. IS-7: the back door does not close and leaves a gap at the foot. A notice is served on the occupier to fit a hand wash basin in the kitchen within 28 days.
+
+==== BSH-6106-2: re-visit, 3 Jul 2026
+
+Re-visit to Tannery Fryer. The back door has been repaired and closes. No hand wash basin has been fitted. The notice is not complied with, and it stays open on the premises.
+
+==== BSH-6106-3: note, 11 Oct 2026
+
+The occupier of Tannery Fryer gave up the lease. The premises are empty. Nothing else is recorded.
+
+==== BSD-6106-1: proof of identity of the owner
+
+Identity card of Bilal Okafor.
+Valid until 26 Aug 2029.
+
+==== BSD-6106-2: lease or title
+
+Lease of Unit 2, 9 Tannery Yard, Ferry Row.
+Tenant: Bilal Okafor.
+Term: 3 years from 20 Nov 2026.
+Permitted use: a hot food takeaway.
+
+==== BSD-6106-3: public liability insurance
+
+Public liability insurance.
+Insured: Bilal Okafor.
+Insured premises: Unit 2, 9 Tannery Yard.
+Period of cover: to 20 Nov 2027.
+
+==== BSD-6106-4: food hygiene certificate of the person in charge
+
+Food hygiene certificate, level 2.
+Holder: Bilal Okafor.
+Valid until 30 Oct 2028.
+
+==== BSD-6106-5: floor plan
+
+Floor plan of Unit 2, 9 Tannery Yard.
+Kitchen 25 square metres.
+Counter and waiting area 30 square metres.
+Total 55 square metres.

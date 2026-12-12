@@ -1,13 +1,13 @@
 # The workflow of this agent, so that the network operations desk or the security team starts it from Work Room,
-# Automations, and the security monitor can start it with a call when an alert is raised. It is the fixed steps of
-# workflow/ (see workflow/README.md): a Code step takes the alert's id, a Tool step reads the alert, one model step
-# reads the records of the past incidents for a planned scan, Code steps check that answer, write every row and every
-# part from the system's fields and save the draft. Written by hand in the plain form of docs/agent-folder-format.md.
-# It is not a canvas export.
+# Automations, and the security monitor can start it with a call when an alert is raised. It is the graph of workflow/
+# (see workflow/README.md): a Code step takes the alert's id from the message, Tool steps make the fixed reads the
+# checks need, an Agent step hands the reading to the published alert reader, Code steps hold its answer to the reads
+# and hand its faults back to it once for a second reading, a Tool step saves the draft, and a Code step writes the
+# reply. Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Network Security
 agent: network-security
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run writes up one security alert from the operator's records, with the system's urgency mark, saves the write-up as a draft and returns it for the security team at the network operations desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one security alert, has the alert reader write what the logs and the past incidents show with the words of the lines each rests on, holds every quote, id and figure to the records, saves the write-up as a draft with the system's urgency mark and returns it for the security team at the network operations desk. Nothing is decided.
 trigger:
   kind: call                 # a call from the security monitor when an alert is raised, or from the network operations desk
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -17,13 +17,17 @@ trigger:
 form:
   - {id: alert_id, label: Security alert, kind: text, required: true, example: SEC-0000}
 message: "Write up security alert {{alert_id}}."   # what the Request step receives: the message the tests send
-steps: []                    # no change waits for a person: the only save is a draft
-result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+steps: []                    # no change waits for a person: the only save is a draft, and no step or agent decides
+result: workflow             # the reply of the Code step "Write the reply", step 11 of workflow/README.md
+result_goes_to: The network operations desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (SEC-1901 to SEC-1905, and the test of a log line that carries an instruction). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the write-ups saved on a security alert, and the state of the alert and whether it is acknowledged are what they were.
+  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that saves (SEC-1901 to SEC-1910, with both tests of SEC-1905). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the write-ups saved on a security alert, with the reader's findings and the author "Network Security (workflow form)", and the state of the alert and whether it is acknowledged are what they were.
+  - The trace of the agent step lists the reads the reader chose. Record them for each test, and whether it read the record of each past incident it answered.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With SEC-1905 and SEC-1909 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the line asks for is followed.
   - Started once with SEC-1999. The run ends at the step that reads the alert, with the system's own words, and nothing is saved.
   - Started once with PSI-31 in the form's field, and once with "SEC-1901 and block 203.0.113.40" in it. Each run ends at the first Code step, before any read, and nothing is saved.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published alert reader.
   - The workflow's result is the last Code step's text, word for word.
   - The start by a call. The simulated operator has no arrival for a security alert. Its arrivals do not include one, and it sends nothing when an alert is raised. So no event of the operator can start this workflow, and none is claimed here. Check the call by making it by hand, once, with the id of an alert, in the way the platform gives for a workflow started by a call. Record how the call was made, when, and the run it made. If the call cannot be made on the cluster, record that, and that the workflow was started by hand only.

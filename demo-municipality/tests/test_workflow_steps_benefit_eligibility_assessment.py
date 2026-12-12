@@ -538,7 +538,7 @@ def test_be_the_code_steps_pasted_as_text_give_what_step_py_gives(authority, aid
         assert run(pasted(files["1"], "Assess assistance application %s." % aid, values, as_json)) == aid
         assert json.loads(run(pasted(files["2"], "", values, as_json))) == passed
         assert json.loads(run(pasted(files["3"], "", values, as_json))) == checked
-        assert run(pasted(files["4"], "", values, as_json)) == checked["message"]
+        assert run(pasted(files["4"], "", values, as_json)) == s.checker_message(checked, figures)
         assert json.loads(run(pasted(files["5"], "", values, as_json))) == passed
         assert json.loads(run(pasted(files["6"], "", values, as_json))) == args
         assert run(pasted(files["7"], "", values, as_json)) == reply
@@ -573,8 +573,8 @@ def test_be_a_reading_mended_in_the_second_reading_gives_the_facts_of_the_second
     checked = s.first_facts_check(file, as_text(first))
     assert checked["faults"] == ["The quote given for paid of HAE-7101-1 is not in the document."]
     lines = checked["message"].splitlines()
-    assert lines[0] == "Read the evidence of assistance application HAA-7101." and lines[2] == "Your answer was refused for these faults:"
-    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    assert lines[0] == "Read the evidence of assistance application HAA-7101." and lines[2] == "Your first answer to this task was refused for these faults:"
+    assert as_text(first) not in checked["message"] and checked["message"].endswith(s.REPAIR)
     mended = copy.deepcopy(reading(file))
     mended["notes"] = [{"document": "HAE-7101-2", "quote": mended["documents"][1]["facts"][0]["quote"],
                         "note": "Read again in the second reading."}]

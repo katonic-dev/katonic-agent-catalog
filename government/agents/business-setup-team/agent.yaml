@@ -1,0 +1,106 @@
+id: business-setup-team
+name: Business Setup Team
+pack: government
+area: Permits and licensing
+summary: >
+  Four model agents work as a team on one enquiry from a resident who wants
+  to open a business. The setup planner reads the resident's own words, the
+  premises as recorded, the zoning rules, the permit guide and the business
+  setup guide, and says which of the licence, the change of use permit, the
+  building permit, the advertisement consent and the pre-opening inspection
+  the business needs and which it does not, each with the section it rests
+  on, quoted, and the order of the steps. The licence specialist writes the
+  checklist of documents, held or missing. The permit specialist says what
+  each permit or consent asks for. The inspection specialist says what the
+  pre-opening inspection looks at and names any finding left open at the
+  premises. The licensing system works out every fee, usual time and date.
+  The team prepares one setup pack as a draft for the business support
+  officer, and applies for, grants, books and sends nothing.
+
+type: workflow
+form: acting
+started_by: A business support officer, from Work Room, Automations, with the enquiry's id
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the four model agents the graph hands the work to
+
+# A model-led agent: the graph of workflow/ hands the work to four published
+# chat agents. The setup planner, whose instructions are instructions.md,
+# reads the enquiry, the premises and the rules and writes the plan. The
+# licence specialist, the permit specialist and the inspection specialist,
+# whose instructions are in agents/, are each handed the checked plan and
+# prepare their part with their own look-ups. Code steps hold every quote to
+# its source's words, every id to what the system holds and every figure to
+# the records, refuse a specialist's answer for a step the checked plan does
+# not hold as needed, hand the faults of each answer back to the agent that
+# made them once, and hold the corrected answer to the same check, or the run
+# stops. Where a specialist disagrees with the plan, the pack shows both,
+# marked disagree, and chooses neither. Code steps also ask the licensing
+# system to work out the fees, the usual times and the earliest start of each
+# step, build the one setup pack, save the draft and write the reply.
+model_agents:
+  - name: Setup planner
+    instructions: instructions.md
+    tools:
+      - get_business_setup_enquiry
+      - get_setup_premises
+      - get_setup_guide
+      - search_planning_sections
+      - get_planning_section
+  - name: Licence specialist
+    instructions: agents/licence-specialist.md
+    tools:
+      - get_business_setup_enquiry
+      - get_licence_rules
+      - get_setup_guide
+  - name: Permit specialist
+    instructions: agents/permit-specialist.md
+    tools:
+      - get_business_setup_enquiry
+      - get_setup_premises
+      - get_setup_guide
+      - search_planning_sections
+      - get_planning_section
+  - name: Inspection specialist
+    instructions: agents/inspection-specialist.md
+    tools:
+      - get_business_setup_enquiry
+      - get_setup_premises
+      - get_setup_guide
+      - get_inspection_standard
+
+needs:
+  - id: licensing-system
+    kind: api
+    required: true
+    label: The authority's licensing system, to read a business setup enquiry with the resident's words and documents, the premises as recorded with their history, the business setup guide, the zoning rules and the permit guide, the licence rules and the inspection standard, to work out the fees, usual times and earliest starts of the steps, and to save a draft setup pack
+    operations:
+      - get_business_setup_enquiry
+      - get_setup_premises
+      - get_setup_guide
+      - search_planning_sections
+      - get_planning_section
+      - get_licence_rules
+      - get_inspection_standard
+      - work_out_setup_figures
+      - save_setup_pack
+
+demo_municipality_systems: [licensing]
+
+stops_for_a_person:
+  - Each licence, permit and consent is decided by its own officer, and the inspector books the pre-opening inspection. The team applies for, grants, books and sends nothing.
+  - Where a specialist reads a step otherwise than the plan, the pack shows both, marked disagree, and chooses neither. The business support officer settles it.
+  - Where a document is marked held and names no document sent of that kind, the pack shows the reading and the record, marked disagree. The business support officer settles it.
+  - Where the rules say nothing of what the resident asks, such as the hours a business may open, the pack says so and does not guess. The business support officer asks the officer who decides.
+  - A finding or a notice left open at the premises from an earlier occupier is named with its words. It blocks opening until it is put right, and the business support officer tells the inspector.
+  - An enquiry that says too little gets questions for the resident only, and the specialists prepare nothing.
+
+# Saving a setup pack is a draft kept with its author, a time and a version
+# number, for the business support officer. It applies for nothing and leaves
+# the enquiry as it was.
+changes:
+  - {tool: save_setup_pack, waits_for_approval: false}

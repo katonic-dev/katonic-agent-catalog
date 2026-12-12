@@ -1,0 +1,109 @@
+# Billing & Revenue, Code step 2: check that the read of the run and the read of its billing notes belong together and to the run asked for, before the reader is asked, and print the reader's task. The same text as check_reads in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was grouped and nothing was saved."
+RUN_KEYS = ("id", "cycle", "bills_compared_in_words", "complete", "complete_in_words", "usage_files_not_loaded", "rows_over_tolerance",
+            "rows_within_tolerance", "net_in_words", "rows")
+ROW_KEYS = ("row", "account_id", "kind", "tolerance", "difference_in_words", "what_the_records_say")
+RECORD_KEYS = ("plan_changes", "usage_records", "billed_lines", "discounts_on_record", "discounts_applied_on_the_bill",
+               "working_for_part_of_a_period", "in_words")
+NOTE_KEYS = ("id", "kind", "title", "heading", "text")
+WITHIN, OVER = "within tolerance", "over tolerance"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _listed(items):
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1] if items else ""
+
+
+def checked_run(run, asked_for=""):
+    """The read of the run as a Python value, or a stop: it must be the run asked for, and hold every part the findings are
+    written from. A run the system does not hold stops with the two sentences the instructions set."""
+    run = _loaded(run)
+    if not isinstance(run, dict) or not run.get("id"):
+        said = (run.get("detail") or run.get("message") or "") if isinstance(run, dict) else str(run or "")
+        if asked_for and "holds no revenue assurance run" in str(said):
+            raise SystemExit("The billing system holds no revenue assurance run with the id %s. %s" % (asked_for, NOTHING))
+        raise SystemExit("The revenue assurance run was not read. %s" % NOTHING)
+    if asked_for and run["id"] != asked_for:
+        raise SystemExit("The message names %s and the run that was read is %s. %s" % (asked_for, run["id"], NOTHING))
+    missing = [key for key in RUN_KEYS if key not in run]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the findings cannot be written from it. %s"
+                         % (run["id"], ", ".join(missing), NOTHING))
+    rows = run["rows"]
+    if not isinstance(rows, list) or not rows:
+        raise SystemExit("The read of %s holds no row, so there is nothing to group. %s" % (run["id"], NOTHING))
+    numbers = [r.get("row") for r in rows]
+    if len(set(numbers)) != len(numbers):
+        raise SystemExit("The read of %s gives a row number twice: %s. %s" % (run["id"], _listed(numbers), NOTHING))
+    for r in rows:
+        lacking = [key for key in ROW_KEYS if key not in r]
+        lacking += [key for key in RECORD_KEYS if key not in (r.get("what_the_records_say") or {})]
+        if lacking:
+            raise SystemExit("The read of row %s of %s does not hold %s. %s" % (r.get("row"), run["id"], ", ".join(lacking), NOTHING))
+        if r["tolerance"] not in (WITHIN, OVER):
+            raise SystemExit('Row %s of %s is "%s", which is neither %s nor %s. %s'
+                             % (r["row"], run["id"], r["tolerance"], WITHIN, OVER, NOTHING))
+    over = [r["row"] for r in rows if r["tolerance"] == OVER]
+    within = [r["row"] for r in rows if r["tolerance"] == WITHIN]
+    if over != list(run["rows_over_tolerance"]) or within != list(run["rows_within_tolerance"]):
+        raise SystemExit("The rows of %s and its lists of rows over and within tolerance do not agree. %s" % (run["id"], NOTHING))
+    if run["complete"] not in ("yes", "no"):
+        raise SystemExit("The read of %s does not say whether its comparison is complete. %s" % (run["id"], NOTHING))
+    return run
+
+
+def checked_notes(notes, run):
+    """The read of the billing notes as a Python value, or a stop: it must be of the run read, and hold each note with its
+    id, its kind, its title, its heading and its text once."""
+    notes = _loaded(notes)
+    if not isinstance(notes, dict) or not isinstance(notes.get("items"), list):
+        raise SystemExit("The billing notes of %s were not read. %s" % (run["id"], NOTHING))
+    if _plain(notes.get("run_id")).upper() != run["id"]:
+        raise SystemExit("The billing notes that were read are of %s, and the run read is %s. %s"
+                         % (_plain(notes.get("run_id")) or "no run", run["id"], NOTHING))
+    faults = []
+    for n, note in enumerate(notes["items"], start=1):
+        lacks = [key for key in NOTE_KEYS if key not in note] if isinstance(note, dict) else list(NOTE_KEYS)
+        if lacks or not _plain(note.get("text")):
+            faults.append("note %d of the list does not hold %s" % (n, ", ".join(lacks) or "its text"))
+    ids = [note.get("id") for note in notes["items"] if isinstance(note, dict)]
+    if len(ids) != len(set(ids)):
+        faults.append("a note is given twice")
+    if not _plain(notes.get("sentence")):
+        faults.append("it has no sentence")
+    if faults:
+        raise SystemExit("The read of the billing notes of %s was not accepted: %s. %s" % (run["id"], "; ".join(faults), NOTHING))
+    return notes
+
+
+def reader_task(run_id):
+    """The message the note reader is handed, word for word: the one the tests send."""
+    return "Prepare the revenue assurance findings for run %s." % run_id
+
+
+def check_reads(run, notes, asked_for):
+    """The step after the two reads: they belong together and to the run asked for, or the run stops before the reader is
+    asked. It hands on the run's id, the ids of its notes and the reader's task."""
+    run = checked_run(run, asked_for)
+    notes = checked_notes(notes, run)
+    return {"run_id": run["id"], "notes": [n["id"] for n in notes["items"]], "task": reader_task(run["id"])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+run = {{n_get_revenue_assurance_run}}
+notes = {{n_list_billing_notes}}
+asked = r'''$n_find_the_run.result'''
+print(json.dumps(check_reads(run, notes, asked)), end="")

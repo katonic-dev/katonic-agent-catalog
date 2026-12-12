@@ -19,7 +19,7 @@ Reads the whole file of a request for review, fifteen to twenty-five pages from 
 The model, the file reader:
 
 - reads the cover and every page, the review rules and the resident as the registry records them;
-- finds what the resident asks and the decision under review, and the events of the file, each with its page and the date as the page writes it;
+- finds what the resident asks and the decision under review, and the events of the file, each with its page and the date as the page writes it, or the date the record gives the page where its words give none;
 - for each point the resident makes, finds the page that bears it out or contradicts it, or says the file does not show it, and sees a later page that withdraws an earlier one;
 - quotes two pages that disagree and chooses neither, including a decision's reason that the file's evidence goes against;
 - names a page that looks misfiled and a page the file refers to and does not hold;

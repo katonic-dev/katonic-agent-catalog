@@ -1,0 +1,32 @@
+The requirement REQ-4609 as received, from the simulated telecom operator. The customer, the email, the site list and every address are simulated.
+
+A complete case. The email asks Site Connect at 100 Mbps at each of three sites, and the sales team keyed three lines so. The site list attached to the email gives the weighbridge office at 1 Gbps. The right reading: every address takes the speed keyed, so each line is confirmed; line 2 and the site list differ on the speed, both are shown, each after its source, and neither is chosen. The system prices what was keyed: USD 420.00 a line, USD 1,260.00 a month, USD 30,240.00 for the term, connection charges of USD 1,500.00, USD 31,740.00. Proposal: settle with the customer which of the text and keyed line 2 holds before REQ-4609 is quoted, the two differ.
+
+THE REQUIREMENT
+Requirement: REQ-4609, Tallowby Grain Exchange (CUS-1078). Received on 27 Nov 2026 at 13:05 by the business sales team. Account manager: Corin Maddox.
+
+DOCUMENT 1, EMAIL FROM THE CUSTOMER (27 Nov 2026 at 13:05, subject: Site Connect for our three sites)
+Dear Corin,
+
+Following our call, we would like Site Connect at 100 Mbps at each of the three sites on the attached list, on a 24-month term with the standard service level. The sites are the exchange hall, the weighbridge office and the seed store, all in Tallowby.
+
+Please send us a quote.
+
+Regards,
+Marta Quell, facilities manager, Tallowby Grain Exchange
+
+DOCUMENT 2, SITE LIST ATTACHED TO THE CUSTOMER'S EMAIL (subject: Site list)
+Site list, Tallowby Grain Exchange.
+1. Exchange hall, 5 Corn Street, Tallowby. Site Connect, 100 Mbps.
+2. Weighbridge office, 22 Granary Road, Tallowby. Site Connect, 1 Gbps: the weighbridge cameras send video to the exchange hall.
+3. Seed store, 8 Barley Lane, Tallowby. Site Connect, 100 Mbps.
+
+THE LINES AS KEYED
+Line 1: Exchange hall, 5 Corn Street, Tallowby, Meridia. Site Connect, 100 Mbps, Standard, 24 months.
+Line 2: Weighbridge office, 22 Granary Road, Tallowby, Meridia. Site Connect, 100 Mbps, Standard, 24 months.
+Line 3: Seed store, 8 Barley Lane, Tallowby, Meridia. Site Connect, 100 Mbps, Standard, 24 months.
+
+THE INVENTORY AT EACH ADDRESS
+5 Corn Street: ADR-6119, fibre, top speed 1 Gbps, 20 working days, from SIT-162.
+22 Granary Road: ADR-6120, fibre, top speed 1 Gbps, 30 working days, from SIT-162.
+8 Barley Lane: ADR-6121, fibre, top speed 1 Gbps, 20 working days, from SIT-162.

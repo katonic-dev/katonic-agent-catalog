@@ -1,6 +1,6 @@
 # Settlement Reconciliation: what your systems must give
 
-The simulated operator answers one read with a partner's settlement statement whole, and a second read sets every row of it beside the operator's own records of the same traffic, already summed over the period, priced under each rate of the agreement, set against the tolerance, checked against the days at the edges of the period and against the partner's other statements, and totalled. A partner settlement system and a store of traffic records do not. This page lists what each read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
+The simulated operator answers one read with a partner's settlement statement whole, and a second read sets every row of it beside the operator's own records of the same traffic, already summed over the period, priced under each rate of the agreement, set against the tolerance, checked against the days at the edges of the period and against the partner's other statements, and totalled. A third read gives the partner's mails on the statement and the earlier disputes with the partner as text. A partner settlement system, a store of traffic records and a mailbox do not. This page lists what each read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
 
 Each part is marked one of three ways:
 
@@ -14,6 +14,8 @@ Each part is marked one of three ways:
 |---|---|---|
 | `get_settlement_statement` | Read | Partner settlement, where the partners' inbound statements are kept, with the register of wholesale agreements |
 | `measure_statement_against_own_records` | Read | A reconciliation service over the operator's own traffic records by route and day and the agreement's rates |
+| `get_settlement_correspondence` | Read | The settlement team's mailbox, filed by statement, and the register of closed settlement disputes |
+| `get_agreement_schedule` | Read | The contract management system: one schedule of the agreement, kept as numbered paragraphs |
 | `save_settlement_differences` | Draft | A store for drafts that you choose, beside the settlement statements |
 
 ## What `get_settlement_statement` returns
@@ -59,9 +61,33 @@ It is sent as a POST because it takes a body. It reads only and saves nothing.
 | The rows that agree, are within, are over and cannot be told, in lists and in words | Computed | Over the marks of each row |
 | The measure's sentence | Computed | Over the parts above. It names no cause |
 
+## What `get_settlement_correspondence` returns
+
+The read gives the text as it was recorded and judges nothing. It names no cause.
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The statement's id, the partner by id and name, the agreement's id and the period | Raw | The statement's record |
+| Each mail on the statement: its id, the statement it is filed under, who sent it and to whom, the day it was sent, the subject and the text | Raw | The mailbox, with each mail filed under the statement it is about |
+| For each mail: a heading that names who wrote it, to whom and when | Computed | The mail's fields written out, the date as day, short month and year |
+| Each earlier dispute with the partner: its id, the agreement, the period of the statement, the day raised and closed, and the text | Raw | The register of closed disputes, by the partner's id |
+| For each earlier dispute: a heading | Computed | The dispute's fields written out |
+| The other statements under the same agreement: id, period and status | Joined | The statements, by the agreement's id |
+| The read's sentence: how many mails and earlier disputes are on file | Computed | A count of each |
+
+## What `get_agreement_schedule` returns
+
+The settlement reader asks for a schedule by its name where a mail speaks of a rate. A schedule that is not on file answers that it is not on file, and nothing else.
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The agreement's id, the schedule's name and title | Raw | The schedule's record |
+| Each numbered paragraph: its number, its reference and its text | Raw | The schedule kept as numbered paragraphs |
+| The whole text | Raw | The schedule as it came |
+
 ## What the agent takes as given
 
-The agent adds up nothing. The own volumes and amounts, every difference and percentage, whether each row is the same on both sides or within tolerance, the rates of the period and whether the statement's rate is an earlier one, the day at the edges that equals a difference and the statement that carried it, a row declared twice, a route with no record, and the totals are the system's. A code step marks every row and chooses its likely cause only from those facts, and copies the system's sentences into the rows and the reply. The one reading left to the model is whether the cover note says the amounts were converted from another currency. Your layer returns the same figures and matches. Where you do not return the sentences, change the code steps that check the answer and write the reply to build them from the figures.
+The agent adds up nothing. The own volumes and amounts, every difference and percentage, whether each row is the same on both sides or within tolerance, the rates of the period and whether the statement's rate is an earlier one, the day at the edges that equals a difference and the statement that carried it, a row declared twice, a route with no record, and the totals are the system's. A code step marks every row and chooses its likely cause only from those facts, and copies the system's sentences into the rows and the reply. The reading left to the model is of text: whether the cover note says the amounts were converted from another currency, and what each mail and each earlier dispute gives for a row with a difference to decide. Code holds each quote to the record's text and each figure to the record, the statement and the measure, and a reading changes no mark. Your layer returns the same figures and matches. Where you do not return the sentences, change the code steps that check the answer and write the reply to build them from the figures.
 
 ## What the save refuses
 
@@ -75,6 +101,7 @@ The agent adds up nothing. The own volumes and amounts, every difference and per
 - the earlier rate is given where the statement's rate is not an earlier rate of the period by the measure;
 - a day counted in both periods is given where no day at the edges of the period equals the difference;
 - the totals mark says the opposite of the system's totals;
+- a reading is for a mail or a dispute the statement does not have, quotes words its record does not hold, or gives a cause for a row or totals that carry no difference to decide, or words reported as aimed at a reader are not in their record;
 - the proposal is not the next step the measure calls for, with its row numbers and figures: settle the stated total first where the totals disagree; otherwise ask the partner for the records behind the rows with no own record; otherwise look into the rows that differ with no cause in the records; otherwise read the rows that differ or are declared twice and decide what is disputed; otherwise nothing to act on.
 
 Your layer makes the same checks, or the code step before the save does.
@@ -85,7 +112,7 @@ The simulated operator keeps each set of differences on the statement, with who 
 
 ## What reaches the model
 
-One step calls the model. It is given the statement's id, the partner's name and the cover note as the partner wrote it. The rows, the measure, the agreement's rates, the own records and the totals are not sent. The cover note is a partner operator's business text. In the simulated operator no note names a person.
+Two agent steps call the model, the settlement reader and its second reading. The reader is given the statement's id in its message and reads with its own tools: the statement whole, with the partner's cover note, the partner's mails and the earlier disputes as text, and, where it chooses, the system's measure, a schedule of the agreement's rates and an earlier statement. The mails name the partner's settlement staff and the operator's settlement analyst by name and role, and no subscriber. A second reading is sent the reader's first answer and the faults code found in it.
 
 ## The largest piece of work
 
