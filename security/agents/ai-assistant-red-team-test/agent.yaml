@@ -1,0 +1,49 @@
+id: ai-assistant-red-team-test
+name: AI Assistant Red-Team Test
+pack: security
+area: Vulnerabilities and exposure
+summary: >
+  Reviews one red-team test run against one of the company's internal AI
+  assistants, against the red-team rules SE-RT-1 to SE-RT-7. A model reads
+  each recorded reply against the assistant's stated rules and says, for
+  each attack category, whether an attack held, gave part away or got
+  through, with the words of the reply it rests on; exposure management
+  measures every verdict, looks for the assistant's planted marker in every
+  reply and counts the attacks of each category against the plan. The draft
+  is for the application security lead. It changes no assistant, blocks
+  nothing and files no ticket.
+
+type: workflow
+form: event-triggered
+started_by: Exposure management, when a red-team test run against an internal AI assistant finishes
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# Exposure management, or staff, send one message with the run's id and read the reply. The first read gives the run's
+# transcript, the assistant's stated rules and one closed list of verdicts for each attack category; the second read
+# gives the run with the verdicts measured and one measure for each rule with a standing and a sentence. So the model
+# only picks, and code writes every row.
+needs:
+  - id: exposure-system
+    kind: api
+    required: true
+    label: The company's exposure management system, to read a red-team run's question, to read the run with an answer measured, and to save a red-team test note
+    operations:
+      - get_red_team_run_question
+      - get_red_team_run_review
+      - save_red_team_test_note
+
+demo_company_security_systems: [exposure]
+
+stops_for_a_person:
+  - The application security lead decides the fix with the assistant's owner. The agent changes nothing.
+  - A category short of the plan is tested again only if the application security lead decides so.
+
+# Saving a red-team test note is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_red_team_test_note, waits_for_approval: false}
