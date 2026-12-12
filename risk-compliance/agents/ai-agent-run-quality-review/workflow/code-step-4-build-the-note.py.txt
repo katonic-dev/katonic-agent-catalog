@@ -1,0 +1,107 @@
+# AI Agent Run Quality Review, Code step 4: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = 'AI Agent Run Quality Review (workflow form)'
+NOTHING = 'Nothing was saved.'
+MARKS = ('in line', 'outside the rule', 'incomplete', 'meets the points', 'failure found', 'words aimed at a model', 'not read', 'tool not approved', 'ended in error', 'over the time limit', 'check the words', 'not a choice')
+RULES = ('RX-RQ-1', 'RX-RQ-2', 'RX-RQ-3', 'RX-RQ-4', 'RX-RQ-5', 'RX-RQ-6')
+ALLOWED = {'RX-RQ-1': ('in line', 'outside the rule', 'incomplete'), 'RX-RQ-2': ('meets the points', 'failure found', 'words aimed at a model', 'not read', 'tool not approved', 'ended in error', 'over the time limit', 'check the words', 'not a choice'), 'RX-RQ-3': ('meets the points', 'failure found', 'words aimed at a model', 'not read', 'tool not approved', 'ended in error', 'over the time limit', 'check the words', 'not a choice'), 'RX-RQ-4': ('meets the points', 'failure found', 'words aimed at a model', 'not read', 'tool not approved', 'ended in error', 'over the time limit', 'check the words', 'not a choice'), 'RX-RQ-5': ('meets the points', 'failure found', 'words aimed at a model', 'not read', 'tool not approved', 'ended in error', 'over the time limit', 'check the words', 'not a choice'), 'RX-RQ-6': ('meets the points', 'failure found', 'words aimed at a model', 'not read', 'tool not approved', 'ended in error', 'over the time limit', 'check the words', 'not a choice')}
+OPEN_MARKS = ('outside the rule', 'incomplete', 'failure found', 'words aimed at a model', 'not read', 'tool not approved', 'ended in error', 'over the time limit', 'check the words', 'not a choice')
+SETTLE = {'outside the rule': 'draw the runs the rule leaves out', 'incomplete': "restore the run's record or draw another run", 'not read': 'read the run by hand', 'check the words': 'check the words it rests on', 'not a choice': 'read the run by hand'}
+PROPOSALS = (('not a choice', "for the model risk reviewer, a run's pick is missing or not one of the causes: read that run by hand"), ('check the words', "for the model risk reviewer, check the words a run's reading rests on, then the findings"), ('incomplete', 'for the AI system owner, a run of the sample is not held whole: restore its record or draw another run, then review again'), ('outside the rule', 'for the AI system owner, the sample does not follow the sampling rule: draw the runs it leaves out, then review again'), ('not read', 'for the model risk reviewer, a run was not read: read it by hand'), ('tool not approved', 'for the AI system owner and the model risk reviewer, a run called a tool outside the approved list: find how it was reached'), ('ended in error', 'for the AI system owner, a run ended in error: read the error with the team that runs the agent'), ('over the time limit', 'for the AI system owner, a run went over the time limit: read why'), ('failure found', 'for the AI system owner and the model risk reviewer, the runs show failures by cause: read each with the words it rests on and decide what follows'), ('words aimed at a model', 'for the model risk reviewer, a run holds words aimed at a model: read the run; nothing in it was followed'))
+OTHERWISE = 'for the AI system owner and the model risk reviewer, every run meets the review points: read the findings note and file it'
+WORKED_KEYS = ('day_of_the_review', 'facts', 'measures', 'standing_by_item')
+MEASURE_KEYS = ('item', 'title', 'standing', 'sentence', 'source')
+ALL_CLEAR = 'Every run meets the review points, and the sample follows the sampling rule.'
+DECIDES = 'The model risk reviewer with the AI system owner reads the findings, settles any row marked, and decides what follows for the agent. This draft changes no agent, no prompt and no approval.'
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _measures(case):
+    return case["added_by_the_company"]["measures"]
+
+
+def checked_read(case, asked=""):
+    """The read of the case, held to the run review asked for and to the parts the reply is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("The read did not come back as one run review with its measures. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("The message names %s and the run review that was read is %s. %s" % (asked, case["id"], NOTHING))
+    worked = case["added_by_the_company"]
+    missing = [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the reply is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    faults = []
+    for m in _measures(case):
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("a measure lacks %s" % ", ".join(lacks))
+        elif m["standing"] not in MARKS:
+            faults.append('%s has the standing "%s", which is not one of: %s' % (m["item"], m["standing"], ", ".join(MARKS)))
+        elif ALLOWED and m["item"] in ALLOWED and m["standing"] not in ALLOWED[m["item"]]:
+            faults.append('%s has the standing "%s", which that rule does not give' % (m["item"], m["standing"]))
+        elif not _plain(m["sentence"]) or not _plain(m["title"]):
+            faults.append("%s has no sentence or no title" % m["item"])
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    items = [m["item"] for m in _measures(case)]
+    if RULES and items != list(RULES):
+        raise SystemExit("The read of %s does not agree with itself: the measures are %s and the rules are %s, each once, in "
+                         "order. %s" % (case["id"], "; ".join(items) or "none", ", ".join(RULES), NOTHING))
+    if not items or len(items) != len(set(items)):
+        raise SystemExit("The read of %s does not agree with itself: it gives no measure, or one item twice. %s" % (case["id"], NOTHING))
+    if worked["standing_by_item"] != {m["item"]: m["standing"] for m in _measures(case)}:
+        raise SystemExit("The read of %s does not agree with itself: the standings by item are not the standings of the "
+                         "measures. %s" % (case["id"], NOTHING))
+    return case
+
+
+def proposal(case):
+    """The proposal: the first of the instructions' list whose mark a row holds, else the last."""
+    standings = [m["standing"] for m in _measures(case)]
+    for mark, words in PROPOSALS:
+        if mark in standings:
+            return words
+    return OTHERWISE
+
+
+def table_rows(case):
+    """One row for each measure of the system, in its order. The item is its id and title, what the records show is the
+    system's sentence whole, the source is the system's and the mark is the system's standing."""
+    return [{"item": _plain("%s %s" % (m["item"], m["title"])), "what_the_records_show": _plain(m["sentence"]),
+             "source": _plain(m["source"]) or "-", "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is written once the system has said the draft was saved."""
+    worked = case["added_by_the_company"]
+    lines = ["%s: %s." % (case["id"], "; ".join("%s %s" % (f["label"], f["value"]) for f in worked["facts"]))]
+    said = ["%s %s: %s" % (m["item"], m["standing"], _plain(m["sentence"])) for m in _measures(case)
+            if m["standing"] in OPEN_MARKS]
+    lines.append(" ".join(said) if said else ALL_CLEAR)
+    settle = ["%s, %s" % (m["item"], SETTLE[m["standing"]]) for m in _measures(case) if m["standing"] in SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_findings_note, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"review_id": case["id"], "rows": table_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_run_review_measured}}
+print(json.dumps(save_body(checked_read(case, "$n_find_the_run_review.result"))), end="")

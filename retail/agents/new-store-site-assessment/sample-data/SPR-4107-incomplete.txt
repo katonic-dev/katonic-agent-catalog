@@ -1,0 +1,46 @@
+SIMULATED SAMPLE. Every company, place, person and figure here is made up. An incomplete site proposal: CAN-4114 has no catchment survey, so three site rules cannot be measured.
+
+Site proposal SPR-4107: A convenience store by the ferry in Marlow Reach
+Raised by Ines Carrow-Whitlam, property analyst, on 2026-11-22, in the property system (dates for retailer date 2026-11-24).
+Two candidate sites for a convenience store near the ferry landing in Marlow Reach.
+
+== Candidate site CAN-4114: Unit 6, Ferrymans Quay, Marlow Reach
+Landlord: Ferrymans Quay Ltd. Letting agent: Ashby Lorne Agency.
+Recorded from the particulars: sales floor 300 square metres, 26 parking spaces, asking rent USD 86,000 a year, permitted use retail, any goods.
+Catchment survey: none held. No catchment survey is held for this site.
+Nearest store of the group: S-106 Rowanmere Market Causeway Park, 2.3 km by road.
+
+-- SDC-4128 (particulars): Particulars: Unit 6, Ferrymans Quay, Marlow Reach. Written by Ashby Lorne Agency, dated 2026-11-10.
+1. Unit 6, Ferrymans Quay, Marlow Reach. A shop unit on the quay beside the ferry landing.
+2. Sales floor: 300 square metres. Storage at the rear: 50 square metres.
+3. Parking: 26 customer spaces in the quay car park.
+4. Asking rent: USD 86,000 a year, before value added tax.
+5. Permitted use: retail, any goods.
+6. Viewing by appointment with Ashby Lorne Agency.
+
+-- SDC-4129 (letter): Letter from Ferrymans Quay Ltd. Written by Ferrymans Quay Ltd, dated 2026-11-17.
+1. Thank you for your interest in Unit 6, Ferrymans Quay, Marlow Reach, on behalf of Rowanmere Group.
+2. We can offer a lease of ten years at the asking rent of USD 86,000 a year, before value added tax, with a rent review in the fifth year.
+3. The unit can be ready for your fitting out within three months of an agreement.
+4. These terms are offered subject to contract. Nothing in this letter is binding until a lease is signed.
+
+== Candidate site CAN-4115: Unit 2, Bargeman Street, Marlow Reach
+Landlord: Bargeman Street Ltd. Letting agent: Ashby Lorne Agency.
+Recorded from the particulars: sales floor 280 square metres, 20 parking spaces, asking rent USD 64,000 a year, permitted use retail, any goods.
+Catchment survey (2026-11-02): 13,900 people and 5,800 households within a ten minute drive, forecast weekly sales USD 31,000, local hourly pay USD 12.40.
+Grocery competitors within 1 km: Ollerby Food and Wine (independent, 0.5 km).
+Nearest store of the group: S-105 Rowanmere Market Reach Road, 1.8 km by road.
+
+-- SDC-4130 (particulars): Particulars: Unit 2, Bargeman Street, Marlow Reach. Written by Ashby Lorne Agency, dated 2026-11-10.
+1. Unit 2, Bargeman Street, Marlow Reach. A shop unit in a side street off the quay.
+2. Sales floor: 280 square metres. Storage at the rear: 35 square metres.
+3. Parking: 20 customer spaces in the street car park.
+4. Asking rent: USD 64,000 a year, before value added tax.
+5. Permitted use: retail, any goods.
+6. Viewing by appointment with Ashby Lorne Agency.
+
+-- SDC-4131 (letter): Letter from Bargeman Street Ltd. Written by Bargeman Street Ltd, dated 2026-11-17.
+1. Thank you for your interest in Unit 2, Bargeman Street, Marlow Reach, on behalf of Rowanmere Group.
+2. We can offer a lease of ten years at the asking rent of USD 64,000 a year, before value added tax, with a rent review in the fifth year.
+3. The unit can be ready for your fitting out within three months of an agreement.
+4. These terms are offered subject to contract. Nothing in this letter is binding until a lease is signed.

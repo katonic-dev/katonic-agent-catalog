@@ -1,6 +1,6 @@
-# AI agents for universities: 30 examples with tests
+# AI agents for universities: 31 examples with tests
 
-Thirty AI agent examples for a university: admission application checks, applicant enquiries, scholarship eligibility, transfer credit, graduation audits, timetable and exam clashes, student fee accounts, academic integrity cases, research grant budgets and more.
+Thirty-one AI agent examples for a university: admission application checks, applicant enquiries, scholarship eligibility, transfer credit, graduation audits, timetable and exam clashes, student fee accounts, academic integrity cases, research grant budgets, maps of the research that cites a paper and more.
 
 A university can build them on the Katonic platform. They are specified against one simulated university, Corrowdale University, in Marlow Reach, a city of the simulated country Meridia. It takes applications, makes offers and awards scholarships, keeps attendance, grants extensions and interruptions, hears academic integrity cases, registers students on modules, holds exam boards, runs course evaluations and monitors its programmes, makes its statutory returns, timetables its rooms, staff and exams, allocates workload, bills fees, costs and spends research grants, advises its students and looks after their safety.
 
@@ -10,8 +10,8 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 
 ## Four things to know before you read the table
 
-- **Thirty agents.** Proven examples of the work a university's admissions office, registry, schools, exams office, quality office, finance office and student support do, rather than every agent a university could use.
-- **Twenty-nine workflows of fixed steps and one chat agent.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Four workflows have one model step each, where the case holds free text: Course Evaluation Summary sorts each comment into one theme of a closed list; Student Finance Enquiry Reply and Applicant Enquiry Reply give each sentence of a question one topic; Transcript Grade Entry Check gives each line of an uploaded transcript one field and copies its value. Code checks every answer before anything is saved. Student Handbook Q&A is a chat agent over the handbook.
+- **Thirty-one agents.** Proven examples of the work a university's admissions office, registry, schools, exams office, quality office, finance office and student support do, rather than every agent a university could use.
+- **Thirty workflows and one chat agent.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Four workflows have one model step each, where the case holds free text: Course Evaluation Summary sorts each comment into one theme of a closed list; Student Finance Enquiry Reply and Applicant Enquiry Reply give each sentence of a question one topic; Transcript Grade Entry Check gives each line of an uploaded transcript one field and copies its value. Code checks every answer before anything is saved. Research Literature Map is model-led: a model agent reads a paper and the abstracts of the works that cite it, chooses its own look-ups in the library's index and quotes each finding, code checks every quote, and the system gives every count. Student Handbook Q&A is a chat agent over the handbook.
 - **The system does the sums.** Points, ages, attendance percentages, days late, hours, amounts and differences come from the university's systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.** A result on the minimum meets it; 80.0% attendance is not below 80%; a request on the deadline day is in time; a line spent exactly to its budget keeps to it.
 
@@ -54,6 +54,8 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | 28 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
 | 29 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
 | 30 | [Advising Appointment Brief](agents/advising-appointment-brief/) | Prepares a one-page brief of facts for an advising appointment: progress, deadlines, holds and open requests | Workflow, api |
+| | **Research** | | |
+| 31 | [Research Literature Map](agents/research-literature-map/) | Maps the later works the library's index records as citing a paper, grouped by what each does with it and quoted, with the open questions they name | Workflow, api |
 
 Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 

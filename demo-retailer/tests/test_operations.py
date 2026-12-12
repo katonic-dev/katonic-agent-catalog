@@ -43,6 +43,12 @@ LEASE_SUMMARY = {"term": {"start_date": "2022-07-01", "end_date": "2032-06-30", 
 PERFORMANCE_REVIEW = {"departures": [{"measure": "sales", "compared_with": "plan", "direction": "below", "actual": 148150,
                                       "compared_to": 182000, "difference_pct": -18.6}]}
 TILL_AUDIT = {"rows": [{"row_id": "TR-2610-0016", "rules": ["TC-1"]}]}
+SITE_ASSESSMENT = {"findings": [], "instructions": [], "proposal": "put_forward", "proposal_site": "CAN-4101",
+                   "sites": [{"site_id": "CAN-4101", "standing": "meets the rules", "score": 73, "strength": "Close to the station.",
+                              "concern": "Nothing beyond the records."},
+                             {"site_id": "CAN-4102", "standing": "breaks the rules", "score": 59, "strength": "A wide catchment.",
+                              "concern": "It is 0.6 km from the group's store."}],
+                   "assessment_text": "CAN-4101 meets every site rule.", "summary": "CAN-4101 goes forward."}
 
 CALLS = {
     "list_sites": ("get", "/stores/sites", None),
@@ -53,6 +59,11 @@ CALLS = {
     "list_leases": ("get", "/property/leases", None),
     "get_lease": ("get", "/property/leases/LS-2001", None),
     "save_lease_summary": ("post", "/property/leases/LS-2001/summary", LEASE_SUMMARY),
+    "get_site_proposal": ("get", "/property/site-proposals/SPR-4101?with_sites=true", None),
+    "get_candidate_site": ("get", "/property/candidate-sites/CAN-4101", None),
+    "get_site_rules": ("get", "/property/site-rules", None),
+    "get_site_measures": ("get", "/property/site-proposals/SPR-4101/measures", None),
+    "save_site_assessment": ("post", "/property/site-proposals/SPR-4101/assessment", SITE_ASSESSMENT),
     "list_performance_periods": ("get", "/performance/periods", None),
     "get_restaurant_performance": ("get", f"/performance/restaurants/R-047/{PERIOD}", None),
     "get_peer_group_performance": ("get", f"/performance/restaurants/R-047/{PERIOD}/peer-group", None),

@@ -1,4 +1,4 @@
-# AI agents for security: 35 examples with tests
+# AI agents for security: 36 examples with tests
 
 @@count@@ AI agent examples for a security team: alert triage for the SOC, reported phishing email triage, vulnerability fix shortlists, risky sign-in investigation, privileged access reviews, incident timelines and reports, detection rule drafts, security questionnaires and more.
 

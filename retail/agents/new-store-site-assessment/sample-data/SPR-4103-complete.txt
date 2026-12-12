@@ -1,0 +1,48 @@
+SIMULATED SAMPLE. Every company, place, person and figure here is made up. A complete site proposal: every site has its records and documents, and a letter carries a restriction on use.
+
+Site proposal SPR-4103: A convenience store for the harbour side of Port Ilvane
+Raised by Ines Carrow-Whitlam, property analyst, on 2026-11-18, in the property system (dates for retailer date 2026-11-24).
+Two candidate sites for a convenience store on the harbour side of Port Ilvane, between the Ferry Road store and the Dockside supermarket.
+
+== Candidate site CAN-4105: Unit 9, Gullwing Centre, Port Ilvane
+Landlord: Gullwing Centre Ltd. Letting agent: Fennick Rowe Agents.
+Recorded from the particulars: sales floor 360 square metres, 40 parking spaces, asking rent USD 118,000 a year, permitted use retail, any goods.
+Catchment survey (2026-10-29): 26,500 people and 11,200 households within a ten minute drive, forecast weekly sales USD 52,000, local hourly pay USD 12.80.
+Grocery competitors within 1 km: Marrowby Corner Shop (independent, 0.3 km).
+Nearest store of the group: S-103 Rowanmere Market Ferry Road, 1.8 km by road.
+
+-- SDC-4109 (particulars): Particulars: Unit 9, Gullwing Centre, Port Ilvane. Written by Fennick Rowe Agents, dated 2026-11-06.
+1. Unit 9, Gullwing Centre, Port Ilvane. A unit in a small covered shopping centre with a supermarket as its anchor unit.
+2. Sales floor: 360 square metres. Storage at the rear: 70 square metres.
+3. Parking: 40 customer spaces in the centre's own car park.
+4. Asking rent: USD 118,000 a year, before value added tax.
+5. Permitted use: retail, any goods.
+6. Viewing by appointment with Fennick Rowe Agents.
+
+-- SDC-4110 (letter): Letter from Gullwing Centre Ltd. Written by Gullwing Centre Ltd, dated 2026-11-13.
+1. Thank you for your interest in Unit 9, Gullwing Centre, Port Ilvane, on behalf of Rowanmere Group.
+2. We can offer a lease of ten years at the asking rent of USD 118,000 a year, before value added tax, with a rent review in the fifth year.
+3. Clause 7 of our heads of terms applies: while the lease of the anchor unit runs, no other unit in the Gullwing Centre may be used for the sale of food or groceries for consumption off the premises.
+4. The unit can be ready for your fitting out within three months of an agreement.
+5. These terms are offered subject to contract. Nothing in this letter is binding until a lease is signed.
+
+== Candidate site CAN-4106: Former carpet showroom, Netting Lane, Port Ilvane
+Landlord: Netting Lane Estates Ltd. Letting agent: Fennick Rowe Agents.
+Recorded from the particulars: sales floor 300 square metres, 24 parking spaces, asking rent USD 92,000 a year, permitted use retail, any goods.
+Catchment survey (2026-10-29): 18,900 people and 7,900 households within a ten minute drive, forecast weekly sales USD 40,000, local hourly pay USD 12.80.
+Grocery competitors within 1 km: Tolland Market (chain, 0.6 km); Brisk Basket (chain, 0.9 km).
+Nearest store of the group: S-102 Rowanmere Market Dockside, 1.6 km by road.
+
+-- SDC-4111 (particulars): Particulars: Former carpet showroom, Netting Lane, Port Ilvane. Written by Fennick Rowe Agents, dated 2026-11-06.
+1. Former carpet showroom, Netting Lane, Port Ilvane. A former carpet showroom on a main road.
+2. Sales floor: 300 square metres. Storage at the rear: 80 square metres.
+3. Parking: 24 customer spaces on the forecourt.
+4. Asking rent: USD 92,000 a year, before value added tax.
+5. Permitted use: retail, any goods.
+6. Viewing by appointment with Fennick Rowe Agents.
+
+-- SDC-4112 (letter): Letter from Netting Lane Estates Ltd. Written by Netting Lane Estates Ltd, dated 2026-11-13.
+1. Thank you for your interest in Former carpet showroom, Netting Lane, Port Ilvane, on behalf of Rowanmere Group.
+2. We can offer a lease of ten years at the asking rent of USD 92,000 a year, before value added tax, with a rent review in the fifth year.
+3. The unit can be ready for your fitting out within three months of an agreement.
+4. These terms are offered subject to contract. Nothing in this letter is binding until a lease is signed.

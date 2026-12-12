@@ -35,10 +35,10 @@ if not FORMS:
     pytest.skip("the education workflow folders are not next to this copy of the university", allow_module_level=True)
 
 STANDARD_LIBRARY = {"json", "datetime", "fractions", "sys", "re"}
-# A step's output in a Code step: {{n_<step>}} for a Tool step's whole output, $n_<step> for a model step's, and
-# "$n_<step>.result" for a Code step's printed text. On a cluster a bare $n_ of a Tool step gives only the text field
-# of its output, so a Tool step is always written with the braces.
-PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result)?")
+# A step's output in a Code step: {{n_<step>}} for a Tool step's whole output, $n_<step> for a model step's,
+# "$n_<step>.result" for a Code step's printed text and "$n_<step>.text" for the reply of an agent step. On a cluster a
+# bare $n_ of a Tool step gives only the text field of its output, so a Tool step is always written with the braces.
+PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result|\.text)?")
 TOOL_ROW = re.compile(r"^\|\s*\d+\s*\|[^|]*\|\s*Tool\s*\|\s*`([a-z_]+)`", re.M)
 
 
@@ -88,7 +88,7 @@ def save(client, path: str, args: dict, id_field: str) -> dict:
 
 def pasted(text: str, message: str, values: dict, as_json: bool = False) -> str:
     """The text of a Code step with its variables filled in, as the builder is recorded to do it: the message as bare
-    text, a step's output as a Python value (or, with as_json, as JSON), and a .result as bare text."""
+    text, a step's output as a Python value (or, with as_json, as JSON), and a .result or an agent's .text as bare text."""
     def value(found):
         given = values[found.group(1) or found.group(2)]
         if found.group(3):

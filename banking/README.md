@@ -1,6 +1,6 @@
-# AI agents for banking: 30 examples with tests
+# AI agents for banking: 31 examples with tests
 
-Thirty AI agent examples for a bank: customer onboarding and KYC, sanctions alert review, AML investigation, credit analysis and loan documents, payment investigation and repair, reconciliation breaks, complaints, regulatory monitoring and more.
+Thirty-one AI agent examples for a bank: customer onboarding and KYC, sanctions alert review, AML investigation, credit analysis and loan documents, payment investigation and repair, reconciliation breaks, complaints, regulatory monitoring and more.
 
 A bank can build them on the Katonic platform, and the applications people use them through.
 
@@ -54,6 +54,7 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | 26 | [Contribution and Transfer Processing](agents/contribution-and-transfer-processing/README.md) | Code applies the batch rules. A reader reads a transfer form or a batch's covering note, chooses the member look-ups and says what needs a person | Model-led workflow, event-triggered | Batch report, failed forms to a person |
 | | **Capital markets** | | | |
 | 30 | [Equity Research Report](agents/equity-research-report/README.md) | Reads filings and market data and drafts an equity research report for an analyst. Ratios come from the research system and the save checks every figure and quote | Autonomous | Research desk |
+| 31 | [Central Bank Decision Brief](agents/central-bank-decision-brief/README.md) | Reads a rate decision's statement beside the one before it and the press conference, against the treasury's rate view on file. The research system compares the statements and works out every figure, and code checks every quote | Model-led workflow, event-triggered | Sent to the treasury analyst |
 
 Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 

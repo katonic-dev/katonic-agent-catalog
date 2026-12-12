@@ -19,6 +19,7 @@ from .seed_purch import build_purchasing
 from .seed_purch_more import build_more
 from .seed_range import SKUS
 from .seed_shifts import build_shifts
+from .seed_sites import build_sites_data
 from .seed_stock import build_stock, line_position
 from .seed_stores import build_sites
 from .seed_tills import build_tills
@@ -40,4 +41,6 @@ def build_all(today: date) -> dict:
             **build_care_desk(today), **purchasing, **build_property(today), **build_performance(today), **tills,
             **orders, **catalogue, **stock, **pricing, **loyalty,
             # version 1.4: rosters, shift logs, incident accounts and the franchise records
-            **build_people(today), **build_shifts(today), **build_franchise(today)}
+            **build_people(today), **build_shifts(today), **build_franchise(today),
+            # new store site proposals of the property system
+            **build_sites_data(today)}
