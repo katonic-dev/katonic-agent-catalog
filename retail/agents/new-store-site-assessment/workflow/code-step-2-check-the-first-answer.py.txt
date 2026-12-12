@@ -1,0 +1,261 @@
+# New Store Site Assessment, Code step 2: run the whole check on the site reader's first answer, and print whether it passed, its faults and the message of the second reading. The same text as first_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+SITE_ID = r"^CAN-\d{4}$"
+DOCUMENT_ID = r"^SDC-\d{4}$"
+ANY_ID = r"\b(?:SPR|CAN|SDC|SL|S|R)-\d+\b"
+NOTHING = "Nothing was saved."
+MARKS = ("bears on a rule", "to note")
+BEARS = "bears on a rule"
+END_MARKS = " .,;:!?\"'"
+NUMBER = r"\d+(?:,\d{3})*(?:\.\d+)?"
+DECIDES = (r"\b(?:recommend(?:s|ed|ation)?|approves?|approved|approval|rejects?|rejected|we should|make an offer|made an "
+           r"offer|offer is made|sign the lease|signed the lease)\b")
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the document again with your tools "
+          "and copy the words exactly as it gives them. Give the object and nothing else.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain quote marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def case_of(proposal, rules, measures, asked_for=""):
+    """The three reads as one case, held to each other: the proposal asked for, read with every candidate site whole;
+    the site rules; and the measures of the same sites. A read that does not fit stops the run: a second reading cannot
+    mend it."""
+    proposal, rules, measures = _loaded(proposal), _loaded(rules), _loaded(measures)
+    if not isinstance(proposal, dict) or not proposal.get("proposal_id"):
+        raise SystemExit("The read of the site proposal did not come back as one proposal. %s" % NOTHING)
+    pid = proposal["proposal_id"]
+    if asked_for and pid != asked_for:
+        raise SystemExit("The message names %s and the proposal that was read is %s. %s" % (asked_for, pid, NOTHING))
+    missing = [k for k in ("title", "town", "raised_by", "raised_on", "site_ids", "sites", "status") if k not in proposal]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the assessment is written from. %s" % (pid, ", ".join(missing), NOTHING))
+    sites = {}
+    for site in proposal["sites"]:
+        if not isinstance(site.get("documents"), list) or "recorded" not in site:
+            raise SystemExit("The sites of %s were read without their records and documents. Read the proposal with "
+                             "with_sites set to true. %s" % (pid, NOTHING))
+        sites[site["site_id"]] = site
+    if list(sites) != list(proposal["site_ids"]):
+        raise SystemExit("The sites read are not the sites %s names. %s" % (pid, NOTHING))
+    if not isinstance(rules, dict) or not rules.get("rules"):
+        raise SystemExit("The site rules were not read. %s" % NOTHING)
+    if not isinstance(measures, dict) or measures.get("proposal_id") != pid:
+        raise SystemExit("The measures read are not those of %s. %s" % (pid, NOTHING))
+    measured = {m["site_id"]: m for m in measures.get("sites") or []}
+    if list(measured) != list(sites):
+        raise SystemExit("The measures read are not those of the sites of %s. %s" % (pid, NOTHING))
+    docs = {}
+    for sid, site in sites.items():
+        for doc in site["documents"]:
+            if not isinstance(doc.get("paragraphs"), list):
+                raise SystemExit("A document of %s was read without its words. %s" % (sid, NOTHING))
+            docs[doc["document_id"]] = (sid, doc)
+    return {"pid": pid, "proposal": proposal, "sites": sites, "order": list(sites), "docs": docs,
+            "rules": {r["rule"]: r["text"] for r in rules["rules"]}, "rules_version": rules.get("version", ""),
+            "score_text": (rules.get("score") or {}).get("text", ""), "measures": measured}
+
+
+def _texts(doc):
+    """The words of one document a quote may come from: its title and each paragraph, each on one line."""
+    return [_plain(doc.get("title"))] + [_plain(p.get("text")) for p in doc["paragraphs"]]
+
+
+def _is_in(words, texts):
+    """Words are in a document when one of its texts holds them letter for letter, their end marks stripped."""
+    bare = _bare(words)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The site reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The site reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The site reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def _numbers(text):
+    """The figures a text gives. Ids of proposals, sites, documents, rules and stores are not figures."""
+    return {float(n.replace(",", "")) for n in re.findall(NUMBER, re.sub(ANY_ID, " ", _plain(text)))}
+
+
+def _held(case, sid):
+    """Every text a sentence about one site may take a figure from: its documents, its records, its measures and score,
+    and the site rules."""
+    site, measured = case["sites"][sid], case["measures"][sid]
+    held = [t for doc in site["documents"] for t in _texts(doc)]
+    held.append(json.dumps({k: v for k, v in site.items() if k != "documents"}))
+    held += [m["sentence"] for m in measured["measures"]] + [json.dumps(measured)]
+    return held + list(case["rules"].values()) + [case["score_text"]]
+
+
+def _unfound(said, held):
+    """The figures of a sentence that none of the held texts gives, as written."""
+    have = set()
+    for text in held:
+        have |= _numbers(text)
+    return ["%g" % n for n in sorted(_numbers(said)) if n not in have]
+
+
+def answer_faults(case, answer):
+    """The agent's answer held to the reads. Gives the checked answer and the list of faults, each a short sentence: an
+    answer that is not one JSON object, a site or a rule the proposal does not hold, a mark off the list, a finding that
+    bears on a rule and names none, an id that is not well formed or not of the site, a quote not in its document, a
+    figure found nowhere, words of a decision, a site left out or given twice. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    pid, docs, sites = case["pid"], case["docs"], case["sites"]
+    faults = []
+    if _plain(answer.get("proposal", pid)).upper() != pid:
+        faults.append("the answer is about %s, not %s" % (answer.get("proposal"), pid))
+    if not isinstance(answer.get("findings"), list):
+        faults.append("the answer gives no list of findings")
+    findings = []
+    for n, f in enumerate(answer.get("findings") if isinstance(answer.get("findings"), list) else [], start=1):
+        f = f if isinstance(f, dict) else {}
+        sid, rule = _plain(f.get("site")).upper(), _plain(f.get("rule")).upper()
+        mark, finding = _plain(f.get("mark")).lower(), _plain(f.get("finding"))
+        if not re.match(SITE_ID, sid) or sid not in sites:
+            faults.append("finding %d names %r, which is not a candidate site of %s" % (n, f.get("site"), pid))
+            continue
+        if rule and rule not in case["rules"]:
+            faults.append("finding %d on %s names the rule %r, which is not a site rule" % (n, sid, f.get("rule")))
+        if mark not in MARKS:
+            faults.append("finding %d on %s has the mark %r, which is not on the list" % (n, sid, f.get("mark")))
+        if mark == BEARS and not rule:
+            faults.append("finding %d on %s is marked bears on a rule and names no rule" % (n, sid))
+        if not finding:
+            faults.append("finding %d on %s has no finding" % (n, sid))
+        quotes, bad = [], False
+        for item in f.get("evidence") if isinstance(f.get("evidence"), list) else []:
+            item = item if isinstance(item, dict) else {}
+            did, quote = _plain(item.get("document")).upper(), _plain(item.get("quote"))
+            if not re.match(DOCUMENT_ID, did):
+                faults.append("finding %d on %s cites %r, which is not a well formed document id" % (n, sid, item.get("document")))
+                bad = True
+            elif did not in docs or docs[did][0] != sid:
+                faults.append("finding %d on %s cites %s, which is not a document of %s" % (n, sid, did, sid))
+                bad = True
+            elif not _is_in(quote, _texts(docs[did][1])):
+                faults.append("the words quoted for finding %d on %s are not in %s: %r" % (n, sid, did, quote))
+                bad = True
+            else:
+                quotes.append({"document": did, "quote": _bare(quote)})
+        if not quotes and not bad:
+            faults.append("finding %d on %s quotes no words of a document" % (n, sid))
+        if re.search(DECIDES, finding, re.I):
+            faults.append("finding %d on %s uses the words of a decision: %r" % (n, sid, finding))
+        for figure in _unfound(finding, _held(case, sid)):
+            faults.append("finding %d on %s gives %s, which is in none of the records of that site" % (n, sid, figure))
+        findings.append({"site": sid, "rule": rule if rule in case["rules"] else "", "mark": mark, "evidence": quotes,
+                         "finding": finding})
+    rows, given = {}, []
+    if not isinstance(answer.get("sites"), list):
+        faults.append("the answer gives no list of sites")
+    for item in answer.get("sites") if isinstance(answer.get("sites"), list) else []:
+        item = item if isinstance(item, dict) else {}
+        sid = _plain(item.get("site")).upper()
+        given.append(sid)
+        if sid not in sites:
+            faults.append("the sites name %r, which is not a candidate site of %s" % (item.get("site"), pid))
+            continue
+        if sid in rows:
+            faults.append("%s is given twice in the sites" % sid)
+            continue
+        strength, concern = _plain(item.get("strength")), _plain(item.get("concern"))
+        for part, words in (("strength", strength), ("concern", concern)):
+            if not words:
+                faults.append("%s has no %s" % (sid, part))
+            elif re.search(DECIDES, words, re.I):
+                faults.append("the %s of %s uses the words of a decision: %r" % (part, sid, words))
+            for figure in _unfound(words, _held(case, sid)):
+                faults.append("the %s of %s gives %s, which is in none of the records of that site" % (part, sid, figure))
+        rows[sid] = {"strength": strength, "concern": concern}
+    for sid in case["order"]:
+        if sid not in given:
+            faults.append("the answer gives no strength and concern for %s" % sid)
+    instructions = []
+    for k, item in enumerate(answer.get("instructions") if isinstance(answer.get("instructions"), list) else [], start=1):
+        item = item if isinstance(item, dict) else {}
+        did, quote = _plain(item.get("document")).upper(), _plain(item.get("quote"))
+        if did not in docs:
+            faults.append("instruction %d cites %r, which is not a document of the sites of %s" % (k, item.get("document"), pid))
+        elif not _is_in(quote, _texts(docs[did][1])):
+            faults.append("the words given as instruction %d are not in %s: %r" % (k, did, quote))
+        else:
+            instructions.append({"document": did, "site": docs[did][0], "quote": _bare(quote)})
+    if "instructions" in answer and not isinstance(answer["instructions"], list):
+        faults.append("the part instructions is not a list")
+    return {"proposal": pid, "findings": findings, "sites": rows, "instructions": instructions}, faults
+
+
+def task_line(pid):
+    """The message the site reader was handed, word for word, as the agent step gives it."""
+    return "Assess the candidate sites of site proposal %s." % pid
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_check(answer, proposal, rules, measures, asked_for=""):
+    """The first check of the site reader's answer. It runs the whole check and stops only where a read is wrong. A fault
+    of the answer does not stop the run: it is named, and handed back for a second reading."""
+    case = case_of(proposal, rules, measures, asked_for)
+    _, faults = answer_faults(case, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(task_line(case["pid"]), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+proposal = {{n_get_site_proposal}}
+rules = {{n_get_site_rules}}
+measures = {{n_get_site_measures}}
+answer = r'''$n_site_reader.text'''
+print(json.dumps(first_check(answer, proposal, rules, measures, "$n_find_the_proposal.result")), end="")

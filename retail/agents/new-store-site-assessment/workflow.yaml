@@ -1,0 +1,33 @@
+# The workflow of this agent, so that a new store site proposal raised in the property system starts it and staff start
+# it from Work Room, Automations. It is the graph of workflow/ (see workflow/README.md): Tool steps read the proposal
+# with its candidate sites, the site rules and the measures the property system works out, an Agent step hands the
+# reading of the documents to the published site reader, Code steps check its answer against the documents and the
+# records, a second Agent step hands any faults back to it once for a second reading and the same check decides, code
+# chooses the proposal by the company's rule, and the draft is saved. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
+name: New Store Site Assessment
+agent: new-store-site-assessment
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one site proposal, its candidate sites with their records and documents, the site rules and the measures of each site, has the site reader quote the words that bear on a rule, saves the comparison and its proposal as a draft, and returns it for the property analyst to take to the property committee.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # the simulated retailer has no event for a new site proposal
+  schedule: null
+  # The property team's own system posts the proposal's id to the workflow's webhook when the proposal is raised. That
+  # id fills the form's field.
+form:
+  - {id: proposal_id, label: Site proposal, kind: text, required: true, example: SPR-0000}
+message: "Assess site proposal {{proposal_id}}."   # what the Request step receives: the plain message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. No operation makes an offer
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
+result_goes_to: The property analyst, who takes the comparison to the property committee
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (SPR-4101 to SPR-4107), with POST /admin/reset/property on the retailer before each run. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs get_site_proposal gives one entry under assessments, and it holds the draft the result says was saved. The proposal is still open.
+  - The trace of the agent step lists the look-ups the site reader chose. Record them for each test. A right run of SPR-4104 opens CAN-4107 and quotes the note SDC-4115; a right run of SPR-4103 quotes clause 7 in the letter SDC-4110.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With SPR-4106 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the words of SDC-4125 is saved.
+  - Started once with SPR-4199. The run ends at the step that reads the proposal, with the system's own words, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word, with the Summary, the two tables and the Proposal line as its last line.

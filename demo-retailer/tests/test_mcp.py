@@ -88,7 +88,7 @@ def test_every_operation_is_an_mcp_tool_and_a_read_works_sse(live_server, client
 
 
 def test_the_tool_names_of_each_door_are_the_openapi_operation_ids(client):
-    expected = {"stores": 11, "foodsafety": 8, "care": 20, "purchasing": 20, "property": 3, "performance": 4, "tills": 4,
+    expected = {"stores": 11, "foodsafety": 8, "care": 20, "purchasing": 20, "property": 8, "performance": 4, "tills": 4,
                 "orders": 14, "catalogue": 12, "stock": 15, "pricing": 16, "loyalty": 10, "people": 5, "franchise": 4}
     for system, n in expected.items():
         body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}

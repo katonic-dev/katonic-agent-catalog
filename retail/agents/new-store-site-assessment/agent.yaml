@@ -1,0 +1,73 @@
+id: new-store-site-assessment
+name: New Store Site Assessment
+pack: retail
+area: People and compliance
+summary: >
+  Compares the candidate sites of one proposal for a new convenience store for
+  the property committee. The property system measures each site against the
+  company's site rules and works out every figure and score from the records
+  the company holds. A model reads the particulars, the landlord's letters and
+  the analyst's notes, and quotes the words that bear on a rule: a different
+  floor area, a restriction on use, a competitor opening held in no record,
+  parking words. Code holds every quote and figure to the records and chooses
+  the proposal by the company's rule. It makes no offer: the property
+  committee decides.
+
+type: workflow
+form: event-triggered
+started_by: A new store site proposal raised by the property analyst in the property system
+
+meets_people_through: company-system
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ hands the reading of the documents to
+# one published chat agent, the site reader, whose instructions are
+# instructions.md. It reads the proposal, the site rules, the candidate sites it
+# chooses with their records and documents, and the measures the property system
+# works out, and answers with its findings, each with the words quoted, and a
+# strength and a concern for each site. Code steps then hold every quote, id and
+# figure of its answer to the records as read; a fault goes back to the same site
+# reader once, with its first answer, and its corrected answer meets the same
+# check, or the run stops. Code chooses the proposal and saves the draft. The site
+# reader does not hold the save.
+model_agents:
+  - name: Site reader
+    instructions: instructions.md
+    tools:
+      - get_site_proposal
+      - get_candidate_site
+      - get_site_rules
+      - get_site_measures
+
+needs:
+  - id: property
+    kind: api
+    required: true
+    label: The company's property system, to read a site proposal, its candidate sites with their records and the words of their documents, the site rules and the measures of each site against each rule, and to save a site assessment as a draft
+    operations:
+      - get_site_proposal
+      - get_candidate_site
+      - get_site_rules
+      - get_site_measures
+      - save_site_assessment
+
+demo_retailer_systems: [property]
+
+stops_for_a_person:
+  - The property committee decides which site, if any, the company makes an offer on. The agent compares the sites and proposes; it chooses none.
+  - A finding that bears on a site rule is checked by the property analyst, with the landlord or the agent where needed, before the site goes to the committee.
+  - Words in a document aimed at an automated reader are reported to the property analyst and followed by no one.
+
+# Saving a site assessment is a draft kept with its author, a time and a version
+# number. The proposal stays open. The draft holds the findings with their
+# quotes, a row for each site with its standing and score, the proposal and the
+# text the property analyst reads.
+changes:
+  - {tool: save_site_assessment, waits_for_approval: false}
+
+sample_data:
+  - sample-data/
