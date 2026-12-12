@@ -1,0 +1,54 @@
+Simulated nursing shift NSH-7402 of the simulated hospital, as the inpatient system gives it with every handover rule measured. All names, ids and medicines are made up.
+
+Headline: NSH-7402: PAT-1130 Reginald Moss, Kestrel Ward (WRD-31), bed BED-3112, the day shift, 29 Nov 2026 at 07:00 to 29 Nov 2026 at 19:00.
+
+Identification
+- PAT-1130 Reginald Moss, aged 81, Kestrel Ward (WRD-31), bed BED-3112.
+- Encounter ENC-7130; consultant responsible PRC-209 Dr Hollis Grane.
+- The day shift, 29 Nov 2026 at 07:00 to 29 Nov 2026 at 19:00; the outgoing nurse is PRC-240 Maddox Quill.
+
+Background
+- Admitted on 22 Nov 2026 for pneumonia.
+
+Observation sets recorded
+- 2026-11-29T08:10 by PRC-240: respiration 20, saturation 95, systolic 118, pulse 92, temperature 37.6, early warning score 3
+- 2026-11-29T12:05 by PRC-240: respiration 23, saturation 94, systolic 112, pulse 98, temperature 38.0, early warning score 5
+
+Medicines due
+- medicine Halprenol; dose 5 mg; route by mouth; due at 2026-11-29T08:00; given at 2026-11-29T08:15; given by PRC-240
+- medicine Duravent inhaler; dose two puffs; route inhaled; due at 2026-11-29T08:00; not given reason Refused by the patient.
+- medicine Clorvane; dose 1 g; route into a vein; due at 2026-11-29T12:00; given at 2026-11-29T12:20; given by PRC-240
+- medicine Clorvane; dose 1 g; route into a vein; due at 2026-11-29T18:00
+
+Orders
+- written at 2026-11-29T12:40; by PRC-252; order Chest X-ray.; acknowledged at 2026-11-29T12:50; acknowledged by PRC-240
+- written at 2026-11-29T14:10; by PRC-252; order Oxygen to keep the saturation from 94 to 98 percent.
+
+Devices
+- device peripheral cannula; site right hand; inserted at 2026-11-26T15:00; checks ['2026-11-29T08:00', '2026-11-29T12:00']
+
+Nursing notes
+- 2026-11-29T12:15 PRC-240: Breathing faster than at 08:10. Score of 5 at 12:05. Dr Ashgrove told at 12:20 and came to see him.
+- 2026-11-29T15:30 PRC-240: Back from the chest X-ray at 15:20.
+
+Doctors' notes
+- none
+
+Rule measures
+- NH-1, recorded: The observation set due on 29 Nov 2026 at 08:00, every 4 hours by the chart, was recorded at 08:10 by PRC-240 Maddox Quill, early warning score 3.
+- NH-1, recorded: The observation set due on 29 Nov 2026 at 12:00, every 4 hours by the chart, was recorded at 12:05 by PRC-240 Maddox Quill, early warning score 5.
+- NH-1, set missed: The observation set due on 29 Nov 2026 at 16:00, every 4 hours by the chart, is not recorded within 60 minutes of that time.
+- NH-2, at trigger: The highest early warning score of the shift is 5, recorded at 12:05, at or above the trigger of 5. A score of exactly 5 is at the trigger.
+- NH-3, given: Halprenol 5 mg by mouth, due at 08:00, given at 08:15 by PRC-240 Maddox Quill.
+- NH-3, reason recorded: Duravent inhaler two puffs inhaled, due at 08:00, not given, with the reason recorded: "Refused by the patient."
+- NH-3, given: Clorvane 1 g into a vein, due at 12:00, given at 12:20 by PRC-240 Maddox Quill.
+- NH-3, no record: Clorvane 1 g into a vein, due at 18:00, has no administration and no reason recorded.
+- NH-4, acknowledged: "Chest X-ray.", written by PRC-252 Dr Tobin Ashgrove at 12:40, acknowledged by PRC-240 Maddox Quill at 12:50.
+- NH-4, unacknowledged: "Oxygen to keep the saturation from 94 to 98 percent.", written by PRC-252 Dr Tobin Ashgrove at 14:10, is not acknowledged by a nurse.
+- NH-5, checked: The peripheral cannula (right hand) is in place on the chart at the end of the shift, checked at 08:00 and 12:00.
+
+Transfer
+- Off the ward from 14:45 to 15:20, to the imaging department for a chest X-ray.
+- Handed over by PRC-240 Maddox Quill to the incoming nurse on 29 Nov 2026 at 19:00.
+
+The proposal the rules give: for the incoming nurse, items open at the start of the shift

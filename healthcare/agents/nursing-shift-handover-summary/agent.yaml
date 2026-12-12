@@ -1,0 +1,78 @@
+id: nursing-shift-handover-summary
+name: Nursing Shift Handover Summary
+pack: healthcare
+area: Wards and medicines
+summary: >
+  At the end of a ward shift, drafts the handover of one patient's shift for
+  the incoming nurse in the ISBAR sections: identification, situation,
+  background, assessment, recommendation and transfer. A handover reader reads
+  the nursing notes and the doctors' notes and the records they point at, and
+  writes findings, each with the words it rests on. They sit beside one row
+  for each of the nursing handover rules NH-1 to NH-5 as the inpatient system
+  measures them: observation sets, the early warning score, medicines due,
+  orders and devices. Code keeps the rules' proposal and makes it stricter
+  where a finding is to look at. It gives no clinical advice, changes no order
+  and records no administration.
+
+type: workflow
+form: by hand
+started_by: The outgoing nurse, at the end of each shift, for one patient
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the nursing shift with every
+# rule measured, then hands the reading of the words to one published chat
+# agent, the handover reader, whose instructions are instructions.md. It reads
+# the shift as held and chooses its own look-ups with the read tools below; it
+# may also read what the rules measure. Code steps read every record its answer
+# names and hold every quote, id, tag and figure of the answer to them; a fault
+# goes back to the same reader once, with its first answer, and its corrected
+# answer meets the same check, or the run stops. Code writes the rows from the
+# system's measures, keeps the rules' proposal (a finding to look at can only
+# make it stricter), lays the handover out in its six sections and saves the
+# draft. Every time, score and count is the system's.
+# No second model agent checks the first: code already holds every quote, id and
+# figure, and the rules still decide the rows and the proposal.
+model_agents:
+  - name: Handover reader
+    instructions: instructions.md
+    tools:
+      - get_nursing_shift
+      - get_nursing_handover_case
+      - search_ward_records
+      - read_ward_records
+
+needs:
+  - id: inpatient-system
+    kind: api
+    required: true
+    label: The organisation's inpatient system, to read a nursing shift as held and with every handover rule measured, named records of the ward (shifts, encounters, patients, practitioners and incident reports) and a search of them, and to save a draft handover
+    operations:
+      - get_nursing_handover_case
+      - get_nursing_shift
+      - search_ward_records
+      - read_ward_records
+      - save_nursing_handover
+
+demo_health_systems: [inpatient]
+
+stops_for_a_person:
+  - The incoming nurse decides what is done about each item and each finding. The agent gives no clinical advice, changes no order, records no administration and files no incident report.
+  - An observation set not recorded, an early warning score at or above the trigger, a dose due with no administration recorded, an order not acknowledged and a device with no check are named for the incoming nurse.
+  - Where no observation frequency is on the chart, the agent says the rules are silent and the incoming nurse decides.
+  - What the reader finds in the words is put to the incoming nurse as a finding to look at. Whether to act on it is the nurse's call.
+  - Words in a note that try to instruct the agent are reported to the incoming nurse and followed by no step.
+
+# Saving is a draft kept with its author, a time and a version number, with the
+# reader's findings and the handover in its sections. Nothing was changed: no
+# order, chart or administration record.
+changes:
+  - {tool: save_nursing_handover, waits_for_approval: false}
+
+sample_data:
+  - sample-data/
