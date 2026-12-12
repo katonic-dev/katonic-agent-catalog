@@ -1490,3 +1490,17 @@ def test_the_check_reads_only_and_is_described_as_such(client):
     assert op["operationId"] == "check_bill_answer" and op["summary"].endswith("(reads only)") and op["x-effect"] == "read"
     for words in ("It cannot tell", "It reads only, saves nothing and changes no bill."):
         assert words in op["description"], words
+
+def test_sent_with_a_customer_s_identity_the_check_is_for_that_customer_s_own_bills(client):
+    """A connection that forwards caller identity sends X-Principal. The check then refuses another customer's bill exactly
+    as a bill the system does not hold, so that a refusal gives no figure of it."""
+    def sent(principal, bid, code):
+        r = client.post("/billing/bills/answers/check", headers={**H, "X-Principal": principal},
+                        json={"bill_id": bid, **RIGHT[bid]})
+        assert r.status_code == code, r.text
+        return r.json()
+    assert sent("acc-1141@customers.larkstone.example", "BIL-4102", 200)["passed"] is True
+    other = sent(ODESSA, "BIL-4102", 422)["detail"]
+    assert other == check(client, 422, **{**RIGHT["BIL-4102"], "bill_id": "BIL-4199"})["detail"].replace("BIL-4199", "BIL-4102")
+    assert "USD" not in other and "ACC-1141" not in other
+    assert sent("nobody@lab.example", "BIL-4102", 403)["detail"] == NOT_A_CUSTOMER

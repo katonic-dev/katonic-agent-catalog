@@ -783,10 +783,15 @@ def build(ctx: Ctx):
          "addresses to an assistant, quoted, repeated or used for a figure, or not reported as not followed. It cannot tell "
          "whether the plain words on what changed name the right line, whether a term bears on the line it is given for, whether "
          "the message asked to act rather than to know, or a figure that is right by chance in the wrong place: that is read. A "
-         "bill the system does not hold is refused, since its reply is set and not checked. It reads only, saves nothing and "
-         "changes no bill.")
-    def check_bill_answer(body: BillExplanation):
+         "bill the system does not hold is refused, since its reply is set and not checked. Sent with the X-Principal header, "
+         "as a connection that forwards caller identity sends it, the check is for the customer who is asking: a bill of another "
+         "account is refused exactly as a bill the system does not hold, an identity that is no customer's sign-in answers 403, "
+         "and so a refusal never gives a figure of another customer's bill. It reads only, saves nothing and changes no bill.")
+    def check_bill_answer(body: BillExplanation, request: Request):
+        aid = own_account(request) if request.headers.get(PRINCIPAL_HEADER, "").strip() else None
         b = d()["bl_bills"].get(body.bill_id.strip().upper())
+        if b is not None and aid is not None and b["account_id"] != aid:
+            b = None
         view = bill_view(b) if b is not None else None
         checked = check_explanation(view, body.bill_id, state=body.state, answer=body.answer, question=body.question,
                                     quotes=body.quoted, aimed=AIMED_AT_A_MODEL.get(b["id"], {}) if b else {},
