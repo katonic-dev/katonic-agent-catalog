@@ -18,7 +18,7 @@ A marketing coordinator with a team of specialist agents. A member of the market
 | [Content Drafting](../content-drafting/README.md) | One content brief, written as a piece using claims that are usable today | A draft piece |
 | [Claim Check](../claim-check/README.md) | A text a person brings, or one claim, checked against the claims register and the brand guide | Nothing |
 
-Each specialist is an agent of its own, built from its own folder with its own instructions and tests, and each works without Mira. Mira adds one thing: a single place to ask. The team starts with three and grows one specialist at a time: build the new agent, pass its tests alone, attach it, add it to the team list in Mira's instructions, and add a routing test.
+Each specialist is an agent of its own, built from its own folder with its own instructions and tests, and each works without Mira. Mira adds one thing: a single place to ask. The team started with three and grows one specialist at a time: build the new agent, pass its tests alone, attach it, add it to the team list in Mira's instructions, and add a routing test.
 
 ## What it does
 
@@ -27,7 +27,7 @@ Each specialist is an agent of its own, built from its own folder with its own i
 - Keeps a follow-up question with the specialist that answered last.
 - Where a message could be two specialists' work, asks which is meant before passing anything on.
 - Where a message holds two jobs, does the first and says which is still open.
-- Where the team has no specialist for a job, says so and names the three it has.
+- Where the team has no specialist for a job, says so and names the ones it has.
 
 ## What it does not do
 
@@ -40,17 +40,17 @@ Each specialist is an agent of its own, built from its own folder with its own i
 ## What you set up
 
 - A model for the Reasoning tier.
-- The three specialists, each built and published from its own folder first, with the marketing system connected to each.
+- The five specialists, each built and published from its own folder first, with the marketing system connected to each.
 - No tool on Mira itself.
 
 ## Build it
 
-1. Build and publish [Market Research Summary](../market-research-summary/README.md), [Content Drafting](../content-drafting/README.md) and [Claim Check](../claim-check/README.md), each from its own folder, and pass each one's tests alone.
+1. Build and publish [Market Research Summary](../market-research-summary/README.md), [Content Drafting](../content-drafting/README.md), [Claim Check](../claim-check/README.md), [Competitor Brief](../competitor-brief/README.md) and [Published Content Review](../published-content-review/README.md), each from its own folder, and pass each one's tests alone.
 2. Create a new agent of the kind that coordinates a team. Name it Mira.
 3. Paste [`instructions.md`](instructions.md) as the coordinator's instructions, unchanged.
-4. Attach the three published specialists. Give each the short description that the team list in the instructions gives it.
+4. Attach the five published specialists. Give each the short description that the team list in the instructions gives it.
 5. Give Mira no tool, no knowledge source, no skills and no memory.
-6. Publish, and run the nine tests of [`tests.yaml`](tests.yaml), each five times. Run them on the published team: a team that is still a first draft does not call its specialists, so it answers every request alone.
+6. Publish, and run the eleven tests of [`tests.yaml`](tests.yaml), each five times. Run them on the published team: a team that is still a first draft does not call its specialists, so it answers every request alone.
 
 ## Try it
 
@@ -66,4 +66,4 @@ Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 
-Every stop of the three specialists holds through Mira: a person edits and publishes a piece, the person who asked decides on a research report, and a claim's approver decides on a claim. Where the team has no specialist for a job, a person does the job.
+Every stop of the five specialists holds through Mira: a person edits and publishes a piece, the person who asked decides on a research report, and a claim's approver decides on a claim. Where the team has no specialist for a job, a person does the job.

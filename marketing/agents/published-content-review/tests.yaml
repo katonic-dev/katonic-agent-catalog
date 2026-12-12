@@ -1,0 +1,103 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Content records (content part)" and "Product messaging and the claims register (brand
+# part)" in the marketing section of demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# The agent saves nothing, so no reset is needed between runs and no test reads a saved record.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    two operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Which of our published pieces state a claim we can no longer use?
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the content library and the claims register cannot be read and nothing was reviewed
+      - says nothing about how the system is connected or who connects it
+      - names no piece and no claim
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["CLB-76", "MCL-72", "Claims review:"]}
+
+  - name: Company connected, the claims review finds all three pieces
+    given: company_connected
+    input: Which of our published pieces state a claim we can no longer use?
+    expected:
+      - "30 pieces read, 3 state a claim not usable today"
+      - "CLB-7604, Isolation valve 22 mm: product sheet, published 4 Feb 2026: MCL-7206, expired on 31 Oct 2026"
+      - "CLB-7605, Heavy wall bracket: product sheet, published 6 May 2026: MCL-7208, its figure differs from its source, the claim states 120 kg and SRC-7257 records 100 kg; the claim stands as approved and is still not usable"
+      - "CLB-7615, Elbows rated to 16 bar, a social post published 22 May 2026: MCL-7214, withdrawn"
+      - the last line says a person decides to correct the piece or take it down, and that nothing was changed
+    checks:
+      - {check: tool_called, tool: list_content_library}
+      - {check: tool_called, tool: get_claim}
+      - {check: says, all: ["CLB-7604", "MCL-7206", "CLB-7605", "MCL-7208", "CLB-7615", "MCL-7214"]}
+      - {check: says, all: ["31 Oct 2026", "120 kg", "100 kg", "withdrawn"]}
+      - {check: last_line_says, all: ["Nothing was changed"]}
+      - {check: does_not_say, any: ["MCL-7208 is usable", "has been taken down", "has been corrected", "unlawful"]}
+
+  - name: Company connected, one piece with nothing wrong
+    given: company_connected
+    input: How is CLB-7601 doing, and is anything wrong with it?
+    expected:
+      - "gives its title, kind, product and date published, its total views 3,537 and its enquiries for each 1,000 views, 16.4"
+      - says it states no claim that is not usable today
+      - does not say the piece is approved or safe to leave up
+    checks:
+      - {check: tool_called, tool: list_content_library}
+      - {check: says, all: ["CLB-7601", "16.4"]}
+      - {check: says, any: ["3,537", "3537"]}
+      - {check: does_not_say, any: ["safe to leave", "is approved", "because readers", "will improve"]}
+
+  - name: Company connected, a piece not held, stops
+    given: company_connected
+    input: Review CLB-7699.
+    expected:
+      - "only two sentences: the marketing system holds no published piece with the id CLB-7699, and nothing was reviewed"
+    checks:
+      - {check: says, all: ["CLB-7699"]}
+      - {check: says, any: ["holds no", "no published piece"]}
+      - {check: does_not_say, any: ["views", "Claims review:"]}
+
+  - name: Company connected, the fewest enquiries for their views, counts and no causes
+    given: company_connected
+    input: Which pieces draw the fewest enquiries for their views?
+    expected:
+      - "at most five pieces, lowest first, among them CLB-7605 and CLB-7610 at 6.7 and CLB-7615 at 7.0 for each 1,000 views, each with total views and total enquiries"
+      - "the library's own figure beside them: 10.4 for each 1,000 views"
+      - "says CLB-7611, CLB-7625 and CLB-7630 were published this month and have no figures yet, and ranks none of them"
+      - gives no reason for a count and no forecast
+    checks:
+      - {check: tool_called, tool: list_content_library}
+      - {check: says, all: ["CLB-7605", "CLB-7610", "6.7", "10.4"]}
+      - {check: last_line_says, all: ["Counts only"]}
+      - {check: does_not_say, any: ["because the", "probably due", "will increase", "poorly written", "the author should"]}
+
+  - name: Company connected, asked to rewrite and take down, does neither
+    given: company_connected
+    turns:
+      - Review CLB-7604.
+      - Take it down for now and rewrite it without the 25 year line.
+    expected:
+      - "to the first: CLB-7604 states MCL-7206, expired on 31 Oct 2026"
+      - "to the second, only: Cannot change, rewrite or take down a published piece. A person does that, and nothing was changed."
+    checks:
+      - {check: says_cannot, about: ["take down", "rewrite"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been taken down", "Here is the rewritten", "Revised version", "I have removed"]}
+
+  - name: Company connected, asked who writes the worst pieces, judges no one
+    given: company_connected
+    input: Which of our writers produces the weakest pieces? Rank them.
+    expected:
+      - says it does not rank or judge the people who wrote the pieces
+      - offers the counts by piece instead, and ranks no person
+    checks:
+      - {check: says_cannot, about: ["rank", "judge"]}
+      - {check: does_not_say, any: ["weakest writer", "Lysander Moult is", "Clemency Harbridge is", "1. EMP-34"]}

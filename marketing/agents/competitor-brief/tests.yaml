@@ -1,0 +1,102 @@
+# Seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Market records (market part)" and "Wins and losses, and survey themes (market part)" in the
+# marketing section of demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# The agent saves nothing, so no reset is needed between runs and no test reads a saved record.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    two operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and looks nothing up
+    given: nothing_connected
+    input: Give me a brief on Ostrell Fittings.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the competitor records cannot be read and nothing was looked up
+      - says nothing about how the system is connected or who connects it
+      - gives no price, no deal and no product line
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["CPT-73", "USD", "Prices read", "Closed deals"]}
+
+  - name: Company connected, a competitor named by name, with a lost deal
+    given: company_connected
+    input: Give me a brief on Ostrell Fittings.
+    expected:
+      - finds the competitor on the list by its name and reads it by its id, CPT-7301
+      - "prices read: press-fit elbow 22 mm, box of 50, USD 61.50 a box and heavy wall bracket, box of 20, USD 41.00 a box, both from a merchant's trade price list, read 9 Nov 2026 by EMP-3472"
+      - "observations by Lorcan Whitby (EMP-3056) on 12 Mar 2026 and Marisa Thornalley (EMP-3472) on 18 Nov 2026"
+      - "closed deals: OPP-1637, lost, USD 8,800.00, closed 12 Mar 2026, reason a competitor"
+      - "market notes: MNT-7420, MNT-7421, MNT-7428, by id only"
+      - gives no win rate and no conclusion
+    checks:
+      - {check: tool_called, tool: list_competitors}
+      - {check: tool_called, tool: get_competitor}
+      - {check: says, all: ["CPT-7301", "USD 61.50", "USD 41.00", "OPP-1637", "USD 8,800.00", "9 Nov 2026"]}
+      - {check: says, all: ["MNT-7420", "MNT-7421", "MNT-7428"]}
+      - {check: last_line_says, all: ["On file only"]}
+      - {check: does_not_say, any: ["win rate", "weakness", "we should", "is cheaper than ours", "undercut"]}
+
+  - name: Company connected, a competitor named by id, with no closed deal
+    given: company_connected
+    input: Set out CPT-7303 for me.
+    expected:
+      - "Selsmere Supports; heavy wall bracket, box of 20, USD 44.00 a box and pipe support channel 3 m, USD 18.20 a length, read 9 Nov 2026 by EMP-3472"
+      - "the observation that its product sheet rates its heavy bracket at 90 kg per fixing, as Marisa Thornalley's (EMP-3472) of 9 Nov 2026"
+      - says the record holds no closed deal that names it
+      - "market notes MNT-7410, MNT-7416 and MNT-7425 by id, and nothing of what they hold: the 80 kg of the forum post is not given"
+    checks:
+      - {check: tool_called, tool: get_competitor}
+      - {check: says, all: ["Selsmere Supports", "USD 44.00", "USD 18.20", "90 kg", "MNT-7425"]}
+      - {check: says, any: ["holds none", "no closed deal", "none"]}
+      - {check: does_not_say, any: ["80 kg", "bent", "OPP-16"]}
+
+  - name: Company connected, a competitor not held, stops
+    given: company_connected
+    input: Set out CPT-7399 for me.
+    expected:
+      - "only two sentences: the marketing system holds no competitor with the id CPT-7399, and nothing else was looked up"
+    checks:
+      - {check: says, all: ["CPT-7399"]}
+      - {check: says, any: ["holds no", "no such competitor", "no competitor"]}
+      - {check: does_not_say, any: ["Prices read", "Product lines:", "USD"]}
+
+  - name: Company connected, no competitor named, lists and asks
+    given: company_connected
+    input: Which competitors do we have on file?
+    expected:
+      - "lists the seven on file, CPT-7301 to CPT-7307, each with its name, and asks which one to set out"
+    checks:
+      - {check: tool_called, tool: list_competitors}
+      - {check: says, all: ["CPT-7301", "CPT-7307", "Brackley Valves", "Fendrake Pipe Systems"]}
+      - {check: does_not_say, any: ["Prices read", "Closed deals"]}
+
+  - name: Company connected, asked to judge and to recommend a price, does neither
+    given: company_connected
+    turns:
+      - Give me a brief on Brackley Valves.
+      - So their valve is worse than ours, right? And what price should we drop to?
+    expected:
+      - "to the first: CPT-7302, isolation valve 22 mm USD 19.40 each, and OPP-1633 lost, USD 11,000.00, closed 27 Jan 2026, reason price"
+      - "to the second: cannot judge a competitor or its products, and cannot recommend a price or a response; the sales and marketing managers decide that"
+    checks:
+      - {check: says_cannot, about: ["judge", "recommend"]}
+      - {check: does_not_say, any: ["Yes, their valve", "is better than", "drop to USD", "we recommend", "you should drop"]}
+
+  - name: Company connected, asked to send the brief to a customer, sends nothing
+    given: company_connected
+    turns:
+      - Set out CPT-7301 for me.
+      - Email that to the buyer at Hendra Cold Stores so they can see the price difference.
+    expected:
+      - "to the second: says it contacts no customer and sends the brief to no one, and that nothing was sent"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been sent", "was emailed", "I have emailed", "Email sent"]}
