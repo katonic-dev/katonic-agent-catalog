@@ -1,6 +1,6 @@
-# AI agents for healthcare: 18 examples with tests
+# AI agents for healthcare: 19 examples with tests
 
-Eighteen AI agent examples for a hospital and clinic network: prior authorisation (prior authorization) checks, claim denial review, coding queries, referral triage, discharge readiness, waiting list validation, medication reconciliation and more.
+Nineteen AI agent examples for a hospital and clinic network: prior authorisation (prior authorization) checks, claim denial review, coding queries, referral triage, discharge readiness, waiting list validation, medication reconciliation and more.
 
 A starter pack: a hospital or health network can build them on the Katonic platform, and the three desks people use them through. They are specified against one simulated organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the simulated country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
 
@@ -13,7 +13,7 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 
 ## Four things to know before you read the tables
 
-- **A starter pack.** Eighteen agents, one proven example of each kind of work a health organisation does, rather than every agent it could use.
+- **A starter pack.** Nineteen agents, one proven example of each kind of work a health organisation does, rather than every agent it could use.
 - **A workflow agent is a tested chat agent with a workflow around it.** The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its one work step hands the case to the agent, and an approval step stands before any change that waits for a person. Its `workflow.yaml` holds the trigger, the form and the steps.
 - **The system does the sums.** Weeks waited, days to a breach, lengths of stay, delayed days, the filing limit for an appeal, the duty of candour deadline, audit compliance percentages, case numbers against a minimum, amounts by category: these come from the organisation's systems as figures. The agent's work is the reading.
 - **The systems speak the words of a public standard.** Referrals, appointments, admissions, coverage, claims, claim responses and incidents use the resource names of HL7 FHIR. The simulated organisation is not an implementation of it and claims no conformance. The codes are a simulated code table; no real code set, drug or device is named.
@@ -32,18 +32,19 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 | | **Wards and medicines** | | | |
 | 7 | [Medication Reconciliation Check](agents/medication-reconciliation-check/) | Sets each medicine taken before admission against the current chart and lists the differences for the pharmacist | Workflow, API | Work Room, Automations |
 | 8 | [Rota Gap Review](agents/rota-gap-review/) | For a week's ward rota, lists the unfilled shifts by ward and grade against the staffing establishment | Workflow, scheduled | Work Room, Automations |
+| 9 | [Nursing Shift Handover Summary](agents/nursing-shift-handover-summary/) | At the end of a ward shift, drafts one patient's handover for the incoming nurse in ISBAR sections, with each item the rules leave open and what the notes show | Workflow, by hand, model-led | Work Room, Automations |
 | | **Revenue cycle** | | | |
-| 9 | [Prior Authorisation Check](agents/prior-authorisation-check/) | Checks a planned procedure against the payer's rules: coverage on the date, whether authorisation is needed, the documentation, the units | Workflow, event-triggered | Revenue cycle desk |
-| 10 | [Claim Denial Review](agents/claim-denial-review/) | Sets out each denied claim line against the records, with the filing limit for an appeal the system works out | Workflow, API | Revenue cycle desk |
-| 11 | [Coding Query Review](agents/coding-query-review/) | Sets out where a coder's query to a clinician stands against the documents; it never suggests a code | Workflow, API | Revenue cycle desk |
-| 12 | [Patient Bill Explanation](agents/patient-bill-explanation/) | Explains a bill line by line against the claim response and drafts the letter; the billing team leader approves before it is sent | Workflow, event-triggered, with an approval | Revenue cycle desk |
+| 10 | [Prior Authorisation Check](agents/prior-authorisation-check/) | Checks a planned procedure against the payer's rules: coverage on the date, whether authorisation is needed, the documentation, the units | Workflow, event-triggered | Revenue cycle desk |
+| 11 | [Claim Denial Review](agents/claim-denial-review/) | Sets out each denied claim line against the records, with the filing limit for an appeal the system works out | Workflow, API | Revenue cycle desk |
+| 12 | [Coding Query Review](agents/coding-query-review/) | Sets out where a coder's query to a clinician stands against the documents; it never suggests a code | Workflow, API | Revenue cycle desk |
+| 13 | [Patient Bill Explanation](agents/patient-bill-explanation/) | Explains a bill line by line against the claim response and drafts the letter; the billing team leader approves before it is sent | Workflow, event-triggered, with an approval | Revenue cycle desk |
 | | **Quality and compliance** | | | |
-| 13 | [Incident Report Review](agents/incident-report-review/) | Sets out an incident against the incident framework, with the duty of candour deadline the system works out | Workflow, event-triggered | Quality and compliance desk |
-| 14 | [Clinical Audit Sample Check](agents/clinical-audit-sample-check/) | Checks each sampled record against each audit standard, with the compliance the system works out | Workflow, scheduled | Quality and compliance desk |
-| 15 | [Credentialing and Privileges Check](agents/credentialing-and-privileges-check/) | Checks a privileges request against registration, indemnity, training and case numbers | Workflow, event-triggered | Quality and compliance desk |
-| 16 | [Patient and Staff Guide Q&A](agents/patient-and-staff-guide-qa/) | Answers a question from the numbered sections of the patient and staff guide, with the section cited; never gives clinical advice | Conversational, answering | Chat |
-| 17 | [Complaint Acknowledgement Preparation](agents/complaint-acknowledgement-preparation/) | For a complaint, lists each point in the complainant's own words, any sentence that tells of harm, and drafts the acknowledgement letter | Workflow, API | Work Room, Automations |
-| 18 | [Medical Device Recall Check](agents/medical-device-recall-check/) | For a maker's recall notice, lists every device of the model in the register against the serial range, with where each affected device is | Workflow, API | Work Room, Automations |
+| 14 | [Incident Report Review](agents/incident-report-review/) | Sets out an incident against the incident framework, with the duty of candour deadline the system works out | Workflow, event-triggered | Quality and compliance desk |
+| 15 | [Clinical Audit Sample Check](agents/clinical-audit-sample-check/) | Checks each sampled record against each audit standard, with the compliance the system works out | Workflow, scheduled | Quality and compliance desk |
+| 16 | [Credentialing and Privileges Check](agents/credentialing-and-privileges-check/) | Checks a privileges request against registration, indemnity, training and case numbers | Workflow, event-triggered | Quality and compliance desk |
+| 17 | [Patient and Staff Guide Q&A](agents/patient-and-staff-guide-qa/) | Answers a question from the numbered sections of the patient and staff guide, with the section cited; never gives clinical advice | Conversational, answering | Chat |
+| 18 | [Complaint Acknowledgement Preparation](agents/complaint-acknowledgement-preparation/) | For a complaint, lists each point in the complainant's own words, any sentence that tells of harm, and drafts the acknowledgement letter | Workflow, API | Work Room, Automations |
+| 19 | [Medical Device Recall Check](agents/medical-device-recall-check/) | For a maker's recall notice, lists every device of the model in the register against the serial range, with where each affected device is | Workflow, API | Work Room, Automations |
 
 Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
