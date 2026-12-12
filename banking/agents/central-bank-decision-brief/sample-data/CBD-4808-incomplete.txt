@@ -1,0 +1,29 @@
+Simulated rate decision. The Central Bank of Meridia, Meridian Trust Bank, its treasury file and every figure here are simulated.
+The bank's date is 24 November 2026.
+
+Rate decision: CBD-4808 of the Central Bank of Meridia (simulated), Rate Council, 6 November 2026. Policy rate set: 4.25 percent. Next meeting: 18 December 2026.
+
+Statement of CBD-4808:
+  1. The Rate Council of the Central Bank of Meridia decided today to keep the policy rate at 4.25 percent.
+  2. Price rises are slowing but remain above the Council's target of 2 percent. Wage growth is still strong.
+  3. Growth in output was flat in the last quarter.
+  4. The Council will judge at each meeting whether the rate can be lowered further.
+
+Statement of CBD-4807, the decision before, 25 September 2026, policy rate 4.25 percent:
+  1. The Rate Council of the Central Bank of Meridia decided today to lower the policy rate by 25 basis points to 4.25 percent.
+  2. Price rises are now close to the Council's target of 2 percent. Wage growth is easing.
+  3. Growth in output was flat in the last quarter.
+  4. The Council will judge at each meeting whether the rate can be lowered further.
+
+Press conference:
+  A press conference was held. Its transcript is not yet on file with the treasury.
+
+Treasury file TRV-4808, prepared on 5 November 2026 by the Treasury Markets desk. Expected rate on file: 4.25 percent.
+  1. Rate view for the meeting of the Rate Council on 6 November 2026. Prepared by the Treasury Markets desk.
+  2. We expect the Council to keep the policy rate at 4.25 percent.
+  3. We expect the statement to keep the words that the Council will judge at each meeting whether the rate can be lowered further.
+  Positions: TRP-4811, Government bond portfolio held for liquidity, pv01 USD -41,750 for a rise of one basis point, limit USD 60,000; TRP-4812, Interest rate gap, up to 12 months, pv01 USD -19,250 for a rise of one basis point, limit USD 25,000; TRP-4813, Fixed-rate mortgage pipeline, not yet hedged, pv01 USD -7,550 for a rise of one basis point, limit USD 10,000.
+
+Futures prices on file (front: Meridia policy rate future, the contract that settles before the next meeting; back: Meridia policy rate future, the contract that settles after the next meeting):
+  5 November 2026: front 95.75, back 95.82
+  6 November 2026: no prices on file

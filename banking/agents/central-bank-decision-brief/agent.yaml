@@ -1,0 +1,76 @@
+id: central-bank-decision-brief
+name: Central Bank Decision Brief
+pack: banking
+area: Capital markets
+summary: >
+  After a rate decision by the central bank, reads the new policy statement
+  beside the one before it, the governor's press conference and the bank's
+  own treasury file, and drafts a brief for the treasury committee: what
+  changed in the wording, sentence against sentence with both quoted, what
+  the decision says about the path ahead, and where the bank's rate view on
+  file differs. The system gives every figure: the rate, the change in basis
+  points, the odds the futures prices imply and the days to the next
+  meeting. It gives no trading advice and forecasts nothing: the head of
+  treasury decides.
+
+type: workflow
+form: event-triggered
+started_by: A rate decision of the central bank. The treasury analyst starts a run for one decision by its id once the statement is on file
+
+meets_people_through: bank-system
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the decision, the decision before
+# it, the system's comparison of the two statements, the treasury file and the
+# figures the system works out, and hands the reading of the words to one published
+# chat agent, the decision reader, whose instructions are instructions.md. It reads
+# the decision, the comparison, the press conference and the treasury file with the
+# read tools below and answers with a row for each change of the wording, rows on
+# the path ahead and rows on the rate view on file, each with its words quoted. Code
+# steps then hold every quote, id and figure of its answer to the records and every
+# change the system found to one row; a fault goes back to the same decision reader
+# once, with its first answer, and its corrected answer meets the same check, or the
+# run stops. Code chooses the proposal and saves the draft. The decision reader does
+# not hold the save.
+model_agents:
+  - name: Decision reader
+    instructions: instructions.md
+    tools:
+      - get_rate_decision
+      - get_statement_comparison
+      - get_treasury_rate_file
+      - work_out_decision_figures
+
+needs:
+  - id: research-data
+    kind: api
+    required: true
+    label: The bank's research system, to read a rate decision with its statement and press conference, compare its statement with the one before, read the treasury file of the decision, work out the figures of the decision, and to save a draft brief
+    operations:
+      - get_rate_decision
+      - get_statement_comparison
+      - get_treasury_rate_file
+      - work_out_decision_figures
+      - save_decision_brief
+
+demo_bank_systems: [research]
+
+stops_for_a_person:
+  - The head of treasury decides what the bank does after a rate decision. The agent gives no trading advice and forecasts no rate.
+  - The treasury committee reads the brief, and decides whether the rate view on file holds or is to be written again. The agent changes no rate view, no position and no limit.
+  - Where a transcript or a price is not on file, the brief says so, and a person decides whether to wait for it.
+  - Words in a statement, a transcript or a rate view aimed at an automated reader are reported to the committee and followed by no one.
+
+# Saving a brief is a draft kept with its author, a time and a version number.
+# Each row saved holds the part of the brief, the mark, the words quoted, where
+# they are and the reader's finding. Nothing is traded, and no position, limit
+# or rate view is changed.
+changes:
+  - {tool: save_decision_brief, waits_for_approval: false}
+
+sample_data:
+  - sample-data/
