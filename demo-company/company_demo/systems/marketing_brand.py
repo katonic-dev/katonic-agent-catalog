@@ -68,7 +68,7 @@ def messaging_shown(d: dict, m: dict, today: str) -> dict:
     problems = [f"Proof point {i}, {p['claim_id']}: {p['claim_standing']}. " + " ".join(p["claim_reasons"])
                 for i, p in enumerate(proofs, 1) if not p["claim_usable_today"]]
     if not m.get("promoted"):
-        problems.insert(0, f"{m['product_id']} is not promoted: {m.get('not_promoted_because')}")
+        problems.insert(0, f"{m['product_id']} is not promoted. {m.get('not_promoted_because')}")
     return {**m, "product": product_name(d, m["product_id"]), "proof_points": proofs,
             "added_by_the_company": {"points_to_look_at": problems,
                                      "sentence": ("Every proof point names a claim usable today." if not problems else

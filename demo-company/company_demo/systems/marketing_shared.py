@@ -184,6 +184,11 @@ def claim_standing(d: dict, claim: dict, today: str) -> dict:
             "reasons": reasons or ["Approved and in date."]}
 
 
+def why_not(st: dict) -> str:
+    """The standing of a claim not usable today, in a few words: its standing, or that its figure differs from its source."""
+    return "its figure differs from its source" if st["standing"] == "approved" else st["standing"]
+
+
 def claim_line(d: dict, cid: str, today: str) -> dict:
     claim = d.get("mk_claims", {}).get(cid)
     if claim is None:
@@ -240,8 +245,8 @@ def text_check(d: dict, text: str, channel_name: str, product_id: str | None, to
     for f in figures_in(text):
         holders = [c for c in claims if same_figure(c.get("figure"), f)]
         usable = [c["id"] for c in holders if claim_standing(d, c, today)["usable_today"]]
-        others = [{"claim_id": c["id"], "standing": claim_standing(d, c, today)["standing"],
-                   "usable_today": False} for c in holders if c["id"] not in usable]
+        others = [{"claim_id": c["id"], "standing": why_not(claim_standing(d, c, today)), "usable_today": False}
+                  for c in holders if c["id"] not in usable]
         figures.append({**f, "held_by_a_usable_claim": usable, "held_by_claims_not_usable": others,
                         "held": bool(usable)})
     barred = []
@@ -268,8 +273,7 @@ def text_check(d: dict, text: str, channel_name: str, product_id: str | None, to
     findings = []
     for s in stated:
         if not s["usable_today"]:
-            findings.append(f"{s['claim_id']} is stated ({s['phrase_found']}) and is not usable today: {s['standing']}"
-                            + ("; its figure differs from its source" if s["figure_against_source"] == "differs" else "") + ".")
+            findings.append(f"{s['claim_id']} is stated ({s['phrase_found']}) and is not usable today: {why_not(s)}.")
     for f in figures:
         if not f["held"]:
             others = "; ".join(f"{o['claim_id']} holds it, {o['standing']}" for o in f["held_by_claims_not_usable"])

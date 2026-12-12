@@ -5,6 +5,7 @@ This file makes the app and lets each part register its operations on it:
   text check every marketing agent uses.
 - marketing_market: the competitors, the market notes, the wins and losses from sales, the survey themes from support,
   the research requests, the report check and the research report drafts.
+- marketing_content: the content library, the editorial calendar, the briefs and the content drafts.
 The rules of every part are listed by one read here. Nothing in this system publishes, posts, schedules or sends anything,
 changes a budget or a consent record; every save is a draft, and there is no change operation.
 """
@@ -14,7 +15,7 @@ from __future__ import annotations
 from fastapi import Query
 
 from ..common import Ctx, make_subapp, reg
-from . import marketing_brand, marketing_market
+from . import marketing_brand, marketing_content, marketing_market
 from .marketing_shared import any_word, found, looked_for, upper
 
 KEY = "marketing"
@@ -22,8 +23,8 @@ TITLE = "Marketing"
 LINE = ("The brand guide, brand names and domains, product messaging, the claims register and the text check; the "
         "competitors, market notes and research requests; the content library, calendar, briefs and drafts.")
 
-PARTS = [marketing_brand, marketing_market]
-PREFIXES = ("BRW", "RSR")
+PARTS = [marketing_brand, marketing_market, marketing_content]
+PREFIXES = ("BRW", "RSR", "CNR")
 
 
 def build(ctx: Ctx):
