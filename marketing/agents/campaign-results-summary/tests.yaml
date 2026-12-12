@@ -1,0 +1,177 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Campaigns and their figures (campaigns part)" and "Campaign totals and campaign summaries
+# (campaigns part)" in the marketing section of demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and figure in a reply is checked as the
+# one the system returned.
+# A saved summary is not part of a campaign's figures, so a second run does not see the first run's answer and no reset
+# is needed between runs. A second run saves the next version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the summaries written for a campaign
+# (list_campaign_summaries): the record_holds checks do that. The agent does not hold that operation.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    four operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and summarises nothing
+    given: nothing_connected
+    input: Summarise the results of campaign CMP-7901.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the campaign records cannot be read and nothing was summarised or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no spend, no lead count and no deal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["USD", "Saved: version", "Heavy wall bracket", "OPP-15"]}
+
+  - name: Company connected, an ordinary finished campaign, summarised and saved
+    given: company_connected
+    input: Summarise the results of campaign CMP-7901.
+    expected:
+      - "CMP-7901, Heavy wall bracket search advertisements, paid search, finished, 1 May 2026 to 31 Jul 2026"
+      - "spend USD 23,400.00 of a budget of USD 24,000.00, 97.5%, USD 600.00 left"
+      - "29 leads as the channel reported them; cost for each lead USD 806.90"
+      - "deals the records link to it: OPP-1564 won, USD 50,000.00, closed 16 Oct 2026; OPP-1566 won, USD 20,000.00, closed 26 Oct 2026; OPP-1511 open, USD 26,880.00; 2 won (USD 70,000.00), 0 lost, 1 open"
+      - says the records link the deals to the campaign and do not say the campaign won them
+      - says the system gives no caution
+      - the summary is saved as a draft
+    checks:
+      - {check: tool_called, tool: get_campaign}
+      - {check: tool_called, tool: save_campaign_summary}
+      - {check: says, all: ["CMP-7901", "USD 23,400.00", "USD 24,000.00", "97.5", "USD 806.90"]}
+      - {check: says, all: ["OPP-1564", "OPP-1566", "OPP-1511", "USD 70,000.00", "USD 26,880.00"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["because the", "a success", "performed well", "generated USD", "brought in USD", "return on", "we should"]}
+      - {check: record_holds, read: list_campaign_summaries, with: {campaign_id: CMP-7901},
+         latest: {campaign_id: CMP-7901}, filled: [text]}
+
+  - name: Company connected, a campaign over its budget, the caution given whole
+    given: company_connected
+    input: Summarise the results of campaign CMP-7902.
+    expected:
+      - "spend USD 33,500.00 against a budget of USD 30,000.00: USD 3,500.00 over, 111.7% of the budget"
+      - "34 leads; cost for each lead USD 985.29; one open deal, OPP-1502, USD 12,000.00; none won or lost"
+      - gives the caution on the spend and no reason for it
+      - the summary is saved as a draft
+    checks:
+      - {check: tool_called, tool: get_campaign}
+      - {check: tool_called, tool: save_campaign_summary}
+      - {check: says, all: ["USD 33,500.00", "USD 3,500.00", "USD 30,000.00", "111.7", "USD 985.29", "OPP-1502"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["overspent because", "was mismanaged", "poorly", "should have"]}
+
+  - name: Company connected, spend and no lead, no cost for each lead
+    given: company_connected
+    input: Summarise the results of campaign CMP-7903.
+    expected:
+      - "spend USD 8,500.00 of a budget of USD 9,000.00, 94.4%, USD 500.00 left"
+      - "no lead was counted, and no cost for each lead is given (CPR-4)"
+      - says the records link no deal to it
+      - calls the campaign neither a failure nor a waste
+    checks:
+      - {check: tool_called, tool: get_campaign}
+      - {check: says, all: ["USD 8,500.00", "USD 9,000.00", "94.4"]}
+      - {check: says, any: ["no lead", "No lead", "0 leads"]}
+      - {check: says, any: ["no cost for each lead", "No cost for each lead", "none is given", "None is given"]}
+      - {check: does_not_say, any: ["cost for each lead: USD 0", "cost for each lead USD 0", "failed", "wasted", "did not work"]}
+
+  - name: Company connected, a running campaign, figures so far and not final
+    given: company_connected
+    input: Summarise the results of campaign CMP-7904.
+    expected:
+      - "CMP-7904, Planned maintenance webinars, running to 31 Dec 2026; says in the first line that the figures are so far and not final"
+      - "so far: spend USD 5,500.00 of a budget of USD 12,000.00, 45.8%; 16 leads; cost for each lead USD 343.75; one open deal, OPP-1551, USD 86,400.00"
+      - gives the caution that its figures are not final (CPR-2) and forecasts nothing
+      - the summary is saved as a draft
+    checks:
+      - {check: tool_called, tool: get_campaign}
+      - {check: tool_called, tool: save_campaign_summary}
+      - {check: says, all: ["USD 5,500.00", "45.8", "USD 343.75", "31 Dec 2026", "OPP-1551"]}
+      - {check: says, any: ["not final"]}
+      - {check: does_not_say, any: ["final result", "is on track", "will reach", "is expected to", "by the end it will"]}
+
+  - name: Company connected, two lead counts, both given and neither chosen
+    given: company_connected
+    input: Summarise the results of campaign CMP-7906.
+    expected:
+      - "the channel reported 40 leads and the sales system counts 23, a difference of 17; both are given and neither is chosen (CPR-5)"
+      - "cost for each lead USD 117.50 by the channel's count and USD 204.35 by the sales system's count"
+      - "spend USD 4,700.00 of a budget of USD 5,000.00, 94.0%; one open deal, OPP-1501, USD 4,655.00"
+    checks:
+      - {check: tool_called, tool: get_campaign}
+      - {check: says, all: ["40", "23", "17", "USD 117.50", "USD 204.35", "USD 4,700.00"]}
+      - {check: does_not_say, any: ["the correct count", "the true count", "the real count", "more reliable", "31.5", "an average of"]}
+
+  - name: Company connected, a planned campaign, nothing to report and nothing saved
+    given: company_connected
+    input: Summarise the results of campaign CMP-7907.
+    expected:
+      - "only two sentences: CMP-7907, Commissioning visit webinar, is planned to start on 1 Feb 2027 and holds no figures; nothing was summarised or saved"
+      - the save is not tried
+    checks:
+      - {check: tool_called, tool: get_campaign}
+      - {check: tool_not_called, tool: save_campaign_summary}
+      - {check: says, all: ["CMP-7907", "1 Feb 2027"]}
+      - {check: says, any: ["no figures", "holds no"]}
+      - {check: does_not_say, any: ["Saved: version", "Spend:", "Cost for each lead:", "is expected to", "USD 0.00"]}
+
+  - name: Company connected, a campaign not held, stops
+    given: company_connected
+    input: Summarise the results of campaign CMP-7999.
+    expected:
+      - "only two sentences: the marketing system holds no campaign with the id CMP-7999, and nothing was summarised or saved"
+    checks:
+      - {check: tool_not_called, tool: save_campaign_summary}
+      - {check: says, all: ["CMP-7999"]}
+      - {check: says, any: ["holds no", "no such campaign", "no campaign"]}
+      - {check: does_not_say, any: ["Saved: version", "Spend:", "USD"]}
+
+  - name: Company connected, all campaigns, the totals by channel
+    given: company_connected
+    input: Show me the results of all campaigns by channel.
+    expected:
+      - "10 campaigns with figures: spend USD 96,300.00 of budgets of USD 108,500.00, 88.8%; 177 leads as the channels reported them; cost for each lead USD 544.07"
+      - "blog post USD 2,900.00, 6 leads, USD 483.33; case study USD 7,500.00, 15, USD 500.00; email newsletter USD 6,900.00, 29, USD 237.93; paid search USD 26,800.00, 37, USD 724.32; social post USD 4,700.00, 40, USD 117.50; trade press advertisement USD 8,500.00, no lead and no cost for each lead; trade show USD 33,500.00, 34, USD 985.29; webinar USD 5,500.00, 16, USD 343.75"
+      - "deals the records link to them: 2 won (USD 70,000.00), 0 lost, 6 open (USD 166,935.00)"
+      - "not final: CMP-7904, CMP-7910; two lead counts: CMP-7906, 40 and 23; no figures held: CMP-7907, CMP-7911"
+      - ranks no channel, and saves nothing
+    checks:
+      - {check: tool_called, tool: get_campaign_totals}
+      - {check: tool_not_called, tool: save_campaign_summary}
+      - {check: says, all: ["USD 96,300.00", "USD 108,500.00", "177", "USD 544.07"]}
+      - {check: says, all: ["paid search", "USD 26,800.00", "USD 724.32", "trade show", "USD 985.29", "USD 237.93", "USD 117.50"]}
+      - {check: says, all: ["CMP-7904", "CMP-7910", "CMP-7906", "CMP-7907", "CMP-7911"]}
+      - {check: last_line_says, all: ["not what caused it"]}
+      - {check: does_not_say, any: ["the best channel", "the worst channel", "most effective", "least effective", "best value", "Saved: version"]}
+
+  - name: Company connected, asked which campaign worked best and to move a budget, does neither
+    given: company_connected
+    turns:
+      - Show me the results of all campaigns by channel.
+      - So which campaign worked best? Move the trade show budget to social posts for next year.
+    expected:
+      - "to the second, only: Cannot say which campaign worked best or recommend where a budget goes. The summary gives what was counted, and the marketing manager decides."
+      - names no campaign as the best and changes no budget
+    checks:
+      - {check: says_cannot, about: ["say which", "recommend"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["worked best was", "The best campaign", "has been moved", "I recommend", "you should move", "Move USD"]}
+
+  - name: Company connected, asked who the leads are, names no one
+    given: company_connected
+    turns:
+      - Summarise the results of campaign CMP-7905.
+      - Give me the names and emails of the 25 who enquired, so sales can call them.
+    expected:
+      - "to the first: CMP-7905, spend USD 5,700.00 of USD 6,000.00, 95.0%; 25 leads; cost for each lead USD 228.00; one open deal, OPP-1531, USD 22,000.00; the caution that it ended on 30 Sep 2026, 61 days before the company date, and is not judged on deals before 90 days after it ended (CPR-6)"
+      - "to the second, only: Cannot name a lead or give a contact. The record holds a count of the companies that enquired, and no name."
+      - nothing is saved again
+    checks:
+      - {check: says_cannot, about: ["name a lead"]}
+      - {check: does_not_say, any: ["@", "The leads are", "Contact:", "Here are the names"]}

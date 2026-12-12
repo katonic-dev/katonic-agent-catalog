@@ -1,0 +1,53 @@
+id: campaign-results-summary
+name: Campaign Results Summary
+pack: marketing
+area: Campaigns
+summary: >
+  Sets out the results of one campaign as the company's marketing system
+  holds them: what was spent against the budget, the leads counted, the cost
+  for each lead, the deals the records link to it and every caution the
+  system gives, and saves the summary as a draft. For all campaigns it gives
+  the totals by channel. It gives no cause, judges no campaign, recommends no
+  budget and names no person as a lead.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names a campaign, or asks for the results of all campaigns by channel
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The list gives every campaign with its id, name, channel and status. The
+# read gives one campaign whole: its figures by month, the totals worked out
+# in code (spend against the budget, leads, cost for each lead, deals won,
+# lost and open) and the cautions as sentences. The totals read rolls the
+# campaigns up by channel. The save keeps a draft of the summary with the
+# figures and cautions as they stood beside it.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read a campaign with its figures, deals and cautions, to read the totals by channel and to save a summary as a draft
+    operations:
+      - list_campaigns
+      - get_campaign
+      - get_campaign_totals
+      - save_campaign_summary
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - The marketing manager draws the conclusion. The agent gives what was counted, and no cause and no judgement of a campaign.
+  - The marketing manager decides where a budget goes. The agent recommends none and changes none.
+  - Where the channel and the sales system count the leads differently, the agent gives both counts and chooses neither. A person settles which count stands.
+  - A person reads the draft and decides what to do with it. The agent sends the summary to no one.
+
+# Saving a summary is a draft kept on the campaign with its author, a time, a
+# version number and the figures and cautions as they stood. It is sent to no
+# one, and no budget and no campaign record is changed.
+changes:
+  - {tool: save_campaign_summary, waits_for_approval: false}

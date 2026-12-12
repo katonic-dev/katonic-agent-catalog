@@ -1,0 +1,47 @@
+id: editorial-calendar-check
+name: Editorial Calendar Check
+pack: marketing
+area: Content
+summary: >
+  Reads the editorial calendar and the briefs written for its slots and
+  says, as the company's marketing system holds them on the company date,
+  what is planned, which slots are open or have no brief, which have no
+  owner, which briefs cannot be written as they stand, and what is late. It
+  changes no date, assigns no one, and schedules and publishes nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who asks what is on the editorial calendar, what is open or what is late
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The calendar read gives every slot of the eight weeks from the company
+# date: its week, date, channel, status (open, planned, brief written), a
+# planned title, the brief written for it, its owner and the days from the
+# company date. The briefs read gives each brief with its slot, its writer,
+# the date it is due and the days to it, where it stands under the content
+# rules with each point in a sentence, and the drafts on file.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read the editorial calendar and the briefs written for its slots
+    operations:
+      - list_editorial_calendar
+      - list_content_briefs
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A slot's owner decides what goes in an open slot, and changes a date. The agent changes no slot.
+  - The marketing manager assigns a writer or an owner. The agent assigns no one.
+  - The person who wrote a brief settles one that cannot be written as it stands. The agent changes no brief.
+  - A person schedules and publishes a piece. The agent does neither.
+
+# It saves nothing and changes nothing. Both of its operations read.
+changes: []
