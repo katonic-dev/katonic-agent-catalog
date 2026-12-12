@@ -19,4 +19,4 @@ Eleven people, PER-3001 to PER-3011, each with a role and the competences they h
 
 ### The rules
 
-The control of work rules CW-1 to CW-6 and the management of change procedure MC-1 to MC-6 are read with `get_control_of_work_rules` and `get_change_procedure`; the safety system override rules SBR-1 to SBR-5 with `get_override_rules`; and the shift handover rules SHR-1 to SHR-5 with `get_handover_rules`. Two cold work permits, PTW-4121 and PTW-4122, are live in the shifts the shift logs cover.
+The control of work rules CW-1 to CW-6 and the management of change procedure MC-1 to MC-6 are read with `get_control_of_work_rules` and `get_change_procedure`; the safety system override rules SBR-1 to SBR-5 with `get_override_rules`; and the shift handover rules SHR-1 to SHR-5 with `get_handover_rules`. Four cold work permits, PTW-4121 to PTW-4124, are live in the shifts the shift logs cover.
