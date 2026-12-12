@@ -441,7 +441,7 @@ def test_the_added_equipment_reaches_the_core_two_ways_and_moves_no_older_figure
     for rid in older:
         assert not [x for x in cut_off_by(d, rid) if x.startswith("RES-27")], rid
         assert not [s for s in dependents(d, rid)["services_depending"] if s["service_id"].startswith("SVC-37")], rid
-    assert sorted(s["service_id"] for s in dependents(d, "RES-2706")["services_depending"]) == [f"SVC-370{n}" for n in range(1, 8)]
+    assert sorted(s["service_id"] for s in dependents(d, "RES-2706")["services_depending"]) == [f"SVC-370{n}" for n in range(1, 9)]  # SVC-3708 is the line of fault report TT-6708
 
 
 def test_the_part_has_these_operations(client):
