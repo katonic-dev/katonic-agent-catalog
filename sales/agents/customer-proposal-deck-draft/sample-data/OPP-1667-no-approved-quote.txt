@@ -1,0 +1,40 @@
+Simulated opportunity for a proposal deck. Tarnwell Group, its customers, their records and every figure here are simulated.
+The company's date is 30 November 2026.
+
+An incomplete deal: its only quote was sent at a discount that needs approval, and no deal approval is recorded, so there is no approved quote and the deck gives no price.
+
+OPP-1667, opportunity: Lelant Downs Surgery, valves for the plant room
+  Lelant Downs Surgery, valves for the plant room (OPP-1667), at the stage propose, owned by Bersaba Nankivell (EMP-3260).
+  Account Lelant Downs Surgery (ACC-1677).
+  Delivery plan: within 21 days of the order.
+  Next step: have the discount on the quote approved by the deal desk.
+
+ACC-1677, account: Lelant Downs Surgery
+  Lelant Downs Surgery (ACC-1677), Lelant Downs, Meridia.
+  Contact: Ebrel Kemp (CON-1677), practice manager.
+
+MTN-2807, meeting note: Note of a customer meeting by Bersaba Nankivell (EMP-3260)
+  Note MTN-2807, written by Bersaba Nankivell (EMP-3260) on 29 Nov 2026.
+  First call with Ebrel Kemp. They want valves for the surgery's plant room. I sent a quote at 10% off before the deal desk had seen it.
+
+QUO-1867, quote: Quote QUO-1867
+  QUO-1867 line 1: isolation valve 22 mm (PRD-1703), 100 at USD 19.35 against a list price of USD 21.50, line total USD 1,935.00.
+  The total of QUO-1867 is USD 1,935.00 on a list total of USD 2,150.00, a discount of 10.0%.
+  The discount of QUO-1867 needs approval and no deal approval is recorded for it.
+  QUO-1867 is dated 29 Nov 2026 and valid until 29 Dec 2026.
+  Payment terms of QUO-1867: net 30.
+
+The figures the sales system works out:
+  Company date: 30 Nov 2026.
+  OPP-1667 has no approved quote: no quote sent for it needs no approval or has a deal approval recorded.
+  Delivery plan: within 21 days of the order.
+  QUO-1867 line 1: isolation valve 22 mm (PRD-1703), 100 at USD 19.35 against a list price of USD 21.50, line total USD 1,935.00.
+  The total of QUO-1867 is USD 1,935.00 on a list total of USD 2,150.00, a discount of 10.0%.
+  The discount of QUO-1867 needs approval and no deal approval is recorded for it.
+  QUO-1867 is dated 29 Nov 2026 and valid until 29 Dec 2026.
+  Payment terms of QUO-1867: net 30.
+  CRF-2701 Corve Valley Housing (ACC-1661) may be named in a proposal: its consent covers a case study and is in force until 14 May 2027.
+  CRF-2702 Lostwithiel Rail Works (ACC-1662) may not be named in a proposal: its consent ended on 20 Nov 2026.
+  CRF-2703 Nancledra Utilities (ACC-1663) may be named in a proposal: its consent covers a case study and is in force until 18 Jun 2027.
+  CRF-2704 Porthcurno Hotels (ACC-1664) may not be named in a proposal: its consent covers reference call and site visit, not a case study.
+  CRF-2705 Zennor Water Mills (ACC-1665) may not be named in a proposal: its consent covers no kind of use written down, not a case study.

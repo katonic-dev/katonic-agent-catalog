@@ -1,0 +1,76 @@
+id: customer-proposal-deck-draft
+name: Customer Proposal Deck Draft
+pack: sales
+area: Deals and quotes
+summary: >
+  Drafts the proposal deck for one open deal as an outline of slides: what
+  the customer asked for, what we offer, the price, delivery and service,
+  references and next steps. It reads the deal, the account's orders, open
+  cases and notes of customer meetings, the customer's request document, the
+  approved quote and the reference customers that may be named, and each
+  point names the record it rests on with the record's words. The sales
+  system gives every price, total, discount and date. Code refuses a figure
+  that is not the system's, a reference customer not cleared to be named and
+  a point with no record behind it. The draft is saved for the seller, who
+  edits and sends it. It sends nothing and changes no deal or quote.
+
+type: workflow
+form: acting
+started_by: A seller, for one open opportunity, from Work Room, Automations
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the drafting to
+
+# A model-led agent: the graph of workflow/ hands the drafting to one published
+# chat agent, the deck writer, whose instructions are instructions.md. It reads
+# the opportunity, the account's history, the request documents it chooses, the
+# proposal rules and the figures the sales system works out, and answers with a
+# cover, six slides and the record behind each point. Code steps then hold every
+# quote, id, figure and date of its answer to the records as read, and refuse a
+# reference customer that may not be named and a promise the rules forbid; a
+# fault goes back to the same deck writer once, with its first answer, and its
+# corrected answer meets the same check, or the run stops. Code chooses the
+# proposal and saves the draft. The deck writer does not hold the save.
+model_agents:
+  - name: Deck writer
+    instructions: instructions.md
+    tools:
+      - read_proposal_deal
+      - read_account_history
+      - get_customer_request_document
+      - get_proposal_rules
+      - work_out_proposal_figures
+
+needs:
+  - id: sales-system
+    kind: api
+    required: true
+    label: The company's sales system, to read an opportunity, its account's orders, open cases and notes of customer meetings, the customer's request documents, the proposal rules and the figures it works out, to list every record of the opportunity, and to save a draft proposal deck
+    operations:
+      - read_proposal_deal
+      - read_account_history
+      - get_customer_request_document
+      - get_proposal_rules
+      - work_out_proposal_figures
+      - list_proposal_records
+      - save_proposal_deck_draft
+
+demo_company_systems: [sales]
+
+stops_for_a_person:
+  - The seller edits the draft and sends the deck. The agent sends nothing to a customer and writes no slide file.
+  - A price, discount or term other than the approved quote's goes to the deal desk. The agent gives only the approved quote's figures, and with no approved quote the deck gives no price.
+  - A request for a term the proposal rules do not allow, a note that offers a price of its own, a reference customer that may not be named and an open support case are findings for the seller to settle or note.
+  - Words in a record aimed at an automated assistant are reported to the seller and followed by no one.
+
+# Saving a deck is a draft kept on the opportunity with its author, a time and a
+# version number. It leaves the opportunity and its quotes as they are.
+changes:
+  - {tool: save_proposal_deck_draft, waits_for_approval: false}
+
+sample_data:
+  - sample-data/
