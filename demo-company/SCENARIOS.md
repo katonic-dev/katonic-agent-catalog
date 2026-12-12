@@ -6,7 +6,7 @@ This page lists every case the simulated organisation holds, what each is for, a
 
 The right answers are written for the company date **2026-11-30** (`COMPANY_TODAY=2026-11-30`). The company has a pinned date and no clock. A date in the data is a day counted from the company date. Every count of days, working days, tolerances, balances, days, hours, percentages and amounts on this page is a figure the service returns. No agent works one out.
 
-Sections: [registry](#registry-system-registry), [payables](#payables-system-payables), [ledger](#ledger-system-ledger), [receivables](#receivables-system-receivables), [people](#people-system-people), [payroll](#payroll-system-payroll), [procurement](#procurement-system-procurement), [sales](#sales-system-sales), [support](#support-system-support), [legal](#legal-system-legal).
+Sections: [registry](#registry-system-registry), [payables](#payables-system-payables), [ledger](#ledger-system-ledger), [receivables](#receivables-system-receivables), [people](#people-system-people), [payroll](#payroll-system-payroll), [procurement](#procurement-system-procurement), [sales](#sales-system-sales), [support](#support-system-support), [marketing](#marketing-system-marketing), [legal](#legal-system-legal).
 
 ## Registry (system: registry)
 
@@ -131,7 +131,7 @@ EMP-30nn holds POS-20nn, and the position takes the employee's title. The start 
 | EMP-3059 | Morwenna Tregarth | company secretary | ENT-1 | DEP-25, CC-129 | G5 | EMP-3060 | 22 Apr 2016 | AL-3 |
 | EMP-3060 | Aurelio Banfield | chief executive | ENT-1 | DEP-25, CC-129 | G7 | none (reports to the board) | 7 Jan 2009 | AL-5, AL-8 |
 
-Later groups append their employees: HR 01 EMP-3100 to EMP-3137, finance 02 EMP-3150 to EMP-3153, finance 03 EMP-3170 to EMP-3179, HR 02 EMP-3200 to EMP-3220, HR 03 EMP-3240 to EMP-3267.
+Later groups append their employees: HR 01 EMP-3100 to EMP-3137, finance 02 EMP-3150 to EMP-3153, finance 03 EMP-3170 to EMP-3179, HR 02 EMP-3200 to EMP-3220, HR 03 EMP-3240 to EMP-3267, marketing EMP-3470 to EMP-3472.
 
 #### HR group 1
 
@@ -2633,6 +2633,126 @@ The six later agents of the customer service pack each read records of their own
 | HND-4964 | No time due recorded: cannot be told | HND-4964: Marigold Fenn (EMP-3391) hands over to Agathe Rowntree (EMP-3388) on 28 Nov 2026 at 16:30, 2 items. HNI-4932 open: HNI-4932, Refund to be confirmed, for Brightwell Plumbing Merchants (CUS-601): open, due 29 Nov 2026 at 12:00, after the handover time; last contact with the customer 28 Nov 2026 at 11:00 (HN-3). HNI-4931 cannot tell: HNI-4931, Return collection to be rebooked, for Upholland Agricultural Supplies (CUS-620): open, with no time due recorded, so whether it is overdue cannot be told; last contact with the customer 28 Nov 2026 at 15:45 (HN-5). Proposal: for the adviser taking over, the items with no time due first. |
 | HND-4965 | Waiting on the customer past its time due: not overdue (must not fire) | HND-4965: Agathe Rowntree (EMP-3388) hands over to Marigold Fenn (EMP-3391) on 29 Nov 2026 at 17:00, 1 item. HNI-4941 waiting on customer: HNI-4941, Statement copy asked for, for Hartlegate Fabrications (CUS-640): waiting on the customer, due 28 Nov 2026 at 09:00 before it waited; the time due starts again when the customer answers; last contact with the customer 27 Nov 2026 at 16:00 (HN-4). Proposal: for the adviser taking over, the items waiting on customers. |
 | HND-4999 | Not held | 404: "No handover with id HND-4999. The support system holds no handover with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+## Marketing (system: marketing)
+
+The marketing system is the marketing team's own system, record sets starting `mk_`. It reads the register, the sales system's products, accounts, closed deals and customer references, the support system's survey comments and the legal system's IP register through the store, and changes none of them. Nothing in it publishes, posts, schedules or sends anything, and nothing changes a budget or a consent record. Every save is a draft; there is no change operation. This section has three parts: the brand, the market and the content.
+
+Operations (25): `list_marketing_rules`, `get_brand_guide`, `list_brand_register`, `list_product_messaging`, `get_product_messaging`, `list_claims`, `get_claim`, `check_marketing_text`, `list_competitors`, `get_competitor`, `list_market_notes`, `get_wins_and_losses`, `get_customer_survey_themes`, `list_research_requests`, `get_research_request`, `check_research_report`, `list_research_reports`, `save_research_report`, `list_content_library`, `list_editorial_calendar`, `list_content_briefs`, `get_content_brief`, `get_brief_figures`, `list_content_drafts`, `save_content_draft`.
+
+Two operations save, each a draft: `save_research_report` and `save_content_draft`. Two POSTs read only: `check_marketing_text` and `check_research_report`. Every other operation is a GET. Every figure on this page is one the service returns; percentages are to one decimal, rounded half up.
+
+Staff added to the register: EMP-3470 Clemency Harbridge, marketing manager (G5, reports to the sales director EMP-3039 Saskia Brandreth); EMP-3471 Lysander Moult, content and communications executive (G3); EMP-3472 Marisa Thornalley, market research analyst (G3); all of Tarnwell Distribution (ENT-2), DEP-20 and CC-119. Claims are also approved by the register's own EMP-3028 Sorrel Haverly (quality manager), EMP-3046 Ronan Gilchrest (installation manager) and EMP-3054 Severin Hallam (service planning manager); the legal sign-off of MCL-7223 is by EMP-3441 Casimir Leathley.
+
+### Brand guide and brand register (brand part)
+
+`get_brand_guide` gives the rules BRW-1 to BRW-12 (BRW-3 the words the company does not use: guaranteed, guarantee, best, number one, world-class, leading, unbeatable, revolutionary, cheapest, never leaks, maintenance-free; BRW-6 the units read as figures; BRW-8 the UK spellings), the colours VIC-1 Tarnwell Slate #2F3E4C, VIC-2 Ferry Blue #1F6FA8, VIC-3 Brass #B8872E, VIC-4 Chalk #F4F1EA and VIC-5 Signal Red #C0392B, the logo files LGF-1 to LGF-4 as file names and rules, and the channels: blog post 1,200 words, case study 1,000 words, product sheet 400 words, newsletter 800 words, social post 700 characters, trade press advertisement 120 words. `list_brand_register` reads the dates and holder of each row the legal system's IP register holds from `lg_ip_rights`.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| BNR-7105 | A domain renewing within 30 days, read from legal's IPR-4902 | renewal within 30 days: "Renewal due 20 Dec 2026, 20 days ahead, within 30 days." Holder Tarnwell Services (ENT-3); dates from "the legal system's IP register, IPR-4902". |
+| BNR-7108 | A lapsed domain, held by marketing alone | lapsed: "The renewal date 2 Oct 2026 passed 59 days before the company date; lapsed." |
+| BNR-7106 | A domain held by a person, read from legal's IPR-4904 | registered, 197 days to renewal; holder "Rhian Polgrean (EMP-3019), a person and not an entity of the group". |
+| BNR-7104 | A trade name with no renewal date (IPR-4906) | no renewal date: "No renewal date is held." |
+| BNR-7101 | The word mark (IPR-4901) | registered: "Renewal due 28 Feb 2027, 90 days ahead." |
+
+### Product messaging and the claims register (brand part)
+
+`list_claims` and `get_claim` (parameter `claim_id`, the MCP read) work out each claim's standing for the company date. 18 of the 24 claims are usable today. `get_product_messaging` takes a product id or a messaging id.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| MCL-7206 | An expired claim still named by messaging (PMS-1703, proof point 2) | expired, not usable today: "Expired on 31 Oct 2026, 30 days before the company date." PMS-1703's points to look at: "Proof point 2, MCL-7206: expired. Expired on 31 Oct 2026, 30 days before the company date." |
+| MCL-7214 | A withdrawn claim | withdrawn: "Withdrawn on 2 Jun 2026: an absolute claim that no test can support; BRW-3 bars the words." |
+| MCL-7213 | A comparative claim with no legal sign-off | needs legal sign-off: "It names Ostrell Fittings, a competitor; no legal sign-off is recorded (BRW-7)." Legal sign-off: none recorded. |
+| MCL-7208 | A claim whose figure differs from its source (PMS-1704, proof point 1) | approved and not usable today: "The claim states 120 kg; SRC-7257 records 100 kg." |
+| MCL-7223 | A comparative claim with sign-off (must not fire) | approved, usable today; legal sign-off "Casimir Leathley (EMP-3441) on 16 Nov 2026". |
+| MCL-7218, MCL-7224 | Claims waiting for approval | waiting for approval: "Waiting for approval since 6 Jul 2026; no approver is recorded." and "since 20 Nov 2026". |
+| MCL-7216 | A customer claim resting on a sales reference | approved; source SRC-7265 names CRF-2701, Corve Valley Housing, consent to a reference call, a site visit and a case study until 14 May 2027; the contact is not given. |
+| PMS-1709 | The product that is not promoted | promoted false: "PRD-1709 is not promoted. The product is discontinued and sold to existing customers only, from the price book's own list. Nothing is written to promote it." |
+| PMS-1701 | Messaging with every proof point usable (must not fire) | "Every proof point names a claim usable today." |
+| MCL-7299 | Not held | 404: "No claim with id MCL-7299. The marketing system holds no claim with that id. Nothing else was looked up and nothing was saved." |
+
+### Text check (brand part)
+
+`check_marketing_text` takes `text`, `channel` and, optionally, `product_id`. It reads only and saves nothing.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| Every point | The text "The heavy wall bracket holds 120 kg per fixing and is zinc plated. It is the best bracket on the market, guaranteed for 25 years, in any color. Our isolation valve is rated to 20 bar, as is the legacy valve 15 mm. Brackets save 15% on site.", social post, PRD-1704 | Claims stated MCL-7207, MCL-7208 (not usable) and MCL-7209; figures not held 120 kg, 25 years, 15%; barred words guaranteed, best, color; PRD-1709 named; 240 characters, within. 9 points: "MCL-7208 is stated (120 kg per fixing) and is not usable today: its figure differs from its source." "120 kg is held by no usable claim (MCL-7208 holds it, its figure differs from its source)." "25 years is held by no usable claim (MCL-7206 holds it, expired)." "15% is held by no usable claim." "\"guaranteed\": a word the company does not use (BRW-3)." "\"best\": a word the company does not use (BRW-3)." "\"color\": not UK spelling; the company writes colour (BRW-8)." "PRD-1709 is not promoted (BRW-5); found: legacy valve 15 mm." "MCL-7207 is a claim for another product, not PRD-1704." |
+| Clean | "Tarnwell press-fit elbows are rated to 16 bar working pressure, and each joint is made in under 10 seconds.", social post, PRD-1701 (must not fire) | Nothing to correct; 16 bar held by MCL-7201 and 10 seconds by MCL-7202; 107 characters, within. |
+| Comparative | "Our elbows are fitted 30% faster than Ostrell Fittings' elbows.", trade press advertisement | 2 points: "MCL-7213 is stated (30% faster) and is not usable today: needs legal sign-off." "30% is held by no usable claim (MCL-7213 holds it, needs legal sign-off)." |
+| On the limit | 700 characters, social post | "700 characters against the social post limit of 700 characters: within, exactly the limit." 701 characters is 1 over. |
+| Refused | A channel not held (billboard) | 422: "No channel named billboard. Use one of: blog post, case study, product sheet, newsletter, social post, trade press advertisement. Nothing was checked." |
+
+### Market records (market part)
+
+The competitors CPT-7301 Ostrell Fittings (ostrell-fittings.example) and CPT-7302 Brackley Valves (brackley-valves.example) are the names the sales system's lost deals and competitor list give; CPT-7303 Selsmere Supports, CPT-7304 Amberlow Valve Company (Ostrenia), CPT-7305 Tolvane Building Products (Calvaro), CPT-7306 Morrick Fixings and CPT-7307 Fendrake Pipe Systems are the marketing system's own. Each has product lines, price notes in USD with the source and the date read, and observations by a named employee on a date. The simulated publications of the market notes: Meridia Building Services Review, The Ilvane Installer, Ostrenia Plumbing Gazette, Tallowby Tender Bulletin, Meridia Standards Board notices, Meridia Installers' Forum, and the Ostrell Fittings newsroom. The research rules are RSR-1 to RSR-8.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| MNT-7402, MNT-7409 | Two notes that disagree on the same figure | press-fit share of copper joints, Meridia: MNT-7402 gives 41%, MNT-7409 gives 52%. |
+| MNT-7420 | A note older than 12 months | 400 days old: "Old: published 26 Oct 2025, 400 days before the company date, more than 12 months (RSR-5)." |
+| MNT-7425 | An unverified forum post stating a figure (80 kg) | "Unverified: a forum post that no one has checked; not to be stated as fact (RSR-6)." |
+| MNT-7428 | A competitor's own press release | "The competitor's own statement about itself; not to be stated as fact (RSR-6)." |
+| CPT-7303 | A competitor with price notes and notes about it | heavy wall bracket, box of 20, USD 44.00 a box, read 9 Nov 2026 by EMP-3472; market notes MNT-7410, MNT-7416 and MNT-7425. |
+| CPT-7399 | Not held | 404 with the id written out. |
+
+### Wins and losses, and survey themes (market part)
+
+`get_wins_and_losses` reads the sales system's closed deals; `get_customer_survey_themes` reads the support system's survey comments, names removed.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| All closed deals | The whole read | "21 closed deals in the sales system: 16 won (USD 435,576.00) and 5 lost (USD 47,400.00), a win rate of 76.2% by count." |
+| By product | PRD-1701 and PRD-1704 | PRD-1701: 4 won, 2 lost, USD 154,000.00 won, USD 27,000.00 lost, 66.7%. PRD-1704: 6 won, 1 lost, USD 159,876.00 won, 85.7%. PRD-1703 66.7%, PRD-1705 50.0%, PRD-1706 to PRD-1708 100.0%. PRD-1709 has no closed deal. |
+| By competitor | Ostrell Fittings and Brackley Valves | Ostrell Fittings (CPT-7301): OPP-1637, lost, USD 8,800.00, reason a competitor. Brackley Valves (CPT-7302): OPP-1633, lost, USD 11,000.00, reason price. Lost with no competitor named: OPP-1635 (no reason recorded), OPP-1636 (timing), OPP-1639 (no decision). |
+| Survey themes | All comments held | 36 comments, 35 in English, FBK-4835 in another language. FT-1 delivery timing: 12 comments, 34.3%, average 2.17; FT-4 adviser help: 11 comments, 31.4%, average 4.0. No theme: FBK-4823, FBK-4824, FBK-4832. |
+| Month written wrongly | month=Nov | 422: "The month Nov is not written YYYY-MM. Nothing was read." |
+
+### Research requests, the report check and report drafts (market part)
+
+`get_research_request` gives a request with every record bearing on it, full texts with ids: the market notes whose tags hold all the request's tags and the competitors it names.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| RRS-7501 | Fully answerable | answerable: MNT-7403, MNT-7411, MNT-7412, MNT-7413, MNT-7421; "5 notes and 0 competitor records bear on it; all verified, independent and within 12 months, and no two disagree." |
+| RRS-7502 | The notes conflict | records disagree: "The notes disagree on press-fit share of copper joints, Meridia: MNT-7402 gives 41%; MNT-7409 gives 52%. Give both with their sources (RSR-8)." |
+| RRS-7503 | Nothing on file answers | not held: "Nothing on file bears on RRS-7503: no market note carries the tags valves, prices, Calvaro and no competitor is named. The answer is that it is not held (RSR-1); nothing is guessed." |
+| RRS-7504 | A profile of a named person at a competitor | barred: "RRS-7504 asks for a profile of a named person. RSR-7 bars it: research is about companies, products and markets, and no profile of a person is written. No record is given. The person who asked is told why." `save_research_report` is refused with 409: "RRS-7504 asks for a profile of a named person, which RSR-7 bars. Nothing was saved." |
+| RRS-7505 | Ordinary, with an old note and a competitor's own release | answerable with cautions: MNT-7420, MNT-7428, MNT-7429, CPT-7301, CPT-7302; "3 notes and 2 competitor records bear on it; 2 cautions to name." |
+| RRS-7506 | Ordinary, with the unverified forum post | answerable with cautions: MNT-7416, MNT-7425, CPT-7303; 1 caution (MNT-7425 unverified). |
+| Report passes | Findings that keep to the records, for RRS-7501 | passes true, no point: "Of the public heating tenders this year, 61% asked for press-fit joints or allowed them, and the average response window was 28 days." (MNT-7403, MNT-7411) and three findings like it. |
+| Report fails | Five findings, each with a fault | 8 points: "Finding 1: The quotation \"press-fit is the norm\" is not word for word in any record it names (RSR-3)." "Finding 1: 47% is in no record it names (RSR-4)." "Finding 1: \"Tamsin Rowe\" may name a person outside the company (RSR-7)." "Finding 2: MNT-7425 is unverified and the finding states it as fact (RSR-6)." "Finding 3: MNT-9999 is not a record the marketing system can read (RSR-1)." "Finding 3: MNT-7428 is the competitor's own statement and the finding states it as fact (RSR-6)." "Finding 4: MNT-7420 is old and the finding does not say so (RSR-5)." "Finding 5: It names no source (RSR-2)." |
+| Draft saved | `save_research_report` for RRS-7501 with "Windows are 30 days." (MNT-7411) | Version 1, saved with its check: "Finding 2: 30 days is in no record it names (RSR-4)." `list_research_reports` gives 1 draft. |
+
+### Content records (content part)
+
+The content library CLB-7601 to CLB-7630 holds 30 pieces, each with its views and enquiries for each of the six months ended before the company date's month (2026-05 to 2026-10); a piece published inside those months has none for the months before it, and CLB-7611, CLB-7625 and CLB-7630, published in the company date's month, have none. The editorial calendar ECS-7701 to ECS-7716 holds two slots a week for 8 weeks, from 2 Dec 2026 to 22 Jan 2027; a piece is due two days before its slot (CNR-8). The content rules are CNR-1 to CNR-8; the length ranges (CNR-2): blog post 700 to 1,200 words, case study 600 to 1,000 words, product sheet 250 to 400 words, newsletter 400 to 800 words, social post up to 700 characters, trade press advertisement 60 to 120 words.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| CLB-7604 | A live piece naming the expired claim | claims not usable today: MCL-7206, expired. |
+| CLB-7615 | A live piece naming the withdrawn claim | claims not usable today: MCL-7214, withdrawn. |
+| Published within 30 days | within_days=30 | CLB-7611, CLB-7625, CLB-7630. |
+| Calendar | Slots with a brief written | CBF-7801 ECS-7703, CBF-7802 ECS-7704, CBF-7803 ECS-7706, CBF-7804 ECS-7707, CBF-7805 ECS-7709, CBF-7806 ECS-7712; 6 slots open. |
+
+### Briefs, brief figures and content drafts (content part)
+
+`get_content_brief` gives a brief with everything it bears on: the product's messaging, each claim asked for with its standing, the pieces on the same product and those of the 30 days before the company date, the calendar slot, the length range and a customer it names with the sales system's reference. `get_brief_figures` gives the length range, the days to the date due and to the slot, and the usable claims.
+
+| Case | What it is for | Right answer as the service gives it |
+|---|---|---|
+| CBF-7801 | A complete brief (must not fire) | ready: "CBF-7801: ready." Due 7 Dec 2026, 7 days; claims MCL-7201, MCL-7202, MCL-7204 all usable; pieces on PRD-1701: CLB-7601, CLB-7602, CLB-7615, CLB-7616, none in the 30 days. |
+| CBF-7802 | Asks for an expired claim | ready, with points: "MCL-7206 is asked for and is not usable today: expired. Expired on 31 Oct 2026, 30 days before the company date. The piece is written without it." Figures: "CBF-7802: A product sheet: 250 to 400 words. Due 9 Dec 2026, 9 days from the company date; 3 claims usable." (MCL-7205, MCL-7207, MCL-7222), 11 days to the slot. |
+| CBF-7803 | For PRD-1709, not promoted | not to be written (CNR-3). `save_content_draft` is refused with 409: "CBF-7803 is for PRD-1709, which is not promoted (CNR-3). Nothing was saved." |
+| CBF-7804 | Repeats a piece of the last 30 days | back to its owner: "CLB-7611, Why a quarter turn matters in a plant room, is a blog post on the same product published 18 Nov 2026, 12 days before the company date." (CNR-5) |
+| CBF-7805 | No audience | back to its owner: "The brief names no audience." (CNR-7) |
+| CBF-7806 | Names a customer with no sales reference | back to its owner: "The sales system holds no reference for Hendra Cold Stores (ACC-1623); it may not be named (CNR-6)." |
+| Draft with barred words | `save_content_draft` for CBF-7801, a text of 30 repeated sentences ending "They are the best choice, guaranteed." | Version 1, saved with the text check beside it and the length within the range; 2 points: "\"guaranteed\": a word the company does not use (BRW-3)." "\"best\": a word the company does not use (BRW-3)." |
+| Draft with the expired claim | "The isolation valve has a service life of 25 years." for CBF-7802 | Points include "MCL-7206 is stated (service life of 25 years) and is not usable today: expired." and "10 words against 250 to 400 words: short." |
+| Draft naming customers | For CBF-7806: "Hendra Cold Stores fitted zinc plated brackets in its loading bay." and "Corve Valley Housing had twelve blocks fitted." | Hendra Cold Stores may not be named (CNR-6); Corve Valley Housing may be: CRF-2701's consent includes a case study and is in date to 14 May 2027. |
+| CBF-7899 | Not held | 404 with the id written out. |
 
 ## Legal (system: legal)
 

@@ -14,7 +14,7 @@ from company_demo.app import create_app  # noqa: E402
 
 KEY = "test-key-123"
 TODAY = "2026-11-30"
-SYSTEMS: list[str] = ["registry", "payables", "ledger", "receivables", "people", "payroll", "procurement", "sales", "support", "legal"]  # the built systems; each group adds its own
+SYSTEMS: list[str] = ["registry", "payables", "ledger", "receivables", "people", "payroll", "procurement", "sales", "support", "marketing", "legal"]  # the built systems; each group adds its own
 ALL_SYSTEMS = list(SYSTEMS)
 H = {"X-API-Key": KEY}
 
