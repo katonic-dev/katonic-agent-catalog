@@ -317,6 +317,43 @@ def test_the_message_a_workflow_builds_is_a_message_the_tests_send(folder):
     assert any(re.fullmatch(pattern, m.strip()) for m in sent), f"no test sends a message of the form {message!r}"
 
 
+# A model-led agent (docs/agent-folder-format.md, "The model-led agent") names under model_agents the published chat
+# agents its workflow's agent steps call: each with its instructions file and its tools. The same two tests as the
+# simulated bank's.
+MODEL_FILES = [p for p in AGENT_FILES if (load(p) or {}).get("model_agents")]
+
+
+@pytest.mark.parametrize("path", MODEL_FILES, ids=lambda p: p.parent.name)
+def test_a_model_agent_has_its_instructions_and_holds_only_operations_the_folder_needs(path, operator_ops):
+    agent = load(path)
+    needed = set(named_operations(agent))
+    for member in agent["model_agents"]:
+        name = member.get("name")
+        assert name, "a model agent has no name"
+        instructions = path.parent / (member.get("instructions") or "")
+        assert member.get("instructions") and instructions.is_file(), f"{name}: no instructions file"
+        tools = member.get("tools") or []
+        assert tools and len(tools) == len(set(tools)), f"{name} holds no tool, or a tool twice"
+        assert set(tools) <= needed, f"{name} holds {sorted(set(tools) - needed)}, which needs does not list"
+        text = instructions.read_text(encoding="utf-8")
+        named = [op for op in operator_ops if re.search(rf"\b{re.escape(op)}\b", text)]
+        assert not named, f"{name}: the instructions name {named}"
+        assert not leak_problems(text), leak_problems(text)
+
+
+@pytest.mark.parametrize("path", MODEL_FILES, ids=lambda p: p.parent.name)
+def test_a_model_led_agent_is_a_workflow_with_agent_steps_and_sample_data(path):
+    folder = path.parent
+    assert load(path).get("type") == "workflow", "a model-led agent is a workflow"
+    assert (folder / "workflow" / "README.md").is_file() and (folder / "workflow.canvas.yaml").is_file()
+    canvas = load(folder / "workflow.canvas.yaml")
+    assert [n for n in canvas["nodes"] if n["kind"] == "agent"], "the canvas has no agent step"
+    samples = sorted((folder / "sample-data").glob("*.txt"))
+    assert samples, "no sample data"
+    for sample in samples:
+        assert "simulated" in sample.read_text(encoding="utf-8").splitlines()[0].lower(), f"{sample.name}: first line"
+
+
 # ---- the index
 
 def test_the_index_links_every_folder_and_nothing_that_is_not_there():
