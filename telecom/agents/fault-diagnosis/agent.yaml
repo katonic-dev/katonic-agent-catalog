@@ -25,6 +25,9 @@ platform:
 # customer from the fault report, the open tickets with the time of handover,
 # the open outages, the last test of each kind with the system's hours, whether
 # the last line test is in time, the fault report and the requests that wait.
+# The save holds a draft that names its tests, quotes the customer or reports words aimed at an
+# automated reader to the fault view, and refuses one whose test, time, hours, quote, id or figure
+# the view does not give. A draft without those fields is kept as before.
 # The two requests are the one place in the pack where an agent holds a change.
 # Each waits twice: on the platform, by a rule that sets the tool to wait for
 # approval, and in the operator, where a call only creates a request that waits
@@ -33,7 +36,7 @@ needs:
   - id: assurance-system
     kind: api
     required: true
-    label: The operator's assurance system, to read a service's fault view and the diagnosis procedure, to save a draft diagnosis, and to ask for a line test or a visit that waits for approval
+    label: The operator's assurance system, to read a service's fault view and the diagnosis procedure, to save a draft diagnosis held to the fault view, and to ask for a line test or a visit that waits for approval
     operations:
       - get_service_fault_view
       - get_diagnosis_procedure
