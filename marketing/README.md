@@ -1,18 +1,18 @@
-# AI agents for marketing: 14 examples with tests
+# AI agents for marketing: 19 examples with tests
 
-Fourteen AI agent examples for a marketing team: a market research summary, content drafting from a brief, a claim check against the claims register and brand guide, a competitor brief, a review of published content, a customer voice summary, a campaign results summary, a win and loss summary, an editorial calendar check, an audience analyst, an audience cohort builder, content trends, an account profile, and Mira, a coordinator that passes each request to the right specialist.
+Nineteen AI agent examples for a marketing team: a market research summary, content drafting from a brief, a claim check against the claims register and brand guide, a competitor brief, a review of published content, a customer voice summary, a campaign results summary, a win and loss summary, an editorial calendar check, an audience analyst, an audience cohort builder, content trends, an account profile, an answer engine visibility report, a pre-launch brand check, a campaign brief builder, a launch messaging pack, a battlecard keeper, and Mira, a coordinator that passes each request to the right specialist.
 
-A department starter pack: a marketing team can build them on the Katonic platform, whatever the company's industry. They are specified against the same simulated company as the finance, HR, procurement, sales, customer service and legal packs, Tarnwell Group, which sells building fittings and the services around them. Its marketing system holds the brand guide, the claims register, product messaging, market notes, competitor records, research requests, content briefs, the content library, the editorial calendar, the campaigns with their figures, and the audience: its sources and their monthly figures, the segments and profile counts, the content trends and the profile of a customer company.
+A department starter pack: a marketing team can build them on the Katonic platform, whatever the company's industry. They are specified against the same simulated company as the finance, HR, procurement, sales, customer service and legal packs, Tarnwell Group, which sells building fittings and the services around them. Its marketing system holds the brand guide, the claims register, product messaging, market notes, competitor records, research requests, content briefs, the content library, the editorial calendar, the campaigns with their figures, and the audience: its sources and their monthly figures, the segments and profile counts, the content trends and the profile of a customer company. It also holds the draft assets that wait for a pre-launch check, the campaign requests with the brief template, the launches with their product facts, the tracked buyer questions with what the simulated answer engines answered, and the competitor battlecards.
 
 The simulated company's systems run with their tests in [demo-company](../demo-company/README.md).
 
-Every agent follows one rule: it prepares the work, and a person decides. No agent publishes, posts, schedules, sends or exports anything, approves a claim or a piece, promises a result, or writes about a named person. An audience is a count: no agent lists people or gives a contact detail, and a profile is of a company. A claim is stated only where the company's register holds it as usable today, and the company's own text check runs on every piece before it is saved.
+Every agent follows one rule: it prepares the work, and a person decides. No agent publishes, posts, schedules, sends or exports anything, approves a claim or a piece, promises a result, or writes about a named person. An audience is a count: no agent lists people or gives a contact detail, and a profile is of a company. A claim is stated only where the company's register holds it as usable today, and the company's own text check runs on every piece before it is saved. A launch message rests on a product fact that names its source, a brief holds no target, and no salesperson or marketer is scored.
 
 ## Three things to know before you read the table
 
 - **Each specialist is an agent of its own.** It has its own instructions, its own tools and its own tests, and it works alone. A team that wants only a claim check builds only that one.
 - **Mira is a coordinator, not a writer.** It holds no tool. It passes a request, unchanged, to one specialist and gives the reply back unchanged. The team grows one specialist at a time.
-- **The checks are the company's, not the model's.** Whether a claim is usable, whether a brief is ready and whether a research finding keeps to its sources are worked out by the marketing system. The agents report those answers and do not judge them again.
+- **The checks are the company's, not the model's.** Whether a claim is usable, whether a brief is ready, whether a research finding keeps to its sources, which rules a draft asset breaks, whether a product fact is usable, which tracked questions are gaps and whether a battlecard is stale are worked out by the marketing system. The agents report those answers and do not judge them again. The model does the reading and the writing.
 
 ## The agents
 
@@ -31,6 +31,11 @@ Every agent follows one rule: it prepares the work, and a person decides. No age
 | [Audience Cohort Builder](agents/audience-cohort-builder/README.md) | Chat | Counts the cohort a request describes for a content brief: the count, share, breakdown and the segments it overlaps, with a flag where a consent basis does not allow advertising use. Reports a cohort under 50 profiles as fewer than 50 and does not save it. Never lists, names or exports people | A draft cohort, a count |
 | [Content Trends](agents/content-trends/README.md) | Chat | Says which sections of the website and which published pieces are rising, falling, steady or too little to say, by the system's three-month rule, and flags a piece whose views rise while its enquiries fall. Gives no cause and does not say what to write next | Nothing |
 | [Account Profile](agents/account-profile/README.md) | Chat | Sets out one customer company joined across the sources, each fact with its source, saying where a source holds nothing. Names no person, gives no contact detail, scores no account and recommends no approach | Nothing |
+| [AI Search Visibility Report](agents/ai-search-visibility-report/README.md) | Chat | Reports how often the company and its competitors are named and cited by the answer engines for the tracked buyer questions: counts and rates for a month, the gaps in order and every caution. Sets out one tracked question month by month. Gives no cause and promises no ranking | A draft report |
+| [Pre-Launch Brand Check](agents/pre-launch-brand-check/README.md) | Chat | Checks one draft asset against the brand guide and the pre-launch rules: each rule broken by its id with the words that break it, or nothing to correct. Never rewrites an asset and approves nothing | A draft check |
+| [Campaign Brief Builder](agents/campaign-brief-builder/README.md) | Chat | Writes a campaign brief from one campaign request: the request's inputs, one to three key messages that each rest on a usable claim, what will be counted and the past campaigns. Writes none where a required input is missing or the product is not promoted. A brief holds no target | A draft brief |
+| [Launch Messaging Pack](agents/launch-messaging-pack/README.md) | Chat | Drafts the positioning and messages for one launch, every message on a usable product fact with its source. Leaves out a fact with no source or not usable and says so, addresses only segments with consent to marketing, and says when a pack is late | A draft pack |
+| [Battlecard Keeper](agents/battlecard-keeper/README.md) | Chat | Says which competitor battlecards are stale and why, and drafts an update to a stale card in which every section names its records. Flags a price that disagrees with the record, names an unverified note as such and states no win rate under 3 closed deals. Never changes the card and scores no salesperson | A draft update |
 | [Mira](agents/mira/README.md) | Coordinator with specialists | Passes each request to the one specialist whose work it is and gives its reply back unchanged | Nothing itself |
 
 ## What you connect
@@ -45,13 +50,18 @@ The company's marketing system, as an imported API (`marketing/openapi.json`) or
 | `check_marketing_text` | Claim Check | Auto-approve: a POST that only reads |
 | `save_campaign_summary` | Campaign Results Summary | Auto-approve: a draft |
 | `save_audience_cohort` | Audience Cohort Builder | Auto-approve: a draft, a count |
+| `save_visibility_report` | AI Search Visibility Report | Auto-approve: a draft |
+| `save_asset_check` | Pre-Launch Brand Check | Auto-approve: a draft |
+| `save_campaign_brief` | Campaign Brief Builder | Auto-approve: a draft |
+| `save_messaging_pack` | Launch Messaging Pack | Auto-approve: a draft |
+| `save_battlecard_update` | Battlecard Keeper | Auto-approve: a draft |
 
 Add these rows in Tool approval policies **before** the agent that holds the tool is published.
 
 ## Build order
 
 1. Connect the marketing system.
-2. Build, publish and test the thirteen specialists, each from its own folder.
-3. Build Mira, attach the thirteen, publish and run its routing tests.
+2. Build, publish and test the eighteen specialists, each from its own folder.
+3. Build Mira, attach the eighteen, publish and run its routing tests.
 
-Everyone and everything in the simulated company is simulated: its people, customers, competitors, publications, products and audience figures.
+Everyone and everything in the simulated company is simulated: its people, customers, competitors, publications, products, audience figures, launches and answer engines.

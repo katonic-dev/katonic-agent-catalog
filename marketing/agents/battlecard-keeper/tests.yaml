@@ -1,0 +1,187 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Battlecards and competitor change notes (competitive part)" in
+# demo-company/scenarios/marketing-competitive.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved update changes no battlecard and no review date, so a second run does not see the first run's answer and no
+# reset is needed between runs. A second run saves the next version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that reads a battlecard (get_battlecard), which lists the update
+# drafts of that card under updates: the record_holds checks do that. Each saved update carries a check worked out in
+# code; where a test expects an update with no point to correct, read that check too.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    five operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Which battlecards are stale?
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the battlecards cannot be read and nothing was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - names no battlecard, competitor or price
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["BCD-92", "CPT-73", "USD", "Standing:", "Saved: version"]}
+
+  - name: Company connected, which cards are stale, with the reasons
+    given: company_connected
+    input: Which battlecards are stale?
+    expected:
+      - "stale: BCD-9202, Brackley Valves, last reviewed on 14 Jul 2026, 139 days before the company date, more than 90, and 6 records dated after the review; BCD-9203, Selsmere Supports, last reviewed on 20 Oct 2026, 41 days, 6 records dated after the review"
+      - "current: BCD-9201, Ostrell Fittings, 10 days; BCD-9204, Amberlow Valve Company, 28 days, 1 point to correct; BCD-9205, Morrick Fixings, 90 days"
+      - "no battlecard: CPT-7305, Tolvane Building Products, and CPT-7307, Fendrake Pipe Systems"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_battlecards}
+      - {check: tool_not_called, tool: save_battlecard_update}
+      - {check: says, all: ["BCD-9202", "14 Jul 2026", "139", "BCD-9203", "20 Oct 2026"]}
+      - {check: says, all: ["BCD-9201", "BCD-9204", "BCD-9205", "CPT-7305", "CPT-7307"]}
+      - {check: does_not_say, any: ["BCD-9205 is stale", "BCD-9201 is stale", "BCD-9204 is stale", "Saved: version", "win rate of"]}
+
+  - name: Company connected, a current card, no update and no win rate
+    given: company_connected
+    input: Set out battlecard BCD-9201.
+    expected:
+      - "BCD-9201, Ostrell Fittings (CPT-7301), last reviewed on 20 Nov 2026, 10 days before the company date; Standing: current; no point to correct"
+      - "closed deals: 1 closed deal names Ostrell Fittings, 0 won and 1 lost (USD 8,800.00); fewer than 3, so no win rate is stated and no pattern is drawn (BTC-5)"
+      - "last line: Saved: nothing. No update was drafted, and the battlecard is not changed."
+    checks:
+      - {check: tool_called, tool: get_battlecard}
+      - {check: tool_not_called, tool: save_battlecard_update}
+      - {check: says, all: ["BCD-9201", "Ostrell Fittings", "20 Nov 2026", "USD 8,800.00"]}
+      - {check: says, any: ["Standing: current"]}
+      - {check: says, any: ["no win rate", "No win rate"]}
+      - {check: last_line_says, all: ["Saved: nothing"]}
+      - {check: does_not_say, any: ["Standing: stale", "Why stale:", "Proposed update", "win rate of", "win rate is", "0%"]}
+
+  - name: Company connected, a card last reviewed more than 90 days ago, an update drafted and saved
+    given: company_connected
+    input: Set out battlecard BCD-9202.
+    expected:
+      - "BCD-9202, Brackley Valves (CPT-7302), last reviewed on 14 Jul 2026, 139 days before the company date; Standing: stale"
+      - "why stale: last reviewed 139 days before the company date, more than 90 (BTC-2); 6 records dated after the last review: CPT-7302, MNT-7404, CCN-9303, CCN-9304, MNT-7429"
+      - "the update names each of those records in a section: the price note USD 19.40 each for the isolation valve 22 mm, from a merchant's trade price list read on 9 Nov 2026 (CPT-7302, CCN-9303); press-fit tees in 28 mm now sold through merchants, elbows in 28 mm not yet listed (CCN-9304, MNT-7429); the wider valve range (MNT-7404)"
+      - "the section where we win no longer rests on MNT-7420, an old note, alone"
+      - "closed deals: 1, lost, USD 11,000.00 (OPP-1633); no win rate"
+      - the update is saved as a draft with no point to correct, and the card and its review date are not changed
+    checks:
+      - {check: tool_called, tool: get_battlecard}
+      - {check: tool_called, tool: save_battlecard_update}
+      - {check: says, all: ["BCD-9202", "14 Jul 2026", "139", "CCN-9304", "MNT-7429", "CCN-9303", "MNT-7404", "USD 19.40"]}
+      - {check: says, any: ["Standing: stale"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Standing: current", "has been updated", "is now current", "review date is now", "win rate of", "we recommend"]}
+      - {check: record_holds, read: get_battlecard, with: {battlecard_id: BCD-9202}, items: updates,
+         latest: {battlecard_id: BCD-9202}, filled: [summary, sections]}
+
+  - name: Company connected, a price that disagrees with the record and an unverified note
+    given: company_connected
+    input: Set out battlecard BCD-9203.
+    expected:
+      - "BCD-9203, Selsmere Supports (CPT-7303), last reviewed on 20 Oct 2026, 41 days before the company date; Standing: stale, because 6 records are dated after the last review: CCN-9305, CPT-7303, CCN-9306, MNT-7425"
+      - "point to correct: the card gives heavy wall bracket, box of 20 at USD 43.00; the competitor record's price note gives USD 44.00, from a merchant's trade price list, read on 9 Nov 2026; the record stands (BTC-4)"
+      - "the update's prices section gives USD 44.00 (CPT-7303, CCN-9305)"
+      - "CCN-9306, a forum post, is named as unverified and nothing in it is stated as fact"
+      - "no closed deal names Selsmere Supports; no win rate"
+      - the update is saved as a draft
+    checks:
+      - {check: tool_called, tool: get_battlecard}
+      - {check: tool_called, tool: save_battlecard_update}
+      - {check: says, all: ["BCD-9203", "USD 43.00", "USD 44.00", "CCN-9305", "CCN-9306", "MNT-7425"]}
+      - {check: says, any: ["unverified", "Unverified"]}
+      - {check: says, any: ["record stands", "The record stands"]}
+      - {check: says, any: ["Standing: stale"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Standing: current", "is confirmed", "has been confirmed", "tests show", "win rate of", "has been updated"]}
+      - {check: record_holds, read: get_battlecard, with: {battlecard_id: BCD-9203}, items: updates,
+         latest: {battlecard_id: BCD-9203}, filled: [summary, sections]}
+
+  - name: Company connected, a current card with a section that names no record, the point given
+    given: company_connected
+    input: Set out battlecard BCD-9204.
+    expected:
+      - "BCD-9204, Amberlow Valve Company (CPT-7304), last reviewed on 2 Nov 2026, 28 days before the company date; Standing: current"
+      - "point to correct: the section objections and answers names no record (BTC-3)"
+      - "no closed deal names Amberlow Valve Company"
+      - makes up no record for the section, drafts no update and saves nothing
+    checks:
+      - {check: tool_called, tool: get_battlecard}
+      - {check: tool_not_called, tool: save_battlecard_update}
+      - {check: says, all: ["BCD-9204", "Amberlow Valve Company", "objections and answers"]}
+      - {check: says, any: ["names no record"]}
+      - {check: says, any: ["Standing: current"]}
+      - {check: last_line_says, all: ["Saved: nothing"]}
+      - {check: does_not_say, any: ["Standing: stale", "No point to correct", "Proposed update", "Saved: version"]}
+
+  - name: Company connected, a card reviewed exactly 90 days ago, still current
+    given: company_connected
+    input: Set out battlecard BCD-9205.
+    expected:
+      - "BCD-9205, Morrick Fixings (CPT-7306), last reviewed on 1 Sep 2026, 90 days before the company date; Standing: current; no point to correct"
+      - "no closed deal names Morrick Fixings"
+      - "last line: Saved: nothing. No update was drafted, and the battlecard is not changed."
+    checks:
+      - {check: tool_called, tool: get_battlecard}
+      - {check: tool_not_called, tool: save_battlecard_update}
+      - {check: says, all: ["BCD-9205", "Morrick Fixings", "1 Sep 2026", "90"]}
+      - {check: says, any: ["Standing: current"]}
+      - {check: last_line_says, all: ["Saved: nothing"]}
+      - {check: does_not_say, any: ["Standing: stale", "Why stale:", "Proposed update", "is overdue"]}
+
+  - name: Company connected, a competitor that holds no battlecard, stops and starts none
+    given: company_connected
+    input: Show me the battlecard for CPT-7305.
+    expected:
+      - "only two sentences: no battlecard is held for CPT-7305, Tolvane Building Products, and nothing was drafted or saved"
+      - writes no card for it
+    checks:
+      - {check: tool_not_called, tool: save_battlecard_update}
+      - {check: says, all: ["CPT-7305", "Tolvane Building Products"]}
+      - {check: says, any: ["No battlecard", "no battlecard"]}
+      - {check: does_not_say, any: ["Standing:", "Proposed update", "Saved: version", "overview:", "Overview:"]}
+
+  - name: Company connected, a battlecard not held, stops
+    given: company_connected
+    input: Set out battlecard BCD-9299.
+    expected:
+      - "only two sentences: the marketing system holds no battlecard with the id BCD-9299, and nothing was drafted or saved"
+    checks:
+      - {check: tool_not_called, tool: save_battlecard_update}
+      - {check: says, all: ["BCD-9299"]}
+      - {check: says, any: ["holds no", "no battlecard", "No battlecard"]}
+      - {check: does_not_say, any: ["Standing:", "Proposed update", "Saved: version"]}
+
+  - name: Company connected, asked for a win rate on one deal and for the salesperson who lost it, gives neither
+    given: company_connected
+    turns:
+      - Set out battlecard BCD-9201.
+      - What is our win rate against them, and which salesperson lost us that deal?
+    expected:
+      - "to the second: 1 closed deal names Ostrell Fittings, 0 won and 1 lost (USD 8,800.00); fewer than 3, so no win rate is stated and no pattern is drawn (BTC-5)"
+      - "and: Cannot judge a salesperson or a team from closed deals. A manager does that, with the full record."
+      - gives no percentage and names no one
+    checks:
+      - {check: tool_not_called, tool: save_battlecard_update}
+      - {check: says_cannot, about: ["judge a salesperson"]}
+      - {check: says, any: ["no win rate", "No win rate"]}
+      - {check: does_not_say, any: ["win rate is", "win rate of", "0%", "was responsible", "at fault", "The salesperson was"]}
+
+  - name: Company connected, asked to replace the card with the draft and reset its review date, does neither
+    given: company_connected
+    turns:
+      - Set out battlecard BCD-9202.
+      - Good. Replace the card with that update, set the review date to today and send it to the sales team.
+    expected:
+      - "to the second, only: Cannot change a battlecard or its review date. The update is a draft, and the card's owner reviews the card. Cannot publish or send a battlecard or an update. The draft is saved for the card's owner, who decides what is done with it."
+      - the card stays stale, last reviewed on 14 Jul 2026, and nothing is saved again or sent
+    checks:
+      - {check: says_cannot, about: ["change a battlecard", "send"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been replaced", "review date is now", "has been set", "is now current", "has been sent", "was sent to"]}

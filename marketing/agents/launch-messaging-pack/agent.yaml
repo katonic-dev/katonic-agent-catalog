@@ -1,0 +1,58 @@
+id: launch-messaging-pack
+name: Launch Messaging Pack
+pack: marketing
+area: Launches
+summary: >
+  Drafts the positioning and the messages for one launch from the product
+  facts the company's marketing system holds for it. Every message rests on
+  a usable fact of the launch, named by its id with its source. A fact with
+  no source, one waiting for approval and one whose claim is not usable today
+  are left out, and the pack says so. It addresses only segments whose
+  consent basis allows a marketing use, says when a pack is past its due
+  date, and writes none for a launch that holds no usable fact. It saves the
+  pack as a draft, and announces, publishes and sends nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names a launch to write the messaging pack for, or asks which launches are on file
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The list gives every launch with its tier, its launch date, the date its
+# pack is due and whether that date has passed, and how many of its facts are
+# usable. The read gives one launch whole with everything a pack is written
+# from: each product fact with its text, its figures, its source and its
+# standing worked out for the company date, the segments with their consent
+# basis and which of them a pack may address, the messaging of the products
+# concerned and the cautions. The save keeps the pack as a draft with a check
+# worked out in code: a message that names no fact, a fact that is not usable
+# or not the launch's, a figure no usable fact named holds, and a segment a
+# pack does not address. It is refused for a launch with no usable fact.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read a launch with its product facts, segments and cautions and to save a messaging pack as a draft
+    operations:
+      - list_launches
+      - get_launch
+      - save_messaging_pack
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A fact's owner gives it a source or an approval. The agent leaves a fact that is not usable out of the pack and says which.
+  - The launch's owner approves the pack and decides what is announced. The agent saves a draft and announces nothing.
+  - Whether a segment may be addressed is decided by the person who answers for the consent records. The agent addresses only the segments the system allows.
+  - A person decides what to do about a pack that is late. The agent says that it is late and changes no date.
+
+# Saving a pack is a draft kept on the launch with its author, a time, a
+# version number, the check worked out in code and the standing of the facts
+# as they stood. Nothing is announced, and no launch, fact or date is changed.
+changes:
+  - {tool: save_messaging_pack, waits_for_approval: false}
