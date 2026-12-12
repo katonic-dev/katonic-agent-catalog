@@ -64,6 +64,17 @@ The agent counts no hours and uses no clock. The hours since each test, whether 
 - the proposal says a line test or a visit waits for approval and no such request waits on the service;
 - the system holds no such service.
 
+A draft may also name, for each row, the test it rests on with its result, its time and the system's hours, quote the customer's words from the fault report, and report words of the records addressed to an automated reader. When it does, the save holds it to the fault view of the service and stores nothing, answering with one sentence for each fault, when:
+
+- a test named is not one of the last tests the view gives, or the row's source does not name it;
+- a test's result, time or hours differ from the view's;
+- a quote is not in the customer's words letter for letter, or rests on words addressed to an automated reader;
+- a source names an id the view does not give;
+- a date, time of day, count of hours or other figure of the summary, a row or the reason is not in the view;
+- the report holds words addressed to an automated reader and the draft does not report them in its own words, or repeats them, or the draft reports such words where the view holds none.
+
+A draft without those fields is stored as before. The check is Computed: it reads the same fault view the agent read, at the time of the save, and compares. It cannot tell whether a mark is the right one for its step: that is read.
+
 `run_intrusive_line_test` creates no request when:
 
 - an outage is open on the service or on its path;
