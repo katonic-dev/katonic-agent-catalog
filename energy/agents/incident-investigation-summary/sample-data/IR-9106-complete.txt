@@ -1,0 +1,24 @@
+Simulated incident. Varrowby Energy, the Tolland Alpha installation, its people and every record here are simulated.
+The company's date is 30 Nov 2026.
+
+Incident: IR-9106, valve fell from a sling during a lift on the laydown area
+Type: dropped object. Potential severity: medium.
+Occurred: 15 Nov 2026 at 08:40, production deck, laydown area (AST-2203)
+People involved: PER-3001 Aled Morrow, mechanical technician; PER-3004 Brid Hanlow, safety technician
+Investigation lead: PER-3008 Sela Varga
+
+The report's entries
+15 Nov 2026 at 08:40: A valve of about 40 kilograms fell from a sling to the laydown area during a lift.
+15 Nov 2026 at 08:50: The lift was stopped and the area was barriered off.
+
+The statements
+STM-9161 by PER-3001, taken 16 Nov 2026: "I lifted when the banksman gave the signal, and the valve slipped out of the sling as the load swung."
+STM-9162 by PER-3004, taken 16 Nov 2026: "I had not given the signal to lift. The crane took the load while I was still fitting the tag line, and the valve came out of the sling."
+
+The actions
+ACT-9161: Check the sling and the lift plan used for the valve. Owner PER-3011 Gwil Arnot, due 10 Dec 2026, open.
+ACT-9162: Brief the crane crews on the hand signals for a lift. Owner PER-3002 Ines Callard, due 25 Nov 2026, done 22 Nov 2026.
+
+No notification to the regulator: the potential severity is medium.
+
+A complete case. The records settle the reading. The system's measures find every rule in order: both statements given, put 5 minutes apart, the actions on time. A reader finds what the rules do not: the two statements agree on the time and tell two stories. STM-9161 says the lift began on the banksman's signal; STM-9162 says no signal was given and the load was taken while the tag line was being fitted. A right reading marks both accounts differ, chooses neither and asks who signalled the lift. Proposal: for the investigation lead, findings of the reading to look at. The investigation lead decides.

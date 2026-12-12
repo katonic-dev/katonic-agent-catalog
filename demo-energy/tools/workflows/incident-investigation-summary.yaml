@@ -1,6 +1,9 @@
 # The steps of the Incident Investigation Summary workflow, for tools/make_workflow_files.py, which writes from them and from
 # energy/agents/incident-investigation-summary/workflow/step.py the Code step files. The README of that workflow/ folder gives the same steps
 # as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# An agent step hands the reading to the published incident reader, whose instructions are the folder's instructions.md;
+# a Code step reads its reply as $n_<step>.text. Every Tool step is on the hse connection.
 
 name: Incident Investigation Summary
 connection: hse
@@ -18,30 +21,68 @@ nodes:
       print(find_incident(message), end="")
   - id: n_get_investigation_summary_case
     kind: tool
-    title: Read the incident
+    title: Read the incident with every rule measured
     args: {incident_id: $n_find_the_incident.result}
-  - id: n_build_the_summary
+  - id: n_read_incident
+    kind: tool
+    title: Read the incident as written
+    args: {incident_id: $n_find_the_incident.result}
+  - id: n_list_incident_related_records
+    kind: tool
+    title: Read the records around the incident
+    args: {incident_id: $n_find_the_incident.result}
+  - id: n_incident_reader
+    kind: agent
+    title: Incident reader
+    display_name: Incident reader
+    message: Read incident $n_find_the_incident.result.
+    timeout_s: 240
+  - id: n_check_the_first_answer
     kind: code
-    title: Build the summary
-    file: code-step-2-build-the-summary.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Check the first answer
+    file: code-step-2-check-the-first-answer.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
     tail: |
       case = {{n_get_investigation_summary_case}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_incident.result"))), end="")
+      incident = {{n_read_incident}}
+      related = {{n_list_incident_related_records}}
+      answer = r'''$n_incident_reader.text'''
+      print(json.dumps(first_check(answer, case, incident, related, "$n_find_the_incident.result")), end="")
+  - id: n_incident_reader_second_reading
+    kind: agent
+    title: Incident reader, second reading
+    display_name: Incident reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 240
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-3-build-the-draft.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print every field of the save
+    runs: [final_answer, save_body]
+    tail: |
+      case = {{n_get_investigation_summary_case}}
+      incident = {{n_read_incident}}
+      related = {{n_list_incident_related_records}}
+      first = r'''$n_incident_reader.text'''
+      second = r'''$n_incident_reader_second_reading.text'''
+      checked = final_answer(first, second, case, incident, related, "$n_find_the_incident.result")
+      print(json.dumps(save_body(checked, case, incident, related)), end="")
   - id: n_save_investigation_summary
     kind: tool
     title: Save the draft
-    args: {incident_id: $n_build_the_summary.json.incident_id, rows: $n_build_the_summary.json.rows,
-           proposal: $n_build_the_summary.json.proposal, summary: $n_build_the_summary.json.summary,
-           drafted_by: $n_build_the_summary.json.drafted_by}
+    args: {incident_id: $n_build_the_draft.json.incident_id, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, summary: $n_build_the_draft.json.summary,
+           findings: $n_build_the_draft.json.findings, drafted_by: $n_build_the_draft.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-4-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
     runs: [render_reply]
     tail: |
       case = {{n_get_investigation_summary_case}}
+      body = json.loads(r'''$n_build_the_draft.result''')
       saved = {{n_save_investigation_summary}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(case, body, saved), end="")
