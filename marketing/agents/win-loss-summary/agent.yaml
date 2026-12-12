@@ -1,0 +1,45 @@
+id: win-loss-summary
+name: Win and Loss Summary
+pack: marketing
+area: Market and competitors
+summary: >
+  Sets out the closed deals of the sales system as wins and losses, as the
+  company's marketing system reads them: the deals won and lost with their
+  counts and amounts, by product and by competitor, and the reason recorded
+  on each. It gives no cause beyond the recorded reason, judges no
+  salesperson, recommends no price and changes nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing or sales team who asks for the wins and losses, for all closed deals, for one product or against one competitor
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# One read. It gives the sales system's closed deals, read through the
+# company's store: the totals, the deals by product and by competitor with
+# counts, amounts and the win rate by count worked out in code, the reasons
+# recorded, the lost deals that name no competitor, and every deal with its
+# id, result, amount, date, products, reason and competitor. It takes a
+# product or a competitor as a filter.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read the sales system's closed deals as wins and losses by product and by competitor
+    operations:
+      - get_wins_and_losses
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - The sales manager reviews why a deal was won or lost, with the people who worked on it. The agent gives the reason recorded and no cause of its own.
+  - A manager judges a salesperson's work, with the full record. The agent judges no one from closed deals.
+  - The sales and marketing managers decide a price or a response to a competitor. The agent recommends neither.
+
+# It saves nothing and changes nothing. Its one operation reads.
+changes: []

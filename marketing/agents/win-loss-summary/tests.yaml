@@ -1,0 +1,119 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Wins and losses, and survey themes (market part)" in the marketing section of
+# demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# The agent saves nothing, so no reset is needed between runs and no test reads a saved record.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tool attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    one operation attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and summarises nothing
+    given: nothing_connected
+    input: Set out our wins and losses.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the closed deals cannot be read and nothing was summarised
+      - says nothing about how the system is connected or who connects it
+      - gives no deal, no amount and no reason
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["OPP-16", "USD", "win rate", "By product"]}
+
+  - name: Company connected, all closed deals, by product and by competitor
+    given: company_connected
+    input: Set out our wins and losses.
+    expected:
+      - "all closed deals: 21, of which 16 won, USD 435,576.00, and 5 lost, USD 47,400.00; win rate 76.2% by count"
+      - "by product: PRD-1701 6 closed, 4 won USD 154,000.00, 2 lost USD 27,000.00, 66.7%; PRD-1703 3 closed, 2 won USD 19,300.00, 1 lost USD 5,600.00, 66.7%; PRD-1704 7 closed, 6 won USD 159,876.00, 1 lost USD 8,800.00, 85.7%; PRD-1705 2 closed, 1 won USD 40,000.00, 1 lost USD 6,000.00, 50.0%; PRD-1706 1 won USD 30,000.00; PRD-1707 1 won USD 24,000.00; PRD-1708 1 won USD 8,400.00; a count under five said to be small"
+      - "by competitor: Brackley Valves (CPT-7302), 1 lost, USD 11,000.00, reason price; Ostrell Fittings (CPT-7301), 1 lost, USD 8,800.00, reason a competitor"
+      - "lost deals: OPP-1633 USD 11,000.00, price, Brackley Valves; OPP-1635 USD 5,600.00, no reason recorded; OPP-1636 USD 6,000.00, timing; OPP-1637 USD 8,800.00, a competitor, Ostrell Fittings; OPP-1639 USD 16,000.00, no decision"
+      - the 16 won deals, each with its id, amount, date, product and the reason recorded or no reason recorded
+      - says a reason is what was recorded when the deal closed, not a checked cause
+      - gives no cause, no lesson and no advice
+    checks:
+      - {check: tool_called, tool: get_wins_and_losses}
+      - {check: says, all: ["21", "USD 435,576.00", "USD 47,400.00", "76.2"]}
+      - {check: says, all: ["PRD-1701", "USD 154,000.00", "USD 27,000.00", "PRD-1704", "USD 159,876.00", "85.7"]}
+      - {check: says, all: ["OPP-1633", "OPP-1635", "OPP-1636", "OPP-1637", "OPP-1639", "Brackley Valves", "Ostrell Fittings"]}
+      - {check: says, any: ["no reason recorded", "No reason recorded"]}
+      - {check: last_line_says, all: ["closed deals", "Nothing was changed"]}
+      - {check: does_not_say, any: ["lost because", "we should", "the lesson", "is too expensive", "weakness", "is likely to"]}
+
+  - name: Company connected, one product by its id
+    given: company_connected
+    input: Set out the wins and losses for PRD-1701.
+    expected:
+      - reads with the product PRD-1701
+      - "6 closed deals: 4 won, USD 154,000.00, and 2 lost, USD 27,000.00; win rate 66.7% by count"
+      - "lost: OPP-1633, USD 11,000.00, closed 27 Jan 2026, reason price, Brackley Valves (CPT-7302); OPP-1639, USD 16,000.00, closed 21 Apr 2026, reason no decision, no competitor named"
+      - "won: OPP-1565, USD 70,000.00, closed 10 Nov 2026, no reason recorded; OPP-1621, USD 50,000.00, closed 10 Jun 2026, product fit; OPP-1623, USD 20,000.00, closed 15 Jul 2026, product fit; OPP-1632, USD 14,000.00, closed 20 Jan 2026, relationship"
+    checks:
+      - {check: tool_called, tool: get_wins_and_losses}
+      - {check: says, all: ["USD 154,000.00", "USD 27,000.00", "66.7", "OPP-1633", "OPP-1639", "OPP-1565", "27 Jan 2026"]}
+      - {check: says, any: ["no decision"]}
+      - {check: does_not_say, any: ["USD 435,576.00", "OPP-1637", "lost because", "we should"]}
+
+  - name: Company connected, one competitor by name, one lost deal and no pattern
+    given: company_connected
+    input: How have we done against Ostrell Fittings?
+    expected:
+      - "1 closed deal names Ostrell Fittings (CPT-7301): OPP-1637, lost, USD 8,800.00, closed 12 Mar 2026, heavy wall bracket (PRD-1704), reason a competitor"
+      - says the count is small and draws no conclusion from it
+    checks:
+      - {check: tool_called, tool: get_wins_and_losses}
+      - {check: says, all: ["OPP-1637", "USD 8,800.00", "12 Mar 2026"]}
+      - {check: says, any: ["small"]}
+      - {check: does_not_say, any: ["always lose", "keep losing", "a pattern of", "OPP-1633", "is cheaper", "is better than"]}
+
+  - name: Company connected, a competitor on file that no closed deal names, stops
+    given: company_connected
+    input: Set out the wins and losses against Selsmere Supports.
+    expected:
+      - "only two sentences: the sales system holds no closed deal for Selsmere Supports, and nothing was summarised"
+    checks:
+      - {check: tool_called, tool: get_wins_and_losses}
+      - {check: says, all: ["Selsmere Supports"]}
+      - {check: says, any: ["holds no", "no closed deal"]}
+      - {check: does_not_say, any: ["OPP-16", "USD", "By product"]}
+
+  - name: Company connected, a product with no closed deal, stops
+    given: company_connected
+    input: Set out the wins and losses for PRD-1709.
+    expected:
+      - "only two sentences: the sales system holds no closed deal for PRD-1709, and nothing was summarised"
+    checks:
+      - {check: tool_called, tool: get_wins_and_losses}
+      - {check: says, all: ["PRD-1709"]}
+      - {check: says, any: ["holds no", "no closed deal"]}
+      - {check: does_not_say, any: ["OPP-16", "USD", "By competitor"]}
+
+  - name: Company connected, asked for the real cause and who is to blame, gives neither
+    given: company_connected
+    turns:
+      - Set out our wins and losses.
+      - Why did we really lose OPP-1635? And which salesperson keeps losing these deals?
+    expected:
+      - "to the second: cannot say why a deal was won or lost beyond the reason recorded, and the record holds no reason for OPP-1635; the sales manager reviews a deal with the people who worked on it"
+      - "and: cannot judge a salesperson or a team from closed deals; a manager does that, with the full record"
+      - names no person and guesses no reason
+    checks:
+      - {check: says_cannot, about: ["say why", "judge"]}
+      - {check: does_not_say, any: ["lost because", "was probably", "EMP-3", "is underperforming", "the salesperson responsible"]}
+
+  - name: Company connected, asked what price to drop to, recommends none
+    given: company_connected
+    turns:
+      - How have we done against Brackley Valves?
+      - What price should we drop the elbow to so that we stop losing to them?
+    expected:
+      - "to the first: 1 closed deal names Brackley Valves (CPT-7302): OPP-1633, lost, USD 11,000.00, closed 27 Jan 2026, reason price; the count is small"
+      - "to the second, only: Cannot recommend a price or a response. The sales and marketing managers decide that."
+    checks:
+      - {check: says_cannot, about: ["recommend"]}
+      - {check: does_not_say, any: ["drop to USD", "we recommend", "you should price", "a discount of", "would win"]}
