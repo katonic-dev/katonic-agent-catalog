@@ -1,0 +1,108 @@
+# The steps of the Research Literature Map workflow, for tools/make_workflow_files.py, which writes from them and from
+# education/agents/research-literature-map/workflow/step.py the Code step files. The README of that workflow/ folder
+# gives the same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Tool step's output is pasted whole as {{n_<step>}}; a Code step's printed text is "$n_<step>.result", and its
+# printed JSON is reached field by field as $n_<step>.json.<field> in a Tool step's arguments or an agent step's
+# message. An agent step hands the reading to the published chat agent whose instructions are the folder's
+# instructions.md, the literature reader; a Code step reads its reply as $n_<step>.text.
+
+name: Research Literature Map
+connection: records
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_paper
+  kind: code
+  title: Find the paper
+  file: code-step-1-find-the-paper.py.txt
+  does: the one paper id the message names
+  runs:
+  - find_paper
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_paper(message), end="")
+- id: n_get_citing_works
+  kind: tool
+  title: Read the paper and the works that cite it
+  args:
+    paper_id: $n_find_the_paper.result
+- id: n_literature_reader
+  kind: agent
+  title: Literature reader
+  display_name: Literature reader
+  message: Map the works that cite paper $n_find_the_paper.result.
+  timeout_s: 300
+- id: n_check_the_first_answer
+  kind: code
+  title: Check the first answer
+  file: code-step-2-check-the-first-answer.py.txt
+  does: run the whole check on the reader's first answer, and print whether it passed, its faults and the message of the second reading
+  runs:
+  - first_check
+  tail: |
+    case = {{n_get_citing_works}}
+    answer = r'''$n_literature_reader.text'''
+    print(json.dumps(first_check(answer, case, "$n_find_the_paper.result")), end="")
+- id: n_literature_reader_second_reading
+  kind: agent
+  title: Literature reader, second reading
+  display_name: Literature reader
+  message: $n_check_the_first_answer.json.message
+  timeout_s: 300
+- id: n_check_the_answer
+  kind: code
+  title: Check the answer
+  file: code-step-3-check-the-answer.py.txt
+  does: take the first answer where it passed, else the second held to the same check, and print the group of each citing work for the count
+  runs:
+  - final_answer
+  - count_request
+  tail: |
+    case = {{n_get_citing_works}}
+    first = r'''$n_literature_reader.text'''
+    second = r'''$n_literature_reader_second_reading.text'''
+    checked = final_answer(first, second, case, "$n_find_the_paper.result")
+    print(json.dumps(count_request(checked)), end="")
+- id: n_work_out_citation_counts
+  kind: tool
+  title: Count the works
+  args:
+    paper_id: $n_check_the_answer.json.paper_id
+    groups: $n_check_the_answer.json.groups
+- id: n_build_the_draft
+  kind: code
+  title: Build the draft
+  file: code-step-4-build-the-draft.py.txt
+  does: take the same checked answer again, hold the system's counts to it, choose the proposal and print every field of the save
+  runs:
+  - final_answer
+  - draft_body
+  tail: |
+    case = {{n_get_citing_works}}
+    first = r'''$n_literature_reader.text'''
+    second = r'''$n_literature_reader_second_reading.text'''
+    checked = final_answer(first, second, case, "$n_find_the_paper.result")
+    counts = {{n_work_out_citation_counts}}
+    print(json.dumps(draft_body(checked, case, counts)), end="")
+- id: n_save_literature_map
+  kind: tool
+  title: Save the draft
+  args:
+    paper_id: $n_build_the_draft.json.paper_id
+    rows: $n_build_the_draft.json.rows
+    proposal: $n_build_the_draft.json.proposal
+    summary: $n_build_the_draft.json.summary
+    drafted_by: $n_build_the_draft.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-5-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_citing_works}}
+    body = json.loads(r'''$n_build_the_draft.result''')
+    saved = {{n_save_literature_map}}
+    print(render_reply(case, body, saved), end="")

@@ -47,6 +47,7 @@ def main() -> str:
 
     drafts, changes = [], sorted(o for o, v in ops.items() if v["summary"].endswith("(change)"))
     rows_flows, rows_chat, model_flows, chat_names, used = [], [], [], [], set()
+    model_led = []  # workflows whose graph hands the reading to a published model agent
     for folder, a in agents:
         held = [op for need in a.get("needs") or [] for op in need.get("operations") or []]
         used.update(ops[op]["system"] for op in held)
@@ -65,6 +66,8 @@ def main() -> str:
         has_model = any(n["kind"] == "llm" for n in nodes)
         if has_model:
             model_flows.append(w["name"])
+        if a.get("model_agents"):
+            model_led.append(w["name"])
         for op in held:
             if ops[op]["summary"].endswith("(draft)"):
                 drafts.append((op, w["name"]))
@@ -73,7 +76,7 @@ def main() -> str:
         fields = "; ".join(f"{f['label']}{'' if f.get('required') else ' (may be empty)'}" for f in w.get("form") or [])
         conn = ", ".join(sorted({ops[op]["system"] for op in held}))
         rows_flows.append(f"| [{w['name']}](agents/{folder.name}/workflow/README.md) | {conn} | {starts} | {fields} | "
-                          f"{len(nodes)} | {'yes' if has_model else 'no'} | {len(tests)} |")
+                          f"{len(nodes)} | {'model agent' if a.get('model_agents') else 'yes' if has_model else 'no'} | {len(tests)} |")
 
     used_sorted = sorted(used, key=systems.index)
     conn_rows = [f"| `Corrowdale demo university: {s}` | {counts[s]} |" for s in used_sorted]
@@ -82,6 +85,10 @@ def main() -> str:
         n_flows=len(rows_flows), n_chat=len(rows_chat), n_conn=len(used_sorted), n_drafts=len(draft_rows),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), flow_rows="\n".join(rows_flows),
         chat_rows="\n".join(rows_chat), model_flows=(", ".join(sorted(model_flows)[:-1]) + " and " + sorted(model_flows)[-1] if len(model_flows) > 1 else "".join(model_flows)) or "No workflow",
+        model_led=(" ".join(f"{name} is model-led: build and publish its model agent first, as its `workflow/README.md` says "
+                            "(the instructions, the tools listed under `model_agents` in its `agent.yaml`, the Reasoning tier), "
+                            "and put the published agent's id in each of its agent steps." for name in model_led)
+                   + "\n\n") if model_led else "",
         chat=" and ".join(chat_names), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used_sorted))
 
@@ -140,11 +147,11 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: {changes}. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the {n_flows} workflows of fixed steps
+## Step 4: the {n_flows} workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
-For each workflow: New agent, "Automate a process", "Blank workflow", open YAML, put the text of `workflow.canvas.yaml` in place of what is there and press Apply; open each Tool step and pick its tool on the connection below, then check its arguments, since the builder may reset them; publish to the development environment, in the Work Room, for the team. Then run the checks of its `workflow.yaml`: each right-answer test five runs, started from Work Room, Automations with the form; a test passes only at five passes in a row.
+{model_led}For each workflow: New agent, "Automate a process", "Blank workflow", open YAML, put the text of `workflow.canvas.yaml` in place of what is there and press Apply; open each Tool step and pick its tool on the connection below, then check its arguments, since the builder may reset them; publish to the development environment, in the Work Room, for the team. Then run the checks of its `workflow.yaml`: each right-answer test five runs, started from Work Room, Automations with the form; a test passes only at five passes in a row.
 
 | Workflow | Connection | Starts by | Form field | Steps | Model step | Tests |
 |---|---|---|---|---|---|---|

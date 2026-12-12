@@ -38,7 +38,7 @@ In Control Room, Tools, import `<university>/<system>/openapi.json` once for eac
 
 | Connection | Tools |
 |---|---|
-| `Corrowdale demo university: records` | 57 |
+| `Corrowdale demo university: records` | 63 |
 | `Corrowdale demo university: admissions` | 25 |
 | `Corrowdale demo university: timetabling` | 16 |
 | `Corrowdale demo university: finance` | 20 |
@@ -48,7 +48,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-29 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+30 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -78,15 +78,18 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_finance_enquiry_reply` | Student Finance Enquiry Reply |
 | `save_withdrawal_fee_check` | Withdrawal Fee Liability Check |
 | `save_grant_budget_check` | Research Grant Budget Check |
+| `save_literature_map` | Research Literature Map |
 | `save_proposal_costing_check` | Research Proposal Costing Check |
 | `save_advising_brief` | Advising Appointment Brief |
 | `save_safeguarding_note` | Safeguarding Concern Triage |
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 29 workflows of fixed steps
+## Step 4: the 30 workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
+
+Research Literature Map is model-led: build and publish its model agent first, as its `workflow/README.md` says (the instructions, the tools listed under `model_agents` in its `agent.yaml`, the Reasoning tier), and put the published agent's id in each of its agent steps.
 
 For each workflow: New agent, "Automate a process", "Blank workflow", open YAML, put the text of `workflow.canvas.yaml` in place of what is there and press Apply; open each Tool step and pick its tool on the connection below, then check its arguments, since the builder may reset them; publish to the development environment, in the Work Room, for the team. Then run the checks of its `workflow.yaml`: each right-answer test five runs, started from Work Room, Automations with the form; a test passes only at five passes in a row.
 
@@ -118,6 +121,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Student Finance Enquiry Reply](agents/student-finance-enquiry-reply/workflow/README.md) | finance | a call, or by hand | Finance enquiry | 9 | yes | 10 |
 | [Withdrawal Fee Liability Check](agents/withdrawal-fee-liability/workflow/README.md) | finance | a call, or by hand | Withdrawal | 7 | no | 9 |
 | [Research Grant Budget Check](agents/grant-budget-check/workflow/README.md) | finance | a call, or by hand | Grant | 7 | no | 10 |
+| [Research Literature Map](agents/research-literature-map/workflow/README.md) | records | a call, or by hand | Paper in the library index | 12 | model agent | 10 |
 | [Research Proposal Costing Check](agents/research-proposal-costing/workflow/README.md) | finance | a call, or by hand | Grant proposal | 7 | no | 9 |
 | [Advising Appointment Brief](agents/advising-appointment-brief/workflow/README.md) | records | a call, or by hand | Advising appointment | 7 | no | 9 |
 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/workflow/README.md) | welfare | a call, or by hand | Safeguarding concern | 7 | no | 9 |
