@@ -29,6 +29,7 @@ def test_the_register_holds_what_the_area_file_fixes():
             + [f"EMP-{n}" for n in range(3350, 3359)]  # sales group 1
             + [f"EMP-{n}" for n in range(3380, 3392)]  # customer service group 1
             + [f"EMP-{n}" for n in range(3440, 3447)]  # legal group 1
+            + [f"EMP-{n}" for n in range(3470, 3473)]  # marketing
             == list(D["rg_employees"]))
     assert ([f"VEN-{n}" for n in range(501, 541)] + [f"VEN-{n}" for n in range(560, 572)]
             + [f"VEN-{n}" for n in range(590, 594)] == list(D["rg_vendors"]))

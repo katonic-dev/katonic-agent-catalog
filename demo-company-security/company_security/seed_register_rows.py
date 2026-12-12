@@ -193,4 +193,7 @@ EMPLOYEE_ROWS = [
     ('EMP-3444', 'Wilfreda Hambling', 'legal operations manager', 'ENT-1', 'DEP-25', 'CC-129', 'G5', 'EMP-3440', '15 Mar 2020'),
     ('EMP-3445', 'Jessamy Kerrow', 'paralegal', 'ENT-1', 'DEP-25', 'CC-129', 'G3', 'EMP-3444', '9 Oct 2023'),
     ('EMP-3446', 'Leopold Strickney', 'legal counsel, intellectual property and corporate', 'ENT-1', 'DEP-25', 'CC-129', 'G5', 'EMP-3440', '1 Feb 2021'),
+    ('EMP-3470', 'Clemency Harbridge', 'marketing manager', 'ENT-2', 'DEP-20', 'CC-119', 'G5', 'EMP-3039', '8 May 2019'),
+    ('EMP-3471', 'Lysander Moult', 'content and communications executive', 'ENT-2', 'DEP-20', 'CC-119', 'G3', 'EMP-3470', '14 Feb 2022'),
+    ('EMP-3472', 'Marisa Thornalley', 'market research analyst', 'ENT-2', 'DEP-20', 'CC-119', 'G3', 'EMP-3470', '2 Sep 2023'),
 ]

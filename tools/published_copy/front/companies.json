@@ -1,7 +1,7 @@
 {
   "demo-airline": {"name": "Wrenmoor Airways and Marlow Reach Airport", "plays": "an airline and its home airport"},
   "demo-bank": {"name": "Meridian Trust Bank", "plays": "a bank"},
-  "demo-company": {"name": "Tarnwell Group", "plays": "a group company: finance, HR, procurement, sales, customer service and legal"},
+  "demo-company": {"name": "Tarnwell Group", "plays": "a group company: finance, HR, procurement, sales, customer service, marketing and legal"},
   "demo-company-data-analytics": {"name": "Tarnwell Group data and analytics", "plays": "the data and analytics department of the same group: catalogue, warehouse, pipelines, reporting, models and master data"},
   "demo-company-it": {"name": "Tarnwell Group IT", "plays": "the IT department of the same group: service desk, identity, assets, operations and cloud"},
   "demo-company-risk-compliance": {"name": "Tarnwell Group risk and compliance", "plays": "the risk and compliance department of the same group: compliance, risk, control testing, third-party risk, internal audit, and privacy and AI governance"},
