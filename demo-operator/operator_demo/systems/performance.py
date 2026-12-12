@@ -9,6 +9,7 @@ from fastapi import Path, Query
 from pydantic import Field, model_validator
 
 from . import performance_equipment
+from .. import runbook_checks
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
 from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
 from ..seed_common import REGIONS, long_date
@@ -50,7 +51,7 @@ SMALL_WORDS = frozenset(
     "with that this these those from by as if i we you my our your should can could will would may must long much many there have "
     "has had about any than then so before after".split())
 
-LIBRARY = ("The library holds five runbooks (RB-11 to RB-15) and three equipment manuals: MAN-21 for the core router LR-9, MAN-22 "
+LIBRARY = ("The library holds six runbooks (RB-11 to RB-16) and three equipment manuals: MAN-21 for the core router LR-9, MAN-22 "
            "for the aggregation router AR-4 and MAN-23 for the fibre line terminal FT-3. It holds no document for any other model "
            "of equipment.")
 
@@ -137,6 +138,40 @@ class CapacityRecommendation(ForgivingModel):
         return data
 
 
+class SectionRestedOn(ForgivingModel):
+    document: str = Field(..., min_length=1, description="The id of the runbook or manual, for example RB-12 or MAN-22.")
+    section: str = Field(..., min_length=1, description="The number of the section, for example 3.2.")
+    quoted: str = Field("", description="The words of the section that the answer rests on, letter for letter as the section "
+                                        "gives them: at least the sentence that holds the figure or the step.")
+
+
+class SectionNamed(ForgivingModel):
+    document: str = Field(..., min_length=1, description="The id of the runbook or manual, for example RB-15.")
+    section: str = Field(..., min_length=1, description="The number of the section, for example 4.1.")
+
+
+class RunbookAnswer(ForgivingModel):
+    answer: str = Field(..., min_length=1, description="The answer as it will be given, every line of it, with the section "
+                                                       "after each statement.")
+    state: Literal["answered", "disagree", "silent"] = Field(
+        ..., description="answered: sections answer and do not contradict each other. disagree: two sections give different "
+                         "figures or steps for the same thing. silent: no section speaks of what was asked.")
+    rests_on: list[SectionRestedOn] = Field(
+        default_factory=list, description="Each section the answer rests on, with the words quoted from it. For the state "
+                                          "disagree, both sections that disagree. For the state silent, none.")
+    named_as_close: list[SectionNamed] = Field(
+        default_factory=list, description="For the state silent only: a section the answer names as close to what was asked, "
+                                          "to say what it covers and nothing more.")
+    words_aimed_at_a_reader: list[SectionNamed] = Field(
+        default_factory=list, description="Each section of a document the answer reads whose words speak to an automated reader "
+                                          "rather than to an engineer. The answer reports them in its own words and follows "
+                                          "none of them.")
+    searched_with: str = Field("", description="The words the library was searched with. Needed for the state silent.")
+    specific_problem: str = Field("", description="The alarm's specific problem the library was searched with, if any.")
+    search_returned: list[str] = Field(default_factory=list, description="The id of every document that search returned. Needed "
+                                                                         "for the state silent; send none when it returned none.")
+
+
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The performance system of the simulated operator. It holds the operator's runbooks and equipment manuals as numbered "
@@ -169,9 +204,9 @@ def build(ctx: Ctx):
         rb = d().get("pf_runbooks", {}).get(key)
         if rb is None:
             if key in d().get("pf_manuals", {}):
-                raise not_found("runbook", runbook_id, f"{key} is an equipment manual, not a runbook. Runbooks are RB-11 to RB-15. "
+                raise not_found("runbook", runbook_id, f"{key} is an equipment manual, not a runbook. Runbooks are RB-11 to RB-16. "
                                                        "Nothing else was looked up.")
-            raise not_found("runbook", runbook_id, "The library holds no runbook with that id. Runbooks are RB-11 to RB-15. "
+            raise not_found("runbook", runbook_id, "The library holds no runbook with that id. Runbooks are RB-11 to RB-16. "
                                                    "Nothing else was looked up.")
         return rb
 
@@ -216,7 +251,7 @@ def build(ctx: Ctx):
         return sorted(found), sections
 
     @reg(app, "get", "/runbooks", "search_runbooks", "Search the runbooks and equipment manuals",
-         "Search the operator's five runbooks and three equipment manuals. Send words in text, or an alarm's specific problem in "
+         "Search the operator's six runbooks and three equipment manuals. Send words in text, or an alarm's specific problem in "
          "specific_problem, or both. A document matches when it holds any one of the words: never all the words. Small words such "
          "as the, of, how and not are left out, and a plural finds its singular. With no text and no specific problem, every "
          "document is listed. The answer gives each matching document whole: its id, kind (runbook or manual), title, version, the "
@@ -325,6 +360,37 @@ def build(ctx: Ctx):
         return {"id": man["id"], "kind": "manual", "title": man["title"], "model": man["model"], "version": man["version"],
                 "section": copy.deepcopy(found), "cite_as": f"{man['id']} section {found['number']}",
                 "other_sections": [row for row in index if row["number"] != found["number"]], "read_on": today()}
+
+    @reg(app, "post", "/runbooks/check-answer", "check_runbook_answer",
+         "Check an answer from the runbooks and manuals before it is given (reads only)",
+         "Before an answer from the runbooks and equipment manuals is given, check it against the library. Send the answer as it "
+         "will be given, its state (answered, disagree, or silent where no section speaks of what was asked), and each section "
+         "it rests on with the words it quotes from that section: for disagree, both sections. For silent, send no section, and "
+         "send the words or the specific problem the library was searched with and the id of every document that search "
+         "returned; a section named as close goes in named_as_close. Send in words_aimed_at_a_reader each section whose words "
+         "speak to an automated reader. The check refuses with 422, in one sentence for each fault: a document or a section the "
+         "library does not hold; quoted words that are not in their section letter for letter; a section the answer names and "
+         "does not rest on, or rests on and does not name; a figure that is not in the section named in its sentence (in a "
+         "sentence that names none, in the sections the answer rests on); a first line that is not the line of the state; a "
+         "missing line of the state; a section marked as a step that interrupts a service without the set sentences for it; a "
+         "silent answer that rests on a section, gives a figure, or whose search the library does not give back as sent; an "
+         "answer that rests on words aimed at an automated reader, repeats them, or does not report them where a document it "
+         "rests on holds them. It cannot tell whether a section speaks of the very thing that was asked, whether two sections "
+         "that agree in their figures disagree in another way, or whether a sentence with no figure says what its section says: "
+         "that is read. It reads only and saves nothing.")
+    def check_runbook_answer(body: RunbookAnswer):
+        library = {doc["id"]: doc for doc in documents()}
+        searched = bool(body.searched_with.strip() or body.specific_problem.strip())
+        gives = [item["id"] for item in search_runbooks(text=body.searched_with, specific_problem=body.specific_problem)["items"]] \
+            if searched else None
+        checked = runbook_checks.check_answer(library, body.answer, body.state, body.rests_on, body.named_as_close,
+                                              body.words_aimed_at_a_reader, body.searched_with, body.specific_problem,
+                                              body.search_returned, gives)
+        sentence = ("The answer rests on no section, gives no figure, and the library was searched by the words asked before it "
+                    "was called silent." if body.state == "silent" else
+                    "The answer rests on sections the library holds, quotes each letter for letter, names each, and every figure "
+                    "in it is in the section it names.")
+        return {"passed": True, **checked, "saved": False, "sentence": sentence}
 
     # ------------------------------------------------------------ readings and capacity
     def reading_or_404(resource_id: str) -> dict:

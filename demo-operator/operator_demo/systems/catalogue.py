@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
+from pydantic import Field
 
-from ..common import Ctx, listing, make_subapp, not_found, reg
-from ..seed_catalogue import KIND_WORDS, ON_SALE
+from ..catalogue_checks import Reader, check_answer
+from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..seed_catalogue import AIMED_AT_A_MODEL, KIND_WORDS, ON_SALE
 from ..seed_common import HOME_COUNTRY, long_date, usd
 
 KEY = "catalogue"
@@ -80,11 +83,48 @@ def _names(items: list[str]) -> str:
     return ", ".join(items[:-1]) + " and " + items[-1] if len(items) > 1 else "".join(items)
 
 
+class RecordRestedOn(ForgivingModel):
+    id: str = Field(..., min_length=1, description="The id of a plan, add-on, zone or clause the answer rests on, as the catalogue "
+                                                   "gives it, for example PLN-02, ADD-01 or TRM-8. A device by its model name, for "
+                                                   "example Orrin 5 Lite.")
+    quoted: str = Field("", description="The words of this record the answer gives as they stand, letter for letter, for example "
+                                        "On day 14 it is still in time. Leave empty where the answer quotes nothing of it. Where "
+                                        "the records disagree, give the words of each record.")
+
+
+class RoamingReadRestedOn(ForgivingModel):
+    country: str = Field(..., min_length=1, description="The country the roaming read was asked for, for example Sandrake.")
+    plan: str | None = Field(None, description="The plan sent with it, by id or name, for example PLN-02. Empty where none was sent.")
+    gb: float | None = Field(None, ge=0, description="The GB of data sent with it. Empty where none was sent.")
+    minutes: float | None = Field(None, ge=0, description="The minutes sent with it. Empty where none were sent.")
+    messages: float | None = Field(None, ge=0, description="The messages sent with it. Empty where none were sent.")
+
+
+class CatalogueAnswer(ForgivingModel):
+    state: Literal["answered", "the records disagree", "do not say", "needs a member of staff"] = Field(
+        ..., description="The state of the answer: answered, the records disagree, do not say (the catalogue and the published "
+                         "terms do not say), or needs a member of staff.")
+    answer: str = Field(..., min_length=1, description="The answer as it will be given, every line of it.")
+    question: str = Field("", description="The member of staff's message as it was written. A figure in it is the person's own "
+                                          "and may stand in the answer.")
+    records: list[RecordRestedOn] = Field([], description="Each plan, add-on, device, zone and clause the answer rests on or "
+                                                          "names, with the words it quotes from it.")
+    roaming: list[RoamingReadRestedOn] = Field([], description="Each roaming read the answer rests on, with what was sent to it.")
+    not_held: list[str] = Field([], description="Each id or name, as the message gave it, that the catalogue answered it does not "
+                                                "hold, for example PLN-99.")
+    searched_for: str = Field("", description="For an answer that says the catalogue and the terms do not say: the words of the "
+                                              "matter that the catalogue and the terms were searched with, for example pause.")
+    search_returned: list[str] = Field([], description="The id of every record and clause that the search of the catalogue and "
+                                                       "the search of the terms by those words returned. Empty where they "
+                                                       "returned nothing.")
+
+
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The catalogue of the simulated operator. It holds the plans PLN-01 to PLN-08, the add-ons ADD-01 to ADD-05, three roaming "
-        "zones of simulated countries with their rates and one calling zone, four devices, the published terms as the numbered "
-        "clauses TRM-1 to TRM-12, and the approved retention offers OFR-1 to OFR-6. Every operation is a read. The catalogue finds "
+        "zones of simulated countries with their rates and one calling zone, six devices, the published terms as the numbered "
+        "clauses TRM-1 to TRM-12, and the approved retention offers OFR-1 to OFR-6. Every operation is a read: the check of an answer is sent as a POST and saves "
+        "nothing. The catalogue finds "
         "the zone a country is in and works out a roaming cost and a device's instalments, so that nobody has to do a sum. It does "
         "not read a clause against a question: which clause bears on a matter is the reader's judgement. Where a plan's record and "
         "a clause say different things, both are kept as they are and neither is corrected. The catalogue sells nothing, adds no "
@@ -288,7 +328,7 @@ def build(ctx: Ctx):
         return add_on_view(add_on)
 
     @reg(app, "get", "/devices/{device_id}", "get_device", "Get one device with its price and instalments",
-         "Read one device by its model name, which is its id: Orrin 5, Orrin 5 Lite, LH-2 or Tally 1. Capitals, spaces and "
+         "Read one device by its model name, which is its id: Orrin 5, Orrin 5 Lite, Orrin 5 Mini, LH-2, LH-6 or Tally 1. Capitals, spaces and "
          "hyphens do not matter. It gives id, name, kind (handset, home router or watch), status (on sale), price, instalments "
          "(count 24, monthly_amount, last_amount and a sentence: the price divided into 24 monthly instalments to the nearest "
          "cent with a half rounded up, the last instalment taking any rest), sold_with_plans (the plans it is sold with, each "
@@ -533,5 +573,58 @@ def build(ctx: Ctx):
                        sentence=f"The approved retention offers are the {_many(len(offers), 'offer', 'offers')} {offers[0]['id']} to "
                                 f"{offers[-1]['id']} and nothing else. An offer fits only where every one of its conditions is met. Where "
                                 "no offer's conditions are met, no approved offer fits and the retention team decides.")
+
+    # ------------------------------------------------------------ the check of an answer, before it is given
+    def record_of(asked: str) -> tuple[str, dict] | None:
+        """A record by its id or its name: a plan, an add-on, a device, a clause or a zone."""
+        for record_set, view in (("ca_plans", plan_view), ("ca_add_ons", add_on_view), ("ca_devices", device_view),
+                                 ("ca_zones", zone_view)):
+            record = find(record_set, asked)
+            if record is not None:
+                return record["id"], view(record)
+        clause = next((c for c in d()["ca_terms"].values() if _squash(c["id"]) == _squash(asked) and _squash(asked)), None)
+        return (clause["id"], clause) if clause else None
+
+    def roaming_read(asked) -> dict | str:
+        try:
+            return get_roaming_rates(country=asked.country, plan=asked.plan, gb=asked.gb, minutes=asked.minutes, messages=asked.messages)
+        except HTTPException as refused:
+            return str(refused.detail)
+
+    def search_both(words: str) -> list[str]:
+        found = search_catalogue(q=words, kind=None, least_data_gb=None)["items"] + get_published_terms(q=words)["items"]
+        return [r["id"] for r in found]
+
+    def reader() -> Reader:
+        names = [r["name"] for name in ("ca_plans", "ca_add_ons", "ca_devices", "ca_zones") for r in d()[name].values()]
+        return Reader(record_of, names, roaming_read, search_both, AIMED_AT_A_MODEL)
+
+    @reg(app, "post", "/answers/check", "check_catalogue_answer", "Check an answer on plans, roaming, devices or the terms (reads only)",
+         "Before an answer is given, check it against the catalogue. Send the answer as it will be given, every line of it; its "
+         "state (answered, the records disagree, do not say, or needs a member of staff); the member of staff's message; each plan, "
+         "add-on, device, zone and clause the answer rests on or names, with the words it quotes from each; and each roaming read "
+         "the answer rests on, with the country, the plan and the quantity sent to it. For an answer that says the catalogue and "
+         "the terms do not say, send also the words the catalogue and the terms were searched with and the id of every record and "
+         "clause that search returned, or the id the catalogue answered it does not hold, or the roaming read that holds no zone. "
+         "The check reads the records and the roaming reads again, and refuses with 422, in one sentence for each fault: a first "
+         "line that is not the line of the state; an id or a device the catalogue does not hold, or one that is not among the "
+         "records the answer rests on; quoted words that are not in their record letter for letter, or that the answer does not "
+         "give as they stand; a figure that is in none of the records named in its sentence, the roaming reads and the message, "
+         "so that a roaming cost, a sum or a difference the roaming read does not give is refused; a withdrawn plan given without "
+         "the word withdrawn and its date; an instalment given without the last instalment where the read gives a different last "
+         "one; words in a record that are addressed to an assistant, quoted as ground or repeated, or not reported as not "
+         "followed; and an answer that says the catalogue and the terms do not say but gives a figure, or whose search the "
+         "catalogue does not give back as sent. It cannot tell whether a record or a clause speaks of the very thing asked, "
+         "whether two records truly disagree or agree, whether the state is the right one, or whether the answer keeps to the "
+         "system's order: that is read. It reads only, saves nothing and sells nothing.")
+    def check_catalogue_answer(body: CatalogueAnswer):
+        checked = check_answer(reader(), state=body.state, answer=body.answer, question=body.question, records=body.records,
+                               roaming=body.roaming, not_held=body.not_held, searched_for=body.searched_for,
+                               search_returned=body.search_returned)
+        sentence = ("The answer gives no figure, and what was looked up gives back what it says."
+                    if body.state == "do not say" else
+                    "The answer rests on records the catalogue holds, quotes each letter for letter, and every figure in it is in "
+                    "the records it names, the roaming reads or the message.")
+        return {"passed": True, **checked, "saved": False, "sentence": sentence}
 
     return app

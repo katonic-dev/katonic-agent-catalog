@@ -27,15 +27,20 @@ platform:
 # connected. The same texts are kept as documents in telecom/library/policies/.
 # The README says how the agent is also to be tried with them.
 # The search returns each matching policy whole, with every section. The other
-# read gives one policy, or one section of it, by id.
+# read gives one policy, or one section of it, by id. Before it replies, the
+# agent sends its answer to the system's check of an answer on the policies, a
+# POST that only reads: the check holds every policy id, section number, quote
+# and figure to the library, an answer on the gifts disagreement to both of
+# its sections, and a silent answer to a search of the library.
 needs:
   - id: compliance-system
     kind: api
     required: true
-    label: The operator's compliance system, to search the staff policies and procedures and to read one policy or one section of it
+    label: The operator's compliance system, to search the staff policies and procedures, to read one policy or one section of it, and to check an answer against the policies before it is given
     operations:
       - search_policies
       - get_policy_section
+      - check_policy_answer
   - id: document-store-server
     kind: server
     required: false
@@ -49,6 +54,7 @@ stops_for_a_person:
   - A question about the person's own case or a customer's goes to the team that section 1.1 of the policy names. The agent names that team and decides nothing.
   - Where two policies disagree, the agent gives both with their sections and chooses neither. The compliance team settles which one is followed, as section 1.2 of each policy says.
   - Where no policy covers what is asked, the agent says so and adds nothing from general knowledge. The team the question belongs to decides.
+  - Where the check refuses an answer twice, the agent gives no answer from the policies. The team the question belongs to answers.
 
-# It saves nothing and changes nothing. Both operations read.
+# It saves nothing and changes nothing. All three operations read: the check is a POST that saves nothing.
 changes: []
