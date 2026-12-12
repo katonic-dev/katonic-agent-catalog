@@ -3,8 +3,9 @@
 These tests keep the two in step: an agent file may only name an operation that exists, in a system it lists,
 and it must say which of its operations write something and which of those wait for a person. A workflow agent
 has a workflow.yaml whose form, steps and result agree with its agent.yaml: either a workflow that wraps the
-chat agent in one work step, or a workflow of fixed steps whose workflow/ folder holds the steps. No instructions file
-names a tool, shows a field name, or carries a secrecy wording.
+chat agent in one work step, or a workflow of fixed steps whose workflow/ folder holds the steps. A model-led agent is a
+workflow of that second kind whose graph hands the reading to the model agents it names under model_agents. No
+instructions file names a tool, shows a field name, or carries a secrecy wording.
 """
 import re
 from pathlib import Path
@@ -255,7 +256,8 @@ def test_a_workflow_of_fixed_steps_names_its_agent_its_folder_and_its_message(fo
     assert flow["agent"] == agent["id"] and flow["name"] == agent["name"] and flow["built_from"] == "workflow/"
     assert "wraps" not in flow, "a workflow of fixed steps wraps no chat agent"
     ids = check_trigger_form_and_held_changes(flow, agent, operator_ops)
-    assert all(s["kind"] in ("approval", "tool") for s in flow["steps"] or []), "no step hands the work to an agent"
+    # A model-led agent hands the reading to its model agents in the graph of workflow/, not in a step of workflow.yaml.
+    assert all(s["kind"] in ("approval", "tool") for s in flow["steps"] or []), "no step of workflow.yaml hands the work to an agent"
     used = re.findall(r"\{\{\s*([a-z_]+)\s*\}\}", flow["message"])
     assert used and set(used) <= set(ids), f"the message uses {used}, the form has {ids}"
     assert {f["id"] for f in flow["form"] if f.get("required")} <= set(used), "a required field is not in the message"
@@ -291,6 +293,45 @@ def test_the_message_a_workflow_builds_is_a_message_the_tests_send(folder):
     pattern = re.sub(r"\\\{\\\{\s*[a-z_]+\s*\\\}\\\}", r"(.+?)", pattern)
     sent = [(t.get("input") or (t.get("turns") or [""])[0]) for t in load(folder / "tests.yaml")["tests"]]
     assert any(re.fullmatch(pattern, m.strip()) for m in sent), f"no test sends a message of the form {message!r}"
+
+
+# ---- a model-led agent
+
+# A model-led agent (docs/agent-folder-format.md, "The model-led agent") names under model_agents the published chat
+# agents its workflow's agent steps call: each with its instructions file and its tools.
+MODEL_FILES = [p for p in AGENT_FILES if (load(p) or {}).get("model_agents")]
+
+
+@pytest.mark.parametrize("path", MODEL_FILES, ids=lambda p: p.parent.name)
+def test_a_model_agent_has_its_instructions_and_holds_only_operations_the_folder_needs(path, operator_ops):
+    agent = load(path)
+    needed = set(named_operations(agent))
+    for member in agent["model_agents"]:
+        name = member.get("name")
+        assert name, "a model agent has no name"
+        instructions = path.parent / (member.get("instructions") or "")
+        assert member.get("instructions") and instructions.is_file(), f"{name}: no instructions file"
+        tools = member.get("tools") or []
+        assert tools and len(tools) == len(set(tools)), f"{name} holds no tool, or a tool twice"
+        assert set(tools) <= needed, f"{name} holds {sorted(set(tools) - needed)}, which needs does not list"
+        assert not [op for op in tools if operator_ops[op]["writes"]], f"{name} holds a save: only the graph saves"
+        text = instructions.read_text(encoding="utf-8")
+        named = [op for op in operator_ops if re.search(rf"\b{re.escape(op)}\b", text)]
+        assert not named, f"{name}: the instructions name {named}"
+        assert not leak_problems(text), leak_problems(text)
+
+
+@pytest.mark.parametrize("path", MODEL_FILES, ids=lambda p: p.parent.name)
+def test_a_model_led_agent_is_a_workflow_with_agent_steps_and_sample_data(path):
+    folder = path.parent
+    assert load(path).get("type") == "workflow", "a model-led agent is a workflow"
+    assert (folder / "workflow" / "README.md").is_file() and (folder / "workflow.canvas.yaml").is_file()
+    canvas = load(folder / "workflow.canvas.yaml")
+    assert [n for n in canvas["nodes"] if n["kind"] == "agent"], "the canvas has no agent step"
+    samples = sorted((folder / "sample-data").glob("*.txt"))
+    assert samples, "no sample data"
+    for sample in samples:
+        assert "simulated" in sample.read_text(encoding="utf-8").splitlines()[0].lower(), f"{sample.name}: first line"
 
 
 # ---- the index
