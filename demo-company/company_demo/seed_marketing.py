@@ -3,6 +3,7 @@
 - seed_marketing_brand: the brand guide, the brand names and web domains, the sources on file, the claims register and
   the product messaging.
 - seed_marketing_market: the competitors, the market notes, the research rules and the research requests.
+- seed_marketing_content: the content library, the editorial calendar, the content rules and the briefs.
 
 Two parts may give the same record set (mk_rules); their records are merged by id, and an id held by two parts stops the
 build. The marketing team's employees are in seed_registry.py (MARKETING_ROWS).
@@ -14,9 +15,10 @@ import json
 from datetime import date
 
 from . import seed_marketing_brand as brand
+from . import seed_marketing_content as content
 from . import seed_marketing_market as market
 
-PARTS = [(brand, brand.build_brand), (market, market.build_market)]
+PARTS = [(brand, brand.build_brand), (market, market.build_market), (content, content.build_content)]
 
 
 def build_marketing(today: date) -> dict:
