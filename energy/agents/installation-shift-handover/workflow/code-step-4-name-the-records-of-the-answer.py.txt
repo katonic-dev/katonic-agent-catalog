@@ -1,20 +1,17 @@
-# Installation Shift Handover, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# Installation Shift Handover, Code step 4: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second. The same text as chosen_ids in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
+import re
 
-AUTHOR = "Installation Shift Handover (workflow form)"
+ID = r"\b(?:SHL|PTW|SOV|MOC|IR|PER)-\d+\b"
 NOTHING = "Nothing was saved."
-ID_FIELD = "shift_id"
+MOST_IDS = 40
 MARKS = ('carried over', 'on target', 'past its end', 'expires next shift', 'overdue', 'unacknowledged', 'below target', 'no report', 'rules silent')
 ALLOWED = {'SHR-1': ('carried over', 'past its end'), 'SHR-2': ('carried over', 'expires next shift', 'overdue'), 'SHR-3': ('carried over', 'unacknowledged'), 'SHR-4': ('on target', 'below target', 'rules silent'), 'SHR-5': ('carried over', 'no report')}
 REQUIRED = ('SHR-4',)
 PROPOSALS = (('for the incoming supervisor, the handover rules are silent', ('rules silent',)), ('for the incoming supervisor, items to act on at the start of the shift', ('past its end', 'expires next shift', 'overdue', 'unacknowledged', 'below target', 'no report')))
 DEFAULT = 'for the incoming supervisor, everything carried over in order'
-OPEN_MARKS = ('past its end', 'expires next shift', 'overdue', 'unacknowledged', 'below target', 'no report', 'rules silent')
-SETTLE = {'rules silent': 'where no production target is recorded for the shift'}
-ALL_CLEAR = "Everything live at the end of the shift is carried over in order, by the system's measure."
-DECIDES = 'The incoming supervisor decides what is done about each item at the start of the shift.'
-READ_KEYS = ("id", "added_by_the_company")
+READ_KEYS = ("id", "permits_live", "overrides_in_force", "events", "added_by_the_company")
 WORKED_KEYS = ("headline", "rule_measures", "proposal_the_rules_give")
 MEASURE_KEYS = ("item", "rule", "standing", "sentence", "source")
 
@@ -25,16 +22,35 @@ def _loaded(value):
 
 
 def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
 
 
 def _measures(case):
     return case["added_by_the_company"]["rule_measures"]
 
 
+def _proposal(case):
+    """The first proposal of the rules whose marks a row has; otherwise the default."""
+    standings = {m["standing"] for m in _measures(case)}
+    for proposal, marks in PROPOSALS:
+        if standings & set(marks):
+            return proposal
+    return DEFAULT
+
+
 def checked_read(case, asked=""):
-    """The read of the shift log, held to the shift log asked for and to the parts the draft is written from."""
+    """The handover read of the shift log, held to the shift log asked for and to the parts the draft is written from."""
     case = _loaded(case)
     if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
         raise SystemExit("The read did not come back as one shift log with its measures. %s" % NOTHING)
@@ -71,39 +87,30 @@ def checked_read(case, asked=""):
     return case
 
 
-def _proposal(case):
-    """The first proposal of the instructions whose marks a row has; otherwise the last one."""
-    standings = {m["standing"] for m in _measures(case)}
-    for proposal, marks in PROPOSALS:
-        if standings & set(marks):
-            return proposal
-    return DEFAULT
+def _named(case):
+    """The records the shift log names: its permits live, its overrides in force and the incident reports its events name."""
+    return _once(list(case["permits_live"]) + list(case["overrides_in_force"]) +
+                 [e["incident_report"] for e in case["events"] if e.get("incident_report")])
 
 
-def review_rows(case):
-    """One row for each measure the system gives, in its order. The Check cell is the system's item, What the records show
-    the system's sentence whole, and the mark the system's standing."""
-    return [{"check": _plain(m["item"]), "what_the_records_show": _plain(m["sentence"]), "rule": m["rule"],
-             "source": _plain(m["source"]) or "-", "mark": m["standing"]} for m in _measures(case)]
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the shift log, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
 
 
-def summary_lines(case):
-    """At most three lines; the Saved line follows once the system has said the draft was saved."""
-    lines = [case["added_by_the_company"]["headline"]]
-    said = ["%s %s: %s" % (m["rule"], m["standing"], _plain(m["sentence"])) for m in _measures(case) if m["standing"] in OPEN_MARKS]
-    lines.append(" ".join(said) if said else ALL_CLEAR)
-    settle = ["%s, %s" % (m["rule"], SETTLE[m["standing"]]) for m in _measures(case) if m["standing"] in SETTLE]
-    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
-    return [_plain(line) for line in lines]
-
-
-def save_body(case):
-    """The fields of save_shift_handover, each given to the Tool step as its own argument."""
-    case = _loaded(case)
-    return {ID_FIELD: case["id"], "rows": review_rows(case), "proposal": _proposal(case),
-            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+def chosen_ids(first, second, result, case, asked=""):
+    """The ids to read for the answer the rest of the graph uses: the first where the first check passed, else the second."""
+    passed = (_loaded(result) or {}).get("passed") is True
+    return answer_ids(first if passed else second, case, asked)
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 case = {{n_get_shift_handover_case}}
-print(json.dumps(save_body(checked_read(case, "$n_find_the_shift.result"))), end="")
+first = r'''$n_handover_reader.text'''
+second = r'''$n_handover_reader_second_reading.text'''
+result = r'''$n_check_the_first_answer.result'''
+print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_shift.result")), end="")

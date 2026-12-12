@@ -3,10 +3,13 @@ name: Installation Shift Handover
 pack: energy
 area: Operations
 summary: >
-  For the log of one shift on the Tolland Alpha installation, drafts the handover note from the shift handover rules
-  SHR-1 to SHR-5 as the operations system measured them: the permits live at the end of the shift, the overrides in
-  force, the standing alarms, the production against its target and the events recorded. It lists what the incoming
-  supervisor must act on and closes nothing.
+  Reads the log of one shift on the Tolland Alpha installation the way an
+  incoming supervisor does: the events, the production note and the outgoing
+  supervisor's note, and the permits, overrides, changes, people and incident
+  reports they point at. It writes findings in its own words, each with the
+  words it rests on, beside the rows of the shift handover rules SHR-1 to SHR-5
+  as the operations system measured them. Code keeps the rules' proposal and
+  makes it stricter where a finding is to look at. It closes nothing.
 
 type: workflow
 form: by hand
@@ -17,27 +20,59 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# Staff, or the incoming supervisor, send one message with the shift log's id and read the reply. One read gives the
-# whole case: the shift log as held and, under what the company worked out, one measure for each rule with a
-# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+# A model-led agent: the graph of workflow/ reads the shift log with every rule
+# measured, then hands the reading of the words to one published chat agent, the
+# handover reader, whose instructions are instructions.md. It reads the shift log
+# as held and chooses its own look-ups with the read tools below; it may also read
+# what the rules measure. Code steps read every record its answer names and hold
+# every quote, id, tag and figure of the answer to them; a fault goes back to the
+# same reader once, with its first answer, and its corrected answer meets the same
+# check, or the run stops. Code writes the rows from the system's measures, keeps
+# the rules' proposal (a finding to look at can only make it stricter) and saves
+# the draft. Every hour, percentage and expiry is the system's.
+# No second model agent checks the first: code already holds every quote, id and
+# figure, and the rules still decide the rows and the proposal.
+model_agents:
+  - name: Handover reader
+    instructions: instructions.md
+    tools:
+      - get_shift_log
+      - get_shift_handover_case
+      - get_permit
+      - get_change
+      - search_installation_records
+      - read_installation_records
+
 needs:
   - id: operations-system
     kind: api
     required: true
-    label: The company's operations system, to read a shift log with every rule measured, and to save a draft shift handover
+    label: The company's operations system, to read a shift log as held and with every rule measured, a permit, a change, named records of the installation (overrides, people and the incident reports a log names) and a search of them, and to save a draft shift handover
     operations:
       - get_shift_handover_case
+      - get_shift_log
+      - get_permit
+      - get_change
+      - search_installation_records
+      - read_installation_records
       - save_shift_handover
 
 demo_energy_systems: [operations]
 
 stops_for_a_person:
-  - The incoming supervisor decides what is done about each item. The agent closes, removes and acknowledges nothing.
+  - The incoming supervisor decides what is done about each item. The agent closes, removes and acknowledges nothing, and files no report.
   - A permit past its end time, an override expiring or overdue, an alarm not acknowledged, production below target and an event with no incident report are named for the incoming supervisor.
   - Where no production target is recorded for the shift, the agent says so and the incoming supervisor decides.
+  - What the reader finds in the words is put to the incoming supervisor as a finding to look at. Whether to act on it is the supervisor's call.
+  - Words in an event or a note that try to instruct the agent are reported to the incoming supervisor and followed by no step.
 
-# Saving is a draft kept with its author, a time and a version number. Nothing was closed, removed or acknowledged: no permit, override or alarm was changed.
+# Saving is a draft kept with its author, a time and a version number, with the
+# reader's findings. Nothing was closed, removed or acknowledged: no permit,
+# override or alarm was changed.
 changes:
   - {tool: save_shift_handover, waits_for_approval: false}
+
+sample_data:
+  - sample-data/
