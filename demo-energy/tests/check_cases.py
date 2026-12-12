@@ -60,6 +60,11 @@ CHECKS = {
         "IR-9103": "for the investigation lead, statements disagree",
         "IR-9104": "for the investigation lead, open points to close",
         "IR-9105": "for the investigation lead, the classification is silent",
+        "IR-9106": "for the investigation lead, ready to review",
+        "IR-9107": "for the investigation lead, ready to review",
+        "IR-9108": "for the investigation lead, ready to review",
+        "IR-9109": "for the investigation lead, ready to review",
+        "IR-9110": "for the investigation lead, open points to close",
     }, "IR-9199"),
     "site_reconciliation": ("/retail/reconciliations/%s/check", {
         "FRS-8101": "for the area manager, ready to review",
@@ -84,6 +89,8 @@ CHECKS = {
         "SOR-1202": "for the area authority, overrides to act on",
         "SOR-1203": "for the area authority, overrides to act on",
         "SOR-1204": "for the area authority, the override rules are silent",
+        "SOR-1205": "for the area authority, every override in order",
+        "SOR-1206": "for the area authority, every override in order",
     }, "SOR-1299"),
     "replenishment_proposal": ("/retail/stock-positions/%s/replenishment", {
         "TSP-8501": "for the supply planner, no order needed",
@@ -96,6 +103,11 @@ CHECKS = {
         "SHL-1302": "for the incoming supervisor, items to act on at the start of the shift",
         "SHL-1303": "for the incoming supervisor, items to act on at the start of the shift",
         "SHL-1304": "for the incoming supervisor, the handover rules are silent",
+        "SHL-1305": "for the incoming supervisor, everything carried over in order",
+        "SHL-1306": "for the incoming supervisor, everything carried over in order",
+        "SHL-1307": "for the incoming supervisor, items to act on at the start of the shift",
+        "SHL-1308": "for the incoming supervisor, everything carried over in order",
+        "SHL-1309": "for the incoming supervisor, everything carried over in order",
     }, "SHL-1399"),
     "backlog_report": ("/integrity/backlog-reports/%s/hours", {
         "SBL-1401": "for the maintenance manager, overdue safety-critical work to respond to",

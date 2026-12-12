@@ -5,6 +5,12 @@ For an incident the system sets the report's entries in order of time, finds who
 how far apart the statements put the key event, reads each action's owner and due date against the day of the check, and
 works out the regulator's notification date for an incident of high potential. Each statement is quoted whole, in its own
 words, and judged by no rule. It closes no investigation and notifies no one.
+
+Two plain reads serve a reader of the words: the incident as written, with no key time on a statement and nothing worked
+out, and the records around it (the people it names, the permit it names, the changes on its asset and the override and
+inhibit registers of the installation, each as held). The save also keeps a reader's findings, each with the record it
+rests on, the words quoted, a mark and a sentence. Whether two statements tell the same story, or an action covers what a
+statement describes, is written by a reader, not measured here.
 """
 
 from __future__ import annotations
@@ -21,6 +27,9 @@ SILENT = "for the investigation lead, the classification is silent"
 DISAGREE = "for the investigation lead, statements disagree"
 OPEN = "for the investigation lead, open points to close"
 READY = "for the investigation lead, ready to review"
+LOOK = "for the investigation lead, findings of the reading to look at"
+FINDING_MARKS = ("accounts differ", "no action covers it", "missing from the record", "instruction in a text",
+                 "nothing to raise")
 MARKS = ("recorded", "complete", "missing", "met", "disagree", "overdue", "does not apply", "rules silent")
 
 
@@ -101,14 +110,40 @@ def days_after(when: str, n: int) -> str:
 CHECK = Check(
     name="investigation summary", op="investigation_summary", records="hs_incidents", path="/incidents/{incident_id}/summary",
     id_param="incident_id", id_example="IR-9101", kind="incident", system_words="HSE system", marks=MARKS,
-    proposals=((SILENT, ("rules silent",)), (DISAGREE, ("disagree",)), (OPEN, ("missing", "overdue"))), default=READY,
+    proposals=((SILENT, ("rules silent",)), (DISAGREE, ("disagree",)), (OPEN, ("missing", "overdue")), (LOOK, ())),
+    default=READY,
     unchanged="The incident is unchanged: the investigation is not closed and nothing was sent to the regulator.",
     build=build,
     case_description=("the report's entries in order of time; each statement quoted whole with who gave it and when, and who "
                       "involved has given none; how far apart the statements put the key event; each action with its owner, "
                       "due date and whether it is done; and the regulator's notification date for an incident of high "
                       "potential"),
-    who="the investigation lead", rules_words="the investigation rules IS-1 to IS-5")
+    who="the investigation lead", rules_words="the investigation rules IS-1 to IS-5", finding_marks=FINDING_MARKS)
+
+AS_WRITTEN = ("id", "title", "incident_type", "potential_severity", "occurred_at", "location", "asset_id", "people_involved",
+              "permit_id", "report_entries", "statements", "actions", "regulator_notified_on", "investigation_lead")
+
+
+def as_written(i: dict) -> dict:
+    """The incident as written: every part a person wrote or recorded, with no key time on a statement and no draft."""
+    out = {k: i[k] for k in AS_WRITTEN}
+    out["statements"] = [{k: v for k, v in s.items() if k != "key_time"} for s in i["statements"]]
+    return out
+
+
+def named_people(i: dict) -> list[str]:
+    """The people the incident names, each once: those involved, those who gave a statement, the owners of the actions and
+    the investigation lead."""
+    out = []
+    for pid in (i["people_involved"] + [s["by"] for s in i["statements"]] + [a["owner"] for a in i["actions"]]
+                + [i["investigation_lead"]]):
+        if pid and pid not in out:
+            out.append(pid)
+    return out
+
+
+def held(record: dict) -> dict:
+    return {k: v for k, v in record.items() if not k.endswith("_drafts")}
 
 
 def register(app, ctx) -> None:
@@ -124,5 +159,52 @@ def register(app, ctx) -> None:
         if i is None:
             raise HTTPException(404, f"No incident with id {incident_id.strip().upper()}. Nothing was saved.")
         return {k: v for k, v in i.items() if not k.endswith("_drafts")}
+
+    def incident_or_404(incident_id: str) -> dict:
+        i = st.data["hs_incidents"].get(incident_id.strip().upper())
+        if i is None:
+            raise HTTPException(404, f"No incident with id {incident_id.strip().upper()}. The HSE system holds no incident with "
+                                     "that id. Nothing else was looked up and nothing was saved.")
+        return i
+
+    id_p = Path(..., description="The incident's id, for example IR-9101.")
+
+    @reg(app, "get", "/incidents/{incident_id}/as-written", "read_incident", "Read one incident as written",
+         "Read one incident as written: title, type, potential severity, when and where it occurred, its asset, the people "
+         "involved, any permit the work was under, the report's entries, each statement with who gave it, the day it was "
+         "taken and its words, each action with its owner, due date and the date done, any notification to the regulator and "
+         "the investigation lead. Nothing is worked out here: no time is read out of a statement, and the summary read "
+         "measures the incident against the rules. Saved drafts are not part of it. An id the system does not hold answers "
+         "404 with the id written out. It reads only.")
+    def read_incident(incident_id: str = id_p):
+        return as_written(incident_or_404(incident_id))
+
+    @reg(app, "get", "/incidents/{incident_id}/related", "list_incident_related_records",
+         "List the records around one incident",
+         "List, as held, the records around one incident: each person the incident names (those involved, those who gave a "
+         "statement, the owners of the actions and the investigation lead) with name and role; the permit to work it names, "
+         "if any; the change requests raised on the same asset; and the override and inhibit registers of the installation, "
+         "each with every override, inhibit or bypass in force, its tag, reason, authorisation, risk assessment, "
+         "compensating measures and expiry date. Nothing is worked out and nothing is judged: whether a record bears on the "
+         "incident is for the reader. Saved drafts are not part of it. An id the system does not hold answers 404 with the id "
+         "written out. It reads only.")
+    def list_incident_related_records(incident_id: str = id_p):
+        i = incident_or_404(incident_id)
+        d = st.data
+        people = [{"id": p, "name": d["op_people"][p]["name"], "role": d["op_people"][p]["role"]}
+                  for p in named_people(i) if p in d["op_people"]]
+        permit = held(d["op_permits"][i["permit_id"]]) if i.get("permit_id") in d.get("op_permits", {}) else None
+        changes = [held(c) for c in sorted(d.get("op_changes", {}).values(), key=lambda c: c["id"])
+                   if c.get("asset_id") == i["asset_id"]]
+        registers = [held(r) for r in sorted(d.get("op_override_registers", {}).values(), key=lambda r: r["id"])]
+        in_force = sum(len(r["overrides"]) for r in registers)
+        sentence = (f"{plural(len(people), 'person', 'people')} named on {i['id']}; "
+                    + (f"the permit {permit['id']}; " if permit else "no permit named; ")
+                    + (f"{plural(len(changes), 'change')} on {i['asset_id']} ({join(c['id'] for c in changes)}); " if changes
+                       else f"no change on {i['asset_id']}; ")
+                    + f"{plural(len(registers), 'override register')} with {in_force} overrides, inhibits and bypasses in "
+                      "force.")
+        return {"incident_id": i["id"], "asset_id": i["asset_id"], "people": people, "permit": permit, "changes": changes,
+                "override_registers": registers, "sentence": sentence}
 
     register_check(app, st, CHECK, lambda: st.settings.energy_today.isoformat())

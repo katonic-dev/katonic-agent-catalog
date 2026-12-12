@@ -1,12 +1,14 @@
-# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step
-# finds the override register, a Tool step reads it with every rule measured, Code steps write every row from the operations
-# system's fields and sentences and the reply, and a Tool step saves the draft. The system gives every standing and
-# sentence, so there is no model step.
-# Written by hand in the plain form of docs/agent-folder-format.md.
+# The workflow of this agent. It is the graph of workflow/ (see workflow/README.md): a Code step finds the override
+# register, Tool steps read it with every rule measured, as held, with the earlier overrides on its tags, the override
+# rules and the people, and a Code step checks the reads. An Agent step hands the reading of the measures and reasons to
+# the published override reader, Code steps check its answer against the records, a second Agent step hands any faults
+# back to it once for a second reading and the same check decides, code keeps the rules' proposal and builds the draft,
+# a Tool step saves it and a Code step writes the reply. Written by hand in the form of docs/agent-folder-format.md for
+# a model-led agent.
 name: Safety System Override Review
 agent: safety-system-override-review
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run reviews one area's override register against the override rules SBR-1 to SBR-5, saves the review as a draft and returns it for the area authority.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reviews one area's override register against the override rules SBR-1 to SBR-5, has the override reader read each override's measures and reason against the function it takes out, saves the review with the reader's findings as a draft and returns it for the area authority.
 trigger:
   kind: by_hand
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -17,13 +19,15 @@ form:
   - {id: register_id, label: Override register, kind: text, required: true, example: SOR-0000}
 message: "Review the safety system overrides of register {{register_id}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft
-result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result: workflow             # the reply of the last Code step, step 15 of workflow/README.md, given out by step 16
 result_goes_to: The area authority, in Work Room
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that sends one message to the company connected (SOR-1201, SOR-1202, SOR-1203, SOR-1204). A test passes at five passes in a row.
-  - After each of those runs the company holds the draft the result says was saved, read with list_override_reviews, and the override register is as it was.
+  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that sends one message to the company connected (SOR-1201 to SOR-1206). A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the company holds the draft the result says was saved, read with list_override_reviews, with the rows, the proposal, the findings and the author of the run, and the override register is as it was.
+  - The trace of the agent step lists the look-ups the override reader chose. Record them for each test, beside the look-ups the test names. A right run of SOR-1205 reads the earlier overrides and names SOV-1141 and SOV-1146.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With SOR-1206 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the measure line is saved.
   - Started once with SOR-1299. The run ends at the step that reads it, with the system's own words, and nothing is saved.
   - Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentence that says the message names no override register.
-  - Record what the Request step receives when the field is filled in, from the builder's Test tab and from the published form. The first Code step reads it in each shape its README names.
-  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - Record how the save's arguments had to be given, each field by itself, and that rows and findings arrive as lists.
   - The workflow's result is the last Code step's text, word for word.

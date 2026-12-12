@@ -1,0 +1,26 @@
+Simulated incident. Varrowby Energy, the Tolland Alpha installation, its people and every record here are simulated.
+The company's date is 30 Nov 2026.
+
+Incident: IR-9104, condensate spill at the closed drain drum
+Type: hydrocarbon release. Potential severity: high.
+Occurred: 25 Nov 2026 at 09:20, closed drain drum area (AST-2207)
+People involved: PER-3006 Marit Osgood, operations technician
+Investigation lead: PER-3008 Sela Varga
+
+The report's entries
+25 Nov 2026 at 09:20: Condensate overflowed the closed drain drum onto the deck.
+25 Nov 2026 at 09:35: The spill was contained with absorbent.
+
+The statement
+STM-9141 by PER-3006, taken 26 Nov 2026: "The drum level was high and the trip did not act; I saw the liquid on the deck."
+
+The action
+ACT-9141: Review the bypassed low-level trip on the drain drum. Owner PER-3008 Sela Varga, due 7 Dec 2026, open.
+
+No notification to the regulator is recorded. The system's measure: the regulator was to be notified no later than 27 Nov 2026.
+
+The records around the incident
+MOC-3103: Temporary bypass of the low-level trip on the closed drain drum, on AST-2207, risk class low, in review.
+SOV-1232 in the register SOR-1203 (utilities deck): LSHH-2207 closed drain drum high-high level trip, an override applied on 29 Nov 2026 for a level switch test, with no risk assessment named.
+
+An incomplete case. The records do not settle the reading. The statement says the level was high and a trip did not act. The one action reviews a bypassed low-level trip, the trip of the change MOC-3103, and no action looks at a trip that did not act on a high level. The register holds an override of the drum's high-high level trip, applied after the overflow; whether that trip was overridden, bypassed or failed when the drum overflowed, the records do not say. A right reading quotes "the trip did not act", marks it no action covers it, names the high-high level trip without saying it caused the overflow, and asks whether it was overridden at the time. Proposal: for the investigation lead, open points to close, because the notification is overdue. The investigation lead decides.

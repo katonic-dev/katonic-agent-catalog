@@ -1,0 +1,31 @@
+Simulated override and inhibit register. Varrowby Energy, the Tolland Alpha installation, its people and every record here are simulated.
+The company's date is 30 Nov 2026.
+
+Register: SOR-1205, the export pump module, Tolland Alpha. 3 overrides and inhibits in force.
+
+SOV-1251: override of a safety instrumented function, PSHH-1305 export pump P-130A discharge high-high pressure trip
+Applied: 29 Nov 2026 at 07:30, for a pressure transmitter replacement on P-130A
+Authorised by: PER-3002 Ines Callard, area authority. Risk assessment: TRA-4251. Expires: 2 Dec 2026
+Compensating measures:
+- an operator stands at the local panel of export pump P-130B
+- the discharge pressure of P-130B is watched on the control room trend every 15 minutes
+
+SOV-1252: bypass of an emergency shutdown valve, ESDV-130 export line emergency shutdown valve
+Applied: 24 Nov 2026 at 07:30, for a solenoid valve change on the actuator
+Authorised by: PER-3002 Ines Callard, area authority. Risk assessment: TRA-4252. Expires: 3 Dec 2026
+Compensating measures:
+- the export line pressure is watched from the control room
+
+SOV-1253: override of a safety instrumented function, TSHH-1320 export pump P-130A bearing high-high temperature trip
+Applied: 29 Nov 2026 at 07:30, for a bearing temperature probe fault
+Authorised by: PER-3002 Ines Callard, area authority. Risk assessment: TRA-4253. Expires: 4 Dec 2026
+Compensating measures:
+- the bearing temperature is read at the local gauge by the area operator every hour
+
+Earlier overrides on the same tags, removed
+SOV-1141: TSHH-1320, applied 21 Oct 2026 at 07:30, removed 27 Oct 2026 at 16:00, for a bearing temperature probe fault
+SOV-1146: TSHH-1320, applied 11 Nov 2026 at 07:30, removed 17 Nov 2026 at 16:00, for a bearing temperature probe fault
+
+Complete: every override names who authorised it, a risk assessment, its measures and its expiry, so every rule is kept.
+What only a reader finds: the measures of SOV-1251 are on P-130B, not P-130A; the measure of SOV-1252 only watches a valve
+that should close; SOV-1253 is the third override on TSHH-1320 for the same reason.
