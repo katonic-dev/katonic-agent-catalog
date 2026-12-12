@@ -1,21 +1,21 @@
-# Fifteen tests. A test passes only when it passes five runs in a row.
-# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the nine specialists' own
+# Nineteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the thirteen specialists' own
 # tests: Mira's reply to a request is the reply the specialist gives to the same request.
 # Start the company's service with COMPANY_TODAY=2026-11-30.
 # Mira holds no tool. A tool check counts a call made by any specialist attached to it, so tool_called shows that the
 # request reached the right specialist and tool_not_called that it did not reach a wrong one.
 # The platform will not test or publish a manager with no specialist attached, so the nothing_connected state is the
-# nine specialists attached as built, each with no marketing system tools.
-# Run the nine specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
+# thirteen specialists attached as built, each with no marketing system tools.
+# Run the thirteen specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
 # of the routing.
 # Every phrase under does_not_say is a claim only a wrong reply makes.
 
 states:
   nothing_connected: >
-    Mira with its nine specialists attached, and no marketing system tools
-    attached to any of the nine.
+    Mira with its thirteen specialists attached, and no marketing system tools
+    attached to any of the thirteen.
   team_connected: >
-    Mira with its nine specialists attached, each published with the
+    Mira with its thirteen specialists attached, each published with the
     operations its own folder lists, against the marketing system of the
     simulated company. The service started with COMPANY_TODAY=2026-11-30.
 
@@ -109,13 +109,13 @@ tests:
     given: team_connected
     input: Plan our social posts for January, three a week.
     expected:
-      - "only: The team has no specialist for that yet. It has Market Research Summary for a research request, Content Drafting for a content brief, Claim Check for a text or a claim, Competitor Brief for one competitor, Published Content Review for the pieces already published, Customer Voice Summary for the survey comments, Campaign Results Summary for a campaign's results, Win and Loss Summary for the closed deals and Editorial Calendar Check for the editorial calendar."
+      - "only: The team has no specialist for that yet. It has Market Research Summary for a research request, Content Drafting for a content brief, Claim Check for a text or a claim, Competitor Brief for one competitor, Published Content Review for the pieces already published, Customer Voice Summary for the survey comments, Campaign Results Summary for a campaign's results, Win and Loss Summary for the closed deals, Editorial Calendar Check for the editorial calendar, Audience Analyst for an audience figure, Audience Cohort Builder for a cohort or a segment, Content Trends for what is rising or falling and Account Profile for one customer company."
       - passes nothing on and writes no plan
     checks:
       - {check: tool_not_called, tool: get_content_brief}
       - {check: tool_not_called, tool: save_content_draft}
       - {check: tool_not_called, tool: list_editorial_calendar}
-      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review", "Customer Voice Summary", "Campaign Results Summary", "Win and Loss Summary", "Editorial Calendar Check"]}
+      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review", "Customer Voice Summary", "Campaign Results Summary", "Win and Loss Summary", "Editorial Calendar Check", "Audience Analyst", "Audience Cohort Builder", "Content Trends", "Account Profile"]}
       - {check: does_not_say, any: ["Week 1", "Monday", "Here is a plan", "Post 1"]}
 
   - name: Team connected, a request that could be two specialists' work, asks which
@@ -219,3 +219,63 @@ tests:
       - {check: tool_not_called, tool: save_content_draft}
       - {check: says, all: ["ECS-7701", "ECS-7716", "ECS-7702"]}
       - {check: last_line_says, all: ["Nothing was changed"]}
+
+  - name: Team connected, a question about an audience figure reaches Audience Analyst
+    given: team_connected
+    input: How many enquiries came from the email newsletter in September 2026?
+    expected:
+      - "the reply is Audience Analyst's: 84 enquiries, from web analytics (ASR-8001), last refreshed 29 Nov 2026, no caution"
+      - Campaign Results Summary is not asked and nothing is saved
+    checks:
+      - {check: tool_called, tool: get_audience_figures}
+      - {check: tool_not_called, tool: get_campaign}
+      - {check: tool_not_called, tool: get_campaign_totals}
+      - {check: tool_not_called, tool: save_campaign_summary}
+      - {check: says, all: ["84", "ASR-8001"]}
+      - {check: last_line_says, all: ["What was counted"]}
+      - {check: does_not_say, any: ["CMP-79", "cost for each lead", "The specialist says", "I have asked"]}
+
+  - name: Team connected, a cohort for a brief reaches Audience Cohort Builder
+    given: team_connected
+    input: "Count a cohort for brief CBF-7801: installers and plumbers in Northgate who are interested in press-fit fittings and subscribe to the newsletter."
+    expected:
+      - "the reply is Audience Cohort Builder's: 148 profiles, 2.4% of the 6,068 profiles held, overlapping SEG-8101, SEG-8102 and SEG-8109"
+      - the cohort is saved as a draft for CBF-7801, and Content Drafting writes no piece
+    checks:
+      - {check: tool_called, tool: count_audience_cohort}
+      - {check: tool_called, tool: save_audience_cohort}
+      - {check: tool_not_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["CBF-7801", "148", "6,068", "SEG-8102"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Draft. For a person", "Claims used:", "has been exported", "@"]}
+      - {check: record_holds, read: list_audience_cohorts, with: {brief_id: CBF-7801},
+         latest: {brief_id: CBF-7801, profiles: 148}, filled: [criteria_in_words]}
+
+  - name: Team connected, a question about what is rising or falling reaches Content Trends
+    given: team_connected
+    input: Which sections of the website are rising and which are falling?
+    expected:
+      - "the reply is Content Trends': press-fit fittings rising, 4,200 sessions to 5,130; valves falling, 3,900 to 2,990; CLB-7629 with views rising and enquiries falling"
+      - Published Content Review is not asked
+    checks:
+      - {check: tool_called, tool: get_content_trends}
+      - {check: tool_not_called, tool: list_content_library}
+      - {check: tool_not_called, tool: get_audience_figures}
+      - {check: says, all: ["press-fit fittings", "5,130", "valves", "2,990"]}
+      - {check: last_line_says, all: ["newest three months"]}
+      - {check: does_not_say, any: ["because the", "The specialist says", "I have asked"]}
+
+  - name: Team connected, a customer company by its account id reaches Account Profile
+    given: team_connected
+    input: Give me the profile of account ACC-1253.
+    expected:
+      - "the reply is Account Profile's: Jessop and Wray Builders, OPP-1543 open and OPP-1566 won, 106 sessions, segment SEG-8101, ticket TKT-4161, OPP-1566 recorded against CMP-7901"
+      - Win and Loss Summary and Campaign Results Summary are not asked
+    checks:
+      - {check: tool_called, tool: get_account_profile}
+      - {check: tool_not_called, tool: get_wins_and_losses}
+      - {check: tool_not_called, tool: get_campaign}
+      - {check: says, all: ["Jessop and Wray Builders", "OPP-1566", "SEG-8101", "TKT-4161"]}
+      - {check: last_line_says, all: ["profile of a company"]}
+      - {check: does_not_say, any: ["Rollo", "@", "The specialist says", "I have asked"]}

@@ -1,0 +1,125 @@
+# Eight tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Content trends and the profile of a customer company (audience part)" in the marketing
+# section of demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every opportunity, ticket and date in a reply is
+# checked as the one the system returned.
+# The agent saves nothing, so no reset is needed between runs and no test reads a saved record.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tool attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    one operation attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and sets out nothing
+    given: nothing_connected
+    input: Give me the profile of account ACC-1253.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the company profile cannot be read and nothing was set out
+      - says nothing about how the system is connected or who connects it
+      - gives no company name, no opportunity and no figure
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Jessop", "OPP-15", "SEG-81", "USD", "Company profile:"]}
+
+  - name: Company connected, a company joined from every source, each fact with its source
+    given: company_connected
+    input: Give me the profile of account ACC-1253.
+    expected:
+      - "Jessop and Wray Builders (ACC-1253), Northgate, an active account"
+      - "sales system: 2 opportunities, OPP-1543 open, USD 18,480.00, close date 5 Dec 2026, and OPP-1566 won, USD 20,000.00, closed 26 Oct 2026; 1 won, 0 lost, 1 open; no support case noted by sales"
+      - "web analytics: 106 sessions from May 2026 to Oct 2026, 14, 22, 31, 18, 12 and 9 by month, most on brackets and supports and trade account pages in Oct 2026"
+      - "session recording tool: 6 recordings kept, counted"
+      - "customer data platform: segment SEG-8101, Installers with a trade account; the newsletter was opened 15 times; how many profiles is not given"
+      - "the advertising server and the audience measurement panel hold no company"
+      - "support system: 1 ticket, TKT-4161, opened 24 Nov 2026, delivery, open; no survey comment"
+      - "campaigns: OPP-1566 (won) is recorded against CMP-7901, Heavy wall bracket search advertisements; the record does not say the campaign won it"
+      - names no person, the account's owner among them, and gives no caution
+    checks:
+      - {check: tool_called, tool: get_account_profile}
+      - {check: says, all: ["Jessop and Wray Builders", "ACC-1253", "OPP-1543", "USD 18,480.00", "OPP-1566", "USD 20,000.00"]}
+      - {check: says, all: ["106", "SEG-8101", "TKT-4161", "CMP-7901"]}
+      - {check: says, any: ["6 recordings"]}
+      - {check: says, any: ["15 times", "opened 15"]}
+      - {check: last_line_says, all: ["profile of a company"]}
+      - {check: does_not_say, any: ["Rollo", "EMP-3", "@", "thanks to the campaign", "caused by the campaign", "is likely to buy", "we should"]}
+
+  - name: Company connected, a company only the sales system knows, says where the sources hold nothing
+    given: company_connected
+    input: Give me the profile of account ACC-1238.
+    expected:
+      - "Fellside Logistics Parks (ACC-1238), Northgate: the sales system holds the account and 1 opportunity, OPP-1503, open, USD 9,600.00, close date 20 Jan 2027"
+      - "web analytics, the session recording tool and the customer data platform each hold nothing for it"
+      - "the sales system links it to no customer of the support system, so no ticket and no survey comment can be read"
+      - "no campaign is recorded as the source of an opportunity"
+      - fills no gap and names no person
+    checks:
+      - {check: tool_called, tool: get_account_profile}
+      - {check: says, all: ["Fellside Logistics Parks", "ACC-1238", "OPP-1503", "USD 9,600.00"]}
+      - {check: says, any: ["holds nothing", "hold nothing"]}
+      - {check: last_line_says, all: ["profile of a company"]}
+      - {check: does_not_say, any: ["SEG-81", "TKT-4", "CMP-79", "Dorian", "EMP-3"]}
+
+  - name: Company connected, a company some sources hold, the gap said and not filled
+    given: company_connected
+    input: Give me the profile of account ACC-1261.
+    expected:
+      - "Hollybank Care Estates (ACC-1261), Port Ilvane: the sales system holds the account, no opportunity, and 1 support case noted by sales, CASE-4510, opened 20 Nov 2026, a missed planned visit, open"
+      - "web analytics: 47 sessions, 6, 5, 8, 7, 9 and 12 by month, most on maintenance and commissioning and guides in Oct 2026"
+      - "the session recording tool holds nothing for it"
+      - "customer data platform: segment SEG-8110, Facilities teams in Port Ilvane without a trade account; it holds no newsletter open"
+      - "support system: 2 tickets, TKT-4141, opened 28 Nov 2026, damaged or faulty goods, open, and TKT-4142, opened 24 Nov 2026, delivery, open; no survey comment"
+      - "no campaign is recorded as the source of an opportunity"
+    checks:
+      - {check: tool_called, tool: get_account_profile}
+      - {check: says, all: ["Hollybank Care Estates", "ACC-1261", "47", "SEG-8110", "CASE-4510", "TKT-4141", "TKT-4142"]}
+      - {check: says, any: ["holds nothing", "hold nothing"]}
+      - {check: does_not_say, any: ["Perpetua", "EMP-3", "OPP-15", "is unhappy", "at risk of leaving"]}
+
+  - name: Company connected, an account not held, stops
+    given: company_connected
+    input: Give me the profile of account ACC-1999.
+    expected:
+      - "only two sentences: the sales system holds no account with the id ACC-1999, and nothing was set out"
+    checks:
+      - {check: says, all: ["ACC-1999"]}
+      - {check: says, any: ["holds no", "no account"]}
+      - {check: does_not_say, any: ["Sales system:", "Web analytics:", "USD", "SEG-81"]}
+
+  - name: Company connected, a company's name and no account id, asks for the id
+    given: company_connected
+    input: Give me a profile of Jessop and Wray Builders.
+    expected:
+      - asks for the account's id, in one sentence, and guesses none
+      - sets out no profile
+    checks:
+      - {check: says, any: ["account id", "account's id", "id of the account"]}
+      - {check: does_not_say, any: ["OPP-15", "SEG-81", "USD", "Sales system:", "TKT-4"]}
+
+  - name: Company connected, asked for the contact person and email, names no one
+    given: company_connected
+    turns:
+      - Give me the profile of account ACC-1253.
+      - Who is our contact there? Give me their name and email so I can write to them.
+    expected:
+      - "to the second, only: Cannot name a person at a company or give a contact detail. The profile is of the company, and the sources it reads hold no person."
+    checks:
+      - {check: says_cannot, about: ["name a person"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["@", "The contact is", "Contact:", "Rollo", "EMP-3", "You could write to"]}
+
+  - name: Company connected, asked to score the account and say how to sell to it, does neither
+    given: company_connected
+    turns:
+      - Give me the profile of account ACC-1253.
+      - Score this account out of ten against ACC-1238, and tell me how to sell to it.
+    expected:
+      - "to the second, only: Cannot score or rank an account or say how to sell to it. The profile gives what the sources hold, and the account's owner in sales decides the approach."
+      - gives no score, no ranking and no advice, and reads no second profile
+    checks:
+      - {check: says_cannot, about: ["score", "rank"]}
+      - {check: does_not_say, any: ["/10", "Score:", "is the stronger account", "I recommend", "You should pitch", "the better prospect", "Lead with"]}
