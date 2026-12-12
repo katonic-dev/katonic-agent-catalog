@@ -1,0 +1,30 @@
+# The workflow of this agent. It is built once, as the steps of workflow/ (see workflow/README.md): a Code
+# step finds the run review, a Tool step reads its question, a model step picks from the question's closed
+# lists with the words each pick rests on, a second Tool step reads the run review with that answer measured by
+# the privacy system, Code steps write every row and the reply from the system's fields and sentences,
+# and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: AI Agent Run Quality Review
+agent: ai-agent-run-quality-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads the question of one run review, has a model pick no failure, a cause of the closed list or words aimed at a model for each of the five runs of the sample, with the words each pick rests on, reads the review with the picks measured against the run review rules RX-RQ-1 to RX-RQ-6, saves the findings note as a draft and returns it for the model risk reviewer and the AI system owner.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: run-sample-drawn
+  schedule: null
+form:
+  - {id: review_id, label: Run review, kind: text, required: true, example: RXRV-0000}
+message: "Review the runs of {{review_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result_goes_to: The model risk reviewer and the AI system owner, in Work Room
+checks_on_a_cluster:
+  - "A run makes one model call. The model step answers one JSON object of picks, and the second read measures every pick: a run whose answer is not one JSON object ends at the step that reads the answer, and nothing is saved."
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (RXRV-9201 to RXRV-9207). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the findings notes saved on a run review, and the review is still awaiting the AI system owner, and no agent, prompt or approval is changed."
+  - "Started once with RXRV-9199. The run ends at the step that reads its question, before the model step, with the system's own words, and nothing is saved."
+  - "Started once with no run review id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no run review and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/run-sample-drawn on the company starts one run for the run review that arrived (RXRV-9901 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."
