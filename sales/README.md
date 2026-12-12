@@ -1,6 +1,6 @@
-# AI agents for sales: 18 examples with tests
+# AI agents for sales: 19 examples with tests
 
-Eighteen AI agent examples for a sales team: inbound lead checks (lead qualification) and routing, deal approval packs, quote and order form checks, forecast preparation, stalled deals, renewals, account plans, commission statements and more.
+Nineteen AI agent examples for a sales team: inbound lead checks (lead qualification) and routing, deal approval packs, quote and order form checks, forecast preparation, stalled deals, renewals, account plans, commission statements and more.
 
 A department starter pack: a sales team can build them on the Katonic platform, whatever the company's industry, and the three desks people use twelve of them through. They are specified against the same simulated company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the simulated country Meridia, about 1,200 staff, and a sales team that sells the group's fittings, installation and maintenance to building, housing, facilities, utility, marine and rail customers.
 
@@ -10,8 +10,8 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 
 ## Four things to know before you read the tables
 
-- **A department pack.** Eighteen agents, one proven example of each kind of work a sales team does, for a customer in any industry. The names of the first twelve are the names of the Sales page of the Katonic website.
-- **A workflow agent is a workflow of fixed steps.** Tools read the case, one model step gives only the judgement, and code checks that answer against what was read, saves the draft and writes the reply. Staff start it from Work Room, Automations with a form, and a clock or an event can start it. Its `workflow/` folder holds the steps and the code.
+- **A department pack.** Nineteen agents, one proven example of each kind of work a sales team does, for a customer in any industry. The names of the first twelve are the names of the Sales page of the Katonic website.
+- **A workflow agent is a workflow of fixed steps.** Tools read the case, one model step gives only the judgement, and code checks that answer against what was read, saves the draft and writes the reply. Staff start it from Work Room, Automations with a form, and a clock or an event can start it. Its `workflow/` folder holds the steps and the code. One agent, Customer Proposal Deck Draft, is model-led: a model agent with read tools chooses what to read and drafts, and code checks every quote and figure of its answer.
 - **The system does the sums.** Fit scores, open leads per owner, discounts, margins, totals against quotes, days since the last activity, forecast totals and gaps, notice dates, usage rates and capped price uplifts come from the company's systems as figures. The agent's work is the reading.
 - **A control point stands on its own row.** A lead from a competitor's domain, a lead routed to the person who qualified it, a quote approved by its preparer, an order form countersigned by the deal's own owner, an activity recorded long after its date: each is given as the record that holds it, in a row of its own, and no one is accused.
 
