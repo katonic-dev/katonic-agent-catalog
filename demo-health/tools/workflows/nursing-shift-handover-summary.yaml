@@ -29,7 +29,7 @@ nodes:
     display_name: Handover reader
     message: Read nursing shift $n_find_the_shift.result for the handover.
     timeout_s: 240
-  - id: n_name_the_first_records
+  - id: n_name_the_records_of_the_first_answer
     kind: code
     title: Name the records of the first answer
     file: code-step-2-name-the-records-of-the-first-answer.py.txt
@@ -39,11 +39,11 @@ nodes:
       case = {{n_get_nursing_handover_case}}
       answer = r'''$n_handover_reader.text'''
       print(json.dumps(answer_ids(answer, case, "$n_find_the_shift.result")), end="")
-  - id: n_read_the_first_records
+  - id: n_read_the_records_of_the_first_answer
     kind: tool
     title: Read the records of the first answer
     tool: read_ward_records
-    args: {ids: $n_name_the_first_records.json.ids}
+    args: {ids: $n_name_the_records_of_the_first_answer.json.ids}
   - id: n_check_the_first_answer
     kind: code
     title: Check the first answer
@@ -52,7 +52,7 @@ nodes:
     runs: [first_check]
     tail: |
       case = {{n_get_nursing_handover_case}}
-      records = {{n_read_the_first_records}}
+      records = {{n_read_the_records_of_the_first_answer}}
       answer = r'''$n_handover_reader.text'''
       print(json.dumps(first_check(answer, case, records, "$n_find_the_shift.result")), end="")
   - id: n_handover_reader_second_reading
@@ -61,7 +61,7 @@ nodes:
     display_name: Handover reader
     message: $n_check_the_first_answer.json.message
     timeout_s: 240
-  - id: n_name_the_records
+  - id: n_name_the_records_of_the_answer
     kind: code
     title: Name the records of the answer
     file: code-step-4-name-the-records-of-the-answer.py.txt
@@ -73,11 +73,11 @@ nodes:
       second = r'''$n_handover_reader_second_reading.text'''
       result = r'''$n_check_the_first_answer.result'''
       print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_shift.result")), end="")
-  - id: n_read_the_records
+  - id: n_read_the_records_of_the_answer
     kind: tool
     title: Read the records of the answer
     tool: read_ward_records
-    args: {ids: $n_name_the_records.json.ids}
+    args: {ids: $n_name_the_records_of_the_answer.json.ids}
   - id: n_check_the_answer
     kind: code
     title: Check the answer
@@ -86,8 +86,8 @@ nodes:
     runs: [final_answer, checked_summary]
     tail: |
       case = {{n_get_nursing_handover_case}}
-      first_records = {{n_read_the_first_records}}
-      records = {{n_read_the_records}}
+      first_records = {{n_read_the_records_of_the_first_answer}}
+      records = {{n_read_the_records_of_the_answer}}
       first = r'''$n_handover_reader.text'''
       second = r'''$n_handover_reader_second_reading.text'''
       checked = final_answer(first, second, case, first_records, records, "$n_find_the_shift.result")
@@ -100,8 +100,8 @@ nodes:
     runs: [final_answer, save_body]
     tail: |
       case = {{n_get_nursing_handover_case}}
-      first_records = {{n_read_the_first_records}}
-      records = {{n_read_the_records}}
+      first_records = {{n_read_the_records_of_the_first_answer}}
+      records = {{n_read_the_records_of_the_answer}}
       first = r'''$n_handover_reader.text'''
       second = r'''$n_handover_reader_second_reading.text'''
       checked = final_answer(first, second, case, first_records, records, "$n_find_the_shift.result")
