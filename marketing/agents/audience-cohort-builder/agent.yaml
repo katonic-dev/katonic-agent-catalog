@@ -1,0 +1,59 @@
+id: audience-cohort-builder
+name: Audience Cohort Builder
+pack: marketing
+area: Audience
+summary: >
+  Counts the audience cohort a request describes for a content brief, from
+  the profiles the company's customer data platform holds: the count, its
+  share of all profiles, the breakdown by customer kind and by region and the
+  segments it overlaps. It flags a consent basis that does not allow
+  advertising use and saves the cohort as a draft against the brief. A cohort
+  under 50 profiles is reported as fewer than 50 and is not saved. It also
+  sets out one segment or lists the segments. It never lists, names or
+  exports people, and sends nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who describes a cohort for a content brief, or asks about a segment
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The list gives every segment with its name, criteria, size for the newest
+# month, label and consent basis. The read gives one segment whole: its size
+# for each of the six months, the change and its label worked out in code,
+# whether its consent basis allows advertising use, and its cautions as
+# sentences. The count gives the profiles that meet any combination of the
+# criteria, with the breakdowns, the share, the segments overlapped and the
+# cautions; every count under 50 is given as fewer than 50 and not as a
+# number. The save keeps the criteria and the count as a draft for a content
+# brief, and is refused for a cohort under 50.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read the audience segments, to count a cohort and to save the cohort as a draft for a content brief
+    operations:
+      - list_audience_segments
+      - get_audience_segment
+      - count_audience_cohort
+      - save_audience_cohort
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A person decides what is done with a cohort. The agent saves a count as a draft and sends, uploads and exports nothing.
+  - Whether a cohort may be used for advertising is decided by the person who answers for the consent records. The agent flags the consent basis and decides nothing.
+  - A cohort under 50 profiles is not given as a number and not saved. A person widens the request or drops it.
+  - The marketing manager decides who a piece is for. The agent counts the cohort the request describes and recommends none.
+
+# Saving a cohort is a draft kept for the content brief with its author, a
+# time, a version number and the count and breakdowns as they stood. It holds
+# a count and no person. Nothing is sent or exported, and no segment, profile
+# or consent record is changed.
+changes:
+  - {tool: save_audience_cohort, waits_for_approval: false}

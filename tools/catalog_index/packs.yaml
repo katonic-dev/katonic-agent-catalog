@@ -134,7 +134,7 @@ packs:
     name: Marketing
     heading: AI agents for marketing
     company: Tarnwell Group
-    examples: [Market Research Summary, Content Drafting, Claim Check, Competitor Brief, Published Content Review, Customer Voice Summary, Campaign Results Summary, Win and Loss Summary, Editorial Calendar Check, Mira]
+    examples: [Market Research Summary, Content Drafting, Claim Check, Competitor Brief, Published Content Review, Customer Voice Summary, Campaign Results Summary, Win and Loss Summary, Editorial Calendar Check, Audience Analyst, Audience Cohort Builder, Content Trends, Account Profile, Mira]
   - folder: it
     group: department
     name: IT

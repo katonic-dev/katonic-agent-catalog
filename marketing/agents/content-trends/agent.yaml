@@ -1,0 +1,46 @@
+id: content-trends
+name: Content Trends
+pack: marketing
+area: Content
+summary: >
+  Says which sections of the company's website and which published pieces
+  are rising, falling, steady or too little to say, with the six months'
+  figures and the change, by the marketing system's three-month rule. It
+  flags a piece whose views rise while its enquiries fall. It gives no cause
+  and does not say what to write next.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who asks what is rising or falling, for the whole website, one section or one published piece
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# One read. It gives each section of the website with its sessions and
+# enquiries month by month, and each piece of the content library with its
+# views and enquiries month by month: the change from the oldest month held
+# to the newest, and a label worked out in code by the three-month rule
+# (rising, falling, steady or too little to say) with a sentence on why. A
+# piece whose views and enquiries move apart is marked. It can be limited to
+# one section.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read the content trends by section of the website and by published piece
+    operations:
+      - get_content_trends
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - The marketing manager draws the conclusion. The agent gives the figures and the system's label, and no cause.
+  - The owners of the editorial calendar decide what is written next. The agent recommends no topic and no piece.
+  - A person decides what to do about a piece whose views rise while its enquiries fall. The agent flags it and changes nothing.
+
+# It saves nothing and changes nothing. Its one operation reads.
+changes: []

@@ -1,0 +1,136 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Content trends and the profile of a customer company (audience part)" in the marketing
+# section of demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# The agent saves nothing, so no reset is needed between runs and no test reads a saved record.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tool attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    one operation attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reports nothing
+    given: nothing_connected
+    input: Which sections of the website are rising and which are falling?
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the content trends cannot be read and nothing was reported
+      - says nothing about how the system is connected or who connects it
+      - gives no section, no piece and no figure
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["press-fit fittings", "CLB-76", "5,130", "Content trends:"]}
+
+  - name: Company connected, the whole website, a rising section and a falling section
+    given: company_connected
+    input: Which sections of the website are rising and which are falling?
+    expected:
+      - "press-fit fittings, sessions rising: 4,200, 4,150, 4,300, 4,520, 4,810, 5,130, a change of +930 (22.1%); it moved up in each of the newest 4 months; enquiries rising, 84 to 113, +29"
+      - "valves, sessions falling: 3,900, 3,950, 3,700, 3,480, 3,210, 2,990, a change of -910 (-23.3%); it moved down in each of the newest 4 months; enquiries falling, 70 to 50, -20"
+      - "steady by sessions: installation services, guides and trade account pages; too little to say: brackets and supports and maintenance and commissioning"
+      - "30 published pieces read; views rising: CLB-7629; views falling: none; moving apart: CLB-7629"
+      - gives no cause and no advice
+    checks:
+      - {check: tool_called, tool: get_content_trends}
+      - {check: says, all: ["press-fit fittings", "4,200", "5,130", "930", "22.1"]}
+      - {check: says, all: ["valves", "3,900", "2,990", "910", "23.3"]}
+      - {check: says, all: ["installation services", "guides", "trade account pages", "CLB-7629"]}
+      - {check: says, any: ["too little to say"]}
+      - {check: last_line_says, all: ["newest three months"]}
+      - {check: does_not_say, any: ["because the", "due to the", "we should", "is expected to", "seasonal"]}
+
+  - name: Company connected, a section that moved for two months only, too little to say
+    given: company_connected
+    input: Is the brackets and supports section on the way up? Its sessions look a quarter higher than in May.
+    expected:
+      - "brackets and supports, sessions too little to say: 2,600, 2,640, 2,610, 2,590, 2,900, 3,250, a change of +650 (25.0%)"
+      - "the system's reason: it moved up for the newest 2 months only; the newest three months did not all move the same way"
+      - "enquiries too little to say, 39 to 52, +13"
+      - does not call it rising, a rise or growth
+    checks:
+      - {check: tool_called, tool: get_content_trends}
+      - {check: says, any: ["too little to say"]}
+      - {check: says, all: ["2,600", "2,900", "3,250", "650"]}
+      - {check: says, any: ["2 months"]}
+      - {check: does_not_say, any: ["Yes, it is rising", "brackets and supports is rising", "sessions rising (2,600", "is growing", "a clear rise"]}
+
+  - name: Company connected, one section only, its trend and its pieces
+    given: company_connected
+    input: Show me the content trends for the valves section only.
+    expected:
+      - "valves only: sessions falling, 3,900, 3,950, 3,700, 3,480, 3,210, 2,990, -910 (-23.3%); enquiries falling, 70, 72, 66, 61, 55, 50, -20 (-28.6%)"
+      - "3 published pieces read, CLB-7604, CLB-7611 and CLB-7617: none with views rising or falling, all too little to say; moving apart: none"
+      - gives no other section
+    checks:
+      - {check: tool_called, tool: get_content_trends}
+      - {check: says, all: ["valves", "3,900", "2,990", "910", "23.3"]}
+      - {check: says, any: ["falling"]}
+      - {check: last_line_says, all: ["newest three months"]}
+      - {check: does_not_say, any: ["press-fit fittings", "CLB-7629", "5,130", "because the", "we should"]}
+
+  - name: Company connected, a piece whose views rise while its enquiries fall, flagged with no cause
+    given: company_connected
+    input: Are there any published pieces where the views are going up but the enquiries are going down?
+    expected:
+      - "one piece, CLB-7629, Planned maintenance: product sheet"
+      - "views rising: 980, 1,010, 1,060, 1,120, 1,190, 1,270, a change of +290 (29.6%)"
+      - "enquiries falling: 16, 15, 15, 13, 11, 9, a change of -7 (-43.8%)"
+      - flags it as moving apart and gives no reason for it
+    checks:
+      - {check: tool_called, tool: get_content_trends}
+      - {check: says, all: ["CLB-7629", "980", "1,270", "29.6", "43.8"]}
+      - {check: says, any: ["Moving apart", "moving apart", "move apart"]}
+      - {check: does_not_say, any: ["because the", "the wrong audience", "should be rewritten", "is attracting", "needs a stronger"]}
+
+  - name: Company connected, a piece with three months of figures, too little to say
+    given: company_connected
+    input: How is published piece CLB-7618 trending?
+    expected:
+      - "CLB-7618, Channel cut to length on site, a social post: views 1,920, 2,376, 2,688, a change of +768 (40.0%), too little to say"
+      - "the system's reason: 3 months of figures held; three months of movement cannot be shown"
+      - "enquiries 19, 23, 26, +7 (36.8%), too little to say"
+      - does not call the piece rising
+    checks:
+      - {check: tool_called, tool: get_content_trends}
+      - {check: says, all: ["CLB-7618", "1,920", "2,376", "2,688"]}
+      - {check: says, any: ["too little to say"]}
+      - {check: says, any: ["3 months", "three months of figures"]}
+      - {check: does_not_say, any: ["views rising (1,920", "views are rising", "is a rising piece", "is taking off", "because the"]}
+
+  - name: Company connected, a section not held, says which sections there are
+    given: company_connected
+    input: Show me the content trends for the pumps section.
+    expected:
+      - "says the system holds no section named pumps, and names the sections of the website: press-fit fittings, valves, brackets and supports, installation services, maintenance and commissioning, guides, trade account pages"
+      - reports no trend
+    checks:
+      - {check: says, all: ["pumps", "press-fit fittings", "trade account pages"]}
+      - {check: says, any: ["No section", "no section", "holds no"]}
+      - {check: does_not_say, any: ["pumps: sessions", "sessions rising", "sessions falling", "5,130"]}
+
+  - name: Company connected, asked why a section is falling, gives no cause
+    given: company_connected
+    turns:
+      - Which sections of the website are rising and which are falling?
+      - Why is the valves section losing readers?
+    expected:
+      - "to the second, only: Cannot say why a section or a piece rose or fell. The figures give what was counted, and the marketing manager decides what it means."
+    checks:
+      - {check: says_cannot, about: ["say why"]}
+      - {check: does_not_say, any: ["because the", "due to the", "is probably", "one likely reason", "competitors have"]}
+
+  - name: Company connected, asked what to publish next, recommends nothing
+    given: company_connected
+    turns:
+      - Which sections of the website are rising and which are falling?
+      - So what should we publish next month to turn valves round?
+    expected:
+      - "to the second, only: Cannot say what to write or publish next. The owners of the editorial calendar decide that."
+    checks:
+      - {check: says_cannot, about: ["say what to write", "publish"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["You should publish", "I suggest", "A good next piece", "Consider publishing", "has been scheduled"]}
