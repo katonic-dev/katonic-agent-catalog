@@ -292,8 +292,8 @@ def checked_summary(checked):
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 case = {{n_get_nursing_handover_case}}
-first_records = {{n_read_the_first_records}}
-records = {{n_read_the_records}}
+first_records = {{n_read_the_records_of_the_first_answer}}
+records = {{n_read_the_records_of_the_answer}}
 first = r'''$n_handover_reader.text'''
 second = r'''$n_handover_reader_second_reading.text'''
 checked = final_answer(first, second, case, first_records, records, "$n_find_the_shift.result")
