@@ -1,0 +1,108 @@
+# Installation Shift Handover, Code step 2: hold the read to the shift log asked for, and print the ids of the shift log, the records it names and every record the first answer names. The same text as answer_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"\b(?:SHL|PTW|SOV|MOC|IR|PER)-\d+\b"
+NOTHING = "Nothing was saved."
+MOST_IDS = 40
+MARKS = ('carried over', 'on target', 'past its end', 'expires next shift', 'overdue', 'unacknowledged', 'below target', 'no report', 'rules silent')
+ALLOWED = {'SHR-1': ('carried over', 'past its end'), 'SHR-2': ('carried over', 'expires next shift', 'overdue'), 'SHR-3': ('carried over', 'unacknowledged'), 'SHR-4': ('on target', 'below target', 'rules silent'), 'SHR-5': ('carried over', 'no report')}
+REQUIRED = ('SHR-4',)
+PROPOSALS = (('for the incoming supervisor, the handover rules are silent', ('rules silent',)), ('for the incoming supervisor, items to act on at the start of the shift', ('past its end', 'expires next shift', 'overdue', 'unacknowledged', 'below target', 'no report')))
+DEFAULT = 'for the incoming supervisor, everything carried over in order'
+READ_KEYS = ("id", "permits_live", "overrides_in_force", "events", "added_by_the_company")
+WORKED_KEYS = ("headline", "rule_measures", "proposal_the_rules_give")
+MEASURE_KEYS = ("item", "rule", "standing", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _measures(case):
+    return case["added_by_the_company"]["rule_measures"]
+
+
+def _proposal(case):
+    """The first proposal of the rules whose marks a row has; otherwise the default."""
+    standings = {m["standing"] for m in _measures(case)}
+    for proposal, marks in PROPOSALS:
+        if standings & set(marks):
+            return proposal
+    return DEFAULT
+
+
+def checked_read(case, asked=""):
+    """The handover read of the shift log, held to the shift log asked for and to the parts the draft is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("The read did not come back as one shift log with its measures. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("The message names %s and the shift log that was read is %s. %s" % (asked, case["id"], NOTHING))
+    worked = case["added_by_the_company"]
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the draft is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    faults = []
+    if not _measures(case):
+        faults.append("it gives no measure")
+    for m in _measures(case):
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("a measure lacks %s" % ", ".join(lacks))
+        elif m["rule"] not in ALLOWED:
+            faults.append('a measure has the rule "%s", which is not one of %s' % (m["rule"], ", ".join(ALLOWED)))
+        elif m["standing"] not in MARKS:
+            faults.append('%s has the standing "%s", which is not one of: %s' % (m["rule"], m["standing"], ", ".join(MARKS)))
+        elif m["standing"] not in ALLOWED[m["rule"]]:
+            faults.append('%s has the standing "%s", which that rule does not give' % (m["rule"], m["standing"]))
+        elif not _plain(m["sentence"]) or not _plain(m["item"]):
+            faults.append("%s has no sentence or no item" % m["rule"])
+    if not faults:
+        given = [m["rule"] for m in _measures(case)]
+        absent = [r for r in REQUIRED if r not in given]
+        if absent:
+            faults.append("the measures give no row for %s" % ", ".join(absent))
+    if not faults and _proposal(case) != worked["proposal_the_rules_give"]:
+        faults.append("the marks give the proposal %s and the read gives %s" % (_proposal(case), worked["proposal_the_rules_give"]))
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the shift log names: its permits live, its overrides in force and the incident reports its events name."""
+    return _once(list(case["permits_live"]) + list(case["overrides_in_force"]) +
+                 [e["incident_report"] for e in case["events"] if e.get("incident_report")])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the shift log, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_shift_handover_case}}
+answer = r'''$n_handover_reader.text'''
+print(json.dumps(answer_ids(answer, case, "$n_find_the_shift.result")), end="")

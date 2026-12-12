@@ -1,12 +1,14 @@
-# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step
-# finds the shift log, a Tool step reads it with every rule measured, Code steps write every row from the operations
-# system's fields and sentences and the reply, and a Tool step saves the draft. The system gives every standing and
-# sentence, so there is no model step.
-# Written by hand in the plain form of docs/agent-folder-format.md.
+# The workflow of this agent, started by hand from Work Room, Automations. It is the graph of workflow/ (see
+# workflow/README.md): a Tool step reads the shift log with every rule measured, an Agent step hands the reading of the
+# words to the published handover reader, Code steps name the records its answer rests on, a Tool step reads them and
+# Code steps check the answer against them, a second Agent step hands any faults back to it once for a second reading
+# and the same check decides, code writes the rows from the system's measures and keeps the rules' proposal (a finding to
+# look at makes it stricter), and the draft is saved. Written by hand in the form of docs/agent-folder-format.md for a
+# model-led agent.
 name: Installation Shift Handover
 agent: installation-shift-handover
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run drafts the handover note of one shift from the shift handover rules SHR-1 to SHR-5, saves it as a draft and returns it for the incoming supervisor.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one shift log and the records its words point at, sets the handover reader's findings beside the rows of the shift handover rules SHR-1 to SHR-5, saves the handover as a draft and returns it for the incoming supervisor.
 trigger:
   kind: by_hand
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -17,13 +19,15 @@ form:
   - {id: shift_id, label: Shift log, kind: text, required: true, example: SHL-0000}
 message: "Draft the handover note for shift {{shift_id}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft
-result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result: workflow             # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
 result_goes_to: The incoming supervisor, in Work Room
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each test of tests.yaml that sends one message to the company connected (SHL-1301, SHL-1302, SHL-1303, SHL-1304). A test passes at five passes in a row.
-  - After each of those runs the company holds the draft the result says was saved, read with list_shift_handovers, and the shift log is as it was.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (SHL-1301 to SHL-1309). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with list_shift_handovers, with the rows, the proposal, the summary and the findings filled in, and the shift log is as it was.
+  - The trace of the first agent step lists the look-ups the handover reader chose. Record them for each test, beside the look-ups the test names. A right run of SHL-1302 searches the closed drain drum and reads SOV-1232 or MOC-3103; a right run of SHL-1301 and of SHL-1305 reads the incident report the event names.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With SHL-1309 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the note is saved.
   - Started once with SHL-1399. The run ends at the step that reads it, with the system's own words, and nothing is saved.
   - Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentence that says the message names no shift log.
-  - Record what the Request step receives when the field is filled in, from the builder's Test tab and from the published form. The first Code step reads it in each shape its README names.
-  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
-  - The workflow's result is the last Code step's text, word for word.
+  - Record how the save's arguments had to be given, each field by itself or the body under one name, and whether the list fields rows and findings arrive as lists. Record how the ids argument of the two reads of named records arrives.
+  - The workflow's result is the last Code step's text, word for word, with both tables.
