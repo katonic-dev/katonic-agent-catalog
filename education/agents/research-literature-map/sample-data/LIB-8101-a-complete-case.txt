@@ -1,0 +1,50 @@
+Simulated record of the Corrowdale University library index. Every paper, author, journal and institution is simulated.
+A complete case: the paper and every work the index records as citing it hold an abstract. Years are those of the
+university date 2026-11-30.
+
+LIB-8101, journal article, 2017
+Lead time from upstream gauges in short-range flood warning
+Ilse Marrow (Corrowdale University), Tobin Ashgrove (Corrowdale University)
+Meridia Journal of River Studies
+Abstract: We show that the time between a rise at an upstream river gauge and the same rise at a town gauge downstream
+is steady enough to give a usable flood warning. Across 14 river reaches the travel time of a flood peak varied by less
+than 20 percent between events. We propose a warning rule that issues an alert when the upstream gauge passes a set
+level, and we show that it gives at least 3 hours of warning on reaches longer than 25 km. The rule needs no rainfall
+forecast.
+
+Works the index records as citing LIB-8101
+
+LIB-8102, journal article, 2020
+Adding tributary gauges to upstream warning rules
+Petra Lindqvale (Fenmarsh Polytechnic), Marlow Reach Hydrology Letters
+Abstract: We extend the upstream gauge warning rule of Marrow and Ashgrove to reaches where a tributary joins between
+the two gauges. Adding the tributary gauge to the rule kept the travel time steady in 9 of 11 reaches. Whether the rule
+holds where two tributaries join remains an open question.
+
+LIB-8103, journal article, 2021
+An upstream gauge warning for the town of Ellery Bridge
+Osric Fenwell (the Meridia Water Office), Hana Corriveau (the Meridia Water Office), Annals of the Meridia Water Society
+Abstract: We apply the upstream gauge warning rule to the river reach above Ellery Bridge, a town of 8,000 people. Over
+four flood seasons the rule gave between 4 and 6 hours of warning. The town's emergency team uses it beside its rainfall
+alerts.
+
+LIB-8104, journal article, 2023
+Does flood travel time stay steady in steep catchments?
+Dario Pellwyn (Oldwater Cross University), Wen Halloway (Oldwater Cross University), Meridia Journal of River Studies
+Abstract: We test the claim that flood peak travel time is steady between events, using 30 years of gauge records from
+six steep upland reaches. Travel time varied by up to 45 percent, well above the variation reported for lowland reaches.
+It is not yet known whether a warning rule can be adjusted for steep reaches by using the rate of rise.
+
+LIB-8105, journal article, 2024
+Travel time is not enough: the case against single gauge warning
+Saskia Bruhl (Harlan Vale Institute), Marlow Reach Hydrology Letters
+Abstract: We argue that warning rules based on one upstream gauge give false comfort. A rule that ignores rainfall below
+the upstream gauge misses floods that start in the lower catchment, which made up a third of the floods in our records.
+We call for warning rules that combine gauges with rainfall radar.
+
+LIB-8106, conference paper, 2025
+Upstream gauge alerts for school transport in a rural district
+Kofi Annerby (Corrowdale University), Ilse Marrow (Corrowdale University), Corrowdale Papers in Earth Science
+Abstract: We apply upstream gauge alerts to decisions on school transport in a rural district with 23 river crossings.
+The alerts reached the transport office before every road closure in two winters. How much lead time a transport office
+needs to change its routes has not been studied.

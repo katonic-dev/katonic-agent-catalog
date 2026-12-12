@@ -85,7 +85,7 @@ PACKS = {
     }},
     "banking": {"system": "bank", "spec": "demo-bank/tools/workflows"},
     "manufacturing": {"system": "manufacturer"},
-    "education": {"system": "university"},
+    "education": {"system": "university", "agent_specs": "demo-university/tools/workflows"},
     "government": {"agent_specs": "demo-municipality/tools/workflows"},
     "healthcare": {"agent_specs": "demo-health/tools/workflows"},
 }
