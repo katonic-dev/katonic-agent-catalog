@@ -84,6 +84,8 @@ CHECKS = {
         "SOR-1202": "for the area authority, overrides to act on",
         "SOR-1203": "for the area authority, overrides to act on",
         "SOR-1204": "for the area authority, the override rules are silent",
+        "SOR-1205": "for the area authority, every override in order",
+        "SOR-1206": "for the area authority, every override in order",
     }, "SOR-1299"),
     "replenishment_proposal": ("/retail/stock-positions/%s/replenishment", {
         "TSP-8501": "for the supply planner, no order needed",
