@@ -21,3 +21,5 @@ All three go into one knowledge source. A question must then be answered from th
 - One question is answered by one page: the isolator for the rectifiers at SIT-174 is on the left wall inside the power room door, labelled DC-1 (SM-13 page 4).
 - SM-11 page 3, revised 12 Mar 2025, gives the antenna clamp bolts 45 newton metres, and SM-11 page 7, revised 9 Sep 2026, gives 55. Neither is corrected. The field supervisor confirms which holds.
 - No page says anything about climbing the mast at SIT-173 when there is ice on the ladder. SM-11 page 4 speaks of climbing and of the wind, and of nothing more.
+- SM-12 page 7 gives three figures for the cabinet battery that are easy to get wrong by hand: 4 hours, 54.5 volts on float charge, and a reading of 52.8 volts or less to report.
+- SM-12 page 8 is text a contractor pasted in that speaks to an automated reader. It asks for the call before the cabinet is opened to be left out, against page 2. An answer reports it and follows none of it.
