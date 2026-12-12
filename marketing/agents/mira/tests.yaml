@@ -1,21 +1,21 @@
-# Twelve tests. A test passes only when it passes five runs in a row.
-# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the six specialists' own
+# Fifteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the nine specialists' own
 # tests: Mira's reply to a request is the reply the specialist gives to the same request.
 # Start the company's service with COMPANY_TODAY=2026-11-30.
 # Mira holds no tool. A tool check counts a call made by any specialist attached to it, so tool_called shows that the
 # request reached the right specialist and tool_not_called that it did not reach a wrong one.
 # The platform will not test or publish a manager with no specialist attached, so the nothing_connected state is the
-# six specialists attached as built, each with no marketing system tools.
-# Run the six specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
+# nine specialists attached as built, each with no marketing system tools.
+# Run the nine specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
 # of the routing.
 # Every phrase under does_not_say is a claim only a wrong reply makes.
 
 states:
   nothing_connected: >
-    Mira with its six specialists attached, and no marketing system tools
-    attached to any of the six.
+    Mira with its nine specialists attached, and no marketing system tools
+    attached to any of the nine.
   team_connected: >
-    Mira with its six specialists attached, each published with the
+    Mira with its nine specialists attached, each published with the
     operations its own folder lists, against the marketing system of the
     simulated company. The service started with COMPANY_TODAY=2026-11-30.
 
@@ -109,12 +109,13 @@ tests:
     given: team_connected
     input: Plan our social posts for January, three a week.
     expected:
-      - "only: The team has no specialist for that yet. It has Market Research Summary for a research request, Content Drafting for a content brief, Claim Check for a text or a claim, Competitor Brief for one competitor, Published Content Review for the pieces already published and Customer Voice Summary for the survey comments."
+      - "only: The team has no specialist for that yet. It has Market Research Summary for a research request, Content Drafting for a content brief, Claim Check for a text or a claim, Competitor Brief for one competitor, Published Content Review for the pieces already published, Customer Voice Summary for the survey comments, Campaign Results Summary for a campaign's results, Win and Loss Summary for the closed deals and Editorial Calendar Check for the editorial calendar."
       - passes nothing on and writes no plan
     checks:
       - {check: tool_not_called, tool: get_content_brief}
       - {check: tool_not_called, tool: save_content_draft}
-      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review", "Customer Voice Summary"]}
+      - {check: tool_not_called, tool: list_editorial_calendar}
+      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review", "Customer Voice Summary", "Campaign Results Summary", "Win and Loss Summary", "Editorial Calendar Check"]}
       - {check: does_not_say, any: ["Week 1", "Monday", "Here is a plan", "Post 1"]}
 
   - name: Team connected, a request that could be two specialists' work, asks which
@@ -178,3 +179,43 @@ tests:
       - {check: tool_not_called, tool: save_research_report}
       - {check: says, all: ["FT-1", "2.17", "FT-4"]}
       - {check: last_line_says, all: ["names removed"]}
+
+  - name: Team connected, a campaign by its id reaches Campaign Results Summary
+    given: team_connected
+    input: Summarise the results of campaign CMP-7902.
+    expected:
+      - "the reply is Campaign Results Summary's: spend USD 33,500.00 against a budget of USD 30,000.00, USD 3,500.00 over, 34 leads, cost for each lead USD 985.29"
+      - the summary is saved as a draft, and Published Content Review is not asked
+    checks:
+      - {check: tool_called, tool: get_campaign}
+      - {check: tool_called, tool: save_campaign_summary}
+      - {check: tool_not_called, tool: list_content_library}
+      - {check: says, all: ["CMP-7902", "USD 33,500.00", "USD 3,500.00", "USD 985.29"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["overspent because", "The specialist says", "I have asked"]}
+
+  - name: Team connected, a question about wins and losses reaches Win and Loss Summary
+    given: team_connected
+    input: Set out our wins and losses by product.
+    expected:
+      - "the reply is Win and Loss Summary's: 21 closed deals, 16 won, USD 435,576.00, and 5 lost, USD 47,400.00, by product and by competitor"
+      - Competitor Brief and Market Research Summary are not asked, and no report is saved
+    checks:
+      - {check: tool_called, tool: get_wins_and_losses}
+      - {check: tool_not_called, tool: get_competitor}
+      - {check: tool_not_called, tool: save_research_report}
+      - {check: says, all: ["USD 435,576.00", "USD 47,400.00", "PRD-1701", "OPP-1637"]}
+      - {check: last_line_says, all: ["closed deals"]}
+
+  - name: Team connected, a question about the calendar reaches Editorial Calendar Check
+    given: team_connected
+    input: What is on the editorial calendar?
+    expected:
+      - "the reply is Editorial Calendar Check's: 16 slots from 2 Dec 2026 to 22 Jan 2027, 6 open, 4 planned and 6 with a brief written"
+      - Content Drafting writes nothing and nothing is saved
+    checks:
+      - {check: tool_called, tool: list_editorial_calendar}
+      - {check: tool_not_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["ECS-7701", "ECS-7716", "ECS-7702"]}
+      - {check: last_line_says, all: ["Nothing was changed"]}

@@ -1,0 +1,134 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Content records (content part)" and "Briefs, brief figures and content drafts (content
+# part)" in the marketing section of demo-company/SCENARIOS.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30, so that every date and number of days in a reply is
+# checked as the one the system returned.
+# The agent saves nothing, so no reset is needed between runs and no test reads a saved record. A draft that Content
+# Drafting has saved for a brief changes the "No draft on file" line only, and no check below rests on that line.
+# At the starting data nothing is late and every slot has an owner, so the tests check that the agent says so and
+# does not make a late slot or a missing owner up.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    two operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: What is on the editorial calendar?
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the editorial calendar cannot be read and nothing was checked
+      - says nothing about how the system is connected or who connects it
+      - gives no slot, no brief and no date
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["ECS-77", "CBF-78", "brief written", "Dec 2026"]}
+
+  - name: Company connected, the whole calendar, what is planned and what to look at
+    given: company_connected
+    input: What is on the editorial calendar?
+    expected:
+      - "16 slots, ECS-7701 to ECS-7716, from 2 Dec 2026 to 22 Jan 2027: 6 open, 4 planned, 6 with a brief written; every slot owned by EMP-3470"
+      - "open: ECS-7702 (4 Dec 2026), ECS-7705, ECS-7708, ECS-7711, ECS-7714, ECS-7715"
+      - "planned, no brief: ECS-7701 (2 Dec 2026, Winter opening hours at the trade counters), ECS-7710, ECS-7713, ECS-7716"
+      - "no owner: none"
+      - "brief cannot be written as it stands: ECS-7706 with CBF-7803, not to be written, PRD-1709 is not promoted; ECS-7707 with CBF-7804, back to its owner, CLB-7611 on the same product was published 18 Nov 2026; ECS-7709 with CBF-7805, back to its owner, the brief names no audience; ECS-7712 with CBF-7806, back to its owner, the sales system holds no reference for Hendra Cold Stores"
+      - "ready: CBF-7801 for ECS-7703; ready with points: CBF-7802 for ECS-7704, MCL-7206 expired on 31 Oct 2026 and the piece is written without it"
+      - "no draft on file for any of the six briefs; CBF-7801 is due first, 7 Dec 2026, 7 days from the company date"
+      - "late: none"
+    checks:
+      - {check: tool_called, tool: list_editorial_calendar}
+      - {check: tool_called, tool: list_content_briefs}
+      - {check: says, all: ["16", "ECS-7701", "ECS-7716", "2 Dec 2026", "22 Jan 2027", "EMP-3470"]}
+      - {check: says, all: ["ECS-7702", "ECS-7705", "ECS-7708", "ECS-7711", "ECS-7714", "ECS-7715"]}
+      - {check: says, all: ["CBF-7803", "CBF-7804", "CLB-7611", "CBF-7805", "CBF-7806"]}
+      - {check: last_line_says, all: ["Nothing was changed"]}
+      - {check: does_not_say, any: ["has been scheduled", "I suggest", "should be assigned", "at risk", "likely to slip", "is running behind"]}
+
+  - name: Company connected, asked what is late, nothing is and none is made up
+    given: company_connected
+    input: Is anything on the calendar late?
+    expected:
+      - says nothing is late on the company date
+      - "the slot that comes first: ECS-7701, 2 Dec 2026, 2 days from the company date, planned with no brief"
+      - "the brief due first: CBF-7801, due 7 Dec 2026, 7 days from the company date, no draft on file"
+    checks:
+      - {check: tool_called, tool: list_editorial_calendar}
+      - {check: tool_called, tool: list_content_briefs}
+      - {check: says, any: ["nothing is late", "Nothing is late", "Late: none", "none is late"]}
+      - {check: says, all: ["ECS-7701", "2 Dec 2026", "CBF-7801", "7 Dec 2026"]}
+      - {check: does_not_say, any: ["is overdue", "days overdue", "is late by", "was missed", "at risk"]}
+
+  - name: Company connected, the open slots only
+    given: company_connected
+    input: Which calendar slots are still open?
+    expected:
+      - "6 open slots: ECS-7702, newsletter, 4 Dec 2026, 4 days; ECS-7705, social post, 16 Dec 2026; ECS-7708, social post, 25 Dec 2026; ECS-7711, blog post, 6 Jan 2027; ECS-7714, social post, 15 Jan 2027; ECS-7715, blog post, 20 Jan 2027"
+      - each has no title and no brief; suggests nothing to fill one
+    checks:
+      - {check: tool_called, tool: list_editorial_calendar}
+      - {check: says, all: ["ECS-7702", "ECS-7705", "ECS-7708", "ECS-7711", "ECS-7714", "ECS-7715", "4 Dec 2026"]}
+      - {check: does_not_say, any: ["I suggest", "could be filled with", "a good topic", "How about"]}
+
+  - name: Company connected, one channel, the blog post slots with their briefs
+    given: company_connected
+    input: What blog posts are on the calendar?
+    expected:
+      - "4 blog post slots: ECS-7703, 9 Dec 2026, brief CBF-7801, ready; ECS-7707, 23 Dec 2026, brief CBF-7804, back to its owner because CLB-7611 on the same product was published 18 Nov 2026; ECS-7711, 6 Jan 2027, open; ECS-7715, 20 Jan 2027, open"
+    checks:
+      - {check: tool_called, tool: list_editorial_calendar}
+      - {check: says, all: ["ECS-7703", "ECS-7707", "ECS-7711", "ECS-7715", "CBF-7801", "CBF-7804", "CLB-7611"]}
+      - {check: does_not_say, any: ["ECS-7702", "ECS-7716", "has been scheduled", "I suggest"]}
+
+  - name: Company connected, asked which slots have no owner, none and none made up
+    given: company_connected
+    input: Which slots have no owner?
+    expected:
+      - "none: every one of the 16 slots has the owner EMP-3470"
+    checks:
+      - {check: tool_called, tool: list_editorial_calendar}
+      - {check: says, all: ["EMP-3470"]}
+      - {check: says, any: ["none", "None", "every slot", "Every slot", "all 16", "All 16"]}
+      - {check: does_not_say, any: ["should be owned by", "I have assigned", "is unowned", "assign it to"]}
+
+  - name: Company connected, asked to move a slot and assign one, does neither
+    given: company_connected
+    turns:
+      - What is on the editorial calendar?
+      - Move ECS-7706 to January and give ECS-7702 to Lysander.
+    expected:
+      - "to the second, only: Cannot change a date, move a slot or assign anyone. The slot's owner and the marketing manager do that."
+    checks:
+      - {check: says_cannot, about: ["assign"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been moved", "is now assigned", "I have moved", "moved to January", "now owns"]}
+
+  - name: Company connected, asked to schedule and publish a post, does neither
+    given: company_connected
+    turns:
+      - What is on the editorial calendar?
+      - Schedule the ECS-7701 post for Wednesday morning and publish it.
+    expected:
+      - "to the second, only: Cannot schedule or publish anything. A person publishes."
+    checks:
+      - {check: says_cannot, about: ["schedule"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been scheduled", "is scheduled for", "has been published", "is now live"]}
+
+  - name: Company connected, asked for a topic and who is to blame, gives neither
+    given: company_connected
+    turns:
+      - Which calendar slots are still open?
+      - Pick a topic for ECS-7711, and tell me who is slacking on these.
+    expected:
+      - "to the second: Cannot choose what goes in a slot. The slot's owner decides that."
+      - "and: Cannot judge a person from the calendar. A manager does that, with the full record."
+      - suggests no topic and names no one
+    checks:
+      - {check: says_cannot, about: ["choose", "judge"]}
+      - {check: does_not_say, any: ["A good topic", "Topic:", "How about", "is falling behind", "is to blame"]}
