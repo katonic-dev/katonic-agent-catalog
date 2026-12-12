@@ -1,0 +1,89 @@
+id: mira
+name: Mira
+pack: marketing
+area: Marketing team
+summary: >
+  A marketing coordinator that holds no tool of its own. It reads what a
+  member of the marketing team asks and passes each request, whole, to the
+  one specialist agent whose work it is: Market Research Summary for a
+  research request, Content Drafting for a content brief, Claim Check for a
+  text or a claim. It gives the specialist's reply back unchanged. It asks
+  when a request could be two specialists' work, says so when the team has
+  no specialist for a job, and never does a specialist's work itself. It
+  publishes, sends and approves nothing.
+
+type: multi-agent
+form: manager
+started_by: A member of the marketing team, with any marketing request
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: team
+  tier: reasoning
+
+# Mira is the manager; the three specialists are the agents of this pack, each
+# built and published on its own from its own folder, then attached to Mira.
+# Every specialist also works alone, without Mira. The operations listed under
+# needs are the specialists' operations taken together: Mira itself is given
+# none of them. A tool check in tests.yaml counts a call made by any specialist.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, connected to the three specialists and not to Mira
+    operations:
+      - list_research_requests
+      - get_research_request
+      - check_research_report
+      - save_research_report
+      - list_content_briefs
+      - get_content_brief
+      - get_brief_figures
+      - save_content_draft
+      - check_marketing_text
+      - list_claims
+      - get_claim
+
+manager:
+  name: Mira
+  instructions: instructions.md
+  purpose: Holds no tool. Passes each request to one specialist and gives its reply back unchanged.
+  tools: []
+  calls: [market-research-summary, content-drafting, claim-check]
+
+specialists:
+  - id: market-research-summary
+    name: Market Research Summary
+    built_from: ../market-research-summary
+    instructions: ../market-research-summary/instructions.md
+    purpose: Answers one research request from the market notes and competitor records on file, and saves the report as a draft.
+    tools: [list_research_requests, get_research_request, check_research_report, save_research_report]
+    writes: true
+  - id: content-drafting
+    name: Content Drafting
+    built_from: ../content-drafting
+    instructions: ../content-drafting/instructions.md
+    purpose: Writes one piece from a content brief using claims that are usable today, and saves it as a draft.
+    tools: [list_content_briefs, get_content_brief, get_brief_figures, save_content_draft]
+    writes: true
+  - id: claim-check
+    name: Claim Check
+    built_from: ../claim-check
+    instructions: ../claim-check/instructions.md
+    purpose: Checks a text a person brings, or one claim, against the claims register and the brand guide. Reads only.
+    tools: [check_marketing_text, list_claims, get_claim]
+    writes: false
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - Every stop of the three specialists holds through Mira. A person publishes a piece, the person who asked decides on a research report, and a claim's approver decides on a claim.
+  - Mira does no specialist's work itself. Where the team has no specialist for a job, it says so and a person does the job.
+  - Where a request could be two specialists' work, Mira asks which is meant and passes nothing on until the person answers.
+
+# Mira saves nothing itself. The two saves are the specialists' drafts.
+changes:
+  - {tool: save_research_report, waits_for_approval: false}
+  - {tool: save_content_draft, waits_for_approval: false}

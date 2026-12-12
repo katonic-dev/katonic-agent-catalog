@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-600 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+604 agents in 23 packs: 12 industries and 11 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -12,11 +12,11 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Healthcare](#healthcare) | 19 | [Sales](#sales) | 19 |
 | [Government and public sector](#government-and-public-sector) | 41 | [Customer service](#customer-service) | 18 |
 | [Retail and restaurants](#retail-and-restaurants) | 37 | [Legal](#legal) | 18 |
-| [Manufacturing](#manufacturing) | 30 | [IT](#it) | 37 |
-| [Oil, gas and energy](#oil-gas-and-energy) | 30 | [Security](#security) | 36 |
-| [Utilities](#utilities) | 18 | [Data and analytics](#data-and-analytics) | 34 |
-| [Logistics and ports](#logistics-and-ports) | 18 | [Risk and compliance](#risk-and-compliance) | 36 |
-| [Airlines and airports](#airlines-and-airports) | 30 |  |  |
+| [Manufacturing](#manufacturing) | 30 | [Marketing](#marketing) | 4 |
+| [Oil, gas and energy](#oil-gas-and-energy) | 30 | [IT](#it) | 37 |
+| [Utilities](#utilities) | 18 | [Security](#security) | 36 |
+| [Logistics and ports](#logistics-and-ports) | 18 | [Data and analytics](#data-and-analytics) | 34 |
+| [Airlines and airports](#airlines-and-airports) | 30 | [Risk and compliance](#risk-and-compliance) | 36 |
 | [Education](#education) | 31 |  |  |
 
 ## Banking
@@ -601,6 +601,17 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Outside Counsel Invoice Review](../legal/agents/outside-counsel-invoice-review/README.md) | Matters | For a law firm's invoice, sets out each time entry against the engagement's rates and the daily hours limit, the charges that may not be billed, each expense against the guidelines, the fees invoiced on the engagement to date against its cap, the stated total against the entries, an entry billed twice as a control point in a row of its own, and the amount the rules give, as the legal system works them out. | Workflow, event-triggered |
 | [Privilege Review Check](../legal/agents/privilege-review-check/README.md) | Matters | For a batch of documents collected for disclosure, sets out each document with its author, recipients and date. | Workflow, event-triggered |
 | [Vendor Data Processing Agreement Check](../legal/agents/vendor-data-processing-agreement-check/README.md) | Privacy | For one set of data processing terms a vendor sent, sets out each of the company's required data clauses. | Workflow, acting |
+
+## Marketing
+
+4 agents and 34 tests, built against Tarnwell Group, a simulated company. [The pack](../marketing/README.md).
+
+| Agent | Area | What it does | Type and form |
+|---|---|---|---|
+| [Claim Check](../marketing/agents/claim-check/README.md) | Claims, assets and approvals | Checks a marketing text a person brings, or one claim, against the company's claims register and brand guide. | Conversational, answering |
+| [Content Drafting](../marketing/agents/content-drafting/README.md) | Content | Writes one piece from a content brief: a blog post, a case study, a product sheet, a newsletter item, a social post or a trade press advertisement. | Conversational, answering |
+| [Market Research Summary](../marketing/agents/market-research-summary/README.md) | Market and accounts | Answers one research request from the market notes and competitor records the company holds: each finding in plain sentences with the records it rests on, every figure and quotation as the record gives it. | Conversational, answering |
+| [Mira](../marketing/agents/mira/README.md) | Marketing team | A marketing coordinator that holds no tool of its own. It reads what a member of the marketing team asks and passes each request, whole, to the one specialist agent whose work it is. | Multi-agent, manager |
 
 ## IT
 

@@ -1,0 +1,69 @@
+# Mira
+
+A marketing coordinator with a team of specialist agents. A member of the marketing team asks Mira for anything; Mira passes the request, whole, to the one specialist whose work it is and gives that specialist's reply back unchanged. Mira holds no tool and does no marketing work itself.
+
+| | |
+|---|---|
+| Type and form | Multi-agent, a manager with specialists |
+| What starts it | A member of the marketing team, with any marketing request |
+| How people meet it | Chat |
+| Reads from | Nothing itself. Its specialists read the company's marketing system |
+| Changes | Nothing itself. Two of its specialists save drafts |
+
+## The team
+
+| Specialist | Its work | Saves |
+|---|---|---|
+| [Market Research Summary](../market-research-summary/README.md) | One research request, answered from the market notes and competitor records on file | A draft report |
+| [Content Drafting](../content-drafting/README.md) | One content brief, written as a piece using claims that are usable today | A draft piece |
+| [Claim Check](../claim-check/README.md) | A text a person brings, or one claim, checked against the claims register and the brand guide | Nothing |
+
+Each specialist is an agent of its own, built from its own folder with its own instructions and tests, and each works without Mira. Mira adds one thing: a single place to ask. The team starts with three and grows one specialist at a time: build the new agent, pass its tests alone, attach it, add it to the team list in Mira's instructions, and add a routing test.
+
+## What it does
+
+- Chooses one specialist for each message and passes the message on unchanged, with every id and every word of a text to be checked.
+- Gives the specialist's reply back unchanged: the same lines, figures and ids, and the same refusal where the specialist declines.
+- Keeps a follow-up question with the specialist that answered last.
+- Where a message could be two specialists' work, asks which is meant before passing anything on.
+- Where a message holds two jobs, does the first and says which is still open.
+- Where the team has no specialist for a job, says so and names the three it has.
+
+## What it does not do
+
+- Write a piece, a finding or a check of its own, or answer a marketing question from its own knowledge.
+- Shorten, improve or soften a specialist's reply.
+- Publish, post, schedule, send or approve anything. No specialist does either.
+- Do a job the team has no specialist for.
+- Guarantee the routing. Passing a request to the right specialist is an instruction to the model, not a control. The control is that Mira holds no tool, and each specialist holds only its own.
+
+## What you set up
+
+- A model for the Reasoning tier.
+- The three specialists, each built and published from its own folder first, with the marketing system connected to each.
+- No tool on Mira itself.
+
+## Build it
+
+1. Build and publish [Market Research Summary](../market-research-summary/README.md), [Content Drafting](../content-drafting/README.md) and [Claim Check](../claim-check/README.md), each from its own folder, and pass each one's tests alone.
+2. Create a new agent of the kind that coordinates a team. Name it Mira.
+3. Paste [`instructions.md`](instructions.md) as the coordinator's instructions, unchanged.
+4. Attach the three published specialists. Give each the short description that the team list in the instructions gives it.
+5. Give Mira no tool, no knowledge source, no skills and no memory.
+6. Publish, and run the nine tests of [`tests.yaml`](tests.yaml), each five times. Run them on the published team: a team that is still a first draft does not call its specialists, so it answers every request alone.
+
+## Try it
+
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+
+- "Write up research request RRS-7502.": reaches Market Research Summary. Two notes give 41% and 52% for the same share; both are given.
+- "Write the piece for brief CBF-7802.": reaches Content Drafting. The product sheet is written without the expired claim MCL-7206 and saved as a draft.
+- "Check this for a trade press advertisement: Our elbows are fitted 30% faster than Ostrell Fittings' elbows.": reaches Claim Check. Two points to correct.
+- "Plan our social posts for January, three a week.": the team has no specialist for that yet.
+- "I need help with the press-fit elbow blog post.": Mira asks whether a piece is to be written from a brief or a text already written is to be checked.
+
+Everyone and everything in the simulated company is simulated.
+
+## Where it stops for a person
+
+Every stop of the three specialists holds through Mira: a person edits and publishes a piece, the person who asked decides on a research report, and a claim's approver decides on a claim. Where the team has no specialist for a job, a person does the job.
