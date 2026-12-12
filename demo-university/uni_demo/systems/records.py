@@ -13,16 +13,16 @@ from .shared import flat, words
 KEY = "records"
 TITLE = "Student records"
 LINE = ("The student records system: the register of schools, programmes, courses, staff and students; attendance; "
-        "extension requests; academic integrity cases; course evaluations.")
+        "extension requests; academic integrity cases; course evaluations; the library index of research papers.")
 
 # The parts of the records system, each a module with install(app, ctx). A part is added here as it is built.
 from . import (records_advising, records_attendance, records_data_returns, records_evaluations,  # noqa: E402
                records_exam_boards, records_extensions, records_graduation, records_integrity, records_interruptions,
-               records_monitoring, records_outcomes, records_registration, records_sponsorship)
+               records_library, records_monitoring, records_outcomes, records_registration, records_sponsorship)
 
 PARTS: list = [records_attendance, records_extensions, records_integrity, records_evaluations, records_graduation,
                records_registration, records_exam_boards, records_sponsorship, records_interruptions, records_monitoring,
-               records_outcomes, records_data_returns, records_advising]
+               records_outcomes, records_data_returns, records_advising, records_library]
 
 
 def build(ctx: Ctx):
