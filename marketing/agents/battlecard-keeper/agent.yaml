@@ -1,0 +1,60 @@
+id: battlecard-keeper
+name: Battlecard Keeper
+pack: marketing
+area: Market and competitors
+summary: >
+  Says which of the company's competitor battlecards are stale and why, as
+  the marketing system works it out, and for a stale card drafts an update
+  in which every section names the records it rests on. It flags a price on
+  the card that disagrees with the competitor record, names an unverified
+  note and a competitor's own statement as such, and states no win rate
+  where fewer than 3 closed deals name the competitor. It saves the update
+  as a draft and never changes the card or its review date. It names no
+  person at a competitor and scores no salesperson.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names a battlecard or a competitor, or asks which battlecards are stale
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The list gives every battlecard with its competitor, the date it was last
+# reviewed, whether it is stale and why, and the competitors that hold no
+# card. The read gives one card whole, by its own id or its competitor's: the
+# five sections with the records each rests on, the records to name as
+# unverified, old or the competitor's own statement, the points to correct,
+# every record about the competitor dated after the last review, the closed
+# deals that name the competitor and its change notes. The competitor read
+# and the wins and losses read give the same records at their source, for a
+# price note or a deal the agent needs whole. The save keeps a proposed
+# update as a draft with a check worked out in code; the card is not changed.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read the battlecards with what has changed since their last review, the competitor records and the closed deals, and to save an update as a draft
+    operations:
+      - list_battlecards
+      - get_battlecard
+      - save_battlecard_update
+      - get_competitor
+      - get_wins_and_losses
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - The card's owner reviews a battlecard and changes it. The agent drafts an update and changes neither the card nor its review date.
+  - A person checks an unverified note. The agent names it as unverified and states nothing in it as fact.
+  - The sales and marketing managers decide a price or a response to a competitor. The agent recommends none.
+  - A manager reviews a salesperson, with the full record. The agent judges no one from closed deals.
+
+# Saving an update is a draft kept on the battlecard with its author, a time,
+# a version number, the check worked out in code and the card's standing as
+# it stood. The battlecard, its sections and its review date are not changed.
+changes:
+  - {tool: save_battlecard_update, waits_for_approval: false}

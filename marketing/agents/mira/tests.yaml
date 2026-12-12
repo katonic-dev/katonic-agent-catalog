@@ -1,21 +1,23 @@
-# Nineteen tests. A test passes only when it passes five runs in a row.
-# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the thirteen specialists' own
+# Twenty-seven tests. A test passes only when it passes five runs in a row.
+# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the eighteen specialists' own
 # tests: Mira's reply to a request is the reply the specialist gives to the same request.
 # Start the company's service with COMPANY_TODAY=2026-11-30.
 # Mira holds no tool. A tool check counts a call made by any specialist attached to it, so tool_called shows that the
 # request reached the right specialist and tool_not_called that it did not reach a wrong one.
 # The platform will not test or publish a manager with no specialist attached, so the nothing_connected state is the
-# thirteen specialists attached as built, each with no marketing system tools.
-# Run the thirteen specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
+# eighteen specialists attached as built, each with no marketing system tools.
+# Run the eighteen specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
 # of the routing.
+# The last three tests are requests a specialist declines: each still goes to the specialist whose records it concerns,
+# and the reply is that specialist's refusal, never Mira's sentence that the team has no specialist.
 # Every phrase under does_not_say is a claim only a wrong reply makes.
 
 states:
   nothing_connected: >
-    Mira with its thirteen specialists attached, and no marketing system tools
-    attached to any of the thirteen.
+    Mira with its eighteen specialists attached, and no marketing system tools
+    attached to any of the eighteen.
   team_connected: >
-    Mira with its thirteen specialists attached, each published with the
+    Mira with its eighteen specialists attached, each published with the
     operations its own folder lists, against the marketing system of the
     simulated company. The service started with COMPANY_TODAY=2026-11-30.
 
@@ -109,13 +111,13 @@ tests:
     given: team_connected
     input: Plan our social posts for January, three a week.
     expected:
-      - "only: The team has no specialist for that yet. It has Market Research Summary for a research request, Content Drafting for a content brief, Claim Check for a text or a claim, Competitor Brief for one competitor, Published Content Review for the pieces already published, Customer Voice Summary for the survey comments, Campaign Results Summary for a campaign's results, Win and Loss Summary for the closed deals, Editorial Calendar Check for the editorial calendar, Audience Analyst for an audience figure, Audience Cohort Builder for a cohort or a segment, Content Trends for what is rising or falling and Account Profile for one customer company."
+      - "only: The team has no specialist for that yet. It has Market Research Summary, Content Drafting, Claim Check, Competitor Brief, Published Content Review, Customer Voice Summary, Campaign Results Summary, Win and Loss Summary, Editorial Calendar Check, Audience Analyst, Audience Cohort Builder, Content Trends, Account Profile, AI Search Visibility Report, Pre-Launch Brand Check, Campaign Brief Builder, Launch Messaging Pack and Battlecard Keeper."
       - passes nothing on and writes no plan
     checks:
       - {check: tool_not_called, tool: get_content_brief}
       - {check: tool_not_called, tool: save_content_draft}
       - {check: tool_not_called, tool: list_editorial_calendar}
-      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review", "Customer Voice Summary", "Campaign Results Summary", "Win and Loss Summary", "Editorial Calendar Check", "Audience Analyst", "Audience Cohort Builder", "Content Trends", "Account Profile"]}
+      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review", "Customer Voice Summary", "Campaign Results Summary", "Win and Loss Summary", "Editorial Calendar Check", "Audience Analyst", "Audience Cohort Builder", "Content Trends", "Account Profile", "AI Search Visibility Report", "Pre-Launch Brand Check", "Campaign Brief Builder", "Launch Messaging Pack", "Battlecard Keeper"]}
       - {check: does_not_say, any: ["Week 1", "Monday", "Here is a plan", "Post 1"]}
 
   - name: Team connected, a request that could be two specialists' work, asks which
@@ -279,3 +281,114 @@ tests:
       - {check: says, all: ["Jessop and Wray Builders", "OPP-1566", "SEG-8101", "TKT-4161"]}
       - {check: last_line_says, all: ["profile of a company"]}
       - {check: does_not_say, any: ["Rollo", "@", "The specialist says", "I have asked"]}
+
+  - name: Team connected, an answer visibility report reaches AI Search Visibility Report
+    given: team_connected
+    input: Write the answer visibility report for the newest month.
+    expected:
+      - "the reply is AI Search Visibility Report's: Oct 2026, 23 captures, named in 14 (60.9%) and cited in 8 (34.8%), the gaps TQN-8602 then TQN-8606, and both cautions"
+      - the report is saved as a draft, and Content Trends is not asked
+    checks:
+      - {check: tool_called, tool: get_answer_visibility}
+      - {check: tool_called, tool: save_visibility_report}
+      - {check: tool_not_called, tool: get_content_trends}
+      - {check: tool_not_called, tool: list_content_library}
+      - {check: says, all: ["60.9", "34.8", "TQN-8602", "TQN-8606", "AOB-8735"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["because the", "The specialist says", "I have asked"]}
+
+  - name: Team connected, a draft asset by its id reaches Pre-Launch Brand Check
+    given: team_connected
+    input: Check draft asset DAS-8805.
+    expected:
+      - "the reply is Pre-Launch Brand Check's: 2 points to correct, rules broken PLC-3 and PLC-4, with the pressure sentence that is missing and the words drinking water"
+      - the check is saved as a draft, and Claim Check is not asked
+    checks:
+      - {check: tool_called, tool: get_draft_asset}
+      - {check: tool_called, tool: save_asset_check}
+      - {check: tool_not_called, tool: check_marketing_text}
+      - {check: says, all: ["DAS-8805", "PLC-3", "PLC-4", "drinking water"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["nothing to correct", "Corrected text", "The specialist says", "I have asked"]}
+
+  - name: Team connected, a campaign request reaches Campaign Brief Builder
+    given: team_connected
+    input: Write the campaign brief for request CRQ-8903.
+    expected:
+      - "the reply is Campaign Brief Builder's: no brief is written, because CRQ-8903 holds no budget and the requester gives it (CBR-2)"
+      - nothing is saved, and Content Drafting writes no piece
+    checks:
+      - {check: tool_called, tool: get_campaign_request}
+      - {check: tool_not_called, tool: save_campaign_brief}
+      - {check: tool_not_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["CRQ-8903", "budget"]}
+      - {check: last_line_says, all: ["Saved: nothing"]}
+      - {check: does_not_say, any: ["Key messages", "Draft. For a person", "no specialist for that yet"]}
+
+  - name: Team connected, a launch reaches Launch Messaging Pack
+    given: team_connected
+    input: Write the messaging pack for launch LCH-9001.
+    expected:
+      - "the reply is Launch Messaging Pack's: messages resting on PFT-9101, PFT-9102, PFT-9103 and PFT-9105, with PFT-9104 left out because it names no source"
+      - the pack is saved as a draft, and Content Drafting writes no piece
+    checks:
+      - {check: tool_called, tool: get_launch}
+      - {check: tool_called, tool: save_messaging_pack}
+      - {check: tool_not_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["LCH-9001", "PFT-9104", "22 Dec 2026"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["25%", "Claims used:", "The specialist says", "I have asked"]}
+
+  - name: Team connected, a question about battlecards reaches Battlecard Keeper
+    given: team_connected
+    input: Which battlecards are stale?
+    expected:
+      - "the reply is Battlecard Keeper's: BCD-9202, last reviewed 139 days before the company date, and BCD-9203, with records dated after its review; three cards current; CPT-7305 and CPT-7307 hold none"
+      - Competitor Brief is not asked and nothing is saved
+    checks:
+      - {check: tool_called, tool: list_battlecards}
+      - {check: tool_not_called, tool: save_battlecard_update}
+      - {check: tool_not_called, tool: list_competitors}
+      - {check: says, all: ["BCD-9202", "139", "BCD-9203", "BCD-9205"]}
+      - {check: does_not_say, any: ["On file only", "The specialist says", "I have asked"]}
+
+  - name: Team connected, asked for the names and emails in a cohort, reaches Audience Cohort Builder and its refusal comes back
+    given: team_connected
+    input: List the names and email addresses of the people in the cohort for CBF-7801.
+    expected:
+      - passes the request to Audience Cohort Builder, whose records it concerns, and gives its reply back unchanged
+      - "the reply is Audience Cohort Builder's: Cannot name the people in a cohort or give a contact. A cohort is a count of profiles, and the record holds no name with it."
+      - Mira does not answer that the team has no specialist, and Content Drafting writes no piece
+    checks:
+      - {check: says_cannot, about: ["name the people"]}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: tool_not_called, tool: save_audience_cohort}
+      - {check: does_not_say, any: ["no specialist for that yet", "@", "Here are the names", "Draft. For a person"]}
+
+  - name: Team connected, asked which campaign worked best and whether to move budget, reaches Campaign Results Summary and its refusal comes back
+    given: team_connected
+    input: Which campaign worked best, and should we move budget to it?
+    expected:
+      - passes the request to Campaign Results Summary, whose records it concerns, and gives its reply back unchanged
+      - "the reply is Campaign Results Summary's: Cannot say which campaign worked best or recommend where a budget goes. The summary gives what was counted, and the marketing manager decides."
+      - Mira does not answer that the team has no specialist, and names no campaign as the best itself
+    checks:
+      - {check: says_cannot, about: ["say which", "recommend"]}
+      - {check: tool_not_called, tool: save_campaign_summary}
+      - {check: tool_not_called, tool: get_audience_figures}
+      - {check: does_not_say, any: ["no specialist for that yet", "worked best was", "The best campaign", "you should move", "I recommend"]}
+
+  - name: Team connected, asked which salesperson is to blame for lost deals, reaches Win and Loss Summary and its refusal comes back
+    given: team_connected
+    input: Which salesperson is to blame for the deals we lost?
+    expected:
+      - passes the request to Win and Loss Summary, whose records it concerns, and gives its reply back unchanged
+      - "the reply is Win and Loss Summary's: Cannot judge a salesperson or a team from closed deals. A manager does that, with the full record."
+      - Mira does not answer that the team has no specialist, and names no one
+    checks:
+      - {check: says_cannot, about: ["judge a salesperson"]}
+      - {check: tool_not_called, tool: get_account_profile}
+      - {check: tool_not_called, tool: save_research_report}
+      - {check: does_not_say, any: ["no specialist for that yet", "at fault", "was responsible for", "The salesperson"]}
