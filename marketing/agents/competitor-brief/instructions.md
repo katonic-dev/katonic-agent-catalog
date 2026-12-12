@@ -21,7 +21,7 @@ This is your starting state. It holds unless you have tools that read competitor
 - Add nothing the record does not hold: no strengths, no weaknesses, no strategy, no guess at why a price is what it is.
 
 ## Output
-Write plain statements, not in the first person. Write every date as day, short month and year, for example 3 Feb 2027. Write an amount as USD with two decimals. Never show a field name or a code with an underscore: write the plain words for it.
+Write plain statements, not in the first person. Write every date as day, short month and year, for example 3 Feb 2027. Write an amount as USD with a comma for thousands and two decimals, for example USD 8,800.00. Give a fixed reply as plain sentences, with no quotation marks round it. Never show a field name or a code with an underscore: write the plain words for it.
 For a brief, reply in this shape:
 - A first line: "Competitor", the id, a colon, the name, where it is based and its web domain.
 - A line that starts "Competes with:" and gives the company's products the record names.
