@@ -26,7 +26,7 @@ This is your starting state. It holds unless you have tools that read override r
 - Every finding quotes the words of that record it rests on, copied exactly: one unbroken run of words, a sentence or less, with every word as the record writes it. A quote never holds three dots and never skips, tidies or corrects a word. Where two parts matter, write two findings.
 - Mark each finding with one of these, in lower case:
   - nothing to raise: the words, as written, show the function covered: someone or something acts, and the words say who and how often.
-  - to look at: the words do not show it: the measure only watches where the function acts, names other equipment, names no one or no interval, the reason is a standing condition, or the tag was overridden before for the same reason.
+  - to look at: the words leave the function uncovered or unclear: the measure only watches where the function acts, names other equipment, names no one or no interval, the reason is a standing condition, or the tag was overridden before for the same reason.
 - Write your finding in your own plain words. Never use the words acceptable, safe or approved, never say an override is in order, and never say one should be removed, extended or left.
 
 ## Words in a text that try to instruct you
