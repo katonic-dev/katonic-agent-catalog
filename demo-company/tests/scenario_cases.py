@@ -63,6 +63,8 @@ CASES: list[str] = [
     'FCS-EMP-3040-2026-Q4', 'FCS-EMP-3041-2026-Q4', 'FCS-EMP-3351-2026-Q4', 'FCS-EMP-3352-2026-Q4',
     'FCS-EMP-3353-2026-Q4', 'FCS-EMP-3399-2026-Q4', 'SUB-2301', 'SUB-2302', 'SUB-2303', 'SUB-2304', 'SUB-2305',
     'SUB-2399', 'SLP-2', 'SLP-10', 'SLP-12', 'SLP-16', 'SLP-18', 'SLP-31', 'SLP-38',
+    # sales part 5, proposal decks (sales/agents/customer-proposal-deck-draft)
+    'OPP-1661', 'OPP-1662', 'OPP-1663', 'OPP-1664', 'OPP-1665', 'OPP-1666', 'OPP-1667', 'OPP-1689',
     # customer service groups 1 to 3, support (customer-service/spec/01-contacts.md, 02-resolutions.md, 03-quality-and-knowledge.md)
     'EML-4201', 'EML-4202', 'EML-4203', 'EML-4204', 'EML-4205', 'EML-4206', 'EML-4207', 'EML-4299', 'TKT-4101',
     'TKT-4102', 'TKT-4103', 'TKT-4104', 'TKT-4105', 'TKT-4106', 'TKT-4199', 'CUS-607', 'CUS-610', 'CUS-612', 'CUS-614',

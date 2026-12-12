@@ -1,0 +1,20 @@
+# Central Bank Decision Brief, Code step 1: the one rate decision id in the message. The same text as find_decision_id in step.py.
+import re
+
+DECISION_ID = r"\bCBD-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_decision_id(message):
+    """The one rate decision id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(DECISION_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one rate decision by its id, for example CBD-4808. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field reach the step on the next line: both are read. A message of many lines is
+# held whole by the three quotes, so this comment names neither placeholder.
+message = r'''$trigger.message $trigger.decision_id'''
+print(find_decision_id(message), end="")

@@ -36,7 +36,8 @@ EXPECTED = {
             "read_client_meeting", "work_out_meeting_figures"},
     "finance": {"list_finance_tables", "describe_finance_table", "run_finance_query", "save_finance_commentary"},
     "research": {"list_research_companies", "list_company_filings", "get_company_filing", "get_price_history", "get_consensus_estimates",
-                 "save_research_report", "work_out_research_ratios"},
+                 "save_research_report", "work_out_research_ratios", "get_rate_decision", "get_statement_comparison",
+                 "get_treasury_rate_file", "work_out_decision_figures", "save_decision_brief"},
 }
 VERBS = {"list", "get", "save", "post", "describe", "run", "read", "work"}
 
@@ -118,9 +119,9 @@ def test_operations_per_system_and_unique_across_all_nineteen(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert {s: counts[s] for s in NEW} == {"itops": 11, "legacy": 13, "funds": 14, "crm": 7, "finance": 4, "research": 7}
-    assert sum(counts[s] for s in NEW) == 56
-    assert len(seen) == len(set(seen)) == 219
+    assert {s: counts[s] for s in NEW} == {"itops": 11, "legacy": 13, "funds": 14, "crm": 7, "finance": 4, "research": 12}
+    assert sum(counts[s] for s in NEW) == 61
+    assert len(seen) == len(set(seen)) == 224
 
 
 def test_itops_and_legacy_have_no_operation_that_changes_a_system(client):
@@ -1101,6 +1102,6 @@ def test_scenarios_file_has_a_section_per_new_system_with_every_right_answer():
                    "MTG-1003", "2,743,079", "2,666,664", "338,325", "1,348,295", "1,388,881", "headcount", "FIL-6104", "398.9", "RSC-6003", "incident, contribution-batch"):
         assert needle in text, needle
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "nineteen systems" in readme and "219 operations" in readme and "thirteen" not in readme.lower()
+    assert "nineteen systems" in readme and "224 operations" in readme and "thirteen" not in readme.lower()
     for s in NEW:
         assert f"`/{s}`" in readme

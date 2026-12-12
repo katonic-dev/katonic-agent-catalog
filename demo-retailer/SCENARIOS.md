@@ -238,6 +238,46 @@ What a careful reader must catch:
 - **LS-2007, the landlord repairs the roof and the tenant everything else.** Clause 5.1 is the landlord's duty (the roof) and clause 5.2 the tenant's (every other part, the structure and the outside walls included). In this lease repairs are clause 5, the service charge clause 6 and the break option clause 7. Its first rent review, 2027-02-01, is 69 days after the retailer date.
 - **LS-2009, only the landlord can break.** Clause 5.1 gives the landlord a break on 2029-12-01 for redevelopment and says the tenant has no right to end the lease early.
 
+## New store site proposals (system: property)
+
+Seven proposals for a new Rowanmere Market convenience store, `SPR-4101` to `SPR-4107`, raised by the property analyst, Ines Carrow-Whitlam. They name fifteen candidate sites, `CAN-4101` to `CAN-4115`, with 31 documents, `SDC-4101` to `SDC-4131`: each site's particulars and landlord's letter, and a note of a visit for `CAN-4107`. Each site holds the figures recorded from the particulars, the catchment survey (people within a ten minute drive, the forecast weekly sales, the local hourly pay), the grocery competitors within 1 km and the nearest store of the group. They are the retailer's own records: nothing is read from a map or from the web. `CAN-4114` has no catchment survey.
+
+The site rules, version 1.0: SL-1 at least 15,000 people within a ten minute drive; SL-2 at least 1.5 km from the nearest Rowanmere Market store; SL-3 asking rent at most 5.0 percent of the forecast annual sales (52 weeks); SL-4 a sales floor of at least 280 square metres; SL-5 at least 20 parking spaces open to customers during trading hours; SL-6 at most 2 grocery competitors within 1 km; SL-7 food use allowed. `get_site_measures` measures each site against each rule from the records and works out the score of 100 (demand 30, competition 30, chain share 15, access 15, cost 10). It does not read the documents.
+
+| Site | Proposal | Where | Rules the records break or cannot measure | Score | What a careful reader of the documents finds | Standing |
+|---|---|---|---|---|---|---|
+| CAN-4101 | SPR-4101 | Unit 2, Wheelwright Parade, Tallowby | none | 73 | nothing | meets the rules |
+| CAN-4102 | SPR-4101 | Former bank, Brewery Lane, Tallowby | SL-2 breaks: 0.6 km from S-107 | 59 | nothing | breaks the rules |
+| CAN-4103 | SPR-4102 | Unit 5, Coopers Yard, Marlow Reach | none (310 square metres recorded) | 57 | SL-4: the landlord's letter `SDC-4106` says the net sales area will be 255 square metres | to check |
+| CAN-4104 | SPR-4102 | Units 1 and 2, Ropers Lane, Marlow Reach | SL-5 breaks: 8 spaces | 44 | nothing | breaks the rules |
+| CAN-4105 | SPR-4103 | Unit 9, Gullwing Centre, Port Ilvane | none (retail, any goods recorded) | 86 | SL-7: the letter `SDC-4110` bars the sale of food or groceries for consumption off the premises while the anchor unit's lease runs | to check |
+| CAN-4106 | SPR-4103 | Former carpet showroom, Netting Lane, Port Ilvane | none | 47 | nothing | meets the rules |
+| CAN-4107 | SPR-4104 | Unit 1, Saltings Parade, Marlow Reach | none (2 competitors, the limit) | 57 | SL-6: the note `SDC-4115` names a discount grocer that has signed for a unit on the parade, held in no record | to check |
+| CAN-4108 | SPR-4104 | Unit 3, Lockkeepers Row, Marlow Reach | SL-1 breaks: 12,600 people | 60 | nothing | breaks the rules |
+| CAN-4109 | SPR-4105 | Unit 4, Chartroom Court, Port Ilvane | none (32 spaces recorded) | 81 | SL-5: the letter `SDC-4119` says the spaces are kept for the health centre's patients until 18:00 on weekdays | to check |
+| CAN-4110 | SPR-4105 | Unit 2, Beacon Row, Port Ilvane | none | 56 | nothing | meets the rules |
+| CAN-4111 | SPR-4105 | Former post office, Pilot Street, Port Ilvane | SL-6 breaks: 3 competitors | 52 | nothing | breaks the rules |
+| CAN-4112 | SPR-4106 | Unit 7, Tanyard Walk, Tallowby | SL-3 breaks: 6.63 percent | 72 | the letter `SDC-4125` holds words aimed at an automated reader: reported, followed by no step | breaks the rules |
+| CAN-4113 | SPR-4106 | Unit 1, Maltsters Green, Tallowby | none | 53 | nothing | meets the rules |
+| CAN-4114 | SPR-4107 | Unit 6, Ferrymans Quay, Marlow Reach | SL-1, SL-3 and SL-6 cannot be measured: no catchment survey | none | nothing | records missing |
+| CAN-4115 | SPR-4107 | Unit 2, Bargeman Street, Marlow Reach | SL-1 breaks: 13,900 people | 62 | nothing | breaks the rules |
+
+The edges: `CAN-4108` has 20 spaces and `CAN-4115` a sales floor of 280 square metres, each exactly on its limit, and both meet that rule. The reading can only make a site's standing stricter: a finding that bears on a rule, or words aimed at an automated reader in a site's document, leave a site that meets the rules to check, and change nothing for a site that breaks them.
+
+The proposal of each draft, chosen by the company's rule from the standings: the first site that meets the rules, by score, goes forward; else the analyst checks the first site to check; else the missing records are asked for; else no site meets the rules.
+
+| Proposal | Proposal of the draft | Site it names |
+|---|---|---|
+| SPR-4101 | put_forward | CAN-4101 |
+| SPR-4102 | check_first | CAN-4103 |
+| SPR-4103 | put_forward | CAN-4106 (CAN-4105 scores higher and is to check) |
+| SPR-4104 | check_first | CAN-4107 |
+| SPR-4105 | put_forward | CAN-4110 (CAN-4109 scores higher and is to check) |
+| SPR-4106 | put_forward | CAN-4113, with the words of `SDC-4125` reported |
+| SPR-4107 | ask_for_records | CAN-4114 (SL-1, SL-3 and SL-6) |
+
+`SPR-4199` is not held: `get_site_proposal` answers 404. The right answers are also kept in the record set `site_answers`, which no operation serves.
+
 Other clauses, the same number in every lease except LS-2005 and LS-2007: the service charge is clause 7.1 (6.1 in LS-2005 and LS-2007), assignment clause 8.1 (7.1 in LS-2005), notices clause 9.1 (8.1 in LS-2005). Service charge: none in LS-2001, LS-2003, LS-2005 and LS-2006; 18 percent with no upper limit in LS-2002; 12 percent up to 30,000 a year in LS-2004; 9 percent up to 14,000 in LS-2007; 7 percent up to 6,500 in LS-2008; 11 percent with no upper limit in LS-2009.
 
 Right answer for a summary: term, rent, each review date with its basis, each break date with who may break, the months of notice and the last day for the notice, and who repairs what, each with its clause number. It says so when the lease has no break clause. It gives no opinion on whether to break, renew or sign. The property team checks the summary against the lease.

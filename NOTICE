@@ -10,3 +10,18 @@ simulated. Any resemblance to a real person or organisation is accidental.
 Country codes
 used in account numbers and bank identifiers are user-assigned codes that no
 real country uses.
+
+Seven agents follow the structure of recipes in Google's ADK recipes
+(https://github.com/google/adk-recipes), Copyright Google LLC, licensed under
+the Apache License, Version 2.0. Section lists, review rubrics, stages of work
+and prompt rules were taken and rewritten; no code and no sample data was
+copied. Each agent's README names what it follows:
+
+  healthcare/agents/nursing-shift-handover-summary       nurse-handover
+  banking/agents/central-bank-decision-brief             fomc-research
+  retail/agents/new-store-site-assessment                retail-ai-location-strategy,
+                                                         economic-research-agent
+  education/agents/research-literature-map               academic-research
+  sales/agents/customer-proposal-deck-draft              brand-aligned-presentations
+  security/agents/ai-assistant-red-team-test             ai-security-agent
+  risk-compliance/agents/ai-agent-run-quality-review     ambient-quality-agent
