@@ -1,0 +1,23 @@
+Simulated record of the Corrowdale University library index. Every paper, author, journal and institution is simulated.
+An incomplete case: the library holds no abstract of the paper itself, so no contribution can be quoted. Years are those
+of the university date 2026-11-30.
+
+LIB-8201, report, 2021
+Gauge networks for small towns
+Osric Fenwell (the Meridia Water Office)
+Meridia Water Office reports
+Abstract: none held by the library.
+
+Works the index records as citing LIB-8201
+
+LIB-8202, journal article, 2023
+A two gauge network for Saltmere
+Petra Lindqvale (Fenmarsh Polytechnic), Marlow Reach Hydrology Letters
+Abstract: We apply the small town gauge network of the Meridia Water Office report to Saltmere, a town of 3,500 people,
+with one gauge upstream and one in the town.
+
+LIB-8203, journal article, 2025
+How many gauges does a small town need?
+Kofi Annerby (Corrowdale University), Meridia Journal of River Studies
+Abstract: We test the gauge network the Meridia Water Office set out for small towns at 6 towns. Five gauges gave no
+better warning than three. Whether one gauge is enough where the town lies close to the source has not been studied.
