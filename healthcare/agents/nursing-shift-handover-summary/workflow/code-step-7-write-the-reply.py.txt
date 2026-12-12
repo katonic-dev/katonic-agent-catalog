@@ -1,0 +1,44 @@
+# Nursing Shift Handover Summary, Code step 7: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+SECTIONS = (('identification', 'I. Identification'), ('situation', 'S. Situation'), ('background', 'B. Background'), ('assessment', 'A. Assessment'), ('recommendation', 'R. Recommendation: what is open, for the incoming nurse to decide'), ('transfer', 'T. Transfer'))
+HEADING = 'Draft nursing shift handover in ISBAR sections. For the incoming nurse. No order, chart or record is changed.'
+SAVED = 'Saved: version %s of the nursing shift handover is saved as a draft. Nothing was changed: no order, chart or administration record.'
+SAVED_KEYS = ("rows", "proposal", "summary", "findings", "sections", "drafted_by")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("\u2019", "'").replace("\u2018", "'")
+    return " ".join(text.split())
+
+
+def render_reply(case, body, saved):
+    """The reply in the shape the workflow sets, written only when the system says the draft that was built was saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    sid = case["id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The inpatient system did not say that the handover of %s was saved. No reply was written. %s"
+                         % (sid, _plain(saved.get("message") or saved.get("detail")) if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVED_KEYS):
+        raise SystemExit("The saved handover of %s, version %s, does not hold the handover that was built. No reply was "
+                         "written. Read the handovers saved on the nursing shift before relying on any of them."
+                         % (sid, draft["version"]))
+    out = ["Summary"] + body["summary"].split("\n") + [SAVED % draft["version"], "", HEADING]
+    for name, title in SECTIONS:
+        out += ["", title] + ["- " + line for line in body["sections"][name]]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_nursing_handover_case}}
+body = json.loads(r'''$n_build_the_handover.result''')
+saved = {{n_save_nursing_handover}}
+print(render_reply(case, body, saved), end="")

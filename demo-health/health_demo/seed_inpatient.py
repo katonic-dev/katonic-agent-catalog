@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago, long_date
+from .seed_handover import build_handover
 from .seed_medicines import build_medicines
 from .seed_rota import build_rota
 from .seed_theatre import build_theatre
@@ -247,6 +248,7 @@ def build_inpatient(today: date) -> dict:
         **build_theatre(today),
         **build_medicines(today),
         **build_rota(today),
+        **build_handover(today),
     }
 
 

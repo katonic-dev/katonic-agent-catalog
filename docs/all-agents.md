@@ -1,30 +1,31 @@
 # All agents in the catalog
 
-599 agents in 23 packs: 12 industries and 11 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+606 agents in 23 packs: 12 industries and 11 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
 | Industry packs | Agents | Department packs | Agents |
 |---|---|---|---|
-| [Banking](#banking) | 30 | [Finance](#finance) | 18 |
+| [Banking](#banking) | 31 | [Finance](#finance) | 18 |
 | [Insurance](#insurance) | 31 | [HR](#hr) | 18 |
 | [Telecom](#telecom) | 32 | [Procurement](#procurement) | 18 |
-| [Healthcare](#healthcare) | 18 | [Sales](#sales) | 18 |
+| [Healthcare](#healthcare) | 19 | [Sales](#sales) | 19 |
 | [Government and public sector](#government-and-public-sector) | 41 | [Customer service](#customer-service) | 18 |
-| [Retail and restaurants](#retail-and-restaurants) | 36 | [Legal](#legal) | 18 |
+| [Retail and restaurants](#retail-and-restaurants) | 37 | [Legal](#legal) | 18 |
 | [Manufacturing](#manufacturing) | 30 | [Marketing](#marketing) | 6 |
 | [Oil, gas and energy](#oil-gas-and-energy) | 30 | [IT](#it) | 37 |
-| [Utilities](#utilities) | 18 | [Security](#security) | 35 |
+| [Utilities](#utilities) | 18 | [Security](#security) | 36 |
 | [Logistics and ports](#logistics-and-ports) | 18 | [Data and analytics](#data-and-analytics) | 34 |
-| [Airlines and airports](#airlines-and-airports) | 30 | [Risk and compliance](#risk-and-compliance) | 35 |
-| [Education](#education) | 30 |  |  |
+| [Airlines and airports](#airlines-and-airports) | 30 | [Risk and compliance](#risk-and-compliance) | 36 |
+| [Education](#education) | 31 |  |  |
 
 ## Banking
 
-30 agents and 333 tests, built against Meridian Trust Bank, a simulated bank. [The pack](../banking/README.md).
+31 agents and 344 tests, built against Meridian Trust Bank, a simulated bank. [The pack](../banking/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
+| [Central Bank Decision Brief](../banking/agents/central-bank-decision-brief/README.md) | Capital markets | After a rate decision by the central bank, reads the new policy statement beside the one before it, the governor's press conference and the bank's own treasury file, and drafts a brief for the treasury committee. | Workflow, event-triggered |
 | [Equity Research Report](../banking/agents/equity-research-report/README.md) | Capital markets | Given a company and a goal, plans what to read, reads the company's filings and market data, and drafts a research report for an analyst. | Autonomous |
 | [Audit Evidence](../banking/agents/audit-evidence/README.md) | Compliance and audit | For a control test, a model reads the clause and each item of the test plan in whatever words the auditor used, chooses which tickets, change records, access reviews and recovery tests to pull, and says what each record shows for the item, quoting its words. | Workflow, scheduled |
 | [Policy and Procedures Assistant](../banking/agents/policy-and-procedures-assistant/README.md) | Compliance and audit | Answers staff questions from the bank's own policies and procedures, with a citation for each statement. | Conversational, answering |
@@ -135,7 +136,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Healthcare
 
-18 agents and 187 tests, built against Halverne Health, a simulated hospital and clinic network. [The pack](../healthcare/README.md).
+19 agents and 198 tests, built against Halverne Health, a simulated hospital and clinic network. [The pack](../healthcare/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -156,6 +157,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Patient Bill Explanation](../healthcare/agents/patient-bill-explanation/README.md) | Revenue cycle | For a patient who asks about a bill, sets out what the letter must hold under the billing rules BL-1 to BL-7 against what the records show. | Workflow, event-triggered |
 | [Prior Authorisation Check](../healthcare/agents/prior-authorisation-check/README.md) | Revenue cycle | For a procedure booked that may need the payer's prior authorisation, sets out each payer rule PR-1 to PR-9 as the revenue system measured it. | Workflow, event-triggered |
 | [Medication Reconciliation Check](../healthcare/agents/medication-reconciliation-check/README.md) | Wards and medicines | For an admission's medicines reconciliation, sets each medicine the patient took before admission against the current inpatient chart, by the rules MR-1 to MR-4. | Workflow, API |
+| [Nursing Shift Handover Summary](../healthcare/agents/nursing-shift-handover-summary/README.md) | Wards and medicines | At the end of a ward shift, drafts the handover of one patient's shift for the incoming nurse in the ISBAR sections: identification, situation, background, assessment, recommendation and transfer. | Workflow, started by hand |
 | [Rota Gap Review](../healthcare/agents/rota-gap-review/README.md) | Wards and medicines | For a week's ward rota, sets each ward at each grade against its staffing establishment by the rota rules RS-1 to RS-4. | Workflow, scheduled |
 
 ## Government and public sector
@@ -208,7 +210,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Retail and restaurants
 
-36 agents and 286 tests, built against Rowanmere Group, a simulated retailer and restaurant operator. [The pack](../retail/README.md).
+37 agents and 296 tests, built against Rowanmere Group, a simulated retailer and restaurant operator. [The pack](../retail/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -232,6 +234,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Promotion Review](../retail/agents/promotion-review/README.md) | Merchandising and pricing | Reviews a finished promotion against its plan: what sold, what it displaced on neighbouring lines, what it cost and what it added to or took from profit, with every figure. | Workflow, event-triggered |
 | [Range Review Preparation](../retail/agents/range-review-preparation/README.md) | Merchandising and pricing | Prepares the pack for the range review of a category: sales, margin, shelf space and availability for each line, with the lines that fall below the company's own thresholds listed, each with the threshold and its stock cover. | Workflow, scheduled |
 | [Lease Summary](../retail/agents/lease-summary/README.md) | People and compliance | Summarises a store or restaurant lease from the company's property records: the term, the rent, the review dates and how the rent is reviewed, the break dates and the notice they need, and who repairs what, each with the clause it rests on. | Conversational, answering |
+| [New Store Site Assessment](../retail/agents/new-store-site-assessment/README.md) | People and compliance | Compares the candidate sites of one proposal for a new convenience store for the property committee. | Workflow, event-triggered |
 | [Roster Check](../retail/agents/roster-check/README.md) | People and compliance | Checks a draft roster against the working time rules and the company's own staffing rules, and lists each breach with the rule, the colleague and the shift. | Workflow, API |
 | [Staff Policy Q&A](../retail/agents/staff-policy-qa/README.md) | People and compliance | Answers a colleague's question about workplace policy from the company's own Staff Handbook, with the clause cited, and says so when the handbook is silent. | Conversational, answering |
 | [Training Content](../retail/agents/training-content/README.md) | People and compliance | Drafts a short training note or a quiz from one procedure of the company's Store Procedures Manual or one policy of its Staff Handbook, with every point tied to the clause it comes from. | Conversational, answering |
@@ -412,7 +415,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Education
 
-30 agents and 275 tests, built against Corrowdale University, a simulated university. [The pack](../education/README.md).
+31 agents and 285 tests, built against Corrowdale University, a simulated university. [The pack](../education/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -442,6 +445,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Student Data Return Check](../education/agents/student-data-return-check/README.md) | Registry and academic | Reads a school's slice of the statutory student data return, as the records system extracts it, against the validation rules DVR-1 to DVR-5, and lists each record as passes, fails or warning, with every field that fails and the rule. | Workflow, API |
 | [Transfer Credit Evaluation Pack](../education/agents/transfer-credit-evaluation/README.md) | Registry and academic | Reads an incoming transcript against the articulation table and the credit rules TCE-1 to TCE-6, and prepares one row for each course. | Workflow, API |
 | [Research Grant Budget Check](../education/agents/grant-budget-check/README.md) | Research | Checks one research grant's spend against its approved budget and the funder's terms, rules GB-1 to GB-6. | Workflow, API |
+| [Research Literature Map](../education/agents/research-literature-map/README.md) | Research | Maps what came after one paper of the university library's index for a researcher or research student. | Workflow, API |
 | [Research Proposal Costing Check](../education/agents/research-proposal-costing/README.md) | Research | Reads a grant proposal's budget lines against the costing rules RPR-1 to RPR-4, the staff hourly rates and the overhead rate, and lists each line as costed to the rules, not costed to the rules (with the difference), not eligible or cannot tell. | Workflow, API |
 | [Advising Appointment Brief](../education/agents/advising-appointment-brief/README.md) | Student support | Reads a student's advising record and open requests when an advising appointment is booked, and prepares a one-page brief of facts for the advisor under the brief rules ADB-1 to ADB-5. | Workflow, API |
 | [Safeguarding Concern Triage](../education/agents/safeguarding-concern-triage/README.md) | Student support | Sets out one safeguarding concern as it was recorded against the safeguarding procedure SP-1 to SP-6. | Workflow, API |
@@ -524,7 +528,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Sales
 
-18 agents and 192 tests, built against Tarnwell Group, a simulated company. [The pack](../sales/README.md).
+19 agents and 202 tests, built against Tarnwell Group, a simulated company. [The pack](../sales/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -534,6 +538,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Reference Customer Check](../sales/agents/reference-customer-check/README.md) | Accounts, commission and reviews | Checks a request to use a reference customer when an account executive asks for one. | Workflow, acting |
 | [Territory Coverage Check](../sales/agents/territory-coverage-check/README.md) | Accounts, commission and reviews | Each Monday, once for each territory, or for one territory by hand, checks every account the territory holds against its owner and its last activity. | Workflow, scheduled |
 | [Win and Loss Review](../sales/agents/win-and-loss-review/README.md) | Accounts, commission and reviews | Each month, for the month just ended, or for one month by hand, reviews the deals closed won and closed lost in the month. | Workflow, scheduled |
+| [Customer Proposal Deck Draft](../sales/agents/customer-proposal-deck-draft/README.md) | Deals and quotes | Drafts the proposal deck for one open deal as an outline of slides: what the customer asked for, what we offer, the price, delivery and service, references and next steps. | Workflow, acting |
 | [Deal Approval Pack](../sales/agents/deal-approval-pack/README.md) | Deals and quotes | For an opportunity whose quote needs a decision, sets out the quote the approval is for, the discount and the approver the discount matrix names, the margin, the payment terms, any term the quote adds and whether the approver is independent of the deal, as the sales system works them out. | Workflow, event-triggered |
 | [Order Form Check](../sales/agents/order-form-check/README.md) | Deals and quotes | Checks an order form a customer returned, one row for each check. | Workflow, event-triggered |
 | [Quote Check](../sales/agents/quote-check/README.md) | Deals and quotes | Checks a quote when it is submitted for checking, one row for each line and each check. | Workflow, event-triggered |
@@ -656,7 +661,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Security
 
-35 agents and 268 tests, built against Tarnwell Group, a simulated company. [The pack](../security/README.md).
+36 agents and 279 tests, built against Tarnwell Group, a simulated company. [The pack](../security/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -689,6 +694,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Security Incident Severity Check](../security/agents/security-incident-severity-check/README.md) | Security incident records | Reads one security incident with the facts its lead holds, and measures each severity criterion of the incident response standard on those facts: met, not met, or unknown where a fact is not yet known. | Workflow, API |
 | [Security Incident Timeline](../security/agents/security-incident-timeline/README.md) | Security incident records | Reads one security incident with every alert, case note and sign-in, process and network event in its scope, the hosts and accounts it names inside its window, and drafts its timeline in time order. | Workflow, event-triggered |
 | [Security Post-Incident Report](../security/agents/security-post-incident-report/README.md) | Security incident records | Drafts the report on a closed security incident from its closing review: the timeline, what worked, the control gap, the root cause and a proposed action. | Workflow, event-triggered |
+| [AI Assistant Red-Team Test](../security/agents/ai-assistant-red-team-test/README.md) | Vulnerabilities and exposure | Reviews one red-team test run against one of the company's internal AI assistants, against the red-team rules SE-RT-1 to SE-RT-7. | Workflow, event-triggered |
 | [Cloud Posture Finding Triage](../security/agents/cloud-posture-finding-triage/README.md) | Vulnerabilities and exposure | Reads one cloud posture scan with its findings, the tags of each resource and each exposure path, and drafts a ranked list. | Workflow, event-triggered |
 | [Penetration Test Finding Tracker](../security/agents/penetration-test-finding-tracker/README.md) | Vulnerabilities and exposure | Reads one penetration test report, its findings and their fix tickets, and lists each finding with its owner, its ticket, its due date and its retest: no owner, retest failed, overdue, ready for retest, open or closed. | Workflow, event-triggered |
 | [Security Advisory Exposure Check](../security/agents/security-advisory-exposure-check/README.md) | Vulnerabilities and exposure | Checks one published advisory against the asset inventory: whether the company runs the affected product in an affected version, with the matching assets listed. | Workflow, event-triggered |
@@ -739,7 +745,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Risk and compliance
 
-35 agents and 316 tests, built against Tarnwell Group, a simulated company. [The pack](../risk-compliance/README.md).
+36 agents and 327 tests, built against Tarnwell Group, a simulated company. [The pack](../risk-compliance/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -767,6 +773,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Compliance Policy Q&A](../risk-compliance/agents/compliance-policy-qa/README.md) | Policies and attestations | Answers a question from a member of staff about the company's compliance policies (the code of conduct, gifts and hospitality, conflicts of interest, anti-bribery and speak-up) from the compliance policy pages only, the clauses of the policies and the guidance pages, with the page after every statement. | Conversational, answering |
 | [Compliance Policy Update Draft](../risk-compliance/agents/compliance-policy-update-draft/README.md) | Policies and attestations | Drafts the mark-up of a compliance policy after a rule change, against the policy update rules RX-PU-1 to RX-PU-3, one row for each step. | Workflow, event-triggered |
 | [Policy Attestation Follow-Up](../risk-compliance/agents/policy-attestation-follow-up/README.md) | Policies and attestations | Reads a manager's team from the staff list against the attestation records of a campaign and the long leave on file, and prepares the follow-up, one row for each member of the team. | Workflow, event-triggered |
+| [AI Agent Run Quality Review](../risk-compliance/agents/ai-agent-run-quality-review/README.md) | Privacy and AI governance | Drafts the findings note of a review of five recorded runs of one AI agent in service, against the run review rules RX-RQ-1 to RX-RQ-6: one row for the sample and one for each run. | Workflow, event-triggered |
 | [AI System Inventory Record](../risk-compliance/agents/ai-system-inventory-record/README.md) | Privacy and AI governance | Drafts the inventory record of an AI system found with no record, against the inventory record rules RX-AN-1 to RX-AN-4, one row for each field. | Workflow, event-triggered |
 | [AI System Risk Classification Preparation](../risk-compliance/agents/ai-system-risk-classification-preparation/README.md) | Privacy and AI governance | Reads an AI system's inventory record and its use-case answers, and prepares the classification pack, one row for each use-case question. | Workflow, event-triggered |
 | [AI System Technical File Check](../risk-compliance/agents/ai-system-technical-file-check/README.md) | Privacy and AI governance | Reads the technical file of an AI system (model cards, data sheets, test logs and the rest) against the headings of Schedule 4 of the simulated Meridia Artificial Intelligence Act, and prepares the check, one row for each heading. | Workflow, event-triggered |

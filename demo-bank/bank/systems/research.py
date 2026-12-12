@@ -7,10 +7,12 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from .research_ratios import check_report, work_out_ratios
+from .research_rates import register as register_rate_decisions
 
 KEY = "research"
 TITLE = "Equity research data"
-LINE = "Filings, share prices and consensus estimates of simulated listed companies on a simulated exchange."
+LINE = ("Filings, share prices and consensus estimates of simulated listed companies on a simulated exchange, and the "
+        "simulated central bank's rate decisions with the treasury's rate view.")
 
 
 class SourcedFigure(BaseModel):
@@ -43,7 +45,9 @@ class Report(BaseModel):
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
                       description="This system holds filings, share prices and consensus estimates of simulated listed companies, so that research reports can be drafted. "
-                                  "A report is a draft for an analyst to check. Nothing is published.")
+                                  "It also holds the rate decisions of the simulated central bank, with the treasury's rate view and positions, so that "
+                                  "decision briefs can be drafted. "
+                                  "A report or a brief is a draft for a person to check. Nothing is published or traded.")
     st = ctx.store
     d = lambda: st.data
     co_p = Path(..., description="Company id, for example RSC-6001.")
@@ -150,4 +154,5 @@ def build(ctx: Ctx):
         v = st.add_draft(c, "reports", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "company_id": company_id, "draft": v}
 
+    register_rate_decisions(app, ctx)
     return app

@@ -1,0 +1,20 @@
+# Customer Proposal Deck Draft, Code step 1: the one opportunity id in the message. The same text as find_deal_id in step.py.
+import re
+
+DEAL_ID = r"\bOPP-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_deal_id(message):
+    """The one opportunity id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(DEAL_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one opportunity by its id, for example OPP-1661. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field reach the step on the next line: both are read. A message of many lines is
+# held whole by the three quotes, so this comment names neither placeholder.
+message = r'''$trigger.message $trigger.opportunity_id'''
+print(find_deal_id(message), end="")

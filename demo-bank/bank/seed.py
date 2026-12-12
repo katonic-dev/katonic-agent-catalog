@@ -15,6 +15,7 @@ from .seed_finance import build_finance
 from .seed_funds import build_funds
 from .seed_itops import build_itops
 from .seed_legacy import build_legacy
+from .seed_rates import build_rates
 from .seed_research import build_research
 from .seed_cmp import PROCEDURE, add_complaints_for_a_reader, align_accounts, build_complaints
 from .seed_col import RULES as CONDUCT_RULES, add_loans, build_calls, build_promises
@@ -84,5 +85,5 @@ def build_all(today: date) -> dict:
         "collections_calls": calls, "conduct_rules": CONDUCT_RULES, "promises_to_pay": build_promises(calls, today),
         **build_audit(today), **build_suppliers(today),
         **build_itops(today), **build_legacy(today), **build_funds(today, customers, accounts, tb.rows),
-        **build_crm(today), **build_finance(today), **build_research(today),
+        **build_crm(today), **build_finance(today), **build_research(today), **build_rates(today),
     }

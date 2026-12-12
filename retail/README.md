@@ -1,6 +1,6 @@
-# AI agents for retail and restaurants: 36 examples with tests
+# AI agents for retail and restaurants: 37 examples with tests
 
-Thirty-six AI agent examples for a retailer and restaurant operator: inventory forecasting and demand planning, price and promotion review, returns, order enquiries, food safety records, menu and allergen questions, shrink analysis, store procedures and more.
+Thirty-seven AI agent examples for a retailer and restaurant operator: inventory forecasting and demand planning, price and promotion review, returns, order enquiries, food safety records, menu and allergen questions, shrink analysis, store procedures and more.
 
 A retailer or a restaurant operator can build them on the Katonic platform, and the desks and applications people use them through. They are written against one simulated company, Rowanmere Group: a store chain with an online shop, and a restaurant chain that is partly franchised.
 
@@ -56,8 +56,9 @@ Every agent follows one rule: it prepares the work, and a person makes the decis
 | 33 | [Training Content](agents/training-content/README.md) | Drafts a short training note or quiz from a procedure, in the company's format | Conversational, answering | Chat |
 | 34 | [Roster Check](agents/roster-check/README.md) | Checks a draft roster against working time rules and the company's own staffing rules, and lists each breach | Workflow, API | The rostering tool |
 | 35 | [Lease Summary](agents/lease-summary/README.md) | Summarises a store lease: term, rent, review and break dates, repair duties, each with the clause | Conversational, answering | Chat |
+| 36 | [New Store Site Assessment](agents/new-store-site-assessment/README.md) | Compares the candidate sites of a new store proposal. The property system measures each site against the site rules and scores it, the reader reads the particulars, letters and visit notes, and code checks every quote and figure | Model-led workflow, event-triggered | Sent to the property analyst |
 | | **For every colleague** | | | |
-| 36 | [Colleague Assistant](agents/colleague-assistant/README.md) | The one assistant every colleague uses. It passes each request to the specialist built for it and says which one answered | Multi-agent, manager | Chat |
+| 37 | [Colleague Assistant](agents/colleague-assistant/README.md) | The one assistant every colleague uses. It passes each request to the specialist built for it and says which one answered | Multi-agent, manager | Chat |
 
 Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
