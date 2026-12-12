@@ -6,7 +6,7 @@ VEN-501 to VEN-540, the customers CUS-601 to CUS-620, the simulated banks and th
 
 A later group adds its employees by appending rows to EMPLOYEE_ROWS (or to a list of its own named in EMPLOYEE_PARTS):
 HR 01 EMP-3100 to EMP-3137, finance 02 EMP-3150 to EMP-3153, finance 03 EMP-3170 to EMP-3179, HR 02 EMP-3200 to EMP-3220,
-HR 03 EMP-3240 to EMP-3267. A position with no holder is a row of POSITION_PARTS (HR 01 adds its vacant and new seats
+HR 03 EMP-3240 to EMP-3267, marketing EMP-3470 to EMP-3472. A position with no holder is a row of POSITION_PARTS (HR 01 adds its vacant and new seats
 there). Each row gives the employee's written start date; the service builds the date as the same number
 of days before the company date as the written date is before 30 Nov 2026, so every date moves with the company date. An
 employee's position is POS-2nnn for EMP-3nnn and takes the employee's title. The limits an employee holds are worked out
@@ -669,3 +669,13 @@ LEGAL_VENDORS = [
 ]
 EMPLOYEE_PARTS.append(LEGAL_ROWS)
 VENDOR_PARTS.append(LEGAL_VENDORS)
+
+# ------------------------------------------------------------------ marketing
+# The marketing team EMP-3470 to EMP-3472 the marketing system's records name, in DEP-20 of Tarnwell Distribution.
+MARKETING_ROWS = [
+    ("EMP-3470", "Clemency Harbridge", "marketing manager", "ENT-2", "DEP-20", "CC-119", "G5", "EMP-3039", "8 May 2019"),
+    ("EMP-3471", "Lysander Moult", "content and communications executive", "ENT-2", "DEP-20", "CC-119", "G3", "EMP-3470",
+     "14 Feb 2022"),
+    ("EMP-3472", "Marisa Thornalley", "market research analyst", "ENT-2", "DEP-20", "CC-119", "G3", "EMP-3470", "2 Sep 2023"),
+]
+EMPLOYEE_PARTS.append(MARKETING_ROWS)
