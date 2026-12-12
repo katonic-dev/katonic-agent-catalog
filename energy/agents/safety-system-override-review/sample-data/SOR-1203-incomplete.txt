@@ -1,0 +1,18 @@
+Simulated override and inhibit register. Varrowby Energy, the Tolland Alpha installation, its people and every record here are simulated.
+The company's date is 30 Nov 2026.
+
+Register: SOR-1203, the utilities deck, Tolland Alpha. 2 overrides and inhibits in force.
+
+SOV-1231: inhibit of a fire and gas detector, FD-220 flame detector at the fuel gas skid
+Applied: 28 Nov 2026 at 07:30, for a cleaning of the detector lens
+Authorised by: PER-3002 Ines Callard, area authority. Risk assessment: TRA-4231. Expires: 4 Dec 2026
+Compensating measures: none recorded
+
+SOV-1232: override of a safety instrumented function, LSHH-2207 closed drain drum high-high level trip
+Applied: 29 Nov 2026 at 07:30, for a level switch test
+Authorised by: PER-3002 Ines Callard, area authority. Risk assessment: none named. Expires: 3 Dec 2026
+Compensating measures:
+- the drum level is dipped every two hours
+
+Incomplete: SOV-1231 records no compensating measure (SBR-3) and SOV-1232 names no risk assessment (SBR-2).
+What only a reader finds: a dip every two hours does not act as the high-high level trip does.

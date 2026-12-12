@@ -1,6 +1,8 @@
 # The steps of the Safety System Override Review workflow, for tools/make_workflow_files.py, which writes from them and from
 # energy/agents/safety-system-override-review/workflow/step.py the Code step files. The README of that workflow/ folder gives the same steps
-# as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+# as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>. An agent step hands the reading to
+# the published chat agent whose instructions are the folder's instructions.md; a Code step reads its reply as
+# $n_<step>.text.
 
 name: Safety System Override Review
 connection: operations
@@ -20,28 +22,108 @@ nodes:
     kind: tool
     title: Read the register
     args: {register_id: $n_find_the_register.result}
+  - id: n_get_override_register
+    kind: tool
+    title: Read the register as held
+    args: {register_id: $n_find_the_register.result}
+  - id: n_list_earlier_overrides
+    kind: tool
+    title: Read the earlier overrides
+    args: {register_id: $n_find_the_register.result}
+  - id: n_get_override_rules
+    kind: tool
+    title: Read the override rules
+    args: {}
+  - id: n_list_people
+    kind: tool
+    title: Read the people
+    args: {}
+  - id: n_check_the_reads
+    kind: code
+    title: Check the reads
+    file: code-step-2-check-the-reads.py.txt
+    does: hold the five reads to the register asked for and to each other, and print what the reader is about
+    runs: [checked_reads]
+    tail: |
+      case = {{n_get_override_review_case}}
+      held = {{n_get_override_register}}
+      earlier = {{n_list_earlier_overrides}}
+      rules = {{n_get_override_rules}}
+      people = {{n_list_people}}
+      print(json.dumps(checked_reads(case, held, earlier, rules, people, "$n_find_the_register.result")), end="")
+  - id: n_override_reader
+    kind: agent
+    title: Override reader
+    display_name: Override reader
+    message: Read override register $n_find_the_register.result.
+    timeout_s: 240
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-3-check-the-first-answer.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
+    tail: |
+      case = {{n_get_override_review_case}}
+      held = {{n_get_override_register}}
+      earlier = {{n_list_earlier_overrides}}
+      rules = {{n_get_override_rules}}
+      people = {{n_list_people}}
+      answer = r'''$n_override_reader.text'''
+      print(json.dumps(first_check(answer, case, held, earlier, rules, people, "$n_find_the_register.result")), end="")
+  - id: n_override_reader_second_reading
+    kind: agent
+    title: Override reader, second reading
+    display_name: Override reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 240
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-4-check-the-answer.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print what was checked
+    runs: [final_answer, checked_summary]
+    tail: |
+      case = {{n_get_override_review_case}}
+      held = {{n_get_override_register}}
+      earlier = {{n_list_earlier_overrides}}
+      rules = {{n_get_override_rules}}
+      people = {{n_list_people}}
+      first = r'''$n_override_reader.text'''
+      second = r'''$n_override_reader_second_reading.text'''
+      checked = final_answer(first, second, case, held, earlier, rules, people, "$n_find_the_register.result")
+      print(json.dumps(checked_summary(checked)), end="")
   - id: n_build_the_override_review
     kind: code
     title: Build the override review
-    file: code-step-2-build-the-override-review.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    file: code-step-5-build-the-override-review.py.txt
+    does: take the same checked answer again, write the rows from the system's measures, keep the rules' proposal and print every field of the save
+    runs: [final_answer, save_body]
     tail: |
       case = {{n_get_override_review_case}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_register.result"))), end="")
+      held = {{n_get_override_register}}
+      earlier = {{n_list_earlier_overrides}}
+      rules = {{n_get_override_rules}}
+      people = {{n_list_people}}
+      first = r'''$n_override_reader.text'''
+      second = r'''$n_override_reader_second_reading.text'''
+      checked = final_answer(first, second, case, held, earlier, rules, people, "$n_find_the_register.result")
+      print(json.dumps(save_body(checked, case, held, earlier, rules, people)), end="")
   - id: n_save_override_review
     kind: tool
     title: Save the draft
     args: {register_id: $n_build_the_override_review.json.register_id, rows: $n_build_the_override_review.json.rows,
            proposal: $n_build_the_override_review.json.proposal, summary: $n_build_the_override_review.json.summary,
+           findings: $n_build_the_override_review.json.findings,
            drafted_by: $n_build_the_override_review.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-6-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
     runs: [render_reply]
     tail: |
       case = {{n_get_override_review_case}}
+      body = json.loads(r'''$n_build_the_override_review.result''')
       saved = {{n_save_override_review}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(case, body, saved), end="")

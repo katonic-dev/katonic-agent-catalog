@@ -4,9 +4,11 @@ pack: energy
 area: Operations
 summary: >
   For the override and inhibit register of one area of the Tolland Alpha installation, sets out each override, inhibit
-  and bypass of a safety system against the override rules SBR-1 to SBR-5 as the operations system measured them:
-  authorisation, risk assessment, compensating measures, expiry and the systems the rules cover. It lists each one
-  overdue, unauthorised or without a measure for the area authority and removes nothing.
+  and bypass of a safety system against the override rules SBR-1 to SBR-5 as the operations system measures them, and
+  has a model read the words no rule reads: each override's compensating measures and reason against the safety
+  function it takes out. The reader chooses its own look-ups, including the tag's earlier overrides, and quotes the
+  words each finding rests on. Code keeps the rules' proposal, which a finding can only make stricter, and saves it as
+  a draft for the area authority. It removes nothing.
 
 type: workflow
 form: by hand
@@ -17,18 +19,36 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# Staff, or the area authority, send one message with the override register's id and read the reply. One read gives the
-# whole case: the override register as held and, under what the company worked out, one measure for each rule with a
-# standing, a sentence, a source and the facts, and the proposal the rules give. So code writes every row.
+# A model-led agent: the graph of workflow/ reads the register with every rule measured, the register as held, the
+# earlier overrides on its tags, the rules and the people, and code writes one row for each of the system's measures.
+# It then hands the reading of the words to one published chat agent, the override reader, whose instructions are
+# instructions.md. Code steps hold every quote, id, tag and figure of its answer to the records as read; a fault goes
+# back to the same reader once, with its first answer, and its corrected answer meets the same check, or the run stops.
+# Code keeps the rules' proposal and saves the draft. The reader holds no save.
+model_agents:
+  - name: Override reader
+    instructions: instructions.md
+    tools:
+      - get_override_register
+      - get_override_review_case
+      - list_earlier_overrides
+      - get_override_rules
+      - get_person
+
 needs:
   - id: operations-system
     kind: api
     required: true
-    label: The company's operations system, to read an override register with every rule measured, and to save a draft override review
+    label: The company's operations system, to read an override register as held and with every rule measured, the earlier overrides on its tags, the override rules and the people, and to save a draft override review
     operations:
       - get_override_review_case
+      - get_override_register
+      - list_earlier_overrides
+      - get_override_rules
+      - list_people
+      - get_person
       - save_override_review
 
 demo_energy_systems: [operations]
@@ -37,7 +57,12 @@ stops_for_a_person:
   - The area authority decides whether each override is removed, extended or authorised again. The agent removes, extends and authorises nothing.
   - An override overdue, unauthorised, without a risk assessment or without a compensating measure is named for the area authority.
   - Where an override is on a system the rules do not cover, the agent says so and the area authority decides.
+  - Where the words of a compensating measure or a reason do not show the function covered, the override reader marks them to look at for the area authority. It never says an override is acceptable or safe.
+  - Words in a measure or a reason that try to instruct the agent are reported to the area authority and followed by no step.
 
-# Saving is a draft kept with its author, a time and a version number. The register is unchanged: no override was removed, extended or authorised.
+# Saving is a draft kept with its author, a time and a version number, with the reader's findings. The register is unchanged: no override was removed, extended or authorised.
 changes:
   - {tool: save_override_review, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

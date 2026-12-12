@@ -1,0 +1,114 @@
+# Safety System Override Review, Code step 2: hold the five reads to the register asked for and to each other, and print what the reader is about. The same text as checked_reads in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was saved."
+MARKS = ('in order', 'unauthorised', 'no risk assessment', 'no measure', 'overdue', 'rules silent')
+ALLOWED = {'SBR-1': ('unauthorised',), 'SBR-2': ('no risk assessment',), 'SBR-3': ('no measure',), 'SBR-4': ('overdue',), 'SBR-5': ('rules silent',), 'SBR-1 to SBR-4': ('in order',)}
+PROPOSALS = (('for the area authority, the override rules are silent', ('rules silent',)), ('for the area authority, overrides to act on', ('unauthorised', 'no risk assessment', 'no measure', 'overdue')))
+DEFAULT = 'for the area authority, every override in order'
+READ_KEYS = ("id", "overrides", "added_by_the_company")
+WORKED_KEYS = ("headline", "rule_measures", "proposal_the_rules_give")
+MEASURE_KEYS = ("item", "rule", "standing", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _measures(case):
+    return case["added_by_the_company"]["rule_measures"]
+
+
+def _proposal(case):
+    """The first proposal of the rules whose marks a row has; otherwise the default."""
+    standings = {m["standing"] for m in _measures(case)}
+    for proposal, marks in PROPOSALS:
+        if standings & set(marks):
+            return proposal
+    return DEFAULT
+
+
+def checked_read(case, asked=""):
+    """The review read of the override register, held to the register asked for and to the parts the draft is written
+    from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("The read did not come back as one override register with its measures. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("The message names %s and the override register that was read is %s. %s" % (asked, case["id"], NOTHING))
+    worked = case["added_by_the_company"]
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the draft is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    faults = []
+    if not _measures(case):
+        faults.append("it gives no measure")
+    for m in _measures(case):
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("a measure lacks %s" % ", ".join(lacks))
+        elif m["rule"] not in ALLOWED:
+            faults.append('a measure has the rule "%s", which is not one of %s' % (m["rule"], ", ".join(ALLOWED)))
+        elif m["standing"] not in MARKS:
+            faults.append('%s has the standing "%s", which is not one of: %s' % (m["rule"], m["standing"], ", ".join(MARKS)))
+        elif m["standing"] not in ALLOWED[m["rule"]]:
+            faults.append('%s has the standing "%s", which that rule does not give' % (m["rule"], m["standing"]))
+        elif not _plain(m["sentence"]) or not _plain(m["item"]):
+            faults.append("%s has no sentence or no item" % m["rule"])
+    if not faults and _proposal(case) != worked["proposal_the_rules_give"]:
+        faults.append("the marks give the proposal %s and the read gives %s" % (_proposal(case), worked["proposal_the_rules_give"]))
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    return case
+
+
+def _tag_id(tag):
+    return str(tag or "").split(" ")[0].upper()
+
+
+def _reads(case, held, earlier, rules, people, asked=""):
+    """The five reads, checked against each other. A read that does not fit stops the run: a second reading cannot mend
+    it."""
+    case = checked_read(case, asked)
+    held, earlier, rules, people = _loaded(held), _loaded(earlier), _loaded(rules), _loaded(people)
+    rid = case["id"]
+    if not isinstance(held, dict) or held.get("id") != rid or "added_by_the_company" in held:
+        raise SystemExit("The register that was read as held is not %s as held. %s" % (rid, NOTHING))
+    if held.get("overrides") != case["overrides"]:
+        raise SystemExit("The register %s as held and its review read give different overrides. %s" % (rid, NOTHING))
+    if not held["overrides"]:
+        raise SystemExit("The register %s holds no override, so there is nothing to read. %s" % (rid, NOTHING))
+    if not isinstance(earlier, dict) or earlier.get("register_id") != rid or not isinstance(earlier.get("items"), list):
+        raise SystemExit("The earlier overrides that were read are not those of %s. %s" % (rid, NOTHING))
+    tags = {_tag_id(o["tag"]) for o in held["overrides"]}
+    if any(_tag_id(o.get("tag")) not in tags for o in earlier["items"]):
+        raise SystemExit("The earlier overrides that were read name a tag that is not in %s. %s" % (rid, NOTHING))
+    if not isinstance(rules, dict) or not [r for r in rules.get("items") or [] if r.get("id") == "SBR-1"]:
+        raise SystemExit("The override rules were not read. %s" % NOTHING)
+    if not isinstance(people, dict) or not isinstance(people.get("items"), list):
+        raise SystemExit("The people of the installation were not read. %s" % NOTHING)
+    return {"case": case, "held": held, "earlier": earlier["items"], "rules": rules["items"], "people": people["items"]}
+
+
+def checked_reads(case, held, earlier, rules, people, asked=""):
+    """What the override reader is about, once the five reads agree: the register, its overrides and the earlier ones."""
+    r = _reads(case, held, earlier, rules, people, asked)
+    return {"register": r["case"]["id"], "overrides": [o["id"] for o in r["held"]["overrides"]],
+            "earlier": [o["id"] for o in r["earlier"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_override_review_case}}
+held = {{n_get_override_register}}
+earlier = {{n_list_earlier_overrides}}
+rules = {{n_get_override_rules}}
+people = {{n_list_people}}
+print(json.dumps(checked_reads(case, held, earlier, rules, people, "$n_find_the_register.result")), end="")

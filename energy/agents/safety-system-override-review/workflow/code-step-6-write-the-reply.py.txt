@@ -1,0 +1,49 @@
+# Safety System Override Review, Code step 6: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+HEADING = 'Draft safety system override review. For the area authority. No override is removed.'
+READER_HEADING = "What the override reader found in the words. Draft. For the area authority."
+SAVED = 'Saved: version %s of the override review is saved as a draft. No override was removed, extended or authorised.'
+SAVED_KEYS = ("rows", "proposal", "summary", "findings", "drafted_by")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def render_reply(case, body, saved):
+    """The reply in the shape the workflow sets, written only when the system says the draft that was built was saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    rid = case["id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The operations system did not say that the override review of %s was saved. No reply was written. %s"
+                         % (rid, _plain(saved.get("message") or saved.get("detail")) if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVED_KEYS):
+        raise SystemExit("The saved override review of %s, version %s, does not hold the override review that was built. No reply "
+                         "was written. Read the drafts saved on the override register before relying on any of them."
+                         % (rid, draft["version"]))
+    out = ["Summary"] + body["summary"].split("\n") + [SAVED % draft["version"], "", HEADING, "",
+                                                         "| # | Check | What the records show | Rule | Source | Mark |",
+                                                         "|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s |" % (n, x["check"], x["what_the_records_show"], x["rule"], x["source"], x["mark"])
+            for n, x in enumerate(body["rows"], start=1)]
+    out += ["", READER_HEADING, "", "| # | Record | Words quoted | Finding | Mark |", "|---|---|---|---|---|"]
+    out += ['| %d | %s | "%s" | %s | %s |' % (n, f["record"], _plain(f["quote"]), _plain(f["finding"]), f["mark"])
+            for n, f in enumerate(body["findings"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_override_review_case}}
+body = json.loads(r'''$n_build_the_override_review.result''')
+saved = {{n_save_override_review}}
+print(render_reply(case, body, saved), end="")
