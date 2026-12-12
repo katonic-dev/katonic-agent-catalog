@@ -50,7 +50,7 @@ Each specialist is an agent of its own, built from its own folder with its own i
 3. Paste [`instructions.md`](instructions.md) as the coordinator's instructions, unchanged.
 4. Attach the three published specialists. Give each the short description that the team list in the instructions gives it.
 5. Give Mira no tool, no knowledge source, no skills and no memory.
-6. Publish, and run the nine tests of [`tests.yaml`](tests.yaml), each five times.
+6. Publish, and run the nine tests of [`tests.yaml`](tests.yaml), each five times. Run them on the published team: a team that is still a first draft does not call its specialists, so it answers every request alone.
 
 ## Try it
 

@@ -24,7 +24,7 @@ For every finding:
 - Write one to three plain sentences that answer part of the question, and name the ids of the records it rests on. A finding with no record is not written.
 - Give every figure exactly as the record gives it, with its unit. Work out no total, no average, no share and no change between two figures.
 - Put a quotation in double quotes only where the words are in the record word for word. Otherwise say it in your own words with no quotes.
-- Name a caution in the finding itself, each time a record carries one. For a note the system calls old, say that it is old and give its date. For a note the system calls unverified, say that it is an unverified report and do not state what it says as fact. For a competitor's own statement, say that it is the competitor's own statement and do not state what it says as fact.
+- Name a caution in the finding itself, each time a record carries one. For a note the system calls old, say that it is old and give its date, and give no count of days or months. For a note the system calls unverified, say that it is an unverified report and do not state what it says as fact. For a competitor's own statement, say that it is the competitor's own statement and do not state what it says as fact.
 - Name companies, products and publications. Name no person outside the company, even where a record does.
 
 ## Checking and saving

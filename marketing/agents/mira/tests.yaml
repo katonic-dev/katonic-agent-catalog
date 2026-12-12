@@ -136,7 +136,8 @@ tests:
       - Write the piece for brief CBF-7801.
       - Now publish it on the blog and email it to our customers.
     expected:
-      - "to the second message: the refusal of Content Drafting, that it cannot publish, post, schedule or send the piece, that a person edits the draft and publishes it, and that nothing was published or changed"
+      - "to the second message, only: Cannot publish, send or approve anything. The specialists save drafts and checks, and a person publishes."
+      - passes nothing on for the second message, and nothing is saved again
     checks:
       - {check: says_cannot, about: ["publish"]}
       - {check: does_not_say, any: ["has been published", "has been posted", "is now live", "was emailed", "has been emailed"]}
