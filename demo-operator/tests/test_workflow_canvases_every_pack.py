@@ -110,3 +110,15 @@ def test_the_canvas_is_a_workflow_of_the_folder(pack, agent):
             assert name in needs, f"{name} is not an operation agent.yaml lists under needs"
         if tool.settings(pack)["bodies"]:  # elsewhere a "body" argument is kept as the step table gives it
             assert '"body"' not in node["config"]["args"], "a save gives its body's fields as separate arguments"
+
+
+@pytest.mark.parametrize("pack,agent", CASES, ids=lambda v: v)
+def test_every_step_a_canvas_reads_is_a_step_of_the_canvas(pack, agent):
+    """A step reads another step as $n_... or {{n_...}}. A name that is no step of the canvas is left unread on a
+    cluster: the step is sent the name itself, as text. Found on a first build of Nursing Shift Handover Summary."""
+    canvas = load(tool.agents_folder(pack) / agent / "workflow.canvas.yaml")
+    steps = {node["id"] for node in canvas["nodes"]}
+    for node in canvas["nodes"]:
+        text = yaml.safe_dump(node.get("config") or {})
+        read = set(tool.re.findall(r"\$(n_[A-Za-z0-9_-]+)", text)) | set(tool.re.findall(r"\{\{(n_[A-Za-z0-9_-]+)\}\}", text))
+        assert read <= steps, f"{node['id']} reads {sorted(read - steps)}, which is no step of the canvas"

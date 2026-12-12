@@ -306,6 +306,6 @@ def first_check(answer, case, records, asked=""):
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 case = {{n_get_nursing_handover_case}}
-records = {{n_read_the_first_records}}
+records = {{n_read_the_records_of_the_first_answer}}
 answer = r'''$n_handover_reader.text'''
 print(json.dumps(first_check(answer, case, records, "$n_find_the_shift.result")), end="")
