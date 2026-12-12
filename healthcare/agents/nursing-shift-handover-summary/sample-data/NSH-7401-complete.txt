@@ -1,0 +1,51 @@
+Simulated nursing shift NSH-7401 of the simulated hospital, as the inpatient system gives it with every handover rule measured. All names, ids and medicines are made up.
+
+Headline: NSH-7401: PAT-1121 Gareth Ilsley, Plover Ward (WRD-34), bed BED-3405, the night shift, 29 Nov 2026 at 19:00 to 30 Nov 2026 at 07:00.
+
+Identification
+- PAT-1121 Gareth Ilsley, aged 66, Plover Ward (WRD-34), bed BED-3405.
+- Encounter ENC-7101; consultant responsible PRC-201 Dr Ansel Varro.
+- The night shift, 29 Nov 2026 at 19:00 to 30 Nov 2026 at 07:00; the outgoing nurse is PRC-246 Tamsin Rook.
+
+Background
+- Admitted on 24 Nov 2026 for a planned knee replacement.
+
+Observation sets recorded
+- 2026-11-29T20:05 by PRC-246: respiration 16, saturation 97, systolic 132, pulse 78, temperature 36.8, early warning score 1
+- 2026-11-30T01:00 by PRC-246: respiration 15, saturation 96, systolic 128, pulse 74, temperature 36.7, early warning score 1
+- 2026-11-30T04:10 by PRC-246: respiration 16, saturation 96, systolic 124, pulse 80, temperature 37.1, early warning score 2
+
+Medicines due
+- medicine Clorvane; dose 1 g; route into a vein; due at 2026-11-29T22:00; given at 2026-11-29T22:05; given by PRC-246
+- medicine Halprenol; dose 5 mg; route by mouth; due at 2026-11-29T22:00; given at 2026-11-29T22:10; given by PRC-246
+- medicine Clorvane; dose 1 g; route into a vein; due at 2026-11-30T04:00; given at 2026-11-30T04:15; given by PRC-246
+
+Orders
+- written at 2026-11-29T20:30; by PRC-223; order Full blood count with the morning bloods.; acknowledged at 2026-11-29T20:40; acknowledged by PRC-246
+
+Devices
+- device peripheral cannula; site left forearm; inserted at 2026-11-28T10:00; checks ['2026-11-29T22:00', '2026-11-30T04:00']
+
+Nursing notes
+- 2026-11-29T23:30 PRC-246: Settled. Pain two out of ten after the evening medicines. Walked to the toilet with the frame and one nurse.
+- 2026-11-30T06:30 PRC-246: Slept well. Wound dressing dry and intact. Eating and drinking normally.
+
+Doctors' notes
+- none
+
+Rule measures
+- NH-1, recorded: The observation set due on 29 Nov 2026 at 20:00, every 4 hours by the chart, was recorded at 20:05 by PRC-246 Tamsin Rook, early warning score 1.
+- NH-1, recorded: The observation set due on 30 Nov 2026 at 00:00, every 4 hours by the chart, was recorded at 01:00 by PRC-246 Tamsin Rook, early warning score 1. A set recorded exactly 60 minutes from its due time counts.
+- NH-1, recorded: The observation set due on 30 Nov 2026 at 04:00, every 4 hours by the chart, was recorded at 04:10 by PRC-246 Tamsin Rook, early warning score 2.
+- NH-2, below trigger: The highest early warning score of the shift is 2, recorded at 04:10, below the trigger of 5.
+- NH-3, given: Clorvane 1 g into a vein, due at 22:00, given at 22:05 by PRC-246 Tamsin Rook.
+- NH-3, given: Halprenol 5 mg by mouth, due at 22:00, given at 22:10 by PRC-246 Tamsin Rook.
+- NH-3, given: Clorvane 1 g into a vein, due at 04:00, given at 04:15 by PRC-246 Tamsin Rook.
+- NH-4, acknowledged: "Full blood count with the morning bloods.", written by PRC-223 Dr Kiri Selwyn at 20:30, acknowledged by PRC-246 Tamsin Rook at 20:40.
+- NH-5, checked: The peripheral cannula (left forearm) is in place on the chart at the end of the shift, checked at 22:00 and 04:00.
+
+Transfer
+- No movement off the ward is recorded in the shift.
+- Handed over by PRC-246 Tamsin Rook to the incoming nurse on 30 Nov 2026 at 07:00.
+
+The proposal the rules give: for the incoming nurse, everything recorded in order
