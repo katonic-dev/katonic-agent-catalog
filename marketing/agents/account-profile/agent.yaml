@@ -1,0 +1,47 @@
+id: account-profile
+name: Account Profile
+pack: marketing
+area: Market and accounts
+summary: >
+  Sets out one customer company joined across the company's sources: what
+  the sales system, web analytics, the session recording tool, the customer
+  data platform, the support system and the campaign records each hold about
+  it, each fact with its source, saying where a source holds nothing. It is
+  a profile of a company: it names no person, gives no contact detail,
+  scores no account and recommends no approach.
+
+type: conversational
+form: answering
+started_by: A member of the marketing or sales team who names a customer company by its account id
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# One read. It gives one customer company joined across the sources, each
+# with whether it holds anything for the company, the facts, its freshness
+# and a sentence: the sales system's account and opportunities, the sessions
+# by month from web analytics, the recordings kept, the segment and the
+# newsletter opens from the customer data platform, the support system's
+# tickets and survey scores, and the campaigns recorded as the source of an
+# opportunity. No contact and no name of a person at the company is read.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read one customer company joined across the sources
+    operations:
+      - get_account_profile
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - The account's owner in sales decides how the company is approached. The agent recommends no approach and writes no message.
+  - A manager judges how much an account matters. The agent scores and ranks no account.
+  - Who to speak to at a company is for the account's owner in sales, from the sales system. The agent names no person and gives no contact detail.
+
+# It saves nothing and changes nothing. Its one operation reads.
+changes: []
