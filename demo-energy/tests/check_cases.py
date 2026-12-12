@@ -96,6 +96,11 @@ CHECKS = {
         "SHL-1302": "for the incoming supervisor, items to act on at the start of the shift",
         "SHL-1303": "for the incoming supervisor, items to act on at the start of the shift",
         "SHL-1304": "for the incoming supervisor, the handover rules are silent",
+        "SHL-1305": "for the incoming supervisor, everything carried over in order",
+        "SHL-1306": "for the incoming supervisor, everything carried over in order",
+        "SHL-1307": "for the incoming supervisor, items to act on at the start of the shift",
+        "SHL-1308": "for the incoming supervisor, everything carried over in order",
+        "SHL-1309": "for the incoming supervisor, everything carried over in order",
     }, "SHL-1399"),
     "backlog_report": ("/integrity/backlog-reports/%s/hours", {
         "SBL-1401": "for the maintenance manager, overdue safety-critical work to respond to",
