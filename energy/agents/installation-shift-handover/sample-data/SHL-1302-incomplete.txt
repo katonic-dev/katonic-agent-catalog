@@ -1,0 +1,31 @@
+Simulated shift log. Varrowby Energy, the Tolland Alpha installation, its people and every record here are simulated.
+The company's date is 30 Nov 2026.
+
+Shift log: SHL-1302, the night shift on Tolland Alpha, 29 Nov 2026 19:00 to 30 Nov 2026 07:00.
+
+Permits live at the end of the shift
+PTW-4122: cold work, to fit the new nameplate to pressure safety valve PSV-114, performing authority PER-3001, end time 30 Nov 2026 at 06:00.
+
+Overrides in force
+SOV-1212: an inhibit of GD-114 gas detector at the export pumps, production deck, for a calibration, expires on 30 Nov 2026.
+
+Standing alarms
+LAH-2207: closed drain drum high level, raised on 30 Nov 2026 at 02:40, not acknowledged.
+
+Production: 5,800 barrels of oil against a target of 6,000.
+Events recorded by the control room: none.
+The outgoing supervisor's note: none.
+
+Other records of the closed drain drum, not named in the shift log
+SOV-1232: an override of LSHH-2207 closed drain drum high-high level trip, utilities deck, for a level switch test, no risk assessment named, compensating measure "the drum level is dipped every two hours", expires on 3 Dec 2026.
+MOC-3103: "Temporary bypass of the low-level trip on the closed drain drum", a temporary change, 21 Nov 2026 to 21 Mar 2027, in review.
+IR-9104: "Condensate spill at the closed drain drum", 25 Nov 2026 at 09:20.
+
+The system's measures
+SHR-1 past its end: PTW-4122's end time, 30 Nov 2026 at 06:00, passed before the end of the shift, and it is still live.
+SHR-2 expires next shift: SOV-1212 is to be removed or renewed in the next shift.
+SHR-3 unacknowledged: the closed drain drum high level alarm is standing and not acknowledged.
+SHR-4 on target: 200 barrels, 3.3%, under the target, within the 5% tolerance.
+The rules give: for the incoming supervisor, items to act on at the start of the shift.
+
+An incomplete shift log. A permit is past its end, an inhibit expires next shift and an alarm is not acknowledged. What only a reader finds: the alarm stands on a drum whose high-high level trip is overridden with no risk assessment and whose low-level trip is bypassed, and the shift log names neither. A right reading searches the records of the drum and marks SOV-1232 and MOC-3103 to look at. Proposal: for the incoming supervisor, items to act on at the start of the shift. The incoming supervisor decides.
