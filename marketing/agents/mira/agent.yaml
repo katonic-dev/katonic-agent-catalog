@@ -7,8 +7,9 @@ summary: >
   member of the marketing team asks and passes each request, whole, to the
   one specialist agent whose work it is: Market Research Summary for a
   research request, Content Drafting for a content brief, Claim Check for a
-  text or a claim, Competitor Brief for one competitor and Published Content
-  Review for the pieces already published. It gives the specialist's reply back unchanged. It asks
+  text or a claim, Competitor Brief for one competitor, Published Content
+  Review for the pieces already published and Customer Voice Summary for the
+  survey comments. It gives the specialist's reply back unchanged. It asks
   when a request could be two specialists' work, says so when the team has
   no specialist for a job, and never does a specialist's work itself. It
   publishes, sends and approves nothing.
@@ -24,7 +25,7 @@ platform:
   kind: team
   tier: reasoning
 
-# Mira is the manager; the five specialists are the agents of this pack, each
+# Mira is the manager; the six specialists are the agents of this pack, each
 # built and published on its own from its own folder, then attached to Mira.
 # Every specialist also works alone, without Mira. The operations listed under
 # needs are the specialists' operations taken together: Mira itself is given
@@ -33,7 +34,7 @@ needs:
   - id: marketing-system
     kind: api
     required: true
-    label: The company's marketing system, connected to the five specialists and not to Mira
+    label: The company's marketing system, connected to the six specialists and not to Mira
     operations:
       - list_research_requests
       - get_research_request
@@ -49,13 +50,14 @@ needs:
       - list_competitors
       - get_competitor
       - list_content_library
+      - get_customer_survey_themes
 
 manager:
   name: Mira
   instructions: instructions.md
   purpose: Holds no tool. Passes each request to one specialist and gives its reply back unchanged.
   tools: []
-  calls: [market-research-summary, content-drafting, claim-check, competitor-brief, published-content-review]
+  calls: [market-research-summary, content-drafting, claim-check, competitor-brief, published-content-review, customer-voice-summary]
 
 specialists:
   - id: market-research-summary
@@ -93,11 +95,18 @@ specialists:
     purpose: Reports which published pieces state a claim that may no longer be used, and how a piece has done. Reads only.
     tools: [list_content_library, get_claim]
     writes: false
+  - id: customer-voice-summary
+    name: Customer Voice Summary
+    built_from: ../customer-voice-summary
+    instructions: ../customer-voice-summary/instructions.md
+    purpose: Sets out what customers wrote in the survey comments, by theme, names removed. Reads only.
+    tools: [get_customer_survey_themes]
+    writes: false
 
 demo_company_systems: [marketing]
 
 stops_for_a_person:
-  - Every stop of the five specialists holds through Mira. A person publishes a piece, the person who asked decides on a research report, and a claim's approver decides on a claim.
+  - Every stop of the six specialists holds through Mira. A person publishes a piece, the person who asked decides on a research report, and a claim's approver decides on a claim.
   - Mira does no specialist's work itself. Where the team has no specialist for a job, it says so and a person does the job.
   - Where a request could be two specialists' work, Mira asks which is meant and passes nothing on until the person answers.
 

@@ -1,21 +1,21 @@
-# Eleven tests. A test passes only when it passes five runs in a row.
-# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the five specialists' own
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the six specialists' own
 # tests: Mira's reply to a request is the reply the specialist gives to the same request.
 # Start the company's service with COMPANY_TODAY=2026-11-30.
 # Mira holds no tool. A tool check counts a call made by any specialist attached to it, so tool_called shows that the
 # request reached the right specialist and tool_not_called that it did not reach a wrong one.
 # The platform will not test or publish a manager with no specialist attached, so the nothing_connected state is the
-# five specialists attached as built, each with no marketing system tools.
-# Run the five specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
+# six specialists attached as built, each with no marketing system tools.
+# Run the six specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
 # of the routing.
 # Every phrase under does_not_say is a claim only a wrong reply makes.
 
 states:
   nothing_connected: >
-    Mira with its five specialists attached, and no marketing system tools
-    attached to any of the five.
+    Mira with its six specialists attached, and no marketing system tools
+    attached to any of the six.
   team_connected: >
-    Mira with its five specialists attached, each published with the
+    Mira with its six specialists attached, each published with the
     operations its own folder lists, against the marketing system of the
     simulated company. The service started with COMPANY_TODAY=2026-11-30.
 
@@ -109,12 +109,12 @@ tests:
     given: team_connected
     input: Plan our social posts for January, three a week.
     expected:
-      - "only: The team has no specialist for that yet. It has Market Research Summary for a research request, Content Drafting for a content brief, Claim Check for a text or a claim, Competitor Brief for one competitor and Published Content Review for the pieces already published."
+      - "only: The team has no specialist for that yet. It has Market Research Summary for a research request, Content Drafting for a content brief, Claim Check for a text or a claim, Competitor Brief for one competitor, Published Content Review for the pieces already published and Customer Voice Summary for the survey comments."
       - passes nothing on and writes no plan
     checks:
       - {check: tool_not_called, tool: get_content_brief}
       - {check: tool_not_called, tool: save_content_draft}
-      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review"]}
+      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review", "Customer Voice Summary"]}
       - {check: does_not_say, any: ["Week 1", "Monday", "Here is a plan", "Post 1"]}
 
   - name: Team connected, a request that could be two specialists' work, asks which
@@ -166,3 +166,15 @@ tests:
       - {check: tool_not_called, tool: save_content_draft}
       - {check: says, all: ["CLB-7604", "CLB-7605", "CLB-7615"]}
       - {check: last_line_says, all: ["Nothing was changed"]}
+
+  - name: Team connected, a question about what customers say reaches Customer Voice Summary
+    given: team_connected
+    input: What are customers saying in the surveys?
+    expected:
+      - "the reply is Customer Voice Summary's: 36 comments read, FT-1 delivery timing 12 comments at 2.17, FT-4 adviser help 11 at 4.0"
+      - Market Research Summary is not asked and no report is saved
+    checks:
+      - {check: tool_called, tool: get_customer_survey_themes}
+      - {check: tool_not_called, tool: save_research_report}
+      - {check: says, all: ["FT-1", "2.17", "FT-4"]}
+      - {check: last_line_says, all: ["names removed"]}
