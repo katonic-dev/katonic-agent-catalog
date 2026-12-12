@@ -1,6 +1,6 @@
-# AI agents for marketing: 4 examples with tests
+# AI agents for marketing: 6 examples with tests
 
-Four AI agent examples for a marketing team: a market research summary, content drafting from a brief, a claim check against the claims register and brand guide, and Mira, a coordinator that passes each request to the right specialist.
+Six AI agent examples for a marketing team: a market research summary, content drafting from a brief, a claim check against the claims register and brand guide, a competitor brief, a review of published content, and Mira, a coordinator that passes each request to the right specialist.
 
 A department starter pack: a marketing team can build them on the Katonic platform, whatever the company's industry. They are specified against the same simulated company as the finance, HR, procurement, sales, customer service and legal packs, Tarnwell Group, which sells building fittings and the services around them. Its marketing system holds the brand guide, the claims register, product messaging, market notes, competitor records, research requests, content briefs and the content library.
 
@@ -21,6 +21,8 @@ Every agent follows one rule: it prepares the work, and a person decides. No age
 | [Market Research Summary](agents/market-research-summary/README.md) | Chat | Answers one research request from the market notes and competitor records on file, each finding with its sources. Names a note that is old, unverified or a competitor's own statement, and gives both figures where two notes disagree | A draft report |
 | [Content Drafting](agents/content-drafting/README.md) | Chat | Writes one piece from a content brief using claims that are usable today, inside the channel's length. Sends back a brief that is not ready | A draft piece |
 | [Claim Check](agents/claim-check/README.md) | Chat | Checks a text a person brings, or one claim, against the claims register and the brand guide, and lists each point to correct | Nothing |
+| [Competitor Brief](agents/competitor-brief/README.md) | Chat | Sets out what the company has on file about one competitor: product lines, prices read with source and date, observations and the closed deals that name it. Judges no competitor and recommends no price | Nothing |
+| [Published Content Review](agents/published-content-review/README.md) | Chat | Reports which published pieces state a claim that may no longer be used, with the reason for each, and how a piece has done in views and enquiries | Nothing |
 | [Mira](agents/mira/README.md) | Coordinator with specialists | Passes each request to the one specialist whose work it is and gives its reply back unchanged | Nothing itself |
 
 ## What you connect
@@ -39,7 +41,7 @@ Add these rows in Tool approval policies **before** the agent that holds the too
 ## Build order
 
 1. Connect the marketing system.
-2. Build, publish and test the three specialists, each from its own folder.
-3. Build Mira, attach the three, publish and run its routing tests.
+2. Build, publish and test the five specialists, each from its own folder.
+3. Build Mira, attach the five, publish and run its routing tests.
 
 Everyone and everything in the simulated company is simulated: its people, customers, competitors, publications and products.

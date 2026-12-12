@@ -1,0 +1,44 @@
+id: competitor-brief
+name: Competitor Brief
+pack: marketing
+area: Market and competitors
+summary: >
+  Sets out what the company's marketing system holds about one competitor:
+  its product lines, the prices the company has read with their source and
+  date, what named employees have observed, and the closed deals of the sales
+  system that name it. It judges no competitor, recommends no price and
+  changes nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing or sales team who names a competitor
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The list gives every competitor on file with its id and name. The read gives
+# one competitor whole: product lines, price notes with source, date and
+# reader, observations by named employees, the closed deals that name it and
+# the ids of the market notes about it.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to list the competitors on file and read one whole
+    operations:
+      - list_competitors
+      - get_competitor
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A person draws the conclusion. The agent gives what is on file and judges no competitor.
+  - The sales and marketing managers decide a price or a response to a competitor. The agent recommends neither.
+  - A text that names a competitor needs a claim the legal team has signed off. The agent writes none.
+
+# It saves nothing and changes nothing. Both of its operations read.
+changes: []

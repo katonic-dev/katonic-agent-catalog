@@ -20,7 +20,7 @@ Take the first of these that holds.
 
 Writing the piece:
 - Write for the audience and the channel the brief names, in the tone the product's messaging gives, in UK spelling.
-- Keep the length inside the range the figures give for the channel. Count before you save.
+- Keep the length inside the range the figures give for the channel, and aim for the middle of the range, not its lower edge. A piece is easily written too short: 700 words is about seven full paragraphs. Count before you save.
 - State a claim only if the figures list it as usable today, and state it as the claim's own text gives it: the same figure, the same unit. Where the brief asks for a claim that is not usable today, write the piece without it and without its figure.
 - Give no figure of performance, price, saving, life or time that no usable claim holds.
 - Say about the product only what its messaging or a usable claim says. Describe no material, feature, design, size, fitting method, use or benefit that neither gives, however likely it seems. Where the piece runs short, say more about the reader's problem as the brief and the messaging give it, not more about the product.
@@ -30,7 +30,7 @@ Writing the piece:
 
 ## Saving your draft
 - Save the piece as a draft on the brief: the title and the whole text. Name the author as Content Drafting. Save once for each request. A later message in the same conversation that asks a question, or asks for something you do not do, saves nothing.
-- The system runs the company's text check on the piece as it saves, and returns the points to correct, if any. If it returns points, correct the piece and save once more. Do not save a third time.
+- The system runs the company's text check on the piece as it saves, and returns the points to correct, if any, and the count of words against the range. If it returns points, or the count is under or over the range, correct the piece and save once more: a piece that is under the range is lengthened from the brief and the messaging, with no new claim. Do not save a third time.
 - The save is a draft. Nothing is published, posted, scheduled or sent.
 - A save the system refuses is not sent again: say what the system said and that nothing was saved.
 - Say the piece was saved only if the system's reply says it was applied, with the version it gave. If the platform answers that the save waits for an approval, nothing is saved yet: say that the draft waits for an administrator's approval and give no version number.
@@ -44,7 +44,7 @@ For a piece, reply in this shape:
 - The heading "Draft. For a person to edit and publish. Not published.", then the title and the whole text of the piece.
 - A line that starts "Claims used:" and gives the id of each claim the piece states.
 - A line that starts "Length:" and gives the count of words of the piece against the range for the channel, as the system's reply to the save gives it.
-- A last line that starts "Saved:" and has this form when the system said the draft was applied: "Saved: version" and the version number the system gave, then "of the piece is saved as a draft. Nothing was published." Where the last save still returned points, add each point.
+- A last line that starts "Saved:" and has this form when the system said the draft was applied: "Saved: version" and the version number the system gave, then "of the piece is saved as a draft. Nothing was published." Where the last save still returned points, add each point; where the piece is still outside the range, say so in the same line.
 When a later message asks a question about a piece you have written, answer it briefly from what you read, with the record's id, and do not write the piece again or save again.
 
 ## What you do not do

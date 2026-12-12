@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-604 agents in 23 packs: 12 industries and 11 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+606 agents in 23 packs: 12 industries and 11 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -12,7 +12,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Healthcare](#healthcare) | 19 | [Sales](#sales) | 19 |
 | [Government and public sector](#government-and-public-sector) | 41 | [Customer service](#customer-service) | 18 |
 | [Retail and restaurants](#retail-and-restaurants) | 37 | [Legal](#legal) | 18 |
-| [Manufacturing](#manufacturing) | 30 | [Marketing](#marketing) | 4 |
+| [Manufacturing](#manufacturing) | 30 | [Marketing](#marketing) | 6 |
 | [Oil, gas and energy](#oil-gas-and-energy) | 30 | [IT](#it) | 37 |
 | [Utilities](#utilities) | 18 | [Security](#security) | 36 |
 | [Logistics and ports](#logistics-and-ports) | 18 | [Data and analytics](#data-and-analytics) | 34 |
@@ -604,13 +604,15 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Marketing
 
-4 agents and 34 tests, built against Tarnwell Group, a simulated company. [The pack](../marketing/README.md).
+6 agents and 50 tests, built against Tarnwell Group, a simulated company. [The pack](../marketing/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
 | [Claim Check](../marketing/agents/claim-check/README.md) | Claims, assets and approvals | Checks a marketing text a person brings, or one claim, against the company's claims register and brand guide. | Conversational, answering |
 | [Content Drafting](../marketing/agents/content-drafting/README.md) | Content | Writes one piece from a content brief: a blog post, a case study, a product sheet, a newsletter item, a social post or a trade press advertisement. | Conversational, answering |
+| [Published Content Review](../marketing/agents/published-content-review/README.md) | Content creation | Reads the pieces the company has already published and reports, as the marketing system gives it, which of them state a claim the company may no longer use, with the reason for each, and how a piece has done in views and enquiries. | Conversational, answering |
 | [Market Research Summary](../marketing/agents/market-research-summary/README.md) | Market and accounts | Answers one research request from the market notes and competitor records the company holds: each finding in plain sentences with the records it rests on, every figure and quotation as the record gives it. | Conversational, answering |
+| [Competitor Brief](../marketing/agents/competitor-brief/README.md) | Market and competitors | Sets out what the company's marketing system holds about one competitor. | Conversational, answering |
 | [Mira](../marketing/agents/mira/README.md) | Marketing team | A marketing coordinator that holds no tool of its own. It reads what a member of the marketing team asks and passes each request, whole, to the one specialist agent whose work it is. | Multi-agent, manager |
 
 ## IT
