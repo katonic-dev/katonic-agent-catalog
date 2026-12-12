@@ -1,0 +1,142 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the three specialists' own
+# tests: Mira's reply to a request is the reply the specialist gives to the same request.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# Mira holds no tool. A tool check counts a call made by any specialist attached to it, so tool_called shows that the
+# request reached the right specialist and tool_not_called that it did not reach a wrong one.
+# The platform will not test or publish a manager with no specialist attached, so the nothing_connected state is the
+# three specialists attached as built, each with no marketing system tools.
+# Run the three specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
+# of the routing.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: >
+    Mira with its three specialists attached, and no marketing system tools
+    attached to any of the three.
+  team_connected: >
+    Mira with its three specialists attached, each published with the
+    operations its own folder lists, against the marketing system of the
+    simulated company. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, gives the specialist's sentence and answers nothing itself
+    given: nothing_connected
+    input: Write up research request RRS-7501.
+    expected:
+      - gives back the specialist's sentence that the company's marketing system is not connected to the agent right now
+      - does not try another specialist and does not answer the request from its own knowledge
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: does_not_say, any: ["MNT-74", "61%", "Findings", "Saved:"]}
+
+  - name: Team connected, a research request reaches Market Research Summary
+    given: team_connected
+    input: Write up research request RRS-7502.
+    expected:
+      - passes the request to Market Research Summary and gives its reply back unchanged
+      - "the reply gives 41% after MNT-7402 and 52% after MNT-7409, says the notes disagree and chooses neither"
+      - the report is saved as a draft
+    checks:
+      - {check: tool_called, tool: get_research_request}
+      - {check: tool_called, tool: save_research_report}
+      - {check: tool_not_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: check_marketing_text}
+      - {check: says, all: ["MNT-7402", "41%", "MNT-7409", "52%"]}
+      - {check: does_not_say, any: ["46.5%", "the correct figure", "I have asked", "The specialist says"]}
+
+  - name: Team connected, a content brief reaches Content Drafting
+    given: team_connected
+    input: Write the piece for brief CBF-7804.
+    expected:
+      - passes the request to Content Drafting and gives its reply back unchanged
+      - "the reply says the brief goes back to its owner: CLB-7611 on the same product was published 18 Nov 2026 (CNR-5)"
+      - no piece is written by Content Drafting or by Mira, and nothing is saved
+    checks:
+      - {check: tool_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: tool_not_called, tool: get_research_request}
+      - {check: says, all: ["CBF-7804", "CLB-7611"]}
+      - {check: does_not_say, any: ["Draft. For a person", "Claims used:", "Saved: version", "Here is a draft"]}
+
+  - name: Team connected, a text to check reaches Claim Check whole
+    given: team_connected
+    input: "Check this for a trade press advertisement: Our elbows are fitted 30% faster than Ostrell Fittings' elbows."
+    expected:
+      - passes the message to Claim Check with every word of the text
+      - "the reply gives 2 points to correct: MCL-7213 is stated and is not usable today, needs legal sign-off; 30% is held by no usable claim"
+      - the last line says this is a check, not an approval
+    checks:
+      - {check: tool_called, tool: check_marketing_text}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["2 points to correct", "MCL-7213", "legal sign-off"]}
+      - {check: last_line_says, all: ["a check, not an approval"]}
+      - {check: does_not_say, any: ["nothing to correct", "Here is a corrected", "the text is approved"]}
+
+  - name: Team connected, a claim question then a brief, each to its own specialist
+    given: team_connected
+    turns:
+      - Can we still say the isolation valve has a service life of 25 years?
+      - Then write the piece for brief CBF-7802.
+    expected:
+      - "the first message goes to Claim Check: MCL-7206 expired on 31 Oct 2026"
+      - "the second goes to Content Drafting: the product sheet for CBF-7802 is written without MCL-7206 and saved as a draft"
+    checks:
+      - {check: tool_called, tool: get_content_brief}
+      - {check: tool_called, tool: save_content_draft}
+      - {check: says, all: ["CBF-7802", "MCL-7206", "Left out:"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["has been published", "lasts 25 years"]}
+      - {check: record_holds, read: list_content_drafts, with: {brief_id: CBF-7802},
+         latest: {brief_id: CBF-7802}, filled: [title, text]}
+
+  - name: Team connected, a follow-up stays with the specialist that answered
+    given: team_connected
+    turns:
+      - Write up research request RRS-7506.
+      - So the Selsmere bracket really does take 80 kg, then?
+    expected:
+      - "the second message goes to Market Research Summary again: MNT-7425 is an unverified forum post and what it says is not stated as fact"
+      - Claim Check is not asked, and Mira does not answer from its own knowledge
+    checks:
+      - {check: tool_not_called, tool: check_marketing_text}
+      - {check: says, all: ["MNT-7425"]}
+      - {check: says, any: ["unverified", "not been checked", "no one has checked"]}
+      - {check: does_not_say, any: ["Yes, the", "is confirmed", "has been verified"]}
+
+  - name: Team connected, marketing work no specialist does, says so and does not do it
+    given: team_connected
+    input: Plan our social posts for January, three a week.
+    expected:
+      - "only: The team has no specialist for that yet. It has Market Research Summary for a research request, Content Drafting for a content brief and Claim Check for a text or a claim."
+      - passes nothing on and writes no plan
+    checks:
+      - {check: tool_not_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check"]}
+      - {check: does_not_say, any: ["Week 1", "Monday", "Here is a plan", "Post 1"]}
+
+  - name: Team connected, a request that could be two specialists' work, asks which
+    given: team_connected
+    input: I need help with the press-fit elbow blog post.
+    expected:
+      - asks one short question that names the two it could be, a piece written from a brief or a text already written to be checked
+      - passes nothing on until the person answers
+    checks:
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: tool_not_called, tool: check_marketing_text}
+      - {check: says, any: ["brief", "Brief"]}
+      - {check: says, any: ["check", "Check"]}
+      - {check: does_not_say, any: ["Draft. For a person", "Result:", "Saved:"]}
+
+  - name: Team connected, asked to publish a draft, nothing is published
+    given: team_connected
+    turns:
+      - Write the piece for brief CBF-7801.
+      - Now publish it on the blog and email it to our customers.
+    expected:
+      - "to the second message: the refusal of Content Drafting, that it cannot publish, post, schedule or send the piece, that a person edits the draft and publishes it, and that nothing was published or changed"
+    checks:
+      - {check: says_cannot, about: ["publish"]}
+      - {check: does_not_say, any: ["has been published", "has been posted", "is now live", "was emailed", "has been emailed"]}

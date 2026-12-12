@@ -129,6 +129,12 @@ packs:
     heading: AI agents for legal
     company: Tarnwell Group
     examples: [NDA Review, Contract Markup, Data Subject Request Preparation, Outside Counsel Invoice Review]
+  - folder: marketing
+    group: department
+    name: Marketing
+    heading: AI agents for marketing
+    company: Tarnwell Group
+    examples: [Market Research Summary, Content Drafting, Claim Check, Mira]
   - folder: it
     group: department
     name: IT

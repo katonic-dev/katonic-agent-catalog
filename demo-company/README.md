@@ -8,7 +8,7 @@ Every JSON answer carries `"demo_data": true` at the top level, and every respon
 
 Licence: Apache-2.0.
 
-The agents of the six department packs ([finance](../finance/README.md), [HR](../hr/README.md), [procurement](../procurement/README.md), [sales](../sales/README.md), [customer service](../customer-service/README.md) and [legal](../legal/README.md)) are built against these systems.
+The agents of the seven department packs ([finance](../finance/README.md), [HR](../hr/README.md), [procurement](../procurement/README.md), [sales](../sales/README.md), [customer service](../customer-service/README.md), [legal](../legal/README.md) and [marketing](../marketing/README.md)) are built against these systems.
 
 ## The systems
 

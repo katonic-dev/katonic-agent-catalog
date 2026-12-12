@@ -1,0 +1,50 @@
+id: claim-check
+name: Claim Check
+pack: marketing
+area: Claims, assets and approvals
+summary: >
+  Checks a marketing text a person brings, or one claim, against the
+  company's claims register and brand guide. For a text it lists each point
+  to correct as the company's own check gives it: a claim that is expired,
+  withdrawn, waiting for approval or lacking a legal sign-off, a figure no
+  usable claim holds, a word the company does not use, a product that is not
+  promoted, a length over the channel's limit. For a claim it says where the
+  claim stands today, with its source and who approved it. It approves
+  nothing, rewrites nothing and saves nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who pastes a text and names its channel, or asks about a claim
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The text check takes the text, the channel and, where given, the product. It
+# reads only and saves nothing: it gives the claims stated with their standing,
+# the figures no usable claim holds, the barred words, any product not promoted
+# and the length against the channel's limit, each as a sentence. The two claim
+# reads give each claim's standing for the company's date, its source, its
+# approver and any legal sign-off.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to check a text against the claims register and the brand guide, and to read a claim with its standing
+    operations:
+      - check_marketing_text
+      - list_claims
+      - get_claim
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - The person who wrote the text corrects it. The agent lists the points and rewrites nothing.
+  - A claim's approver decides whether a claim is approved, renewed or withdrawn, and the legal team signs off a claim that names a competitor. The agent approves nothing.
+  - A text with nothing to correct is not thereby approved. The marketing manager approves a piece for publication.
+
+# It saves nothing and changes nothing. The text check is a POST that only reads.
+changes: []
