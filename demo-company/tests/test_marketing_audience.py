@@ -259,9 +259,11 @@ def test_a_cohort_with_a_healthy_count(client, store):
     assert (r["profiles"], r["shown"], r["fewer_than_50"], r["share_of_all_profiles_percent"], r["all_profiles"]) == \
         (148, "148", False, 2.4, 6068)
     assert r["all_profiles"] == sum(x["profiles"] for x in store.data["mk_audience_profile_grid"].values())
-    assert r["by_customer_kind"] == [{"customer_kind": "installer", "profiles": 69, "shown": "69", "fewer_than_50": False},
-                                     {"customer_kind": "plumber", "profiles": 79, "shown": "79", "fewer_than_50": False}]
-    assert r["by_region"] == [{"region": "Northgate", "profiles": 148, "shown": "148", "fewer_than_50": False}]
+    assert r["by_customer_kind"] == [
+        {"customer_kind": "installer", "profiles": 69, "shown": "69", "fewer_than_50": False, "not_given": False},
+        {"customer_kind": "plumber", "profiles": 79, "shown": "79", "fewer_than_50": False, "not_given": False}]
+    assert r["by_region"] == [{"region": "Northgate", "profiles": 148, "shown": "148", "fewer_than_50": False,
+                               "not_given": False}]
     assert [(o["segment_id"], o["profiles"], o["shown"]) for o in r["segments_overlapped"]] == [
         ("SEG-8101", None, "fewer than 50"), ("SEG-8102", 69, "69"), ("SEG-8109", 148, "148")]
     assert r["cautions"] == [] and r["source"]["source_id"] == "ASR-8005"
@@ -290,8 +292,9 @@ def test_a_cohort_under_fifty_is_never_given_as_a_number(client, store):
     assert (r["profiles"], r["shown"], r["fewer_than_50"], r["share_of_all_profiles_percent"]) == \
         (None, "fewer than 50", True, None)
     assert r["by_customer_kind"] == [{"customer_kind": "specifier", "profiles": None, "shown": "fewer than 50",
-                                      "fewer_than_50": True}]
-    assert r["by_region"] == [{"region": "Tallowby", "profiles": None, "shown": "fewer than 50", "fewer_than_50": True}]
+                                      "fewer_than_50": True, "not_given": False}]
+    assert r["by_region"] == [{"region": "Tallowby", "profiles": None, "shown": "fewer than 50", "fewer_than_50": True,
+                               "not_given": False}]
     assert [(o["segment_id"], o["profiles"], o["shown"]) for o in r["segments_overlapped"]] == [
         ("SEG-8107", None, "fewer than 50"), ("SEG-8109", None, "fewer than 50")]
     assert r["cautions"] == ["The cohort counts fewer than 50 profiles; it is not given as a number and cannot be saved "
@@ -308,6 +311,154 @@ def test_a_cohort_under_fifty_is_never_given_as_a_number(client, store):
         for part in [reply] + reply["by_customer_kind"] + reply["by_region"] + reply["segments_overlapped"]:
             assert part["profiles"] is None or part["profiles"] >= 50
             assert (part["profiles"] is None) == part["fewer_than_50"] == (part["shown"] == "fewer than 50")
+            assert not part.get("not_given")  # in these three nothing is held back for the sake of another count
+
+
+# ------------------------------------------------------------------ a count under 50 cannot be worked out by subtraction
+ONE_PART_UNDER = "product_interest=valves&newsletter_subscriber=yes"  # the criteria of SEG-8104
+PARTS_UNDER = "product_interest=maintenance and commissioning&trade_account=no"
+NOT_GIVEN = "not given, so that a smaller count cannot be worked out"
+SECOND = ("In the breakdown by customer kind, specifier counts fewer than 50 profiles, so the count for {} is not given "
+          "either: with it, the count under 50 could be worked out by taking the other parts from the total (AUD-4).")
+
+
+def real_parts(store, name, **criteria):
+    """The true count of each part of a breakdown, straight from the grid."""
+    out: dict = {}
+    for x in store.data["mk_audience_profile_grid"].values():
+        if all(x[k] == v for k, v in criteria.items()):
+            out[x[name]] = out.get(x[name], 0) + x["profiles"]
+    return out
+
+
+def left_over(reply, name):
+    """What taking the parts shown from the total leaves, and how many parts share it."""
+    parts = reply["by_" + name]
+    return (reply["profiles"] - sum(p["profiles"] for p in parts if p["profiles"] is not None),
+            [p[name] for p in parts if p["profiles"] is None])
+
+
+def test_one_part_under_fifty_takes_the_smallest_other_part_with_it(client, store):
+    real = real_parts(store, "customer_kind", product_interest="valves", newsletter_subscriber=True)
+    assert [k for k, v in real.items() if v < 50] == ["specifier"] and real["merchant"] == min(
+        v for v in real.values() if v >= 50)
+    r = get(client, f"/audience-cohort-count?{ONE_PART_UNDER}")
+    assert (r["profiles"], r["shown"], r["share_of_all_profiles_percent"]) == (519, "519", 8.6)
+    assert [(p["customer_kind"], p["profiles"], p["shown"], p["fewer_than_50"], p["not_given"])
+            for p in r["by_customer_kind"]] == [
+        ("plumber", 166, "166", False, False), ("installer", 145, "145", False, False),
+        ("merchant", None, NOT_GIVEN, False, True), ("facilities team", 110, "110", False, False),
+        ("specifier", None, "fewer than 50", True, False)]
+    # the total less the parts shown is the sum of two parts, so neither can be had on its own
+    rest, hidden = left_over(r, "customer_kind")
+    assert hidden == ["merchant", "specifier"] and rest == real["merchant"] + real["specifier"] == 98
+    assert rest not in (real["merchant"], real["specifier"])
+    # the breakdown by region has no part under 50, so nothing of it is held back
+    assert [(p["region"], p["profiles"], p["not_given"]) for p in r["by_region"]] == [
+        ("Northgate", 188, False), ("Calder Bridge", 149, False), ("Port Ilvane", 113, False), ("Tallowby", 69, False)]
+    # SEG-8103 is every merchant: its overlap is the part not given, so it is not given either
+    assert [(o["segment_id"], o["profiles"], o["shown"], o["not_given"]) for o in r["segments_overlapped"]] == [
+        ("SEG-8101", 62, "62", False), ("SEG-8103", None, NOT_GIVEN, True), ("SEG-8104", 519, "519", False),
+        ("SEG-8106", None, "fewer than 50", False), ("SEG-8109", 519, "519", False),
+        ("SEG-8110", None, "fewer than 50", False)]
+    assert r["cautions"] == [SECOND.format("merchant"),
+                             "The profiles in both the cohort and SEG-8103 are not given: with that count, a count under "
+                             "50 could be worked out from the other figures (AUD-4)."]
+    assert str(real["merchant"]) not in [p["shown"] for p in r["by_customer_kind"] + r["segments_overlapped"]]
+    # a breakdown of two parts: the part under 50 takes the only other part with it
+    two = get(client, f"/audience-cohort-count?customer_kind=installer,specifier&{ONE_PART_UNDER}")
+    assert two["profiles"] == 191
+    assert [(p["customer_kind"], p["profiles"], p["shown"]) for p in two["by_customer_kind"]] == [
+        ("installer", None, NOT_GIVEN), ("specifier", None, "fewer than 50")]
+    assert left_over(two, "customer_kind") == (191, ["installer", "specifier"])
+    assert two["cautions"] == [SECOND.format("installer")]
+    # two parts under 50 by region: nothing more is held back there
+    assert [(p["region"], p["shown"]) for p in two["by_region"]] == [
+        ("Northgate", "69"), ("Calder Bridge", "55"), ("Port Ilvane", "fewer than 50"), ("Tallowby", "fewer than 50")]
+
+
+def test_a_part_of_no_profile_counts_as_a_part_under_fifty(client, store):
+    for x in store.data["mk_audience_profile_grid"].values():
+        if (x["customer_kind"], x["product_interest"], x["newsletter_subscriber"]) == ("specifier", "valves", True):
+            x["profiles"] = 0
+    r = get(client, f"/audience-cohort-count?{ONE_PART_UNDER}")
+    assert r["profiles"] == 166 + 145 + 52 + 110
+    assert [(p["customer_kind"], p["profiles"], p["shown"]) for p in r["by_customer_kind"]] == [
+        ("plumber", 166, "166"), ("installer", 145, "145"), ("merchant", None, NOT_GIVEN),
+        ("facilities team", 110, "110"), ("specifier", None, "fewer than 50")]
+    assert left_over(r, "customer_kind") == (52, ["merchant", "specifier"])
+    assert SECOND.format("merchant") in r["cautions"]
+
+
+def test_two_or_more_parts_under_fifty_need_no_second_part_held_back(client, store):
+    real = real_parts(store, "customer_kind", product_interest="maintenance and commissioning", trade_account=False)
+    assert sorted(k for k, v in real.items() if v < 50) == ["merchant", "specifier"]
+    r = get(client, f"/audience-cohort-count?{PARTS_UNDER}")
+    assert r["profiles"] == 475
+    assert [(p["customer_kind"], p["profiles"], p["shown"], p["not_given"]) for p in r["by_customer_kind"]] == [
+        ("plumber", 153, "153", False), ("installer", 134, "134", False), ("merchant", None, "fewer than 50", False),
+        ("facilities team", 100, "100", False), ("specifier", None, "fewer than 50", False)]
+    rest, hidden = left_over(r, "customer_kind")
+    assert hidden == ["merchant", "specifier"] and rest == real["merchant"] + real["specifier"]
+    assert [(p["region"], p["profiles"]) for p in r["by_region"]] == [
+        ("Northgate", 172), ("Calder Bridge", 137), ("Port Ilvane", 105), ("Tallowby", 61)]
+    assert not any(p["not_given"] for p in r["by_customer_kind"] + r["by_region"] + r["segments_overlapped"])
+    assert r["cautions"] == [] and NOT_GIVEN not in str(r)
+
+
+def test_no_part_under_fifty_holds_nothing_back(client):
+    for query, total in (("region=Northgate&trade_account=yes&newsletter_subscriber=no", 574), ("", 6068),
+                         ("customer_kind=facilities team", 1276)):
+        r = get(client, f"/audience-cohort-count?{query}")
+        for name in ("customer_kind", "region"):
+            parts = r["by_" + name]
+            assert all(p["profiles"] >= 50 and not p["fewer_than_50"] and not p["not_given"] for p in parts)
+            assert sum(p["profiles"] for p in parts) == r["profiles"] == total
+        assert not any(o["not_given"] for o in r["segments_overlapped"])
+        assert NOT_GIVEN not in str(r) and not any("not given either" in c for c in r["cautions"])
+
+
+def test_no_reply_lets_a_part_under_fifty_be_worked_out(client, store):
+    """Over many cohorts: no breakdown of a total that is given leaves exactly one part without a number, and no overlap
+    given as a number leaves fewer than 50 profiles of the cohort outside the segment."""
+    held = {"customer_kind": ["plumber", "installer", "merchant", "facilities team", "specifier"],
+            "product_interest": ["", "press-fit fittings", "valves", "brackets and supports", "installation services",
+                                 "maintenance and commissioning"],
+            "region": ["", "Northgate", "Calder Bridge", "Port Ilvane", "Tallowby"]}
+    kinds = [""] + held["customer_kind"] + ["installer,specifier", "plumber,merchant,specifier"]
+    seen = 0
+    for kind in kinds:
+        for interest in held["product_interest"]:
+            for region in held["region"]:
+                for extra in ("", "&newsletter_subscriber=yes", "&trade_account=no"):
+                    r = get(client, f"/audience-cohort-count?customer_kind={kind}&product_interest={interest}"
+                                    f"&region={region}{extra}")
+                    if r["fewer_than_50"]:
+                        continue
+                    for name in ("customer_kind", "region"):
+                        without = [p for p in r["by_" + name] if p["profiles"] is None]
+                        assert len(without) != 1, (kind, interest, region, extra, name)
+                        seen += any(p["not_given"] for p in without)
+                    for o in r["segments_overlapped"]:
+                        assert o["profiles"] is None or o["profiles"] == r["profiles"] or \
+                            r["profiles"] - o["profiles"] >= 50
+    assert seen > 20
+
+
+def test_a_saved_cohort_holds_the_same_view_with_nothing_more_given(client, store):
+    r = get(client, f"/audience-cohort-count?{ONE_PART_UNDER}")
+    v = save(client, brief_id="CBF-7802", product_interest="valves", newsletter_subscriber=True)["draft"]
+    for key in ("profiles", "shown", "by_customer_kind", "by_region", "segments_overlapped", "cautions"):
+        assert v[key] == r[key]
+    kept = store.data["mk_audience_cohorts"]["CBF-7802"]["drafts"][0]
+    assert kept["by_customer_kind"][2] == {"customer_kind": "merchant", "profiles": None, "shown": NOT_GIVEN,
+                                           "fewer_than_50": False, "not_given": True}
+    assert kept["by_customer_kind"][4]["shown"] == "fewer than 50" and kept["by_customer_kind"][4]["profiles"] is None
+    assert kept["segments_overlapped"][1]["profiles"] is None and SECOND.format("merchant") in kept["cautions"]
+    listed = get(client, "/audience-cohorts?brief_id=CBF-7802")["items"][0]
+    assert listed["by_customer_kind"] == r["by_customer_kind"] and listed["segments_overlapped"] == r["segments_overlapped"]
+    numbers = [p["profiles"] for p in kept["by_customer_kind"] if p["profiles"] is not None]
+    assert numbers == [166, 145, 110] and kept["profiles"] - sum(numbers) == 98
 
 
 def test_a_cohort_is_a_count_and_never_a_list_of_people(client):
@@ -543,6 +694,7 @@ def test_the_audience_rules_are_in_the_rules_read(client):
     rules = get(client, "/rules?prefix=AUD")["items"]
     assert [r["id"] for r in rules] == [f"AUD-{n}" for n in range(1, 8)]
     assert "never added together" in rules[1]["text"] and "more than 7 days" in rules[2]["text"]
+    assert "worked out by subtraction" in rules[3]["text"]
     assert "smaller than 50 profiles" in rules[3]["text"] and "never a list of people" in rules[4]["text"]
     assert "never of a person" in rules[5]["text"] and "no cause is given" in rules[6]["text"]
     every = [r["id"] for r in get(client, "/rules")["items"]]

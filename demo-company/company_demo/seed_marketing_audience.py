@@ -38,7 +38,9 @@ AUDIENCE_RULES = [
     ("AUD-3", "A source last refreshed more than 7 days before the company date is named as out of date wherever a figure "
               "from it is given."),
     ("AUD-4", "No cohort smaller than 50 profiles is given as a number. It is reported as fewer than 50, in the total and "
-              "in every part of a breakdown, and it is not saved."),
+              "in every part of a breakdown, and it is not saved. Where exactly one part of a breakdown is under 50, the "
+              "smallest of the other parts is not given either, so that no count under 50 can be worked out by "
+              "subtraction."),
     ("AUD-5", "A cohort is a count, never a list of people. No person, no name, no email and no contact detail is held "
               "with an audience record."),
     ("AUD-6", "A profile is of a company, never of a person."),
