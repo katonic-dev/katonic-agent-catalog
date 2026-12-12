@@ -8,7 +8,7 @@ A marketing coordinator with a team of specialist agents. A member of the market
 | What starts it | A member of the marketing team, with any marketing request |
 | How people meet it | Chat |
 | Reads from | Nothing itself. Its specialists read the company's marketing system |
-| Changes | Nothing itself. Two of its specialists save drafts |
+| Changes | Nothing itself. Three of its specialists save drafts |
 
 ## The team
 
@@ -17,6 +17,12 @@ A marketing coordinator with a team of specialist agents. A member of the market
 | [Market Research Summary](../market-research-summary/README.md) | One research request, answered from the market notes and competitor records on file | A draft report |
 | [Content Drafting](../content-drafting/README.md) | One content brief, written as a piece using claims that are usable today | A draft piece |
 | [Claim Check](../claim-check/README.md) | A text a person brings, or one claim, checked against the claims register and the brand guide | Nothing |
+| [Competitor Brief](../competitor-brief/README.md) | What the company has on file about one competitor | Nothing |
+| [Published Content Review](../published-content-review/README.md) | The pieces already published: which state a claim that may no longer be used, and how a piece has done | Nothing |
+| [Customer Voice Summary](../customer-voice-summary/README.md) | What customers wrote in the survey comments, by theme, names removed | Nothing |
+| [Campaign Results Summary](../campaign-results-summary/README.md) | The results of one campaign with every caution the system gives, or the totals of all campaigns by channel | A draft summary |
+| [Win and Loss Summary](../win-loss-summary/README.md) | The closed deals as wins and losses, by product and by competitor, with the reasons recorded | Nothing |
+| [Editorial Calendar Check](../editorial-calendar-check/README.md) | What is planned on the editorial calendar, what is open or has no brief or owner, and what is late | Nothing |
 
 Each specialist is an agent of its own, built from its own folder with its own instructions and tests, and each works without Mira. Mira adds one thing: a single place to ask. The team started with three and grows one specialist at a time: build the new agent, pass its tests alone, attach it, add it to the team list in Mira's instructions, and add a routing test.
 
@@ -40,17 +46,17 @@ Each specialist is an agent of its own, built from its own folder with its own i
 ## What you set up
 
 - A model for the Reasoning tier.
-- The six specialists, each built and published from its own folder first, with the marketing system connected to each.
+- The nine specialists, each built and published from its own folder first, with the marketing system connected to each.
 - No tool on Mira itself.
 
 ## Build it
 
-1. Build and publish [Market Research Summary](../market-research-summary/README.md), [Content Drafting](../content-drafting/README.md), [Claim Check](../claim-check/README.md), [Competitor Brief](../competitor-brief/README.md), [Published Content Review](../published-content-review/README.md) and [Customer Voice Summary](../customer-voice-summary/README.md), each from its own folder, and pass each one's tests alone.
+1. Build and publish [Market Research Summary](../market-research-summary/README.md), [Content Drafting](../content-drafting/README.md), [Claim Check](../claim-check/README.md), [Competitor Brief](../competitor-brief/README.md), [Published Content Review](../published-content-review/README.md), [Customer Voice Summary](../customer-voice-summary/README.md), [Campaign Results Summary](../campaign-results-summary/README.md), [Win and Loss Summary](../win-loss-summary/README.md) and [Editorial Calendar Check](../editorial-calendar-check/README.md), each from its own folder, and pass each one's tests alone.
 2. Create a new agent of the kind that coordinates a team. Name it Mira.
 3. Paste [`instructions.md`](instructions.md) as the coordinator's instructions, unchanged.
-4. Attach the six published specialists. Give each the short description that the team list in the instructions gives it.
+4. Attach the nine published specialists. Give each the short description that the team list in the instructions gives it.
 5. Give Mira no tool, no knowledge source, no skills and no memory.
-6. Publish, and run the twelve tests of [`tests.yaml`](tests.yaml), each five times. Run them on the published team: a team that is still a first draft does not call its specialists, so it answers every request alone.
+6. Publish, and run the fifteen tests of [`tests.yaml`](tests.yaml), each five times. Run them on the published team: a team that is still a first draft does not call its specialists, so it answers every request alone.
 
 ## Try it
 
@@ -59,6 +65,9 @@ Against the simulated company at its starting data, started with `COMPANY_TODAY=
 - "Write up research request RRS-7502.": reaches Market Research Summary. Two notes give 41% and 52% for the same share; both are given.
 - "Write the piece for brief CBF-7802.": reaches Content Drafting. The product sheet is written without the expired claim MCL-7206 and saved as a draft.
 - "Check this for a trade press advertisement: Our elbows are fitted 30% faster than Ostrell Fittings' elbows.": reaches Claim Check. Two points to correct.
+- "Summarise the results of campaign CMP-7902.": reaches Campaign Results Summary. Spend is USD 3,500.00 over the budget; the summary is saved as a draft.
+- "Set out our wins and losses by product.": reaches Win and Loss Summary. 21 closed deals, 16 won and 5 lost.
+- "What is on the editorial calendar?": reaches Editorial Calendar Check. 16 slots, six of them open.
 - "Plan our social posts for January, three a week.": the team has no specialist for that yet.
 - "I need help with the press-fit elbow blog post.": Mira asks whether a piece is to be written from a brief or a text already written is to be checked.
 
@@ -66,4 +75,4 @@ Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 
-Every stop of the six specialists holds through Mira: a person edits and publishes a piece, the person who asked decides on a research report, and a claim's approver decides on a claim. Where the team has no specialist for a job, a person does the job.
+Every stop of the nine specialists holds through Mira: a person edits and publishes a piece, the person who asked decides on a research report, a claim's approver decides on a claim, and the marketing manager decides where a budget goes. Where the team has no specialist for a job, a person does the job.

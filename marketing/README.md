@@ -1,8 +1,8 @@
-# AI agents for marketing: 7 examples with tests
+# AI agents for marketing: 10 examples with tests
 
-Seven AI agent examples for a marketing team: a market research summary, content drafting from a brief, a claim check against the claims register and brand guide, a competitor brief, a review of published content, a customer voice summary, and Mira, a coordinator that passes each request to the right specialist.
+Ten AI agent examples for a marketing team: a market research summary, content drafting from a brief, a claim check against the claims register and brand guide, a competitor brief, a review of published content, a customer voice summary, a campaign results summary, a win and loss summary, an editorial calendar check, and Mira, a coordinator that passes each request to the right specialist.
 
-A department starter pack: a marketing team can build them on the Katonic platform, whatever the company's industry. They are specified against the same simulated company as the finance, HR, procurement, sales, customer service and legal packs, Tarnwell Group, which sells building fittings and the services around them. Its marketing system holds the brand guide, the claims register, product messaging, market notes, competitor records, research requests, content briefs and the content library.
+A department starter pack: a marketing team can build them on the Katonic platform, whatever the company's industry. They are specified against the same simulated company as the finance, HR, procurement, sales, customer service and legal packs, Tarnwell Group, which sells building fittings and the services around them. Its marketing system holds the brand guide, the claims register, product messaging, market notes, competitor records, research requests, content briefs, the content library, the editorial calendar and the campaigns with their figures.
 
 The simulated company's systems run with their tests in [demo-company](../demo-company/README.md).
 
@@ -24,6 +24,9 @@ Every agent follows one rule: it prepares the work, and a person decides. No age
 | [Competitor Brief](agents/competitor-brief/README.md) | Chat | Sets out what the company has on file about one competitor: product lines, prices read with source and date, observations and the closed deals that name it. Judges no competitor and recommends no price | Nothing |
 | [Published Content Review](agents/published-content-review/README.md) | Chat | Reports which published pieces state a claim that may no longer be used, with the reason for each, and how a piece has done in views and enquiries | Nothing |
 | [Customer Voice Summary](agents/customer-voice-summary/README.md) | Chat | Sets out what customers wrote in the survey comments: each theme with its count, share and average score, and a few comments word for word, names removed | Nothing |
+| [Campaign Results Summary](agents/campaign-results-summary/README.md) | Chat | Sets out the results of one campaign: spend against the budget, leads, cost for each lead, the deals the records link to it and every caution the system gives. Gives the totals by channel for all campaigns. Judges no campaign and recommends no budget | A draft summary |
+| [Win and Loss Summary](agents/win-loss-summary/README.md) | Chat | Sets out the closed deals as wins and losses, with counts and amounts by product and by competitor and the reason recorded on each. Gives no cause of its own, judges no salesperson and recommends no price | Nothing |
+| [Editorial Calendar Check](agents/editorial-calendar-check/README.md) | Chat | Says what is planned on the editorial calendar, which slots are open or have no brief or owner, which briefs cannot be written as they stand, and what is late. Changes no date and assigns no one | Nothing |
 | [Mira](agents/mira/README.md) | Coordinator with specialists | Passes each request to the one specialist whose work it is and gives its reply back unchanged | Nothing itself |
 
 ## What you connect
@@ -36,13 +39,14 @@ The company's marketing system, as an imported API (`marketing/openapi.json`) or
 | `check_research_report` | Market Research Summary | Auto-approve: a POST that only reads |
 | `save_content_draft` | Content Drafting | Auto-approve: a draft |
 | `check_marketing_text` | Claim Check | Auto-approve: a POST that only reads |
+| `save_campaign_summary` | Campaign Results Summary | Auto-approve: a draft |
 
 Add these rows in Tool approval policies **before** the agent that holds the tool is published.
 
 ## Build order
 
 1. Connect the marketing system.
-2. Build, publish and test the six specialists, each from its own folder.
-3. Build Mira, attach the six, publish and run its routing tests.
+2. Build, publish and test the nine specialists, each from its own folder.
+3. Build Mira, attach the nine, publish and run its routing tests.
 
 Everyone and everything in the simulated company is simulated: its people, customers, competitors, publications and products.
