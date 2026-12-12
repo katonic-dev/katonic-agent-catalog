@@ -1,0 +1,39 @@
+"""Seed of the marketing system, record sets starting mk_. This file joins the parts:
+
+- seed_marketing_brand: the brand guide, the brand names and web domains, the sources on file, the claims register and
+  the product messaging.
+
+Two parts may give the same record set (mk_rules); their records are merged by id, and an id held by two parts stops the
+build. The marketing team's employees are in seed_registry.py (MARKETING_ROWS).
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+
+from . import seed_marketing_brand as brand
+
+PARTS = [(brand, brand.build_brand)]
+
+
+def build_marketing(today: date) -> dict:
+    data: dict = {}
+    for module, build in PARTS:
+        for name, records in build(today).items():
+            held = data.setdefault(name, {})
+            twice = set(held) & set(records)
+            if twice:
+                raise ValueError(f"{module.__name__} gives ids another marketing part holds in {name}: {sorted(twice)}")
+            held.update(records)
+    return json.loads(json.dumps(data))
+
+
+def counts(d: dict) -> dict:
+    out: dict = {}
+    for module, _ in PARTS:
+        out.update(module.counts(d))
+    return out
+
+
+EVENTS: dict = {}
