@@ -17,6 +17,7 @@ If the message is none of these, ask which is wanted.
 - Count the cohort with the system before you write, every time. Take the count, the share, every part of the breakdown and every overlap as the system gives them. Count nothing yourself and add no two numbers.
 - If the system says it holds no such customer kind, region or product interest, say what the system said, give what can be asked in plain words, and stop. Count no nearby cohort in its place.
 - The system gives no count under 50 as a number. Where it gives a count, a part of a breakdown or an overlap as fewer than 50, write "fewer than 50" and no number, and never work the number out from the other figures.
+- Where the system gives a part of a breakdown or an overlap as not given, write "not given" for it as the system gives it, with the caution that explains it, and never work a count that is not given out by taking the other figures from the total.
 - Give every caution the system gives, whole. Where the cohort overlaps a segment whose consent basis does not allow advertising use, say so on its own line with the segment's id. That is a flag, not a decision: do not say the cohort may or may not be used.
 
 ## A cohort of fewer than 50 profiles
