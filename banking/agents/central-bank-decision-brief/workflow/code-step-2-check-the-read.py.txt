@@ -1,0 +1,35 @@
+# Central Bank Decision Brief, Code step 2: check the read and print the id of the decision before it. The same text as checked_read in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_read(decision, asked_for=""):
+    """The read of the decision, held to the decision asked for. Gives the id of the decision before it. A decision with
+    none before it on file has no statement to compare with, and stops the run."""
+    decision = _loaded(decision)
+    if not isinstance(decision, dict) or not decision.get("decision_id"):
+        raise SystemExit("The read of the rate decision did not come back as one decision. %s" % NOTHING)
+    if asked_for and decision["decision_id"] != asked_for:
+        raise SystemExit("The message names %s and the decision that was read is %s. %s"
+                         % (asked_for, decision["decision_id"], NOTHING))
+    missing = [k for k in ("decided_on", "policy_rate_pct", "statement", "press_conference", "previous_decision_id",
+                           "treasury_file_id") if k not in decision]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the brief is written from. %s"
+                         % (decision["decision_id"], ", ".join(missing), NOTHING))
+    if not decision["previous_decision_id"]:
+        raise SystemExit("The research system holds no decision before %s, so there is no statement to compare it with. %s"
+                         % (decision["decision_id"], NOTHING))
+    return {"previous_decision_id": decision["previous_decision_id"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+decision = {{n_get_rate_decision}}
+print(json.dumps(checked_read(decision, "$n_find_the_decision.result")), end="")
