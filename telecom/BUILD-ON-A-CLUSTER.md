@@ -114,7 +114,7 @@ Whether the workspace also wants a "Requires approval" rule in Control Room, Pol
 | Agent | Builder | Tier | Connections | Operations to attach | Tests |
 |---|---|---|---|---|---|
 | [Bill Explanation](agents/bill-explanation/) | chat | balanced | billing, care | `get_bill`, `save_call_back_request` | 14 |
-| [Fault Diagnosis](agents/fault-diagnosis/) | chat | reasoning | assurance | `get_service_fault_view`, `get_diagnosis_procedure`, `save_fault_diagnosis`, `run_intrusive_line_test`, `request_field_visit` | 13 |
+| [Fault Diagnosis](agents/fault-diagnosis/) | chat | reasoning | assurance | `get_service_fault_view`, `get_diagnosis_procedure`, `save_fault_diagnosis`, `run_intrusive_line_test`, `request_field_visit` | 14 |
 | [Field Operations](agents/field-operations/) | team | reasoning | field | `get_dispatch_view`, `get_job`, `save_dispatch_proposal`, `search_site_manuals`, `get_site_manual_page` | 12 |
 | [Plan and Product Q&A](agents/plan-and-product-qa/) | chat | balanced | catalogue | `search_catalogue`, `get_plan`, `get_roaming_rates`, `get_published_terms`, `check_catalogue_answer` | 19 |
 | [Policy and Procedure Q&A](agents/policy-and-procedure-qa/) | chat | balanced | compliance | `search_policies`, `get_policy_section`, `check_policy_answer` | 14 |
