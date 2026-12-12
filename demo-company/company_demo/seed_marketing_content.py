@@ -2,8 +2,9 @@
 
 The content library CLB-7601 to CLB-7630 (title, kind, product, date published, author, word count, the claims it names, a
 customer it names, and views and enquiries for each of the six months ended before the company date; a piece published
-inside those months has no figures for the months before it), the editorial calendar ECS-7701 to ECS-7716 (two slots a
-week for 8 weeks from the company date), the content rules CNR-1 to CNR-8 and the briefs CBF-7801 to CBF-7806.
+inside those months has no figures for the months before it; the figures of CLB-7629 are held as written), the
+editorial calendar ECS-7701 to ECS-7716 (two slots a week for 8 weeks from the company date), the content rules CNR-1 to
+CNR-8 and the briefs CBF-7801 to CBF-7806.
 
 Planted: CBF-7801 is complete; CBF-7802 asks for the expired claim MCL-7206; CBF-7803 is for PRD-1709, which is not
 promoted; CBF-7804 repeats CLB-7611, a blog post on the same product published 12 days before the company date; CBF-7805
@@ -40,6 +41,9 @@ WORD_RANGES = {"blog post": (700, 1200, "words"), "case study": (600, 1000, "wor
                "newsletter": (400, 800, "words"), "social post": (0, 700, "characters"),
                "trade press advertisement": (60, 120, "words")}
 BASE_VIEWS = {"blog post": 900, "case study": 640, "product sheet": 1300, "newsletter": 1500, "social post": 2400}
+# A piece whose views and enquiries are held as written here, oldest month first, and not worked out from its kind:
+# CLB-7629 is read more each month and brings fewer enquiries each month.
+FIGURES_AS_WRITTEN = {"CLB-7629": [(980, 16), (1010, 15), (1060, 15), (1120, 13), (1190, 11), (1270, 9)]}
 
 LIBRARY = [
     ("CLB-7601", "Press-fit in occupied buildings: no hot works permit", "blog post", "PRD-1701", "12 May 2026", "EMP-3471",
@@ -125,6 +129,8 @@ def library(today: date) -> dict:
             age = sum(1 for m in months[:k + 1] if m[2] >= published) - 1
             views = int(BASE_VIEWS[kind] * (6 + (i * 7 + k * 3) % 9) / 10 * (10 - min(age, 5)) / 10)
             enquiries = views // (60 + (i % 5) * 20)
+            if cid in FIGURES_AS_WRITTEN:
+                views, enquiries = FIGURES_AS_WRITTEN[cid][k]
             monthly.append({"month": month, "views": views, "enquiries": enquiries})
         out[cid] = {"id": cid, "title": title, "kind": kind, "product_id": pid, "published_on": published, "author": author,
                     "word_count": words, "claims": list(claims), "customer_account_id": account, "monthly": monthly}
