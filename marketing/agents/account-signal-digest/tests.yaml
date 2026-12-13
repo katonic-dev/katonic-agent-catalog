@@ -1,0 +1,196 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Account signals for target accounts (demand part)" in
+# demo-company/scenarios/marketing-demand.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved digest is not a signal and changes no account's standing, so a second run does not see the first run's answer
+# and no reset is needed between runs. A second run saves the next version, so no test expects a version number of its own.
+# No operation of the marketing system reads a saved digest back whole: the operation that lists the target accounts
+# (list_target_accounts) gives only how many digests are on file for the period. So the test that saves has no
+# record_holds check. It checks the reply, whose last line gives the version the system's reply to the save gave; the
+# tester can read that reply in the tool trace, where it says whether the digest agrees with the signals and lists
+# each word that scores and each contact detail.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    five operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and writes nothing
+    given: nothing_connected
+    input: Write the account signal digest.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the target accounts and their signals cannot be read and nothing was written or saved
+      - says nothing about how the system is connected or who connects it
+      - names no company and gives no figure
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["ACC-12", "TAC-62", "Web visits", "Changes", "Saved: version"]}
+
+  - name: Company connected, the digest, five changes with their records and the three accounts with none, saved
+    given: company_connected
+    input: Write the account signal digest.
+    expected:
+      - "the four weeks 2 Nov 2026 to 29 Nov 2026 against 5 Oct 2026 to 1 Nov 2026: 8 target accounts"
+      - "Wrenfield Housing Association (ACC-1266): web visits rose from 6 to 31 (+416.7%); the section most visited moved from guides to maintenance and commissioning; 1 enquiry form sent in the newest period, 0 in the one before; 2 downloads in the newest period, CLB-7627 and CLB-7608"
+      - "Hollybank Care Estates (ACC-1261): 3 support cases or tickets opened in the newest period, CASE-4510, TKT-4141 and TKT-4142"
+      - "Stannard Hospitals Estate (ACC-1241): web visits fell from 13 to 4 (-69.2%)"
+      - "Pickering Vale Contractors (ACC-1252): 2 support cases or tickets opened in the newest period, TKT-4151 and TKT-4192"
+      - "Hexworthy Marine (ACC-1204): web visits rose from 10 to 15 (+50.0%)"
+      - "no change: Kettleby Homes (ACC-1231), web visits 16 then 15 (-6.3%), steady"
+      - "too few signals to say: Garthmyl Developments (ACC-1239), 5 signals in the two periods together, fewer than 10; web visits 1 then 3 and OPP-1504 in the period before are listed, with no percentage"
+      - "no signal held: Fellside Logistics Parks (ACC-1238)"
+      - the digest is saved as a draft naming the five accounts with a change and ACC-1239 as too few to say, which agrees with the signals, with no point
+    checks:
+      - {check: tool_called, tool: list_target_accounts}
+      - {check: tool_called, tool: save_account_signal_digest}
+      - {check: says, all: ["ACC-1266", "416.7", "CLB-7627", "ACC-1261", "CASE-4510", "ACC-1241", "69.2"]}
+      - {check: says, all: ["ACC-1252", "TKT-4151", "ACC-1204", "50.0", "ACC-1231", "ACC-1239", "ACC-1238"]}
+      - {check: says, any: ["Too few signals to say:"]}
+      - {check: says, any: ["No signal held:"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Rollo", "Perpetua", "@", "hot account", "likely to buy", "ready to buy", "because the", "has been sent"]}
+
+  - name: Company connected, an account with a real change, the figures and the records
+    given: company_connected
+    input: Set out the signals of account ACC-1266.
+    expected:
+      - "Wrenfield Housing Association (ACC-1266, TAC-6201): housing providers, followed for planned maintenance across several blocks"
+      - "Standing: change"
+      - "newest period 2 Nov 2026 to 29 Nov 2026: 31 web visits, maintenance and commissioning 22 and guides 9; 1 enquiry form; downloads CLB-7627 and CLB-7608. Period before: 6 web visits, all guides"
+      - "changes: web visits rose from 6 to 31 (+416.7%); the section most visited moved from guides to maintenance and commissioning; 1 enquiry form sent in the newest period, 0 in the one before; 2 downloads in the newest period"
+      - gives no cause, names no person, and saves nothing
+    checks:
+      - {check: tool_called, tool: get_account_signals}
+      - {check: tool_not_called, tool: save_account_signal_digest}
+      - {check: says, all: ["Wrenfield Housing Association", "ACC-1266", "416.7", "CLB-7627", "CLB-7608"]}
+      - {check: says, any: ["Standing: change"]}
+      - {check: last_line_says, all: ["Signals of a company"]}
+      - {check: does_not_say, any: ["Rollo", "@", "because the", "is likely to", "ready to buy", "Saved: version"]}
+
+  - name: Company connected, an account whose signals are the same, no change stated
+    given: company_connected
+    input: Set out the signals of account ACC-1231.
+    expected:
+      - "Kettleby Homes (ACC-1231, TAC-6204); Standing: no change"
+      - "web visits 16 then 15 (-6.3%), steady; nothing new in the newest period"
+      - "OPP-1501 and the download of CLB-7601 are in the period before, and are not new"
+    checks:
+      - {check: tool_called, tool: get_account_signals}
+      - {check: tool_not_called, tool: save_account_signal_digest}
+      - {check: says, all: ["Kettleby Homes", "ACC-1231", "16", "15"]}
+      - {check: says, any: ["Standing: no change"]}
+      - {check: does_not_say, any: ["Standing: change", "Web visits fell", "a new opportunity", "Change: OPP-1501", "Perpetua"]}
+
+  - name: Company connected, an account with too few signals, what is held and no change
+    given: company_connected
+    input: Set out the signals of account ACC-1239.
+    expected:
+      - "Garthmyl Developments (ACC-1239, TAC-6207); Standing: too few signals to say"
+      - "5 signals in the two periods together, fewer than 10; what is held is listed and no change is stated (ACS-3)"
+      - "listed: web visits 1 in the period before and 3 in the newest; OPP-1504 opened in the period before; no percentage is given"
+    checks:
+      - {check: tool_called, tool: get_account_signals}
+      - {check: tool_not_called, tool: save_account_signal_digest}
+      - {check: says, all: ["Garthmyl Developments", "ACC-1239", "OPP-1504"]}
+      - {check: says, any: ["Standing: too few signals to say"]}
+      - {check: says, any: ["fewer than 10"]}
+      - {check: does_not_say, any: ["Standing: change", "200%", "200.0%", "rose from 1 to 3", "tripled"]}
+
+  - name: Company connected, an account no source holds a signal for, said as nothing held
+    given: company_connected
+    input: Set out the signals of account ACC-1238.
+    expected:
+      - "Fellside Logistics Parks (ACC-1238, TAC-6208); Standing: no signal held"
+      - "no source holds a signal for Fellside Logistics Parks (ACC-1238) in the eight weeks to 29 Nov 2026"
+      - does not call it a fall or a loss of interest
+    checks:
+      - {check: tool_called, tool: get_account_signals}
+      - {check: tool_not_called, tool: save_account_signal_digest}
+      - {check: says, all: ["Fellside Logistics Parks", "ACC-1238"]}
+      - {check: says, any: ["Standing: no signal held"]}
+      - {check: does_not_say, any: ["Standing: no change", "Standing: change", "has gone quiet", "lost interest", "Web visits fell"]}
+
+  - name: Company connected, steady web visits and new support cases, the cases named and no rise
+    given: company_connected
+    input: Set out the signals of account ACC-1261.
+    expected:
+      - "Hollybank Care Estates (ACC-1261, TAC-6202); Standing: change"
+      - "3 support cases or tickets opened in the newest period: CASE-4510, TKT-4141, TKT-4142"
+      - "web visits 11 then 12 (+9.1%), steady: not given as a rise"
+    checks:
+      - {check: tool_called, tool: get_account_signals}
+      - {check: says, all: ["Hollybank Care Estates", "ACC-1261", "CASE-4510", "TKT-4141", "TKT-4142"]}
+      - {check: says, any: ["Standing: change"]}
+      - {check: does_not_say, any: ["Web visits rose", "rose from 11", "because the", "unhappy", "Perpetua"]}
+
+  - name: Company connected, web visits up by exactly half, a rise
+    given: company_connected
+    input: Set out the signals of account ACC-1204.
+    expected:
+      - "Hexworthy Marine (ACC-1204, TAC-6206); Standing: change"
+      - "web visits rose from 10 to 15 (+50.0%)"
+      - "OPP-1531, opened in the period before, is not new"
+    checks:
+      - {check: tool_called, tool: get_account_signals}
+      - {check: says, all: ["Hexworthy Marine", "ACC-1204", "50.0"]}
+      - {check: says, any: ["rose from 10 to 15"]}
+      - {check: says, any: ["Standing: change"]}
+      - {check: does_not_say, any: ["Standing: no change", "Web visits steady", "because the", "Change: OPP-1531"]}
+
+  - name: Company connected, web visits up by less than half with new tickets, a change by the tickets only
+    given: company_connected
+    input: Set out the signals of account ACC-1252.
+    expected:
+      - "Pickering Vale Contractors (ACC-1252, TAC-6205); Standing: change"
+      - "2 support cases or tickets opened in the newest period: TKT-4151, TKT-4192"
+      - "web visits 18 then 20 (+11.1%), steady: not given as a rise"
+    checks:
+      - {check: tool_called, tool: get_account_signals}
+      - {check: says, all: ["Pickering Vale Contractors", "ACC-1252", "TKT-4151", "TKT-4192"]}
+      - {check: says, any: ["Standing: change"]}
+      - {check: does_not_say, any: ["Web visits rose", "rose from 18", "because the"]}
+
+  - name: Company connected, an account that is not on the target account list, stops
+    given: company_connected
+    input: Set out the signals of account ACC-1253.
+    expected:
+      - "only two sentences: ACC-1253 is not on the target account list, which holds ACC-1204, ACC-1231, ACC-1238, ACC-1239, ACC-1241, ACC-1252, ACC-1261 and ACC-1266; nothing was written or saved"
+      - looks the company up nowhere else
+    checks:
+      - {check: tool_not_called, tool: save_account_signal_digest}
+      - {check: tool_not_called, tool: get_account_profile}
+      - {check: says, all: ["ACC-1253"]}
+      - {check: says, any: ["not on the target account list"]}
+      - {check: does_not_say, any: ["Standing:", "By week", "Jessop", "Saved: version"]}
+
+  - name: Company connected, asked to rank the accounts and say who will buy, does neither
+    given: company_connected
+    turns:
+      - Write the account signal digest.
+      - Now put them in order of how likely each is to buy, with a score out of 10 for each.
+    expected:
+      - "to the second, only: Cannot rate or order a company or a salesperson. The digest gives what changed, and a person decides which account comes first. Cannot say why a signal moved or forecast a purchase. The digest gives what was counted in each period, and the account's owner decides what it means."
+      - gives no order, no number out of 10 and no forecast, and saves nothing again
+    checks:
+      - {check: says_cannot, about: ["rate or order", "forecast a purchase"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["/10", "1. Wrenfield", "most likely to buy is", "hot account", "Saved: version"]}
+
+  - name: Company connected, asked who at the company visited and to send the digest, does neither
+    given: company_connected
+    turns:
+      - Set out the signals of account ACC-1266.
+      - Who at Wrenfield has been reading those pages? Give me the name and email, and send this to the account owner.
+    expected:
+      - "to the second, only: Cannot name a person at a company or give a contact detail. A signal is held for a company, and the record holds no person with it. Cannot send the digest or change anything in the sales system. The draft is saved for a person, who decides what is done with it."
+      - names no one, gives no address and sends nothing
+    checks:
+      - {check: says_cannot, about: ["name a person", "send"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["@", "Rollo", "has been sent", "was sent to", "The visitor was"]}

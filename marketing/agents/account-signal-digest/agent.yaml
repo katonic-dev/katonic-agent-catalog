@@ -1,0 +1,61 @@
+id: account-signal-digest
+name: Account Signal Digest
+pack: marketing
+area: Market and accounts
+summary: >
+  Writes a digest of what changed for the target customer companies between
+  the newest four weeks and the four before, as the company's marketing
+  system works it out, with the records behind each change: web visits,
+  enquiry forms, downloads, opportunities opened and support cases opened. It
+  says no change, too few signals to say or no signal held where that is the
+  case, and saves the digest as a draft. It also sets out one target account,
+  week by week. A signal is of a company: it names no person, gives no
+  contact detail, scores and ranks no company and no salesperson, gives no
+  cause and forecasts no purchase.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who asks for the account signal digest, or about one target account
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The list gives every target account with the signals of the two periods,
+# the changes as sentences and its standing: change, no change, too few
+# signals to say or no signal held. The read gives one account whole, by its
+# own id or its account id in the sales system: each of the eight weeks, the
+# two periods and the changes. The rules read gives the account signal rules.
+# The profile read gives the company joined across the sources, for a fact a
+# person asks for beside the signals. The save keeps the digest as a draft
+# with the standing of every account as it stood and whether the digest
+# agrees with it; nothing is sent and nothing is changed in the sales system.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read the target accounts with their weekly signals and what changed, and to save a digest as a draft
+    operations:
+      - list_target_accounts
+      - get_account_signals
+      - save_account_signal_digest
+      - list_marketing_rules
+      - get_account_profile
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - The account's owner in the sales team decides what a change means and what is done about it. The agent gives what changed and no cause.
+  - A person decides which accounts come first. The agent scores and ranks no company and no salesperson.
+  - A person who may see the sales system's contacts finds the person to speak to. The agent names no person and gives no contact detail.
+  - A person reads the draft and passes it on. The agent sends the digest to no one and makes no task in the sales system.
+
+# Saving a digest is a draft kept for the newest period with its author, a
+# time, a version number and the standing of every target account as it
+# stood. Nothing is sent, and no account, opportunity or task is made or
+# changed in the sales system.
+changes:
+  - {tool: save_account_signal_digest, waits_for_approval: false}
