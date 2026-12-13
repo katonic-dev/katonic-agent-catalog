@@ -394,7 +394,7 @@ def test_the_rules_of_the_part_are_in_the_rules_read(client):
     for prefix in ("ASV", "BTC"):
         assert [r["id"] for r in get(client, f"/rules?prefix={prefix}")["items"]] == [f"{prefix}-{k}" for k in range(1, 7)]
     every = [r["id"] for r in get(client, "/rules")["items"]]
-    assert len(every) == 101 and every[58:71] == ["LNC-6"] + [f"ASV-{k}" for k in range(1, 7)] + \
+    assert len(every) == 131 and every[58:71] == ["LNC-6"] + [f"ASV-{k}" for k in range(1, 7)] + \
         [f"BTC-{k}" for k in range(1, 7)]
     assert "90 days" in get(client, "/rules?prefix=BTC")["items"][1]["text"]
 
@@ -406,10 +406,10 @@ def test_the_reads_change_nothing(client):
     assert changed(client)["changed"] is False
 
 
-def test_the_marketing_system_holds_seventy_three_operations(client):
+def test_the_marketing_system_holds_ninety_four_operations(client):
     doc = client.get(P + "/openapi.json").json()
     ops = {op["operationId"]: op for item in doc["paths"].values() for op in item.values()}
-    assert len(ops) == 73
+    assert len(ops) == 94
     reads = ("list_tracked_questions", "get_tracked_question", "get_answer_visibility", "list_battlecards", "get_battlecard")
     saves = ("save_visibility_report", "save_battlecard_update")
     assert {n: ops[n]["x-effect"] for n in reads + saves} == {**{n: "read" for n in reads}, **{n: "draft" for n in saves}}
@@ -417,7 +417,8 @@ def test_the_marketing_system_holds_seventy_three_operations(client):
         assert len(ops[n]["description"]) > 300, n
     assert sorted(n for n, op in ops.items() if op["x-effect"] == "draft") == [
         "save_account_signal_digest", "save_asset_check", "save_audience_cohort", "save_battlecard_update",
-        "save_campaign_brief", "save_campaign_summary", "save_channel_variants", "save_content_draft",
-        "save_email_sequence", "save_messaging_pack", "save_paid_media_review", "save_research_report",
+        "save_campaign_brief", "save_campaign_summary", "save_case_study_draft", "save_channel_variants",
+        "save_content_draft", "save_email_sequence", "save_event_pack", "save_faq_draft", "save_localised_draft",
+        "save_messaging_pack", "save_paid_media_review", "save_proposal_draft", "save_research_report",
         "save_search_content_plan", "save_visibility_report"]
     assert not [n for n, op in ops.items() if op["x-effect"] == "change"]
