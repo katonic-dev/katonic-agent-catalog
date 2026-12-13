@@ -8,6 +8,10 @@
   of and the campaign rules.
 - seed_marketing_audience: the audience sources, the monthly web, advertising and panel figures, the segments with the
   profile grid behind them, what the sources hold about some customer companies and the audience rules.
+- seed_marketing_launch: the draft assets waiting for a check with the pre-launch rules, the campaign requests with the
+  brief template and the campaign brief rules, and the launches with their product facts and the launch rules.
+- seed_marketing_competitive: the answer engines, the tracked buyer questions and their captures with the answer
+  visibility rules, and the battlecards with the competitor change notes and the battlecard rules.
 
 Two parts may give the same record set (mk_rules); their records are merged by id, and an id held by two parts stops the
 build. The marketing team's employees are in seed_registry.py (MARKETING_ROWS).
@@ -21,11 +25,14 @@ from datetime import date
 from . import seed_marketing_audience as audience
 from . import seed_marketing_brand as brand
 from . import seed_marketing_campaigns as campaigns
+from . import seed_marketing_competitive as competitive
 from . import seed_marketing_content as content
+from . import seed_marketing_launch as launch
 from . import seed_marketing_market as market
 
 PARTS = [(brand, brand.build_brand), (market, market.build_market), (content, content.build_content),
-         (campaigns, campaigns.build_campaigns), (audience, audience.build_audience)]
+         (campaigns, campaigns.build_campaigns), (audience, audience.build_audience), (launch, launch.build_launch),
+         (competitive, competitive.build_competitive)]
 
 
 def build_marketing(today: date) -> dict:

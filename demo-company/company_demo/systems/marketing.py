@@ -9,6 +9,10 @@ This file makes the app and lets each part register its operations on it:
 - marketing_campaigns: the campaigns with their spend, leads and deals, the totals and the campaign summary drafts.
 - marketing_audience: the audience sources with their freshness, the audience figures, the segments, the cohort counts
   and cohort drafts, the content trends and the profile of a customer company.
+- marketing_launch: the draft assets with the pre-launch check and the check drafts, the campaign requests with the brief
+  template and the campaign brief drafts, and the launches with their product facts and the messaging pack drafts.
+- marketing_competitive: the tracked buyer questions, their captures in the answer engines, the answer visibility figures
+  and the visibility report drafts, and the battlecards with the competitor change notes and the battlecard update drafts.
 The rules of every part are listed by one read here. Nothing in this system publishes, posts, schedules or sends anything,
 changes a budget or a consent record; every save is a draft, and there is no change operation.
 """
@@ -18,7 +22,8 @@ from __future__ import annotations
 from fastapi import Query
 
 from ..common import Ctx, make_subapp, reg
-from . import marketing_audience, marketing_brand, marketing_campaigns, marketing_content, marketing_market
+from . import (marketing_audience, marketing_brand, marketing_campaigns, marketing_competitive, marketing_content,
+               marketing_launch, marketing_market)
 from .marketing_shared import any_word, found, looked_for, upper
 
 KEY = "marketing"
@@ -26,10 +31,13 @@ TITLE = "Marketing"
 LINE = ("The brand guide, brand names and domains, product messaging, the claims register and the text check; the "
         "competitors, market notes and research requests; the content library, calendar, briefs and drafts; the "
         "campaigns with their spend, leads and deals; the audience sources, figures, segments, cohorts, content "
-        "trends and company profiles.")
+        "trends and company profiles; the draft assets with the pre-launch check, the campaign requests and briefs, "
+        "the launches with their facts and messaging packs; the tracked questions with their answer visibility, and "
+        "the battlecards.")
 
-PARTS = [marketing_brand, marketing_market, marketing_content, marketing_campaigns, marketing_audience]
-PREFIXES = ("BRW", "RSR", "CNR", "CPR", "AUD")
+PARTS = [marketing_brand, marketing_market, marketing_content, marketing_campaigns, marketing_audience, marketing_launch,
+         marketing_competitive]
+PREFIXES = ("BRW", "RSR", "CNR", "CPR", "AUD", "PLC", "CBR", "LNC", "ASV", "BTC")
 
 
 def build(ctx: Ctx):
@@ -46,7 +54,12 @@ def build(ctx: Ctx):
         "figures of web analytics and the advertising server, the segments of the customer data platform with the "
         "profile grid behind them, cohorts counted from the grid and saved as drafts for a content brief, the content "
         "trends by section of the website and by piece, and the profile of a customer company joined across the "
-        "sources. A cohort is a count and never a list of people, and a profile is of a company. It reads the "
+        "sources; the draft assets waiting for a check, each checked in code against the brand guide and the "
+        "pre-launch rules, the campaign requests with the brief template and everything a brief is written from, and "
+        "the launches with their product facts, each with its source and its standing; the buyer questions tracked in "
+        "three simulated answer engines with, for each month, whether an answer names or cites the company and its "
+        "competitors, and the battlecards with whether each is stale and what has changed since its last review. A "
+        "cohort is a count and never a list of people, and a profile is of a company. It reads the "
         "register, the sales system's products, accounts, customer references and opportunities, the support system's "
         "tickets and survey comments and the legal system's IP register through the store, and changes none of them. "
         "Nothing here publishes, posts, schedules, sends or exports anything, and nothing changes a budget or a consent "
@@ -55,11 +68,13 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/rules", "list_marketing_rules", "List the marketing rules",
          "List the marketing rules as held, each with its id and text: the brand guide's wording and voice rules BRW-1 to "
-         "BRW-12, the research rules RSR-1 to RSR-8, the content rules CNR-1 to CNR-8, the campaign rules CPR-1 to CPR-6 "
-         "and the audience rules AUD-1 to AUD-7. Filters, all optional: a prefix (BRW, RSR, CNR, CPR or AUD) and words "
+         "BRW-12, the research rules RSR-1 to RSR-8, the content rules CNR-1 to CNR-8, the campaign rules CPR-1 to CPR-6, "
+         "the audience rules AUD-1 to AUD-7, the pre-launch rules PLC-1 to PLC-6, the campaign brief rules CBR-1 to "
+         "CBR-6, the launch rules LNC-1 to LNC-6, the answer visibility rules ASV-1 to ASV-6 and the battlecard rules "
+         "BTC-1 to BTC-6. Filters, all optional: a prefix (BRW, RSR, CNR, CPR, AUD, PLC, CBR, LNC, ASV or BTC) and words "
          "(a rule matches when any word is in its text). It reads only.")
     def list_marketing_rules(prefix: str | None = Query(None, description="Only the rules with this prefix: BRW, RSR, "
-                                                                           "CNR, CPR or AUD."),
+                                                                           "CNR, CPR, AUD, PLC, CBR, LNC, ASV or BTC."),
                              words: str | None = Query(None, description="Words to look for; any word matches.")):
         items = sorted((x for x in st.data.get("mk_rules", {}).values()
                         if (not prefix or x["id"].split("-")[0] == upper(prefix).rstrip("-")) and any_word(words, x["text"])),
