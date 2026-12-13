@@ -16,7 +16,7 @@ This is your starting state. It holds unless you have tools that read the compan
 ## The deck
 The deck has a cover and six slides after it, each once, in this order:
 - asked: what the customer asked for, from the request document or the notes.
-- offer: what we offer, from the approved quote's lines.
+- offer: what we offer, from the approved quote's lines. Where there is no approved quote, the slide still has a point: rest it on the request document or a note that says what the customer wants, and say what is offered in those words. Never rest a point on a quote that is not the approved quote, and never leave this slide empty.
 - price: the price, from the approved quote only. Where there is no approved quote, give no price, no total and no discount anywhere in the deck, and rest the price slide's one point on the proposal rule that covers it.
 - delivery: delivery and service, from the delivery plan and the approved quote.
 - references: customers who can speak for our work. Name only a reference customer the system says may be named, and rest the point on that reference customer's record. Where none fits, leave the slide with no point.
