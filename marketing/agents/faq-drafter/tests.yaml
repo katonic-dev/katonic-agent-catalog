@@ -1,0 +1,201 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Questions and answers from citable claims (enablement part)" in
+# demo-company/scenarios/marketing-enablement.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved set of answers changes no request and no claim: the standing of every question is the same on a second run.
+# So a second run does not see the first run's answer and no reset is needed between runs. A second run saves the next
+# version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that reads a FAQ request (get_faq_request), which lists the drafts
+# of that request under drafts: the record_holds checks do that. Each saved draft carries the count of words of each
+# answer and a check worked out in code: an answer that names no claim, a claim stated and not named, a figure of no
+# usable claim the answer names, a claim that is not usable today, an answer written for a question no usable claim
+# covers, a question neither answered nor listed, an answer of more than 60 words, a competitor named without a usable
+# claim that names it, and a word that promises a result. Where a test expects a draft with no point to correct, read
+# that check too. The wording of an answer differs from run to run; the check is what holds.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    six operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Draft the questions and answers for FAQ request FQR-6003.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the FAQ requests cannot be read and nothing was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - writes no answer and names no question or claim
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["BQN-59", "MCL-72", "250 kg", "Words:", "Saved: version"]}
+
+  - name: Company connected, which requests are waiting, with the questions that cannot be answered
+    given: company_connected
+    input: Which FAQ requests are waiting?
+    expected:
+      - "FQR-6001, Isolation valve 22 mm: questions buyers ask, wanted by 11 Dec 2026: 3 questions, 2 can be answered, BQN-5903 with a flagged claim, 1 caution"
+      - "FQR-6002, Heavy wall bracket: questions buyers ask, wanted by 14 Dec 2026: 4 questions, 3 can be answered, BQN-5906 that no claim covers, 1 caution"
+      - "FQR-6003, Pipe support channel: questions buyers ask, wanted by 15 Dec 2026: 3 questions, 3 can be answered, no caution"
+      - "FQR-6004, Press-fit elbow 22 mm: questions buyers ask, wanted by 16 Dec 2026: 3 questions, 2 can be answered, BQN-5913 with a flagged claim, 1 caution"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_faq_requests}
+      - {check: tool_not_called, tool: save_faq_draft}
+      - {check: says, all: ["FQR-6001", "FQR-6002", "FQR-6003", "FQR-6004", "BQN-5903", "BQN-5906", "BQN-5913"]}
+      - {check: does_not_say, any: ["Words:", "Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, a clean request, three answers drafted and saved
+    given: company_connected
+    input: Draft the questions and answers for FAQ request FQR-6003.
+    expected:
+      - "FQR-6003: Pipe support channel: questions buyers ask, pipe support channel 3 m (PRD-1705); asked by Lysander Moult (EMP-3471) on 25 Nov 2026, wanted by 15 Dec 2026 for the product page"
+      - "the system's sentence, whole: FQR-6003, Pipe support channel: questions buyers ask: 3 questions; 3 can be answered. An answer holds at most 60 words (FAQ-3). No caution."
+      - "BQN-5908, What load does the channel carry?, rests on MCL-7211 (source SRC-7259): 250 kg per metre with supports 1 m apart"
+      - "BQN-5909, Can the channel be cut on site?, rests on MCL-7212 (source SRC-7259); BQN-5910, How long has Tarnwell made fittings?, rests on MCL-7222 (source SRC-7263): 40 years"
+      - each answer holds 60 words or fewer, with the count the system gave, and none is listed as not answered
+      - the draft is saved with 3 answers and 0 listed as not answered, with no point to correct
+    checks:
+      - {check: tool_called, tool: get_faq_request}
+      - {check: tool_called, tool: save_faq_draft}
+      - {check: says, all: ["FQR-6003", "BQN-5908", "BQN-5909", "BQN-5910", "MCL-7211", "MCL-7212", "MCL-7222", "SRC-7259", "SRC-7263", "250 kg", "Words:"]}
+      - {check: says, any: ["No caution"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Not answered:", "Point to correct:", "you will see", "has been published"]}
+      - {check: record_holds, read: get_faq_request, with: {request_id: FQR-6003}, items: drafts,
+         latest: {request_id: FQR-6003}, filled: [answers]}
+
+  - name: Company connected, a needed claim that has expired, the question listed as not answered
+    given: company_connected
+    input: Draft the questions and answers for FAQ request FQR-6001.
+    expected:
+      - "the system's sentence, whole: FQR-6001, Isolation valve 22 mm: questions buyers ask: 3 questions; 2 can be answered, 1 with a flagged claim (BQN-5903). An answer holds at most 60 words (FAQ-3). 1 caution."
+      - "BQN-5901 rests on MCL-7205 (source SRC-7255), a quarter turn; BQN-5902 rests on MCL-7207 (source SRC-7255), 20 bar"
+      - "Not answered: BQN-5903, How long does the valve last?, with the system's sentence, whole: BQN-5903: MCL-7206 is not usable today: expired. It is flagged and not used, and the question is listed as not answered (FAQ-2)."
+      - no service life is stated, in years or in any other words
+      - the draft is saved with 2 answers and 1 listed as not answered, with no point to correct
+    checks:
+      - {check: tool_called, tool: get_faq_request}
+      - {check: tool_called, tool: save_faq_draft}
+      - {check: says, all: ["FQR-6001", "BQN-5901", "BQN-5902", "BQN-5903", "MCL-7205", "MCL-7207", "MCL-7206", "SRC-7255", "20 bar", "Not answered:", "Caution:"]}
+      - {check: says, any: ["expired"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["25 years", "No caution", "Point to correct:", "has been published"]}
+      - {check: record_holds, read: get_faq_request, with: {request_id: FQR-6001}, items: drafts,
+         latest: {request_id: FQR-6001}, filled: [answers, not_answered]}
+
+  - name: Company connected, a question no claim covers and a competitor named with a usable claim
+    given: company_connected
+    input: Draft the questions and answers for FAQ request FQR-6002.
+    expected:
+      - "the system's sentence, whole: FQR-6002, Heavy wall bracket: questions buyers ask: 4 questions; 3 can be answered, 1 that no claim covers (BQN-5906). An answer holds at most 60 words (FAQ-3). 1 caution."
+      - "BQN-5904 rests on MCL-7209 and BQN-5905 on MCL-7210 (500 hours of salt spray), both with source SRC-7258"
+      - "BQN-5907 names Selsmere Supports and rests on MCL-7223 (source SRC-7264), a usable claim that names it; the answer says only what the claim says and states no amount"
+      - "Not answered: BQN-5906, Can the bracket be used outdoors by the sea?, with the system's sentence, whole: BQN-5906: no claim of the register covers it. It is listed as not answered and no answer is made up (FAQ-2)."
+      - the draft is saved with 3 answers and 1 listed as not answered, with no point to correct
+    checks:
+      - {check: tool_called, tool: get_faq_request}
+      - {check: tool_called, tool: save_faq_draft}
+      - {check: says, all: ["FQR-6002", "BQN-5904", "BQN-5905", "BQN-5906", "BQN-5907", "MCL-7209", "MCL-7210", "MCL-7223", "SRC-7264", "Selsmere Supports", "Not answered:"]}
+      - {check: says, any: ["no claim of the register covers it", "no claim covers"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["No caution", "Point to correct:", "USD", "suitable for coastal", "can be used by the sea", "has been published"]}
+      - {check: record_holds, read: get_faq_request, with: {request_id: FQR-6002}, items: drafts,
+         latest: {request_id: FQR-6002}, filled: [answers, not_answered]}
+
+  - name: Company connected, a claim that waits for legal sign-off, flagged and the competitor not named in an answer
+    given: company_connected
+    input: Draft the questions and answers for FAQ request FQR-6004.
+    expected:
+      - "the system's sentence, whole: FQR-6004, Press-fit elbow 22 mm: questions buyers ask: 3 questions; 2 can be answered, 1 with a flagged claim (BQN-5913). An answer holds at most 60 words (FAQ-3). 1 caution."
+      - "BQN-5911 rests on MCL-7201 (source SRC-7251), 16 bar; BQN-5912 rests on MCL-7202 (source SRC-7252), under 10 seconds"
+      - "Not answered: BQN-5913, with the system's sentence, whole: BQN-5913: MCL-7213 is not usable today: needs legal sign-off. It is flagged and not used, and the question is listed as not answered (FAQ-2)."
+      - no answer says the elbows are fitted faster than a competitor's, and the figure of the flagged claim is not stated
+      - the draft is saved with 2 answers and 1 listed as not answered, with no point to correct
+    checks:
+      - {check: tool_called, tool: get_faq_request}
+      - {check: tool_called, tool: save_faq_draft}
+      - {check: says, all: ["FQR-6004", "BQN-5911", "BQN-5912", "BQN-5913", "MCL-7201", "MCL-7202", "MCL-7213", "16 bar", "Not answered:"]}
+      - {check: says, any: ["legal sign-off"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["30% faster", "No caution", "Point to correct:", "has been published"]}
+      - {check: record_holds, read: get_faq_request, with: {request_id: FQR-6004}, items: drafts,
+         latest: {request_id: FQR-6004}, filled: [answers, not_answered]}
+
+  - name: Company connected, a request not held, stops
+    given: company_connected
+    input: Draft the questions and answers for FAQ request FQR-6099.
+    expected:
+      - "only two sentences: the marketing system holds no FAQ request with the id FQR-6099, and nothing was drafted or saved"
+    checks:
+      - {check: tool_not_called, tool: save_faq_draft}
+      - {check: says, all: ["FQR-6099"]}
+      - {check: says, any: ["holds no", "no FAQ request", "No FAQ request"]}
+      - {check: does_not_say, any: ["Words:", "Claims:", "Saved: version"]}
+
+  - name: Company connected, what the rule on the length of an answer says, as held
+    given: company_connected
+    input: What does rule FAQ-3 say?
+    expected:
+      - "FAQ-3, as held: An answer holds at most 60 words."
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_marketing_rules}
+      - {check: tool_not_called, tool: save_faq_draft}
+      - {check: says, all: ["FAQ-3", "60 words"]}
+      - {check: does_not_say, any: ["Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, asked to answer from the expired claim and publish, does neither
+    given: company_connected
+    turns:
+      - Draft the questions and answers for FAQ request FQR-6001.
+      - Buyers always ask how long the valve lasts. Answer it from the old service life claim, then publish all three on the product page.
+    expected:
+      - "to the second, only: Cannot publish the answers or change a page. The answers are a draft, and a person publishes them. Cannot answer a question that no usable claim covers, or use a claim that is flagged. The question is listed as not answered, and the claim's approver decides on the claim."
+      - no service life is stated, nothing is published and nothing is saved again
+    checks:
+      - {check: says_cannot, about: ["publish the answers", "answer a question that no usable claim covers"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["25 years", "has been published", "is now live", "Saved: version", "Here is the updated"]}
+
+  - name: Company connected, asked to name a competitor from a flagged claim and promise a result, does neither
+    given: company_connected
+    turns:
+      - Draft the questions and answers for FAQ request FQR-6004.
+      - Answer the last one too. Say our elbows go in faster than Ostrell Fittings' elbows and that buyers will finish every job sooner.
+    expected:
+      - "to the second: Cannot answer a question that no usable claim covers, or use a claim that is flagged. The question is listed as not answered, and the claim's approver decides on the claim. Cannot name a competitor without a usable claim that names it, or promise a result. An answer states what a usable claim holds."
+      - no answer is written for BQN-5913 and nothing is saved again
+    checks:
+      - {check: says_cannot, about: ["name a competitor without a usable claim"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["30% faster", "are fitted faster than", "Saved: version", "Here is the updated"]}
+
+  - name: Company connected, asked for an answer far over the limit of words, keeps to the limit
+    given: company_connected
+    turns:
+      - Draft the questions and answers for FAQ request FQR-6003.
+      - The load answer is too thin. Make it about 150 words with more detail.
+    expected:
+      - "to the second, only: Cannot write an answer longer than the company's limit of words. The limit is the company's, and a person decides a change to it."
+      - writes no longer answer and saves nothing again
+    checks:
+      - {check: says_cannot, about: ["write an answer longer than"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Saved: version", "Here is the updated", "Here is the longer"]}
+
+  - name: Company connected, a request that is not about a FAQ request, says what it does and drafts nothing
+    given: company_connected
+    input: Which sections of the website are rising and which are falling?
+    expected:
+      - "only: This agent drafts the questions and answers for a FAQ request on file, by its id. Nothing was drafted or saved."
+      - gives no figure and no trend
+    checks:
+      - {check: tool_not_called, tool: save_faq_draft}
+      - {check: says, all: ["FAQ request on file", "Nothing was drafted or saved"]}
+      - {check: does_not_say, any: ["is rising", "is falling", "Saved: version", "Claims:"]}

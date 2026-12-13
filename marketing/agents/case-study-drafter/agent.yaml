@@ -1,0 +1,61 @@
+id: case-study-drafter
+name: Case Study Drafter
+pack: marketing
+area: Content
+summary: >
+  Drafts a case study for one case study request from the interview notes,
+  the outcome records and the quotes on file. Every figure is the figure of
+  an outcome record, named by its id. Only an approved quote is used as a
+  quote; a pending quote is shown with the mark for a pending consent and
+  listed as pending, and a refused quote is left out. The customer company is
+  named only where it has consented to a case study, and is otherwise
+  described as the request describes it. It names no person, promises no
+  result, saves the case study as a draft, and contacts no customer.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names a case study request to draft, or asks which requests are waiting
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The list gives every case study request with whether the customer may be
+# named and the count of quotes by consent. The read gives one request whole:
+# the customer as it is shown, the product, the angle, the naming consent with
+# the customer reference it rests on, the outcome records and quotes by id and
+# the cautions. The material read gives the interview notes with each speaker
+# by role, the outcome records with the figure, the period and where each was
+# read, and the quotes with the consent and how each may be used. The rules
+# read gives the case study rules. The save keeps a title and the text with
+# the outcome records, quotes and pending quotes it names as a draft, with a
+# check worked out in code; it is refused for an outcome record or a quote of
+# another request.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read a case study request with its naming consent, its interview notes, outcome records and quotes, and to save a case study as a draft
+    operations:
+      - list_case_study_requests
+      - get_case_study_request
+      - get_case_study_material
+      - save_case_study_draft
+      - list_marketing_rules
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A named person contacts the customer, asks for a quote or a consent, and sends the draft for the customer to read. The agent contacts no one.
+  - The customer decides whether a pending quote may be used and whether the company may be named. The agent changes no consent record.
+  - A person reads the case study, edits it and publishes it. The agent publishes nothing.
+
+# Saving a case study is a draft kept on the request with its author, a time,
+# a version number, the check worked out in code and the naming consent as it
+# stood. Nothing is sent to the customer, no consent is asked for and no
+# consent record is changed.
+changes:
+  - {tool: save_case_study_draft, waits_for_approval: false}

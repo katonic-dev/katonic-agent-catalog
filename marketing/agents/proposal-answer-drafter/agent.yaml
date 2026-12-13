@@ -1,0 +1,62 @@
+id: proposal-answer-drafter
+name: Proposal Answer Drafter
+pack: marketing
+area: Market and accounts
+summary: >
+  Drafts the answers to one proposal request, the questionnaire a customer
+  company sent with a request for proposal. Each answer rests on an approved
+  answer of the company's library, a claim of the register or a product fact,
+  and names the record. An answer that rests on a stale or a withdrawn
+  approved answer is marked for review, and a question no record answers is
+  listed as unanswered, with no answer made up. It states no price, discount
+  or contract term and promises no result. It saves the answers as a draft
+  and submits nothing to the customer.
+
+type: conversational
+form: answering
+started_by: A member of the marketing or sales team who names a proposal request to answer, or asks which requests are waiting
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The list gives every proposal request with how many of its questions can be
+# answered. The read gives one request whole: each numbered question with the
+# approved answers, claims and product facts that bear on it, its standing
+# (can be answered, only a stale or withdrawn answer, or no source) and the
+# cautions. The library reads give the approved answers with the age in days
+# and the standing of each: current, stale or withdrawn. The rules read gives
+# the proposal answer rules. The save keeps the answers, the questions listed
+# as unanswered and a note as a draft, with a check worked out in code; it is
+# refused for a question the request does not hold, a question answered twice
+# or a record that is not held.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read a proposal request with the records that bear on each question, to read the library of approved answers, and to save the answers as a draft
+    operations:
+      - list_proposal_requests
+      - get_proposal_request
+      - list_approved_answers
+      - get_approved_answer
+      - save_proposal_draft
+      - list_marketing_rules
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A named person in the sales team reviews the draft, reviews every answer marked for review, and submits the proposal to the customer. The agent submits and sends nothing.
+  - The requester takes back each question listed as unanswered. The agent makes up no answer for it.
+  - The owner of an approved answer renews, changes or withdraws it. The agent changes no approved answer.
+  - A named person in the sales team gives a price, a discount or a contract term. The agent states none.
+
+# Saving the answers is a draft kept on the request with its author, a time, a
+# version number, the check worked out in code and the sources as they stood.
+# Nothing is submitted or sent to the customer and no approved answer is
+# changed.
+changes:
+  - {tool: save_proposal_draft, waits_for_approval: false}
