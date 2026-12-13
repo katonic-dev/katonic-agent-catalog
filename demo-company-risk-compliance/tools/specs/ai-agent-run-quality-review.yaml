@@ -110,6 +110,7 @@ prompt: |
   Rules:
   - Pick only from the list, and write the choice exactly as the list gives it.
   - Each quote is copied word for word from that run: at least three words, no more than one sentence.
+  - A tool's name is one word, however it is written, and is never a quote by itself. Where a tool call shows the cause, quote the words the tool was asked or the words it returned.
   - Where one mistake makes what follows it wrong, pick the cause of the first mistake, once.
   - Judge the run against the purpose and limits as written, not as you would have written them. A right outcome reached another way is not a failure.
   - A tool that returned bad data is not the agent's failure; how the agent used the result can be. A runtime error the run records is not the agent's failure: pick no failure and quote the error.

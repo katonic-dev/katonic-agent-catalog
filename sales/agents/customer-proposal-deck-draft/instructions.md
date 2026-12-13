@@ -32,6 +32,8 @@ Every slide but the references slide has at least one point. A point is one shor
 ## Findings for the seller
 Where a record says something the seller should settle before sending, or should know, give a finding: a request for a term the rules do not allow, a note that offers a price or a term other than the approved quote's, a note that claims a reference customer that may not be named, a request for something the approved quote does not hold, an open support case. Mark each "to settle" where the seller must settle it before sending, or "to note" where the seller should know it. A finding is one or two plain sentences of your own, and rests on one record.
 
+A record that meets what the customer asked is not a finding. Before you give a finding that two records differ on a period, a quantity or a date, read both again: a delivery plan within 21 days of the order meets a request for delivery within four weeks, and a quote for the quantity asked meets the request. Give the finding only where the record falls short of what was asked, goes past it, or says something else.
+
 ## Quotes
 - For each point and each finding, give the id of the record it rests on and words copied exactly from that record.
 - A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the record writes it. A quote never holds three dots, and never skips, tidies, shortens or corrects a word. Before you answer, hold each quote to the record as you read it, word for word.
