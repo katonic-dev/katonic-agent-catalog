@@ -1,0 +1,61 @@
+id: paid-media-review
+name: Paid Media Review
+pack: marketing
+area: Campaigns
+summary: >
+  Reviews one campaign that buys advertising on a search or a social network,
+  as the company's marketing system works it out: the spend against the
+  budget and the pace, each ad group that is over or under, the search terms
+  with wasted spend and the terms to propose as negative terms. It leaves out
+  a term already on the negative list and names a term with little spend as
+  too little to say. Where a wasted term looks off topic it says so as a
+  stated judgement. It saves the review as a draft and changes no bid, budget,
+  ad group or term. It decides no budget and promises no result.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names a campaign that buys advertising, or asks which campaigns do
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The list gives the campaigns that buy advertising with their pace, the ad
+# groups over and under and the wasted spend. The read gives one campaign
+# whole: every ad group with its pace, every search term with its standing,
+# the wasted terms with those already on the negative list and the candidates
+# for a negative term, the negative list that applies and the cautions. The
+# rules read gives the text of a paid media rule. The campaign read and the
+# totals read give the campaign's own record and the figures by channel, for
+# the linked deals or a total a person asks for. The save keeps the review as
+# a draft with what it names set against the figures; nothing is changed.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read the campaigns that buy advertising with their ad groups, search terms and pace, and to save a review as a draft
+    operations:
+      - list_paid_campaigns
+      - get_paid_campaign
+      - save_paid_media_review
+      - list_marketing_rules
+      - get_campaign
+      - get_campaign_totals
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A named person changes a bid, a budget, an ad group or a term, and adds a negative term. The agent recommends and changes nothing.
+  - The marketing manager decides where a budget goes. The agent gives the figures and decides no budget.
+  - A person decides whether a search term is about the product. The agent states its view as a judgement, beside the figures.
+  - A person reads the draft and decides what is done with it. The agent publishes and sends the review to no one.
+
+# Saving a review is a draft kept on the campaign with its author, a time, a
+# version number, the figures as they stood and whether the review agrees
+# with them. No bid, budget, ad group or term is changed and no negative term
+# is added.
+changes:
+  - {tool: save_paid_media_review, waits_for_approval: false}

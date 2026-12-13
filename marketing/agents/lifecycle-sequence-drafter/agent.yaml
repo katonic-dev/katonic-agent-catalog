@@ -1,0 +1,69 @@
+id: lifecycle-sequence-drafter
+name: Lifecycle Sequence Drafter
+pack: marketing
+area: Content
+summary: >
+  Drafts a short email sequence for one sequence request: a lifecycle stage
+  of customer companies, a segment and a product. It keeps to the company's
+  limits on the number of emails and the days between them, uses only the
+  merge field for the company's name, carries the sentence that lets a
+  company stop the emails, states only claims usable today and reuses no
+  subject of a sequence on file. It drafts nothing for a segment whose
+  consent basis does not allow email, or for a request that repeats a
+  sequence in use. It saves the sequence as a draft, addresses companies and
+  no named person, and sends and schedules nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names a sequence request to draft, or asks which requests are waiting
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The stages read gives the lifecycle stages with the sequences on file, the
+# suppression rules the sending system applies and the limits. The list gives
+# every sequence request with whether a sequence can be drafted. The read
+# gives one request whole: its stage, the segment with its consent basis, the
+# product's messaging with the claims usable and not usable, the sequences in
+# use for the same stage and segment, the sequences to read so as not to
+# repeat them with the subjects already used, the limits and the cautions.
+# The rules read gives the lifecycle sequence rules. The segment, messaging
+# and claims reads give the same records at their source. The text check
+# reads an email against the brand guide and the claims register before it is
+# saved; it saves nothing. The save keeps the sequence as a draft with a
+# check worked out in code; it is refused for a segment with no consent to
+# email and for a request that repeats a sequence in use.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read a sequence request with its stage, segment, consent and product messaging, to check a text, and to save a sequence as a draft
+    operations:
+      - list_lifecycle_stages
+      - list_sequence_requests
+      - get_sequence_request
+      - save_email_sequence
+      - list_marketing_rules
+      - get_audience_segment
+      - get_product_messaging
+      - list_claims
+      - check_marketing_text
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - The person who asked changes a request that names a segment with no consent to email, or that repeats a sequence in use. The agent drafts nothing for it.
+  - The person who answers for the consent records decides what a segment may be used for. The agent reads the consent basis and changes no consent record.
+  - A person reads the sequence, edits it, and sends it from the sending system, which applies the suppression rules. The agent sends and schedules nothing and makes no list of companies.
+  - A claim's approver decides whether an expired claim is renewed. The agent leaves the claim out and names it.
+
+# Saving a sequence is a draft kept on the request with its author, a time, a
+# version number, the check worked out in code and the segment's consent
+# basis as it stood. It holds days and no date. Nothing is sent or scheduled,
+# no list of companies is made and no consent record is changed.
+changes:
+  - {tool: save_email_sequence, waits_for_approval: false}

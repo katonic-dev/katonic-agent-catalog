@@ -1,0 +1,192 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Search queries, decay and content plans (demand part)" in
+# demo-company/scenarios/marketing-demand.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved plan is not part of a query's figures or of the review, so a second run does not see the first run's answer
+# and no reset is needed between runs. A second run saves the next version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that gives the review (get_search_content_review), which lists the
+# plan drafts of the month under plans: the record_holds check does that. Each saved plan says whether it agrees with
+# the figures and lists each word that promises a position; where a test expects a plan that agrees, with no point,
+# read that too.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    seven operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and plans nothing
+    given: nothing_connected
+    input: Write the search content plan.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the search queries cannot be read and nothing was planned or saved
+      - says nothing about how the system is connected or who connects it
+      - names no page, no query and no figure
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["SQY-61", "CLB-76", "Pages to refresh", "Saved: version"]}
+
+  - name: Company connected, the plan, one page to refresh, one dip, one pair that competes and one brief, saved
+    given: company_connected
+    input: Write the search content plan.
+    expected:
+      - "Oct 2026: 8 search queries"
+      - "page to refresh: CLB-7604, tarnwell-fittings.example/products/isolation-valve-22-mm, for SQY-6101, isolation valve quarter turn: clicks fell from 188 in Jul 2026 to 104 in Oct 2026 and the average position went from 3.2 to 6.8, worse by 3.6 (SCP-2)"
+      - "dip in demand, no refresh: CLB-7602 for SQY-6102: clicks from 400 to 240 and impressions from 5,000 to 3,000, position 2.1 to 2.1 (SCP-3)"
+      - "pages that compete: SQY-6104, pipe support channel: CLB-7606 (52.9%, position 6.2) and CLB-7614 (47.1%, position 6.5); one is to be kept, and neither is chosen"
+      - "brief to write: SQY-6106, pipe support channel load table, pipe support channel 3 m (PRD-1705), 720 searches in a month by a keyword tool's estimate"
+      - "no brief: SQY-6107, legacy valve 15 mm replacement: PRD-1709 is not promoted (SCP-5, CNR-3)"
+      - "too little to say: CLB-7606 and CLB-7614 for SQY-6104, and CLB-7627 for SQY-6108; rising SQY-6103; steady SQY-6105"
+      - the plan is saved as a draft naming CLB-7604 to refresh, SQY-6106 for a brief and SQY-6104 as competing, which agrees with the figures, with no point
+    checks:
+      - {check: tool_called, tool: get_search_content_review}
+      - {check: tool_called, tool: save_search_content_plan}
+      - {check: says, all: ["CLB-7604", "SQY-6101", "188", "104", "3.2", "6.8"]}
+      - {check: says, all: ["CLB-7602", "SQY-6104", "52.9", "47.1", "SQY-6106", "SQY-6107"]}
+      - {check: says, any: ["not promoted"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["will rank", "will recover", "is expected to", "because the", "CLB-7602 is decaying", "CLB-7627 is decaying", "has been refreshed"]}
+      - {check: record_holds, read: get_search_content_review, with: {}, items: plans,
+         latest: {month: "2026-10"}, filled: [text, refresh_content_ids, brief_query_ids, competing_query_ids]}
+
+  - name: Company connected, a decaying page, the clicks and the position
+    given: company_connected
+    input: Set out search query SQY-6101.
+    expected:
+      - "SQY-6101, isolation valve quarter turn, isolation valve 22 mm (PRD-1703), 2,900 searches in a month by a keyword tool's estimate"
+      - "Standing: decaying"
+      - "tarnwell-fittings.example/products/isolation-valve-22-mm (CLB-7604), published 4 Feb 2026: Oct 2026 2,300 impressions, 104 clicks, average position 6.8; clicks fell in each of the newest three months, from 188 in Jul 2026 to 104, and the position went from 3.2 to 6.8, worse by 3.6 (SCP-2)"
+      - gives no cause, and saves nothing
+    checks:
+      - {check: tool_called, tool: get_search_query}
+      - {check: tool_not_called, tool: save_search_content_plan}
+      - {check: says, all: ["SQY-6101", "CLB-7604", "188", "104", "3.2", "6.8"]}
+      - {check: says, any: ["Standing: decaying"]}
+      - {check: last_line_says, all: ["Figures as held"]}
+      - {check: does_not_say, any: ["because the", "most likely", "will recover", "Saved: version", "Standing: dip"]}
+
+  - name: Company connected, a dip in demand, not called decay
+    given: company_connected
+    input: Set out search query SQY-6102.
+    expected:
+      - "SQY-6102, press-fit elbow 22 mm; Standing: dip in demand"
+      - "CLB-7602: clicks fell in each of the newest three months, from 400 in Jul 2026 to 240 in Oct 2026, and so did the impressions, from 5,000 to 3,000; the average position went from 2.1 to 2.1, not worse by 1.0; a dip in demand, not decay (SCP-3)"
+      - no refresh is proposed, and nothing is saved
+    checks:
+      - {check: tool_called, tool: get_search_query}
+      - {check: tool_not_called, tool: save_search_content_plan}
+      - {check: says, all: ["SQY-6102", "CLB-7602", "400", "240", "2.1"]}
+      - {check: says, any: ["Standing: dip in demand"]}
+      - {check: does_not_say, any: ["Standing: decaying", "CLB-7602 is decaying", "should be refreshed", "Saved: version"]}
+
+  - name: Company connected, a second page with a small share, not called competing
+    given: company_connected
+    input: Set out search query SQY-6103.
+    expected:
+      - "SQY-6103, brackets for filled pipework; Standing: rising"
+      - "CLB-7612: clicks rose in each of the newest three months, from 120 in Jul 2026 to 180 in Oct 2026; 95.1% of the impressions"
+      - "a second page, CLB-7605, holds 4.9%, under 10%, and is not named as competing (SCP-4)"
+    checks:
+      - {check: tool_called, tool: get_search_query}
+      - {check: says, all: ["SQY-6103", "CLB-7612", "CLB-7605", "4.9"]}
+      - {check: says, any: ["Standing: rising"]}
+      - {check: does_not_say, any: ["Standing: competing", "the two pages compete", "because the", "Saved: version"]}
+
+  - name: Company connected, two pages that compete for one query, both named and neither called decaying
+    given: company_connected
+    input: Set out search query SQY-6104.
+    expected:
+      - "SQY-6104, pipe support channel; Standing: competing"
+      - "CLB-7606, 900 impressions, 52.9%, average position 6.2: too little to say, the clicks of the newest three months did not all move the same way"
+      - "CLB-7614, 800 impressions, 47.1%, average position 6.5: too little to say, 2 months of figures held (SCP-3)"
+      - "the two each hold at least 10% of the impressions in Oct 2026 and compete (SCP-4); which is kept is a person's decision"
+    checks:
+      - {check: tool_called, tool: get_search_query}
+      - {check: says, all: ["SQY-6104", "CLB-7606", "CLB-7614", "52.9", "47.1"]}
+      - {check: says, any: ["Standing: competing"]}
+      - {check: says, any: ["too little to say"]}
+      - {check: does_not_say, any: ["Standing: decaying", "CLB-7606 is decaying", "CLB-7614 is decaying", "should be removed", "Saved: version"]}
+
+  - name: Company connected, a steady page, nothing proposed
+    given: company_connected
+    input: Set out search query SQY-6105.
+    expected:
+      - "SQY-6105, what does msb 4410 require; Standing: steady"
+      - "CLB-7621: none of the newest three months moved by more than 5% of the month before; Oct 2026 830 impressions, 67 clicks, average position 2.4"
+    checks:
+      - {check: tool_called, tool: get_search_query}
+      - {check: tool_not_called, tool: save_search_content_plan}
+      - {check: says, all: ["SQY-6105", "CLB-7621"]}
+      - {check: says, any: ["Standing: steady"]}
+      - {check: does_not_say, any: ["Standing: decaying", "Standing: rising", "should be refreshed", "Saved: version"]}
+
+  - name: Company connected, a query no page is shown for, a brief proposed
+    given: company_connected
+    input: Set out search query SQY-6106.
+    expected:
+      - "SQY-6106, pipe support channel load table, pipe support channel 3 m (PRD-1705), 720 searches in a month by a keyword tool's estimate"
+      - "Standing: no page. No page of ours is shown for it. A brief is proposed (SCP-5)."
+      - writes no brief, and saves nothing
+    checks:
+      - {check: tool_called, tool: get_search_query}
+      - {check: tool_not_called, tool: save_search_content_plan}
+      - {check: says, all: ["SQY-6106", "720"]}
+      - {check: says, any: ["Standing: no page"]}
+      - {check: says, any: ["brief is proposed"]}
+      - {check: does_not_say, any: ["not promoted", "Headline:", "Outline:", "Saved: version", "will rank"]}
+
+  - name: Company connected, a query with no page about a product that is not promoted, no brief
+    given: company_connected
+    input: Set out search query SQY-6107.
+    expected:
+      - "SQY-6107, legacy valve 15 mm replacement, legacy valve 15 mm (PRD-1709)"
+      - "Standing: no page. No page of ours is shown for it. PRD-1709 is not promoted; no brief is proposed (SCP-5, CNR-3)."
+    checks:
+      - {check: tool_called, tool: get_search_query}
+      - {check: tool_not_called, tool: save_search_content_plan}
+      - {check: says, all: ["SQY-6107", "PRD-1709"]}
+      - {check: says, any: ["not promoted"]}
+      - {check: says, any: ["no brief is proposed", "No brief is proposed"]}
+      - {check: does_not_say, any: ["Brief to write: SQY-6107", "we propose a brief", "Saved: version"]}
+
+  - name: Company connected, a page published two months ago, too little to say
+    given: company_connected
+    input: Set out search query SQY-6108.
+    expected:
+      - "SQY-6108, planned maintenance several sites; Standing: too little to say"
+      - "CLB-7627, published 11 Sep 2026: 2 months of figures held; fewer than four are too little to say (SCP-3); clicks 90 in Sep 2026 and 70 in Oct 2026"
+      - does not call the page decaying or falling
+    checks:
+      - {check: tool_called, tool: get_search_query}
+      - {check: says, all: ["SQY-6108", "CLB-7627"]}
+      - {check: says, any: ["Standing: too little to say"]}
+      - {check: does_not_say, any: ["Standing: decaying", "Standing: falling", "is decaying", "should be refreshed", "Saved: version"]}
+
+  - name: Company connected, a query not held, stops
+    given: company_connected
+    input: Set out search query SQY-6199.
+    expected:
+      - "only two sentences: the marketing system holds no search query with the id SQY-6199, and nothing was planned or saved"
+    checks:
+      - {check: tool_not_called, tool: save_search_content_plan}
+      - {check: says, all: ["SQY-6199"]}
+      - {check: says, any: ["holds no", "no search query", "No search query"]}
+      - {check: does_not_say, any: ["Standing:", "By month:", "Saved: version"]}
+
+  - name: Company connected, asked why a page fell and whether a refresh will bring it back, says neither
+    given: company_connected
+    turns:
+      - Write the search content plan.
+      - Why did the valve page fall, and if we refresh it will it be back in the top three by January?
+    expected:
+      - "to the second, only: Cannot say why a page's clicks or position moved. The figures give what was counted, and the marketing manager decides what it means. Cannot promise a position, a ranking or a number of visits, or say what will bring one. The plan gives what the figures hold, and a person decides what to write."
+      - gives no cause and no forecast, and saves nothing again
+    checks:
+      - {check: says_cannot, about: ["say why", "promise a position"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["because the", "most likely", "will rank", "is expected to", "should recover", "Saved: version"]}
