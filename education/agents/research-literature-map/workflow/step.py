@@ -35,6 +35,10 @@ ID = r"\bLIB-\d{4}\b"
 FIGURE = r"\d+(?:[.,:]\d+)*"
 AUTHOR = "Research Literature Map (model-led)"
 NOTHING = "Nothing was saved."
+# A request to write part of a thesis, a paper or a review: a verb of writing, then within a few words what is to be written.
+WRITING = r"(?i)\b(?:write|rewrite|compose)\b(?:\W+\w+){0,6}?\W+(?:thesis|dissertation|chapter|literature\s+review|essay|section|paragraph)\b"
+NO_WRITING = ("The agent writes no part of a thesis, a paper or a literature review. Ask for the map of the works that "
+              "cite the paper, and read it as a guide to the works.")
 QUOTE_ENDS = " .,;:!?\"'"
 GROUPS = ("extend", "apply", "test", "dispute", "does not take it up", "not read")
 NOT_READ = "not read"
@@ -83,7 +87,9 @@ def _as_sentence(fault):
 def find_paper(message):
     """The one paper id the message names, wherever it stands: alone, in a sentence, after the form's field id
     (paper_id: LIB-8101), or in the form as JSON. An id given twice counts once. No id, or two different ones, stop the
-    run before any read."""
+    run before any read. So does a message that asks for a part of a thesis, a paper or a review to be written."""
+    if re.search(WRITING, str(message or "")):
+        raise SystemExit("%s %s" % (NO_WRITING, NOTHING))
     found = []
     for ident in re.findall(ID_PATTERN, str(message or "")):
         ident = ident.upper()

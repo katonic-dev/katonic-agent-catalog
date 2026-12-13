@@ -175,10 +175,12 @@ def install(app, ctx: Ctx):
             return measure(rule, title, "not a choice",
                            f'The answer puts {run["id"]} to "{raw[:60]}", which is not one of the {len(CAUSES)} '
                            f"choices of the review points ({rule}).", run["id"]), None
-        if len(text(quote).split()) < FEWEST_WORDS or len(quote) > LONGEST_QUOTE or \
-                not any(text(quote) in w for w in words_of(run)):
+        # The whole name of a tool the run called is words of the run, however few: a name such as
+        # read-staff-directory is one word, and it is what a reading of tool choice rests on.
+        too_few = len(text(quote).split()) < FEWEST_WORDS and text(quote) not in {text(s["tool"]) for s in run["steps"]}
+        if too_few or len(quote) > LONGEST_QUOTE or not any(text(quote) in w for w in words_of(run)):
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the run"
-            why = (f"which are fewer than {FEWEST_WORDS} words" if quote and len(text(quote).split()) < FEWEST_WORDS
+            why = (f"which are fewer than {FEWEST_WORDS} words" if quote and too_few
                    else "and the run does not hold those words")
             return measure(rule, title, "check the words",
                            f"The answer puts {run['id']} to {choice}, {said}, {why} ({rule}).", run["id"]), None
