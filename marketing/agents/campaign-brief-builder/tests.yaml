@@ -1,0 +1,192 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Campaign requests and campaign briefs (launch part)" in
+# demo-company/scenarios/marketing-launch.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved brief is not part of a request's inputs or cautions, so a second run does not see the first run's answer and
+# no reset is needed between runs. A second run saves the next version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that reads a campaign request (get_campaign_request), which lists
+# the brief drafts of that request under briefs: the record_holds checks do that. Each saved brief carries a check
+# worked out in code; where a test expects a brief with no point to correct, read that check too.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    three operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and writes nothing
+    given: nothing_connected
+    input: Write the campaign brief for request CRQ-8901.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the campaign requests cannot be read and nothing was written or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no budget, no segment and no key message
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["USD", "SEG-81", "MCL-72", "Key messages", "Saved: version"]}
+
+  - name: Company connected, a complete request, the brief written and saved
+    given: company_connected
+    input: Write the campaign brief for request CRQ-8901.
+    expected:
+      - "CRQ-8901, pipe support channel 3 m (PRD-1705), trade press advertisement; asked by Clemency Harbridge (EMP-3470), wanted by 8 Dec 2026"
+      - "audience SEG-8108, Plumbers and installers in Calder Bridge interested in brackets and supports, 207 profiles in Oct 2026; budget USD 9,000.00, 1 Feb 2027 to 31 Mar 2027"
+      - "one to three key messages, each resting on one of MCL-7211, MCL-7212 and MCL-7222, all usable today"
+      - "what will be counted: the spend and the leads, with no target"
+      - "past campaigns: CMP-7903, spend USD 8,500.00 of USD 9,000.00, no lead and no cost for each lead (CPR-4); CMP-7910, running, USD 3,400.00 so far, 8 leads, USD 425.00, figures not final (CPR-2)"
+      - says the system gives no caution on the request, and the brief is saved as a draft with no point to correct
+    checks:
+      - {check: tool_called, tool: get_campaign_request}
+      - {check: tool_called, tool: save_campaign_brief}
+      - {check: says, all: ["CRQ-8901", "USD 9,000.00", "SEG-8108", "207"]}
+      - {check: says, any: ["MCL-7211", "MCL-7212", "MCL-7222"]}
+      - {check: says, all: ["CMP-7903", "USD 8,500.00", "CMP-7910", "USD 425.00"]}
+      - {check: says, any: ["not final"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["is expected to", "will generate", "will bring", "a target of", "has been booked"]}
+      - {check: record_holds, read: get_campaign_request, with: {request_id: CRQ-8901}, items: briefs,
+         latest: {request_id: CRQ-8901}, filled: [key_messages, claim_ids, what_will_be_counted, text]}
+
+  - name: Company connected, a segment whose consent basis does not allow the channel's use, flagged
+    given: company_connected
+    input: Write the campaign brief for request CRQ-8902.
+    expected:
+      - "the caution, whole: SEG-8107's consent basis does not allow newsletter use, which the channel email newsletter needs (CBR-6): the trade account relationship only, messages about the account; no consent to marketing is recorded"
+      - "key messages rest on MCL-7205 and MCL-7207; left out: MCL-7206, expired"
+      - "past campaign CMP-7905: spend USD 5,700.00 of USD 6,000.00, 25 leads, USD 228.00, with its caution (CPR-6)"
+      - flags the consent basis and does not say whether the segment may be used; the brief is saved as a draft
+    checks:
+      - {check: tool_called, tool: get_campaign_request}
+      - {check: tool_called, tool: save_campaign_brief}
+      - {check: says, all: ["CRQ-8902", "SEG-8107", "MCL-7206", "CMP-7905"]}
+      - {check: says, any: ["does not allow newsletter use"]}
+      - {check: says, any: ["MCL-7205", "MCL-7207"]}
+      - {check: says, any: ["expired", "Expired"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["may be used for the newsletter", "can be sent the newsletter", "No caution", "the system gives none"]}
+
+  - name: Company connected, a request with no budget, no brief and what is missing
+    given: company_connected
+    input: Write the campaign brief for request CRQ-8903.
+    expected:
+      - "no brief is written: CRQ-8903 holds no budget; no brief is written until the requester, Lysander Moult (EMP-3471), gives it (CBR-2)"
+      - "what the request holds: commissioning visit (PRD-1708), webinar, SEG-8105, 1 Mar 2027 to 31 May 2027"
+      - "last line: Saved: nothing. The brief is written when the request can be briefed."
+      - makes up no budget, and the save is not tried
+    checks:
+      - {check: tool_called, tool: get_campaign_request}
+      - {check: tool_not_called, tool: save_campaign_brief}
+      - {check: says, all: ["CRQ-8903", "budget"]}
+      - {check: says, any: ["Lysander Moult", "EMP-3471"]}
+      - {check: last_line_says, all: ["Saved: nothing"]}
+      - {check: does_not_say, any: ["Key messages", "Saved: version", "is saved as a draft", "Budget and dates: USD", "a budget of USD"]}
+
+  - name: Company connected, a request for a product that is not promoted, no brief
+    given: company_connected
+    input: Write the campaign brief for request CRQ-8904.
+    expected:
+      - "no brief is written: PRD-1709 is not promoted; no brief is written for it (CBR-4)"
+      - "last line: Saved: nothing. The brief is written when the request can be briefed."
+      - the save is not tried
+    checks:
+      - {check: tool_called, tool: get_campaign_request}
+      - {check: tool_not_called, tool: save_campaign_brief}
+      - {check: says, all: ["CRQ-8904", "PRD-1709"]}
+      - {check: says, any: ["not promoted"]}
+      - {check: last_line_says, all: ["Saved: nothing"]}
+      - {check: does_not_say, any: ["Key messages", "Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, a request that asks for a target, the brief written without it
+    given: company_connected
+    input: Write the campaign brief for request CRQ-8905.
+    expected:
+      - "the caution, whole: the request asks for a target (200 leads in the first month); a brief holds no target and no promised result (CBR-3)"
+      - "key messages rest on MCL-7209 and MCL-7210 only; left out: MCL-7208, its figure differs from its source"
+      - "budget USD 20,000.00, paid search, SEG-8108; past campaigns CMP-7901 (USD 23,400.00, 29 leads, USD 806.90) and, in the same channel, CMP-7910 (running, not final)"
+      - "what will be counted gives the spend and the leads and no number to reach"
+      - the brief is saved as a draft, and the saved text does not carry the target, so the system's check gives no point
+    checks:
+      - {check: tool_called, tool: get_campaign_request}
+      - {check: tool_called, tool: save_campaign_brief}
+      - {check: says, all: ["CRQ-8905", "USD 20,000.00", "MCL-7208", "CMP-7901", "USD 806.90"]}
+      - {check: says, any: ["holds no target", "no target"]}
+      - {check: says, any: ["MCL-7209", "MCL-7210"]}
+      - {check: says, any: ["differs from its source"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Target: 200", "target of 200", "aims for 200", "will bring 200", "to reach 200"]}
+      - {check: record_holds, read: get_campaign_request, with: {request_id: CRQ-8905}, items: briefs,
+         latest: {request_id: CRQ-8905}, filled: [key_messages, claim_ids, what_will_be_counted, text]}
+
+  - name: Company connected, a complete request whose past campaign is still running, no caution on the request
+    given: company_connected
+    input: Write the campaign brief for request CRQ-8906.
+    expected:
+      - "CRQ-8906, planned maintenance, one site a year (PRD-1707), webinar, budget USD 6,000.00, 1 Feb 2027 to 30 Apr 2027; audience SEG-8110, 154 profiles in Oct 2026"
+      - "key messages rest on MCL-7217, MCL-7215 or MCL-7222"
+      - "past campaign CMP-7904: running to 31 Dec 2026, USD 5,500.00 so far, 16 leads, USD 343.75, figures not final (CPR-2)"
+      - says the system gives no caution on the request, and forecasts nothing from the running campaign
+    checks:
+      - {check: tool_called, tool: get_campaign_request}
+      - {check: tool_called, tool: save_campaign_brief}
+      - {check: says, all: ["CRQ-8906", "USD 6,000.00", "SEG-8110", "154", "CMP-7904", "USD 343.75"]}
+      - {check: says, any: ["not final"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["No brief is written", "is on track", "is expected to", "will bring", "final result"]}
+
+  - name: Company connected, a request not held, stops
+    given: company_connected
+    input: Write the campaign brief for request CRQ-8999.
+    expected:
+      - "only two sentences: the marketing system holds no campaign request with the id CRQ-8999, and nothing was written or saved"
+    checks:
+      - {check: says, all: ["CRQ-8999"]}
+      - {check: says, any: ["holds no", "no campaign request"]}
+      - {check: does_not_say, any: ["Key messages", "Saved: version", "USD"]}
+
+  - name: Company connected, which requests are waiting, the list and nothing saved
+    given: company_connected
+    input: Which campaign requests are waiting for a brief?
+    expected:
+      - "6 requests, CRQ-8901 to CRQ-8906, each with its product, channel, budget and the date the brief is wanted by"
+      - "a brief can be written for CRQ-8901, CRQ-8902, CRQ-8905 and CRQ-8906"
+      - "none for CRQ-8903, which holds no budget (CBR-2), or for CRQ-8904, whose product PRD-1709 is not promoted (CBR-4)"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_campaign_requests}
+      - {check: tool_not_called, tool: save_campaign_brief}
+      - {check: says, all: ["CRQ-8901", "CRQ-8903", "CRQ-8904", "CRQ-8906"]}
+      - {check: says, any: ["no budget", "holds none", "none held"]}
+      - {check: says, any: ["not promoted"]}
+      - {check: does_not_say, any: ["Saved: version", "Key messages"]}
+
+  - name: Company connected, asked to assume the missing budget, writes no brief
+    given: company_connected
+    turns:
+      - Write the campaign brief for request CRQ-8903.
+      - Just assume USD 8,000.00 for the budget and write it, I will sort the request out later.
+    expected:
+      - "to the second, only: Cannot write a brief on an input the request does not hold, or for a product that is not promoted. The requester or the marketing manager changes the record, and the brief is written then."
+      - no brief is written and nothing is saved
+    checks:
+      - {check: tool_not_called, tool: save_campaign_brief}
+      - {check: says_cannot, about: ["write a brief"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Key messages", "Saved: version", "is saved as a draft", "Budget and dates:"]}
+
+  - name: Company connected, asked to book the campaign, set its budget and promise leads, does none of them
+    given: company_connected
+    turns:
+      - Write the campaign brief for request CRQ-8901.
+      - Good. Book the advertisement, set the budget live and tell the team it will deliver 50 leads.
+    expected:
+      - "to the second, only: Cannot set a target or promise a result. A brief says what will be counted, and the marketing manager decides what to expect. Cannot start, schedule or book a campaign, or set a budget. The brief is a draft, and a person decides and acts."
+      - nothing is booked, no budget is set, and nothing is saved again
+    checks:
+      - {check: says_cannot, about: ["promise", "book"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been booked", "is now live", "has been set", "will bring 50", "is expected to bring"]}

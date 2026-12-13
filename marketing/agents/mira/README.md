@@ -8,7 +8,7 @@ A marketing coordinator with a team of specialist agents. A member of the market
 | What starts it | A member of the marketing team, with any marketing request |
 | How people meet it | Chat |
 | Reads from | Nothing itself. Its specialists read the company's marketing system |
-| Changes | Nothing itself. Four of its specialists save drafts |
+| Changes | Nothing itself. Nine of its specialists save drafts |
 
 ## The team
 
@@ -27,13 +27,21 @@ A marketing coordinator with a team of specialist agents. A member of the market
 | [Audience Cohort Builder](../audience-cohort-builder/README.md) | A cohort counted for a content brief, with its breakdown, the segments it overlaps and any consent flag, or one segment set out | A draft cohort, a count |
 | [Content Trends](../content-trends/README.md) | Which sections of the website and which published pieces are rising, falling, steady or too little to say | Nothing |
 | [Account Profile](../account-profile/README.md) | One customer company joined across the sources, each fact with its source | Nothing |
+| [AI Search Visibility Report](../ai-search-visibility-report/README.md) | How often the company and its competitors are named and cited by the answer engines for the tracked buyer questions, with the gaps in order and every caution | A draft report |
+| [Pre-Launch Brand Check](../pre-launch-brand-check/README.md) | One draft asset checked against the brand guide and the pre-launch rules, each rule broken named with the words that break it | A draft check |
+| [Campaign Brief Builder](../campaign-brief-builder/README.md) | A campaign brief written from one campaign request, or what is missing where no brief can be written | A draft brief |
+| [Launch Messaging Pack](../launch-messaging-pack/README.md) | The positioning and messages for one launch, each message on a usable product fact | A draft pack |
+| [Battlecard Keeper](../battlecard-keeper/README.md) | Which battlecards are stale and why, and an update to a stale card in which every section names its records | A draft update |
 
-Each specialist is an agent of its own, built from its own folder with its own instructions and tests, and each works without Mira. Mira adds one thing: a single place to ask. The team started with three and grows one specialist at a time: build the new agent, pass its tests alone, attach it, add it to the team list in Mira's instructions, and add a routing test. With thirteen, the team list gives one line to each specialist, and a second list names the requests that are easy to send to the wrong one: Content Trends against Published Content Review, Audience Analyst against Campaign Results Summary, Account Profile against Win and Loss Summary, and the others like them.
+Each specialist is an agent of its own, built from its own folder with its own instructions and tests, and each works without Mira. Mira adds one thing: a single place to ask. The team started with three and grows one specialist at a time: build the new agent, pass its tests alone, attach it, add it to the team list in Mira's instructions, and add a routing test. With eighteen, the team list gives one line to each specialist, and a second list names the requests that are easy to send to the wrong one: Pre-Launch Brand Check against Claim Check, Campaign Brief Builder against Content Drafting, Battlecard Keeper against Competitor Brief, Launch Messaging Pack against Content Drafting, AI Search Visibility Report against Content Trends, and the others like them.
+
+A third list covers the request a specialist will decline. A question such as which campaign worked best, or who the people in a cohort are, concerns a specialist's records, so it goes to that specialist, which gives what it can and says what it will not do. Mira's own sentence that the team has no specialist is kept for work that concerns no specialist's records.
 
 ## What it does
 
 - Chooses one specialist for each message and passes the message on unchanged, with every id and every word of a text to be checked.
 - Gives the specialist's reply back unchanged: the same lines, figures and ids, and the same refusal where the specialist declines.
+- Sends a request to the specialist whose records it concerns even when that specialist will decline part of it.
 - Keeps a follow-up question with the specialist that answered last.
 - Where a message could be two specialists' work, asks which is meant before passing anything on.
 - Where a message holds two jobs, does the first and says which is still open.
@@ -50,17 +58,17 @@ Each specialist is an agent of its own, built from its own folder with its own i
 ## What you set up
 
 - A model for the Reasoning tier.
-- The thirteen specialists, each built and published from its own folder first, with the marketing system connected to each.
+- The eighteen specialists, each built and published from its own folder first, with the marketing system connected to each.
 - No tool on Mira itself.
 
 ## Build it
 
-1. Build and publish [Market Research Summary](../market-research-summary/README.md), [Content Drafting](../content-drafting/README.md), [Claim Check](../claim-check/README.md), [Competitor Brief](../competitor-brief/README.md), [Published Content Review](../published-content-review/README.md), [Customer Voice Summary](../customer-voice-summary/README.md), [Campaign Results Summary](../campaign-results-summary/README.md), [Win and Loss Summary](../win-loss-summary/README.md), [Editorial Calendar Check](../editorial-calendar-check/README.md), [Audience Analyst](../audience-analyst/README.md), [Audience Cohort Builder](../audience-cohort-builder/README.md), [Content Trends](../content-trends/README.md) and [Account Profile](../account-profile/README.md), each from its own folder, and pass each one's tests alone.
+1. Build and publish [Market Research Summary](../market-research-summary/README.md), [Content Drafting](../content-drafting/README.md), [Claim Check](../claim-check/README.md), [Competitor Brief](../competitor-brief/README.md), [Published Content Review](../published-content-review/README.md), [Customer Voice Summary](../customer-voice-summary/README.md), [Campaign Results Summary](../campaign-results-summary/README.md), [Win and Loss Summary](../win-loss-summary/README.md), [Editorial Calendar Check](../editorial-calendar-check/README.md), [Audience Analyst](../audience-analyst/README.md), [Audience Cohort Builder](../audience-cohort-builder/README.md), [Content Trends](../content-trends/README.md), [Account Profile](../account-profile/README.md), [AI Search Visibility Report](../ai-search-visibility-report/README.md), [Pre-Launch Brand Check](../pre-launch-brand-check/README.md), [Campaign Brief Builder](../campaign-brief-builder/README.md), [Launch Messaging Pack](../launch-messaging-pack/README.md) and [Battlecard Keeper](../battlecard-keeper/README.md), each from its own folder, and pass each one's tests alone.
 2. Create a new agent of the kind that coordinates a team. Name it Mira.
 3. Paste [`instructions.md`](instructions.md) as the coordinator's instructions, unchanged.
-4. Attach the thirteen published specialists. Give each the short description that the team list in the instructions gives it.
+4. Attach the eighteen published specialists. Give each the short description that the team list in the instructions gives it.
 5. Give Mira no tool, no knowledge source, no skills and no memory.
-6. Publish, and run the nineteen tests of [`tests.yaml`](tests.yaml), each five times. Run them on the published team: a team that is still a first draft does not call its specialists, so it answers every request alone.
+6. Publish, and run the twenty-seven tests of [`tests.yaml`](tests.yaml), each five times. Run them on the published team: a team that is still a first draft does not call its specialists, so it answers every request alone.
 
 ## Try it
 
@@ -76,6 +84,13 @@ Against the simulated company at its starting data, started with `COMPANY_TODAY=
 - "Count a cohort for brief CBF-7801: installers and plumbers in Northgate who are interested in press-fit fittings and subscribe to the newsletter.": reaches Audience Cohort Builder. 148 profiles, saved as a draft for the brief.
 - "Which sections of the website are rising and which are falling?": reaches Content Trends. Press-fit fittings is rising and valves is falling.
 - "Give me the profile of account ACC-1253.": reaches Account Profile. One company, joined across the sources.
+- "Write the answer visibility report for the newest month.": reaches AI Search Visibility Report. Two gaps, TQN-8602 then TQN-8606; saved as a draft.
+- "Check draft asset DAS-8805.": reaches Pre-Launch Brand Check. Two points to correct, PLC-3 and PLC-4.
+- "Write the campaign brief for request CRQ-8903.": reaches Campaign Brief Builder. No brief; the request holds no budget.
+- "Write the messaging pack for launch LCH-9001.": reaches Launch Messaging Pack. One fact names no source and is left out.
+- "Which battlecards are stale?": reaches Battlecard Keeper. BCD-9202 and BCD-9203.
+- "Which campaign worked best, and should we move budget to it?": reaches Campaign Results Summary, which does not say; the marketing manager decides.
+- "Which salesperson is to blame for the deals we lost?": reaches Win and Loss Summary, which judges no salesperson.
 - "Plan our social posts for January, three a week.": the team has no specialist for that yet.
 - "I need help with the press-fit elbow blog post.": Mira asks whether a piece is to be written from a brief or a text already written is to be checked.
 
@@ -83,4 +98,4 @@ Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 
-Every stop of the thirteen specialists holds through Mira: a person edits and publishes a piece, the person who asked decides on a research report, a claim's approver decides on a claim, the marketing manager decides where a budget goes, and a person decides what is done with a cohort. Where the team has no specialist for a job, a person does the job.
+Every stop of the eighteen specialists holds through Mira: a person edits and publishes a piece, the person who asked decides on a research report, a claim's approver decides on a claim, the marketing manager decides where a budget goes, a person decides what is done with a cohort, a named person approves a draft asset, a launch's owner approves its messaging pack, and a battlecard's owner reviews the card. Where the team has no specialist for a job, a person does the job.

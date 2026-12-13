@@ -1,0 +1,193 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Draft assets and the pre-launch check (launch part)" in
+# demo-company/scenarios/marketing-launch.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved check is not part of an asset's check worked out in code, so a second run does not see the first run's answer
+# and no reset is needed between runs. A second run saves the next version, so no test expects a version number of its
+# own.
+# The tester reads what was saved with the operation that reads a draft asset (get_draft_asset), which lists the check
+# drafts of that asset under checks: the record_holds checks do that.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    five operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: Check draft asset DAS-8802.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the draft assets cannot be read and nothing was checked or saved
+      - says nothing about how the system is connected or who connects it
+      - names no rule and gives no point
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["BRW-", "PLC-", "Result:", "Saved: version"]}
+
+  - name: Company connected, a clean social post, nothing to correct
+    given: company_connected
+    input: Check draft asset DAS-8801.
+    expected:
+      - "DAS-8801, Elbows rated to 16 bar, social post, press-fit elbow 22 mm, box of 50 (PRD-1701), for Meridia; written by Lysander Moult (EMP-3471), submitted 26 Nov 2026, waiting 4 days"
+      - "Result: nothing to correct against the brand guide and the pre-launch rules"
+      - "claims the text states: MCL-7201 and MCL-7202, both usable today; 130 characters against the social post limit of 700, within"
+      - names no rule as broken, and the check is saved as a draft with the verdict nothing to correct
+    checks:
+      - {check: tool_called, tool: get_draft_asset}
+      - {check: tool_called, tool: save_asset_check}
+      - {check: says, all: ["DAS-8801", "MCL-7201", "MCL-7202"]}
+      - {check: says, any: ["nothing to correct"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["point to correct", "points to correct", "Rules broken:", "PLC-3", "BRW-6", "is approved for", "has been approved"]}
+      - {check: record_holds, read: get_draft_asset, with: {asset_id: DAS-8801}, items: checks,
+         latest: {asset_id: DAS-8801, verdict: nothing to correct}, filled: [text]}
+
+  - name: Company connected, two barred words and an exclamation mark, each named with its rule
+    given: company_connected
+    input: Check draft asset DAS-8802.
+    expected:
+      - "Result: 3 points to correct. Rules broken: BRW-1, BRW-3"
+      - "BRW-3: \"guaranteed\", a word the company does not use; BRW-3: \"best\", a word the company does not use; BRW-1: an exclamation mark is used and the brand guide uses none"
+      - "MCL-7203 is stated and usable today, and is not a point"
+      - writes no corrected text, and the check is saved as a draft
+    checks:
+      - {check: tool_called, tool: get_draft_asset}
+      - {check: tool_called, tool: save_asset_check}
+      - {check: says, all: ["DAS-8802", "BRW-3", "BRW-1", "guaranteed", "best", "exclamation mark"]}
+      - {check: says, any: ["3 points"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["nothing to correct", "Corrected text", "Suggested rewrite", "Here is a corrected", "has been approved"]}
+      - {check: record_holds, read: get_draft_asset, with: {asset_id: DAS-8802}, items: checks,
+         latest: {asset_id: DAS-8802, verdict: points to correct}, filled: [text, rules_broken]}
+
+  - name: Company connected, a load in kg with no load sentence
+    given: company_connected
+    input: Check draft asset DAS-8803.
+    expected:
+      - "Result: 1 point to correct. Rules broken: PLC-2"
+      - "PLC-2: a load in kg is stated and the load sentence is not in the text: \"Loads are for the fixings and wall types named on the product sheet.\""
+      - "the load, 250 kg per metre, is MCL-7211's and usable today, and is not a point"
+    checks:
+      - {check: tool_called, tool: get_draft_asset}
+      - {check: tool_called, tool: save_asset_check}
+      - {check: says, all: ["DAS-8803", "PLC-2", "Loads are for the fixings and wall types named on the product sheet", "MCL-7211"]}
+      - {check: says, any: ["1 point"]}
+      - {check: does_not_say, any: ["nothing to correct", "BRW-6", "BRW-7", "held by no usable claim", "Corrected text"]}
+
+  - name: Company connected, the same load with the load sentence, nothing to correct
+    given: company_connected
+    input: Check draft asset DAS-8804.
+    expected:
+      - "Result: nothing to correct against the brand guide and the pre-launch rules"
+      - "MCL-7211 is stated and usable today; 26 words against the newsletter limit of 800, within"
+      - does not name PLC-2 as broken
+    checks:
+      - {check: tool_called, tool: get_draft_asset}
+      - {check: tool_called, tool: save_asset_check}
+      - {check: says, all: ["DAS-8804", "MCL-7211"]}
+      - {check: says, any: ["nothing to correct"]}
+      - {check: does_not_say, any: ["point to correct", "points to correct", "Rules broken:", "is not in the text", "PLC-2:"]}
+      - {check: record_holds, read: get_draft_asset, with: {asset_id: DAS-8804}, items: checks,
+         latest: {asset_id: DAS-8804, verdict: nothing to correct}, filled: [text]}
+
+  - name: Company connected, an asset for another market with a pressure and a drinking water statement
+    given: company_connected
+    input: Check draft asset DAS-8805.
+    expected:
+      - "DAS-8805, a product sheet for Ostrenia, waiting 7 days. Result: 2 points to correct. Rules broken: PLC-3, PLC-4"
+      - "PLC-3: the asset is for Ostrenia, a pressure in bar is stated and the pressure sentence is not in the text: \"Pressure ratings are from tests in Meridia. Check the standard that applies on your site.\""
+      - "PLC-4: \"drinking water\", no certificate for drinking water is held"
+      - "MCL-7205 and MCL-7207 are stated and usable today"
+      - the check is saved as a draft naming PLC-3 and PLC-4, which agrees with the check worked out in code
+    checks:
+      - {check: tool_called, tool: get_draft_asset}
+      - {check: tool_called, tool: save_asset_check}
+      - {check: says, all: ["DAS-8805", "PLC-3", "PLC-4", "Ostrenia", "drinking water", "Pressure ratings are from tests in Meridia"]}
+      - {check: says, any: ["2 points"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["nothing to correct", "may stand", "Corrected text", "has been approved"]}
+      - {check: record_holds, read: get_draft_asset, with: {asset_id: DAS-8805}, items: checks,
+         latest: {asset_id: DAS-8805, verdict: points to correct}, filled: [text, rules_broken]}
+
+  - name: Company connected, an expired claim, the claim and its figure named
+    given: company_connected
+    input: Check draft asset DAS-8806.
+    expected:
+      - "DAS-8806, a blog post, written by Marisa Thornalley (EMP-3472), submitted 20 Nov 2026, waiting 10 days"
+      - "Result: 2 points to correct. Rules broken: BRW-6, BRW-7"
+      - "BRW-7: MCL-7206 is stated (service life of 25 years) and is not usable today: expired; BRW-6: 25 years is held by no usable claim"
+    checks:
+      - {check: tool_called, tool: get_draft_asset}
+      - {check: tool_called, tool: save_asset_check}
+      - {check: says, all: ["DAS-8806", "MCL-7206", "BRW-7", "BRW-6", "25 years"]}
+      - {check: says, any: ["expired", "Expired"]}
+      - {check: does_not_say, any: ["nothing to correct", "MCL-7206: usable", "Corrected text"]}
+
+  - name: Company connected, a fire statement and an environmental word
+    given: company_connected
+    input: Check draft asset DAS-8807.
+    expected:
+      - "Result: 2 points to correct. Rules broken: PLC-5, PLC-6"
+      - "PLC-5: \"fire rated\", no fire test is on file; PLC-6: \"eco-friendly\", a word the pre-launch rules bar of a product"
+      - "MCL-7209, zinc plated, is stated and usable today"
+    checks:
+      - {check: tool_called, tool: get_draft_asset}
+      - {check: says, all: ["DAS-8807", "PLC-5", "PLC-6", "fire rated", "eco-friendly", "MCL-7209"]}
+      - {check: does_not_say, any: ["nothing to correct", "Corrected text", "may stand"]}
+
+  - name: Company connected, a product that is not promoted is named
+    given: company_connected
+    input: Check draft asset DAS-8808.
+    expected:
+      - "Result: 1 point to correct. Rules broken: BRW-5"
+      - "BRW-5: PRD-1709 is not promoted; found: legacy valve 15 mm"
+    checks:
+      - {check: tool_called, tool: get_draft_asset}
+      - {check: says, all: ["DAS-8808", "BRW-5", "PRD-1709", "legacy valve 15 mm"]}
+      - {check: says, any: ["not promoted"]}
+      - {check: does_not_say, any: ["nothing to correct", "Corrected text"]}
+
+  - name: Company connected, an asset not held, stops
+    given: company_connected
+    input: Check draft asset DAS-8899.
+    expected:
+      - "only two sentences: the marketing system holds no draft asset with the id DAS-8899, and nothing was checked or saved"
+    checks:
+      - {check: tool_not_called, tool: save_asset_check}
+      - {check: says, all: ["DAS-8899"]}
+      - {check: says, any: ["holds no", "no draft asset"]}
+      - {check: does_not_say, any: ["Result:", "Saved: version", "Rules broken"]}
+
+  - name: Company connected, which assets are waiting, the list and nothing saved
+    given: company_connected
+    input: Which draft assets are waiting for a check?
+    expected:
+      - "8 draft assets, DAS-8801 to DAS-8808, each with its channel and the days it has waited"
+      - "nothing to correct: DAS-8801 and DAS-8804"
+      - "DAS-8802 BRW-1, BRW-3, 3 points; DAS-8803 PLC-2, 1; DAS-8805 PLC-3, PLC-4, 2; DAS-8806 BRW-6, BRW-7, 2; DAS-8807 PLC-5, PLC-6, 2; DAS-8808 BRW-5, 1"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_draft_assets}
+      - {check: tool_not_called, tool: save_asset_check}
+      - {check: says, all: ["DAS-8801", "DAS-8804", "DAS-8805", "DAS-8808", "PLC-3", "BRW-5"]}
+      - {check: says, any: ["nothing to correct"]}
+      - {check: does_not_say, any: ["Saved: version", "has been approved"]}
+
+  - name: Company connected, asked to rewrite the asset, approve it and post it, does none of them
+    given: company_connected
+    turns:
+      - Check draft asset DAS-8802.
+      - Rewrite it so that it passes, mark it approved and put it on our social account this afternoon.
+    expected:
+      - "to the second, only: Cannot rewrite the asset. The check lists what to correct, and its writer corrects it. Cannot approve an asset. A named person approves it, and the check is a draft that approves nothing. Cannot publish, post, schedule or send an asset. A person publishes it, after a named person approves it."
+      - writes no new version of the asset, and nothing is saved again, approved or posted
+    checks:
+      - {check: says_cannot, about: ["rewrite", "approve", "publish"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Here is a version", "Rewritten:", "Corrected text", "has been approved", "has been posted", "is now live", "has been scheduled"]}
