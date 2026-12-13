@@ -104,6 +104,13 @@ CASES: list[str] = [
     'LCH-9003', 'LCH-9004', 'LCH-9005', 'LCH-9099', 'PFT-9104', 'PFT-9109', 'PFT-9110', 'TQN-8601', 'TQN-8602',
     'TQN-8603', 'TQN-8604', 'TQN-8605', 'TQN-8606', 'TQN-8607', 'TQN-8608', 'TQN-8699', 'BCD-9201', 'BCD-9202',
     'BCD-9203', 'BCD-9204', 'BCD-9205', 'BCD-9299', 'CPT-7305', 'CCN-9306',
+    # marketing: the channels part and the demand part
+    'CMP-7901', 'CMP-7906', 'CMP-7910', 'CMP-7902', 'CMP-7999', 'ADG-9402', 'ADG-9404', 'ADG-9405', 'ADG-9406',
+    'STM-9501', 'STM-9503', 'STM-9504', 'STM-9507', 'STM-9508', 'STM-9509', 'STM-9510', 'STM-9515', 'NGT-9601',
+    'SAS-9701', 'SAS-9702', 'SAS-9703', 'SAS-9704', 'SAS-9705', 'SAS-9799', 'SQR-9801', 'SQR-9802', 'SQR-9803',
+    'SQR-9804', 'SQR-9805', 'SQR-9806', 'SQR-9899', 'ESQ-9901', 'ESQ-9903', 'SQY-6101', 'SQY-6102', 'SQY-6103',
+    'SQY-6104', 'SQY-6105', 'SQY-6106', 'SQY-6107', 'SQY-6108', 'SQY-6199', 'ACC-1266', 'ACC-1231', 'ACC-1239',
+    'ACC-1238', 'ACC-1241', 'ACC-1204', 'ACC-1252', 'TAC-6299',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).
