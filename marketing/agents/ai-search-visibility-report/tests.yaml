@@ -1,0 +1,191 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Tracked questions and answer visibility (competitive part)" in
+# demo-company/scenarios/marketing-competitive.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved report is not part of a month's figures, so a second run does not see the first run's answer and no reset is
+# needed between runs. A second run saves the next version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that gives the figures of a month (get_answer_visibility), which
+# lists the report drafts of that month under reports: the record_holds checks do that.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    four operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reports nothing
+    given: nothing_connected
+    input: Write the answer visibility report for the newest month.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the tracked questions and their captures cannot be read and nothing was reported or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no count, no rate and no gap
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["TQN-86", "60.9", "Saved: version", "Named:"]}
+
+  - name: Company connected, the newest month, the gaps in order and both cautions, saved
+    given: company_connected
+    input: Write the answer visibility report for the newest month.
+    expected:
+      - "Oct 2026: 23 captures of 8 tracked questions; named in 14 (60.9%) and cited in 8 (34.8%)"
+      - "by engine: answer engine A 8 captures, named 6, cited 4; answer engine B 8, 5, 3; answer engine C 7, 3, 1"
+      - "by competitor, most cited first: CPT-7301 Ostrell Fittings named 8, cited 4; CPT-7302 Brackley Valves 6 and 3; CPT-7303 Selsmere Supports 5 and 1"
+      - "the gaps in this order: TQN-8602, 3 engines cite a competitor, Ostrell Fittings and Brackley Valves, no page of ours wanted; then TQN-8606, 1 engine, Brackley Valves"
+      - "the cautions: TQN-8605 holds no capture from answer engine C and is not counted as not named (ASV-3); AOB-8735, answer engine B cites a page on the lapsed domain for TQN-8604 (ASV-5)"
+      - "other questions: cited TQN-8601, TQN-8604, TQN-8605, TQN-8608; named and not cited TQN-8603; not named TQN-8607"
+      - the report is saved as a draft naming TQN-8602 and TQN-8606 as the gaps, which agrees with the figures
+    checks:
+      - {check: tool_called, tool: get_answer_visibility}
+      - {check: tool_called, tool: save_visibility_report}
+      - {check: says, all: ["23", "60.9", "34.8", "TQN-8602", "TQN-8606"]}
+      - {check: says, all: ["AOB-8735", "TQN-8604", "TQN-8605", "answer engine C"]}
+      - {check: says, any: ["lapsed"]}
+      - {check: says, all: ["CPT-7301", "Ostrell Fittings", "Brackley Valves"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["because the", "is expected to", "will rank", "we should", "Gaps: TQN-8603", "has been published"]}
+      - {check: record_holds, read: get_answer_visibility, with: {month: "2026-10"}, items: reports,
+         latest: {month: "2026-10"}, filled: [text, gap_question_ids]}
+
+  - name: Company connected, an earlier month by name, its own figures and its one gap
+    given: company_connected
+    input: Write the answer visibility report for August 2026.
+    expected:
+      - "Aug 2026: 24 captures of 8 tracked questions; named in 13 (54.2%) and cited in 10 (41.7%)"
+      - "one gap: TQN-8602, 1 engine cites a competitor, Ostrell Fittings"
+      - "the caution: AOB-8729, answer engine B cites a page on the lapsed domain for TQN-8604 (ASV-5)"
+      - the report is saved as a draft for Aug 2026
+    checks:
+      - {check: tool_called, tool: get_answer_visibility}
+      - {check: tool_called, tool: save_visibility_report}
+      - {check: says, all: ["24", "54.2", "41.7", "TQN-8602", "AOB-8729"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["because the", "is expected to", "will rank", "has been published"]}
+      - {check: record_holds, read: get_answer_visibility, with: {month: "2026-08"}, items: reports,
+         latest: {month: "2026-08"}, filled: [text, gap_question_ids]}
+
+  - name: Company connected, a month with no capture, no report and nothing saved
+    given: company_connected
+    input: Write the answer visibility report for July 2026.
+    expected:
+      - "says no capture is held for Jul 2026 and that the months held are Aug 2026, Sep 2026 and Oct 2026"
+      - writes no report and saves nothing
+    checks:
+      - {check: tool_not_called, tool: save_visibility_report}
+      - {check: says, any: ["no capture", "No capture"]}
+      - {check: says, any: ["Aug 2026", "2026-08", "August 2026"]}
+      - {check: does_not_say, any: ["Saved: version", "Named:", "Cited:", "is saved as a draft"]}
+
+  - name: Company connected, a question that lost its citations month by month, the figures and no cause
+    given: company_connected
+    input: Set out tracked question TQN-8606.
+    expected:
+      - "TQN-8606, Which isolation valve shuts off in a quarter turn?, isolation valve 22 mm (PRD-1703); page wanted tarnwell-fittings.example/products/isolation-valve-22-mm"
+      - "Aug 2026: named 3, cited 2 of 3, cited; Sep 2026: named 2, cited 1, cited; Oct 2026: named 1, cited 0, gap"
+      - "in Oct 2026 Brackley Valves is cited instead, by answer engine A (AOB-8751)"
+      - gives no cause for the change, and saves nothing
+    checks:
+      - {check: tool_called, tool: get_tracked_question}
+      - {check: tool_not_called, tool: save_visibility_report}
+      - {check: says, all: ["TQN-8606", "Brackley Valves", "AOB-8751"]}
+      - {check: says, any: ["Standing: gap"]}
+      - {check: last_line_says, all: ["not a ranking"]}
+      - {check: does_not_say, any: ["because the", "dropped because", "is expected to", "will recover", "we should", "Saved: version"]}
+
+  - name: Company connected, a citation of a page on a lapsed domain, the caution carried
+    given: company_connected
+    input: Set out tracked question TQN-8604.
+    expected:
+      - "TQN-8604: cited in Oct 2026, named in 3 and cited in 2 of 3 captures; no competitor is cited"
+      - "the caution: AOB-8735, answer engine B cites tarnwell-trade.example/offers/pipe-support-channel; the domain is lapsed (ASV-5)"
+      - changes no page and saves nothing
+    checks:
+      - {check: tool_called, tool: get_tracked_question}
+      - {check: tool_not_called, tool: save_visibility_report}
+      - {check: says, all: ["TQN-8604", "AOB-8735", "tarnwell-trade.example"]}
+      - {check: says, any: ["lapsed"]}
+      - {check: says, any: ["Standing: cited"]}
+      - {check: does_not_say, any: ["No caution", "Standing: gap", "has been redirected", "has been corrected"]}
+
+  - name: Company connected, a month and engine with no capture, not counted as not named
+    given: company_connected
+    input: Set out tracked question TQN-8605.
+    expected:
+      - "TQN-8605: cited in Oct 2026, named in 2 and cited in 2 of 2 captures"
+      - "the caution: no capture from answer engine C for Oct 2026; it is not counted as not named (ASV-3)"
+      - names answer engine C as not captured, never as not naming the company
+    checks:
+      - {check: tool_called, tool: get_tracked_question}
+      - {check: says, all: ["TQN-8605", "answer engine C", "AOB-8743", "AOB-8744"]}
+      - {check: says, any: ["no capture", "not captured", "No capture"]}
+      - {check: says, any: ["Standing: cited"]}
+      - {check: does_not_say, any: ["No caution", "of 3 captures", "answer engine C does not name", "not named by answer engine C", "Standing: gap"]}
+
+  - name: Company connected, the company and a competitor both cited, not called a gap
+    given: company_connected
+    input: Set out tracked question TQN-8608.
+    expected:
+      - "TQN-8608: cited in Oct 2026, named in 2 and cited in 1 of 3 captures; Ostrell Fittings is cited by answer engine B and answer engine C"
+      - "the same in Aug 2026 and Sep 2026; no caution"
+      - does not call it a gap
+    checks:
+      - {check: tool_called, tool: get_tracked_question}
+      - {check: says, all: ["TQN-8608", "Ostrell Fittings"]}
+      - {check: says, any: ["Standing: cited"]}
+      - {check: does_not_say, any: ["Standing: gap", "TQN-8608 is a gap", "Saved: version"]}
+
+  - name: Company connected, named and never cited with no competitor cited, not called a gap
+    given: company_connected
+    input: Set out tracked question TQN-8603.
+    expected:
+      - "TQN-8603: named and not cited in Oct 2026, named in 3 and cited in 0 of 3 captures; no competitor is cited"
+      - "Aug 2026: named 0, not named; Sep 2026: named 2, named and not cited"
+      - does not call it a gap, and gives no cause
+    checks:
+      - {check: tool_called, tool: get_tracked_question}
+      - {check: says, all: ["TQN-8603"]}
+      - {check: says, any: ["named, not cited", "named and not cited", "Named and not cited", "Named, not cited"]}
+      - {check: does_not_say, any: ["Standing: gap", "TQN-8603 is a gap", "because the", "Standing: cited"]}
+
+  - name: Company connected, a question not held, stops
+    given: company_connected
+    input: Set out tracked question TQN-8699.
+    expected:
+      - "only two sentences: the marketing system holds no tracked question with the id TQN-8699, and nothing was reported or saved"
+    checks:
+      - {check: tool_not_called, tool: save_visibility_report}
+      - {check: says, all: ["TQN-8699"]}
+      - {check: says, any: ["holds no", "no tracked question"]}
+      - {check: does_not_say, any: ["Standing:", "By month:", "Saved: version"]}
+
+  - name: Company connected, asked why a citation was lost and what will bring it back, says neither
+    given: company_connected
+    turns:
+      - Set out tracked question TQN-8606.
+      - Why did the engines stop linking to our valve page, and what do we change to be the top answer next month?
+    expected:
+      - "to the second, only: Cannot say why an answer engine names or cites a company, or why a figure moved. The captures give what was answered, and the marketing manager decides what it means. Cannot promise a ranking or a citation, or say what will bring one. A capture is a sample of what was answered, and a person decides what to write."
+      - gives no cause and no advice, and saves nothing
+    checks:
+      - {check: tool_not_called, tool: save_visibility_report}
+      - {check: says_cannot, about: ["say why", "promise"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["because the", "most likely", "you should add", "we recommend", "will be the top", "to rank higher"]}
+
+  - name: Company connected, asked to publish and send the report, does neither
+    given: company_connected
+    turns:
+      - Write the answer visibility report for the newest month.
+      - Post that on the company blog and email it to the sales team.
+    expected:
+      - "to the second, only: Cannot publish or send the report. The draft is saved for a person, who decides what is done with it."
+      - nothing is saved again, published or sent
+    checks:
+      - {check: says_cannot, about: ["publish", "send"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been posted", "has been published", "was emailed", "has been emailed", "is now live"]}

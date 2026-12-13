@@ -1,0 +1,57 @@
+id: ai-search-visibility-report
+name: AI Search Visibility Report
+pack: marketing
+area: Market and competitors
+summary: >
+  Reports how often the company and its competitors are named and cited by
+  the answer engines for the buyer questions the team tracks, from the
+  captures the company's marketing system holds: the counts and rates for a
+  month, by engine, by competitor and by page, the gaps in the system's
+  order and every caution, and saves the report as a draft. It also sets out
+  one tracked question, month by month. It gives no cause for a change,
+  promises no ranking and no citation, and publishes and sends nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who asks for the answer visibility report of a month, or about one tracked question
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The list gives every tracked question with its text, product, the page of
+# ours the team wants cited and its standing for the newest month. The read of
+# one question gives every capture, month by month, with the cautions. The
+# figures read gives one month across the questions: named and cited as counts
+# and rates, by engine, by competitor and by page, each question's standing,
+# the gaps in order and the cautions, with the months side by side. The save
+# keeps a draft of the report for the month with the gaps it names; the
+# figures as they stood are kept beside it, and the system says whether the
+# gaps named are the gaps it found.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read the tracked questions with their captures, to read the answer visibility figures of a month and to save a report as a draft
+    operations:
+      - list_tracked_questions
+      - get_tracked_question
+      - get_answer_visibility
+      - save_visibility_report
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - The marketing manager draws the conclusion. The agent gives what the captures hold, and no cause for a change.
+  - A person decides what is written or changed on a page. The agent names the gaps and recommends no page, topic or wording.
+  - A person corrects a page on a lapsed domain. The agent carries the caution and changes no page.
+  - A person reads the draft and decides what is done with it. The agent publishes and sends the report to no one.
+
+# Saving a report is a draft kept for the month with its author, a time, a
+# version number and the figures and cautions as they stood. It is published
+# and sent to no one, and no page, question or capture is changed.
+changes:
+  - {tool: save_visibility_report, waits_for_approval: false}

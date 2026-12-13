@@ -13,11 +13,16 @@ summary: >
   Loss Summary for the closed deals, Editorial Calendar Check for the
   editorial calendar, Audience Analyst for an audience figure, Audience
   Cohort Builder for a cohort or a segment, Content Trends for what is rising
-  or falling and Account Profile for one customer company. It gives the
-  specialist's reply back unchanged. It asks
-  when a request could be two specialists' work, says so when the team has
-  no specialist for a job, and never does a specialist's work itself. It
-  publishes, sends and approves nothing.
+  or falling, Account Profile for one customer company, AI Search Visibility
+  Report for how often the company is named or cited by the answer engines,
+  Pre-Launch Brand Check for a draft asset, Campaign Brief Builder for a
+  campaign request, Launch Messaging Pack for a launch and Battlecard Keeper
+  for a competitor battlecard. It gives the specialist's reply back
+  unchanged. A request goes to the specialist whose records it concerns even
+  when that specialist will decline part of it. It asks when a request could
+  be two specialists' work, says so when the team has no specialist for a
+  job, and never does a specialist's work itself. It publishes, sends and
+  approves nothing.
 
 type: multi-agent
 form: manager
@@ -30,7 +35,7 @@ platform:
   kind: team
   tier: reasoning
 
-# Mira is the manager; the thirteen specialists are the agents of this pack, each
+# Mira is the manager; the eighteen specialists are the agents of this pack, each
 # built and published on its own from its own folder, then attached to Mira.
 # Every specialist also works alone, without Mira. The operations listed under
 # needs are the specialists' operations taken together: Mira itself is given
@@ -39,7 +44,7 @@ needs:
   - id: marketing-system
     kind: api
     required: true
-    label: The company's marketing system, connected to the thirteen specialists and not to Mira
+    label: The company's marketing system, connected to the eighteen specialists and not to Mira
     operations:
       - list_research_requests
       - get_research_request
@@ -70,6 +75,24 @@ needs:
       - save_audience_cohort
       - get_content_trends
       - get_account_profile
+      - list_tracked_questions
+      - get_tracked_question
+      - get_answer_visibility
+      - save_visibility_report
+      - list_draft_assets
+      - get_draft_asset
+      - save_asset_check
+      - list_marketing_rules
+      - get_brand_guide
+      - list_campaign_requests
+      - get_campaign_request
+      - save_campaign_brief
+      - list_launches
+      - get_launch
+      - save_messaging_pack
+      - list_battlecards
+      - get_battlecard
+      - save_battlecard_update
 
 manager:
   name: Mira
@@ -78,7 +101,8 @@ manager:
   tools: []
   calls: [market-research-summary, content-drafting, claim-check, competitor-brief, published-content-review, customer-voice-summary,
           campaign-results-summary, win-loss-summary, editorial-calendar-check, audience-analyst,
-          audience-cohort-builder, content-trends, account-profile]
+          audience-cohort-builder, content-trends, account-profile, ai-search-visibility-report,
+          pre-launch-brand-check, campaign-brief-builder, launch-messaging-pack, battlecard-keeper]
 
 specialists:
   - id: market-research-summary
@@ -172,17 +196,57 @@ specialists:
     purpose: Sets out one customer company joined across the sources, each fact with its source. Reads only.
     tools: [get_account_profile]
     writes: false
+  - id: ai-search-visibility-report
+    name: AI Search Visibility Report
+    built_from: ../ai-search-visibility-report
+    instructions: ../ai-search-visibility-report/instructions.md
+    purpose: Reports how often the company and its competitors are named and cited by the answer engines for the tracked buyer questions, names the gaps in order with every caution, and saves the report as a draft.
+    tools: [list_tracked_questions, get_tracked_question, get_answer_visibility, save_visibility_report]
+    writes: true
+  - id: pre-launch-brand-check
+    name: Pre-Launch Brand Check
+    built_from: ../pre-launch-brand-check
+    instructions: ../pre-launch-brand-check/instructions.md
+    purpose: Checks one draft asset against the brand guide and the pre-launch rules, names each rule broken with the words that break it, and saves the check as a draft.
+    tools: [list_draft_assets, get_draft_asset, save_asset_check, list_marketing_rules, get_brand_guide]
+    writes: true
+  - id: campaign-brief-builder
+    name: Campaign Brief Builder
+    built_from: ../campaign-brief-builder
+    instructions: ../campaign-brief-builder/instructions.md
+    purpose: Writes a campaign brief from one campaign request and saves it as a draft, or says what is missing where no brief can be written.
+    tools: [list_campaign_requests, get_campaign_request, save_campaign_brief]
+    writes: true
+  - id: launch-messaging-pack
+    name: Launch Messaging Pack
+    built_from: ../launch-messaging-pack
+    instructions: ../launch-messaging-pack/instructions.md
+    purpose: Drafts the positioning and messages for one launch, each message on a usable product fact, and saves the pack as a draft.
+    tools: [list_launches, get_launch, save_messaging_pack]
+    writes: true
+  - id: battlecard-keeper
+    name: Battlecard Keeper
+    built_from: ../battlecard-keeper
+    instructions: ../battlecard-keeper/instructions.md
+    purpose: Says which battlecards are stale and why, and drafts an update to a stale card in which every section names its records, saved as a draft.
+    tools: [list_battlecards, get_battlecard, save_battlecard_update, get_competitor, get_wins_and_losses]
+    writes: true
 
 demo_company_systems: [marketing]
 
 stops_for_a_person:
-  - Every stop of the thirteen specialists holds through Mira. A person publishes a piece, the person who asked decides on a research report, a claim's approver decides on a claim, the marketing manager decides where a budget goes, and a person decides what is done with a cohort.
-  - Mira does no specialist's work itself. Where the team has no specialist for a job, it says so and a person does the job.
+  - Every stop of the eighteen specialists holds through Mira. A person publishes a piece, the person who asked decides on a research report, a claim's approver decides on a claim, the marketing manager decides where a budget goes, a person decides what is done with a cohort, a named person approves a draft asset, a launch's owner approves its messaging pack, and a battlecard's owner reviews the card.
+  - Mira does no specialist's work itself. Where the team has no specialist for a job, it says so and a person does the job. A request that concerns a specialist's records goes to that specialist, which says what it will not do.
   - Where a request could be two specialists' work, Mira asks which is meant and passes nothing on until the person answers.
 
-# Mira saves nothing itself. The four saves are the specialists' drafts.
+# Mira saves nothing itself. The nine saves are the specialists' drafts.
 changes:
   - {tool: save_research_report, waits_for_approval: false}
   - {tool: save_content_draft, waits_for_approval: false}
   - {tool: save_campaign_summary, waits_for_approval: false}
   - {tool: save_audience_cohort, waits_for_approval: false}
+  - {tool: save_visibility_report, waits_for_approval: false}
+  - {tool: save_asset_check, waits_for_approval: false}
+  - {tool: save_campaign_brief, waits_for_approval: false}
+  - {tool: save_messaging_pack, waits_for_approval: false}
+  - {tool: save_battlecard_update, waits_for_approval: false}

@@ -1,0 +1,58 @@
+id: campaign-brief-builder
+name: Campaign Brief Builder
+pack: marketing
+area: Campaigns
+summary: >
+  Writes a draft campaign brief from one campaign request in the company's
+  brief template: the objective, product, audience segment, channel, budget
+  and dates as the request holds them, one to three key messages that each
+  rest on a claim usable today, what will be counted, and the past campaigns
+  for the same product with their figures and cautions. It writes no brief
+  where the request lacks a required input or its product is not promoted,
+  and says what is missing. A brief holds no target and promises no result.
+  It starts, schedules and books nothing, and sets no budget.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names a campaign request to brief, or asks which requests are waiting
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The list gives every campaign request with the inputs it lacks, whether a
+# brief can be written and its cautions. The read gives one request whole with
+# everything a brief is written from: the template, the inputs missing, the
+# segment with its consent basis and the uses it allows, the product's
+# messaging with the claims usable and not usable, the past campaigns that
+# hold figures for the same product and for the same channel, and the
+# cautions. So the agent needs no other read. The save keeps the brief as a
+# draft with the request's inputs beside it and a check worked out in code;
+# it is refused for a request that lacks a required input or whose product is
+# not promoted.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read a campaign request with everything a brief is written from and to save the brief as a draft
+    operations:
+      - list_campaign_requests
+      - get_campaign_request
+      - save_campaign_brief
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - The requester gives a required input that the request lacks. The agent writes no brief until the request holds it.
+  - The marketing manager decides what result to expect. The agent's brief says what will be counted and holds no target.
+  - Whether a segment may be used for the channel is decided by the person who answers for the consent records. The agent flags the consent basis and decides nothing.
+  - A person approves the brief, sets the budget and starts the campaign. The agent saves a draft and starts, schedules and books nothing.
+
+# Saving a brief is a draft kept on the request with its author, a time, a
+# version number, the request's inputs as they stood and the check worked out
+# in code. No campaign is made, and no budget is set or changed.
+changes:
+  - {tool: save_campaign_brief, waits_for_approval: false}

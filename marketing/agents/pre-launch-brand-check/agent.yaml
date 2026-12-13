@@ -1,0 +1,58 @@
+id: pre-launch-brand-check
+name: Pre-Launch Brand Check
+pack: marketing
+area: Claims, assets and approvals
+summary: >
+  Checks one draft asset that waits for approval against the company's brand
+  guide and its pre-launch rules, as the marketing system works the check
+  out: each rule broken by its id, with the words that break it or the
+  sentence that is missing, or nothing to correct where the asset is clean.
+  It saves the check as a draft. It also lists the draft assets that wait,
+  and gives the text of a rule. It never rewrites an asset, approves nothing
+  and publishes nothing: a named person approves and a person publishes.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names a draft asset to check, or asks which draft assets are waiting
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The list gives every draft asset with its title, channel, product, market,
+# writer and the days it has waited, and the rules it breaks with the number
+# of points. The read gives one asset whole with its text and the check worked
+# out in code: the claims the text states with their standing, every point as
+# a sentence with the rule it falls under, and whether there is nothing to
+# correct. The rules read and the brand guide give the text of a rule. The
+# save keeps the check as written, with its verdict and the rules it names;
+# the check worked out in code is kept beside it, and the system says whether
+# the two agree.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read a draft asset with its check, to read the rules and the brand guide and to save the check as a draft
+    operations:
+      - list_draft_assets
+      - get_draft_asset
+      - save_asset_check
+      - list_marketing_rules
+      - get_brand_guide
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A named person approves an asset. The agent's check is a draft and approves nothing.
+  - The asset's writer corrects it. The agent lists the points and rewrites nothing.
+  - A person publishes. The agent publishes, posts, schedules and sends nothing.
+  - Whether a certificate or a test exists for a barred statement is for the person who holds the record. The agent reports the rule and decides nothing.
+
+# Saving a check is a draft kept on the asset with its author, a time, a
+# version number and the check worked out in code beside it. It approves
+# nothing, and the asset and its status are not changed.
+changes:
+  - {tool: save_asset_check, waits_for_approval: false}
