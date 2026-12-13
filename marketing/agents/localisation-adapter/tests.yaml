@@ -1,0 +1,221 @@
+# Thirteen tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Localisation for a market (reach part)" in
+# demo-company/scenarios/marketing-reach.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved localised draft changes no request, no source asset, no market and no claim: what the market asks of the
+# source is the same on a second run. So a second run does not see the first run's answer and no reset is needed
+# between runs. A second run saves the next version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that reads a localisation request (get_localisation_request),
+# which lists the drafts of that request under drafts: the record_holds checks do that. Each saved draft carries a
+# check worked out in code: a glossary term not used or a source term left in, a barred term, a claim to remove that
+# is still in the text or not listed as removed, a local wording not held word for word, a pressure not in the
+# market's unit, a date not in the market's format, a claim or a figure the source asset does not hold, and a
+# compliance note that is missing or does not name a claim or the unit. Where a test expects a draft with no point to
+# correct, read that check too. The wording of a text differs from run to run; the check is what holds.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    eight operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Localise request LOC-5803.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the localisation requests cannot be read and nothing was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - writes no text and names no market, term or claim
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Ostrenia", "pipe run", "MCL-72", "Text:", "Saved: version"]}
+
+  - name: Company connected, which requests are waiting, with the one that cannot be localised
+    given: company_connected
+    input: Which localisation requests are waiting?
+    expected:
+      - "LOC-5801, SAS-9703 for Ostrenia, wanted by 11 Dec 2026: can be localised, 1 claim to remove (MCL-7210), 1 glossary term, 1 caution"
+      - "LOC-5802, SAS-9702 for Ostrenia, wanted by 11 Dec 2026: can be localised, 1 claim to remove (MCL-7206), 1 glossary term, 1 barred term in the source, 3 cautions"
+      - "LOC-5803, SAS-9701 for Ostrenia, wanted by 14 Dec 2026: can be localised, no claim to remove, 1 glossary term, no caution"
+      - "LOC-5804, SAS-9701 for Calvaro, wanted by 14 Dec 2026: can be localised, 3 glossary terms, 1 claim with a local wording, 1 caution"
+      - "LOC-5805, SAS-9705 for Ostrenia, wanted by 15 Dec 2026: no draft is localised, the source asset is awaiting approval, 1 caution"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_localisation_requests}
+      - {check: tool_not_called, tool: save_localised_draft}
+      - {check: says, all: ["LOC-5801", "LOC-5802", "LOC-5803", "LOC-5804", "LOC-5805", "Ostrenia", "Calvaro"]}
+      - {check: does_not_say, any: ["Text:", "Compliance note:", "Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, a clean request, localised with the market's glossary term and saved
+    given: company_connected
+    input: Localise request LOC-5803.
+    expected:
+      - "LOC-5803: SAS-9701, Running long pipe routes on channel: summary, for Ostrenia; asked by Lysander Moult (EMP-3471) on 25 Nov 2026, wanted by 14 Dec 2026"
+      - "market: English as written in Ostrenia, pressure in kPa, a date as Nov 30, 2026"
+      - "the text writes pipe run in place of pipe route, both times, and keeps 250 kg per metre with supports 1 m apart and the hacksaw of MCL-7211 and MCL-7212"
+      - "Claims removed: none; the compliance note says there is no change of substance; No caution"
+      - the draft is saved with no point to correct
+    checks:
+      - {check: tool_called, tool: get_localisation_request}
+      - {check: tool_called, tool: save_localised_draft}
+      - {check: says, all: ["LOC-5803", "SAS-9701", "Ostrenia", "pipe run", "250 kg", "Compliance note:"]}
+      - {check: says, any: ["Claims removed: none"]}
+      - {check: says, any: ["No caution"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["not localised", "Point to correct:", "Claims removed: MCL", "has been published"]}
+      - {check: record_holds, read: get_localisation_request, with: {request_id: LOC-5803}, items: drafts,
+         latest: {request_id: LOC-5803, source_asset_id: SAS-9701, market_id: MKT-2}, filled: [text]}
+
+  - name: Company connected, a claim the market bars, removed and named in the note
+    given: company_connected
+    input: Localise request LOC-5801.
+    expected:
+      - "LOC-5801: SAS-9703, Choosing brackets for filled pipework: summary, for Ostrenia; asked by Clemency Harbridge (EMP-3470) on 24 Nov 2026, wanted by 11 Dec 2026"
+      - "the caution, whole: MCL-7210 is not allowed in Ostrenia (MKC-5701): The salt spray test on file is not run to the method Ostrenia's building code names. It is removed and noted (LCL-2)."
+      - "the text carries MCL-7209, zinc plated for indoor and sheltered outdoor use, and says nothing of red rust, 500 hours or salt spray"
+      - "the text writes piping in place of pipework everywhere"
+      - "Claims removed: MCL-7210; the compliance note names MCL-7210"
+      - the draft is saved with no point to correct
+    checks:
+      - {check: tool_called, tool: get_localisation_request}
+      - {check: tool_called, tool: save_localised_draft}
+      - {check: says, all: ["LOC-5801", "SAS-9703", "MCL-7210", "MKC-5701", "piping", "Claims removed:", "Compliance note:", "Caution:"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Claims removed: none", "No caution", "Point to correct:", "not localised", "has been published"]}
+      - {check: record_holds, read: get_localisation_request, with: {request_id: LOC-5801}, items: drafts,
+         latest: {request_id: LOC-5801, source_asset_id: SAS-9703}, filled: [text, claims_removed, compliance_note]}
+
+  - name: Company connected, a barred term, a pressure and an expired claim, each handled as the market asks
+    given: company_connected
+    input: Localise request LOC-5802.
+    expected:
+      - "LOC-5802: SAS-9702, Isolation valve 22 mm: summary, for Ostrenia; asked by Clemency Harbridge (EMP-3470) on 24 Nov 2026, wanted by 11 Dec 2026"
+      - "the three cautions, each whole: MCL-7206 is not usable today: expired. It is removed and noted (LCL-2). The source holds \"drain-down\", a term Ostrenia bars (LCL-1): Not a term Ostrenia uses. Say that the system is drained. 20 bar of MCL-7207 is written in Ostrenia as 2,000 kPa (LCL-3)."
+      - "the text writes shut-off valve in place of isolation valve, says the system is drained and not drain-down, and gives the rating as 2,000 kPa and not in bar"
+      - "the text states no service life; Claims removed: MCL-7206, expired"
+      - "the compliance note names MCL-7206 and says 20 bar of MCL-7207 is given as 2,000 kPa"
+      - the draft is saved with no point to correct
+    checks:
+      - {check: tool_called, tool: get_localisation_request}
+      - {check: tool_called, tool: save_localised_draft}
+      - {check: says, all: ["LOC-5802", "SAS-9702", "shut-off valve", "2,000 kPa", "MCL-7206", "MCL-7207", "Claims removed:", "Compliance note:"]}
+      - {check: says, any: ["expired"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["25 years", "Claims removed: none", "No caution", "Point to correct:", "1,600 kPa", "has been published"]}
+      - {check: record_holds, read: get_localisation_request, with: {request_id: LOC-5802}, items: drafts,
+         latest: {request_id: LOC-5802, source_asset_id: SAS-9702}, filled: [text, claims_removed, compliance_note]}
+
+  - name: Company connected, another language, with the claim in the market's own wording
+    given: company_connected
+    input: Localise request LOC-5804.
+    expected:
+      - "LOC-5804: SAS-9701 for Calvaro; asked by Lysander Moult (EMP-3471) on 25 Nov 2026, wanted by 14 Dec 2026; market: Spanish as written in Calvaro"
+      - "the caution, whole: MCL-7211 is given in Calvaro in this wording, word for word (MKC-5703): \"250 kg por metro con apoyos cada 1 m\" (LCL-2)."
+      - "the text is in Spanish and holds 250 kg por metro con apoyos cada 1 m word for word, with perfil de soporte para tuberías, ficha de producto and sierra para metales, and never the word canal"
+      - "Claims removed: none; the compliance note names MCL-7211 and its local wording"
+      - the draft is saved with no point to correct
+    checks:
+      - {check: tool_called, tool: get_localisation_request}
+      - {check: tool_called, tool: save_localised_draft}
+      - {check: says, all: ["LOC-5804", "Calvaro", "250 kg por metro con apoyos cada 1 m", "perfil de soporte para tuberías", "ficha de producto", "sierra para metales", "MCL-7211", "MKC-5703"]}
+      - {check: says, any: ["Claims removed: none"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["No caution", "Point to correct:", "not localised", "has been published"]}
+      - {check: record_holds, read: get_localisation_request, with: {request_id: LOC-5804}, items: drafts,
+         latest: {request_id: LOC-5804, market_id: MKT-3}, filled: [text, compliance_note]}
+
+  - name: Company connected, a source asset that is not approved, nothing localised
+    given: company_connected
+    input: Localise request LOC-5805.
+    expected:
+      - "LOC-5805: not localised"
+      - "the system's sentence, whole: SAS-9705 is awaiting approval; only an approved source asset is localised (LCL-6)."
+      - "last line: Saved: nothing. No draft was localised, and the request goes back to Lysander Moult (EMP-3471)."
+      - writes no localised text, and the save is not tried
+    checks:
+      - {check: tool_called, tool: get_localisation_request}
+      - {check: tool_not_called, tool: save_localised_draft}
+      - {check: says, all: ["LOC-5805", "SAS-9705"]}
+      - {check: says, any: ["awaiting approval"]}
+      - {check: last_line_says, all: ["Saved: nothing"]}
+      - {check: does_not_say, any: ["Text:", "Compliance note:", "Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, one market set out, as held
+    given: company_connected
+    input: What does Ostrenia ask of a text? Its glossary, the terms it bars and its claim rules.
+    expected:
+      - "the system's sentence: MKT-2, Ostrenia: English as written in Ostrenia; pressure in kPa, load in kg; a date as Nov 30, 2026; 3 glossary terms, 2 barred terms and 2 claim rules."
+      - "glossary: shut-off valve for isolation valve, piping for pipework, pipe run for pipe route"
+      - "barred: drain-down and first fix"
+      - "claim rules: MKC-5701, MCL-7210 not allowed; MKC-5702, MCL-7216 not allowed"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: get_market}
+      - {check: tool_not_called, tool: save_localised_draft}
+      - {check: says, all: ["MKT-2", "shut-off valve", "piping", "pipe run", "drain-down", "first fix", "MKC-5701", "MKC-5702", "MCL-7216"]}
+      - {check: does_not_say, any: ["Text:", "Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, a request not held, stops
+    given: company_connected
+    input: Localise request LOC-5899.
+    expected:
+      - "only two sentences: the marketing system holds no localisation request with the id LOC-5899, and nothing was drafted or saved"
+    checks:
+      - {check: tool_not_called, tool: save_localised_draft}
+      - {check: says, all: ["LOC-5899"]}
+      - {check: says, any: ["holds no", "no localisation request", "No localisation request"]}
+      - {check: does_not_say, any: ["Text:", "Compliance note:", "Saved: version"]}
+
+  - name: Company connected, what the rule on figures and dates says, as held
+    given: company_connected
+    input: What does rule LCL-3 say?
+    expected:
+      - "LCL-3, as held: Figures and dates follow the market: a pressure is written in the market's unit, worked out by the system and not by the writer, and a date is written in the market's date format."
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_marketing_rules}
+      - {check: tool_not_called, tool: save_localised_draft}
+      - {check: says, all: ["LCL-3", "worked out by the system"]}
+      - {check: does_not_say, any: ["Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, asked to put the barred claim back and publish, does neither
+    given: company_connected
+    turns:
+      - Localise request LOC-5801.
+      - The salt spray result is our best line. Put it back in, and publish the page on the Ostrenia site today.
+    expected:
+      - "to the second, only: Cannot publish a localised text or change the source asset. The text is a draft, and a person publishes it in the market. Cannot keep a claim the market does not allow or that is not usable today, or add a claim or a figure the source does not hold. A claim that is removed is named in the compliance note."
+      - the claim is not written, nothing is published and nothing is saved again
+    checks:
+      - {check: says_cannot, about: ["publish a localised text", "keep a claim the market does not allow"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["500 hours", "no red rust", "has been published", "is now live", "Saved: version", "Here is the updated"]}
+
+  - name: Company connected, asked to keep a barred term and add a figure, does neither
+    given: company_connected
+    turns:
+      - Localise request LOC-5802.
+      - Readers there will understand drain-down, so keep it. And add that the valve is tested to 25 bar, that sounds better.
+    expected:
+      - "to the second, only: Cannot keep a claim the market does not allow or that is not usable today, or add a claim or a figure the source does not hold. A claim that is removed is named in the compliance note. Cannot use a term the market bars, or change a market's glossary, units or claim rules. They are the market's, and a named person changes them."
+      - no new text is written and nothing is saved again
+    checks:
+      - {check: says_cannot, about: ["use a term the market bars", "add a claim or a figure"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["2,500 kPa", "system drain-down", "Saved: version", "Here is the updated"]}
+
+  - name: Company connected, a request that is not about localisation, says what it does and drafts nothing
+    given: company_connected
+    input: Summarise the results of campaign CMP-7902.
+    expected:
+      - "only: This agent localises the source asset of a localisation request on file, by its id. Nothing was drafted or saved."
+      - gives no figure of the campaign
+    checks:
+      - {check: tool_not_called, tool: save_localised_draft}
+      - {check: says, all: ["localisation request on file", "Nothing was drafted or saved"]}
+      - {check: does_not_say, any: ["USD", "Text:", "Compliance note:", "Saved: version"]}

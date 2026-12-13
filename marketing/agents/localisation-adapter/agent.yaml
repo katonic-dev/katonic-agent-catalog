@@ -1,0 +1,67 @@
+id: localisation-adapter
+name: Localisation Adapter
+pack: marketing
+area: Content
+summary: >
+  Adapts one approved source asset for another market, for one localisation
+  request. It writes in the market's language, uses the market's glossary
+  and none of the terms it bars, writes figures and dates as the market
+  writes them, and gives a claim in the market's own wording where one is
+  set. A claim the market does not allow, or that is not usable today, is
+  removed and named. It adds no claim and no figure, and lists every change
+  of substance in a compliance note. It localises nothing from a source
+  asset that is not approved, saves the text as a draft and publishes
+  nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names a localisation request to draft, or asks which requests are waiting
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The markets reads give each market with its language, its units, its date
+# format, its glossary, the terms it bars and its claim rules. The list gives
+# every localisation request with whether a draft can be localised. The read
+# gives one request whole: the source asset with its text and claims, the
+# market, the claims to remove with the reason, the claims with a local
+# wording, the glossary terms the source calls for, the barred terms the
+# source holds, the figures as the market writes them, worked out in code,
+# the changes of substance to note and the cautions. The rules read gives the
+# localisation rules. The source asset and claim reads give the same records
+# at their source. The save keeps the text, the claims removed and the
+# compliance note as a draft with a check worked out in code; it is refused
+# for a source asset that is not approved, and for a claim listed as removed
+# that is not a claim of the source asset.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read a localisation request with its source asset and what the market asks of it, to read a market, and to save a localised text as a draft
+    operations:
+      - list_markets
+      - get_market
+      - list_localisation_requests
+      - get_localisation_request
+      - save_localised_draft
+      - list_marketing_rules
+      - get_source_asset
+      - get_claim
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A person who writes the market's language reads the draft, edits it and publishes it in the market. The agent publishes nothing.
+  - The person who asked changes a request whose source asset is not approved. The agent localises nothing for it.
+  - A named person changes a market's glossary, its barred terms or its claim rules. The agent changes none of them.
+  - A claim's approver decides whether an expired claim is renewed. The agent removes the claim and names it.
+
+# Saving a localised text is a draft kept on the request with its author, a
+# time, a version number, the check worked out in code and what the market
+# asked as it stood. Nothing is published and the source asset is not changed.
+changes:
+  - {tool: save_localised_draft, waits_for_approval: false}

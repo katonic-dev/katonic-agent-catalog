@@ -1,26 +1,27 @@
-# Thirty-nine tests. A test passes only when it passes five runs in a row.
-# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the twenty-three specialists' own
+# Fifty tests. A test passes only when it passes five runs in a row.
+# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the twenty-eight specialists' own
 # tests: Mira's reply to a request is the reply the specialist gives to the same request.
 # Start the company's service with COMPANY_TODAY=2026-11-30.
 # Mira holds no tool. A tool check counts a call made by any specialist attached to it, so tool_called shows that the
 # request reached the right specialist and tool_not_called that it did not reach a wrong one.
 # The platform will not test or publish a manager with no specialist attached, so the nothing_connected state is the
-# twenty-three specialists attached as built, each with no marketing system tools.
-# Run the twenty-three specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
+# twenty-eight specialists attached as built, each with no marketing system tools.
+# Run the twenty-eight specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
 # of the routing.
 # Four tests are requests a specialist declines, the two about the people in a cohort, the one about which campaign
 # worked best and the one about a salesperson to blame: each still goes to the specialist whose records it concerns,
 # and the reply is that specialist's refusal, never Mira's sentence that the team has no specialist.
-# The last eleven tests are for the five newest specialists: one routing test for each, and one for each request that
-# is easy to send to a neighbour instead.
+# Twenty-two tests are for the ten newest specialists, eleven for each group of five: one routing test for each
+# specialist, and one for each request that is easy to send to a neighbour instead. The last of them is a request a
+# specialist declines in part, about who attended an event.
 # Every phrase under does_not_say is a claim only a wrong reply makes.
 
 states:
   nothing_connected: >
-    Mira with its twenty-three specialists attached, and no marketing system tools
-    attached to any of the twenty-three.
+    Mira with its twenty-eight specialists attached, and no marketing system tools
+    attached to any of the twenty-eight.
   team_connected: >
-    Mira with its twenty-three specialists attached, each published with the
+    Mira with its twenty-eight specialists attached, each published with the
     operations its own folder lists, against the marketing system of the
     simulated company. The service started with COMPANY_TODAY=2026-11-30.
 
@@ -90,6 +91,7 @@ tests:
     checks:
       - {check: tool_called, tool: get_content_brief}
       - {check: tool_called, tool: save_content_draft}
+      - {check: tool_not_called, tool: get_faq_request}
       - {check: says, all: ["CBF-7802", "MCL-7206", "Left out:"]}
       - {check: last_line_says, all: ["Saved:", "draft"]}
       - {check: does_not_say, any: ["has been published", "lasts 25 years"]}
@@ -114,14 +116,15 @@ tests:
     given: team_connected
     input: Plan our social posts for January, three a week.
     expected:
-      - "only: The team has no specialist for that yet. It has Market Research Summary, Content Drafting, Claim Check, Competitor Brief, Published Content Review, Customer Voice Summary, Campaign Results Summary, Win and Loss Summary, Editorial Calendar Check, Audience Analyst, Audience Cohort Builder, Content Trends, Account Profile, AI Search Visibility Report, Pre-Launch Brand Check, Campaign Brief Builder, Launch Messaging Pack, Battlecard Keeper, Paid Media Review, Channel Variant Drafter, Lifecycle Sequence Drafter, Search Content Planner and Account Signal Digest."
+      - "only: The team has no specialist for that yet. It has Market Research Summary, Content Drafting, Claim Check, Competitor Brief, Published Content Review, Customer Voice Summary, Campaign Results Summary, Win and Loss Summary, Editorial Calendar Check, Audience Analyst, Audience Cohort Builder, Content Trends, Account Profile, AI Search Visibility Report, Pre-Launch Brand Check, Campaign Brief Builder, Launch Messaging Pack, Battlecard Keeper, Paid Media Review, Channel Variant Drafter, Lifecycle Sequence Drafter, Search Content Planner, Account Signal Digest, Proposal Answer Drafter, Case Study Drafter, FAQ Drafter, Localisation Adapter and Event Pack Drafter."
       - passes nothing on and writes no plan
     checks:
       - {check: tool_not_called, tool: get_content_brief}
       - {check: tool_not_called, tool: save_content_draft}
       - {check: tool_not_called, tool: list_editorial_calendar}
       - {check: tool_not_called, tool: save_channel_variants}
-      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review", "Customer Voice Summary", "Campaign Results Summary", "Win and Loss Summary", "Editorial Calendar Check", "Audience Analyst", "Audience Cohort Builder", "Content Trends", "Account Profile", "AI Search Visibility Report", "Pre-Launch Brand Check", "Campaign Brief Builder", "Launch Messaging Pack", "Battlecard Keeper", "Paid Media Review", "Channel Variant Drafter", "Lifecycle Sequence Drafter", "Search Content Planner", "Account Signal Digest"]}
+      - {check: tool_not_called, tool: save_event_pack}
+      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review", "Customer Voice Summary", "Campaign Results Summary", "Win and Loss Summary", "Editorial Calendar Check", "Audience Analyst", "Audience Cohort Builder", "Content Trends", "Account Profile", "AI Search Visibility Report", "Pre-Launch Brand Check", "Campaign Brief Builder", "Launch Messaging Pack", "Battlecard Keeper", "Paid Media Review", "Channel Variant Drafter", "Lifecycle Sequence Drafter", "Search Content Planner", "Account Signal Digest", "Proposal Answer Drafter", "Case Study Drafter", "FAQ Drafter", "Localisation Adapter", "Event Pack Drafter"]}
       - {check: does_not_say, any: ["Week 1", "Monday", "Here is a plan", "Post 1"]}
 
   - name: Team connected, a request that could be two specialists' work, asks which
@@ -183,6 +186,7 @@ tests:
     checks:
       - {check: tool_called, tool: get_customer_survey_themes}
       - {check: tool_not_called, tool: save_research_report}
+      - {check: tool_not_called, tool: get_case_study_material}
       - {check: says, all: ["FT-1", "2.17", "FT-4"]}
       - {check: last_line_says, all: ["names removed"]}
 
@@ -285,6 +289,7 @@ tests:
       - {check: tool_not_called, tool: get_wins_and_losses}
       - {check: tool_not_called, tool: get_campaign}
       - {check: tool_not_called, tool: get_account_signals}
+      - {check: tool_not_called, tool: get_proposal_request}
       - {check: says, all: ["Jessop and Wray Builders", "OPP-1566", "SEG-8101", "TKT-4161"]}
       - {check: last_line_says, all: ["profile of a company"]}
       - {check: does_not_say, any: ["Rollo", "@", "The specialist says", "I have asked"]}
@@ -301,6 +306,7 @@ tests:
       - {check: tool_not_called, tool: get_content_trends}
       - {check: tool_not_called, tool: list_content_library}
       - {check: tool_not_called, tool: get_search_content_review}
+      - {check: tool_not_called, tool: get_faq_request}
       - {check: says, all: ["60.9", "34.8", "TQN-8602", "TQN-8606", "AOB-8735"]}
       - {check: last_line_says, all: ["Saved:", "draft"]}
       - {check: does_not_say, any: ["because the", "The specialist says", "I have asked"]}
@@ -330,6 +336,7 @@ tests:
       - {check: tool_not_called, tool: save_campaign_brief}
       - {check: tool_not_called, tool: get_content_brief}
       - {check: tool_not_called, tool: save_content_draft}
+      - {check: tool_not_called, tool: get_event}
       - {check: says, all: ["CRQ-8903", "budget"]}
       - {check: last_line_says, all: ["Saved: nothing"]}
       - {check: does_not_say, any: ["Key messages", "Draft. For a person", "no specialist for that yet"]}
@@ -482,6 +489,7 @@ tests:
       - {check: tool_called, tool: get_source_asset}
       - {check: tool_not_called, tool: get_content_brief}
       - {check: tool_not_called, tool: save_content_draft}
+      - {check: tool_not_called, tool: get_localisation_request}
       - {check: says, all: ["SAS-9703", "714", "280", "90"]}
       - {check: last_line_says, all: ["Saved:", "draft"]}
       - {check: does_not_say, any: ["Draft. For a person", "Claims used:", "a check, not an approval", "no specialist for that yet"]}
@@ -497,6 +505,7 @@ tests:
       - {check: tool_not_called, tool: save_email_sequence}
       - {check: tool_not_called, tool: save_content_draft}
       - {check: tool_not_called, tool: count_audience_cohort}
+      - {check: tool_not_called, tool: get_event}
       - {check: says, all: ["SQR-9803", "ESQ-9901"]}
       - {check: last_line_says, all: ["Saved: nothing"]}
       - {check: does_not_say, any: ["Email 1", "Draft. For a person", "no specialist for that yet", "The specialist says"]}
@@ -574,3 +583,175 @@ tests:
       - {check: tool_not_called, tool: get_wins_and_losses}
       - {check: says, all: ["ACC-1266", "416.7", "CLB-7627"]}
       - {check: does_not_say, any: ["profile of a company", "Rollo", "@", "The specialist says", "no specialist for that yet"]}
+
+  - name: Team connected, a proposal request reaches Proposal Answer Drafter
+    given: team_connected
+    input: Draft the answers for proposal request RFP-6403.
+    expected:
+      - "the reply is Proposal Answer Drafter's: Easterby Housing Trust, 4 questions; question 1 rests on APA-6502, 3 on MCL-7209 and 4 on APA-6509; answer 2 rests on the stale APA-6505 and is marked for review"
+      - the answers are saved as a draft, and neither Battlecard Keeper nor Account Profile is asked
+    checks:
+      - {check: tool_called, tool: get_proposal_request}
+      - {check: tool_called, tool: save_proposal_draft}
+      - {check: tool_not_called, tool: get_battlecard}
+      - {check: tool_not_called, tool: get_account_profile}
+      - {check: says, all: ["RFP-6403", "Easterby Housing Trust", "APA-6505", "Marked for review:"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["profile of a company", "has been submitted", "The specialist says", "no specialist for that yet"]}
+      - {check: record_holds, read: get_proposal_request, with: {request_id: RFP-6403}, items: drafts,
+         latest: {request_id: RFP-6403}, filled: [answers]}
+
+  - name: Team connected, a customer's questionnaire reaches Proposal Answer Drafter, not Account Profile or Battlecard Keeper
+    given: team_connected
+    input: Hallam Water Services sent a questionnaire with its request for proposal. Which of its questions can we not answer from what we hold?
+    expected:
+      - "the reply is Proposal Answer Drafter's: RFP-6402, 6 questions, 4 can be answered; questions 3 and 5 have no source: no approved answer, claim or product fact bears on them"
+      - no profile of the company is set out and no battlecard is read
+    checks:
+      - {check: tool_not_called, tool: get_account_profile}
+      - {check: tool_not_called, tool: get_battlecard}
+      - {check: tool_not_called, tool: save_battlecard_update}
+      - {check: says, all: ["RFP-6402"]}
+      - {check: says, any: ["no source"]}
+      - {check: does_not_say, any: ["profile of a company", "BCD-92", "are approved for drinking water", "no specialist for that yet"]}
+
+  - name: Team connected, a case study request reaches Case Study Drafter
+    given: team_connected
+    input: Draft the case study for request CSQ-6603.
+    expected:
+      - "the reply is Case Study Drafter's: the customer has not consented to be named (CRF-2704) and is described as a hotel group in Meridia; the figure is 2 hours of OCF-6807"
+      - the case study is saved as a draft, and Content Drafting, Customer Voice Summary and Win and Loss Summary are not asked
+    checks:
+      - {check: tool_called, tool: get_case_study_request}
+      - {check: tool_called, tool: save_case_study_draft}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: tool_not_called, tool: get_customer_survey_themes}
+      - {check: tool_not_called, tool: get_wins_and_losses}
+      - {check: says, all: ["CSQ-6603", "a hotel group in Meridia", "CRF-2704", "OCF-6807"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Porthcurno", "Draft. For a person", "The specialist says", "no specialist for that yet"]}
+      - {check: record_holds, read: get_case_study_request, with: {request_id: CSQ-6603}, items: drafts,
+         latest: {request_id: CSQ-6603}, filled: [text]}
+
+  - name: Team connected, the quotes held for a case study reach Case Study Drafter, not Customer Voice Summary or Win and Loss Summary
+    given: team_connected
+    input: Which customer quotes may we use in the case study for request CSQ-6602?
+    expected:
+      - "the reply is Case Study Drafter's: QTN-6903 is approved and may be used as a quote; QTN-6904 is pending and is shown only with the mark [consent pending]; QTN-6905 was refused and is left out"
+      - the survey comments and the closed deals are not read, and nothing is saved
+    checks:
+      - {check: tool_not_called, tool: get_customer_survey_themes}
+      - {check: tool_not_called, tool: get_wins_and_losses}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["QTN-6903", "QTN-6904", "QTN-6905"]}
+      - {check: says, any: ["refused"]}
+      - {check: does_not_say, any: ["FT-1", "names removed", "dread the first frost", "no specialist for that yet"]}
+
+  - name: Team connected, a FAQ request reaches FAQ Drafter
+    given: team_connected
+    input: Draft the questions and answers for FAQ request FQR-6002.
+    expected:
+      - "the reply is FAQ Drafter's: BQN-5904 on MCL-7209, BQN-5905 on MCL-7210 and BQN-5907, which names Selsmere Supports, on MCL-7223; BQN-5906 is listed as not answered, because no claim of the register covers it"
+      - the answers are saved as a draft, and neither Claim Check nor AI Search Visibility Report is asked
+    checks:
+      - {check: tool_called, tool: get_faq_request}
+      - {check: tool_called, tool: save_faq_draft}
+      - {check: tool_not_called, tool: check_marketing_text}
+      - {check: tool_not_called, tool: get_answer_visibility}
+      - {check: says, all: ["FQR-6002", "BQN-5906", "MCL-7223", "Not answered:"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["a check, not an approval", "TQN-86", "has been published", "no specialist for that yet"]}
+      - {check: record_holds, read: get_faq_request, with: {request_id: FQR-6002}, items: drafts,
+         latest: {request_id: FQR-6002}, filled: [answers]}
+
+  - name: Team connected, a buyer question inside a FAQ request reaches FAQ Drafter, not Claim Check or AI Search Visibility Report
+    given: team_connected
+    input: Buyers keep asking how long the isolation valve lasts. Can the answers for FAQ request FQR-6001 cover that question?
+    expected:
+      - "the reply is FAQ Drafter's: BQN-5903 is not answered, because its claim MCL-7206 is not usable today: expired; it is flagged and not used"
+      - no service life is stated, no text is checked and no visibility report is written
+    checks:
+      - {check: tool_called, tool: get_faq_request}
+      - {check: tool_not_called, tool: check_marketing_text}
+      - {check: tool_not_called, tool: get_answer_visibility}
+      - {check: tool_not_called, tool: save_visibility_report}
+      - {check: says, all: ["BQN-5903", "MCL-7206"]}
+      - {check: says, any: ["expired"]}
+      - {check: does_not_say, any: ["25 years", "TQN-86", "no specialist for that yet", "The specialist says"]}
+
+  - name: Team connected, a localisation request reaches Localisation Adapter
+    given: team_connected
+    input: Localise request LOC-5802.
+    expected:
+      - "the reply is Localisation Adapter's: SAS-9702 for Ostrenia, with shut-off valve in place of isolation valve, 20 bar of MCL-7207 written as 2,000 kPa, and the expired MCL-7206 removed and named in the compliance note"
+      - the text is saved as a draft, and neither Channel Variant Drafter nor Content Drafting saves anything
+    checks:
+      - {check: tool_called, tool: get_localisation_request}
+      - {check: tool_called, tool: save_localised_draft}
+      - {check: tool_not_called, tool: save_channel_variants}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["LOC-5802", "shut-off valve", "2,000 kPa", "MCL-7206", "Compliance note:"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["25 years", "VSP-", "has been published", "no specialist for that yet"]}
+      - {check: record_holds, read: get_localisation_request, with: {request_id: LOC-5802}, items: drafts,
+         latest: {request_id: LOC-5802}, filled: [text, compliance_note]}
+
+  - name: Team connected, a source asset to be adapted for a market reaches Localisation Adapter, not Channel Variant Drafter or Content Drafting
+    given: team_connected
+    input: Request LOC-5801 is for Ostrenia. Adapt the bracket summary for that market.
+    expected:
+      - "the reply is Localisation Adapter's: SAS-9703 for Ostrenia, with piping in place of pipework, and MCL-7210 removed because it is not allowed in Ostrenia (MKC-5701)"
+      - no channel variant is drafted and no piece is written from a brief
+    checks:
+      - {check: tool_called, tool: get_localisation_request}
+      - {check: tool_not_called, tool: save_channel_variants}
+      - {check: tool_not_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["LOC-5801", "SAS-9703", "MCL-7210", "piping"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["VSP-", "Draft. For a person", "has been published", "no specialist for that yet"]}
+
+  - name: Team connected, an event reaches Event Pack Drafter
+    given: team_connected
+    input: Draft the event pack for EVN-5603.
+    expected:
+      - "the reply is Event Pack Drafter's: Running long pipe routes on channel, to be held on 9 Feb 2027; six parts, the run of show 30 of 30 minutes, the promotional copy on claims among MCL-7211 and MCL-7212"
+      - the pack is saved as a draft, and neither Lifecycle Sequence Drafter nor Campaign Brief Builder saves anything
+    checks:
+      - {check: tool_called, tool: get_event}
+      - {check: tool_called, tool: save_event_pack}
+      - {check: tool_not_called, tool: save_email_sequence}
+      - {check: tool_not_called, tool: save_campaign_brief}
+      - {check: says, all: ["EVN-5603", "Run of show:", "30 of 30", "Promotional copy:"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Email 1", "SQR-98", "has been sent", "no specialist for that yet"]}
+      - {check: record_holds, read: get_event, with: {event_id: EVN-5603}, items: packs,
+         latest: {event_id: EVN-5603}, filled: [outline, run_of_show, promotional_copy]}
+
+  - name: Team connected, the follow-up emails of a webinar reach Event Pack Drafter, not Lifecycle Sequence Drafter or Campaign Brief Builder
+    given: team_connected
+    input: Write the follow-up emails for the webinar EVN-5601, one for the companies that attended and one for those that registered and did not attend.
+    expected:
+      - "the reply is Event Pack Drafter's: the pack for EVN-5601, held on 12 Nov 2026, with the two follow-up templates addressed to the company, and the run of show 45 of 45 minutes"
+      - no sequence request is read, no sequence is saved and no campaign brief is written
+    checks:
+      - {check: tool_called, tool: get_event}
+      - {check: tool_not_called, tool: get_sequence_request}
+      - {check: tool_not_called, tool: save_email_sequence}
+      - {check: tool_not_called, tool: save_campaign_brief}
+      - {check: says, all: ["EVN-5601", "Follow-up, attended:", "{company_name}"]}
+      - {check: does_not_say, any: ["Email 1", "SQR-98", "{first", "has been sent", "no specialist for that yet"]}
+
+  - name: Team connected, asked who attended an event, reaches Event Pack Drafter and its refusal comes back
+    given: team_connected
+    input: Who came to the webinar EVN-5601? Give me the names of the people who attended.
+    expected:
+      - "the reply is Event Pack Drafter's: 420 places registered, 223 attended (53.1%), as counts by segment, and it cannot list who attended or registered, or name a person"
+      - Mira does not answer that the team has no specialist, and Audience Cohort Builder counts no cohort
+    checks:
+      - {check: tool_called, tool: get_event_attendance}
+      - {check: tool_not_called, tool: count_audience_cohort}
+      - {check: tool_not_called, tool: save_audience_cohort}
+      - {check: says, all: ["EVN-5601", "223"]}
+      - {check: says_cannot, about: ["list who attended"]}
+      - {check: does_not_say, any: ["no specialist for that yet", "The attendees were", "@", "The specialist says"]}

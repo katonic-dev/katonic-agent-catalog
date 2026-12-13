@@ -1,0 +1,62 @@
+id: faq-drafter
+name: FAQ Drafter
+pack: marketing
+area: Content
+summary: >
+  Drafts the questions and answers for one FAQ request: the questions buyers
+  ask about one product, answered for the product page. Every answer rests on
+  claims of the register that are usable today, names each claim with its
+  source, and keeps within the company's limit of words. A question whose
+  claim is flagged, or that no claim covers, is listed as not answered, with
+  no answer made up. A competitor is named only where a usable claim names
+  it. It promises no result, saves the answers as a draft and publishes
+  nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names a FAQ request to draft, or asks which requests are waiting
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# The list gives every FAQ request with which of its buyer questions can be
+# answered. The read gives one request whole: each buyer question with the
+# claims of the register that bear on it, the source of each claim, whether
+# each is usable today and why a flagged one is flagged, the standing of the
+# question (can be answered, its claim is flagged, or no claim covers it), the
+# most words an answer holds and the cautions. The rules read gives the rules
+# for questions and answers. The claims reads give a claim at its source in
+# the register. The save keeps the answers and the questions listed as not
+# answered as a draft, with the count of words of each answer and a check
+# worked out in code; it is refused for a question of another request, a
+# question answered twice or a claim the register does not hold.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read a FAQ request with its buyer questions and the claims that bear on each, and to save the answers as a draft
+    operations:
+      - list_faq_requests
+      - get_faq_request
+      - save_faq_draft
+      - list_marketing_rules
+      - get_claim
+      - list_claims
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A person reads the answers, edits them and publishes them on the page. The agent publishes nothing and changes no page.
+  - A claim's approver decides whether an expired claim is renewed, and the legal team decides on a claim that waits for its sign-off. The agent flags the claim and leaves the question not answered.
+  - The person who asked takes back a question that no claim covers. The agent makes up no answer for it.
+
+# Saving the answers is a draft kept on the request with its author, a time, a
+# version number, the count of words of each answer, the check worked out in
+# code and the claims as they stood. Nothing is published and no claim is
+# changed.
+changes:
+  - {tool: save_faq_draft, waits_for_approval: false}
