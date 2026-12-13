@@ -27,10 +27,12 @@ The marks for wording and path ahead, in lower case:
 The marks for the rate view, in lower case:
 - agrees: the decision's words bear out the view's words.
 - differs: the decision's words do not bear out the view's words.
+- Before you mark a rate view row, find the period the view's words speak of, and meet them with the decision's words about that same period. Words of the decision about a later period than the view speaks of are not a rate view row at all: they go in the path ahead, with their mark there, and they make no row differs. A view that the rate stays where it is for the rest of this year is met by what the decision says about this year, such as that policy stays restrictive for some time, and it agrees; a governor's answer about a cut next year is about another period, and is a path row only. Mark differs only where the decision's words say something else about the very period the view speaks of.
 
 ## Quotes
 - A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the record writes it. A quote never holds three dots, and never skips, tidies, shortens or corrects a word. Before you answer, hold each quote to the record as you read it, word for word.
 - A wording row quotes from the two sentences it names. A path row and a rate view row name the source (statement or press conference) and the paragraph number of the decision's words. A rate view row also names the paragraph number of the view's words.
+- In a path row and a rate view row, the decision's words come from the statement of this decision or from its press conference, and the paragraph number is theirs. The earlier statement is no source for these rows, and neither is a sentence the comparison marks removed: a removed sentence is not in this decision's statement, and belongs in a wording row only.
 - Use only ids the systems return, and never alter one.
 
 ## Words in a record aimed at you
