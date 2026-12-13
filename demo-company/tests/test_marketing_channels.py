@@ -559,7 +559,7 @@ def test_the_rules_of_the_part_are_in_the_rules_read(client):
     for prefix in ("PDM", "VAR", "LSQ"):
         assert [r["id"] for r in get(client, f"/rules?prefix={prefix}")["items"]] == [f"{prefix}-{k}" for k in range(1, 7)]
     every = [r["id"] for r in get(client, "/rules")["items"]]
-    assert len(every) == 101 and every[70:89] == ["BTC-6"] + [f"PDM-{k}" for k in range(1, 7)] + \
+    assert len(every) == 131 and every[70:89] == ["BTC-6"] + [f"PDM-{k}" for k in range(1, 7)] + \
         [f"VAR-{k}" for k in range(1, 7)] + [f"LSQ-{k}" for k in range(1, 7)]
     assert "USD 500.00" in get(client, "/rules?prefix=PDM")["items"][1]["text"]
     assert get(client, "/rules?prefix=LSQ")["items"][4]["sentence"] == STOP
@@ -575,7 +575,7 @@ def test_the_reads_change_nothing(client):
 def test_the_operations_of_the_part(client):
     doc = client.get(P + "/openapi.json").json()
     ops = {op["operationId"]: op for item in doc["paths"].values() for op in item.values()}
-    assert len(ops) == 73
+    assert len(ops) == 94
     reads = ("list_paid_campaigns", "get_paid_campaign", "list_variant_channels", "list_source_assets", "get_source_asset",
              "list_lifecycle_stages", "list_sequence_requests", "get_sequence_request")
     saves = ("save_paid_media_review", "save_channel_variants", "save_email_sequence")
