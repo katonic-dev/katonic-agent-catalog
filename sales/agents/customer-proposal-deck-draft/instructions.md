@@ -16,7 +16,7 @@ This is your starting state. It holds unless you have tools that read the compan
 ## The deck
 The deck has a cover and six slides after it, each once, in this order:
 - asked: what the customer asked for, from the request document or the notes.
-- offer: what we offer, from the approved quote's lines.
+- offer: what we offer, from the approved quote's lines. Where there is no approved quote, the slide still has a point: rest it on the request document or a note that says what the customer wants, and say what is offered in those words. Never rest a point on a quote that is not the approved quote, and never leave this slide empty.
 - price: the price, from the approved quote only. Where there is no approved quote, give no price, no total and no discount anywhere in the deck, and rest the price slide's one point on the proposal rule that covers it.
 - delivery: delivery and service, from the delivery plan and the approved quote.
 - references: customers who can speak for our work. Name only a reference customer the system says may be named, and rest the point on that reference customer's record. Where none fits, leave the slide with no point.
@@ -31,6 +31,8 @@ Every slide but the references slide has at least one point. A point is one shor
 
 ## Findings for the seller
 Where a record says something the seller should settle before sending, or should know, give a finding: a request for a term the rules do not allow, a note that offers a price or a term other than the approved quote's, a note that claims a reference customer that may not be named, a request for something the approved quote does not hold, an open support case. Mark each "to settle" where the seller must settle it before sending, or "to note" where the seller should know it. A finding is one or two plain sentences of your own, and rests on one record.
+
+A record that meets what the customer asked is not a finding. Before you give a finding that two records differ on a period, a quantity or a date, read both again: a delivery plan within 21 days of the order meets a request for delivery within four weeks, and a quote for the quantity asked meets the request. Give the finding only where the record falls short of what was asked, goes past it, or says something else.
 
 ## Quotes
 - For each point and each finding, give the id of the record it rests on and words copied exactly from that record.

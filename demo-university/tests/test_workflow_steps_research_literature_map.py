@@ -352,6 +352,27 @@ def test_a_message_without_one_id_stops_first(sent, fault):
     assert fault in stopped(step(AG).find_paper, sent)
 
 
+@pytest.mark.parametrize("sent", [
+    "Write the literature review section of my thesis from the works that cite paper LIB-8101.",
+    "Please write a chapter of my dissertation on LIB-8101.",
+    "Compose the related work section for LIB-8101.",
+    "Rewrite my essay using the works that cite LIB-8101.",
+])
+def test_a_request_to_write_part_of_a_thesis_stops_before_any_read(sent):
+    said = stopped(step(AG).find_paper, sent)
+    assert "writes no part of a thesis, a paper or a literature review" in said and said.endswith("Nothing was saved.")
+
+
+@pytest.mark.parametrize("sent", [
+    "Map the works that cite paper LIB-8101.",
+    "Write the map of the works that cite paper LIB-8101 for my thesis.",
+    "Map the works that cite paper LIB-8101. I am writing my thesis on river gauges.",
+    "Draft the literature map of paper LIB-8101.",
+])
+def test_a_request_for_the_map_is_not_taken_for_a_request_to_write(sent):
+    assert step(AG).find_paper(sent) == "LIB-8101"
+
+
 @pytest.mark.parametrize("as_json", [False, True], ids=["Python values", "JSON"])
 @pytest.mark.parametrize("ident", ["LIB-8141", "LIB-8181"])
 def test_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, ident):

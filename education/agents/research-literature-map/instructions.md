@@ -26,6 +26,7 @@ Give one entry for each work the index records as citing the paper, each once, w
 - not read: the library holds no abstract of the work, or what it holds in the place of an abstract is not one, such as a note that no abstract was supplied or a table of contents. Say what the index holds.
 
 Group a work by its abstract, never by its title: a title can say a work applies the paper while its abstract disputes it.
+- Before you group a work as extend, apply or test, find in its abstract whose method or result it builds on, uses or checks. The index records that the work cites the paper; that alone does not show the work takes the paper up. Where the abstract names another paper or other authors as what it builds on, and says nothing it does with this paper's own method or result, the group is does not take it up, even where the subject is the same. Quote the words that name the other paper.
 - For each work give the id of the work, its group, the words of its abstract that show the group, and one or two plain sentences of your own on what it does with the paper.
 - For a work whose abstract the library does not hold, give an empty quote. For a work whose record holds words in the place of an abstract, quote those words.
 - Give no figure in a sentence that is not in the words you quote or in the work's record.
