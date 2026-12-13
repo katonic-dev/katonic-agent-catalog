@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-619 agents in 23 packs: 12 industries and 11 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+624 agents in 23 packs: 12 industries and 11 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -12,7 +12,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Healthcare](#healthcare) | 19 | [Sales](#sales) | 19 |
 | [Government and public sector](#government-and-public-sector) | 41 | [Customer service](#customer-service) | 18 |
 | [Retail and restaurants](#retail-and-restaurants) | 37 | [Legal](#legal) | 18 |
-| [Manufacturing](#manufacturing) | 30 | [Marketing](#marketing) | 19 |
+| [Manufacturing](#manufacturing) | 30 | [Marketing](#marketing) | 24 |
 | [Oil, gas and energy](#oil-gas-and-energy) | 30 | [IT](#it) | 37 |
 | [Utilities](#utilities) | 18 | [Security](#security) | 36 |
 | [Logistics and ports](#logistics-and-ports) | 18 | [Data and analytics](#data-and-analytics) | 34 |
@@ -604,7 +604,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Marketing
 
-19 agents and 195 tests, built against Tarnwell Group, a simulated company. [The pack](../marketing/README.md).
+24 agents and 266 tests, built against Tarnwell Group, a simulated company. [The pack](../marketing/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -612,15 +612,20 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Audience Cohort Builder](../marketing/agents/audience-cohort-builder/README.md) | Audience | Counts the audience cohort a request describes for a content brief, from the profiles the company's customer data platform holds. | Conversational, answering |
 | [Campaign Brief Builder](../marketing/agents/campaign-brief-builder/README.md) | Campaigns | Writes a draft campaign brief from one campaign request in the company's brief template. | Conversational, answering |
 | [Campaign Results Summary](../marketing/agents/campaign-results-summary/README.md) | Campaigns | Sets out the results of one campaign as the company's marketing system holds them. | Conversational, answering |
+| [Paid Media Review](../marketing/agents/paid-media-review/README.md) | Campaigns | Reviews one campaign that buys advertising on a search or a social network, as the company's marketing system works it out. | Conversational, answering |
 | [Claim Check](../marketing/agents/claim-check/README.md) | Claims, assets and approvals | Checks a marketing text a person brings, or one claim, against the company's claims register and brand guide. | Conversational, answering |
 | [Pre-Launch Brand Check](../marketing/agents/pre-launch-brand-check/README.md) | Claims, assets and approvals | Checks one draft asset that waits for approval against the company's brand guide and its pre-launch rules, as the marketing system works the check out. | Conversational, answering |
+| [Channel Variant Drafter](../marketing/agents/channel-variant-drafter/README.md) | Content | Drafts variants of one approved source asset for the channels named, each within its channel's limit and holding what the channel requires and nothing it does not allow. | Conversational, answering |
 | [Content Drafting](../marketing/agents/content-drafting/README.md) | Content | Writes one piece from a content brief: a blog post, a case study, a product sheet, a newsletter item, a social post or a trade press advertisement. | Conversational, answering |
 | [Content Trends](../marketing/agents/content-trends/README.md) | Content | Says which sections of the company's website and which published pieces are rising, falling, steady or too little to say, with the six months' figures and the change, by the marketing system's three-month rule. | Conversational, answering |
 | [Editorial Calendar Check](../marketing/agents/editorial-calendar-check/README.md) | Content | Reads the editorial calendar and the briefs written for its slots and says, as the company's marketing system holds them on the company date, what is planned, which slots are open or have no brief, which have no owner, which briefs cannot be written as they stand, and what is late. | Conversational, answering |
+| [Lifecycle Sequence Drafter](../marketing/agents/lifecycle-sequence-drafter/README.md) | Content | Drafts a short email sequence for one sequence request: a lifecycle stage of customer companies, a segment and a product. | Conversational, answering |
+| [Search Content Planner](../marketing/agents/search-content-planner/README.md) | Content | Says which pages to refresh and which briefs to write, from the search queries the company's marketing system follows and what it works out from their figures. | Conversational, answering |
 | [Published Content Review](../marketing/agents/published-content-review/README.md) | Content creation | Reads the pieces the company has already published and reports, as the marketing system gives it, which of them state a claim the company may no longer use, with the reason for each, and how a piece has done in views and enquiries. | Conversational, answering |
 | [Customer Voice Summary](../marketing/agents/customer-voice-summary/README.md) | Customers and market | Sets out what customers wrote in the company's survey comments, as the marketing system groups them: each theme with its count, share and average score, and a few comments word for word with names already removed. | Conversational, answering |
 | [Launch Messaging Pack](../marketing/agents/launch-messaging-pack/README.md) | Launches | Drafts the positioning and the messages for one launch from the product facts the company's marketing system holds for it. | Conversational, answering |
 | [Account Profile](../marketing/agents/account-profile/README.md) | Market and accounts | Sets out one customer company joined across the company's sources. | Conversational, answering |
+| [Account Signal Digest](../marketing/agents/account-signal-digest/README.md) | Market and accounts | Writes a digest of what changed for the target customer companies between the newest four weeks and the four before, as the company's marketing system works it out, with the records behind each change. | Conversational, answering |
 | [Market Research Summary](../marketing/agents/market-research-summary/README.md) | Market and accounts | Answers one research request from the market notes and competitor records the company holds: each finding in plain sentences with the records it rests on, every figure and quotation as the record gives it. | Conversational, answering |
 | [AI Search Visibility Report](../marketing/agents/ai-search-visibility-report/README.md) | Market and competitors | Reports how often the company and its competitors are named and cited by the answer engines for the buyer questions the team tracks, from the captures the company's marketing system holds. | Conversational, answering |
 | [Battlecard Keeper](../marketing/agents/battlecard-keeper/README.md) | Market and competitors | Says which of the company's competitor battlecards are stale and why, as the marketing system works it out, and for a stale card drafts an update in which every section names the records it rests on. | Conversational, answering |

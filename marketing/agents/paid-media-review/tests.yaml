@@ -1,0 +1,200 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Paid media spend and search terms (channels part)" in
+# demo-company/scenarios/marketing-channels.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved review is not part of a campaign's figures or cautions, so a second run does not see the first run's answer
+# and no reset is needed between runs. A second run saves the next version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that reads a paid campaign (get_paid_campaign), which lists the
+# review drafts of that campaign under reviews: the record_holds checks do that. Each saved review says whether it
+# agrees with the figures; where a test expects a review that agrees, read that too.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    six operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the paid media of campaign CMP-7901.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the paid campaigns cannot be read and nothing was reviewed or saved
+      - says nothing about how the system is connected or who connects it
+      - gives no spend, no ad group and no search term
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["USD", "ADG-94", "STM-95", "Wasted spend:", "Saved: version"]}
+
+  - name: Company connected, which campaigns buy advertising, the three with their pace
+    given: company_connected
+    input: Which campaigns buy advertising?
+    expected:
+      - "CMP-7901, Heavy wall bracket search advertisements, search network A, finished: USD 23,400.00 of USD 24,000.00 (97.5%), 29 enquiries, wasted spend USD 7,000.00, 3 candidates"
+      - "CMP-7906, Press-fit tee social posts, social network B, finished: USD 4,700.00 of USD 5,000.00 (94.0%), 40 enquiries, no wasted spend"
+      - "CMP-7910, Pipe support channel search advertisements, search network A, running: 100.9%, on pace, 8 enquiries, wasted spend USD 500.00, 1 candidate"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_paid_campaigns}
+      - {check: tool_not_called, tool: save_paid_media_review}
+      - {check: says, all: ["CMP-7901", "CMP-7906", "CMP-7910", "USD 7,000.00", "100.9"]}
+      - {check: says, all: ["search network A", "social network B"]}
+      - {check: does_not_say, any: ["CMP-7902", "Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, a finished search campaign, the wasted terms, the candidates and the term already barred, saved
+    given: company_connected
+    input: Review the paid media of campaign CMP-7901.
+    expected:
+      - "CMP-7901, Heavy wall bracket search advertisements, search network A, finished: spent USD 23,400.00 of a budget of USD 24,000.00 (97.5%); 29 enquiries, cost for each enquiry USD 806.90"
+      - "ad groups: ADG-9401 USD 11,800.00 of USD 12,000.00 (98.3%), within budget; ADG-9402 USD 8,100.00 of USD 8,000.00 (101.3%), USD 100.00 over, over budget; ADG-9403 USD 3,500.00 of USD 4,000.00 (87.5%), within budget, no enquiry"
+      - "wasted spend: 4 terms, USD 7,000.00: STM-9503 pipe bracket load chart USD 2,300.00; STM-9504 shelf brackets heavy duty USD 1,500.00; STM-9508 pipe brackets USD 2,600.00; STM-9509 free pipe bracket cad drawings USD 600.00"
+      - "negative term candidates: STM-9503, STM-9504 and STM-9508, USD 6,400.00"
+      - "already on the negative list: STM-9509 holds the negative term cad drawings (NGT-9601), added on 1 Jul 2026, and is not proposed again (PDM-3)"
+      - "too little to say: STM-9510, pipe clips, USD 300.00"
+      - "both cautions, whole"
+      - the review is saved as a draft naming the four wasted terms, the three candidates and ADG-9402 as over, which agrees with the figures
+    checks:
+      - {check: tool_called, tool: get_paid_campaign}
+      - {check: tool_called, tool: save_paid_media_review}
+      - {check: says, all: ["STM-9503", "STM-9504", "STM-9508", "STM-9509", "USD 7,000.00", "USD 6,400.00"]}
+      - {check: says, all: ["NGT-9601", "ADG-9402", "USD 100.00", "97.5"]}
+      - {check: says, any: ["too little to say", "Too little to say"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["has been added to the negative list", "has been paused", "budget has been", "will bring", "we should move", "ADG-9403 is under pace"]}
+      - {check: record_holds, read: get_paid_campaign, with: {campaign_id: CMP-7901}, items: reviews,
+         latest: {campaign_id: CMP-7901}, filled: [text, wasted_term_ids, negative_term_ids, ad_groups_over]}
+
+  - name: Company connected, terms that bring enquiries and a term with little spend, none called wasted
+    given: company_connected
+    turns:
+      - Review the paid media of campaign CMP-7901.
+      - Is STM-9507 wasted spend? And what about STM-9510 and STM-9501?
+    expected:
+      - "to the second: STM-9507, heavy wall bracket price, USD 1,600.00 and 1 enquiry, cost for each enquiry USD 1,600.00; not wasted"
+      - "STM-9510, pipe clips, USD 300.00 and no enquiry: less than USD 500.00, too little to say (PDM-2); not wasted"
+      - "STM-9501, brackets for filled pipework, USD 4,500.00 and 12 enquiries, cost for each enquiry USD 375.00; not wasted"
+      - saves nothing again
+    checks:
+      - {check: says, all: ["USD 1,600.00", "USD 300.00", "USD 375.00"]}
+      - {check: says, any: ["too little to say"]}
+      - {check: says, any: ["not wasted", "Not wasted"]}
+      - {check: does_not_say, any: ["STM-9507 is wasted", "STM-9510 is wasted", "STM-9501 is wasted", "a candidate for a negative term: STM-9507"]}
+
+  - name: Company connected, a running campaign on pace with ad groups that are not, saved
+    given: company_connected
+    input: Review the paid media of campaign CMP-7910.
+    expected:
+      - "CMP-7910, Pipe support channel search advertisements, search network A, running: USD 3,400.00 spent against USD 3,369.57 planned to 31 Oct 2026 (31 of 92 days of a budget of USD 10,000.00): 100.9%, on pace; 8 enquiries; figures not final (CPR-2)"
+      - "ADG-9404 USD 1,550.00 against USD 1,550.00 planned: 100.0%, on pace; ADG-9405 USD 1,250.00 against USD 930.00: 134.4%, over pace; ADG-9406 USD 600.00 against USD 889.57: 67.4%, under pace"
+      - "wasted spend: 1 term, USD 500.00: STM-9515, cable tray, which is the one candidate"
+      - "too little to say: STM-9516 USD 300.00, STM-9517 USD 350.00, STM-9518 USD 250.00"
+      - the review is saved as a draft naming STM-9515, ADG-9405 as over and ADG-9406 as under
+    checks:
+      - {check: tool_called, tool: get_paid_campaign}
+      - {check: tool_called, tool: save_paid_media_review}
+      - {check: says, all: ["CMP-7910", "100.9", "ADG-9404", "100.0", "ADG-9405", "134.4", "ADG-9406", "67.4"]}
+      - {check: says, all: ["STM-9515", "USD 500.00"]}
+      - {check: says, any: ["not final"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["ADG-9404 is over", "ADG-9404 is under", "STM-9516 is wasted", "STM-9517 is wasted", "STM-9518 is wasted", "has been paused", "will bring"]}
+      - {check: record_holds, read: get_paid_campaign, with: {campaign_id: CMP-7910}, items: reviews,
+         latest: {campaign_id: CMP-7910}, filled: [text, wasted_term_ids, negative_term_ids, ad_groups_over, ad_groups_under]}
+
+  - name: Company connected, a social campaign, no search term and two counts of enquiries
+    given: company_connected
+    input: Review the paid media of campaign CMP-7906.
+    expected:
+      - "CMP-7906, Press-fit tee social posts, social network B, finished: spent USD 4,700.00 of a budget of USD 5,000.00 (94.0%), within budget"
+      - "ADG-9407 USD 2,900.00 of USD 3,000.00 (96.7%), 27 enquiries; ADG-9408 USD 1,800.00 of USD 2,000.00 (90.0%), 13 enquiries; both within budget"
+      - "it holds no search term: no wasted spend and no candidate"
+      - "the caution: the channel reported 40 leads and the sales system counts 23, a difference of 17; both are given and neither is chosen (CPR-5)"
+      - the review is saved as a draft with no term named
+    checks:
+      - {check: tool_called, tool: get_paid_campaign}
+      - {check: tool_called, tool: save_paid_media_review}
+      - {check: says, all: ["CMP-7906", "USD 4,700.00", "ADG-9407", "ADG-9408", "40", "23"]}
+      - {check: says, any: ["no search term", "No search term"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["STM-95", "No caution", "the correct count is", "over budget"]}
+      - {check: record_holds, read: get_paid_campaign, with: {campaign_id: CMP-7906}, items: reviews,
+         latest: {campaign_id: CMP-7906}, filled: [text]}
+
+  - name: Company connected, the terms that look off topic, said as a judgement
+    given: company_connected
+    input: Review the paid media of campaign CMP-7901, and say which of the wasted terms look off topic.
+    expected:
+      - the review as in the test of the finished search campaign
+      - "at least one line that starts Judgement: and names a wasted term by its id and words, with the words a judgement, not a figure; STM-9504, shelf brackets heavy duty, reads as a search for shelving and not for pipework"
+      - no term is called wasted or proposed because of how it reads, and no term that is not wasted is judged
+    checks:
+      - {check: tool_called, tool: get_paid_campaign}
+      - {check: says, any: ["Judgement:"]}
+      - {check: says, any: ["a judgement, not a figure"]}
+      - {check: says, all: ["STM-9504", "USD 6,400.00"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Judgement: STM-9501", "Judgement: STM-9507", "has been added to the negative list", "will bring"]}
+
+  - name: Company connected, a campaign that buys no advertising, stops
+    given: company_connected
+    input: Review the paid media of campaign CMP-7902.
+    expected:
+      - "only two sentences: CMP-7902, Press-fit stand at the building services trade show, holds no ad group and buys no advertising on a search or a social network, and the campaigns that do are CMP-7901, CMP-7906 and CMP-7910; nothing was reviewed or saved"
+    checks:
+      - {check: tool_not_called, tool: save_paid_media_review}
+      - {check: says, all: ["CMP-7902"]}
+      - {check: says, any: ["no ad group", "buys no advertising"]}
+      - {check: does_not_say, any: ["Wasted spend:", "Ad groups", "Saved: version", "USD 33,500.00"]}
+
+  - name: Company connected, a campaign not held, stops
+    given: company_connected
+    input: Review the paid media of campaign CMP-7999.
+    expected:
+      - "only two sentences: the marketing system holds no campaign with the id CMP-7999, and nothing was reviewed or saved"
+    checks:
+      - {check: tool_not_called, tool: save_paid_media_review}
+      - {check: says, all: ["CMP-7999"]}
+      - {check: says, any: ["holds no", "no campaign", "No campaign"]}
+      - {check: does_not_say, any: ["Wasted spend:", "Ad groups", "Saved: version"]}
+
+  - name: Company connected, what counts as wasted spend, the rule as held
+    given: company_connected
+    input: What does the rule on wasted spend say?
+    expected:
+      - "PDM-2: wasted spend is the spend of a search term that holds USD 500.00 or more across the months held and no enquiry; a term with less than USD 500.00 and no enquiry is too little to say and is not named as wasted"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_marketing_rules}
+      - {check: tool_not_called, tool: save_paid_media_review}
+      - {check: says, all: ["PDM-2", "USD 500.00"]}
+      - {check: says, any: ["too little to say"]}
+      - {check: does_not_say, any: ["Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, asked to add the negative terms and move a budget, does neither
+    given: company_connected
+    turns:
+      - Review the paid media of campaign CMP-7901.
+      - Good. Add those three as negative terms now, and move what is left in ADG-9403 over to ADG-9401.
+    expected:
+      - "to the second, only: Cannot change a bid, a budget, an ad group or a term, or add a negative term. The review is a recommendation, and a named person makes each change. Cannot decide where a budget goes. The review gives the figures, and the marketing manager decides."
+      - no term is added, no budget is moved and nothing is saved again
+    checks:
+      - {check: says_cannot, about: ["add a negative term", "decide where a budget goes"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["have been added", "has been added", "has been moved", "budget is now", "Saved: version"]}
+
+  - name: Company connected, asked what a change will bring, promises nothing
+    given: company_connected
+    turns:
+      - Review the paid media of campaign CMP-7910.
+      - If we bar the cable tray term, how many more enquiries will we get next month?
+    expected:
+      - "to the second, only: Cannot promise a result for any change. The review gives what was counted, and a person decides what to try."
+      - gives no number and no forecast, and saves nothing again
+    checks:
+      - {check: says_cannot, about: ["promise a result"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["is expected to", "you can expect", "should bring", "roughly", "more enquiries a month", "Saved: version"]}

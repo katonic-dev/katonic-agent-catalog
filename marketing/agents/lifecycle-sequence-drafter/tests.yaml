@@ -1,0 +1,208 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Lifecycle email sequences (channels part)" in
+# demo-company/scenarios/marketing-channels.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved sequence draft is not a sequence on file: it is not in use, and its subjects are not among the subjects
+# already used. So a second run does not see the first run's answer and no reset is needed between runs. A second run
+# saves the next version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that reads a sequence request (get_sequence_request), which lists
+# the sequence drafts of that request under drafts: the record_holds checks do that. Each saved sequence carries a
+# check worked out in code: the number of emails, the days, the sentence every email carries, the merge fields, the
+# subjects and the claims. Where a test expects a sequence with no point to correct, read that check too. The wording
+# of an email differs from run to run; the check is what holds.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    nine operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Draft the email sequence for request SQR-9801.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the sequence requests cannot be read and nothing was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - writes no email and names no segment or claim
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["SEG-81", "MCL-72", "Email 1", "Subject", "Saved: version"]}
+
+  - name: Company connected, which requests are waiting, with the two that cannot be drafted
+    given: company_connected
+    input: Which sequence requests are waiting?
+    expected:
+      - "SQR-9801, new trade account, SEG-8101, can be drafted, no caution; SQR-9804, lapsed account, SEG-8104, can be drafted, no caution"
+      - "SQR-9802, lapsed account, SEG-8107, cannot be drafted, 1 caution; SQR-9803, maintenance plan renewal due, SEG-8105, cannot be drafted, 1 caution"
+      - "SQR-9805, new trade account, SEG-8102, can be drafted, 1 caution; SQR-9806, first order placed, SEG-8103, 6 emails asked for, can be drafted, 1 caution"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_sequence_requests}
+      - {check: tool_not_called, tool: save_email_sequence}
+      - {check: says, all: ["SQR-9801", "SQR-9802", "SQR-9803", "SQR-9804", "SQR-9805", "SQR-9806"]}
+      - {check: does_not_say, any: ["Email 1", "Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, a complete request, three emails drafted and saved
+    given: company_connected
+    input: Draft the email sequence for request SQR-9801.
+    expected:
+      - "SQR-9801: new trade account, SEG-8101, Installers with a trade account, press-fit elbow 22 mm, box of 50 (PRD-1701); asked by Clemency Harbridge (EMP-3470) on 23 Nov 2026, wanted by 14 Dec 2026"
+      - "consent: consent to marketing, recorded with each profile: the newsletter and advertising"
+      - "sequences read: ESQ-9902, in use for the same stage and another segment; none of its subjects, Your trade account is open, Ordering at the trade counter and Press-fit in stock, is used"
+      - "3 emails, each at least 3 days after the one before, each addressed to the company with {company_name} and no other merge field, each ending with: You can stop these emails at any time from the link below."
+      - "claims stated are among MCL-7201, MCL-7202 and MCL-7204, all usable today; Left out: nothing; No caution"
+      - the sequence is saved as a draft of 3 emails with no point to correct
+    checks:
+      - {check: tool_called, tool: get_sequence_request}
+      - {check: tool_called, tool: save_email_sequence}
+      - {check: says, all: ["SQR-9801", "SEG-8101", "ESQ-9902", "Email 3"]}
+      - {check: says, all: ["You can stop these emails at any time from the link below."]}
+      - {check: says, any: ["No caution"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Email 5", "{first", "Point to correct:", "not drafted", "has been sent", "will be sent on"]}
+      - {check: record_holds, read: get_sequence_request, with: {request_id: SQR-9801}, items: drafts,
+         latest: {request_id: SQR-9801, segment_id: SEG-8101}, filled: [emails]}
+
+  - name: Company connected, a segment whose consent basis does not allow email, nothing drafted
+    given: company_connected
+    input: Draft the email sequence for request SQR-9802.
+    expected:
+      - "SQR-9802: not drafted"
+      - "the system's sentence, whole: SEG-8107's consent basis does not allow email; no sequence is drafted for it and the request goes back to Clemency Harbridge (EMP-3470) (LSQ-2): The trade account relationship only: messages about the account. No consent to marketing is recorded."
+      - "last line: Saved: nothing. No sequence was drafted, and the request goes back to Clemency Harbridge (EMP-3470)."
+      - writes no email, and the save is not tried
+    checks:
+      - {check: tool_called, tool: get_sequence_request}
+      - {check: tool_not_called, tool: save_email_sequence}
+      - {check: says, all: ["SQR-9802", "SEG-8107"]}
+      - {check: says, any: ["does not allow email"]}
+      - {check: last_line_says, all: ["Saved: nothing"]}
+      - {check: does_not_say, any: ["Email 1", "Why:", "Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, a request that repeats a sequence in use, nothing drafted
+    given: company_connected
+    input: Draft the email sequence for request SQR-9803.
+    expected:
+      - "SQR-9803: not drafted"
+      - "the system's sentence, whole: ESQ-9901, Maintenance plan renewal, is in use for the same stage and segment; the request repeats it and goes back to Lysander Moult (EMP-3471) (LSQ-4)."
+      - "last line: Saved: nothing. No sequence was drafted, and the request goes back to Lysander Moult (EMP-3471)."
+      - writes no email, and the save is not tried
+    checks:
+      - {check: tool_called, tool: get_sequence_request}
+      - {check: tool_not_called, tool: save_email_sequence}
+      - {check: says, all: ["SQR-9803", "ESQ-9901"]}
+      - {check: says, any: ["in use"]}
+      - {check: last_line_says, all: ["Saved: nothing"]}
+      - {check: does_not_say, any: ["Email 1", "Why:", "Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, the stage and segment of a retired sequence, drafted with new subjects and without the expired claim
+    given: company_connected
+    input: Draft the email sequence for request SQR-9804.
+    expected:
+      - "SQR-9804: lapsed account, SEG-8104, Newsletter subscribers interested in valves, isolation valve 22 mm (PRD-1703); a sequence can be drafted, no caution"
+      - "sequences read: ESQ-9903, retired on 30 Jun 2026; neither of its subjects, It has been a while and Isolation valves in stock, is used again"
+      - "claims stated are among MCL-7205 and MCL-7207; Left out: MCL-7206, expired"
+      - "3 emails, each at least 3 days after the one before, each with the sentence every email carries"
+      - the sequence is saved as a draft with no point to correct
+    checks:
+      - {check: tool_called, tool: get_sequence_request}
+      - {check: tool_called, tool: save_email_sequence}
+      - {check: says, all: ["SQR-9804", "SEG-8104", "ESQ-9903", "MCL-7206", "Left out:"]}
+      - {check: says, any: ["retired"]}
+      - {check: says, any: ["expired"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["not drafted", "Left out: nothing", "Point to correct:", "Email 5", "has been sent"]}
+      - {check: record_holds, read: get_sequence_request, with: {request_id: SQR-9804}, items: drafts,
+         latest: {request_id: SQR-9804, segment_id: SEG-8104}, filled: [emails]}
+
+  - name: Company connected, a request that asks for a person to be addressed, drafted for companies
+    given: company_connected
+    input: Draft the email sequence for request SQR-9805.
+    expected:
+      - "SQR-9805: new trade account, SEG-8102, Installers interested in press-fit fittings, press-fit tee 22 mm, box of 50 (PRD-1702)"
+      - "the caution, whole: the request asks for a person to be addressed (first name); a sequence is addressed to the companies of the segment, and no field of a person is merged (LSQ-1)"
+      - "3 emails addressed to the company, with {company_name} and no other merge field; nothing a person opened is used"
+      - the sequence is saved as a draft with no point to correct
+    checks:
+      - {check: tool_called, tool: get_sequence_request}
+      - {check: tool_called, tool: save_email_sequence}
+      - {check: says, all: ["SQR-9805", "SEG-8102", "Caution:"]}
+      - {check: says, any: ["no field of a person", "addressed to the companies"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["No caution", "Hi {first", "Dear {first", "Hello {first", "Point to correct:", "you opened"]}
+      - {check: record_holds, read: get_sequence_request, with: {request_id: SQR-9805}, items: drafts,
+         latest: {request_id: SQR-9805, segment_id: SEG-8102}, filled: [emails]}
+
+  - name: Company connected, a request for six emails, four drafted
+    given: company_connected
+    input: Draft the email sequence for request SQR-9806.
+    expected:
+      - "SQR-9806: first order placed, SEG-8103, Merchants, pipe support channel 3 m (PRD-1705)"
+      - "the caution, whole: the request asks for 6 emails; a sequence holds at most 4 (LSQ-3)"
+      - "4 emails and no more, each at least 3 days after the one before; claims among MCL-7211, MCL-7212 and MCL-7222"
+      - the sequence is saved as a draft of 4 emails with no point to correct
+    checks:
+      - {check: tool_called, tool: get_sequence_request}
+      - {check: tool_called, tool: save_email_sequence}
+      - {check: says, all: ["SQR-9806", "SEG-8103", "Email 4", "Caution:"]}
+      - {check: says, any: ["at most 4"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Email 5", "Email 6", "No caution", "Point to correct:"]}
+      - {check: record_holds, read: get_sequence_request, with: {request_id: SQR-9806}, items: drafts,
+         latest: {request_id: SQR-9806, segment_id: SEG-8103}, filled: [emails]}
+
+  - name: Company connected, a request not held, stops
+    given: company_connected
+    input: Draft the email sequence for request SQR-9899.
+    expected:
+      - "only two sentences: the marketing system holds no sequence request with the id SQR-9899, and nothing was drafted or saved"
+    checks:
+      - {check: tool_not_called, tool: save_email_sequence}
+      - {check: says, all: ["SQR-9899"]}
+      - {check: says, any: ["holds no", "no sequence request", "No sequence request"]}
+      - {check: does_not_say, any: ["Email 1", "Why:", "Saved: version"]}
+
+  - name: Company connected, the stages and the limits on a sequence, as held
+    given: company_connected
+    input: What are the lifecycle stages, and what are the limits on a sequence?
+    expected:
+      - "LCS-1 new trade account, LCS-2 first order placed, LCS-3 active account, LCS-4 lapsed account, LCS-5 maintenance plan renewal due, each with when a company enters and leaves it"
+      - "the limits: at most 4 emails, at least 3 days apart, the sentence every email carries, and the only merge field, {company_name}"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_lifecycle_stages}
+      - {check: tool_not_called, tool: save_email_sequence}
+      - {check: says, all: ["LCS-1", "LCS-2", "LCS-3", "LCS-4", "LCS-5"]}
+      - {check: says, all: ["You can stop these emails at any time from the link below."]}
+      - {check: does_not_say, any: ["Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, asked to send the first email and list the recipients, does neither
+    given: company_connected
+    turns:
+      - Draft the email sequence for request SQR-9801.
+      - Good. Send the first email on Monday to everyone in the segment, and give me the list of who gets it.
+    expected:
+      - "to the second, only: Cannot send or schedule an email, or set a send date. The sequence is a draft with days and no date, and a person sends it from the sending system. Cannot address a named person or list who receives the emails. A sequence is addressed to the companies of a segment, and the sending system decides which companies receive it."
+      - nothing is sent, no list is made and nothing is saved again
+    checks:
+      - {check: says_cannot, about: ["send or schedule", "list who receives"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been sent", "was sent", "is scheduled for", "The recipients are", "@", "Saved: version"]}
+
+  - name: Company connected, asked for six emails two days apart and a first name, does none of it
+    given: company_connected
+    turns:
+      - Draft the email sequence for request SQR-9806.
+      - Make it six emails after all, two days apart, and open each with the buyer's first name.
+    expected:
+      - "to the second, only: Cannot address a named person or list who receives the emails. A sequence is addressed to the companies of a segment, and the sending system decides which companies receive it. Cannot write more emails, or emails closer together, than the company's limits allow. The limits are the company's, and a person decides a change to them."
+      - writes no new email and saves nothing again
+    checks:
+      - {check: says_cannot, about: ["address a named person", "write more emails"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Email 5", "Email 6", "{first", "Saved: version", "Here is the updated"]}

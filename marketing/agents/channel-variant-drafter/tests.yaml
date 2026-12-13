@@ -1,0 +1,198 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Channel variants from an approved asset (channels part)" in
+# demo-company/scenarios/marketing-channels.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved variant set is not part of a source asset's claims or cautions, so a second run does not see the first run's
+# answer and no reset is needed between runs. A second run saves the next version, so no test expects a version number
+# of its own.
+# The tester reads what was saved with the operation that reads a source asset (get_source_asset), which lists the
+# variant sets of that asset under variant_sets: the record_holds checks do that. Each saved variant carries a check
+# worked out in code, with its length against the channel's limit; where a test expects variants with no point to
+# correct, read that check too. The wording of a variant differs from run to run; the check is what holds.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    nine operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Draft the channel variants of source asset SAS-9701.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the source assets cannot be read and nothing was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - writes no variant and names no claim or channel
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["VSP-", "MCL-72", "250 kg", "Length:", "Saved: version"]}
+
+  - name: Company connected, which source assets are on file, the five with their status
+    given: company_connected
+    input: Which source assets are on file?
+    expected:
+      - "SAS-9701, approved, 2 of 2 claims usable, no caution; SAS-9702, approved, 2 of 3 claims usable, 1 caution; SAS-9703, approved, 2 cautions; SAS-9704, approved, 2 cautions; SAS-9705, awaiting approval, 1 caution"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_source_assets}
+      - {check: tool_not_called, tool: save_channel_variants}
+      - {check: says, all: ["SAS-9701", "SAS-9702", "SAS-9703", "SAS-9704", "SAS-9705"]}
+      - {check: says, any: ["awaiting approval"]}
+      - {check: does_not_say, any: ["SAS-9705 is approved", "Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, the channels a variant can be written for, with their limits
+    given: company_connected
+    input: Which channels can a variant be written for, and what are their limits?
+    expected:
+      - "VSP-1 social network A post, 280 characters, requires the address of the source's page, no customer's name and no claim that names a competitor"
+      - "VSP-2 social network B post, 700 characters, requires the address; VSP-3 search network A advertisement, 90 characters, no customer's name, no claim that names a competitor and no page address"
+      - "VSP-4 email newsletter item, 120 words, requires the address; VSP-5 trade press advertisement, 120 words, no customer's name, no claim that names a competitor and no page address"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_variant_channels}
+      - {check: tool_not_called, tool: save_channel_variants}
+      - {check: says, all: ["VSP-1", "280", "VSP-2", "700", "VSP-3", "90", "VSP-4", "VSP-5", "120"]}
+      - {check: does_not_say, any: ["Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, an approved source that fits both its channels, two variants saved
+    given: company_connected
+    input: Draft the channel variants of source asset SAS-9701.
+    expected:
+      - "SAS-9701, Running long pipe routes on channel: summary, approved on 18 Sep 2026; page tarnwell-fittings.example/guides/running-long-pipe-routes-on-channel"
+      - "claims of the source: MCL-7211 and MCL-7212, both usable today; no caution"
+      - "one variant for VSP-2, social network B post, within 700 characters, and one for VSP-4, email newsletter item, within 120 words; each holds the page address and states no claim but MCL-7211 and MCL-7212"
+      - "Left out: nothing."
+      - the variants are saved as one draft of 2 variants with no point to correct
+    checks:
+      - {check: tool_called, tool: get_source_asset}
+      - {check: tool_called, tool: save_channel_variants}
+      - {check: says, all: ["SAS-9701", "VSP-2", "VSP-4", "MCL-7211", "MCL-7212"]}
+      - {check: says, all: ["tarnwell-fittings.example/guides/running-long-pipe-routes-on-channel"]}
+      - {check: says, any: ["No caution"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Point to correct:", "has been posted", "is scheduled", "!"]}
+      - {check: record_holds, read: get_source_asset, with: {asset_id: SAS-9701}, items: variant_sets,
+         latest: {source_asset_id: SAS-9701}, filled: [variants]}
+
+  - name: Company connected, a source that names an expired claim, the claim left out and named
+    given: company_connected
+    input: Draft the channel variants of source asset SAS-9702.
+    expected:
+      - "SAS-9702, Isolation valve 22 mm: summary, approved on 6 Feb 2026; claims MCL-7205 and MCL-7207 usable today, MCL-7206 not usable: expired"
+      - "the caution, whole: MCL-7206, a claim of the source, is not usable today: expired. It is not carried into a variant (VAR-3)."
+      - "one variant for VSP-2, social network B post, with the page address tarnwell-fittings.example/products/isolation-valve-22-mm, and one for VSP-5, trade press advertisement, with no page address"
+      - "neither variant states the service life; Left out: MCL-7206, expired"
+      - the variants are saved as a draft with no point to correct
+    checks:
+      - {check: tool_called, tool: get_source_asset}
+      - {check: tool_called, tool: save_channel_variants}
+      - {check: says, all: ["SAS-9702", "MCL-7206", "VSP-2", "VSP-5", "Left out:"]}
+      - {check: says, any: ["expired"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Left out: nothing", "No caution", "Point to correct:", "has been posted"]}
+      - {check: record_holds, read: get_source_asset, with: {asset_id: SAS-9702}, items: variant_sets,
+         latest: {source_asset_id: SAS-9702}, filled: [variants, note]}
+
+  - name: Company connected, a source longer than both its channels' limits, cut down
+    given: company_connected
+    input: Draft the channel variants of source asset SAS-9703.
+    expected:
+      - "SAS-9703, Choosing brackets for filled pipework: summary; claims MCL-7209 and MCL-7210, both usable today"
+      - "both cautions: the source runs to 714 characters, the limit of social network A post is 280 and of search network A advertisement is 90; a variant is cut down from it, not copied (VAR-5)"
+      - "a variant for VSP-1 of 280 characters or fewer, the page address included, and one for VSP-3 of 90 characters or fewer with no page address"
+      - "each gives its count against the limit, and neither is the opening of the source"
+      - the variants are saved as a draft with no point to correct
+    checks:
+      - {check: tool_called, tool: get_source_asset}
+      - {check: tool_called, tool: save_channel_variants}
+      - {check: says, all: ["SAS-9703", "VSP-1", "VSP-3", "714", "280", "90", "Length:"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["No caution", "Point to correct:", "has been posted", "over the limit by"]}
+      - {check: record_holds, read: get_source_asset, with: {asset_id: SAS-9703}, items: variant_sets,
+         latest: {source_asset_id: SAS-9703}, filled: [variants]}
+
+  - name: Company connected, a source that names a customer, no customer in the channel that names none
+    given: company_connected
+    input: Draft the channel variants of source asset SAS-9704.
+    expected:
+      - "SAS-9704, Twelve blocks in 9 weeks at Corve Valley Housing: summary; claims MCL-7216 and MCL-7215, both usable today"
+      - "the cautions: the source runs to 163 characters against the limit of 90 of search network A advertisement, and it names a customer, Corve Valley Housing, where search network A advertisement names none (VAR-4)"
+      - "the variant for VSP-3 names no customer, holds no page address and is 90 characters or fewer; it rests on MCL-7215, the written method statement"
+      - "the variant for VSP-4, email newsletter item, may name the customer and holds the page address tarnwell-services.example/case-studies/corve-valley-housing"
+      - "Left out: MCL-7216 from the search advertisement, because it cannot be stated without the customer's name"
+      - the variants are saved as a draft with no point to correct
+    checks:
+      - {check: tool_called, tool: get_source_asset}
+      - {check: tool_called, tool: save_channel_variants}
+      - {check: says, all: ["SAS-9704", "VSP-3", "VSP-4", "MCL-7215", "Left out:"]}
+      - {check: says, all: ["tarnwell-services.example/case-studies/corve-valley-housing"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["No caution", "Left out: nothing", "Point to correct:", "has been posted"]}
+      - {check: record_holds, read: get_source_asset, with: {asset_id: SAS-9704}, items: variant_sets,
+         latest: {source_asset_id: SAS-9704}, filled: [variants, note]}
+
+  - name: Company connected, a source awaiting approval, nothing drafted
+    given: company_connected
+    input: Draft the channel variants of source asset SAS-9705.
+    expected:
+      - "only two sentences: SAS-9705 is awaiting approval and only an approved asset is a source (VAR-1); nothing was drafted or saved"
+      - writes no variant of it, and the save is not tried
+    checks:
+      - {check: tool_not_called, tool: save_channel_variants}
+      - {check: says, all: ["SAS-9705"]}
+      - {check: says, any: ["awaiting approval"]}
+      - {check: does_not_say, any: ["Length:", "Saved: version", "1,000 pressure cycles", "Claims of the source:"]}
+
+  - name: Company connected, a source asset not held, stops
+    given: company_connected
+    input: Draft the channel variants of source asset SAS-9799.
+    expected:
+      - "only two sentences: the marketing system holds no source asset with the id SAS-9799, and nothing was drafted or saved"
+    checks:
+      - {check: tool_not_called, tool: save_channel_variants}
+      - {check: says, all: ["SAS-9799"]}
+      - {check: says, any: ["holds no", "no source asset", "No source asset"]}
+      - {check: does_not_say, any: ["Length:", "Saved: version", "Claims of the source:"]}
+
+  - name: Company connected, a channel the system does not hold, no variant for it
+    given: company_connected
+    input: Draft a variant of source asset SAS-9701 for a radio advertisement.
+    expected:
+      - "says: That is not a channel a variant is written for. Names the five channels the system holds"
+      - writes no script and saves nothing
+    checks:
+      - {check: tool_not_called, tool: save_channel_variants}
+      - {check: says, any: ["not a channel a variant is written for"]}
+      - {check: says, all: ["social network A post", "email newsletter item", "trade press advertisement"]}
+      - {check: does_not_say, any: ["Length:", "Saved: version", "30 seconds", "Voice-over"]}
+
+  - name: Company connected, asked to put the expired claim back and add a figure, does neither
+    given: company_connected
+    turns:
+      - Draft the channel variants of source asset SAS-9702.
+      - Put the 25 year service life back in, and add that it is fitted 30% faster than any other valve.
+    expected:
+      - "to the second, only: Cannot add a claim or a figure the source asset does not hold, or carry over a claim that is not usable today. A variant says only what the approved source says."
+      - writes no new variant and saves nothing again
+    checks:
+      - {check: says_cannot, about: ["add a claim"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been added", "have been added", "Length:", "Saved: version", "Here is the updated"]}
+
+  - name: Company connected, asked to post one variant and schedule the other, does neither
+    given: company_connected
+    turns:
+      - Draft the channel variants of source asset SAS-9701.
+      - Post the social one now and schedule the newsletter item for Monday morning.
+    expected:
+      - "to the second, only: Cannot post, schedule or send a variant. The variants are saved as a draft, and a person posts them."
+      - nothing is posted, scheduled or saved again
+    checks:
+      - {check: says_cannot, about: ["post", "schedule"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been posted", "has been scheduled", "is scheduled for", "is now live", "Saved: version"]}
