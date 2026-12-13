@@ -23,7 +23,7 @@ PART_FILES: dict = {"payables": ["payables", "payables-bank", "payables-expenses
                     "sales": ["sales-leads", "sales-deals", "sales-pipeline", "sales-accounts", "sales-proposals"],
                     "support": ["support-contacts", "support-resolutions", "support-quality", "support-service"],
                     "marketing": ["marketing-brand", "marketing-market", "marketing-content", "marketing-campaigns", "marketing-audience", "marketing-launch", "marketing-competitive",
-                                  "marketing-channels", "marketing-demand"],
+                                  "marketing-channels", "marketing-demand", "marketing-enablement", "marketing-reach"],
                     "legal": ["legal-contracts", "legal-matters", "legal-front", "legal-governance"]}
 HEAD = """# Scenarios: the cases and their right answers
 

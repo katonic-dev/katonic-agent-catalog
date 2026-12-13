@@ -18,8 +18,14 @@ This file makes the app and lets each part register its operations on it:
   with the sequence drafts.
 - marketing_demand: the search queries with the pages shown for each, the search content review and the plan drafts,
   and the target accounts with their weekly signals and the digest drafts.
+- marketing_enablement: the proposal requests with the library of approved answers and the proposal drafts, the case
+  study requests with their interview notes, outcome figures and quotes and the case study drafts, and the FAQ requests
+  with their buyer questions and the answer drafts.
+- marketing_reach: the markets with their glossaries and claim rules, the localisation requests and the localised
+  drafts, and the events of the event calendar with their abstracts, attendance counts and the event pack drafts.
 The rules of every part are listed by one read here. Nothing in this system publishes, posts, schedules or sends anything,
-changes a bid, a budget or a consent record; every save is a draft, and there is no change operation.
+submits anything to a customer, or changes a bid, a budget or a consent record; every save is a draft, and there is no
+change operation.
 """
 
 from __future__ import annotations
@@ -28,7 +34,8 @@ from fastapi import Query
 
 from ..common import Ctx, make_subapp, reg
 from . import (marketing_audience, marketing_brand, marketing_campaigns, marketing_channels, marketing_competitive,
-               marketing_content, marketing_demand, marketing_launch, marketing_market)
+               marketing_content, marketing_demand, marketing_enablement, marketing_launch, marketing_market,
+               marketing_reach)
 from .marketing_shared import any_word, found, looked_for, upper
 
 KEY = "marketing"
@@ -40,11 +47,15 @@ LINE = ("The brand guide, brand names and domains, product messaging, the claims
         "the launches with their facts and messaging packs; the tracked questions with their answer visibility, and "
         "the battlecards; the paid campaigns with their ad groups, search terms and pace, the source assets with "
         "their channel variants, and the lifecycle email sequence requests; the search queries with the pages to "
-        "refresh and the briefs to write, and the target accounts with their weekly signals.")
+        "refresh and the briefs to write, and the target accounts with their weekly signals; the proposal requests "
+        "with the approved answers, the case study requests with their material, and the FAQ requests with their "
+        "buyer questions; the markets with their glossaries and the localisation requests, and the events with "
+        "their abstracts and attendance counts.")
 
 PARTS = [marketing_brand, marketing_market, marketing_content, marketing_campaigns, marketing_audience, marketing_launch,
-         marketing_competitive, marketing_channels, marketing_demand]
-PREFIXES = ("BRW", "RSR", "CNR", "CPR", "AUD", "PLC", "CBR", "LNC", "ASV", "BTC", "PDM", "VAR", "LSQ", "SCP", "ACS")
+         marketing_competitive, marketing_channels, marketing_demand, marketing_enablement, marketing_reach]
+PREFIXES = ("BRW", "RSR", "CNR", "CPR", "AUD", "PLC", "CBR", "LNC", "ASV", "BTC", "PDM", "VAR", "LSQ", "SCP", "ACS", "PRA",
+            "CSY", "FAQ", "LCL", "EPK")
 
 
 def build(ctx: Ctx):
@@ -71,7 +82,13 @@ def build(ctx: Ctx):
         "variant can be written for, each with its limit; the lifecycle stages of customer companies, the requests "
         "for an email sequence with the consent each rests on and the sequences on file; the search queries with "
         "the pages of ours shown for each, the pages to refresh, the pages that compete and the briefs to write; "
-        "and the target accounts with their signals week by week and what changed in the newest four weeks. A "
+        "the target accounts with their signals week by week and what changed in the newest four weeks; the "
+        "requests for proposal from customer companies with the library of approved answers, each current, stale or "
+        "withdrawn; the case study requests with their interview notes, outcome figures and quotes, each quote with "
+        "its consent status; the FAQ requests with their buyer questions and the claims that bear on each; the "
+        "markets with their language variant, units, date format, glossary and claim rules, and the requests to "
+        "localise a source asset for one; and the events of the event calendar with their session abstracts, the "
+        "topics of their speakers by role and their attendance counts by segment. A "
         "cohort is a count and never a list of people, and a profile is of a company. It reads the "
         "register, the sales system's products, accounts, customer references and opportunities, the support system's "
         "tickets and survey comments and the legal system's IP register through the store, and changes none of them. "
@@ -85,12 +102,15 @@ def build(ctx: Ctx):
          "the audience rules AUD-1 to AUD-7, the pre-launch rules PLC-1 to PLC-6, the campaign brief rules CBR-1 to "
          "CBR-6, the launch rules LNC-1 to LNC-6, the answer visibility rules ASV-1 to ASV-6, the battlecard rules "
          "BTC-1 to BTC-6, the paid media rules PDM-1 to PDM-6, the variant rules VAR-1 to VAR-6, the lifecycle sequence "
-         "rules LSQ-1 to LSQ-6, the search content rules SCP-1 to SCP-6 and the account signal rules ACS-1 to ACS-6. "
-         "Filters, all optional: a prefix (BRW, RSR, CNR, CPR, AUD, PLC, CBR, LNC, ASV, BTC, PDM, VAR, LSQ, SCP or ACS) "
-         "and words (a rule matches when any word is in its text). It reads only.")
+         "rules LSQ-1 to LSQ-6, the search content rules SCP-1 to SCP-6, the account signal rules ACS-1 to ACS-6, the "
+         "proposal answer rules PRA-1 to PRA-6, the case study rules CSY-1 to CSY-6, the FAQ rules FAQ-1 to FAQ-6, the "
+         "localisation rules LCL-1 to LCL-6 and the event pack rules EPK-1 to EPK-6. Filters, all optional: a prefix "
+         "(BRW, RSR, CNR, CPR, AUD, PLC, CBR, LNC, ASV, BTC, PDM, VAR, LSQ, SCP, ACS, PRA, CSY, FAQ, LCL or EPK) and "
+         "words (a rule matches when any word is in its text). It reads only.")
     def list_marketing_rules(prefix: str | None = Query(None, description="Only the rules with this prefix: BRW, RSR, "
                                                                            "CNR, CPR, AUD, PLC, CBR, LNC, ASV, BTC, PDM, "
-                                                                           "VAR, LSQ, SCP or ACS."),
+                                                                           "VAR, LSQ, SCP, ACS, PRA, CSY, FAQ, LCL or "
+                                                                           "EPK."),
                              words: str | None = Query(None, description="Words to look for; any word matches.")):
         items = sorted((x for x in st.data.get("mk_rules", {}).values()
                         if (not prefix or x["id"].split("-")[0] == upper(prefix).rstrip("-")) and any_word(words, x["text"])),
