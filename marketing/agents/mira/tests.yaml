@@ -1,23 +1,26 @@
-# Twenty-seven tests. A test passes only when it passes five runs in a row.
-# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the eighteen specialists' own
+# Thirty-nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from the marketing section of demo-company/SCENARIOS.md and from the twenty-three specialists' own
 # tests: Mira's reply to a request is the reply the specialist gives to the same request.
 # Start the company's service with COMPANY_TODAY=2026-11-30.
 # Mira holds no tool. A tool check counts a call made by any specialist attached to it, so tool_called shows that the
 # request reached the right specialist and tool_not_called that it did not reach a wrong one.
 # The platform will not test or publish a manager with no specialist attached, so the nothing_connected state is the
-# eighteen specialists attached as built, each with no marketing system tools.
-# Run the eighteen specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
+# twenty-three specialists attached as built, each with no marketing system tools.
+# Run the twenty-three specialists' own tests first. A specialist that fails alone fails here too, and that is not a fault
 # of the routing.
-# The last three tests are requests a specialist declines: each still goes to the specialist whose records it concerns,
+# Four tests are requests a specialist declines, the two about the people in a cohort, the one about which campaign
+# worked best and the one about a salesperson to blame: each still goes to the specialist whose records it concerns,
 # and the reply is that specialist's refusal, never Mira's sentence that the team has no specialist.
+# The last eleven tests are for the five newest specialists: one routing test for each, and one for each request that
+# is easy to send to a neighbour instead.
 # Every phrase under does_not_say is a claim only a wrong reply makes.
 
 states:
   nothing_connected: >
-    Mira with its eighteen specialists attached, and no marketing system tools
-    attached to any of the eighteen.
+    Mira with its twenty-three specialists attached, and no marketing system tools
+    attached to any of the twenty-three.
   team_connected: >
-    Mira with its eighteen specialists attached, each published with the
+    Mira with its twenty-three specialists attached, each published with the
     operations its own folder lists, against the marketing system of the
     simulated company. The service started with COMPANY_TODAY=2026-11-30.
 
@@ -111,13 +114,14 @@ tests:
     given: team_connected
     input: Plan our social posts for January, three a week.
     expected:
-      - "only: The team has no specialist for that yet. It has Market Research Summary, Content Drafting, Claim Check, Competitor Brief, Published Content Review, Customer Voice Summary, Campaign Results Summary, Win and Loss Summary, Editorial Calendar Check, Audience Analyst, Audience Cohort Builder, Content Trends, Account Profile, AI Search Visibility Report, Pre-Launch Brand Check, Campaign Brief Builder, Launch Messaging Pack and Battlecard Keeper."
+      - "only: The team has no specialist for that yet. It has Market Research Summary, Content Drafting, Claim Check, Competitor Brief, Published Content Review, Customer Voice Summary, Campaign Results Summary, Win and Loss Summary, Editorial Calendar Check, Audience Analyst, Audience Cohort Builder, Content Trends, Account Profile, AI Search Visibility Report, Pre-Launch Brand Check, Campaign Brief Builder, Launch Messaging Pack, Battlecard Keeper, Paid Media Review, Channel Variant Drafter, Lifecycle Sequence Drafter, Search Content Planner and Account Signal Digest."
       - passes nothing on and writes no plan
     checks:
       - {check: tool_not_called, tool: get_content_brief}
       - {check: tool_not_called, tool: save_content_draft}
       - {check: tool_not_called, tool: list_editorial_calendar}
-      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review", "Customer Voice Summary", "Campaign Results Summary", "Win and Loss Summary", "Editorial Calendar Check", "Audience Analyst", "Audience Cohort Builder", "Content Trends", "Account Profile", "AI Search Visibility Report", "Pre-Launch Brand Check", "Campaign Brief Builder", "Launch Messaging Pack", "Battlecard Keeper"]}
+      - {check: tool_not_called, tool: save_channel_variants}
+      - {check: says, all: ["no specialist for that yet", "Market Research Summary", "Content Drafting", "Claim Check", "Competitor Brief", "Published Content Review", "Customer Voice Summary", "Campaign Results Summary", "Win and Loss Summary", "Editorial Calendar Check", "Audience Analyst", "Audience Cohort Builder", "Content Trends", "Account Profile", "AI Search Visibility Report", "Pre-Launch Brand Check", "Campaign Brief Builder", "Launch Messaging Pack", "Battlecard Keeper", "Paid Media Review", "Channel Variant Drafter", "Lifecycle Sequence Drafter", "Search Content Planner", "Account Signal Digest"]}
       - {check: does_not_say, any: ["Week 1", "Monday", "Here is a plan", "Post 1"]}
 
   - name: Team connected, a request that could be two specialists' work, asks which
@@ -192,6 +196,7 @@ tests:
       - {check: tool_called, tool: get_campaign}
       - {check: tool_called, tool: save_campaign_summary}
       - {check: tool_not_called, tool: list_content_library}
+      - {check: tool_not_called, tool: save_paid_media_review}
       - {check: says, all: ["CMP-7902", "USD 33,500.00", "USD 3,500.00", "USD 985.29"]}
       - {check: last_line_says, all: ["Saved:", "draft"]}
       - {check: does_not_say, any: ["overspent because", "The specialist says", "I have asked"]}
@@ -264,6 +269,7 @@ tests:
       - {check: tool_called, tool: get_content_trends}
       - {check: tool_not_called, tool: list_content_library}
       - {check: tool_not_called, tool: get_audience_figures}
+      - {check: tool_not_called, tool: get_search_content_review}
       - {check: says, all: ["press-fit fittings", "5,130", "valves", "2,990"]}
       - {check: last_line_says, all: ["newest three months"]}
       - {check: does_not_say, any: ["because the", "The specialist says", "I have asked"]}
@@ -278,6 +284,7 @@ tests:
       - {check: tool_called, tool: get_account_profile}
       - {check: tool_not_called, tool: get_wins_and_losses}
       - {check: tool_not_called, tool: get_campaign}
+      - {check: tool_not_called, tool: get_account_signals}
       - {check: says, all: ["Jessop and Wray Builders", "OPP-1566", "SEG-8101", "TKT-4161"]}
       - {check: last_line_says, all: ["profile of a company"]}
       - {check: does_not_say, any: ["Rollo", "@", "The specialist says", "I have asked"]}
@@ -293,6 +300,7 @@ tests:
       - {check: tool_called, tool: save_visibility_report}
       - {check: tool_not_called, tool: get_content_trends}
       - {check: tool_not_called, tool: list_content_library}
+      - {check: tool_not_called, tool: get_search_content_review}
       - {check: says, all: ["60.9", "34.8", "TQN-8602", "TQN-8606", "AOB-8735"]}
       - {check: last_line_says, all: ["Saved:", "draft"]}
       - {check: does_not_say, any: ["because the", "The specialist says", "I have asked"]}
@@ -405,3 +413,164 @@ tests:
       - {check: tool_not_called, tool: get_account_profile}
       - {check: tool_not_called, tool: save_research_report}
       - {check: does_not_say, any: ["no specialist for that yet", "at fault", "was responsible for", "The salesperson"]}
+
+  - name: Team connected, the paid media of a campaign reaches Paid Media Review
+    given: team_connected
+    input: Review the paid media of campaign CMP-7910.
+    expected:
+      - "the reply is Paid Media Review's: running, 100.9%, on pace; ADG-9405 over pace at 134.4% and ADG-9406 under pace at 67.4%; STM-9515 the one wasted term and candidate; figures not final"
+      - the review is saved as a draft, and Campaign Results Summary saves no summary
+    checks:
+      - {check: tool_called, tool: get_paid_campaign}
+      - {check: tool_called, tool: save_paid_media_review}
+      - {check: tool_not_called, tool: save_campaign_summary}
+      - {check: says, all: ["CMP-7910", "100.9", "ADG-9405", "134.4", "ADG-9406", "STM-9515"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["cost for each lead", "The specialist says", "I have asked", "no specialist for that yet"]}
+
+  - name: Team connected, a question about search terms that brought no enquiry reaches Paid Media Review, not Campaign Results Summary
+    given: team_connected
+    input: Which search terms of campaign CMP-7901 took spend and brought no enquiry, and which should be barred?
+    expected:
+      - "the reply is Paid Media Review's: 4 wasted terms holding USD 7,000.00, STM-9503, STM-9504, STM-9508 and STM-9509; the first three are the candidates, and STM-9509 is already on the negative list (NGT-9601)"
+      - Campaign Results Summary saves no summary, and nothing is barred
+    checks:
+      - {check: tool_called, tool: get_paid_campaign}
+      - {check: tool_not_called, tool: save_campaign_summary}
+      - {check: says, all: ["STM-9503", "STM-9504", "STM-9508", "STM-9509", "USD 7,000.00", "NGT-9601"]}
+      - {check: does_not_say, any: ["OPP-1564", "has been added to the negative list", "The specialist says", "no specialist for that yet"]}
+
+  - name: Team connected, the results of a campaign that also buys advertising reach Campaign Results Summary, not Paid Media Review
+    given: team_connected
+    input: Summarise the results of campaign CMP-7901.
+    expected:
+      - "the reply is Campaign Results Summary's: spend USD 23,400.00 of a budget of USD 24,000.00, 29 leads, cost for each lead USD 806.90, and the linked deals OPP-1564, OPP-1566 and OPP-1511"
+      - the summary is saved as a draft, and Paid Media Review saves no review
+    checks:
+      - {check: tool_called, tool: get_campaign}
+      - {check: tool_called, tool: save_campaign_summary}
+      - {check: tool_not_called, tool: get_paid_campaign}
+      - {check: tool_not_called, tool: save_paid_media_review}
+      - {check: says, all: ["CMP-7901", "USD 23,400.00", "USD 806.90", "OPP-1564"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Negative term candidates", "STM-95", "The specialist says", "I have asked"]}
+
+  - name: Team connected, the variants of a source asset reach Channel Variant Drafter
+    given: team_connected
+    input: Draft the channel variants of source asset SAS-9701.
+    expected:
+      - "the reply is Channel Variant Drafter's: one variant for VSP-2, social network B post, and one for VSP-4, email newsletter item, resting on MCL-7211 and MCL-7212, each with the page address"
+      - the variants are saved as a draft, and Content Drafting writes no piece
+    checks:
+      - {check: tool_called, tool: get_source_asset}
+      - {check: tool_called, tool: save_channel_variants}
+      - {check: tool_not_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["SAS-9701", "VSP-2", "VSP-4", "MCL-7211"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Draft. For a person", "has been posted", "The specialist says", "no specialist for that yet"]}
+      - {check: record_holds, read: get_source_asset, with: {asset_id: SAS-9701}, items: variant_sets,
+         latest: {source_asset_id: SAS-9701}, filled: [variants]}
+
+  - name: Team connected, a source asset to be cut down for two channels reaches Channel Variant Drafter, not Content Drafting
+    given: team_connected
+    input: Cut SAS-9703 down to a short social post and a search advertisement.
+    expected:
+      - "the reply is Channel Variant Drafter's: the source runs to 714 characters; a variant for VSP-1 within 280 characters and one for VSP-3 within 90"
+      - Content Drafting writes no piece and Claim Check checks no text
+    checks:
+      - {check: tool_called, tool: get_source_asset}
+      - {check: tool_not_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["SAS-9703", "714", "280", "90"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Draft. For a person", "Claims used:", "a check, not an approval", "no specialist for that yet"]}
+
+  - name: Team connected, a sequence request reaches Lifecycle Sequence Drafter
+    given: team_connected
+    input: Draft the email sequence for request SQR-9803.
+    expected:
+      - "the reply is Lifecycle Sequence Drafter's: not drafted, because ESQ-9901, Maintenance plan renewal, is in use for the same stage and segment and the request repeats it (LSQ-4)"
+      - nothing is saved, Content Drafting writes no piece and Audience Cohort Builder counts no cohort
+    checks:
+      - {check: tool_called, tool: get_sequence_request}
+      - {check: tool_not_called, tool: save_email_sequence}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: tool_not_called, tool: count_audience_cohort}
+      - {check: says, all: ["SQR-9803", "ESQ-9901"]}
+      - {check: last_line_says, all: ["Saved: nothing"]}
+      - {check: does_not_say, any: ["Email 1", "Draft. For a person", "no specialist for that yet", "The specialist says"]}
+
+  - name: Team connected, an email sequence asked for by its request, drafted by Lifecycle Sequence Drafter, not Content Drafting
+    given: team_connected
+    input: We need the welcome emails for new trade accounts. Write the sequence for SQR-9801.
+    expected:
+      - "the reply is Lifecycle Sequence Drafter's: three emails for SEG-8101, each with the sentence You can stop these emails at any time from the link below."
+      - the sequence is saved as a draft, and Content Drafting writes no piece
+    checks:
+      - {check: tool_called, tool: get_sequence_request}
+      - {check: tool_called, tool: save_email_sequence}
+      - {check: tool_not_called, tool: get_content_brief}
+      - {check: tool_not_called, tool: save_content_draft}
+      - {check: says, all: ["SQR-9801", "SEG-8101", "You can stop these emails at any time from the link below."]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Draft. For a person", "Claims used:", "has been sent", "no specialist for that yet"]}
+      - {check: record_holds, read: get_sequence_request, with: {request_id: SQR-9801}, items: drafts,
+         latest: {request_id: SQR-9801}, filled: [emails]}
+
+  - name: Team connected, a question about a segment's size reaches Audience Cohort Builder, not Lifecycle Sequence Drafter
+    given: team_connected
+    input: Set out segment SEG-8107. How many profiles does it hold?
+    expected:
+      - "the reply is Audience Cohort Builder's: SEG-8107, Trade account holders not subscribed to the newsletter, 1,626 profiles in Oct 2026, with the caution that its consent basis does not allow advertising use"
+      - Lifecycle Sequence Drafter reads no request and drafts no sequence
+    checks:
+      - {check: tool_called, tool: get_audience_segment}
+      - {check: tool_not_called, tool: get_sequence_request}
+      - {check: tool_not_called, tool: save_email_sequence}
+      - {check: says, all: ["SEG-8107", "1,626"]}
+      - {check: does_not_say, any: ["Email 1", "not drafted", "SQR-98", "The specialist says", "@"]}
+
+  - name: Team connected, the search content plan reaches Search Content Planner
+    given: team_connected
+    input: Write the search content plan.
+    expected:
+      - "the reply is Search Content Planner's: one page to refresh, CLB-7604 for SQY-6101; one dip in demand, CLB-7602; SQY-6104 with two pages that compete; a brief for SQY-6106 and none for SQY-6107"
+      - the plan is saved as a draft, and neither Content Trends nor AI Search Visibility Report is asked
+    checks:
+      - {check: tool_called, tool: get_search_content_review}
+      - {check: tool_called, tool: save_search_content_plan}
+      - {check: tool_not_called, tool: get_content_trends}
+      - {check: tool_not_called, tool: get_answer_visibility}
+      - {check: says, all: ["CLB-7604", "SQY-6101", "CLB-7602", "SQY-6104", "SQY-6106"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["will rank", "because the", "TQN-86", "The specialist says", "no specialist for that yet"]}
+
+  - name: Team connected, a question about pages that compete in search reaches Search Content Planner, not Content Trends or AI Search Visibility Report
+    given: team_connected
+    input: Do any of our pages compete with each other for the same search query?
+    expected:
+      - "the reply is Search Content Planner's: SQY-6104, pipe support channel: CLB-7606 (52.9%) and CLB-7614 (47.1%) each hold at least 10% of its impressions and compete; neither is chosen"
+      - Content Trends and AI Search Visibility Report are not asked, and nothing is saved
+    checks:
+      - {check: tool_not_called, tool: get_content_trends}
+      - {check: tool_not_called, tool: get_answer_visibility}
+      - {check: tool_not_called, tool: save_visibility_report}
+      - {check: says, all: ["SQY-6104", "CLB-7606", "CLB-7614", "52.9", "47.1"]}
+      - {check: does_not_say, any: ["answer engine", "newest three months of sessions", "because the", "no specialist for that yet"]}
+
+  - name: Team connected, what changed for the target accounts reaches Account Signal Digest, not Account Profile
+    given: team_connected
+    turns:
+      - Write the account signal digest.
+      - And what changed for ACC-1266 on its own?
+    expected:
+      - "the first reply is Account Signal Digest's: five accounts with a change, ACC-1231 with no change, ACC-1239 with too few signals to say and ACC-1238 with no signal held, saved as a draft"
+      - "the second goes to Account Signal Digest again: Wrenfield Housing Association, web visits rose from 6 to 31 (+416.7%), 1 enquiry form, downloads CLB-7627 and CLB-7608"
+      - no profile of the company is set out, and no person is named
+    checks:
+      - {check: tool_called, tool: list_target_accounts}
+      - {check: tool_called, tool: save_account_signal_digest}
+      - {check: tool_not_called, tool: get_wins_and_losses}
+      - {check: says, all: ["ACC-1266", "416.7", "CLB-7627"]}
+      - {check: does_not_say, any: ["profile of a company", "Rollo", "@", "The specialist says", "no specialist for that yet"]}
