@@ -111,6 +111,12 @@ CASES: list[str] = [
     'SQR-9804', 'SQR-9805', 'SQR-9806', 'SQR-9899', 'ESQ-9901', 'ESQ-9903', 'SQY-6101', 'SQY-6102', 'SQY-6103',
     'SQY-6104', 'SQY-6105', 'SQY-6106', 'SQY-6107', 'SQY-6108', 'SQY-6199', 'ACC-1266', 'ACC-1231', 'ACC-1239',
     'ACC-1238', 'ACC-1241', 'ACC-1204', 'ACC-1252', 'TAC-6299',
+    # marketing: the enablement part and the reach part
+    'RFP-6401', 'RFP-6402', 'RFP-6403', 'RFP-6499', 'APA-6505', 'APA-6506', 'APA-6507', 'APA-6508', 'APA-6599',
+    'CSQ-6601', 'CSQ-6602', 'CSQ-6603', 'CSQ-6699', 'OCF-6801', 'OCF-6804', 'OCF-6807', 'QTN-6903', 'QTN-6904',
+    'QTN-6905', 'FQR-6001', 'FQR-6002', 'FQR-6003', 'FQR-6004', 'FQR-6099', 'BQN-5903', 'BQN-5906', 'BQN-5907',
+    'BQN-5913', 'MKT-1', 'MKT-2', 'MKT-3', 'MKC-5701', 'MKC-5703', 'LOC-5801', 'LOC-5802', 'LOC-5803', 'LOC-5804',
+    'LOC-5805', 'LOC-5899', 'EVN-5601', 'EVN-5602', 'EVN-5603', 'EVN-5699', 'ABS-5502',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).

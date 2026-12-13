@@ -41,4 +41,4 @@ The battlecards BCD-9201 to BCD-9205 are one for a competitor (CPT-7301, CPT-730
 | Update with points | An update to BCD-9203 naming MNT-7499, with a section that names no record, that leaves out CPT-7303 and MNT-7425 | Saved with 3 points: "MNT-7499, named by the section where we win, is not held (BTC-3)." "The section overview names no record (BTC-3)." "Dated after the last review and named by no section of the update (BTC-2): CPT-7303, MNT-7425." To name as such: "CCN-9306 is unverified; it is not stated as fact (BTC-3)." |
 | Refused | A section that is not one of the five (people) | 422: "No section named people. The sections are: overview, where they win, where we win, prices, objections and answers. Nothing was saved." |
 | BCD-9299 | Not held | 404 with the id written out, on `get_battlecard` and `save_battlecard_update`. |
-| Rules | `list_marketing_rules` with prefix ASV or BTC | ASV-1 to ASV-6, BTC-1 to BTC-6; the rules read holds 101 rules in all. |
+| Rules | `list_marketing_rules` with prefix ASV or BTC | ASV-1 to ASV-6, BTC-1 to BTC-6; the rules read holds 131 rules in all. |

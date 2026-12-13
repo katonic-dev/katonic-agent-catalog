@@ -17,6 +17,11 @@
   sequence requests, sequences on file and suppression rules with the lifecycle sequence rules.
 - seed_marketing_demand: the search queries with the pages shown for each and the search content rules, and the target
   accounts with their weekly signal rows and the account signal rules.
+- seed_marketing_enablement: the proposal requests and the library of approved answers with the proposal answer rules,
+  the case study requests with their interview notes, outcome figures and quotes and the case study rules, and the FAQ
+  requests with their buyer questions and the FAQ rules.
+- seed_marketing_reach: the markets with their glossaries, the market claim rules and the localisation requests with
+  the localisation rules, and the events with their abstracts and attendance counts and the event pack rules.
 
 Two parts may give the same record set (mk_rules); their records are merged by id, and an id held by two parts stops the
 build. The marketing team's employees are in seed_registry.py (MARKETING_ROWS).
@@ -34,13 +39,15 @@ from . import seed_marketing_channels as channels
 from . import seed_marketing_competitive as competitive
 from . import seed_marketing_content as content
 from . import seed_marketing_demand as demand
+from . import seed_marketing_enablement as enablement
 from . import seed_marketing_launch as launch
 from . import seed_marketing_market as market
+from . import seed_marketing_reach as reach
 
 PARTS = [(brand, brand.build_brand), (market, market.build_market), (content, content.build_content),
          (campaigns, campaigns.build_campaigns), (audience, audience.build_audience), (launch, launch.build_launch),
          (competitive, competitive.build_competitive), (channels, channels.build_channels),
-         (demand, demand.build_demand)]
+         (demand, demand.build_demand), (enablement, enablement.build_enablement), (reach, reach.build_reach)]
 
 
 def build_marketing(today: date) -> dict:

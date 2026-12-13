@@ -698,7 +698,7 @@ def test_the_audience_rules_are_in_the_rules_read(client):
     assert "smaller than 50 profiles" in rules[3]["text"] and "never a list of people" in rules[4]["text"]
     assert "never of a person" in rules[5]["text"] and "no cause is given" in rules[6]["text"]
     every = [r["id"] for r in get(client, "/rules")["items"]]
-    assert len(every) == 101 and every[33:42] == ["CPR-6"] + [f"AUD-{n}" for n in range(1, 8)] + ["PLC-1"]
+    assert len(every) == 131 and every[33:42] == ["CPR-6"] + [f"AUD-{n}" for n in range(1, 8)] + ["PLC-1"]
 
 
 def test_the_reads_change_nothing(client):
@@ -709,10 +709,10 @@ def test_the_reads_change_nothing(client):
     assert client.get("/admin/changes", headers=H).json()["changed"] is False
 
 
-def test_the_marketing_system_holds_seventy_three_operations(client):
+def test_the_marketing_system_holds_ninety_four_operations(client):
     doc = client.get(P + "/openapi.json").json()
     ops = {op["operationId"]: op for item in doc["paths"].values() for op in item.values()}
-    assert len(ops) == 73
+    assert len(ops) == 94
     names = ("list_audience_sources", "get_audience_figures", "list_audience_segments", "get_audience_segment",
              "count_audience_cohort", "list_audience_cohorts", "save_audience_cohort", "get_content_trends",
              "get_account_profile")
