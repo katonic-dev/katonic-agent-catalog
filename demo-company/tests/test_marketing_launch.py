@@ -424,7 +424,7 @@ def test_the_rules_of_the_part_are_in_the_rules_read(client):
     assert plc["PLC-2"]["sentence"] == "Loads are for the fixings and wall types named on the product sheet."
     assert plc["PLC-3"]["market"] == "Ostrenia" and "potable" in plc["PLC-4"]["words"]
     every = [r["id"] for r in get(client, "/rules")["items"]]
-    assert len(every) == 71 and every[40:60] == ["AUD-7"] + [f"PLC-{k}" for k in range(1, 7)] + \
+    assert len(every) == 101 and every[40:60] == ["AUD-7"] + [f"PLC-{k}" for k in range(1, 7)] + \
         [f"CBR-{k}" for k in range(1, 7)] + [f"LNC-{k}" for k in range(1, 7)] + ["ASV-1"]
 
 
