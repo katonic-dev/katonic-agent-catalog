@@ -604,7 +604,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Marketing
 
-19 agents and 194 tests, built against Tarnwell Group, a simulated company. [The pack](../marketing/README.md).
+19 agents and 195 tests, built against Tarnwell Group, a simulated company. [The pack](../marketing/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
