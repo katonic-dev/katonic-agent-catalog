@@ -12,6 +12,11 @@
   brief template and the campaign brief rules, and the launches with their product facts and the launch rules.
 - seed_marketing_competitive: the answer engines, the tracked buyer questions and their captures with the answer
   visibility rules, and the battlecards with the competitor change notes and the battlecard rules.
+- seed_marketing_channels: the ad groups, search terms and negative terms of the campaigns that buy advertising with
+  the paid media rules, the variant channels and the source assets with the variant rules, and the lifecycle stages,
+  sequence requests, sequences on file and suppression rules with the lifecycle sequence rules.
+- seed_marketing_demand: the search queries with the pages shown for each and the search content rules, and the target
+  accounts with their weekly signal rows and the account signal rules.
 
 Two parts may give the same record set (mk_rules); their records are merged by id, and an id held by two parts stops the
 build. The marketing team's employees are in seed_registry.py (MARKETING_ROWS).
@@ -25,14 +30,17 @@ from datetime import date
 from . import seed_marketing_audience as audience
 from . import seed_marketing_brand as brand
 from . import seed_marketing_campaigns as campaigns
+from . import seed_marketing_channels as channels
 from . import seed_marketing_competitive as competitive
 from . import seed_marketing_content as content
+from . import seed_marketing_demand as demand
 from . import seed_marketing_launch as launch
 from . import seed_marketing_market as market
 
 PARTS = [(brand, brand.build_brand), (market, market.build_market), (content, content.build_content),
          (campaigns, campaigns.build_campaigns), (audience, audience.build_audience), (launch, launch.build_launch),
-         (competitive, competitive.build_competitive)]
+         (competitive, competitive.build_competitive), (channels, channels.build_channels),
+         (demand, demand.build_demand)]
 
 
 def build_marketing(today: date) -> dict:
