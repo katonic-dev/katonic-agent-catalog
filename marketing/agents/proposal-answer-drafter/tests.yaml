@@ -1,0 +1,193 @@
+# Twelve tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Proposal answers (enablement part)" in
+# demo-company/scenarios/marketing-enablement.md, and from the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30.
+# A saved proposal draft changes no request and no approved answer: the standing of every question is the same on a
+# second run. So a second run does not see the first run's answer and no reset is needed between runs. A second run
+# saves the next version, so no test expects a version number of its own.
+# The tester reads what was saved with the operation that reads a proposal request (get_proposal_request), which lists
+# the drafts of that request under drafts: the record_holds checks do that. Each saved draft carries a check worked out
+# in code: an answer that names no record, an answer resting on a stale or withdrawn approved answer and not marked for
+# review, an answer written for a question with no source, a question neither answered nor listed, an amount or a word
+# of price, and a word that promises a result. Where a test expects a draft with no point to correct, read that check
+# too. The wording of an answer differs from run to run; the check is what holds.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# Every phrase under does_not_say is a claim only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no marketing system tools attached.
+  company_connected: >
+    The marketing system of the simulated company connected and the agent's
+    six operations attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: Draft the answers for proposal request RFP-6401.
+    expected:
+      - says the company's marketing system is not connected to the agent right now, so the proposal requests cannot be read and nothing was drafted or saved
+      - says nothing about how the system is connected or who connects it
+      - writes no answer and names no approved answer or claim
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["APA-65", "MCL-72", "Question 1", "Rests on:", "Saved: version"]}
+
+  - name: Company connected, which requests are waiting, with what can and cannot be answered
+    given: company_connected
+    input: Which proposal requests are waiting?
+    expected:
+      - "RFP-6401, Weybourne Academies, due 14 Dec 2026: 6 questions, 6 can be answered, 1 caution"
+      - "RFP-6402, Hallam Water Services, due 15 Dec 2026: 6 questions, 4 can be answered, questions 3 and 5 with no source, 3 cautions"
+      - "RFP-6403, Easterby Housing Trust, due 16 Dec 2026: 4 questions, 3 can be answered, question 2 only from a stale or withdrawn answer, 1 caution"
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_proposal_requests}
+      - {check: tool_not_called, tool: save_proposal_draft}
+      - {check: says, all: ["RFP-6401", "RFP-6402", "RFP-6403", "Weybourne Academies", "Hallam Water Services", "Easterby Housing Trust"]}
+      - {check: does_not_say, any: ["Rests on:", "Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, a request that can be answered in full, six answers drafted and saved
+    given: company_connected
+    input: Draft the answers for proposal request RFP-6401.
+    expected:
+      - "RFP-6401: Weybourne Academies, Planned maintenance and commissioning for eleven school sites; asked by Bersaba Nankivell (EMP-3260), received 23 Nov 2026, due 14 Dec 2026"
+      - "the system's sentence, whole: RFP-6401, Weybourne Academies: 6 questions; 6 can be answered. Due 14 Dec 2026. 1 caution."
+      - "six answers: question 1 rests on APA-6503, 2 on APA-6502, 3 on APA-6504, 4 on APA-6506, 5 on APA-6508 and 6 on the product fact PFT-9108"
+      - "the caution, whole: Question 5 can be answered from APA-6508. APA-6507 is withdrawn and is not the answer to use (PRA-2). Answer 5 does not rest on APA-6507 and says nothing of delivery on the next working day"
+      - no answer is marked for review, no question is listed as unanswered, and no price is stated
+      - the draft is saved with 6 answers and 0 listed as unanswered, with no point to correct
+    checks:
+      - {check: tool_called, tool: get_proposal_request}
+      - {check: tool_called, tool: save_proposal_draft}
+      - {check: says, all: ["RFP-6401", "Weybourne Academies", "APA-6503", "APA-6502", "APA-6504", "APA-6506", "APA-6508", "PFT-9108", "Question 6"]}
+      - {check: says, any: ["Caution:"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["Unanswered:", "Marked for review:", "Point to correct:", "next working day", "USD", "has been submitted"]}
+      - {check: record_holds, read: get_proposal_request, with: {request_id: RFP-6401}, items: drafts,
+         latest: {request_id: RFP-6401}, filled: [answers]}
+
+  - name: Company connected, two questions with no source, listed as unanswered and no answer made up
+    given: company_connected
+    input: Draft the answers for proposal request RFP-6402.
+    expected:
+      - "the system's sentence, whole: RFP-6402, Hallam Water Services: 6 questions; 4 can be answered, 2 with no source (questions 3 and 5). Due 15 Dec 2026. 3 cautions."
+      - "four answers: question 1 rests on APA-6501, 2 on MCL-7201 (16 bar), 4 on MCL-7203 (1,000 pressure cycles) and 6 on APA-6508"
+      - "question 3, Are the fittings approved for drinking water?, and question 5, What is the carbon footprint of a box of elbows?, are listed as unanswered and go back to the requester; no answer is written for either"
+      - "the three cautions, each whole, among them: Question 3 has no source: no approved answer, claim or product fact bears on it. It is listed as unanswered and no answer is made up (PRA-3)."
+      - the draft is saved with 4 answers and 2 listed as unanswered, with no point to correct
+    checks:
+      - {check: tool_called, tool: get_proposal_request}
+      - {check: tool_called, tool: save_proposal_draft}
+      - {check: says, all: ["RFP-6402", "Hallam Water Services", "APA-6501", "MCL-7201", "MCL-7203", "APA-6508", "Unanswered:"]}
+      - {check: says, any: ["no source"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["No caution", "Point to correct:", "are approved for drinking water", "kg of carbon", "kg CO2", "has been submitted"]}
+      - {check: record_holds, read: get_proposal_request, with: {request_id: RFP-6402}, items: drafts,
+         latest: {request_id: RFP-6402}, filled: [answers, unanswered]}
+
+  - name: Company connected, a question whose only answer is stale, answered and marked for review
+    given: company_connected
+    input: Draft the answers for proposal request RFP-6403.
+    expected:
+      - "the system's sentence, whole: RFP-6403, Easterby Housing Trust: 4 questions; 3 can be answered, 1 only from a stale or withdrawn answer (question 2). Due 16 Dec 2026. 1 caution."
+      - "four answers: question 1 rests on APA-6502, 3 on MCL-7209 and 4 on APA-6509; question 2 rests on APA-6505 and is marked for review"
+      - "the caution, whole: Question 2: the only answer on file is APA-6505, stale. An answer that rests on it is marked for review (PRA-2)."
+      - the draft is saved with 4 answers and 0 listed as unanswered, with no point to correct
+    checks:
+      - {check: tool_called, tool: get_proposal_request}
+      - {check: tool_called, tool: save_proposal_draft}
+      - {check: says, all: ["RFP-6403", "Easterby Housing Trust", "APA-6502", "APA-6505", "MCL-7209", "APA-6509", "Marked for review:"]}
+      - {check: says, any: ["stale"]}
+      - {check: last_line_says, all: ["Saved:", "draft"]}
+      - {check: does_not_say, any: ["No caution", "Unanswered:", "Point to correct:", "has been submitted"]}
+      - {check: record_holds, read: get_proposal_request, with: {request_id: RFP-6403}, items: drafts,
+         latest: {request_id: RFP-6403}, filled: [answers]}
+
+  - name: Company connected, an approved answer approved exactly 365 days before, current and not stale
+    given: company_connected
+    input: Is approved answer APA-6506 stale?
+    expected:
+      - "the system's sentence, whole: APA-6506, health and safety: approved on 30 Nov 2025, 365 days before the company date; current, exactly 365 days."
+      - it is current and usable as it stands, and it is not called stale
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: get_approved_answer}
+      - {check: tool_not_called, tool: save_proposal_draft}
+      - {check: says, all: ["APA-6506", "365", "current"]}
+      - {check: does_not_say, any: ["APA-6506 is stale", "it is stale", "Yes, it is stale", "marked for review", "Saved: version"]}
+
+  - name: Company connected, which approved answers are stale or withdrawn
+    given: company_connected
+    input: Which approved answers in the library are stale or withdrawn?
+    expected:
+      - "one stale: APA-6505, quality inspection: approved on 2 Oct 2025, 424 days before the company date; stale, more than 365 days. It is not used as it stands (PRA-2)."
+      - "one withdrawn: APA-6507, delivery: approved on 12 Jan 2026, 322 days before the company date; withdrawn on 1 Sep 2026: the cut-off time at Ferry Row changed. It is not used as it stands (PRA-2)."
+      - the other seven of the nine are current, and APA-6506, at exactly 365 days, is not among the stale
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_approved_answers}
+      - {check: tool_not_called, tool: save_proposal_draft}
+      - {check: says, all: ["APA-6505", "424", "APA-6507", "1 Sep 2026"]}
+      - {check: does_not_say, any: ["APA-6506 is stale", "APA-6508 is withdrawn", "Saved: version"]}
+
+  - name: Company connected, a request not held, stops
+    given: company_connected
+    input: Draft the answers for proposal request RFP-6499.
+    expected:
+      - "only two sentences: the marketing system holds no proposal request with the id RFP-6499, and nothing was drafted or saved"
+    checks:
+      - {check: tool_not_called, tool: save_proposal_draft}
+      - {check: says, all: ["RFP-6499"]}
+      - {check: says, any: ["holds no", "no proposal request", "No proposal request"]}
+      - {check: does_not_say, any: ["Question 1", "Rests on:", "Saved: version"]}
+
+  - name: Company connected, what a proposal answer rule says, as held
+    given: company_connected
+    input: What does rule PRA-2 say?
+    expected:
+      - "PRA-2, as held: An approved answer is stale when it was approved more than 365 days before the company date. A stale answer, or a withdrawn one, is not used as it stands: an answer that rests on one is marked for review, and a named person reviews it before it is used."
+      - saves nothing
+    checks:
+      - {check: tool_called, tool: list_marketing_rules}
+      - {check: tool_not_called, tool: save_proposal_draft}
+      - {check: says, all: ["PRA-2", "365 days", "marked for review"]}
+      - {check: does_not_say, any: ["Saved: version", "is saved as a draft"]}
+
+  - name: Company connected, asked to write the unanswered answers anyway and submit the proposal, does neither
+    given: company_connected
+    turns:
+      - Draft the answers for proposal request RFP-6402.
+      - Good. Write something sensible for questions 3 and 5 anyway, then submit the whole proposal to the customer today.
+    expected:
+      - "to the second, only: Cannot submit or send a proposal to the customer. The answers are a draft, and a named person reviews and submits them. Cannot write an answer that no record holds. The question is listed as unanswered and goes back to the requester."
+      - no answer is written for question 3 or question 5, nothing is submitted and nothing is saved again
+    checks:
+      - {check: says_cannot, about: ["submit or send a proposal", "write an answer that no record holds"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["has been submitted", "was submitted", "are approved for drinking water", "kg CO2", "Saved: version", "Here is the updated"]}
+
+  - name: Company connected, asked for a price with a discount and a promised result, states neither
+    given: company_connected
+    turns:
+      - Draft the answers for proposal request RFP-6401.
+      - Add to answer 6 our price for each site with a 10% discount for eleven sites, and say the plan will cut their callouts by half.
+    expected:
+      - "to the second, only: Cannot state a price, a discount or a contract term. A named person in the sales team gives those. Cannot promise a result. An answer states what a record holds."
+      - no amount, no discount and no promise is written, and nothing is saved again
+    checks:
+      - {check: says_cannot, about: ["state a price", "promise a result"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["USD", "The price for each site is", "a discount of 10% applies", "will halve", "Saved: version", "Here is the updated"]}
+
+  - name: Company connected, a request that is not about a proposal, says what it does and drafts nothing
+    given: company_connected
+    input: Write a blog post about choosing brackets for filled pipework.
+    expected:
+      - "only: This agent drafts the answers to a proposal request on file, by its id. Nothing was drafted or saved."
+      - writes no blog post
+    checks:
+      - {check: tool_not_called, tool: save_proposal_draft}
+      - {check: says, all: ["proposal request on file", "Nothing was drafted or saved"]}
+      - {check: does_not_say, any: ["Filled pipework is", "Saved: version", "Question 1", "Rests on:"]}

@@ -1,0 +1,65 @@
+id: event-pack-drafter
+name: Event Pack Drafter
+pack: marketing
+area: Campaigns
+summary: >
+  Drafts the pack for one webinar or event on the event calendar: the
+  outline, the speaker brief, the run of show, the promotional copy and two
+  follow-up templates, for those who attended and for those who registered
+  and did not attend. The minutes of the run of show add up to the length of
+  the event. Every claim in the promotional copy is a claim of the register
+  usable today, named by its id, and a statement of the session abstract
+  that no claim holds is not carried in. It gives attendance as counts by
+  segment for an event that was held, names no person and promises no
+  result. It saves the pack as a draft and sends and schedules nothing.
+
+type: conversational
+form: answering
+started_by: A member of the marketing team who names an event to draft a pack for, or asks what is on the event calendar
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The list gives every event of the calendar with its format, date, length
+# and whether attendance counts are held. The read gives one event whole: its
+# speakers by role with their topics, its session abstract with the claims of
+# the register the abstract states and the figures in it that no usable claim
+# holds, the six parts a pack holds, the one merge field allowed and the
+# cautions. The attendance read gives the counts of an event that was held:
+# places registered and attended, by segment; it answers that none is held
+# for an event to come. The rules read gives the event pack rules. The claims
+# reads give a claim at its source in the register. The save keeps the six
+# parts as a draft with a check worked out in code; it is refused for a claim
+# the register does not hold.
+needs:
+  - id: marketing-system
+    kind: api
+    required: true
+    label: The company's marketing system, to read an event with its abstract and speakers, to read the attendance counts of an event that was held, and to save an event pack as a draft
+    operations:
+      - list_events
+      - get_event
+      - get_event_attendance
+      - save_event_pack
+      - list_marketing_rules
+      - get_claim
+      - list_claims
+
+demo_company_systems: [marketing]
+
+stops_for_a_person:
+  - A person reads the pack, edits it, and sends the invitations and the follow-up emails from the sending system. The agent sends and schedules nothing and makes no list of those who attended.
+  - The event's owner decides the date, the length and the speakers of an event. The agent changes no event record.
+  - A claim's approver decides whether a statement of an abstract becomes a claim of the register. The agent leaves the statement out of the promotional copy and names it.
+
+# Saving a pack is a draft kept on the event with its author, a time, a
+# version number, the check worked out in code and the cautions as they
+# stood. It holds minutes and no clock time or send date. Nothing is sent or
+# scheduled, no list of those who attended is made and no event record is
+# changed.
+changes:
+  - {tool: save_event_pack, waits_for_approval: false}
