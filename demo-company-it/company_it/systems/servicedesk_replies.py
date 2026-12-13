@@ -7,6 +7,7 @@ as the reply, checks the record of pages that disagree, and checks whether the q
 Nothing here sends a reply, closes a ticket or writes to anyone.
 """
 
+import ast
 import json
 import re
 
@@ -64,7 +65,12 @@ def install(app, ctx: Ctx):
         try:
             value = json.loads(answer)
         except ValueError:
-            value = None
+            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
+            # Only literal values are read, so nothing in the answer is run.
+            try:
+                value = ast.literal_eval(answer)
+            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
+                value = None
         picks = value.get("picks") if isinstance(value, dict) else None
         if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
             raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
