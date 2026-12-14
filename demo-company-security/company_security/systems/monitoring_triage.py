@@ -9,6 +9,7 @@ related events and the similar closed cases, and works out a proposed verdict an
 and SE-AT-7. Nothing here closes, reclassifies or assigns an alert.
 """
 
+import ast
 import json
 
 from fastapi import HTTPException, Path, Query
@@ -120,7 +121,12 @@ def install(app, ctx: Ctx):
         try:
             value = json.loads(answer)
         except ValueError:
-            value = None
+            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
+            # Only literal values are read, so nothing in the answer is run.
+            try:
+                value = ast.literal_eval(answer)
+            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
+                value = None
         picks = value.get("picks") if isinstance(value, dict) else None
         if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
             raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
