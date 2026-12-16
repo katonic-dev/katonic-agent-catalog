@@ -91,7 +91,7 @@ The Katonic platform, the systems listed under `needs` in the agent's `agent.yam
 | [`retail/`](retail/README.md) | The retail and restaurants pack: 36 agents, the desks people use them through, and a store website with a chat box for the crew |
 | [`demo-retailer/`](demo-retailer/README.md) | Rowanmere Group, a simulated retailer and restaurant operator: its back-office systems behind an API, each with an OpenAPI file and an MCP address |
 | [`insurance/`](insurance/README.md) | The insurance pack: 31 agents, and the desks people use them through |
-| [`demo-insurer/`](demo-insurer/README.md) | Thornmere Mutual Insurance, a simulated insurer: thirteen systems behind an API, each with an OpenAPI file and an MCP address |
+| [`demo-insurer/`](demo-insurer/README.md) | Thornmere Mutual Insurance, a simulated insurer: fourteen systems behind an API, each with an OpenAPI file and an MCP address |
 | [`telecom/`](telecom/README.md) | The telecom pack: 32 agents for network operations, fraud and security, customer care, billing and revenue, orders and activation, business customers, service assurance and field, wholesale and regulatory work, and the seven desks people use them through |
 | [`demo-operator/`](demo-operator/README.md) | Larkstone Telecom, a simulated operator: fourteen back-office systems behind an API, each with an OpenAPI file and an MCP address |
 | [`utilities/`](utilities/README.md) | The utilities pack: 18 agents and three desks for an electricity, water and gas utility (outage and field, customer care, assets and compliance) |

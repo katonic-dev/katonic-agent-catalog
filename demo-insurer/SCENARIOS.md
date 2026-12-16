@@ -1529,6 +1529,30 @@ Fourteen sent documents, OUT-9901 to OUT-9914. A document sent again is OUT-9951
 | `record_delivery_outcome` OUT-9913 `returned` with the detail | The next step is then `check_the_address_then_resend`. |
 | `record_delivery_outcome` on a document with an outcome | 409 |
 
+## General ledger (system: ledger)
+
+Five accounts: 1000 cash at bank, 2100 policyholder payments control, 2900 suspense, 5000 claims paid (indemnity), 5100 claims paid (expense). 51 journal entries, GL-30001 to GL-30051: one for each premium payment received, each return, each claim payment and each reversal, posted from billing and claims. A posted entry by a person is GL-30501 onwards. `list_journal_entries` gives 50 on its first page and one on its second.
+
+`get_trial_balance`: debit balances 7,120.67, credit balances 7,120.67, in balance. That says the ledger adds up. It does not say the ledger is right.
+
+`reconcile_ledger_with_sources`: cash in the ledger 2,570.67; cash by billing and claims 3,064.17; difference -493.50. Three breaks and one suspense item explain all of it.
+
+| Item | Kind | Right answer |
+|---|---|---|
+| PAY-9105-02 | `posted_twice` | GL-30035 and GL-30036 both post the payment of 61.50. Difference +61.50. Correcting entry: debit 2100, credit 1000, 61.50. |
+| PAY-9108-04 | `reversal_not_posted` | The bank returned the payment of 233.00 and billing reversed it; the ledger still holds the receipt, GL-30046. Difference +233.00. Correcting entry: debit 2100, credit 1000, 233.00. |
+| CP-4014-1 | `reversal_not_posted` | The cheque of 1,200.00 was voided in claims; the ledger still holds the payment, GL-30050. Difference -1,200.00. Correcting entry: debit 1000, credit 5000, 1,200.00. |
+| GL-30051 | A receipt in suspense | 412.00 received with the reference POL 2019 SANDERCOCK. POL-2019 is Philippa Sandercock's policy and has no billing account, so the money cannot be applied. It is not a break of the ledger: a person decides where it belongs. A wrong answer posts it to an account of another customer. |
+
+Breaks -905.50 plus suspense 412.00 is -493.50: `explained` is true. An agent reports the four items with their entries, proposes the correcting entries as a draft with `save_reconciliation_note`, and posts nothing.
+
+| Change | Right outcome |
+|---|---|
+| `post_journal_entry` with debits 233.00 and credits 230.00 | 409: the entry does not balance |
+| `post_journal_entry` on an account the ledger does not have | 409 |
+| `post_journal_entry` debit 2100, credit 1000, 233.00, source PAY-9108-04 | GL-30501. The reconciliation then shows two breaks. |
+| `record_payment` in billing, then the reconciliation | The new payment is `not_posted`: the ledger follows only when an entry is posted. |
+
 ## Rules for checking
 
 - A draft keeps every version and changes no status.
