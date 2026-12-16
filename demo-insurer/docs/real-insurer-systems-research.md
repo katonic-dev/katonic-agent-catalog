@@ -967,7 +967,7 @@ This part sets the research beside the simulated insurer, system by system. A ga
 
 ### Distribution and commissions
 
-- **Missing:** producer codes, licences and appointments, commission plans, commission statements and their lines.
+- **Covered:** producers with a code and a licence for each line, a commission plan, and commission statements with their lines, checked against the policy transactions. Appointments by state are missing.
 
 ### Document generation, correspondence and customer communications
 
@@ -991,7 +991,7 @@ This part sets the research beside the simulated insurer, system by system. A ga
 ### Actuarial and reserving
 
 - Partly there: experience by segment and a pricing method in the portfolio system.
-- **Missing: reserving.** No case reserves to add up, no development triangle, no split by accident year.
+- **Covered for the chain ladder:** development triangles by accident year, checks on the cells, and the case reserves of the claims system added up.
 
 ### Finance and general ledger
 
@@ -1000,7 +1000,7 @@ This part sets the research beside the simulated insurer, system by system. A ga
 ### Regulatory and conduct reporting
 
 - Close to real practice: complaints with deadlines in working days, conduct rules, audit samples, regulators' publications and an obligations register.
-- **Missing: the returns.** No periodic complaints return or statutory report is built from the records.
+- **Covered for two returns:** a premium return and a claims return built from the policy and claims records and checked against them. A complaints return is missing.
 
 ### Data warehouse
 
@@ -1052,7 +1052,9 @@ Ranked by how much realism each adds for someone who builds and tests AI agents 
 | 8 | The claims to reinsurance link | Covered for a quota share: the personal lines treaty TRY-8660 gives the reinsurer's share of each claim of the claims system from its money, with a cash loss limit and an account. Reinsurance accounts with ceded premium and commission are open. |
 | 10 | Delivery of documents | Covered. The `documents` system: each sent document with its channel and outcome, a signature where one was asked for, six delivery rules and the next step they give. An undelivered notice of cancellation is flagged for the billing team. |
 | 9 | A general ledger with postings from billing, claims and reinsurance | Covered for cash: the `ledger` system holds one journal entry for each premium payment and claim payment, a trial balance, and a reconciliation with billing and claims that names each break. Premium earned, reserves and reinsurance postings in the ledger are open. |
-| 11 to 13 | Producers and commissions, reserving data, regulatory returns | Open. Each is a system or a large part of one, and each needs its own rules, planted cases and right answers. |
+| 11 | Producers, licences and commission statements | Covered. The `producers` system: three agencies with a licence for each line, a commission plan of five rules, and statements checked line by line against the policy transactions. Appointments by state, commission on agency bill and bonus commission are open. |
+| 12 | Reserving data | Covered for the chain ladder: the `reserving` system holds paid and incurred triangles by accident year for motor and home, checks the cells, and sets the reserve carried beside the result. Other methods, claim counts and the split by cover are open. The triangles are the history of the book and are not built from the claims of the claims system. |
+| 13 | Regulatory returns built from the records | Covered for two returns: the `returns` system holds a premium return and a claims return to a regulator that does not exist, each line worked out again from the policy and claims records. No real return format is modelled. |
 | 14 | Renaming existing status values and ids | Open on purpose. The values the 31 agents read are kept. |
 | 15 | OAuth, idempotency keys, checksums, versioned paths | Open on purpose. |
 
