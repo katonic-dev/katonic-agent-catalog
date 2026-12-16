@@ -90,11 +90,10 @@ NOT_HELD = "The customer system holds no line with the id %s. Nothing else was r
 TASK = "Read the notes and the contacts beside the leaving measures met on %s, for the retention list of the %s segment of %s."
 NONE_TO_READ = "No line is to be read for this list. Reply with the one word none, and make no look-ups."
 NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
-REFUSED = "Your answer was refused for these faults:"
-WAS = "Your answer was:"
-REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
-          "name, and keep every other part as it was. Where a quote was refused, read the record again with your tools "
-          "and copy the words exactly as they are written. Give the object and nothing else.")
+REFUSED = "Your first answer to this task was refused for these faults:"
+REPAIR = ("Do the task again from the start: read the records again with your tools, and answer with the whole "
+          "JSON object, in the same shape as before, this time without those faults. Copy each quote exactly as "
+          "the record writes it. Give the object and nothing else.")
 USAGE_DOWN = "CH-1"
 SPAN = r"\(([A-Z][a-z]{2}) (\d{4}) to ([A-Z][a-z]{2}) (\d{4})\)"
 ON_OFFERS = r"offer|contact|marketing"
@@ -622,11 +621,12 @@ def _as_sentence(fault):
 
 def repair_message(task, answer, faults):
     """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
-    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    faults, the task as the first message gave it, each fault and what to do: read the records
+    again, starting over. The first answer is not pasted in, so the message carries no words of a record."""
     if not faults:
         return NO_FAULT
     lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
-    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+    return "\n".join(lines + ["", REPAIR])
 
 
 def first_answer_check(case, answer):

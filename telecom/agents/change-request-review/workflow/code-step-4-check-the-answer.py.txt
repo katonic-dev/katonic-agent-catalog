@@ -774,8 +774,7 @@ def save_body(case, judged):
     body = {"rows": [{"rule_id": r["rule_id"], "what_the_request_shows": r["what"] or "-", "source": r["source"] or "-", "mark": r["mark"]}
                      for r in rows],
             "proposal": proposal(rows), "summary": "\n".join(summary_lines(case, judged)), "findings": findings_of(judged)}
-    if judged["instructions"]:
-        body["notes"] = instruction_notes(judged)
+    body["notes"] = instruction_notes(judged) if judged["instructions"] else ""
     body["drafted_by"] = AUTHOR
     if any("_" in str(value) for row in body["rows"] for value in row.values()) or "_" in body["summary"]:
         raise SystemExit("A row or the summary of %s holds a word with an underscore, which the review never shows. %s"

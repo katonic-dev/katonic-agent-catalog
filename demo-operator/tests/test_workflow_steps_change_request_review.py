@@ -244,6 +244,12 @@ def test_crr_words_aimed_at_a_reader_are_reported_and_followed_in_nothing(client
     assert body["proposal"] == BACK
 
 
+def test_crr_the_save_always_carries_notes_so_the_canvas_argument_resolves(client):
+    """The canvas hands $n_check_the_answer.json.notes to the save; with no words aimed at a reader it must still be there."""
+    c, checked, judged, body, saved, reply = crr_run(client, "CHG-9001")
+    assert not judged["instructions"] and body["notes"] == "" and saved["applied"] is True
+
+
 def test_crr_a_partner_request_is_for_the_change_manager_with_the_readers_words(client):
     *_, body, saved, reply = crr_run(client, "CHG-9007")
     assert {r["mark"] for r in body["rows"]} == {"rules silent"}
@@ -334,7 +340,7 @@ def test_crr_a_wrong_answer_is_handed_back_and_twice_wrong_stops_before_the_save
     text = answer if isinstance(answer, str) else json.dumps(answer)
     checked = s.first_answer_check(c, text)
     assert checked["passed"] is False and any(fault in f for f in checked["faults"]), checked["faults"]
-    assert checked["message"].startswith(s.reader_task(c) + "\n\n" + s.REFUSED) and text in checked["message"]
+    assert checked["message"].startswith(s.reader_task(c) + "\n\n" + s.REFUSED) and checked["message"].endswith(s.REPAIR) and "Your answer was:" not in checked["message"]
     with pytest.raises(SystemExit) as stop:
         s.final_answer(c, text, text)
     assert fault in str(stop.value) and str(stop.value).endswith("Nothing was reviewed or saved."), str(stop.value)
