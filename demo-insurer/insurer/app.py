@@ -29,6 +29,7 @@ from .systems import billing
 from .systems import data
 from .systems import customers
 from .systems import documents
+from .systems import ledger
 
 log = logging.getLogger("demo-insurer")
 SYSTEMS = [policy, claims, health]
@@ -42,6 +43,7 @@ SYSTEMS.append(billing)
 SYSTEMS.append(data)
 SYSTEMS.append(customers)
 SYSTEMS.append(documents)
+SYSTEMS.append(ledger)
 
 
 class DemoHeaderMiddleware:
