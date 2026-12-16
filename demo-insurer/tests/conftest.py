@@ -26,6 +26,7 @@ SYSTEMS.append("data")
 SYSTEMS.append("customers")
 SYSTEMS.append("documents")
 SYSTEMS.append("ledger")
+SYSTEMS.extend(["producers", "reserving", "returns", "quotes"])
 ALL_SYSTEMS = list(SYSTEMS)
 H = {"X-API-Key": KEY}
 

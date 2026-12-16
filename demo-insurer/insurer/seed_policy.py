@@ -236,6 +236,8 @@ def cover_on(policy: dict, on_iso: str) -> dict:
 
 def annual_premium(policy: dict) -> float:
     """The premium for one policy period. One figure for the whole insurer: billing and the policy transactions both use it."""
+    if policy.get("rated_premium") is not None:   # a policy issued from a quote is charged what the quote was rated at
+        return policy["rated_premium"]
     sched = policy["schedule"]
     if policy["product"] == "private_motor":
         return float(round(sched["sum_insured"] * 0.04 + 150))
