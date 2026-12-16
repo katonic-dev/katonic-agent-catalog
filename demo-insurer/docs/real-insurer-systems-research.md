@@ -947,7 +947,7 @@ This part sets the research beside the simulated insurer, system by system. A ga
 - **Covered: close and reopen** as actions with a reason, refused while money is outstanding.
 - **Differs: status values.** `new`, `in_assessment`, `decided`, `closed` in the simulator; draft, open, closed and reopened in the open products, with the handling stage held apart from the state.
 - **Missing: exposures, activities and litigation** as records of their own. The simulator has one claim type per claim and free-text notes.
-- **Covered up to the recovery, open after it: the flow** of first notice of loss, reserve, payment, recovery and reinsurance recovery as one chain. The reinsurance system holds its own paid claims (RCL-88xx) that no claims-system claim leads to.
+- **Covered: the flow** of first notice of loss, reserve, payment, recovery and reinsurance recovery as one chain. A claim of the claims system leads to the reinsurer under the personal lines quota share treaty; the paid claims of the commercial treaties (RCL-88xx) stay records of the reinsurance system alone.
 
 ### Underwriting workbench and rating engine
 
@@ -962,7 +962,7 @@ This part sets the research beside the simulated insurer, system by system. A ga
 
 ### CRM, agent and broker portal
 
-- **Missing: a customer or party record.** A holder is a name and an address on each policy. There is no customer id that joins a person's policies, claims, complaints and contacts, no contact history and no consent or channel preference.
+- **Covered: a customer record.** On a policy a holder is a name and an address. The customer record gives a customer id that joins a person's policies, claims, billing accounts, complaints and contacts, with consents and the preferred channel.
 - Partly there: brokers and their books in the servicing system.
 
 ### Distribution and commissions
@@ -980,13 +980,13 @@ This part sets the research beside the simulated insurer, system by system. A ga
 
 ### Third-party data services
 
-- **Missing entirely.** No vehicle lookup, property data, weather on a date, sanctions or identity screening, or address check. These are the public APIs the research could read most closely, and a real claim or payment is checked against them.
+- **Covered for four services:** a vehicle lookup, property data found from an address, weather on a date, and screening of a name against a watchlist. These are the public APIs the research could read most closely, and a real claim or payment is checked against them. Identity checks, credit, medical evidence and repair estimating are open.
 
 ### Reinsurance administration
 
 - Close to real practice: treaties with attachment points, limits, shares and reinstatement premiums, bordereaux, and recoveries worked out per event.
 - **Missing: the accounts.** Technical accounts, settlement, cash calls and the state of a recovery after it is raised (billed, agreed, queried, paid).
-- **Missing: the link from a claims-system claim to a reinsurance claim.**
+- **Covered for a quota share: the link from a claims-system claim to the reinsurer's share of it.**
 
 ### Actuarial and reserving
 
@@ -1046,7 +1046,11 @@ Ranked by how much realism each adds for someone who builds and tests AI agents 
 | 2 | Transactions on a policy | Covered for new business, renewal not taken, cancellation and reinstatement. `cancel_policy` takes a reason, who asked, an effective date and a refund method; `calculate_cancellation_figures` gives the earned and return premium. A cancellation for non-payment is accepted only when the billing rules give it, and a reinstatement on payment is tested against rule BR-8. A change of cover in mid-term stays a draft in the servicing system. |
 | 3 | Claim money as transactions | Covered. Reserves by cost type, payments that are issued, cleared, voided or stopped, recoveries by category, and `close_claim` and `reopen_claim`, each held to the authority of rule HG-5 or refused with the figures. Exposures, activities and litigation as records of their own are open. |
 | 4 | Paged lists and more kinds of arrival | Covered in part. The lists of the billing system and the list of transactions on a policy are paged with `limit`, `offset`, `total` and `next_offset`. The lists that existed before are not paged, so that nothing built on them changes. A third arrival, `returned-payment`, starts an agent from an event of billing. |
-| 5 to 13 | Third-party data services, customer record, quote and bind, the claims to reinsurance link, general ledger, document delivery, producers and commissions, reserving data, regulatory returns | Open. Each is a system or a large part of one, and each needs its own rules, planted cases and right answers. |
+| 5 | Third-party data services | Covered for four services in the `data` system: a vehicle register, a weather record by town and day, a watchlist to screen names against, and an address and property register found in two steps. Each holds a few records that differ from the insurer's own. Credit, medical evidence, repair estimating and outbound payment services are open. |
+| 6 | A customer record | Covered. The `customers` system: one record for each policyholder and one view of their policies, claims, billing accounts and complaints, read from the other systems at the time of the call. |
+| 7 | Quote, rate, bind and issue | Open. It needs a rating engine and a product model with structured terms. |
+| 8 | The claims to reinsurance link | Covered for a quota share: the personal lines treaty TRY-8660 gives the reinsurer's share of each claim of the claims system from its money, with a cash loss limit and an account. Reinsurance accounts with ceded premium and commission are open. |
+| 9 to 13 | General ledger, document delivery, producers and commissions, reserving data, regulatory returns | Open. Each is a system or a large part of one, and each needs its own rules, planted cases and right answers. |
 | 14 | Renaming existing status values and ids | Open on purpose. The values the 31 agents read are kept. |
 | 15 | OAuth, idempotency keys, checksums, versioned paths | Open on purpose. |
 

@@ -23,6 +23,8 @@ READ_CALLS = {
     "reinsurance": ("get_bordereau", {"bordereau_id": "BDX-8701"}, "bordereau_id", "BDX-8701"),
     "portfolio": ("get_proposed_product_change", {"change_id": "PCR-8501"}, "change_id", "PCR-8501"),
     "billing": ("get_billing_account", {"account_id": "BA-9102"}, "account_id", "BA-9102"),
+    "data": ("get_watchlist_entry", {"entry_id": "WLE-9701"}, "entry_id", "WLE-9701"),
+    "customers": ("get_customer", {"customer_id": "CUS-6001"}, "customer_id", "CUS-6001"),
 }
 
 
