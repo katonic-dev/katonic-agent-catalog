@@ -359,7 +359,7 @@ def test_fd_a_wrong_answer_is_handed_back_and_twice_wrong_stops_before_the_save(
     text = out if isinstance(out, str) else json.dumps(answer)
     checked = s.first_answer_check(c, text)
     assert checked["passed"] is False and any(fault.lower() in f.lower() for f in checked["faults"]), checked["faults"]
-    assert checked["message"].startswith(c["task"] + "\n\n" + s.REFUSED) and text in checked["message"]
+    assert checked["message"].startswith(c["task"] + "\n\n" + s.REFUSED) and checked["message"].endswith(s.REPAIR) and "Your answer was:" not in checked["message"]
     said = stopped(s.final_answer, c, text, text)
     assert fault.lower() in said.lower() and said.endswith("Nothing was saved."), said
     assert drafts(client) == [] and drafts(client, s.find_account(sent)["account_id"]) == []

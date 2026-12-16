@@ -221,7 +221,7 @@ def test_tte_a_wrong_answer_is_handed_back_and_twice_wrong_stops_before_the_save
     first = s.first_answer_check(c, answer)
     assert not first["passed"] and any(fault in f for f in first["faults"]), first["faults"]
     assert first["message"].startswith("Prepare the summary of trouble ticket %s.\n\n%s" % (ticket_id, s.REFUSED))
-    assert s.WAS in first["message"] and first["message"].endswith(s.REPAIR)
+    assert "Your answer was:" not in first["message"] and first["message"].endswith(s.REPAIR)
     with pytest.raises(SystemExit) as stop:
         s.final_answer(c, answer, answer)
     assert fault in str(stop.value) and str(stop.value).endswith("Nothing was prepared or saved.")
