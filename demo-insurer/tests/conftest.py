@@ -24,6 +24,8 @@ SYSTEMS.append("portfolio")
 SYSTEMS.append("billing")
 SYSTEMS.append("data")
 SYSTEMS.append("customers")
+SYSTEMS.append("documents")
+SYSTEMS.append("ledger")
 ALL_SYSTEMS = list(SYSTEMS)
 H = {"X-API-Key": KEY}
 

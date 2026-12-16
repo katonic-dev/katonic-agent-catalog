@@ -43,6 +43,7 @@ def build_customers(today: date, policies: dict) -> dict:
             "customer_since": policy["period_start"], "contacts": [], "note_drafts": []}
     customers[by_name["Aldous Pennicott"]].update(preferred_contact="telephone")
     customers[by_name["Aldous Pennicott"]]["consents"]["paperless_documents"] = False
+    customers[by_name["Teodor Brackwell"]]["consents"]["paperless_documents"] = True
     for name, ago, channel, direction, text in CONTACTS:
         rec = customers[by_name[name]]
         rec["contacts"].append({"contact_id": f"{rec['customer_id']}-C{len(rec['contacts']) + 1}", "on": d_ago(today, ago),

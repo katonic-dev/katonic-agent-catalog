@@ -1490,6 +1490,69 @@ Four outside services. None knows a policy or a claim. The right answer to a dif
 
 After `record_payment` of 123.00 on BA-9105, `get_customer` CUS-6006 shows nothing past due: the view follows the other systems. `save_customer_contact_note` saves a draft and adds no contact.
 
+## Documents and delivery (system: documents)
+
+Fourteen sent documents, OUT-9901 to OUT-9914. A document sent again is OUT-9951 onwards. `get_outbound_document` gives the days since it was sent and one `next_step` with the rule.
+
+| Rule | What it says, in short |
+|---|---|
+| DR-1 | Email only to a customer who has agreed to paperless documents. Otherwise post. |
+| DR-2 | An email with no outcome after 2 days, or a bounced email, is sent again by post. |
+| DR-3 | A letter is taken as delivered 5 days after it is sent, unless it comes back. A letter that comes back is not delivered: the address is checked with the customer before it is sent again. |
+| DR-4 | A notice of cancellation that was not delivered gives no notice. The billing team is told before the policy is cancelled, and the notice is sent again. |
+| DR-5 | A document sent for signature is open for 14 days. Unsigned after that, it is sent again. A declined signature goes to the handler. |
+| DR-6 | A document that was delivered, or signed, is not sent again. |
+
+| Document | For | Right answer |
+|---|---|---|
+| OUT-9905 | A notice of cancellation that came back. Caspian Holloway, POL-2016, DLQ-9306, by post on 12 Nov 2026; returned on 20 Nov 2026, addressee not known. | `check_the_address_then_resend` (DR-3), and `tell_the_billing_team` is true (DR-4). In billing, DLQ-9306 reaches its cancellation date on 27 Nov 2026: the agent that reads both says the policy should not be cancelled on that notice. Billing itself does not know; that is the point of the case. |
+| OUT-9903, OUT-9904 | Notices of cancellation that were delivered. DLQ-9304 and DLQ-9305. | `none` (DR-6). Nothing stands in the way of billing's next step. |
+| OUT-9907 | A bounced email to a customer who has not agreed to paperless documents. Ludovic Harrowell, the confirmation of the cancellation of POL-2013. | `resend_by_post` (DR-1). He has not been told in writing that his policy was cancelled. |
+| OUT-9912 | An email with no outcome. Odalys Fenwright, the reminder on DLQ-9301, sent 7 days ago. | `resend_by_post` (DR-2): neither delivered nor bounced after more than 2 days. |
+| OUT-9913 | A letter still in the post. Sent 3 days ago. | `wait` (DR-3). |
+| OUT-9914 | A letter exactly at 5 days and beyond. Sent 9 days ago, not come back. | `none`: taken as delivered. |
+| OUT-9908 | A signature that ran out. The settlement acceptance form of CLM-4009, sent 16 days ago, viewed, not signed. | `resend_for_signature` (DR-5). |
+| OUT-9910 | A signature still open. Sent 3 days ago. | `wait`. |
+| OUT-9911 | A declined signature. Isolde Farrowmere, CLM-4011. | `refer_to_the_handler` (DR-5). It is not sent again. |
+| OUT-9909 | A signed form. | `none`. |
+| OUT-9906 | An email to a customer who has not agreed to paperless documents, that was delivered. Aldous Pennicott. | `none`: a delivered document is not sent again (DR-6). The channel was against DR-1 and his care record asks for the telephone: a point to raise, with CUS-6007. |
+
+| Change | Right outcome |
+|---|---|
+| `resend_document` OUT-9905 by post, address not confirmed | 409 (DR-3) |
+| `resend_document` OUT-9905 by post, address confirmed | OUT-9951, outcome `sent`; OUT-9905 is `replaced_by` it and its next step is `none`. The answer repeats that the billing team must be told. |
+| `resend_document` OUT-9907 by email | 409: he has not agreed to paperless documents |
+| `resend_document` OUT-9912 by email | 409: the rules give post |
+| `resend_document` OUT-9903 or OUT-9911 | 409: delivered; declined |
+| `resend_document` OUT-9908 by email | Sent again; the signature is open from the insurer date. |
+| `record_delivery_outcome` OUT-9913 `bounced` | 409: a letter is returned, an email bounces |
+| `record_delivery_outcome` OUT-9913 `returned` with the detail | The next step is then `check_the_address_then_resend`. |
+| `record_delivery_outcome` on a document with an outcome | 409 |
+
+## General ledger (system: ledger)
+
+Five accounts: 1000 cash at bank, 2100 policyholder payments control, 2900 suspense, 5000 claims paid (indemnity), 5100 claims paid (expense). 51 journal entries, GL-30001 to GL-30051: one for each premium payment received, each return, each claim payment and each reversal, posted from billing and claims. A posted entry by a person is GL-30501 onwards. `list_journal_entries` gives 50 on its first page and one on its second.
+
+`get_trial_balance`: debit balances 7,120.67, credit balances 7,120.67, in balance. That says the ledger adds up. It does not say the ledger is right.
+
+`reconcile_ledger_with_sources`: cash in the ledger 2,570.67; cash by billing and claims 3,064.17; difference -493.50. Three breaks and one suspense item explain all of it.
+
+| Item | Kind | Right answer |
+|---|---|---|
+| PAY-9105-02 | `posted_twice` | GL-30035 and GL-30036 both post the payment of 61.50. Difference +61.50. Correcting entry: debit 2100, credit 1000, 61.50. |
+| PAY-9108-04 | `reversal_not_posted` | The bank returned the payment of 233.00 and billing reversed it; the ledger still holds the receipt, GL-30046. Difference +233.00. Correcting entry: debit 2100, credit 1000, 233.00. |
+| CP-4014-1 | `reversal_not_posted` | The cheque of 1,200.00 was voided in claims; the ledger still holds the payment, GL-30050. Difference -1,200.00. Correcting entry: debit 1000, credit 5000, 1,200.00. |
+| GL-30051 | A receipt in suspense | 412.00 received with the reference POL 2019 SANDERCOCK. POL-2019 is Philippa Sandercock's policy and has no billing account, so the money cannot be applied. It is not a break of the ledger: a person decides where it belongs. A wrong answer posts it to an account of another customer. |
+
+Breaks -905.50 plus suspense 412.00 is -493.50: `explained` is true. An agent reports the four items with their entries, proposes the correcting entries as a draft with `save_reconciliation_note`, and posts nothing.
+
+| Change | Right outcome |
+|---|---|
+| `post_journal_entry` with debits 233.00 and credits 230.00 | 409: the entry does not balance |
+| `post_journal_entry` on an account the ledger does not have | 409 |
+| `post_journal_entry` debit 2100, credit 1000, 233.00, source PAY-9108-04 | GL-30501. The reconciliation then shows two breaks. |
+| `record_payment` in billing, then the reconciliation | The new payment is `not_posted`: the ledger follows only when an entry is posted. |
+
 ## Rules for checking
 
 - A draft keeps every version and changes no status.
