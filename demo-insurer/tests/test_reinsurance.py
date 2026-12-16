@@ -84,10 +84,10 @@ REVIEW = {"overall": "not_met", "summary": "Two service levels are not met.", "n
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_reinsurance_system_has_25_operations_and_every_save_is_a_draft(client):
+def test_the_reinsurance_system_has_28_operations_and_every_save_is_a_draft(client):
     doc = client.get("/reinsurance/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 25
+    assert len(ops) == 28
     posts = sorted(op["operationId"] for method, op in ops if method != "get")
     assert posts == ["save_bordereau_differences", "save_partner_review", "save_recovery_list", "work_out_recovery_with_events"]
     for method, op in ops:

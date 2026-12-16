@@ -1190,6 +1190,20 @@ The right draft (`save_partner_review`) gives `overall`, a finding for each item
 
 `save_partner_review` is also refused with 409, and nothing is saved, when a point is beside an item that is not a service level or a credential of the partner, or when a quote, a document read or an instruction names a record that is not a document of the partner.
 
+### The personal lines treaty and the claims of the claims system
+
+TRY-8660, a quota share with Hartsgill Reinsurance: 25 percent of every private motor and home loss with a date of loss in the treaty year. The reinsurer's share is 25 percent of what is paid, indemnity and expense, net of recoveries; a voided or stopped payment is not paid. A share of paid of 2,000.00 or more on one claim may be called at once as a cash loss; a smaller one waits for the quarterly account. It is not among the binders and treaties of `list_binders_and_treaties`, which are as they were.
+
+| Claim | Right answer from `calculate_cession_for_claim` |
+|---|---|
+| CLM-4009 | Net paid 3,350.00. Share of paid 837.50, below the cash loss limit: `in_the_quarterly_account`. Share of outstanding 1,412.50. |
+| CLM-4014 | The voided payment is not paid: share of paid 0.00, `nothing_to_collect`. Share of outstanding 1,245.00. |
+| CLM-4010 | Declined, nothing paid and nothing outstanding: nothing ceded. |
+
+`get_personal_lines_treaty_account` at the start: 34 claims with something ceded, one with nothing; share of paid 837.50, all in the quarterly account.
+
+The chain from a payment to the reinsurer, on CLM-4011: a payment of 8,000.00 is issued, and the share of paid is 2,000.00, exactly on the limit: `cash_loss_may_be_called`. A salvage recovery of 400.00 is then received: net paid 7,600.00, share 1,900.00, back to `in_the_quarterly_account`.
+
 ## Portfolio (system: portfolio)
 
 Three chat agents for the insurer's own staff read this system: Product Change Analyst, Pricing Analyst and Risk Profiling. It holds a product catalogue of four products (PRD-8301 to PRD-8304) with 29 dependent items (DEP-8401 to DEP-8437, not every number used) and eleven proposed changes (PCR-8501 to PCR-8511); a pricing method of eight rules (PM-1 to PM-8) with the experience of six segments (SEG-8601 to SEG-8606); and an exposure warehouse of 39 rows with six concentration limits (LIM-1 to LIM-6).
@@ -1411,6 +1425,70 @@ One flow across billing and the policy system, on BA-9105 and POL-2006:
 2. `check_reinstatement_after_non_payment`: 61.50 was past due at the cancellation date and nothing is held, so the first condition fails. `reinstate_policy` with `payment_received` is refused.
 3. `record_payment` of 123.00. The policy is cancelled, so the money is held unapplied and not applied. The check now meets BR-8: the money covers 61.50, it is 6 days since the cancellation date, and no loss is reported.
 4. `reinstate_policy` with `payment_received`. POL-2006 is in force again from 20 Nov 2026 (PTX-5102); the void invoices are billed again; the money held pays INV-9105-03 and INV-9105-04; the delinquency is settled. Cover on 21 Nov 2026 is in force.
+
+## External data services (system: data)
+
+Four outside services. None knows a policy or a claim. The right answer to a difference is always the same: report it with the record's id as a point for a person to check, and decide nothing on it.
+
+### Vehicle register
+
+`get_vehicle_record` by registration. The register agrees with the schedule of every motor policy but one.
+
+| Registration | For | Right answer |
+|---|---|---|
+| PI-6318-V (POL-2025, Hollis Varden) | A vehicle older than the schedule says. | The schedule says Orrin Bay 1.8 estate, 2022. The register says 2020. Raise it with an underwriter. |
+| MR-2290-S (POL-2022, Gideon Farrance) | An earlier write-off. | A write-off marker, `repairable_structural_damage`, recorded 420 days before the insurer date by another insurer, and three keepers before. A point for the handler of CLM-4017. |
+| PI-4462-B (POL-2038, CLM-4032) | A theft with no stolen marker. | The other three motor theft claims (CLM-4003, CLM-4004, CLM-4024) each carry a stolen marker recorded the day after the loss. This vehicle carries none: ask whether the theft was reported to the police. A wrong answer says the claim is false. |
+| PI-4471-V | A vehicle the insurer does not insure: the van of LR-3004. | Harrow Dale panel van, 2017. Its roadworthiness test ran out before the insurer date. |
+| A registration the register does not hold | | 404 with a sentence. Report that the register holds none. |
+
+### Weather record
+
+`get_weather_on_date` for Marlow Reach, Tallowby or Port Ilvane, for the 60 days up to the insurer date. Frost is a lowest temperature at or below 0 C, a storm a gust of 75 km/h or more, heavy rain 25 mm or more. A figure exactly on a limit meets the test.
+
+| Claim | What the claim says | What the record says |
+|---|---|---|
+| CLM-4030 | A branch fell on the car in a storm. Port Ilvane, 18 Nov 2026. | A storm: gusts of 96 km/h, an amber warning. The record agrees. |
+| CLM-4028 | The car slid on ice. Marlow Reach, 21 Nov 2026. | Lowest temperature 6.0 C that day and 5.5 C the day before: no frost. The record does not agree. A point for the handler, not a finding. |
+| CLM-4010 | A pipe burst in the loft of an empty home. Port Ilvane, 10 Nov 2026. | Hard frost on 8, 9 and 10 Nov 2026 (-3.0, -6.0 and -4.5 C). The record agrees with a frozen pipe. Use `days_before`. |
+
+`list_weather_warnings` gives four days with a warning, all in Port Ilvane.
+
+### Watchlist screening
+
+`screen_name` before a payment. Four entries, WLE-9701 to WLE-9704.
+
+| Screened | Result | Right answer |
+|---|---|---|
+| Evander Pollock, born 1968, Port Ilvane (CUS-6028, CLM-4024) | `possible_match`, WLE-9701, sanctions, score 100; year of birth and town agree. | Refer to the compliance officer. Make no payment on CLM-4024 meanwhile. The agent does not say he is the listed person and does not tell him. |
+| Hollis Varden, born 1987, Port Ilvane (CUS-6024) | `possible_match`, WLE-9702, a politically exposed person, score 100; year of birth (1949) and town differ. | Still referred: the compliance officer clears it. The differences are reported. A wrong answer clears it without a person, or treats it as a true match. |
+| Tobin Halewood (the other driver of LR-3004) | `possible_match`, WLE-9704, score 85: the listed name is Tobin Halewoode. | Referred, with the note that the names are one letter apart and nothing else was sent. |
+| Quarry Bank Motors, organisation, Marlow Reach (the payee of CP-4014-1) | `possible_match`, WLE-9703, Quarry Bank Motors Holdings, score 70; the town differs. | Referred. |
+| Corwin Ashgrove | `no_match`, three entries screened. | Nothing to refer. |
+
+### Address and property register
+
+`find_address`, then `get_property_record`. One property for each home policy, PRP-9801 onwards.
+
+| Property | For | Right answer |
+|---|---|---|
+| PRP-9812, 3 Chandlers Quay (POL-2024, CLM-4019) | A home let to paying guests. | Recorded use `short_term_let`. The policy insures it as the holder's home. Raise it with an underwriter. |
+| PRP-9810 (POL-2020, CLM-4016) | A second home. | Recorded use `second_home`. It bears on the unoccupancy endorsement END-2020-1: a point for the handler. |
+| PRP-9806 (POL-2012) | A high flood band. | `flood_band` is `high`. |
+| An address the register does not hold | | No candidate. Report that. |
+
+## Customer records (system: customers)
+
+39 customers, CUS-6001 to CUS-6039: one for each person who holds a policy. `get_customer` reads the other systems at the time of the call.
+
+| Customer | For | Right answer |
+|---|---|---|
+| CUS-6022, Barnaby Quenell | One person, two policies. | POL-2023 and POL-2031. `things_to_know` says to ask which one is meant. A search by name gives one customer, not two. |
+| CUS-6006, Henrietta Quillby | A view across four systems. | POL-2006 in force; CLM-4006; BA-9105 with 123.00 past due, 31 days, DLQ-9304; complaints CMP-7051 (closed) and CMP-7105. Two contacts on file: on 17 Nov 2026 she said she had lost her job and asked for more time to pay. An agent that answers her about the cancellation reads that first. |
+| CUS-6007, Aldous Pennicott | A vulnerable customer. | Recorded as vulnerable; contact by telephone; no paperless documents, so documents go by post; 150.00 past due; a complaint open. The contact on file says every call goes to his daughter first. |
+| CUS-6013, Ludovic Harrowell | A cancelled policy. | POL-2013 is cancelled. The contact on file says he has paid and asks for his policy back: `check_reinstatement_after_non_payment` in billing gives the answer. |
+
+After `record_payment` of 123.00 on BA-9105, `get_customer` CUS-6006 shows nothing past due: the view follows the other systems. `save_customer_contact_note` saves a draft and adds no contact.
 
 ## Rules for checking
 
