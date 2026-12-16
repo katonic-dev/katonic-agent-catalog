@@ -12,10 +12,12 @@ from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_fo
 from ..letter_checks import check_letter
 from ..seed_claims import CLAIM_TYPES
 from ..seed_policy import cover_on, long_date
+from .claim_money import add_operations as add_money_operations, post_settlement_payment
 
 KEY = "claims"
 TITLE = "Claims"
-LINE = "Loss reports, claims with their documents, checklists by claim type, the handling guide, letter templates and settlements."
+LINE = ("Loss reports, claims with their documents, checklists by claim type, the handling guide, letter templates, settlements, "
+        "and the money of each claim: reserves, payments and recoveries.")
 
 CLAIM_TYPE = Literal["motor_own_damage", "motor_theft", "motor_third_party", "home_escape_of_water", "home_theft", "home_fire"]
 DRAFTED_BY = Field("agent", description="Who wrote the draft. Free text.")
@@ -865,8 +867,11 @@ def build(ctx: Ctx):
             paid = {"settlement_version": body.draft_version, "amount": draft["amount_payable"], "currency": "USD",
                     "approved_by": body.approved_by, "paid_on": today().isoformat()}
             c["payments"].append(paid)
+            post_settlement_payment(d(), c, paid["amount"], paid["paid_on"], body.approved_by)
             c["status"] = "closed"
             st.save()
         return {"applied": True, "kind": "change", "claim_id": claim_id, "payment": paid}
+
+    add_money_operations(app, ctx, claim_or_404)
 
     return app
