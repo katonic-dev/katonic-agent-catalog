@@ -232,3 +232,70 @@ def cover_on(policy: dict, on_iso: str) -> dict:
     return {"policy_id": pid, "on": on_iso, "in_force": True,
             "reason": f"The policy period runs from {long_date(policy['period_start'])} to {long_date(policy['period_end'])}, and "
                       f"{long_date(on_iso)} is inside it."}
+
+
+def annual_premium(policy: dict) -> float:
+    """The premium for one policy period. One figure for the whole insurer: billing and the policy transactions both use it."""
+    sched = policy["schedule"]
+    if policy["product"] == "private_motor":
+        return float(round(sched["sum_insured"] * 0.04 + 150))
+    return float(round(sched["buildings_sum_insured"] * 0.0015 + sched["contents_sum_insured"] * 0.008))
+
+
+def term_days(policy: dict) -> int:
+    return (date.fromisoformat(policy["period_end"]) - date.fromisoformat(policy["period_start"])).days + 1
+
+
+def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict:
+    """The premium earned up to a cancellation date and the premium returned, with the working. Cover ends at the start
+    of the cancellation date, so that day is not a day on risk."""
+    premium, days = annual_premium(policy), term_days(policy)
+    on_risk = (date.fromisoformat(effective_iso) - date.fromisoformat(policy["period_start"])).days
+    if refund_method == "flat":
+        earned, returned = 0.0, premium
+        working = ["Flat cancellation: the policy is cancelled from its first day, so no premium is earned.",
+                   f"Return premium: USD {premium:,.2f}"]
+    else:
+        earned = round(premium * on_risk / days, 2)
+        unearned = round(premium - earned, 2)
+        returned = unearned if refund_method == "pro_rata" else round(unearned * 0.9, 2)
+        working = [f"Days on risk: {on_risk} of {days}",
+                   f"Earned premium: {premium:,.2f} x {on_risk} / {days} = {earned:,.2f}",
+                   f"Unearned premium: {premium:,.2f} - {earned:,.2f} = {unearned:,.2f}"]
+        working.append(f"Pro rata: the whole unearned premium is returned: USD {returned:,.2f}" if refund_method == "pro_rata" else
+                       f"Short rate: 90 percent of the unearned premium is returned: {unearned:,.2f} x 0.90 = {returned:,.2f}")
+    return {"annual_premium": premium, "days_in_the_period": days, "days_on_risk": 0 if refund_method == "flat" else on_risk,
+            "earned_premium": earned, "return_premium": returned, "refund_method": refund_method, "working": working}
+
+
+def build_policy_transactions(today: date, policies: dict) -> dict:
+    """The transactions on each policy: how it came to be as it is. One new business transaction for each policy, the
+    non-renewal of POL-2003 and the cancellation of POL-2013."""
+    out, n = {}, 5001
+
+    def add(policy, kind, status, effective, **more):
+        nonlocal n
+        tid = f"PTX-{n}"
+        n += 1
+        out[tid] = {"transaction_id": tid, "policy_id": policy["policy_id"], "type": kind, "status": status,
+                    "effective_date": effective, "created_on": more.pop("created_on", effective), "term": 1,
+                    "premium_change": more.pop("premium_change", 0.0), "annual_premium_after": annual_premium(policy),
+                    "reason": more.pop("reason", None), "source": more.pop("source", None),
+                    "refund_method": more.pop("refund_method", None), "note": more.pop("note", ""),
+                    "by": {"role": more.pop("role", "policy administration")}, "currency": "USD"}
+
+    for p in policies.values():
+        premium = annual_premium(p)
+        add(p, "new_business", "issued", p["period_start"], premium_change=premium,
+            note="Issued with " + (f"{len(p['endorsements'])} endorsement{'s' if len(p['endorsements']) != 1 else ''}"
+                                   if p["endorsements"] else "no endorsement") + ".")
+        if p["status"] == "lapsed":
+            add(p, "renewal", "not_taken", (date.fromisoformat(p["period_end"]) + timedelta(days=1)).isoformat(),
+                created_on=(date.fromisoformat(p["period_end"]) - timedelta(days=30)).isoformat(), reason="no_reply_to_the_renewal_offer",
+                source="insured", note="A renewal was offered 30 days before the period ended. It was not taken up, so the policy lapsed.")
+        if p["status"] == "cancelled":
+            figures = return_premium(p, p["cancelled_on"], "pro_rata")
+            add(p, "cancellation", "issued", p["cancelled_on"], premium_change=-figures["return_premium"], reason="non_payment",
+                source="insurer", refund_method="pro_rata", role="billing supervisor",
+                note="Cancelled for non-payment of the premium, after a notice of cancellation from the billing system.")
+    return out

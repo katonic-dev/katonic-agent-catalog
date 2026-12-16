@@ -154,6 +154,14 @@ def listing(items: list, **extra) -> dict:
     return {"count": len(items), "items": items, **extra}
 
 
+def paged(items: list, limit: int, offset: int, **extra) -> dict:
+    """One page of a list: count is the rows in this page, total the rows in all, next_offset where the next page starts."""
+    page = items[offset:offset + limit]
+    more = offset + limit < len(items)
+    return {"count": len(page), "total": len(items), "limit": limit, "offset": offset,
+            "next_offset": offset + limit if more else None, "items": page, **extra}
+
+
 # ---------------------------------------------------------------- OpenAPI 3.0.3
 
 def _schema(node: Any) -> Any:
