@@ -26,6 +26,8 @@ from .systems import conduct
 from .systems import reinsurance
 from .systems import portfolio
 from .systems import billing
+from .systems import data
+from .systems import customers
 
 log = logging.getLogger("demo-insurer")
 SYSTEMS = [policy, claims, health]
@@ -36,6 +38,8 @@ SYSTEMS.append(conduct)
 SYSTEMS.append(reinsurance)
 SYSTEMS.append(portfolio)
 SYSTEMS.append(billing)
+SYSTEMS.append(data)
+SYSTEMS.append(customers)
 
 
 class DemoHeaderMiddleware:
