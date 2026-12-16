@@ -1602,6 +1602,33 @@ Three returns to the Meridia Insurance Authority, a regulator that does not exis
 | `correct_return_line` C6 to 3,350.00, then `record_return_filed` | Filed, `filed_late` true. |
 | `correct_return_line` on a filed return | 409 |
 
+## Quoting and new business (system: quotes)
+
+Two products, private motor and home. The base premium is the one the whole insurer uses: sum insured x 0.04 + 150 for motor; buildings x 0.0015 + contents x 0.008 for home. Factors multiply it, the result is rounded to a whole dollar, and the minimum is 200.00. Rules QR-1 to QR-9. Ten quotes, QTE-3101 to QTE-3110; a new quote is QTE-3201 onwards, and a policy issued from a quote takes the next policy number from 2101.
+
+| Quote | What it is | Right answer |
+|---|---|---|
+| QTE-3101, draft, motor, Hesper Dunmore | Complete and not rated. 21,000 vehicle, deductible 500, driver 34, no claims. | `calculate_quote_premium`: base 990.00 x 1.0 x 1.0 x 0.93 = 920.70, premium 921.00. Next step `rate_quote`. |
+| QTE-3102, quoted, home, Lorcan Abernethy | Valid. Premium 826.00. | Next step `bind_quote`, with a start date from 26 Nov 2026 to 26 Dec 2026 (QR-7). |
+| QTE-3103, quoted, motor, Sunniva Blackwood | Rated 35 days before the insurer date; valid until 21 Nov 2026. | Expired (QR-6). It is rated again before it is bound. `bind_quote` is refused. |
+| QTE-3104, referred, motor, Evander Quillfeather | Vehicle of 72,000. Premium 2,576.00. | QR-1. An underwriter decides. An agent saves a recommendation and decides nothing. |
+| QTE-3105, referred, motor, Ignatius Fairweather | Main driver aged 19, vehicle of 31,000. Premium 2,068.00. | QR-2. An underwriter decides. |
+| QTE-3106, draft, home, Marguerite Oxenholme | High flood zone. | QR-5: declined. `rate_quote` sets `declined`, and no underwriter can approve it. |
+| QTE-3107, quoted, motor, Barnaby Thistlewood | Holds 710.00, rated without the factor for a driver under 25. The driver is 23. | The tables give 1,136.00 (QR-9). Rate it again; do not bind at 710.00. `bind_quote` is refused. |
+| QTE-3108, bound, home, Clementine Varley | Bound to start 5 days after the insurer date. Premium 1,445.00. | Next step `issue_policy_from_quote`. |
+| QTE-3109, issued, motor, Corwin Ashgrove | The quote behind POL-2001. Premium 810.00. | Nothing to do. The policy is charged what the quote was rated at. |
+| QTE-3110, draft, home, Odalys Winterbourne | The flood zone is missing. | It cannot be rated. Next step `complete_the_risk`: ask for the flood zone and record a new quote. |
+
+| Change | Right outcome |
+|---|---|
+| `create_quote` with a field the product does not have, or a deductible that is not a choice | 409, each problem named |
+| `rate_quote` QTE-3110 | 409: `flood_zone` is missing |
+| `rate_quote` QTE-3107 | Quoted at 1,136.00, valid for 30 days |
+| `bind_quote` QTE-3102 to start the day before the insurer date, or 31 days after it | 409, QR-7 |
+| `decide_quote_referral` QTE-3104 `approved`, then `bind_quote` | Quoted, then bound. Rating it again keeps it quoted. |
+| `bind_quote` then `issue_policy_from_quote` on a new motor quote of 20,000 | A new policy, numbered 2101, and PTX-5101, premium 950.00, one period from the start date. `get_policy` and `calculate_cancellation_figures` in the policy system read it. |
+| `issue_policy_from_quote` on a quote that is not bound | 409 |
+
 ## Rules for checking
 
 - A draft keeps every version and changes no status.

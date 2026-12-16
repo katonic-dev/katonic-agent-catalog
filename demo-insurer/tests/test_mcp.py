@@ -30,6 +30,7 @@ READ_CALLS = {
     "producers": ("get_producer", {"producer_id": "PRD-7101"}, "producer_id", "PRD-7101"),
     "reserving": ("get_triangle", {"triangle_id": "TRI-6601"}, "triangle_id", "TRI-6601"),
     "returns": ("get_return", {"return_id": "RET-8801"}, "return_id", "RET-8801"),
+    "quotes": ("get_quote", {"quote_id": "QTE-3101"}, "quote_id", "QTE-3101"),
 }
 
 
