@@ -18,6 +18,7 @@ from .seed_ledger import build_ledger
 from .seed_policy import WORDINGS, build_policies, build_policy_transactions
 from .seed_portfolio import build_portfolio
 from .seed_producers import build_producers
+from .seed_quotes import build_quotes
 from .seed_reinsurance import build_reinsurance
 from .seed_reserving import build_reserving
 from .seed_returns import build_returns
@@ -35,6 +36,7 @@ def build_all(today: date) -> dict:
     return {
         **build_producers(today, policies, transactions),
         **build_reserving(today),
+        **build_quotes(today),
         **build_returns(today, {"policies": policies, "policy_transactions": transactions, "claims": claims, "claim_money": money}),
         **build_ledger(today, billing["bl_payments"], money),
         **build_documents(today, customers),
