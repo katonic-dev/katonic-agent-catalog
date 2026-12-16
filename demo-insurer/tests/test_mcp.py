@@ -22,6 +22,7 @@ READ_CALLS = {
     "conduct": ("get_complaint", {"complaint_id": "CMP-7101"}, "complaint_id", "CMP-7101"),
     "reinsurance": ("get_bordereau", {"bordereau_id": "BDX-8701"}, "bordereau_id", "BDX-8701"),
     "portfolio": ("get_proposed_product_change", {"change_id": "PCR-8501"}, "change_id", "PCR-8501"),
+    "billing": ("get_billing_account", {"account_id": "BA-9102"}, "account_id", "BA-9102"),
 }
 
 

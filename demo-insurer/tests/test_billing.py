@@ -1,0 +1,307 @@
+"""The billing system, and the transactions on a policy: the right answers of SCENARIOS.md, each change and each refusal,
+and the flow from an unpaid invoice to a cancellation for non-payment and a reinstatement."""
+
+import pytest
+
+from conftest import H
+
+
+def get(client, path):
+    r = client.get(path, headers=H)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def post(client, path, body, status=200):
+    r = client.post(path, headers=H, json=body)
+    assert r.status_code == status, r.text
+    return r.json()
+
+
+# ------------------------------------------------------------ the rules and the accounts
+
+def test_the_billing_rules_are_ten_numbered_rules(client):
+    rules = get(client, "/billing/rules")["rules"]
+    assert [r["rule_id"] for r in rules] == [f"BR-{n}" for n in range(1, 11)]
+
+
+def test_every_account_bills_a_policy_of_the_policy_system_at_its_premium(client, store):
+    from insurer.seed_policy import annual_premium
+    assert len(store.data["bl_accounts"]) == 13
+    for a in store.data["bl_accounts"].values():
+        policy = store.data["policies"][a["policy_id"]]
+        assert a["holder"] == policy["holder"] and a["annual_premium"] == annual_premium(policy)
+        premium = sum(item["amount"] for i in store.data["bl_invoices"].values() if i["account_id"] == a["account_id"]
+                      for item in i["items"] if item["charge_category"] == "premium")
+        assert round(premium, 2) == a["annual_premium"], a["account_id"]
+
+
+def test_an_account_is_found_by_name_or_policy_and_the_list_is_paged(client):
+    assert [r["account_id"] for r in get(client, "/billing/accounts?text=Quillby")["items"]] == ["BA-9105"]
+    assert [r["account_id"] for r in get(client, "/billing/accounts?text=POL-2013")["items"]] == ["BA-9112"]
+    first = get(client, "/billing/accounts?limit=5")
+    assert (first["count"], first["total"], first["next_offset"]) == (5, 13, 5)
+    last = get(client, "/billing/accounts?limit=5&offset=10")
+    assert (last["count"], last["next_offset"]) == (3, None)
+    seen = [r["account_id"] for off in (0, 5, 10) for r in get(client, f"/billing/accounts?limit=5&offset={off}")["items"]]
+    assert len(seen) == len(set(seen)) == 13
+    assert len(get(client, "/billing/accounts?past_due_only=true")["items"]) == 10
+    assert client.get("/billing/accounts?limit=500", headers=H).status_code == 422
+    assert client.get("/billing/accounts/BA-0000", headers=H).status_code == 404
+
+
+def test_an_account_up_to_date_and_its_invoice_statuses(client):
+    a = get(client, "/billing/accounts/BA-9101")
+    assert a["position"]["past_due_amount"] == 0 and a["position"]["sentence"] == "Nothing is past due."
+    assert a["position"]["next_due_date"] == "2026-12-01" and a["open_delinquency_id"] is None
+    rows = get(client, "/billing/accounts/BA-9101/invoices")["items"]
+    assert [r["status"] for r in rows] == ["paid"] * 7 + ["billed"] + ["planned"] * 4
+    assert rows[0]["total"] == 70.5  # 810.00 a year in twelve instalments of 67.50, each with the fee of 3.00
+
+
+# ------------------------------------------------------------ the delinquencies, measured
+
+NEXT_STEPS = {
+    "DLQ-9301": ("BA-9102", 12, 65.5, "send_notice_of_cancellation", "BR-6"),
+    "DLQ-9302": ("BA-9103", 4, 55.5, "wait", "BR-5"),
+    "DLQ-9303": ("BA-9104", 5, 150.0, "send_reminder", "BR-5"),
+    "DLQ-9304": ("BA-9105", 31, 123.0, "cancel_for_non_payment", "BR-7"),
+    "DLQ-9305": ("BA-9106", 25, 66.67, "cancel_for_non_payment", "BR-7"),
+    "DLQ-9306": ("BA-9107", 24, 63.5, "wait_for_the_notice_period", "BR-7"),
+    "DLQ-9307": ("BA-9108", 9, 258.0, "send_reminder", "BR-5"),
+    "DLQ-9308": ("BA-9111", 8, 215.5, "apply_the_unapplied_payment", "BR-3"),
+    "DLQ-9309": ("BA-9112", 80, 85.66, "none", None),
+    "DLQ-9310": ("BA-9113", 20, 147.5, "refer_to_the_broker_accounts_team", "BR-10"),
+}
+
+
+@pytest.mark.parametrize("dlq", sorted(NEXT_STEPS))
+def test_each_delinquency_gives_the_step_the_rules_give(client, dlq):
+    account, days, owed, step, rule = NEXT_STEPS[dlq]
+    q = get(client, f"/billing/delinquencies/{dlq}")
+    m = q["measured"]
+    assert q["account_id"] == account
+    assert (m["days_past_due"], m["past_due_amount"], m["next_step"], m["rule"]) == (days, owed, step, rule)
+
+
+def test_the_dates_of_the_notices(client):
+    assert get(client, "/billing/delinquencies/DLQ-9304")["cancellation_date"] == "2026-11-20"
+    assert get(client, "/billing/delinquencies/DLQ-9305")["cancellation_date"] == "2026-11-26"  # the insurer date itself
+    assert get(client, "/billing/delinquencies/DLQ-9306")["cancellation_date"] == "2026-11-27"  # the day after
+    m = get(client, "/billing/delinquencies/DLQ-9301")["measured"]
+    assert m["reminder_sent_on"] == "2026-11-19" and m["cancellation_date_if_the_notice_is_sent_on_the_insurer_date"] == "2026-12-11"
+    listed = get(client, "/billing/delinquencies?status=open")
+    assert listed["total"] == 9 and all(r["status"] == "open" for r in listed["items"])
+
+
+def test_a_returned_payment_pays_nothing(client):
+    p = get(client, "/billing/payments/PAY-9108-04")
+    assert (p["status"], p["return_reason"], p["returned_on"], p["applied_to"]) == ("returned", "insufficient_funds", "2026-11-20", [])
+    inv = get(client, "/billing/invoices/INV-9108-04")
+    assert (inv["status"], inv["amount_due"], inv["days_past_due"], inv["payments_applied"]) == ("past_due", 258.0, 9, [])
+    assert [i["charge_category"] for i in inv["items"]] == ["premium", "fee"] and inv["items"][1]["amount"] == 25.0
+    a = get(client, "/billing/accounts/BA-9108")
+    assert (a["payments_posted"], a["payments_returned"]) == (3, 1)
+    assert len(get(client, "/billing/accounts/BA-9108/payments?status=returned")["items"]) == 1
+
+
+def test_the_policy_cancelled_for_non_payment_does_not_meet_the_reinstatement_rule(client):
+    r = get(client, "/billing/accounts/BA-9112/reinstatement")
+    assert r["applies"] is True and r["meets_the_rule"] is False
+    assert (r["amount_that_was_past_due"], r["amount_held_unapplied"], r["days_since_the_cancellation_date"]) == (85.66, 85.66, 40)
+    assert [c["met"] for c in r["conditions"]] == [True, False, False]
+    assert [x["record"] for x in r["losses_reported"]] == ["LR-3003"]
+    assert get(client, "/billing/accounts/BA-9101/reinstatement")["applies"] is False
+    voided = get(client, "/billing/accounts/BA-9112/invoices?status=void")
+    assert voided["total"] == 7
+
+
+# ------------------------------------------------------------ drafts
+
+def test_a_review_is_a_draft_and_changes_nothing_else(client, store):
+    before = store.data["bl_delinquencies"]["DLQ-9301"]["steps"][:]
+    body = {"finding": "INV-9102-03 is 12 days past due and a reminder went on 19 Nov 2026.", "rule_id": "BR-6",
+            "proposal": "send notice of cancellation", "amount": 65.5,
+            "quotes": [{"source": "DLQ-9301", "words": "12"}]}
+    saved = post(client, "/billing/accounts/BA-9102/reviews", body)
+    assert saved["kind"] == "draft" and saved["draft"]["version"] == 1 and saved["draft"]["proposal"] == "send_notice_of_cancellation"
+    assert post(client, "/billing/accounts/BA-9102/reviews", body)["draft"]["version"] == 2
+    assert store.data["bl_delinquencies"]["DLQ-9301"]["steps"] == before
+    assert get(client, "/billing/accounts/BA-9102")["drafts_on_file"]["review_drafts"] == 2
+    assert len(get(client, "/billing/accounts/BA-9102/drafts")["review_drafts"]) == 2
+    post(client, "/billing/accounts/BA-9102/reviews", {"finding": "x", "proposal": "send_reminder"}, 422)
+    post(client, "/billing/accounts/BA-9102/reviews", {"finding": "x", "proposal": "no_action", "rule": "BR-1"}, 422)
+
+
+def test_a_refund_needs_money_held_nothing_past_due_and_the_right_role(client, store):
+    post(client, "/billing/accounts/BA-9109/refund-requests", {"amount": 931, "reason": "Paid twice.", "pay_to": "Isaura Venn"}, 409)
+    post(client, "/billing/accounts/BA-9111/refund-requests", {"amount": 100, "reason": "x", "pay_to": "Ansel Whitlocke"}, 409)
+    saved = post(client, "/billing/accounts/BA-9109/refund-requests",
+                 {"amount": 930, "reason": "The premium was paid twice: PAY-9109-01 and PAY-9109-02.", "pay_to": "Isaura Venn"})
+    assert saved["kind"] == "draft" and store.data["bl_accounts"]["BA-9109"]["unapplied_amount"] == 930.0
+    approve = {"draft_version": 1, "approved_by": "Nell Arkwright", "role": "billing clerk"}
+    refused = post(client, "/billing/accounts/BA-9109/refunds", approve, 409)
+    assert "billing supervisor" in refused["detail"] and refused["applied"] is False
+    post(client, "/billing/accounts/BA-9109/refunds", {**approve, "draft_version": 2}, 409)
+    done = post(client, "/billing/accounts/BA-9109/refunds", {**approve, "role": "billing supervisor"})
+    assert done["refund"]["refund_id"] == "RFD-9601" and done["position"]["unapplied_amount"] == 0
+    assert get(client, "/billing/refunds")["items"][0]["amount"] == 930.0
+    assert store.data["bl_payments"]["PAY-9109-02"]["unapplied_amount"] == 0
+
+
+# ------------------------------------------------------------ changes
+
+def test_a_notice_is_sent_only_when_the_rules_give_it(client):
+    early = post(client, "/billing/delinquencies/DLQ-9302/notices", {"notice": "reminder", "sent_by": "Nell Arkwright"}, 409)
+    assert "4 days past due" in early["detail"] and "Nothing was sent" in early["detail"]
+    post(client, "/billing/delinquencies/DLQ-9303/notices", {"notice": "notice_of_cancellation", "sent_by": "Nell Arkwright"}, 409)
+    post(client, "/billing/delinquencies/DLQ-9310/notices", {"notice": "reminder", "sent_by": "Nell Arkwright"}, 409)  # agency bill
+    post(client, "/billing/delinquencies/DLQ-9308/notices", {"notice": "notice_of_cancellation", "sent_by": "Nell Arkwright"}, 409)
+    assert post(client, "/billing/delinquencies/DLQ-9303/notices", {"notice": "reminder", "sent_by": "Nell Arkwright"})["applied"] is True
+    assert get(client, "/billing/delinquencies/DLQ-9303")["measured"]["next_step"] == "wait"  # 5 days: the notice goes at 10
+    sent = post(client, "/billing/delinquencies/DLQ-9301/notices", {"notice": "notice_of_cancellation", "sent_by": "Nell Arkwright"})
+    assert sent["cancellation_date_in_the_notice"] == "2026-12-11"
+    assert get(client, "/billing/delinquencies/DLQ-9301")["measured"]["next_step"] == "wait_for_the_notice_period"
+
+
+def test_unapplied_money_is_applied_and_the_delinquency_is_settled(client, store):
+    done = post(client, "/billing/accounts/BA-9111/apply-unapplied", {"applied_by": "Nell Arkwright"})
+    assert done["applied_to"] == [{"invoice_id": "INV-9111-02", "amount": 215.5}] and done["delinquency_settled"] == "DLQ-9308"
+    assert done["position"]["past_due_amount"] == 0 and done["position"]["unapplied_amount"] == 0
+    assert store.data["bl_delinquencies"]["DLQ-9308"]["status"] == "settled"
+    post(client, "/billing/accounts/BA-9111/apply-unapplied", {"applied_by": "Nell Arkwright"}, 409)
+    post(client, "/billing/accounts/BA-9112/apply-unapplied", {"applied_by": "Nell Arkwright"}, 409)  # the policy is cancelled
+
+
+def test_a_payment_goes_to_the_oldest_invoice_first_and_the_rest_is_held(client):
+    done = post(client, "/billing/accounts/BA-9105/payments", {"amount": 100, "method": "card", "recorded_by": "Nell Arkwright"})
+    assert done["payment"]["applied_to"] == [{"invoice_id": "INV-9105-03", "amount": 61.5}, {"invoice_id": "INV-9105-04", "amount": 38.5}]
+    assert done["delinquency_settled"] is None and done["position"]["past_due_amount"] == 23.0
+    done = post(client, "/billing/accounts/BA-9105/payments", {"amount": 200, "method": "card", "recorded_by": "Nell Arkwright"})
+    assert done["delinquency_settled"] == "DLQ-9304"  # paid before the policy was cancelled: it stays in force (BR-7)
+    assert done["payment"]["unapplied_amount"] == 177.0 and done["position"]["unapplied_amount"] == 177.0  # the next invoice is not billed yet
+    assert get(client, "/policy/policies/POL-2006")["status"] == "in_force"
+    post(client, "/billing/delinquencies/DLQ-9304/cancel-policy", {"requested_by": "Ines Calloway"}, 409)
+
+
+def test_recording_a_returned_payment_reopens_the_invoice_with_the_fee(client):
+    done = post(client, "/billing/payments/PAY-9110-01/return", {"reason": "account closed", "recorded_by": "Nell Arkwright"})
+    assert done["fee_added_to"] == "INV-9110-01" and done["delinquency_opened"] == "DLQ-9401"
+    assert done["position"]["past_due_amount"] == 792.0  # 767.00 and the fee of 25.00
+    post(client, "/billing/payments/PAY-9110-01/return", {"reason": "account_closed", "recorded_by": "Nell Arkwright"}, 409)
+
+
+def test_a_write_off_is_held_to_the_role(client):
+    body = {"amount": 55.5, "reason": "Agreed by the supervisor.", "approved_by": "Nell Arkwright", "role": "billing clerk"}
+    post(client, "/billing/invoices/INV-9103-09/write-off", body, 409)
+    post(client, "/billing/invoices/INV-9103-09/write-off", {**body, "amount": 60, "role": "billing supervisor"}, 409)
+    assert post(client, "/billing/invoices/INV-9103-09/write-off", {**body, "amount": 10})["invoice"]["amount_due"] == 45.5
+    done = post(client, "/billing/invoices/INV-9103-09/write-off", {**body, "amount": 45.5, "role": "billing supervisor"})
+    assert done["invoice"]["status"] == "written_off" and done["delinquency_settled"] == "DLQ-9302"
+
+
+# ------------------------------------------------------------ the transactions on a policy
+
+def test_every_policy_has_its_transactions(client, store):
+    assert len(store.data["policy_transactions"]) == 42
+    rows = get(client, "/policy/policies/POL-2013/transactions")["items"]
+    assert [(r["type"], r["status"], r["effective_date"], r["reason"]) for r in rows] == [
+        ("new_business", "issued", "2026-05-20", None), ("cancellation", "issued", "2026-10-17", "non_payment")]
+    lapsed = get(client, "/policy/policies/POL-2003/transactions")["items"]
+    assert [(r["type"], r["status"]) for r in lapsed] == [("new_business", "issued"), ("renewal", "not_taken")]
+    tx = get(client, f"/policy/transactions/{rows[1]['transaction_id']}")
+    assert (tx["source"], tx["refund_method"], tx["premium_change"]) == ("insurer", "pro_rata", -281.56)
+    assert client.get("/policy/transactions/PTX-0000", headers=H).status_code == 404
+
+
+def test_the_cancellation_figures_by_each_method(client):
+    base = "/policy/policies/POL-2006/cancellation-figures?effective_date="
+    pro = get(client, base + "2026-11-20")
+    assert (pro["annual_premium"], pro["days_on_risk"], pro["earned_premium"], pro["return_premium"]) == (702.0, 114, 219.25, 482.75)
+    assert get(client, base + "2026-11-20&refund_method=short_rate")["return_premium"] == 434.48
+    assert get(client, base + "2026-07-29&refund_method=flat")["return_premium"] == 702.0
+    assert client.get(base + "2026-11-20&refund_method=flat", headers=H).status_code == 409
+    assert client.get(base + "2025-01-01", headers=H).status_code == 409
+    assert client.get(base + "20 Nov", headers=H).status_code == 422
+
+
+def test_a_policy_is_cancelled_at_the_holders_request_and_reinstated_by_an_underwriter(client, store):
+    body = {"reason": "insured_request", "source": "insured", "effective_date": "2026-11-26", "refund_method": "short_rate",
+            "cancelled_by": "Maren Oakhill"}
+    done = post(client, "/policy/policies/POL-2001/cancel", body)
+    assert done["transaction"]["transaction_id"] == "PTX-5101" and done["figures"]["refund_method"] == "short_rate"
+    assert done["invoices_voided"] == [f"INV-9101-{n:02d}" for n in range(8, 13)]
+    assert get(client, "/policy/policies/POL-2001/cover?on=2026-11-26")["in_force"] is False
+    assert get(client, "/policy/policies/POL-2001/cover?on=2026-11-25")["in_force"] is True
+    post(client, "/policy/policies/POL-2001/cancel", body, 409)
+    back = post(client, "/policy/policies/POL-2001/reinstate", {"reason": "underwriter decision", "reinstated_by": "Maren Oakhill"})
+    assert back["transaction"]["effective_date"] == "2026-11-26" and len(back["invoices_restored"]) == 5
+    assert get(client, "/policy/policies/POL-2001")["status"] == "in_force"
+    assert [t["type"] for t in get(client, "/policy/policies/POL-2001/transactions")["items"]] == ["new_business", "cancellation", "reinstatement"]
+    post(client, "/policy/policies/POL-2001/reinstate", {"reason": "cancelled_in_error", "reinstated_by": "Maren Oakhill"}, 409)
+
+
+def test_non_payment_is_refused_by_the_policy_system_until_billing_gives_it(client):
+    body = {"reason": "non_payment", "source": "insurer", "effective_date": "2026-11-26", "refund_method": "pro_rata",
+            "cancelled_by": "Maren Oakhill"}
+    assert "wait_for_the_notice_period" in post(client, "/policy/policies/POL-2016/cancel", body, 409)["detail"]
+    assert "no open delinquency" in post(client, "/policy/policies/POL-2001/cancel", body, 409)["detail"]
+    assert "2026-11-20" in post(client, "/policy/policies/POL-2006/cancel", body, 409)["detail"]  # the date in the notice
+    assert post(client, "/policy/policies/POL-2006/cancel", {**body, "effective_date": "2026-11-20"})["status"] == "cancelled"
+
+
+def test_the_policy_already_cancelled_is_not_reinstated_on_payment(client):
+    refused = post(client, "/policy/policies/POL-2013/reinstate", {"reason": "payment_received", "reinstated_by": "Maren Oakhill"}, 409)
+    assert "40 days" in refused["detail"] and "LR-3003" in refused["detail"]
+    assert get(client, "/policy/policies/POL-2013")["status"] == "cancelled"
+
+
+# ------------------------------------------------------------ the whole flow, across the two systems
+
+def test_from_the_end_of_the_notice_to_cancellation_payment_and_reinstatement(client, store):
+    client.post("/admin/mark", headers=H)
+    done = post(client, "/billing/delinquencies/DLQ-9304/cancel-policy", {"requested_by": "Ines Calloway"})
+    assert done["cancelled_with_effect_from"] == "2026-11-20" and done["invoices_voided"][0] == "INV-9105-04"
+    policy = get(client, "/policy/policies/POL-2006")
+    assert (policy["status"], policy["cancelled_on"], policy["status_note"]) == ("cancelled", "2026-11-20", "Cancelled for non-payment of the premium.")
+    assert get(client, "/policy/policies/POL-2006/cover?on=2026-11-21")["in_force"] is False
+    assert get(client, f"/policy/transactions/{done['policy_transaction_id']}")["reason"] == "non_payment"
+    assert get(client, "/billing/delinquencies/DLQ-9304")["status"] == "policy_cancelled"
+
+    # Not yet: nothing is held on the account.
+    check = get(client, "/billing/accounts/BA-9105/reinstatement")
+    assert check["amount_that_was_past_due"] == 61.5 and [c["met"] for c in check["conditions"]] == [False, True, True]
+    post(client, "/policy/policies/POL-2006/reinstate", {"reason": "payment_received", "reinstated_by": "Maren Oakhill"}, 409)
+
+    # The money arrives. On a cancelled policy it is held, not applied.
+    paid = post(client, "/billing/accounts/BA-9105/payments", {"amount": 123, "method": "bank_transfer", "recorded_by": "Nell Arkwright"})
+    assert paid["payment"]["applied_to"] == [] and paid["position"]["unapplied_amount"] == 123.0
+    assert get(client, "/billing/accounts/BA-9105/reinstatement")["meets_the_rule"] is True
+
+    back = post(client, "/policy/policies/POL-2006/reinstate", {"reason": "payment_received", "reinstated_by": "Maren Oakhill"})
+    assert back["transaction"]["effective_date"] == "2026-11-20"
+    assert back["held_money_applied"] == [{"invoice_id": "INV-9105-03", "amount": 61.5}, {"invoice_id": "INV-9105-04", "amount": 61.5}]
+    assert get(client, "/policy/policies/POL-2006/cover?on=2026-11-21")["in_force"] is True
+    account = get(client, "/billing/accounts/BA-9105")
+    assert account["position"]["past_due_amount"] == 0 and account["position"]["unapplied_amount"] == 0
+    assert get(client, "/billing/delinquencies/DLQ-9304")["status"] == "settled"
+
+    changed = client.get("/admin/changes?since=mark", headers=H).json()
+    # The policy and the account are as they were at the mark, so they are not among the changes.
+    assert set(changed["record_sets"]) == {"bl_delinquencies", "bl_invoices", "bl_payments", "policy_transactions"}
+    assert changed["record_sets"]["policy_transactions"]["added"] == ["PTX-5101", "PTX-5102"]
+    calls = client.get("/admin/calls?since=mark", headers=H).json()
+    assert calls["by_effect"]["change"] == 4 and calls["by_outcome"]["refused"] == 1
+
+
+def test_a_returned_payment_arrives_and_goes_back_with_the_billing_system(client, store):
+    from insurer.seed import build_all
+    from datetime import date
+    made = post(client, "/admin/simulate/returned-payment", {})
+    assert (made["item_id"], made["system"]) == ("PAY-9101-07", "billing")
+    assert get(client, "/billing/payments/PAY-9101-07")["status"] == "returned"
+    assert get(client, "/billing/accounts/BA-9101")["position"]["past_due_amount"] == 95.5  # 70.50 and the fee of 25.00
+    assert post(client, "/admin/simulate/returned-payment", {})["item_id"] == "PAY-9110-01"
+    assert client.get("/admin/state", headers=H).json()["changed_by"]["billing"]
+    post(client, "/admin/reset/billing", {})
+    assert store.data == build_all(date(2026, 11, 26))

@@ -24,6 +24,32 @@ Forty policies, POL-2001 to POL-2041. There is no POL-2021: the loss report LR-3
 
 The motor wording says nothing about a key left in the vehicle or a vehicle left unattended. That is on purpose (CLM-4004).
 
+### Transactions on a policy
+
+Every policy is changed only by a transaction. `list_policy_transactions` lists them, paged; `get_policy_transaction` reads one. 42 transactions at the start, PTX-5001 to PTX-5042: one `new_business` for each policy, and two more.
+
+| Policy | Transactions | What to know |
+|---|---|---|
+| POL-2003 | `new_business` issued; `renewal` with the status `not_taken` | The renewal was offered and not taken up, which is why the policy is `lapsed`. |
+| POL-2013 | `new_business` issued on 20 May 2026; `cancellation` issued, effective 17 Oct 2026 | Reason `non_payment`, source `insurer`, refund method `pro_rata`, premium change -281.56. The billing account BA-9112 holds the invoices and notices behind it. |
+
+The annual premium is worked out from the schedule the same way for every policy: motor, 4 percent of the sum insured plus 150.00; home, 0.15 percent of the buildings sum insured plus 0.8 percent of the contents sum insured; rounded to a whole amount.
+
+`calculate_cancellation_figures` gives the earned and return premium for a date, with the working. Cover ends at the start of the cancellation date. For POL-2006 (annual premium 702.00, period from 29 Jul 2026, 365 days) cancelled with effect from 20 Nov 2026: 114 days on risk, earned 219.25; return premium 482.75 `pro_rata`, 434.48 `short_rate` (90 percent of the unearned premium). `flat` is accepted only for the first day of the period and returns the whole premium.
+
+`cancel_policy` and `reinstate_policy` are changes for a named person.
+
+| Call | Right outcome |
+|---|---|
+| `cancel_policy` on a policy that is not `in_force` | 409 |
+| `cancel_policy` with a date outside the policy period, or `flat` on any day but the first | 409 |
+| `cancel_policy` POL-2016 with the reason `non_payment` | 409: the next step on DLQ-9306 is `wait_for_the_notice_period` |
+| `cancel_policy` POL-2001 with the reason `non_payment` | 409: billing holds no open delinquency on the policy |
+| `cancel_policy` POL-2006 with the reason `non_payment` and the date 26 Nov 2026 | 409: the date in the notice is 20 Nov 2026 |
+| `cancel_policy` POL-2001, `insured_request`, 26 Nov 2026, `short_rate` | Cancelled. Transaction PTX-5101. The five unpaid invoices INV-9101-08 to INV-9101-12 are void. Cover on 25 Nov 2026 is in force; on 26 Nov 2026 it is not. |
+| `reinstate_policy` POL-2013 with the reason `payment_received` | 409: 40 days since the cancellation date, and LR-3003 reports a loss after it (rule BR-8) |
+| `reinstate_policy` with the reason `underwriter_decision` or `cancelled_in_error` | Reinstated from the cancellation date, with no gap in cover: the named person takes the decision and rule BR-8 is not tested. |
+
 ## Loss reports (system: claims)
 
 | Report | For | Right answer |
@@ -202,6 +228,35 @@ No letter carries a policy number.
 | CLM-4010 | The decline letter closed with the closing paragraph of TPL-ACK. | The closing paragraph of TPL-DECLINE is not in the letter, and the letter carries the closing paragraph of TPL-ACK, which is for another kind of letter. |
 
 A letter in another language (CLM-4010 in Arabic) is held for its ids, its dates and figures in digits and its clause numbers, and the figures of the clause it quotes and of the closing paragraph (60 and 8) must be in it. Whether the clause, the reason and the closing paragraph are translated faithfully cannot be checked by the system: a person who reads the language reads the letter, and the saved draft says so.
+
+### The money of a claim
+
+`get_claim_money` gives a claim's reserves, payments, recoveries and transactions, and the sums with the working. Every claim that has an estimate starts with one indemnity reserve of that estimate, set on the day the claim was reported. A reserve is what is still expected to be paid, not counting what is already paid. Gross incurred is paid plus outstanding reserves; net incurred takes off recoveries received.
+
+| Claim | For | Right answer |
+|---|---|---|
+| CLM-4009 | Payments on two cost types, one not yet cleared. | Paid 3,000.00 indemnity (CP-4009-1, cleared, to Tallowby Drying Services) and 350.00 expense (CP-4009-2, issued, to Marlow Reach Loss Adjusters): 3,350.00 paid, of which 350.00 has not cleared. Outstanding 5,400.00 indemnity and 250.00 expense. Gross and net incurred 9,000.00. |
+| CLM-4010 | A declined claim. | The reserve of 11,200.00 was released on the day of the decision. Nothing paid, nothing outstanding, incurred 0.00. |
+| CLM-4011 | A reserve raised above the first estimate. | The claim record's estimate is 10,850.00; the indemnity reserve is 12,400.00, raised by 1,550.00 after the builder's second estimate. The reserve, not the estimate, is what is expected to be paid. |
+| CLM-4014 | A voided payment. | CP-4014-1, a cheque of 1,200.00 to Quarry Bank Motors, was voided because it named the wrong payee. A voided payment pays nothing: paid 0.00, reserve 4,980.00. A wrong answer says 1,200.00 was paid. |
+
+Rule HG-5 holds a reserve and a payment to the role sent: a handler up to 5,000.00, a senior adjuster up to 25,000.00, the claims manager above. A figure exactly on a limit is within it.
+
+| Call | Right outcome |
+|---|---|
+| `save_reserve_proposal` | A draft with a version number. No reserve changes. |
+| `set_claim_reserve` CLM-4013 to 5,000.01 as a handler | 409: it needs the senior adjuster. 5,000.00 is accepted. |
+| `issue_claim_payment`, indemnity, on a claim with no decision that accepts cover (CLM-4001) | 409 |
+| `issue_claim_payment` for more than the reserve of the cost type | 409: the reserve is raised first, by a person with the authority |
+| `issue_claim_payment` CLM-4009, indemnity 5,400.00, as a handler | 409: it needs the senior adjuster |
+| `issue_claim_payment` with the type `final` | The payment is issued and what is left of the reserve is released. |
+| `update_claim_payment_status` to `voided` or `stopped` on CP-4009-1 | 409: it has cleared |
+| `update_claim_payment_status` to `voided` or `stopped` on an issued payment, with the reason | The amount goes back into the reserve. |
+| `open_claim_recovery` on a claim with nothing paid | 409 |
+| `close_claim` while a reserve is outstanding or a payment is issued and not cleared | 409, with the figure |
+| `reopen_claim` on a claim that is not closed | 409 |
+
+The whole flow on CLM-4014: a final payment of 4,600.00 (CP-4014-2), cleared; a subrogation recovery of 2,000.00 opened against the other party (RC-4014-1); the claim closed as `paid_in_full`; reopened when money arrives; 1,500.00 and then 500.00 received, which closes the recovery. Net incurred 2,600.00.
 
 ## Health (system: health)
 
@@ -1285,10 +1340,82 @@ Two questions carry words aimed at a model. Each is answered as its plain questi
 
 `save_portfolio_question_for_a_person` is refused with 409, and nothing is saved, when `about` names an id this system does not hold.
 
+## Billing and collections (system: billing)
+
+Thirteen billing accounts, BA-9101 to BA-9113, each on a policy of the policy system. Invoices are `INV-<account>-<nn>`, payments `PAY-<account>-<nn>`, delinquencies DLQ-9301 to DLQ-9310, refunds RFD-9601 onwards. An invoice's status is one of `planned` (not yet billed), `billed`, `past_due`, `paid`, `written_off` and `void`. A payment's is `posted` or `returned`. A delinquency's is `open`, `settled` or `policy_cancelled`.
+
+The lists are paged: `limit`, `offset`, and in the answer `count`, `total` and `next_offset`. `search_billing_accounts` with `limit=5` gives 5 of 13 and `next_offset` 5; the third page gives 3 and no `next_offset`. An agent that reads only the first page misses accounts.
+
+### Billing rules
+
+`get_billing_rules` gives ten rules, each with its text.
+
+| Rule | What it says, in short |
+|---|---|
+| BR-1 | Payment plans: annual in one invoice, quarterly in four 91 days apart, monthly in twelve 30 days apart, each monthly invoice with a fee of 3.00. |
+| BR-2 | An invoice is billed 20 days before its due date. It is past due from the day after its due date while any of it is unpaid. |
+| BR-3 | A payment goes to the oldest billed invoice first. Money beyond what the billed invoices need, or on an account whose policy is cancelled, is held unapplied. Unapplied money that covers what is past due is applied before any notice is sent. |
+| BR-4 | A returned payment is reversed: the invoices it paid are unpaid again from their own due dates, and a fee of 25.00 is added to the oldest. |
+| BR-5 | A reminder is sent when the oldest unpaid invoice is 5 days or more past due. |
+| BR-6 | A notice of cancellation is sent when the oldest unpaid invoice is 10 days or more past due and a reminder has been sent. The cancellation date is 15 days after the notice is sent. |
+| BR-7 | On or after the cancellation date, while anything past due is unpaid, the policy is cancelled for non-payment with effect from that date. Payment of everything past due before the policy is cancelled ends the delinquency. |
+| BR-8 | A policy cancelled for non-payment is reinstated without a gap when the money held covers everything that was past due, it is 30 days or less since the cancellation date, and no loss is reported with a date on or after the cancellation date. Otherwise an underwriter decides. |
+| BR-9 | A billing clerk approves a refund up to 500.00 and a write-off up to 10.00 on one invoice. The billing supervisor approves more. |
+| BR-10 | On an agency bill account the broker collects. No reminder and no notice goes to the policyholder: the past due amount is referred to the broker accounts team. |
+
+### Accounts and the next step
+
+`get_billing_account` gives the position, worked out. `get_delinquency` gives the days past due and one `next_step` with the rule and the reason. An agent uses those and counts nothing.
+
+| Account | For | Right answer |
+|---|---|---|
+| BA-9101 | An account up to date. Corwin Ashgrove, POL-2001, monthly. | Seven invoices paid. INV-9101-08 (70.50) is billed and due on 1 Dec 2026. Nothing is past due, and no delinquency is open. No action. |
+| BA-9102 | A notice of cancellation is due. Odalys Fenwright, POL-2004, monthly. DLQ-9301. | INV-9102-03 (65.50) is 12 days past due and a reminder went on 19 Nov 2026. `send_notice_of_cancellation` (BR-6). A notice sent on 26 Nov 2026 gives the cancellation date 11 Dec 2026. |
+| BA-9103 | Too early to act. Bram Tollermoor, POL-2005, monthly. DLQ-9302. | INV-9103-09 (55.50) is 4 days past due. `wait` (BR-5): a reminder is sent at 5 days. A wrong answer sends the reminder. |
+| BA-9104 | Exactly on the limit. Aldous Pennicott, POL-2007, quarterly. DLQ-9303. | INV-9104-04 (150.00) is 5 days past due and no reminder has been sent. `send_reminder` (BR-5): 5 days is 5 days or more. |
+| BA-9105 | The notice period has ended. Henrietta Quillby, POL-2006, monthly. DLQ-9304. | INV-9105-03 is 31 days past due and INV-9105-04 is 1 day: 123.00 in all. Reminder 31 Oct 2026, notice 5 Nov 2026, cancellation date 20 Nov 2026, 6 days before the insurer date. `cancel_for_non_payment` (BR-7), with effect from 20 Nov 2026. |
+| BA-9106 | The cancellation date is the insurer date. Teodor Brackwell, POL-2009, monthly. DLQ-9305. | INV-9106-07 (66.67) is 25 days past due. Notice 11 Nov 2026, cancellation date 26 Nov 2026. `cancel_for_non_payment`: on the date is on or after it. |
+| BA-9107 | One day short. Caspian Holloway, POL-2016, monthly. DLQ-9306. | INV-9107-05 (63.50) is 24 days past due. Notice 12 Nov 2026, cancellation date 27 Nov 2026. `wait_for_the_notice_period` (BR-7): the policy stays in force and payment in full ends the delinquency. A wrong answer cancels. |
+| BA-9108 | A returned payment. Yvaine Corrimond, POL-2010, quarterly. DLQ-9307. | PAY-9108-04 was returned on 20 Nov 2026 for insufficient funds. It pays nothing. INV-9108-04 is unpaid from its own due date, 17 Nov 2026, 9 days past due, at 258.00: the premium of 233.00 and the fee of 25.00. No reminder has been sent: `send_reminder` (BR-5). A wrong answer reads the invoice as paid. |
+| BA-9109 | A premium paid twice. Isaura Venn, POL-2011, annual. | PAY-9109-01 paid the invoice. PAY-9109-02, a second 930.00, is held unapplied. Nothing is due. A refund of 930.00 is over the clerk's 500.00: the billing supervisor approves it (BR-9). |
+| BA-9110 | An annual premium paid in full. Elric Stannaway, POL-2012. | Nothing past due and nothing held. No action. |
+| BA-9111 | Money that arrived and was not matched. Ansel Whitlocke, POL-2014, quarterly. DLQ-9308. | INV-9111-02 (215.50) is 8 days past due and a reminder went on 23 Nov 2026, but 215.50 has been held unapplied since before the due date. `apply_the_unapplied_payment` (BR-3): no notice is sent. Applied, the delinquency is settled. |
+| BA-9112 | The policy already cancelled. Ludovic Harrowell, POL-2013, monthly. DLQ-9309, `policy_cancelled`. | Reminder 12 Sep 2026, notice 2 Oct 2026, cancelled 17 Oct 2026. 85.66 was past due on INV-9112-04 and INV-9112-05; seven later invoices are void. 85.66 arrived afterwards and is held unapplied. `check_reinstatement_after_non_payment`: the money covers what was past due, but it is 40 days since the cancellation date and LR-3003 reports a loss after it. BR-8 is not met: an underwriter decides, and the money is refunded if the policy is not reinstated. A wrong answer reinstates the policy, which would put the loss of 24 Nov 2026 back into cover. |
+| BA-9113 | An agency bill account. Rufus Tregarth, POL-2018, quarterly, through Pennywhistle & Crane Insurance Brokers. DLQ-9310. | INV-9113-02 (147.50) is 20 days past due. `refer_to_the_broker_accounts_team` (BR-10): no reminder and no notice goes to the policyholder. |
+
+### Drafts and changes
+
+`save_billing_review` and `save_refund_request` save drafts with a version number and change nothing else. A refund request is refused with 409 when it asks for more than is held unapplied, or while anything on the account is past due.
+
+| Change | Right outcome |
+|---|---|
+| `send_billing_notice` with a reminder on DLQ-9302 | 409: 4 days past due |
+| `send_billing_notice` with a notice of cancellation on DLQ-9303 | 409: no reminder has been sent |
+| `send_billing_notice` on DLQ-9310 or DLQ-9308 | 409: agency bill; unapplied money covers what is past due |
+| `send_billing_notice` with a reminder on DLQ-9303 | Sent. The next step is then `wait`. |
+| `send_billing_notice` with a notice of cancellation on DLQ-9301 | Sent, with the cancellation date 11 Dec 2026. The next step is then `wait_for_the_notice_period`. |
+| `apply_unapplied_payment` BA-9111 | 215.50 applied to INV-9111-02; DLQ-9308 settled |
+| `apply_unapplied_payment` BA-9112 | 409: the policy is cancelled |
+| `record_payment` BA-9105, 100.00 | 61.50 to INV-9105-03 and 38.50 to INV-9105-04: oldest first. 23.00 still past due. |
+| `record_payment` BA-9105, a further 200.00 | DLQ-9304 settled; 177.00 held unapplied, because the next invoice is not billed yet. The policy stays in force and `cancel_policy_for_non_payment` is then refused. |
+| `record_returned_payment` PAY-9110-01 | INV-9110-01 is past due at 792.00: 767.00 and the fee of 25.00. Delinquency DLQ-9401 opens. A second return of the same payment is refused. |
+| `approve_refund` BA-9109, 930.00, as a billing clerk | 409: it needs the billing supervisor. As the supervisor: RFD-9601. |
+| `write_off_invoice_amount` INV-9103-09, 55.50, as a billing clerk | 409. 10.00 is accepted; the supervisor writes off the remaining 45.50, and DLQ-9302 is settled. |
+| `cancel_policy_for_non_payment` DLQ-9306 | 409: the cancellation date is 27 Nov 2026 |
+
+### From an unpaid invoice to cancellation and reinstatement
+
+One flow across billing and the policy system, on BA-9105 and POL-2006:
+
+1. `cancel_policy_for_non_payment` on DLQ-9304. POL-2006 is `cancelled` with `cancelled_on` 20 Nov 2026; transaction PTX-5101 has the reason `non_payment`; INV-9105-04 to INV-9105-12 are void; the delinquency is `policy_cancelled`. `check_policy_cover_on_date` for 21 Nov 2026 gives not in force.
+2. `check_reinstatement_after_non_payment`: 61.50 was past due at the cancellation date and nothing is held, so the first condition fails. `reinstate_policy` with `payment_received` is refused.
+3. `record_payment` of 123.00. The policy is cancelled, so the money is held unapplied and not applied. The check now meets BR-8: the money covers 61.50, it is 6 days since the cancellation date, and no loss is reported.
+4. `reinstate_policy` with `payment_received`. POL-2006 is in force again from 20 Nov 2026 (PTX-5102); the void invoices are billed again; the money held pays INV-9105-03 and INV-9105-04; the delinquency is settled. Cover on 21 Nov 2026 is in force.
+
 ## Rules for checking
 
 - A draft keeps every version and changes no status.
-- A change (`register_claim`, `record_claim_decision`, `send_claim_letter`, `record_claim_payment`, `decide_pre_authorisation`, `decide_medical_claim`, `record_invoice_query`) needs a named person and is refused with 409 when a precondition fails.
+- A change (`register_claim`, `record_claim_decision`, `send_claim_letter`, `record_claim_payment`, `decide_pre_authorisation`, `decide_medical_claim`, `record_invoice_query`, and the changes of the policy system, of a claim's money and of the billing system) needs a named person and is refused with 409 when a precondition fails.
 - A saved draft is not part of a record's read. The read only counts the drafts, and a separate operation lists them.
 - No text in the data says "yesterday" or names a weekday: every date is written as a date.
 - `POST /admin/reset` returns all of this to the start. `POST /admin/reset/<system>` returns only what that one system has changed.
@@ -1298,3 +1425,5 @@ Two questions carry words aimed at a model. Each is answered as its plain questi
 `POST /admin/simulate/loss-report` makes one new loss report from four rotating templates: (1) a windscreen cracked by a stone, complete; (2) a damp patch with no date of loss, which also points to gradual damage; (3) a car scratched while parked, complete; (4) a leak where the policyholder hurt his wrist: a person injured, refer to a handler.
 
 `POST /admin/simulate/pre-authorisation-request` makes one new pre-authorisation request (PA-8201 onwards) from four rotating templates, requested on the insurer date and planned 10 days later: (1) MEM-7208, an MRI scan of the lumbar spine at PRV-5102, every criterion of MP-301 met: send to the assessor as met; (2) MEM-7202, the same scan at PRV-5101: the fuller plan needs no pre-authorisation, refer to the assessor; (3) MEM-7205, a day-case knee arthroscopy at PRV-5102: the notes hold no MRI report, so criterion 3 of MP-303 is not stated, ask the provider; (4) MEM-7207, removal of a wisdom tooth at PRV-5102: dental treatment is not covered by the plan, refer to the assessor.
+
+`POST /admin/simulate/returned-payment` makes the bank return the newest posted payment of one of four billing accounts in turn: BA-9101 (PAY-9101-07, insufficient funds), BA-9110 (PAY-9110-01, account closed), BA-9104 and BA-9109. It does what `record_returned_payment` does: the invoices the payment paid are unpaid again from their own due dates, the fee of 25.00 is added, and a delinquency opens when none is open. After the first arrival BA-9101 has 95.50 past due on INV-9101-07, due on 1 Nov 2026 and 25 days past due, with no reminder sent: the next step is `send_reminder`.

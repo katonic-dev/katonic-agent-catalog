@@ -4,20 +4,48 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import HTTPException, Path, Query
+from typing import Literal
 
-from ..common import Ctx, listing, make_subapp, not_found, reg
-from ..seed_policy import cover_on
+from fastapi import HTTPException, Path, Query
+from pydantic import Field
+
+from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, paged, reg
+from ..lifecycle import (cancel_policy as apply_cancellation, measure_delinquency, open_delinquency, account_of_policy,
+                         reinstate_policy as apply_reinstatement, reinstatement_position)
+from ..seed_policy import cover_on, long_date, return_premium
 
 KEY = "policy"
 TITLE = "Policy administration"
-LINE = "Policies with their schedules and endorsements, and the policy wordings with numbered clauses."
+LINE = ("Policies with their schedules and endorsements, the transactions on each policy (new business, renewal, "
+        "cancellation, reinstatement), and the policy wordings with numbered clauses.")
+
+REFUND_METHOD = Literal["pro_rata", "short_rate", "flat"]
+
+
+class CancelPolicy(ForgivingModel):
+    reason: Literal["insured_request", "non_payment", "underwriting_reasons", "misrepresentation", "risk_no_longer_exists"] = Field(
+        ..., description="Why the policy is cancelled. non_payment is accepted only when the billing system's notice of "
+                         "cancellation has run out; the billing system's own cancel_policy_for_non_payment does the same change.")
+    source: Literal["insured", "insurer"] = Field(..., description="Who asked for the cancellation: the policyholder or the insurer.")
+    effective_date: str = Field(..., description="The date cover ends, as YYYY-MM-DD. Cover ends at the start of this day.")
+    refund_method: REFUND_METHOD = Field(
+        ..., description="How the return premium is worked out: pro_rata returns the whole unearned premium; short_rate returns "
+                         "90 percent of it; flat cancels from the first day of the period and returns the whole premium.")
+    cancelled_by: str = Field(..., min_length=1, description="The person who cancels the policy.")
+
+
+class ReinstatePolicy(ForgivingModel):
+    reason: Literal["payment_received", "cancelled_in_error", "underwriter_decision"] = Field(
+        ..., description="Why the policy is reinstated. payment_received is checked against rule BR-8 of the billing rules.")
+    reinstated_by: str = Field(..., min_length=1, description="The person who reinstates the policy.")
 
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
                       description="This system holds the insurer's policies (holder, period, status, schedule, endorsements) and the "
-                                  "policy wordings, each as a list of numbered clauses. It changes nothing.")
+                                  "policy wordings, each as a list of numbered clauses. It also holds the transactions on each "
+                                  "policy: every policy is changed only by a transaction, and cancel_policy and "
+                                  "reinstate_policy are changes for a named person.")
     st = ctx.store
     d = lambda: st.data
     pol_p = Path(..., description="Policy id, for example POL-2001.")
@@ -76,5 +104,128 @@ def build(ctx: Ctx):
         if not w:
             raise not_found("policy wording", wording_id, "The wording id is on the policy: read the policy first.")
         return {**w, "clause_count": len(w["clauses"])}
+
+    # ------------------------------------------------------------ the transactions on a policy
+    tx_keys = ("transaction_id", "policy_id", "type", "status", "effective_date", "created_on", "premium_change", "reason")
+
+    @reg(app, "get", "/policies/{policy_id}/transactions", "list_policy_transactions", "List the transactions on a policy",
+         "List the transactions on one policy, oldest first: how the policy came to be as it is. Each row gives the transaction "
+         "id, the type (new_business, renewal, cancellation or reinstatement), the status (issued, or not_taken for a renewal "
+         "that was offered and not taken up), the effective date, the date it was created, the premium change it made and the "
+         "reason. A policy's status is the result of its transactions: read them to say when and why a policy was cancelled, "
+         "lapsed or reinstated. The list is paged: the answer gives count, total, limit, offset and next_offset, which is empty "
+         "on the last page.")
+    def list_policy_transactions(policy_id: str = pol_p,
+                                 limit: int = Query(50, ge=1, le=200, description="How many rows to return in one page, from 1 to 200."),
+                                 offset: int = Query(0, ge=0, description="How many rows to skip. Use next_offset of the last answer.")):
+        policy_or_404(policy_id)
+        rows = sorted((t for t in d()["policy_transactions"].values() if t["policy_id"] == policy_id),
+                      key=lambda t: t["transaction_id"])
+        return paged([{k: t[k] for k in tx_keys} for t in rows], limit, offset, policy_id=policy_id)
+
+    @reg(app, "get", "/transactions/{transaction_id}", "get_policy_transaction", "Get one transaction on a policy",
+         "Read one transaction on a policy in full: the policy, the type, the status, the effective date, the date it was "
+         "created, the premium change and the annual premium after it, the reason, who asked for it (the insured or the "
+         "insurer), for a cancellation the refund method (pro_rata, short_rate or flat), a note in a sentence, and who made it.")
+    def get_policy_transaction(transaction_id: str = Path(..., description="Transaction id, for example PTX-5001.")):
+        t = d()["policy_transactions"].get(transaction_id)
+        if not t:
+            raise not_found("policy transaction", transaction_id, "Use list_policy_transactions with the policy id to find ids.")
+        return {**t, "read_on": ctx.settings.insurer_today.isoformat()}
+
+    def effective_or_422(p, effective, method):
+        try:
+            on = date.fromisoformat(effective)
+        except ValueError:
+            raise HTTPException(422, f"The date {effective} is not valid. Send it as YYYY-MM-DD, for example 2026-11-17. Nothing was worked out.")
+        start, end = date.fromisoformat(p["period_start"]), date.fromisoformat(p["period_end"])
+        if not start <= on <= end:
+            raise conflict(f"{long_date(effective)} is outside the policy period of {p['policy_id']}, which runs from "
+                           f"{long_date(p['period_start'])} to {long_date(p['period_end'])}. Nothing was worked out.")
+        if method == "flat" and on != start:
+            raise conflict(f"A flat cancellation takes effect on the first day of the policy period, {long_date(p['period_start'])}. "
+                           f"For {long_date(effective)} use pro_rata or short_rate. Nothing was worked out.")
+
+    @reg(app, "get", "/policies/{policy_id}/cancellation-figures", "calculate_cancellation_figures",
+         "Work out the earned and the return premium for a cancellation date",
+         "Work out, for one policy and one cancellation date, what a reader must not count for itself: the annual premium, the "
+         "days in the policy period, the days on risk up to the cancellation date (cover ends at the start of that day), the "
+         "earned premium, and the return premium by the refund method: pro_rata returns the whole unearned premium, short_rate "
+         "returns 90 percent of it, flat cancels from the first day and returns the whole premium. The answer gives the working, "
+         "line by line. It is the premium for the period, not what the policyholder has paid: the billing system holds that. It "
+         "saves nothing and changes nothing. Refused with 409 when the date is outside the policy period, or flat is asked for "
+         "any day but the first.")
+    def calculate_cancellation_figures(policy_id: str = pol_p,
+                                       effective_date: str = Query(..., description="The cancellation date, as YYYY-MM-DD."),
+                                       refund_method: REFUND_METHOD = Query("pro_rata", description="pro_rata, short_rate or flat.")):
+        p = policy_or_404(policy_id)
+        effective_or_422(p, effective_date, refund_method)
+        return {"policy_id": policy_id, "effective_date": effective_date, "currency": "USD",
+                **return_premium(p, effective_date, refund_method), "saved": False}
+
+    @reg(app, "post", "/policies/{policy_id}/cancel", "cancel_policy", "Cancel a policy (change)",
+         "Cancel a policy that is in force. This is a change and needs the name of the person who cancels it. It sets the policy "
+         "to cancelled from the effective date, adds a cancellation transaction with the reason, who asked for it, the refund "
+         "method and the return premium, and makes void the unpaid invoices of the billing system that fall due on or after that "
+         "date. Refused with 409 when the policy is not in force, when the date is outside the policy period, when flat is asked "
+         "for any day but the first, or when the reason is non_payment and the billing system does not give cancellation as the "
+         "next step of an open delinquency on the policy: the answer then says what the billing rules give.")
+    def cancel_policy(body: CancelPolicy, policy_id: str = pol_p):
+        p = policy_or_404(policy_id)
+        today = ctx.settings.insurer_today
+        if p["status"] != "in_force":
+            raise conflict(f"{policy_id} is {p['status']}, not in force. Nothing was cancelled.")
+        effective_or_422(p, body.effective_date, body.refund_method)
+        dlq = None
+        if body.reason == "non_payment":
+            account = account_of_policy(d(), policy_id)
+            dlq = open_delinquency(d(), account["account_id"]) if account else None
+            measured = measure_delinquency(d(), dlq, today) if dlq else None
+            if not measured or measured["next_step"] != "cancel_for_non_payment":
+                said = (f"The next step on {dlq['delinquency_id']} is {measured['next_step']}. {measured['reason']}" if measured else
+                        "The billing system holds no open delinquency on the policy.")
+                raise conflict(f"{policy_id} cannot be cancelled for non-payment: the billing rules do not give cancellation as the "
+                               f"next step. {said} Nothing was cancelled.")
+            if body.effective_date != dlq["cancellation_date"]:
+                raise conflict(f"A cancellation for non-payment takes effect on the cancellation date in the notice, "
+                               f"{long_date(dlq['cancellation_date'])} ({dlq['cancellation_date']}). Nothing was cancelled.")
+        with st.lock:
+            tid = st.next_free("policy_tx", 5101, d()["policy_transactions"], lambda k: f"PTX-{k}")
+            done = apply_cancellation(d(), p, effective=body.effective_date, reason=body.reason, source=body.source,
+                                      refund_method=body.refund_method, by=body.cancelled_by, role="policy administration",
+                                      today=today, transaction_id=tid)
+            if dlq:
+                dlq["status"] = "policy_cancelled"
+                dlq["steps"].append({"step": "cancellation", "done_on": today.isoformat(),
+                                     "by": {"name": body.cancelled_by, "role": "policy administration"}})
+            st.save()
+        return {"applied": True, "kind": "change", "policy_id": policy_id, "status": "cancelled",
+                "transaction": done["transaction"], "figures": done["figures"], "invoices_voided": done["invoices_voided"],
+                "message": f"{policy_id} is cancelled with effect from {long_date(body.effective_date)}."}
+
+    @reg(app, "post", "/policies/{policy_id}/reinstate", "reinstate_policy", "Reinstate a cancelled policy (change)",
+         "Reinstate a cancelled policy. This is a change and needs the name of the person who reinstates it. The policy is in "
+         "force again from its cancellation date, so there is no gap in cover; a reinstatement transaction is added; the "
+         "invoices the cancellation made void are billed again; and the money held unapplied on the billing account is applied "
+         "to them, oldest first. Refused with 409 when the policy is not cancelled, or when the reason is payment_received and "
+         "rule BR-8 of the billing rules is not met: the answer then gives each condition as measured. With the reason "
+         "underwriter_decision or cancelled_in_error the rule is not tested: the named person takes the decision.")
+    def reinstate_policy(body: ReinstatePolicy, policy_id: str = pol_p):
+        p = policy_or_404(policy_id)
+        today = ctx.settings.insurer_today
+        if p["status"] != "cancelled":
+            raise conflict(f"{policy_id} is {p['status']}, not cancelled. Nothing was reinstated.")
+        if body.reason == "payment_received":
+            pos = reinstatement_position(d(), p, today)
+            if not pos["meets_the_rule"]:
+                measured = " ".join(f"{c['condition']}: {'met' if c['met'] else 'not met'}. {c['measured']}" for c in pos["conditions"])
+                raise conflict(f"{policy_id} cannot be reinstated on payment received. {pos['reason']} {measured} Nothing was reinstated.")
+        with st.lock:
+            tid = st.next_free("policy_tx", 5101, d()["policy_transactions"], lambda k: f"PTX-{k}")
+            done = apply_reinstatement(d(), p, reason=body.reason, by=body.reinstated_by, role="policy administration",
+                                       today=today, transaction_id=tid)
+            st.save()
+        return {"applied": True, "kind": "change", "policy_id": policy_id, "status": "in_force", **done,
+                "message": f"{policy_id} is in force again from {long_date(done['transaction']['effective_date'])}."}
 
     return app
