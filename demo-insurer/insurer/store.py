@@ -332,4 +332,9 @@ class Store:
             "partners_to_review": len(d["ri_partners"]),
             "product_changes_proposed": sum(1 for c in d["pf_change_requests"].values() if c["status"] == "proposed"),
             "portfolio_questions_saved_for_a_person": len(d["pf_questions"]),
+            "policy_transactions": len(d["policy_transactions"]),
+            "billing_accounts": len(d["bl_accounts"]),
+            "delinquencies_open": sum(1 for q in d["bl_delinquencies"].values() if q["status"] == "open"),
+            "payments_returned": sum(1 for p in d["bl_payments"].values() if p["status"] == "returned"),
+            "refunds_approved": len(d["bl_disbursements"]),
         }

@@ -13,8 +13,8 @@ from .seed_policy import d_ago, d_ahead, long_date
 from .store import Store, now_iso
 from .webhook_check import refuse_reason
 
-KINDS = ["loss-report", "pre-authorisation-request"]
-SYSTEM_OF = {"loss-report": "claims", "pre-authorisation-request": "health"}
+KINDS = ["loss-report", "pre-authorisation-request", "returned-payment"]
+SYSTEM_OF = {"loss-report": "claims", "pre-authorisation-request": "health", "returned-payment": "billing"}
 TIMEOUT = 10
 
 
@@ -127,7 +127,28 @@ def _pre_authorisation(store: Store, n: int) -> tuple[str, str]:
                    f"needs an assessment. Read it with get_pre_authorisation_request in the health system.")
 
 
-MAKERS = {"loss-report": _loss_report, "pre-authorisation-request": _pre_authorisation}
+def _returned_payment(store: Store, n: int) -> tuple[str, str]:
+    """The bank returns the newest posted payment of one of four accounts in turn, as record_returned_payment does."""
+    from .lifecycle import return_payment
+    d, today = store.data, store.settings.insurer_today
+    order = ["BA-9101", "BA-9110", "BA-9104", "BA-9109"]
+    reasons = ["insufficient_funds", "account_closed", "payment_stopped", "insufficient_funds"]
+    for turn in range(len(order)):
+        account_id = order[(n + turn) % 4]
+        posted = sorted((p for p in d["bl_payments"].values() if p["account_id"] == account_id and p["status"] == "posted"
+                         and p["applied_to"]), key=lambda p: (p["received_date"], p["payment_id"]))
+        if posted:
+            break
+    payment = posted[-1]
+    return_payment(d, payment, reasons[n % 4], today,
+                   lambda: store.next_free("delinquency", 9401, d["bl_delinquencies"], lambda k: f"DLQ-{k}"))
+    holder = d["bl_accounts"][account_id]["holder"]
+    return payment["payment_id"], (f"The bank has returned payment {payment['payment_id']} on billing account {account_id} of {holder}. "
+                                   "The invoices it paid are unpaid again and a returned payment fee was added. Read the account with "
+                                   "get_billing_account in the billing system.")
+
+
+MAKERS = {"loss-report": _loss_report, "pre-authorisation-request": _pre_authorisation, "returned-payment": _returned_payment}
 
 
 def simulate(store: Store, kind: str, wait: bool = False) -> dict:
