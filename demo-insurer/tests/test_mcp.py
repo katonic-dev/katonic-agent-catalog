@@ -25,6 +25,8 @@ READ_CALLS = {
     "billing": ("get_billing_account", {"account_id": "BA-9102"}, "account_id", "BA-9102"),
     "data": ("get_watchlist_entry", {"entry_id": "WLE-9701"}, "entry_id", "WLE-9701"),
     "customers": ("get_customer", {"customer_id": "CUS-6001"}, "customer_id", "CUS-6001"),
+    "documents": ("get_outbound_document", {"document_id": "OUT-9905"}, "document_id", "OUT-9905"),
+    "ledger": ("get_journal_entry", {"entry_id": "GL-30001"}, "entry_id", "GL-30001"),
 }
 
 

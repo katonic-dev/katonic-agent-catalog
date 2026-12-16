@@ -1050,7 +1050,9 @@ Ranked by how much realism each adds for someone who builds and tests AI agents 
 | 6 | A customer record | Covered. The `customers` system: one record for each policyholder and one view of their policies, claims, billing accounts and complaints, read from the other systems at the time of the call. |
 | 7 | Quote, rate, bind and issue | Open. It needs a rating engine and a product model with structured terms. |
 | 8 | The claims to reinsurance link | Covered for a quota share: the personal lines treaty TRY-8660 gives the reinsurer's share of each claim of the claims system from its money, with a cash loss limit and an account. Reinsurance accounts with ceded premium and commission are open. |
-| 9 to 13 | General ledger, document delivery, producers and commissions, reserving data, regulatory returns | Open. Each is a system or a large part of one, and each needs its own rules, planted cases and right answers. |
+| 10 | Delivery of documents | Covered. The `documents` system: each sent document with its channel and outcome, a signature where one was asked for, six delivery rules and the next step they give. An undelivered notice of cancellation is flagged for the billing team. |
+| 9 | A general ledger with postings from billing, claims and reinsurance | Covered for cash: the `ledger` system holds one journal entry for each premium payment and claim payment, a trial balance, and a reconciliation with billing and claims that names each break. Premium earned, reserves and reinsurance postings in the ledger are open. |
+| 11 to 13 | Producers and commissions, reserving data, regulatory returns | Open. Each is a system or a large part of one, and each needs its own rules, planted cases and right answers. |
 | 14 | Renaming existing status values and ids | Open on purpose. The values the 31 agents read are kept. |
 | 15 | OAuth, idempotency keys, checksums, versioned paths | Open on purpose. |
 
