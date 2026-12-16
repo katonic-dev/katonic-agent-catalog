@@ -27,6 +27,10 @@ READ_CALLS = {
     "customers": ("get_customer", {"customer_id": "CUS-6001"}, "customer_id", "CUS-6001"),
     "documents": ("get_outbound_document", {"document_id": "OUT-9905"}, "document_id", "OUT-9905"),
     "ledger": ("get_journal_entry", {"entry_id": "GL-30001"}, "entry_id", "GL-30001"),
+    "producers": ("get_producer", {"producer_id": "PRD-7101"}, "producer_id", "PRD-7101"),
+    "reserving": ("get_triangle", {"triangle_id": "TRI-6601"}, "triangle_id", "TRI-6601"),
+    "returns": ("get_return", {"return_id": "RET-8801"}, "return_id", "RET-8801"),
+    "quotes": ("get_quote", {"quote_id": "QTE-3101"}, "quote_id", "QTE-3101"),
 }
 
 

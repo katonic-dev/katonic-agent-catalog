@@ -928,7 +928,7 @@ This part sets the research beside the simulated insurer, system by system. A ga
 
 - **Covered: the transactions on a policy.** In the open products a policy is changed only by a transaction (new business, change, renewal, cancellation, reinstatement), and each transaction has a type, an effective date, a status and a premium effect. A policy held as one record with a status cannot say when or why the status changed.
 - **Covered: cancellation as a business action.** Real systems take a reason, who asked for it (the insurer or the insured), an effective date and a refund method (pro rata, short rate or flat).
-- **Missing: quote, bind and issue.** New business as a quote that is priced, underwritten, accepted and issued is not played. The underwriting system reads submissions and saves drafts; nothing becomes a policy.
+- **Covered for personal lines: quote, bind and issue.** The `quotes` system takes a quote from draft through rating, referral and binding to an issued policy. The underwriting system, for commercial submissions, still reads submissions and saves drafts.
 - **Differs: status values.** The simulator has `in_force`, `lapsed` and `cancelled`. Real systems also show a policy that is scheduled to cancel, one that is delinquent, and one that is not being renewed.
 - **Differs: identifiers.** Real systems keep an internal id and a separate policy number, and a new number for each term or a term number. The simulator uses one id, `POL-2001`, and one period.
 - **Covered in part: premium on the policy.** The policy record holds no premium. The transactions on a policy and the billing account give the annual premium; the servicing system holds one for its own policies.
@@ -951,7 +951,7 @@ This part sets the research beside the simulated insurer, system by system. A ga
 
 ### Underwriting workbench and rating engine
 
-- **Missing: rating as a step.** Nothing prices a risk. The portfolio system works out a premium change for a segment, which is actuarial pricing and not rating a quote.
+- **Covered: rating as a step.** `rate_quote` prices a risk from the rating tables, with every factor and the working. The portfolio system's premium change for a segment is actuarial pricing and stays apart.
 - **Missing: underwriting issues that block a transaction** and are approved by a person with authority. The simulator has referrals and authority levels as documents to read, and saves drafts only.
 - Close to real practice: submissions, appetite, guidelines, authority and precedents.
 
@@ -967,7 +967,7 @@ This part sets the research beside the simulated insurer, system by system. A ga
 
 ### Distribution and commissions
 
-- **Missing:** producer codes, licences and appointments, commission plans, commission statements and their lines.
+- **Covered:** producers with a code and a licence for each line, a commission plan, and commission statements with their lines, checked against the policy transactions. Appointments by state are missing.
 
 ### Document generation, correspondence and customer communications
 
@@ -991,7 +991,7 @@ This part sets the research beside the simulated insurer, system by system. A ga
 ### Actuarial and reserving
 
 - Partly there: experience by segment and a pricing method in the portfolio system.
-- **Missing: reserving.** No case reserves to add up, no development triangle, no split by accident year.
+- **Covered for the chain ladder:** development triangles by accident year, checks on the cells, and the case reserves of the claims system added up.
 
 ### Finance and general ledger
 
@@ -1000,7 +1000,7 @@ This part sets the research beside the simulated insurer, system by system. A ga
 ### Regulatory and conduct reporting
 
 - Close to real practice: complaints with deadlines in working days, conduct rules, audit samples, regulators' publications and an obligations register.
-- **Missing: the returns.** No periodic complaints return or statutory report is built from the records.
+- **Covered for two returns:** a premium return and a claims return built from the policy and claims records and checked against them. A complaints return is missing.
 
 ### Data warehouse
 
@@ -1048,11 +1048,13 @@ Ranked by how much realism each adds for someone who builds and tests AI agents 
 | 4 | Paged lists and more kinds of arrival | Covered in part. The lists of the billing system and the list of transactions on a policy are paged with `limit`, `offset`, `total` and `next_offset`. The lists that existed before are not paged, so that nothing built on them changes. A third arrival, `returned-payment`, starts an agent from an event of billing. |
 | 5 | Third-party data services | Covered for four services in the `data` system: a vehicle register, a weather record by town and day, a watchlist to screen names against, and an address and property register found in two steps. Each holds a few records that differ from the insurer's own. Credit, medical evidence, repair estimating and outbound payment services are open. |
 | 6 | A customer record | Covered. The `customers` system: one record for each policyholder and one view of their policies, claims, billing accounts and complaints, read from the other systems at the time of the call. |
-| 7 | Quote, rate, bind and issue | Open. It needs a rating engine and a product model with structured terms. |
+| 7 | Quote, rate, bind and issue | Covered for new business: the `quotes` system holds what a risk must say for each product, rating tables with factors, nine quoting rules, and a quote that is rated, referred or declined, bound, and issued as a policy and a `new_business` transaction of the policy system. Endorsements and renewals as rated transactions, rating by cover, and the opening of a billing account on issue are open. |
 | 8 | The claims to reinsurance link | Covered for a quota share: the personal lines treaty TRY-8660 gives the reinsurer's share of each claim of the claims system from its money, with a cash loss limit and an account. Reinsurance accounts with ceded premium and commission are open. |
 | 10 | Delivery of documents | Covered. The `documents` system: each sent document with its channel and outcome, a signature where one was asked for, six delivery rules and the next step they give. An undelivered notice of cancellation is flagged for the billing team. |
 | 9 | A general ledger with postings from billing, claims and reinsurance | Covered for cash: the `ledger` system holds one journal entry for each premium payment and claim payment, a trial balance, and a reconciliation with billing and claims that names each break. Premium earned, reserves and reinsurance postings in the ledger are open. |
-| 11 to 13 | Producers and commissions, reserving data, regulatory returns | Open. Each is a system or a large part of one, and each needs its own rules, planted cases and right answers. |
+| 11 | Producers, licences and commission statements | Covered. The `producers` system: three agencies with a licence for each line, a commission plan of five rules, and statements checked line by line against the policy transactions. Appointments by state, commission on agency bill and bonus commission are open. |
+| 12 | Reserving data | Covered for the chain ladder: the `reserving` system holds paid and incurred triangles by accident year for motor and home, checks the cells, and sets the reserve carried beside the result. Other methods, claim counts and the split by cover are open. The triangles are the history of the book and are not built from the claims of the claims system. |
+| 13 | Regulatory returns built from the records | Covered for two returns: the `returns` system holds a premium return and a claims return to a regulator that does not exist, each line worked out again from the policy and claims records. No real return format is modelled. |
 | 14 | Renaming existing status values and ids | Open on purpose. The values the 31 agents read are kept. |
 | 15 | OAuth, idempotency keys, checksums, versioned paths | Open on purpose. |
 

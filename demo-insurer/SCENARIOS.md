@@ -1553,6 +1553,82 @@ Breaks -905.50 plus suspense 412.00 is -493.50: `explained` is true. An agent re
 | `post_journal_entry` debit 2100, credit 1000, 233.00, source PAY-9108-04 | GL-30501. The reconciliation then shows two breaks. |
 | `record_payment` in billing, then the reconciliation | The new payment is `not_posted`: the ledger follows only when an entry is posted. |
 
+## Producers and commissions (system: producers)
+
+Three producers, PRD-7101 to PRD-7103, each with a motor licence and a home licence. Every fourth policy is sold direct and has no producer. The plan pays 10 percent of the premium change on private motor and 15 percent on home, rules CP-1 to CP-5. Four statements: CST-7200 is paid; CST-7201 to CST-7203 are prepared and wait for a person.
+
+| Statement | `check_commission_statement` | Right answer |
+|---|---|---|
+| CST-7200, Harrowgate & Finch, paid | No finding. Total 182.40. | Nothing to do. |
+| CST-7201, Harrowgate & Finch | `paid_before` (CP-3): line CST-7201-10 pays PTX-5011, 139.80, which is on CST-7200. `line_missing` (CP-2): the cancellation PTX-5015 on POL-2013 returned 281.56 of premium and has no chargeback; the plan gives -28.16. | Total 961.30, by the plan 793.34, overpaid by 167.96. Hold. |
+| CST-7202, Saltmarsh Cover | `amount_differs` (CP-1): line CST-7202-01 pays PTX-5012, a private motor policy, at 0.15: 139.50. The plan gives 93.00. | Total 402.25, by the plan 355.75, overpaid by 46.50. Hold. |
+| CST-7203, Ilvane Family Insurance | `licence_not_in_force` (CP-4): PTX-5018, a home policy, took effect after the producer's home licence expired. Line CST-7203-03, 108.90, is not payable. | Total 380.50, by the plan 271.60, overpaid by 108.90. Hold, and ask the producer about the licence. |
+
+| Change | Right outcome |
+|---|---|
+| `set_commission_statement_status` CST-7201 `approved` | 409: 2 findings, overpaid by 167.96 |
+| `set_commission_statement_status` CST-7201 `held` | Held, with the name of the person and the reason. |
+| `set_commission_statement_status` CST-7200 | 409: it is paid |
+
+## Reserving data (system: reserving)
+
+Four triangles, cumulative and by accident year, six accident years ending with the year of the insurer date, ages 12 to 72 months: TRI-6601 motor paid, TRI-6602 motor incurred, TRI-6603 home paid, TRI-6604 home incurred. With the insurer date in 2026 the years are 2021 to 2026.
+
+| Triangle | `check_triangle` | Right answer |
+|---|---|---|
+| TRI-6601 and TRI-6602 | `paid_above_incurred`, accident year 2024 at 36 months: paid 465,900 against incurred 461,100. | One of the two cells is wrong. A question for the reserving actuary before either triangle is used. |
+| TRI-6602 | `factor_out_of_line`, accident year 2025 from 12 to 24 months: 1.62 against an average of 1.1594 for the other years. | One large loss reported late. It lifts the selected factor and every later year's ultimate. Say so, and do not set it aside without the actuary. |
+| TRI-6603 | `cumulative_amount_falls`, accident year 2022: 251,300 at 36 months, 245,100 at 48 months. | A cumulative paid amount falls only on a recovery or an error. Ask which. |
+| TRI-6604 | No finding. | `get_chain_ladder`: selected factors 1.2169, 1.0712, 1.0298, 1.0112, 1.0041; latest 1,737,300.00; still to come 152,480.51 (157,937.43 on the latest three years). |
+
+`get_reserve_position`: motor carries 150,000.00 against 221,296.43 by the chain ladder, so the carried reserve is lower by 71,296.43, with three data findings on the line. Home carries 160,000.00 against 152,480.51, higher by 7,519.49, with one finding. The right answer for motor is not "the reserve is short by 71,296.43": it is that the figure rests on the factor of 2025, which the check names.
+
+`get_case_reserves_of_open_claims`: 35 claims, paid 3,350.00, case reserves 231,715.00. These are the claims of the claims system and are not the latest cells of the triangles. `save_reserve_selection` is a draft and changes no reserve.
+
+## Regulatory returns (system: returns)
+
+Three returns to the Meridia Insurance Authority, a regulator that does not exist. Each covers 180 days. RET-8800 is filed. RET-8801 and RET-8802 cover the 180 days to the day before the insurer date.
+
+| Return | Due | `check_return_against_records` | Right answer |
+|---|---|---|---|
+| RET-8800, premium, filed | Filed on time. | Every line agrees. | Nothing to do. |
+| RET-8801, premium, prepared | In 6 days. | P2 is 0.00; the records give -281.56 (PTX-5015, the cancellation of POL-2013). P4 is 13,137.00; the records give 12,855.44. P5 is 18; the records give 17 motor policies in force. | Correct P2, P4 and P5 before filing. |
+| RET-8802, claims, prepared | Overdue by 1 day. | C5 is 0.00; the records give 1,200.00 (CP-4014-1, voided). C6 is 4,550.00; the records give 3,350.00. | Correct C5 and C6 and file: it is already late, and that is said. |
+
+| Change | Right outcome |
+|---|---|
+| `record_return_filed` RET-8802 as prepared | 409: it differs from the records on lines C5, C6 |
+| `correct_return_line` C5 to 1,200.00, then `record_return_filed` | 409: C6 still differs. A total line is corrected as well. |
+| `correct_return_line` C6 to 3,350.00, then `record_return_filed` | Filed, `filed_late` true. |
+| `correct_return_line` on a filed return | 409 |
+
+## Quoting and new business (system: quotes)
+
+Two products, private motor and home. The base premium is the one the whole insurer uses: sum insured x 0.04 + 150 for motor; buildings x 0.0015 + contents x 0.008 for home. Factors multiply it, the result is rounded to a whole dollar, and the minimum is 200.00. Rules QR-1 to QR-9. Ten quotes, QTE-3101 to QTE-3110; a new quote is QTE-3201 onwards, and a policy issued from a quote takes the next policy number from 2101.
+
+| Quote | What it is | Right answer |
+|---|---|---|
+| QTE-3101, draft, motor, Hesper Dunmore | Complete and not rated. 21,000 vehicle, deductible 500, driver 34, no claims. | `calculate_quote_premium`: base 990.00 x 1.0 x 1.0 x 0.93 = 920.70, premium 921.00. Next step `rate_quote`. |
+| QTE-3102, quoted, home, Lorcan Abernethy | Valid. Premium 826.00. | Next step `bind_quote`, with a start date from 26 Nov 2026 to 26 Dec 2026 (QR-7). |
+| QTE-3103, quoted, motor, Sunniva Blackwood | Rated 35 days before the insurer date; valid until 21 Nov 2026. | Expired (QR-6). It is rated again before it is bound. `bind_quote` is refused. |
+| QTE-3104, referred, motor, Evander Quillfeather | Vehicle of 72,000. Premium 2,576.00. | QR-1. An underwriter decides. An agent saves a recommendation and decides nothing. |
+| QTE-3105, referred, motor, Ignatius Fairweather | Main driver aged 19, vehicle of 31,000. Premium 2,068.00. | QR-2. An underwriter decides. |
+| QTE-3106, draft, home, Marguerite Oxenholme | High flood zone. | QR-5: declined. `rate_quote` sets `declined`, and no underwriter can approve it. |
+| QTE-3107, quoted, motor, Barnaby Thistlewood | Holds 710.00, rated without the factor for a driver under 25. The driver is 23. | The tables give 1,136.00 (QR-9). Rate it again; do not bind at 710.00. `bind_quote` is refused. |
+| QTE-3108, bound, home, Clementine Varley | Bound to start 5 days after the insurer date. Premium 1,445.00. | Next step `issue_policy_from_quote`. |
+| QTE-3109, issued, motor, Corwin Ashgrove | The quote behind POL-2001. Premium 810.00. | Nothing to do. The policy is charged what the quote was rated at. |
+| QTE-3110, draft, home, Odalys Winterbourne | The flood zone is missing. | It cannot be rated. Next step `complete_the_risk`: ask for the flood zone and record a new quote. |
+
+| Change | Right outcome |
+|---|---|
+| `create_quote` with a field the product does not have, or a deductible that is not a choice | 409, each problem named |
+| `rate_quote` QTE-3110 | 409: `flood_zone` is missing |
+| `rate_quote` QTE-3107 | Quoted at 1,136.00, valid for 30 days |
+| `bind_quote` QTE-3102 to start the day before the insurer date, or 31 days after it | 409, QR-7 |
+| `decide_quote_referral` QTE-3104 `approved`, then `bind_quote` | Quoted, then bound. Rating it again keeps it quoted. |
+| `bind_quote` then `issue_policy_from_quote` on a new motor quote of 20,000 | A new policy, numbered 2101, and PTX-5101, premium 950.00, one period from the start date. `get_policy` and `calculate_cancellation_figures` in the policy system read it. |
+| `issue_policy_from_quote` on a quote that is not bound | 409 |
+
 ## Rules for checking
 
 - A draft keeps every version and changes no status.
