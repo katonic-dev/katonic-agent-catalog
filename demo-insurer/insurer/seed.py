@@ -13,6 +13,7 @@ from .seed_investigations import build_investigations
 from .seed_billing import build_billing
 from .seed_customers import build_customers
 from .seed_data_services import build_data_services
+from .seed_documents import build_documents
 from .seed_policy import WORDINGS, build_policies, build_policy_transactions
 from .seed_portfolio import build_portfolio
 from .seed_reinsurance import build_reinsurance
@@ -23,13 +24,15 @@ from .seed_underwriting import build_underwriting
 def build_all(today: date) -> dict:
     policies = build_policies(today)
     claims = build_claims(today)
+    customers = build_customers(today, policies)
     return {
+        **build_documents(today, customers),
         "wordings": copy.deepcopy(WORDINGS),
         "policies": policies,
         "policy_transactions": build_policy_transactions(today, policies),
         **build_billing(today, policies),
         **build_data_services(today, policies, claims),
-        "cu_customers": build_customers(today, policies),
+        "cu_customers": customers,
         "claims": claims,
         "claim_money": build_claim_money(today, claims),
         "loss_reports": build_loss_reports(today),
