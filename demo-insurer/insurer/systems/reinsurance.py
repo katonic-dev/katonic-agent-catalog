@@ -911,4 +911,77 @@ def build(ctx: Ctx):
                 "message": f"The review is saved on {p['partner_id']} as a draft. The partner's record is unchanged and nobody is "
                            "contacted."}
 
+    # ------------------------------------------------------------ the claims of the claims system under the personal lines treaty
+    from .claim_money import totals as money_totals
+    from ..seed_claim_money import empty_ledger, money_id
+
+    def cession(claim: dict, treaty: dict) -> dict:
+        fig = treaty["figures"]
+        share = fig["cession_percent"] / 100.0
+        t = money_totals(d()["claim_money"].get(money_id(claim["claim_id"]), empty_ledger(claim["claim_id"])))
+        inside = treaty["period_start"] <= claim["loss_date"] <= treaty["period_end"]
+        net_paid = round(t["total_paid"] - t["recoveries_received"], 2)
+        paid_share = round(net_paid * share, 2) if inside else 0.0
+        out_share = round(t["total_outstanding_reserve"] * share, 2) if inside else 0.0
+        cash = inside and paid_share >= fig["cash_loss_limit"]
+        how = "nothing_to_collect" if paid_share <= 0 else ("cash_loss_may_be_called" if cash else "in_the_quarterly_account")
+        return {"claim_id": claim["claim_id"], "policy_id": claim["policy_id"], "claim_status": claim["status"],
+                "date_of_loss": claim["loss_date"], "within_the_treaty_period": inside, "paid": t["total_paid"],
+                "recoveries_received": t["recoveries_received"], "net_paid": net_paid, "outstanding_reserve": t["total_outstanding_reserve"],
+                "cession_percent": fig["cession_percent"], "reinsurers_share_of_paid": paid_share,
+                "reinsurers_share_of_outstanding": out_share, "collection": how,
+                "working": ([f"Net paid: {t['total_paid']:,.2f} paid - {t['recoveries_received']:,.2f} recovered = {net_paid:,.2f}",
+                             f"Reinsurer's share of paid: {net_paid:,.2f} x {fig['cession_percent']:.0f} percent = {paid_share:,.2f}",
+                             f"Reinsurer's share of outstanding: {t['total_outstanding_reserve']:,.2f} x {fig['cession_percent']:.0f} percent = {out_share:,.2f}",
+                             f"Cash loss limit {fig['cash_loss_limit']:,.2f}: {paid_share:,.2f} is {'on or above' if cash else 'below'} it"]
+                            if inside else [f"The date of loss {claim['loss_date']} is outside the treaty period: nothing is ceded."])}
+
+    def personal_treaty() -> dict:
+        return next(iter(d()["ri_personal_treaty"].values()))
+
+    @reg(app, "get", "/personal-lines-treaty", "get_personal_lines_treaty", "Get the personal lines quota share treaty",
+         "Read the quota share treaty under which a reinsurer takes a fixed share of every private motor and home policy and of "
+         "every loss on them: the reinsurer, the treaty period, the cession percent, the cash loss limit and the numbered terms. "
+         "The claims under it are the claims of the claims system (CLM ids), not the paid claims of the commercial treaties. "
+         "calculate_cession_for_claim works out the reinsurer's share of one claim.")
+    def get_personal_lines_treaty():
+        return personal_treaty()
+
+    @reg(app, "get", "/personal-lines-treaty/claims/{claim_id}", "calculate_cession_for_claim",
+         "Work out the reinsurer's share of one claim of the claims system",
+         "Work out, for one claim of the claims system, what the personal lines quota share treaty gives: whether the date of "
+         "loss is inside the treaty period, what the insurer has paid and recovered as the claim's money holds it now (a voided "
+         "or stopped payment is not paid), the reinsurer's share of the net paid amount and of the outstanding reserve, and how "
+         "the share is collected: cash_loss_may_be_called when it is on or above the cash loss limit, in_the_quarterly_account "
+         "when it is below, nothing_to_collect when nothing is paid. The working is given line by line. It reads the claim's money "
+         "at the time of the call, saves nothing and raises nothing: the reinsurance accountant raises a recovery.")
+    def calculate_cession_for_claim(claim_id: str = Path(..., description="Claim id of the claims system, for example CLM-4009.")):
+        claim = d()["claims"].get(claim_id)
+        if not claim:
+            raise not_found("claim", claim_id, "This operation takes a claim of the claims system (CLM). For a paid claim of the "
+                                               "commercial treaties (RCL) use calculate_treaty_recovery.")
+        treaty = personal_treaty()
+        return {"treaty_id": treaty["treaty_id"], **cession(claim, treaty), "saved": False}
+
+    @reg(app, "get", "/personal-lines-treaty/account", "get_personal_lines_treaty_account",
+         "Get the account of the personal lines treaty: every claim with something ceded",
+         "Read the account of the personal lines quota share treaty as it stands now: one row for each claim of the claims system "
+         "on which something is paid or outstanding, with the reinsurer's share of each, and the totals: the share of paid, the "
+         "part of it that may be called at once as cash losses, the part that waits for the quarterly account, and the share of "
+         "outstanding reserves. The system adds them up; add nothing yourself. Claims with nothing paid and nothing outstanding "
+         "are left out and counted.")
+    def get_personal_lines_treaty_account():
+        treaty = personal_treaty()
+        rows = [cession(c, treaty) for c in sorted(d()["claims"].values(), key=lambda c: c["claim_id"])]
+        kept = [r for r in rows if r["reinsurers_share_of_paid"] or r["reinsurers_share_of_outstanding"]]
+        for r in kept:
+            r.pop("working")
+        total = lambda key, only=None: round(sum(r[key] for r in kept if only is None or r["collection"] == only), 2)
+        return {"treaty_id": treaty["treaty_id"], "reinsurer": treaty["counterparty"]["name"], "as_at": ctx.settings.insurer_today.isoformat(),
+                "count": len(kept), "items": kept, "claims_with_nothing_ceded": len(rows) - len(kept),
+                "totals": {"reinsurers_share_of_paid": total("reinsurers_share_of_paid"),
+                           "of_which_cash_losses_that_may_be_called": total("reinsurers_share_of_paid", "cash_loss_may_be_called"),
+                           "of_which_in_the_quarterly_account": total("reinsurers_share_of_paid", "in_the_quarterly_account"),
+                           "reinsurers_share_of_outstanding": total("reinsurers_share_of_outstanding")}}
+
     return app

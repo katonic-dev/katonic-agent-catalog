@@ -1370,8 +1370,31 @@ def measure_partner(partner: dict, today_iso: str) -> dict:
 
 # ---------------------------------------------------------------- the whole set
 
+PERSONAL_TREATY = {
+    "treaty_id": "TRY-8660", "kind": "quota_share", "title": "Personal lines quota share treaty",
+    "kind_label": "quota share treaty: the reinsurer takes a fixed share of every risk and of every loss",
+    "status": "in_force", "counterparty": {"role": "reinsurer", "name": "Hartsgill Reinsurance"}, "treaty_year": "2026",
+    "currency": "USD",
+    "figures": {"classes_covered": [{"code": "PM", "label": "private motor"}, {"code": "HO", "label": "home"}],
+                "cession_percent": 25.0, "cash_loss_limit": 2000.0, "account_period": "quarter"},
+    "terms": [
+        {"term": "1", "text": "The reinsurer takes 25 percent of every private motor and home policy of the insurer and pays 25 percent of every loss on them."},
+        {"term": "2", "text": "A loss is within the treaty when its date of loss is inside the treaty period."},
+        {"term": "3", "text": "The reinsurer's share is 25 percent of what the insurer has paid on the claim, indemnity and expense, less 25 percent of what the insurer has recovered on it. A payment that was voided or stopped is not paid."},
+        {"term": "4", "text": "The reinsurer's share of the outstanding reserve is reported and is not collected."},
+        {"term": "5", "text": "Cash loss: when the reinsurer's share of what is paid on one claim, net of recoveries, is USD 2,000.00 or more, the insurer may call for it at once. A share exactly on the limit may be called. Any other share is settled in the account of the quarter."},
+    ],
+}
+
+
+def build_personal_treaty(today: date) -> dict:
+    year = today.year
+    return {PERSONAL_TREATY["treaty_id"]: {**PERSONAL_TREATY, "period_start": f"{year}-01-01", "period_end": f"{year}-12-31"}}
+
+
 def build_reinsurance(today: date) -> dict:
     return copy.deepcopy({
+        "ri_personal_treaty": build_personal_treaty(today),
         "ri_contracts": build_contracts(today),
         "ri_bordereaux": build_bordereaux(today),
         "ri_claims": build_claims(today),
