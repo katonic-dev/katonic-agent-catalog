@@ -371,7 +371,7 @@ def test_br_a_wrong_answer_is_handed_back_and_twice_wrong_stops_before_the_save(
     first = answer if isinstance(answer, str) else json.dumps(answer)
     checked = s.first_answer_check(c, first)
     assert not checked["passed"] and any(fault.lower() in f.lower() for f in checked["faults"]), checked["faults"]
-    assert checked["message"].startswith(MESSAGE % run_id + "\n\n" + s.REFUSED) and first in checked["message"]
+    assert checked["message"].startswith(MESSAGE % run_id + "\n\n" + s.REFUSED) and checked["message"].endswith(s.REPAIR) and "Your answer was:" not in checked["message"]
     said = stopped(s.final_answer, c, first, first)
     assert said.startswith("The reading of the billing notes of %s was refused after a second reading:" % run_id) and fault in said
     assert said.endswith("Nothing was grouped and nothing was saved.")
@@ -381,7 +381,7 @@ def test_br_a_wrong_answer_is_handed_back_and_twice_wrong_stops_before_the_save(
 def test_br_a_second_reading_that_mends_the_faults_is_saved(client):
     wrong = json.dumps(_reading_of("RA-4301", 0, quotes=["the rate table held RR-08"]))
     c, checked, judged, body, saved, reply = br_run(client, "RA-4301", wrong, json.dumps(right_answer("RA-4301")))
-    assert not checked["passed"] and "Your answer was:" in checked["message"] and step(BR).REPAIR in checked["message"]
+    assert not checked["passed"] and "Your answer was:" not in checked["message"] and checked["message"].endswith(step(BR).REPAIR)
     assert judged["readings"][0]["quotes"][0] == FIX and saved["applied"] is True
     assert failures(reply, the_test("RA-4301")["checks"]) == []
 
