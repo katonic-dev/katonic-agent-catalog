@@ -71,11 +71,10 @@ BACK = "back to the requester"
 MANAGER = "for the change manager, the rules do not cover it"
 END_MARKS = " .,;:!?\"'"
 NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
-REFUSED = "Your answer was refused for these faults:"
-WAS = "Your answer was:"
-REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
-          "name, and keep every other part as it was. Where a quote was refused, read the record again with your tools "
-          "and copy the words exactly as they are written. Give the object and nothing else.")
+REFUSED = "Your first answer to this task was refused for these faults:"
+REPAIR = ("Do the task again from the start: read the records again with your tools, and answer with the whole "
+          "JSON object, in the same shape as before, this time without those faults. Copy each quote exactly as "
+          "the record writes it. Give the object and nothing else.")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 STATUS_WORDS = {"waitForApproval": "waiting for the decision of the change board",
                 "approved": "already approved by the change board, and this review changes nothing about it",
@@ -540,11 +539,12 @@ def _as_sentence(fault):
 
 def repair_message(task, answer, faults):
     """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
-    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    faults, the task as the first message gave it, each fault and what to do: read the records
+    again, starting over. The first answer is not pasted in, so the message carries no words of a record."""
     if not faults:
         return NO_FAULT
     lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
-    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+    return "\n".join(lines + ["", REPAIR])
 
 
 def reader_task(case):
@@ -855,8 +855,7 @@ def save_body(case, judged):
     body = {"rows": [{"rule_id": r["rule_id"], "what_the_request_shows": r["what"] or "-", "source": r["source"] or "-", "mark": r["mark"]}
                      for r in rows],
             "proposal": proposal(rows), "summary": "\n".join(summary_lines(case, judged)), "findings": findings_of(judged)}
-    if judged["instructions"]:
-        body["notes"] = instruction_notes(judged)
+    body["notes"] = instruction_notes(judged) if judged["instructions"] else ""
     body["drafted_by"] = AUTHOR
     if any("_" in str(value) for row in body["rows"] for value in row.values()) or "_" in body["summary"]:
         raise SystemExit("A row or the summary of %s holds a word with an underscore, which the review never shows. %s"

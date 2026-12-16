@@ -360,7 +360,7 @@ def test_ir_a_wrong_answer_is_handed_back_and_twice_wrong_stops_before_the_save(
     text = answer if isinstance(answer, str) else json.dumps(answer)
     checked = s.first_answer_check(c, text)
     assert checked["passed"] is False and any(fault.lower() in f.lower() for f in checked["faults"]), checked["faults"]
-    assert checked["message"].startswith(s.reader_task(c["asked"]) + "\n\n" + s.REFUSED) and text in checked["message"]
+    assert checked["message"].startswith(s.reader_task(c["asked"]) + "\n\n" + s.REFUSED) and checked["message"].endswith(s.REPAIR) and "Your answer was:" not in checked["message"]
     said = stopped(s.final_answer, c, text, text)
     assert fault.lower() in said.lower() and said.endswith("Nothing was compared and nothing was saved."), said
     assert drafts(client, region=c["listing"]["region"]) == []
@@ -371,7 +371,7 @@ def test_ir_a_second_reading_that_mends_the_faults_is_saved(client):
     c = case(client, message("Port Ilvane"))
     wrong = json.dumps(right_answer(c, instructions=[]))
     c, checked, judged, body, saved, reply = ir_run(client, message("Port Ilvane"), first=wrong, second=json.dumps(right_answer(c)))
-    assert checked["passed"] is False and checked["message"] != s.NO_FAULT and s.WAS in checked["message"]
+    assert checked["passed"] is False and checked["message"] != s.NO_FAULT and checked["message"].endswith(s.REPAIR)
     assert body["instructions"][0]["note"] == "FEN-6204"
 
 

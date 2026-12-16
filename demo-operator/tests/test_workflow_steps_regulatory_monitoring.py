@@ -374,7 +374,7 @@ def test_rm_a_wrong_answer_is_handed_back_and_twice_wrong_stops_before_the_save(
     answer = change if isinstance(change, str) else json.dumps(changed(c, change))
     checked = s.first_answer_check(c, answer)
     assert checked["passed"] is False and any(fault.lower() in x.lower() for x in checked["faults"]), checked["faults"]
-    assert checked["message"].startswith(text + "\n\n" + s.REFUSED) and answer in checked["message"]
+    assert checked["message"].startswith(text + "\n\n" + s.REFUSED) and checked["message"].endswith(s.REPAIR) and "Your answer was:" not in checked["message"]
     with pytest.raises(SystemExit) as stop:
         s.answer_body(c, answer, answer)
     assert fault.lower() in str(stop.value).lower() and str(stop.value).endswith("Nothing was saved."), str(stop.value)
