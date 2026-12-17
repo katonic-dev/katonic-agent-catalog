@@ -32,7 +32,8 @@ def test_every_system_refuses_a_call_without_a_key(client):
               "purchasing": "/purchasing/invoices", "property": "/property/leases", "performance": "/performance/periods",
               "tills": "/tills/rules", "orders": "/orders/orders", "catalogue": "/catalogue/listings",
               "stock": "/stock/levels", "pricing": "/pricing/prices", "loyalty": "/loyalty/members",
-              "people": "/people/rosters", "franchise": "/franchise/franchisees"}
+              "people": "/people/rosters", "franchise": "/franchise/franchisees",
+              "cashoffice": "/cashoffice/sessions", "payments": "/payments/disputes"}
     assert list(probes) == SYSTEMS
     for path in probes.values():
         r = client.get(path)
@@ -124,8 +125,9 @@ def test_operations_have_clean_unique_ids_summaries_descriptions(client):
                 if "(change)" in op["summary"]:
                     assert method == "post", oid
     assert counts == {"stores": 11, "foodsafety": 8, "care": 20, "purchasing": 20, "property": 8, "performance": 4, "tills": 4,
-                      "orders": 14, "catalogue": 12, "stock": 15, "pricing": 16, "loyalty": 10, "people": 5, "franchise": 4}
-    assert sum(counts.values()) == 151
+                      "orders": 14, "catalogue": 12, "stock": 15, "pricing": 16, "loyalty": 10, "people": 5, "franchise": 4,
+                      "cashoffice": 13, "payments": 14}
+    assert sum(counts.values()) == 178
     assert sorted(seen) == sorted([
         "list_sites", "get_site", "list_site_visits", "get_site_visit", "save_visit_report",
         "get_food_safety_plan", "list_record_periods", "get_food_safety_records", "get_record_review", "save_record_check",
@@ -168,7 +170,15 @@ def test_operations_have_clean_unique_ids_summaries_descriptions(client):
         "get_shift_log", "save_handover_note", "list_incident_accounts", "get_incident_account", "save_incident_report",
         "submit_incident_report",
         "list_draft_rosters", "get_draft_roster", "get_working_time_rules", "save_roster_check", "publish_roster",
-        "list_franchisees", "get_franchisee", "list_franchisee_questions", "get_franchisee_question"])
+        "list_franchisees", "get_franchisee", "list_franchisee_questions", "get_franchisee_question",
+        # version 1.5
+        "get_cash_office_rules", "list_till_sessions", "get_till_session", "list_till_transactions", "get_till_transaction",
+        "list_safe_entries", "get_till_reconciliation", "get_trading_day_summary", "list_till_reconciliation_notes",
+        "save_till_reconciliation_note", "record_drop_correction", "record_tender_correction", "record_float_correction",
+        "get_payment_rules", "list_card_payments", "get_card_payment", "list_card_refunds", "list_settlements",
+        "get_settlement", "get_settlement_reconciliation", "list_settlement_reconciliation_notes",
+        "save_settlement_reconciliation_note", "list_card_disputes", "get_card_dispute", "save_dispute_response",
+        "send_dispute_response", "issue_refund"])
 
 
 def test_the_operations_that_change_a_record_say_so_in_the_summary(client):
@@ -190,7 +200,10 @@ def test_the_operations_that_change_a_record_say_so_in_the_summary(client):
                        "publish_product_description", "approve_replenishment_plan", "issue_recall_notice",
                        "approve_price_changes",
                        # version 1.4: two changes, each made by a named manager after a draft is saved
-                       "publish_roster", "submit_incident_report"}
+                       "publish_roster", "submit_incident_report",
+                       # version 1.5: three corrections and a refund that rest on records, and one change after a draft
+                       "record_drop_correction", "record_tender_correction", "record_float_correction",
+                       "send_dispute_response", "issue_refund"}
     # version 1.1 added no operation that changes a record: its four writes are drafts
     drafts = {op["operationId"] for doc in docs(client).values() for item in doc["paths"].values() for op in item.values()
               if op["summary"].endswith("(draft)")}
@@ -207,7 +220,9 @@ def test_the_operations_that_change_a_record_say_so_in_the_summary(client):
                       # version 1.4
                       "save_roster_check", "save_handover_note", "save_incident_report",
                       # the new store site proposals of the property system
-                      "save_site_assessment"}
+                      "save_site_assessment",
+                      # version 1.5
+                      "save_till_reconciliation_note", "save_settlement_reconciliation_note", "save_dispute_response"}
 
 
 def test_servers_and_docs_under_a_prefix():
@@ -227,7 +242,7 @@ def test_landing_page_has_no_external_assets(client):
     for s in SYSTEMS:
         assert f"/{s}/openapi.json" in text and f"/{s}/mcp" in text and f"/{s}/sse" in text
     assert "supplier-invoice" in text and "food-safety-records" in text and "site-visit" in text
-    assert "The fourteen systems" in text
+    assert "The sixteen systems" in text
 
 
 # ---------------------------------------------------------------- data invariants

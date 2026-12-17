@@ -1,4 +1,4 @@
-"""Assembles the service: fourteen systems, admin routes, landing page, health."""
+"""Assembles the service: sixteen systems, admin routes, landing page, health."""
 
 from __future__ import annotations
 
@@ -18,13 +18,13 @@ from .config import RETAILER_NAME, SIMULATED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
-from .systems import (care, catalogue, foodsafety, franchise, loyalty, orders, people, performance, pricing, purchasing,
-                      stock, stores, tills)
+from .systems import (care, cashoffice, catalogue, foodsafety, franchise, loyalty, orders, payments, people, performance,
+                      pricing, purchasing, stock, stores, tills)
 from .systems import property as leases
 
 log = logging.getLogger("demo-retailer")
 SYSTEMS = [stores, foodsafety, care, purchasing, leases, performance, tills, orders, catalogue, stock, pricing, loyalty,
-           people, franchise]
+           people, franchise, cashoffice, payments]
 
 
 class DemoHeaderMiddleware:
@@ -286,7 +286,7 @@ th{{background:#eef2f7}}code{{background:#eef2f7;padding:1px 4px}}</style></head
 Every JSON answer carries <code>"demo_data": true</code> and the header <code>X-Demo-Data: simulated</code>.</p>
 <p>Retailer date: <b>{settings.retailer_today.isoformat()}</b>. Data operations need a key in the <code>X-API-Key</code> header
 (or <code>Authorization: Bearer ...</code>). The key is not shown here.</p>
-<h2>The fourteen systems</h2>
+<h2>The sixteen systems</h2>
 <table><tr><th>System</th><th>API docs</th><th>OpenAPI document</th><th>MCP addresses</th></tr>{''.join(rows)}</table>
 <h2>Open items</h2><table>{count_rows}</table>
 <h2>Start again</h2>

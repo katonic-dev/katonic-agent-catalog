@@ -368,4 +368,15 @@ class Store:
             "incident_reports_submitted": sum(1 for a in d["incident_accounts"].values() if a["status"] == "report_submitted"),
             "franchisees": len(d["franchisees"]),
             "franchisee_questions": len(d["franchise_questions"]),
+            # version 1.5
+            "till_sessions": len(d["co_sessions"]),
+            "till_transactions": len(d["co_transactions"]),
+            "till_sessions_with_a_difference": sum(1 for s in d["co_sessions"].values() if s["difference_recorded_at_close"]),
+            "till_reconciliation_notes": sum(len(s["notes"]) for s in d["co_sessions"].values()),
+            "till_corrections": sum(len(s["corrections"]) for s in d["co_sessions"].values()),
+            "card_payments": len(d["pay_payments"]),
+            "card_refunds": len(d["pay_refunds"]),
+            "settlements": len(d["pay_settlements"]),
+            "card_disputes_awaiting_response": sum(1 for x in d["pay_disputes"].values() if x["status"] == "awaiting_response"),
+            "settlement_reconciliation_notes": len(d["pay_notes"]["notes"]),
         }

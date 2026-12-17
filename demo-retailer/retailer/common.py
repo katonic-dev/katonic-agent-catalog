@@ -98,6 +98,17 @@ def listing(items: list, **extra) -> dict:
     return {"count": len(items), "items": items, **extra}
 
 
+def paged(rows: list, limit: int, offset: int, **extra) -> dict:
+    """One page of a list: count (the rows returned), total (all that match), limit, offset and next_offset.
+
+    next_offset is the offset of the next page, and None on the last page.
+    """
+    page = rows[offset:offset + limit]
+    more = offset + len(page) < len(rows)
+    return {"count": len(page), "total": len(rows), "limit": limit, "offset": offset,
+            "next_offset": offset + len(page) if more else None, "items": page, **extra}
+
+
 # ---------------------------------------------------------------- OpenAPI 3.0.3
 
 def _schema(node: Any) -> Any:
@@ -219,7 +230,7 @@ def make_subapp(ctx: Ctx, *, key: str, title: str, summary_line: str, descriptio
     """One retailer system: its own FastAPI app, OpenAPI document and docs page."""
     kwargs = dict(
         title=f"{RETAILER_NAME} (simulated): {title}",
-        version="1.4.0",
+        version="1.5.0",
         description=f"{SIMULATED_NOTICE} {description}",
         default_response_class=DemoJSONResponse,
         openapi_url="/openapi.json",
