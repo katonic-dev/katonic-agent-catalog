@@ -111,8 +111,8 @@ def register_check(app, ctx, *, system: str, kind: str, record_set: str, id_fiel
 
     def save(body: body_model, record_id: str = key_p):  # type: ignore[valid-type]
         record = record_or_404(record_id)
-        v = st.add_draft(record, drafts_field, {id_field: record["id"], **body.model_dump(exclude={"drafted_by"})},
-                         body.drafted_by)
+        sent = {k: v for k, v in body.model_dump(exclude={"drafted_by"}).items() if v is not None}  # an optional part left out
+        v = st.add_draft(record, drafts_field, {id_field: record["id"], **sent}, body.drafted_by)
         return {"applied": True, "kind": "draft", id_field: record["id"], "draft": v,
                 "message": f"Version {v['version']} of the {draft_word} is saved on {record['id']} as a draft. {unchanged}"}
 

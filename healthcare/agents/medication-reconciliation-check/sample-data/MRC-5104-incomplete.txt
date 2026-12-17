@@ -1,0 +1,29 @@
+Simulated medicines reconciliation MRC-5104 of the simulated hospital, an incomplete case: an entry of the admission list with no dose, a box under another name and a medicine from the chemist, as the inpatient system gives it with every medicine measured. All names, ids, medicines and documents are made up.
+
+Heading: MRC-5104: PAT-1113 Bastian Holloway, WRD-31 Kestrel Ward, admitted 29 Nov 2026 at 14:00; admission list from the patient, taken 29 Nov 2026 at 16:00; 2 medicines.
+
+Admission list (from the patient)
+- Corvalex; dose not recorded; how often not recorded
+- Halprenol; dose 5 mg; how often once a day
+
+Current chart
+- Corvalex; dose 10 mg; how often once a day
+- Halprenol; dose 5 mg; how often once a day
+
+Changes a prescriber recorded
+- none
+
+Document MRD-5141 (letter from the patient's practice). Written by Dr Petra Lund, the patient's general practitioner; at 2026-11-29T12:15
+Bastian is on Corvalex 10 mg once a day for his heart and Halprenol 5 mg once a day. He collects his own prescriptions from the pharmacy in the village.
+
+Document MRD-5142 (medicines interview note). Written by PRC-225; at 2026-11-29T16:50
+Bastian could not remember the dose of his heart tablet. He showed me the box, which is marked Corvex, and says it is the same tablet he has always had. He also takes Restowel from the chemist most nights for his bowels.
+
+What the system measured
+- Corvalex: cannot tell On the admission list (the patient): Corvalex, with no dose or how often recorded. On the chart: Corvalex 10 mg once a day. The two cannot be compared.
+- Halprenol: same On the admission list (the patient): Halprenol 5 mg once a day. On the chart: Halprenol 5 mg once a day. The same.
+
+Cross-list, by word match
+- Corvex is named in MRD-5142 (medicines interview note) and in no row of MRC-5104.
+- Restowel is named in MRD-5142 (medicines interview note) and in no row of MRC-5104.
+- Corvalex is marked cannot tell by the system's measure.
