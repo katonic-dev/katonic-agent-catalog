@@ -176,10 +176,12 @@ def test_nine_leases_five_stores_and_four_restaurants(client):
         assert x["tenant"] == ("Rowanmere Market Ltd" if x["site_id"].startswith("S-") else "Rowanmere Kitchen Ltd")
         assert x["currency"] == "USD" and x["site_name"] == get(client, f"/stores/sites/{x['site_id']}")["name"]
     assert [x["lease_id"] for x in get(client, "/property/leases", site_id="R-031")["items"]] == ["LS-2007"]
-    assert get(client, "/property/leases", site_id="S-103")["count"] == 0
+    empty = get(client, "/property/leases", site_id="S-103")
+    assert empty["count"] == 0 and empty["note"].startswith("No lease for site S-103")
+    assert "note" not in get(client, "/property/leases", site_id="R-031")
     assert get(client, "/property/leases", 404, site_id="S-999")["applied"] is False
     r = get(client, "/property/leases/LS-9999", 404)
-    assert "list_leases" in r["detail"]
+    assert r["detail"].startswith("No lease with id LS-9999") and "list_leases" in r["detail"]
 
 
 def test_every_lease_matches_its_row_of_the_scenario_table(client, store):
@@ -244,6 +246,38 @@ def test_planted_one_break_notice_falls_in_the_next_ninety_days(store):
                     if 0 <= (date.fromisoformat(r["review_date"]) - TODAY_D).days <= 90}
     assert reviews_soon == {"LS-2007": "2027-02-01"}
     assert (date(2027, 2, 1) - TODAY_D).days == 69
+
+
+def test_the_lease_read_gives_the_key_dates_with_the_days_from_today(client):
+    added = get(client, L1)["added_by_the_company"]
+    assert added["retailer_date"] == TODAY
+    assert [(x["date"], x["clauses"], x["days_from_today"], x["in_next_90_days"], x["worked_out"])
+            for x in added["key_dates"]] == [
+        ("2027-01-01", ["5.1", "5.2"], 38, True, True), ("2027-07-01", ["5.1"], 219, False, False),
+        ("2027-07-01", ["4.1"], 219, False, False), ("2032-06-30", ["2.1"], 2045, False, False)]
+    notice = added["key_dates"][0]
+    assert notice["what"].startswith("Last day for the break notice")
+    assert "2027-07-01" in notice["how_it_was_worked_out"] and "6 months" in notice["how_it_was_worked_out"]
+    assert "Worked out" in notice["how_it_was_worked_out"]
+    assert [x["date"] for x in added["coming_up_in_next_90_days"]] == ["2027-01-01"] and added["coming_up_line"] == ""
+    assert "2027-01-01" not in get(client, L1)["text"]  # the lease text itself still does not give the day
+
+
+def test_the_coming_up_list_of_every_lease_matches_the_scenarios(client):
+    soon = {}
+    for n in range(1, 10):
+        added = get(client, f"/property/leases/LS-200{n}")["added_by_the_company"]
+        soon[f"LS-200{n}"] = [(x["date"], x["days_from_today"]) for x in added["coming_up_in_next_90_days"]]
+        assert all(0 <= x["days_from_today"] <= 90 for x in added["coming_up_in_next_90_days"])
+        assert (added["coming_up_line"] == "No date in this lease falls in the next 90 days.") == (not soon[f"LS-200{n}"])
+        assert [x["date"] for x in added["key_dates"]] == sorted(x["date"] for x in added["key_dates"])
+    assert {k: v for k, v in soon.items() if v} == {"LS-2001": [("2027-01-01", 38)], "LS-2007": [("2027-02-01", 69)]}
+    ls2007 = get(client, "/property/leases/LS-2007")["added_by_the_company"]["coming_up_in_next_90_days"][0]
+    assert ls2007["what"] == "Rent review date" and ls2007["clauses"] == ["4.1"] and ls2007["worked_out"] is False
+    ls2005 = get(client, "/property/leases/LS-2005")["added_by_the_company"]["key_dates"]
+    assert not any(x["what"].startswith(("Break", "Last day for the break")) for x in ls2005)
+    ls2003 = get(client, "/property/leases/LS-2003")["added_by_the_company"]["key_dates"]
+    assert ("2026-01-01", -327) in [(x["date"], x["days_from_today"]) for x in ls2003]  # a review that has passed
 
 
 @pytest.mark.parametrize("today", ["2026-11-01", "2026-11-30", "2027-02-28", "2027-07-15"])
