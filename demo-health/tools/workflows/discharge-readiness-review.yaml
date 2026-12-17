@@ -1,6 +1,9 @@
 # The steps of the Discharge Readiness Review workflow, for tools/make_workflow_files.py, which writes from them and from
 # healthcare/agents/discharge-readiness-review/workflow/step.py the Code step files. The README of that workflow/ folder
-# gives the same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+# gives the same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>. An agent
+# step hands the reading to the published chat agent whose instructions are the folder's instructions.md; a Code step
+# reads its reply as $n_<step>.text. Two Tool steps call read_ward_records, each with the ids of one answer, so a Tool
+# step's id names what it does and not the tool.
 
 name: Discharge Readiness Review
 connection: inpatient
@@ -20,28 +23,103 @@ nodes:
     kind: tool
     title: Read the admission
     args: {encounter_id: $n_find_the_admission.result}
+  - id: n_discharge_reader
+    kind: agent
+    title: Discharge reader
+    display_name: Discharge reader
+    message: Read admission $n_find_the_admission.result for the discharge readiness review.
+    timeout_s: 240
+  - id: n_name_the_records_of_the_first_answer
+    kind: code
+    title: Name the records of the first answer
+    file: code-step-2-name-the-records-of-the-first-answer.py.txt
+    does: hold the read to the admission asked for, and print the ids of the admission, the records it names and every record the first answer names
+    runs: [answer_ids]
+    tail: |
+      case = {{n_get_discharge_readiness}}
+      answer = r'''$n_discharge_reader.text'''
+      print(json.dumps(answer_ids(answer, case, "$n_find_the_admission.result")), end="")
+  - id: n_read_the_records_of_the_first_answer
+    kind: tool
+    title: Read the records of the first answer
+    tool: read_ward_records
+    args: {ids: $n_name_the_records_of_the_first_answer.json.ids}
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-3-check-the-first-answer.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
+    tail: |
+      case = {{n_get_discharge_readiness}}
+      records = {{n_read_the_records_of_the_first_answer}}
+      answer = r'''$n_discharge_reader.text'''
+      print(json.dumps(first_check(answer, case, records, "$n_find_the_admission.result")), end="")
+  - id: n_discharge_reader_second_reading
+    kind: agent
+    title: Discharge reader, second reading
+    display_name: Discharge reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 240
+  - id: n_name_the_records_of_the_answer
+    kind: code
+    title: Name the records of the answer
+    file: code-step-4-name-the-records-of-the-answer.py.txt
+    does: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second
+    runs: [chosen_ids]
+    tail: |
+      case = {{n_get_discharge_readiness}}
+      first = r'''$n_discharge_reader.text'''
+      second = r'''$n_discharge_reader_second_reading.text'''
+      result = r'''$n_check_the_first_answer.result'''
+      print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_admission.result")), end="")
+  - id: n_read_the_records_of_the_answer
+    kind: tool
+    title: Read the records of the answer
+    tool: read_ward_records
+    args: {ids: $n_name_the_records_of_the_answer.json.ids}
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-5-check-the-answer.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print what was checked
+    runs: [final_answer, checked_summary]
+    tail: |
+      case = {{n_get_discharge_readiness}}
+      first_records = {{n_read_the_records_of_the_first_answer}}
+      records = {{n_read_the_records_of_the_answer}}
+      first = r'''$n_discharge_reader.text'''
+      second = r'''$n_discharge_reader_second_reading.text'''
+      checked = final_answer(first, second, case, first_records, records, "$n_find_the_admission.result")
+      print(json.dumps(checked_summary(checked)), end="")
   - id: n_build_the_review
     kind: code
     title: Build the review
-    file: code-step-2-build-the-review.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    file: code-step-6-build-the-review.py.txt
+    does: take the same checked answer again, write the rows from the system's measures, keep the rules' proposal and print every field of the save
+    runs: [final_answer, save_body]
     tail: |
       case = {{n_get_discharge_readiness}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_admission.result"))), end="")
+      first_records = {{n_read_the_records_of_the_first_answer}}
+      records = {{n_read_the_records_of_the_answer}}
+      first = r'''$n_discharge_reader.text'''
+      second = r'''$n_discharge_reader_second_reading.text'''
+      checked = final_answer(first, second, case, first_records, records, "$n_find_the_admission.result")
+      print(json.dumps(save_body(checked, case)), end="")
   - id: n_save_discharge_readiness
     kind: tool
     title: Save the draft
     args: {encounter_id: $n_build_the_review.json.encounter_id, rows: $n_build_the_review.json.rows,
            proposal: $n_build_the_review.json.proposal, summary: $n_build_the_review.json.summary,
-           drafted_by: $n_build_the_review.json.drafted_by}
+           findings: $n_build_the_review.json.findings, drafted_by: $n_build_the_review.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-7-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
     runs: [render_reply]
     tail: |
       case = {{n_get_discharge_readiness}}
+      body = json.loads(r'''$n_build_the_review.result''')
       saved = {{n_save_discharge_readiness}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(case, body, saved), end="")

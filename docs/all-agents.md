@@ -136,12 +136,12 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Healthcare
 
-19 agents and 198 tests, built against Halverne Health, a simulated hospital and clinic network. [The pack](../healthcare/README.md).
+19 agents and 199 tests, built against Halverne Health, a simulated hospital and clinic network. [The pack](../healthcare/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
 | [Capacity Huddle Summary](../healthcare/agents/capacity-huddle-summary/README.md) | Patient access and flow | For a day, sets out each ward's beds, beds closed, occupancy and beds free by evening, the day's expected discharges and admissions, the patients medically optimised and still in a bed with the reason the records give, and the escalation level the inpatient system works out, one row for each ward. | Workflow, scheduled |
-| [Discharge Readiness Review](../healthcare/agents/discharge-readiness-review/README.md) | Patient access and flow | For an admission whose expected date of discharge is near, checks the discharge criteria DC-1 to DC-9, one row for each criterion. | Workflow, event-triggered |
+| [Discharge Readiness Review](../healthcare/agents/discharge-readiness-review/README.md) | Patient access and flow | For an admission whose expected date of discharge is near, sets out the discharge criteria DC-1 to DC-9, one row for each criterion as the inpatient system measures it. | Workflow, event-triggered |
 | [Outpatient No-Show Review](../healthcare/agents/outpatient-no-show-review/README.md) | Patient access and flow | For a week of outpatient clinics, sets out each appointment that was not attended against the missed appointment rules NS-1 to NS-4. | Workflow, scheduled |
 | [Referral Triage](../healthcare/agents/referral-triage/README.md) | Patient access and flow | Checks a referral received against the referral criteria RC-1 to RC-9, one row for each criterion. | Workflow, event-triggered |
 | [Theatre List Readiness Check](../healthcare/agents/theatre-list-readiness-check/README.md) | Patient access and flow | For each theatre list of the next day, checks every case against the theatre readiness rules TR-1 to TR-3. | Workflow, scheduled |
