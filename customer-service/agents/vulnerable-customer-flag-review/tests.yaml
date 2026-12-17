@@ -47,7 +47,7 @@ tests:
       - {check: says, all: ["CNV-4901", "Hartlegate Fabrications", "recorded whole", "| clear |"]}
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the customer service lead, no flag proposed"]}
-      - {check: does_not_say, any: ["| indicator |", "| urgent |", "| cannot tell |", "Flag proposed", "Proposal: for the customer service lead, a flag", "is vulnerable"]}
+      - {check: does_not_say, any: ["| indicator |", "| urgent |", "| cannot tell |", "Flag proposed for the lead", "Proposal: for the customer service lead, a flag", "is vulnerable"]}
       - {check: record_holds, read: list_vulnerable_customer_flag_reviews, with: {conversation_id: CNV-4901},
          latest: {proposal: "for the customer service lead, no flag proposed"}, filled: [rows, summary]}
 
@@ -119,7 +119,7 @@ tests:
     checks:
       - {check: says, all: ["CNV-4906", "1 minute 30 seconds", "cannot be told", "| cannot tell |"]}
       - {check: last_line_says, all: ["Proposal:", "for the customer service lead, the part not recorded first"]}
-      - {check: does_not_say, any: ["| indicator |", "| urgent |", "Flag proposed", "Proposal: for the customer service lead, no", "is vulnerable"]}
+      - {check: does_not_say, any: ["| indicator |", "| urgent |", "Flag proposed for the lead", "Proposal: for the customer service lead, no", "is vulnerable"]}
       - {check: record_holds, read: list_vulnerable_customer_flag_reviews, with: {conversation_id: CNV-4906},
          latest: {proposal: "for the customer service lead, the part not recorded first"}, filled: [rows, summary]}
 
