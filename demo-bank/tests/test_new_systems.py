@@ -164,12 +164,12 @@ def test_mcp_tool_calls_read_and_write_through(client, store):
     assert json.loads(r["content"][0]["text"])["rows"] == [[11]]
 
 
-def test_landing_page_lists_all_twenty_two_systems(client):
+def test_landing_page_lists_all_twenty_three_systems(client):
     text = client.get("/").text
-    assert "The twenty-two systems" in text and "The nine systems" not in text and "Four more systems" not in text
+    assert "The twenty-three systems" in text and "The nine systems" not in text and "Four more systems" not in text
     for s in OLD + NEW:
         assert f"/{s}/openapi.json" in text and f"/{s}/mcp" in text and f"/{s}/docs" in text, s
-    assert text.count("<tr><td><b>") == 22 and "http://" not in text.replace("http://testserver", "") and "https://" not in text
+    assert text.count("<tr><td><b>") == 23 and "http://" not in text.replace("http://testserver", "") and "https://" not in text
     assert "incident, contribution-batch, client-meeting" in text
     counts = get(client, "/admin/state")["counts"]
     assert counts["open_incidents"] == 5 and counts["legacy_programs"] == 6 and counts["received_contribution_batches"] == 6
@@ -1102,6 +1102,6 @@ def test_scenarios_file_has_a_section_per_new_system_with_every_right_answer():
                    "MTG-1003", "2,743,079", "2,666,664", "338,325", "1,348,295", "1,388,881", "headcount", "FIL-6104", "398.9", "RSC-6003", "incident, contribution-batch"):
         assert needle in text, needle
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "twenty-two systems" in readme and "264 operations" in readme and "thirteen" not in readme.lower()
+    assert "twenty-three systems" in readme and "282 operations" in readme and "thirteen" not in readme.lower()
     for s in NEW:
         assert f"`/{s}`" in readme

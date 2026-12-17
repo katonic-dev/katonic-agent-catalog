@@ -333,4 +333,6 @@ class Store:
             "loans_in_arrears_on_record": sum(1 for x in d["ln_servicing"].values() if x["arrears_on_record"]["instalments_behind"]),
             "unallocated_loan_receipts": openc("ln_receipts", val="unallocated"),
             "chargebacks_waiting_for_the_bank": openc("cp_chargebacks", field="stage", val="represented"),
+            "ledger_journals": len(d["gl_journals"]),
+            "ledger_journal_drafts_not_posted": sum(1 for x in d["gl_journal_drafts"].values() if not x["posted_as"]),
         }
