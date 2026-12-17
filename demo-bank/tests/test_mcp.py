@@ -39,7 +39,7 @@ async def list_tools_sse(base, system):
             return tools, result
 
 
-# One read call for each of the twenty-two systems: the tool, its arguments, and a field of the answer with the value it must have.
+# One read call for each of the twenty-three systems: the tool, its arguments, and a field of the answer with the value it must have.
 READ_CALLS = {
     "core": ("get_customer", {"customer_id": "CUS-1001"}, "customer_id", "CUS-1001"),
     "cards": ("get_card", {"card_id": "CRD-2001"}, "card_id", "CRD-2001"),
@@ -63,6 +63,7 @@ READ_CALLS = {
     "deposits": ("get_account_hold", {"hold_id": "HLD-7002"}, "hold_id", "HLD-7002"),
     "loans": ("get_loan_account", {"loan_id": "LN-9004"}, "loan_id", "LN-9004"),
     "processing": ("get_chargeback", {"chargeback_id": "CBK-5002"}, "chargeback_id", "CBK-5002"),
+    "ledger": ("get_ledger_account", {"account_code": "2100"}, "account_code", "2100"),
 }
 
 
@@ -96,7 +97,7 @@ def check_system(client, system, tools, result):
 
 
 def test_every_system_has_one_read_call_in_the_table():
-    assert list(READ_CALLS) == ALL_SYSTEMS and len(ALL_SYSTEMS) == 22
+    assert list(READ_CALLS) == ALL_SYSTEMS and len(ALL_SYSTEMS) == 23
 
 
 @pytest.mark.parametrize("system", ALL_SYSTEMS)
