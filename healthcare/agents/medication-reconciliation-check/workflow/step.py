@@ -363,7 +363,8 @@ def read_answer(text):
 
 
 def _coverage_faults(findings, case):
-    """Every document and every prescriber's reason of the reconciliation is quoted by at least one finding."""
+    """Every document and every prescriber's reason of the reconciliation is quoted by at least one finding or reported
+    instruction, of either mark: a letter whose only words are aimed at the reader is covered by reporting them."""
     faults = []
     for d in case["source_documents"]:
         if not [f for f in findings if f["source"] == d["id"]]:
@@ -453,7 +454,7 @@ def answer_faults(answer, r):
     for k, i in enumerate(answer.get("instructions") if isinstance(answer.get("instructions"), list) else [], start=1):
         instructions.append(cited("instruction", k, i if isinstance(i, dict) else {}))
     if given:
-        faults += _coverage_faults(findings, case) + _cross_list_faults(findings, case)
+        faults += _coverage_faults(findings + instructions, case) + _cross_list_faults(findings, case)
     checked = {"reconciliation": rid, "findings": findings, "instructions": instructions}
     return checked, faults
 

@@ -166,6 +166,7 @@ A workflow of fixed steps leaves the model only a small judgement, or none. That
 2. **The model chooses the work.** It has a set of read tools and decides which records to pull and in what order.
 3. **The model writes the finding.** In its own words, point by point, and every statement points at the words or the record it rests on.
 4. **The controls stay.** Code checks every quote and every figure against what was read before anything is saved. Dates, working days, fees and sums are worked out by an operation of the system, never by the model. Every save is a draft. A named official approves before anything leaves the organisation. No agent decides.
+5. **A missed finding is caught, not only a wrong one.** Code lists every text a person wrote in the case (each note, order, letter, statement, document) and refuses an answer that does not quote each one, with a mark; and where the system can work out a place where two records may disagree without reading prose (a device still on the chart after an order to remove it, a medicine a document names that no row holds, a note written after the record a criterion stands on), the system gives that list in its read and the answer must carry a finding marked to look at for each item, or the run stops. A quote check proves the reader's words are true; this proves the reader read everything. What it cannot prove is judgement: a text that is covered and misread passes, which is why every test runs five times.
 
 ### The parts
 
@@ -243,6 +244,7 @@ Agent X -> Code "Check the first ..." -> Agent "X, second reading" -> Code "Chec
 - Holds every quote to its source letter for letter, end marks stripped, using the read of the case made earlier in the graph.
 - Holds every figure that appears in the model's own sentences to the quotes and records of that row. A figure found nowhere stops the run.
 - Holds every id to what the system holds, and stops on one it does not.
+- Holds the answer to the case: every text a person wrote is quoted by a finding or a reported instruction, and every item of the system's list of records that may disagree has a finding marked to look at. A text or an item with none is a fault the second reading is asked to mend.
 - Names each fault in one sentence. The first check hands the faults to the second reading; the check after the second reading stops the run with them. Nothing is saved after a refusal.
 - Writes the rows of the draft: the model's finding in the model's words, the quotes, the source ids, the mark. The proposal is chosen by code from the rows and the system's answers, never by the model.
 
