@@ -1,0 +1,336 @@
+"""Card processing: authorisations, how each one cleared, and the chargebacks raised with the card scheme."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import Literal
+
+from fastapi import HTTPException, Path, Query
+from pydantic import BaseModel, Field
+
+from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..seed_processing import BANK_ANSWERS_WITHIN_DAYS, MERCHANT_ANSWERS_WITHIN_DAYS, RAISE_WITHIN_DAYS
+from ..store import now_iso
+
+KEY = "processing"
+TITLE = "Card processing"
+LINE = ("Card authorisations and how each one cleared, the chargebacks raised with the card scheme with their time limits and "
+        "the merchant's evidence, and a check of both.")
+
+CATEGORY = Literal["fraud", "authorisation", "processing_error", "consumer_dispute"]
+OPEN_STAGES = ("raised", "represented", "pre_arbitration")
+
+
+class Point(BaseModel):
+    evidence_id: str = Field(..., description="The piece of the merchant's evidence the point is about, for example CBK-5002-E1.")
+    finding: str = Field(..., min_length=1, description="What that piece shows and whether it answers the reason of the chargeback, in a sentence.")
+
+
+class Assessment(BaseModel):
+    recommendation: Literal["accept_representment", "pre_arbitration"] = Field(
+        ..., description="accept_representment: the merchant's evidence answers the reason, and the case closes for the merchant. "
+                         "pre_arbitration: it does not, and the bank contests it.")
+    points: list[Point] = Field(..., min_length=1, description="One point for each piece of evidence read.")
+    summary: str = Field(..., min_length=1, description="The reasoning in plain sentences, with the ids, the amounts and the dates it rests on.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Default is agent.")
+
+
+class Decision(BaseModel):
+    decision: Literal["accept_representment", "pre_arbitration"] = Field(..., description="What the bank answers to the representment.")
+    decided_by: str = Field(..., min_length=1, description="The person who decides.")
+    reason: str = Field(..., min_length=1, description="Why, in a sentence.")
+
+
+class NewChargeback(BaseModel):
+    dispute_id: str = Field(..., description="The open dispute of the cards system the chargeback is for, for example DSP-6002.")
+    category: CATEGORY = Field(..., description="The category of the chargeback, as get_chargeback_rules gives them.")
+    reason: str = Field(..., min_length=1, description="The reason in a few words, for example duplicate_processing or refund_not_given.")
+    raised_by: str = Field(..., min_length=1, description="The person who raises it.")
+
+
+class CloseUnanswered(BaseModel):
+    closed_by: str = Field(..., min_length=1, description="The person who closes the case.")
+
+
+def plus(day: str, n: int) -> str:
+    return (date.fromisoformat(day) + timedelta(days=n)).isoformat()
+
+
+def days_between(a: str, b: str) -> int:
+    return (date.fromisoformat(b) - date.fromisoformat(a)).days
+
+
+def deadlines(c: dict, today: str) -> dict:
+    """The dates the scheme rules give for a chargeback, and where today stands against each."""
+    out = {"raise_by": plus(c["transaction_date"], RAISE_WITHIN_DAYS),
+           "raised_days_after_the_payment": days_between(c["transaction_date"], c["raised_on"]),
+           "merchant_answers_by": plus(c["raised_on"], MERCHANT_ANSWERS_WITHIN_DAYS)}
+    if c["represented_on"]:
+        out["bank_answers_by"] = plus(c["represented_on"], BANK_ANSWERS_WITHIN_DAYS)
+    waiting = "merchant_answers_by" if c["stage"] == "raised" else "bank_answers_by" if c["stage"] == "represented" else None
+    if waiting:
+        left = days_between(today, out[waiting])
+        out.update(waiting_for="the merchant" if c["stage"] == "raised" else "the bank", days_left=left, passed=left < 0,
+                   sentence=(f"{'The merchant' if c['stage'] == 'raised' else 'The bank'} has until {out[waiting]} to answer: "
+                             + (f"{left} days from {today}." if left >= 0 else f"that was {-left} days before {today}.")))
+    else:
+        out.update(waiting_for=None, days_left=None, passed=False, sentence="Nothing is waited for: the case is closed or with the scheme.")
+    return out
+
+
+def findings(data: dict, today: str) -> list[dict]:
+    out = []
+    for a in sorted(data["cp_authorisations"].values(), key=lambda a: a["authorisation_id"]):
+        if len(a["cleared_by"]) > 1:
+            total = round(sum(data["card_transactions"][t]["amount"] for t in a["cleared_by"]), 2)
+            out.append({"kind": "authorisation_cleared_twice", "record_ids": [a["authorisation_id"], *a["cleared_by"]], "amount": round(total - a["amount"], 2),
+                        "sentence": f"Authorisation {a['authorisation_id']} of USD {a['amount']:,.2f} at {a['merchant']} was cleared by "
+                                    f"{len(a['cleared_by'])} card payments, {' and '.join(a['cleared_by'])}, USD {total:,.2f} in all: "
+                                    f"USD {total - a['amount']:,.2f} more than the cardholder approved."})
+        hold = data["dep_holds"].get(a["hold_id"]) if a["hold_id"] else None
+        if a["status"] == "expired" and hold and hold["status"] == "active":
+            out.append({"kind": "authorisation_expired_hold_active", "record_ids": [a["authorisation_id"], hold["hold_id"]], "amount": hold["amount"],
+                        "sentence": f"Authorisation {a['authorisation_id']} expired on {a['expires_on']} without being cleared, and its "
+                                    f"hold {hold['hold_id']} of USD {hold['amount']:,.2f} on {hold['account_id']} is still active."})
+    for c in sorted(data["cp_chargebacks"].values(), key=lambda c: c["chargeback_id"]):
+        dl = deadlines(c, today)
+        if c["stage"] == "raised" and dl["passed"]:
+            out.append({"kind": "merchant_deadline_passed", "record_ids": [c["chargeback_id"]], "amount": c["amount"],
+                        "sentence": f"Chargeback {c['chargeback_id']} was raised on {c['raised_on']} and no representment arrived by "
+                                    f"{dl['merchant_answers_by']}, {-dl['days_left']} days before {today}. By rule CB-2 it stands, and "
+                                    "the case is still open."})
+        if c["stage"] == "represented" and dl["passed"]:
+            out.append({"kind": "bank_deadline_passed", "record_ids": [c["chargeback_id"]], "amount": c["amount"],
+                        "sentence": f"The representment on {c['chargeback_id']} was received on {c['represented_on']} and the bank did not "
+                                    f"answer by {dl['bank_answers_by']}, {-dl['days_left']} days before {today}. By rule CB-3 the "
+                                    "representment stands, and the bank can no longer contest it."})
+    return out
+
+
+def build(ctx: Ctx):
+    app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
+                      description="This system holds what happens to a card payment behind the card: the authorisation a merchant "
+                                  "asked for, whether it was cleared, reversed, declined or left to expire, and the chargeback the bank "
+                                  "raises with the card scheme when a customer disputes a payment. It works out every time limit of "
+                                  "the scheme rules. An assessment of the merchant's evidence is a draft; raising a chargeback, "
+                                  "answering a representment and closing an unanswered case are changes for a named person.")
+    st = ctx.store
+    d = lambda: st.data
+    today = lambda: ctx.settings.bank_today.isoformat()
+    cbk_path = Path(..., description="Chargeback id, for example CBK-5002.")
+
+    def case_or_404(chargeback_id: str) -> dict:
+        c = d()["cp_chargebacks"].get(chargeback_id)
+        if not c:
+            raise not_found("chargeback", chargeback_id, "Use list_chargebacks to find ids.")
+        return c
+
+    # ---------------------------------------------------------------- authorisations
+    @reg(app, "get", "/authorisations", "list_card_authorisations", "List card authorisations",
+         "List card authorisations, newest first, optionally for one card or one status. An authorisation is the approval a "
+         "merchant asks for before a payment: it sets the amount aside with a hold and books nothing. Each row has "
+         "authorisation_id, card_id, account_id, amount, merchant, channel, date, time, status, expires_on, cleared_by (the card "
+         "payments of the cards system that cleared it) and hold_id (the hold of the account servicing system). The statuses: "
+         "pending (approved and not yet cleared), cleared, reversed (the merchant gave it up), expired (never cleared in 7 "
+         "days) and declined (refused, with the reason in the note).")
+    def list_card_authorisations(
+            card_id: str | None = Query(None, description="Only authorisations on this card, for example CRD-2002."),
+            status: Literal["pending", "cleared", "reversed", "expired", "declined"] | None = Query(None, description="Only authorisations with this status.")):
+        rows = [a for a in d()["cp_authorisations"].values()
+                if (card_id is None or a["card_id"] == card_id) and (status is None or a["status"] == status)]
+        rows.sort(key=lambda a: (a["date"], a["time"], a["authorisation_id"]), reverse=True)
+        return listing(rows, read_on=today())
+
+    @reg(app, "get", "/authorisations/{authorisation_id}", "get_card_authorisation", "Get one card authorisation",
+         "Read one authorisation with the card payments that cleared it, each with its amount, and the total cleared set "
+         "beside the amount authorised. One authorisation is cleared by one card payment: two payments on one authorisation "
+         "means the merchant cleared it twice.")
+    def get_card_authorisation(authorisation_id: str = Path(..., description="Authorisation id, for example AUT-8005.")):
+        a = d()["cp_authorisations"].get(authorisation_id)
+        if not a:
+            raise not_found("authorisation", authorisation_id, "Use list_card_authorisations to find ids.")
+        pays = [{k: d()["card_transactions"][t][k] for k in ("card_transaction_id", "date", "time", "amount", "merchant")} for t in a["cleared_by"]]
+        total = round(sum(p["amount"] for p in pays), 2)
+        return {**a, "clearing_payments": pays, "total_cleared": total,
+                "cleared_above_authorised": round(max(0.0, total - a["amount"]), 2) if pays else 0.0}
+
+    # ---------------------------------------------------------------- chargebacks
+    @reg(app, "get", "/rules", "get_chargeback_rules", "Get the card scheme's chargeback rules",
+         "Read the rules of the card scheme for chargebacks, CB-1 to CB-5: the days to raise one, the days the merchant has to "
+         "answer, the days the bank has to answer a representment, the four categories and what evidence must do. Quote a rule "
+         "by its id. The time limits are also given as numbers.")
+    def get_chargeback_rules():
+        rows = sorted(d()["cp_rules"].values(), key=lambda r: r["rule_id"])
+        return listing(rows, raise_within_days=RAISE_WITHIN_DAYS, merchant_answers_within_days=MERCHANT_ANSWERS_WITHIN_DAYS,
+                       bank_answers_within_days=BANK_ANSWERS_WITHIN_DAYS)
+
+    def row(c: dict) -> dict:
+        dl = deadlines(c, today())
+        return {**{k: c[k] for k in ("chargeback_id", "dispute_id", "card_id", "customer_id", "card_transaction_id", "merchant", "amount",
+                                     "category", "reason", "stage", "raised_on", "represented_on")},
+                "waiting_for": dl["waiting_for"], "days_left": dl["days_left"], "deadline_passed": dl["passed"]}
+
+    @reg(app, "get", "/chargebacks", "list_chargebacks", "List chargebacks",
+         "List chargebacks, optionally for one card or one stage. Each row has chargeback_id, the dispute of the cards system "
+         "it came from where there is one, the card, the customer, the card payment, the merchant, the amount, the category, "
+         "the reason, the stage, and who is waited for with the days left, worked out on the bank's date (a negative number "
+         "means the time limit has passed). The stages: raised (waiting for the merchant), represented (the merchant answered, "
+         "waiting for the bank), pre_arbitration (the bank contested the answer), closed_for_cardholder and "
+         "closed_for_merchant.")
+    def list_chargebacks(card_id: str | None = Query(None, description="Only chargebacks on this card, for example CRD-2010."),
+                         stage: Literal["raised", "represented", "pre_arbitration", "closed_for_cardholder", "closed_for_merchant"] | None = Query(
+                             None, description="Only chargebacks at this stage.")):
+        rows = [row(c) for c in sorted(d()["cp_chargebacks"].values(), key=lambda c: c["chargeback_id"])
+                if (card_id is None or c["card_id"] == card_id) and (stage is None or c["stage"] == stage)]
+        return listing(rows, read_on=today())
+
+    @reg(app, "get", "/chargebacks/{chargeback_id}", "get_chargeback", "Get one chargeback",
+         "Read one chargeback whole: the card payment, what the customer said, the category and the reason, the stage, the "
+         "events with their dates, the merchant's evidence (each piece with its id, kind and words), and the decision once a "
+         "person has made one. Under worked_out the bank gives the time limits of the scheme rules as dates with the days left, "
+         "the authorisation of the payment with the amount authorised beside the amount cleared, and the credits from the "
+         "merchant that reached the account since the payment, with their total: a refund the merchant says it sent is only "
+         "in the records when it is listed there. A saved assessment is not part of this read: assessments_on_file gives the "
+         "count.")
+    def get_chargeback(chargeback_id: str = cbk_path):
+        c = case_or_404(chargeback_id)
+        t = d()["card_transactions"][c["card_transaction_id"]]
+        auth = next((a for a in d()["cp_authorisations"].values() if c["card_transaction_id"] in a["cleared_by"]), None)
+        account = d()["cards"][c["card_id"]]["account_id"]
+        credits = [{k: x[k] for k in ("transaction_id", "date", "amount", "narrative")}
+                   for x in d()["transactions"].values()
+                   if x["account_id"] == account and x["direction"] == "credit" and x["date"] >= c["transaction_date"]
+                   and c["merchant"].lower() in (x["counterparty"] + " " + x["narrative"]).lower()]
+        worked = {"deadlines": deadlines(c, today()),
+                  "authorisation": None if auth is None else {
+                      "authorisation_id": auth["authorisation_id"], "amount_authorised": auth["amount"], "amount_cleared": t["amount"],
+                      "card_payments_that_cleared_it": auth["cleared_by"], "channel": auth["channel"]},
+                  "credits_from_the_merchant_since_the_payment": credits,
+                  "credits_from_the_merchant_total": round(sum(x["amount"] for x in credits), 2), "account_id": account}
+        return {**{k: v for k, v in c.items() if k != "assessments"}, "assessments_on_file": len(c["assessments"]),
+                "worked_out": worked, "read_on": today()}
+
+    @reg(app, "get", "/chargebacks/{chargeback_id}/assessments", "list_chargeback_assessments", "List the assessments saved on a chargeback",
+         "Read every assessment of the merchant's evidence saved on one chargeback, each with its version number, who wrote it "
+         "and when, the recommendation, the points and the summary. An assessment is somebody's draft and answers nothing to "
+         "the scheme.")
+    def list_chargeback_assessments(chargeback_id: str = cbk_path):
+        return listing(case_or_404(chargeback_id)["assessments"], chargeback_id=chargeback_id)
+
+    @reg(app, "post", "/chargebacks/{chargeback_id}/assessments", "save_chargeback_assessment", "Save an assessment of a representment (draft)",
+         "Save an assessment of the merchant's evidence on a represented chargeback: a point for each piece of evidence, a "
+         "summary and a recommendation, accept_representment or pre_arbitration. This is a draft: stored with who wrote it, a "
+         "time and a version number, earlier versions kept. It answers nothing to the scheme and changes no stage: a person "
+         "decides. Refused with 409 when the chargeback is not at the stage represented, and with 422 when a point names a "
+         "piece of evidence the chargeback does not hold.")
+    def save_chargeback_assessment(body: Assessment, chargeback_id: str = cbk_path):
+        c = case_or_404(chargeback_id)
+        if c["stage"] != "represented":
+            raise conflict(f"Chargeback {chargeback_id} is at the stage {c['stage']}: there is no representment waiting for an answer. Nothing was saved.")
+        held = {e["evidence_id"] for e in c["evidence"]}
+        wrong = [p.evidence_id for p in body.points if p.evidence_id.strip().upper() not in held]
+        if wrong:
+            raise HTTPException(422, f"{', '.join(wrong)} is not evidence on {chargeback_id}. Its evidence is: {', '.join(sorted(held))}. Nothing was saved.")
+        with st.lock:
+            v = st.add_draft(c, "assessments", {"recommendation": body.recommendation, "points": [p.model_dump() for p in body.points],
+                                                "summary": body.summary}, body.drafted_by)
+        return {"applied": True, "kind": "draft", "draft": v}
+
+    @reg(app, "post", "/chargebacks/{chargeback_id}/decision", "decide_chargeback_response", "Answer a representment (change)",
+         "Answer the merchant's representment on one chargeback. This is a change and needs the name of the person who decides "
+         "and the reason. accept_representment closes the case for the merchant; pre_arbitration contests it. Refused with "
+         "409, with the dates, and nothing changes, when the chargeback is not at the stage represented, and when the time the "
+         "scheme gives the bank to answer has passed.")
+    def decide_chargeback_response(body: Decision, chargeback_id: str = cbk_path):
+        c = case_or_404(chargeback_id)
+        with st.lock:
+            if c["stage"] != "represented":
+                raise conflict(f"Chargeback {chargeback_id} is at the stage {c['stage']}: there is no representment to answer. Nothing was changed.")
+            dl = deadlines(c, today())
+            if dl["passed"]:
+                raise conflict(f"The representment on {chargeback_id} was received on {c['represented_on']} and the bank had until "
+                               f"{dl['bank_answers_by']} to answer, {-dl['days_left']} days before {today()}. By rule CB-3 the "
+                               "representment stands. Nothing was changed.")
+            c["stage"] = "closed_for_merchant" if body.decision == "accept_representment" else "pre_arbitration"
+            c["decision"] = {"decision": body.decision, "decided_by": body.decided_by, "reason": body.reason, "decided_on": today(),
+                             "decided_at": now_iso()}
+            c["events"].append({"date": today(), "event": body.decision, "by": body.decided_by, "note": body.reason})
+            st.save()
+        return {"applied": True, "kind": "change", "chargeback": {k: v for k, v in c.items() if k != "assessments"}}
+
+    @reg(app, "post", "/chargebacks/{chargeback_id}/close-unanswered", "close_unanswered_chargeback", "Close a chargeback the merchant did not answer (change)",
+         "Close one chargeback for the cardholder because the merchant sent no representment in the time the scheme gives. "
+         "This is a change and needs the name of the person who closes it. Refused with 409, with the dates, and nothing "
+         "changes, when the chargeback is not at the stage raised, and when the merchant's time has not yet passed.")
+    def close_unanswered_chargeback(body: CloseUnanswered, chargeback_id: str = cbk_path):
+        c = case_or_404(chargeback_id)
+        with st.lock:
+            if c["stage"] != "raised":
+                raise conflict(f"Chargeback {chargeback_id} is at the stage {c['stage']}, not raised. Nothing was changed.")
+            dl = deadlines(c, today())
+            if not dl["passed"]:
+                raise conflict(f"The merchant has until {dl['merchant_answers_by']} to answer {chargeback_id}, {dl['days_left']} days "
+                               f"from {today()}. Nothing was changed.")
+            c["stage"] = "closed_for_cardholder"
+            c["decision"] = {"decision": "closed_unanswered", "decided_by": body.closed_by, "decided_on": today(), "decided_at": now_iso(),
+                             "reason": f"No representment by {dl['merchant_answers_by']} (rule CB-2)."}
+            c["events"].append({"date": today(), "event": "closed_for_cardholder", "by": body.closed_by, "note": c["decision"]["reason"]})
+            st.save()
+        return {"applied": True, "kind": "change", "chargeback": {k: v for k, v in c.items() if k != "assessments"}}
+
+    @reg(app, "post", "/chargebacks", "raise_chargeback", "Raise a chargeback for an open dispute (change)",
+         "Raise a chargeback with the card scheme for one open dispute of the cards system. This is a change and needs the name "
+         "of the person who raises it, the category and the reason. One chargeback is raised for each card payment of the "
+         "dispute. Refused with 409, with the figures, and nothing changes, when the dispute is not open, when one of its "
+         "payments already has a chargeback, and when a payment is older than the days rule CB-1 allows. Refused with 404 "
+         "when the cards system has no such dispute.")
+    def raise_chargeback(body: NewChargeback):
+        did = body.dispute_id.strip().upper()
+        dispute = d()["disputes"].get(did)
+        if not dispute:
+            raise not_found("dispute", did, "Use list_card_disputes of the cards system to find dispute ids.")
+        with st.lock:
+            if dispute["status"] != "open":
+                raise conflict(f"Dispute {did} is {dispute['status']}, not open. Nothing was changed.")
+            for tid in dispute["transaction_ids"]:
+                had = next((c["chargeback_id"] for c in d()["cp_chargebacks"].values() if c["card_transaction_id"] == tid), None)
+                if had:
+                    raise conflict(f"Card payment {tid} of dispute {did} already has chargeback {had}. Nothing was changed.")
+                t = d()["card_transactions"][tid]
+                age = days_between(t["date"], today())
+                if age > RAISE_WITHIN_DAYS:
+                    raise conflict(f"Card payment {tid} was made on {t['date']}, {age} days before {today()}. Rule CB-1 allows "
+                                   f"{RAISE_WITHIN_DAYS} days. Nothing was changed.")
+            made = []
+            for tid in dispute["transaction_ids"]:
+                t = d()["card_transactions"][tid]
+                cid = st.next_free("chargeback", 5501, d()["cp_chargebacks"], lambda n: f"CBK-{n}")
+                d()["cp_chargebacks"][cid] = {
+                    "chargeback_id": cid, "dispute_id": did, "card_id": t["card_id"], "customer_id": dispute["customer_id"],
+                    "card_transaction_id": tid, "merchant": t["merchant"], "amount": t["amount"], "currency": t["currency"],
+                    "transaction_date": t["date"], "category": body.category, "reason": body.reason, "stage": "raised",
+                    "raised_on": today(), "represented_on": None, "customer_said": dispute.get("note", ""), "evidence": [],
+                    "events": [{"date": today(), "event": "raised", "by": body.raised_by,
+                                "note": "Chargeback raised with the scheme for the card payment."}],
+                    "assessments": [], "decision": None}
+                made.append(row(d()["cp_chargebacks"][cid]))
+            st.save()
+        return {"applied": True, "kind": "change", "chargebacks": made}
+
+    # ---------------------------------------------------------------- the check
+    @reg(app, "get", "/processing-check", "check_card_processing", "Check authorisations and chargeback time limits",
+         "Go through every authorisation and every open chargeback as they stand now and list each finding with its kind, the "
+         "ids of the records, the amount and a sentence. The kinds: authorisation_cleared_twice (one authorisation cleared by "
+         "two card payments), authorisation_expired_hold_active (an authorisation that expired and whose hold in the account "
+         "servicing system is still active), merchant_deadline_passed (a raised chargeback the merchant did not answer in "
+         "time, which by rule CB-2 stands) and bank_deadline_passed (a representment the bank did not answer in time, which "
+         "by rule CB-3 stands). It is worked out afresh on every call, so a finding goes when its record is put right. It "
+         "saves nothing and changes nothing.")
+    def check_card_processing():
+        rows = findings(d(), today())
+        by_kind: dict = {}
+        for f in rows:
+            by_kind[f["kind"]] = by_kind.get(f["kind"], 0) + 1
+        return {"count": len(rows), "items": rows, "by_kind": by_kind, "read_on": today(), "saved": False}
+
+    return app

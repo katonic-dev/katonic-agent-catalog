@@ -87,7 +87,7 @@ The Katonic platform, the systems listed under `needs` in the agent's `agent.yam
 | Folder | What it holds |
 |---|---|
 | [`banking/`](banking/README.md) | The banking pack: 30 agents, and the desks people use them through |
-| [`demo-bank/`](demo-bank/README.md) | Meridian Trust Bank, a simulated bank: nineteen back-office systems behind an API, each with an OpenAPI file and an MCP address, and a simulated regulator's publication feed. [How to install it on the Katonic platform](demo-bank/docs/install-on-katonic.md), step by step with screens |
+| [`demo-bank/`](demo-bank/README.md) | Meridian Trust Bank, a simulated bank: twenty-two back-office systems behind an API, each with an OpenAPI file and an MCP address, and a simulated regulator's publication feed. [How to install it on the Katonic platform](demo-bank/docs/install-on-katonic.md), step by step with screens |
 | [`retail/`](retail/README.md) | The retail and restaurants pack: 36 agents, the desks people use them through, and a store website with a chat box for the crew |
 | [`demo-retailer/`](demo-retailer/README.md) | Rowanmere Group, a simulated retailer and restaurant operator: its back-office systems behind an API, each with an OpenAPI file and an MCP address |
 | [`insurance/`](insurance/README.md) | The insurance pack: 31 agents, and the desks people use them through |

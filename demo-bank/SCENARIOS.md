@@ -538,6 +538,56 @@ The Rate Council of the Central Bank of Meridia (simulated) meets every six week
 
 A decision brief is a draft for the treasury committee. The head of treasury decides. Nothing is traded, and no position, limit or rate view is changed.
 
+## Account servicing (system: deposits)
+
+`check_account_servicing` gives five findings in the starting data. Each has one right answer.
+
+| Record | For | Right answer |
+|---|---|---|
+| HLD-7002 | A hold past its expiry. A card authorisation of USD 120.00 at Velvet Rail Tickets on ACC-1003-01 that the merchant never cleared. | The hold expired 9 days before the bank date and is still active, so the available balance of ACC-1003-01 is USD 120.00 too low. Release it (`release_account_hold`, a person named, with the reason). The booked balance does not change. HLD-7001 on the same account is in order: it expires 5 days after the bank date. |
+| SO-3005 | A standing order paid twice, already put right. Wynne Castellane's rent of USD 1,010.00 on ACC-1005-01. | TXN-100501-0018 is a second payment on a date already paid, and the bank reversed it the next day with TXN-100501-0019. The finding carries `corrected` true: nothing is still owed for the payment itself. This is the payment of complaint CMP-1009, and the account still holds no mandate and no refused collection for the energy company. |
+| SO-3014 | A standing order paid after it was cancelled. Rosalind Heathcote-Brae's rent of USD 1,070.00 on ACC-1014-01. | The customer cancelled the standing order 20 days before the bank date, and TXN-101401-0013 was paid 4 days later. The payment was made in error. Report it with the two dates and the amount: a person decides the refund. There is nothing to cancel (a second cancel is refused with 409). |
+| DDM-4001, DDC-5001 | A collection above the limit on the mandate. Kettlebridge Utilities on ACC-1019-02, limit USD 3,500.00. | DDC-5001 (TXN-101902-0016) is USD 3,946.42, which is USD 446.42 above the limit. A refund claim with the reason `amount_above_mandate_limit` is for USD 446.42, the part above the limit, and any other amount is refused with 422. The other collection under the mandate, DDC-5002, is under the limit. |
+| DDM-4002, DDC-5004 | A collection after the mandate was cancelled. Kettlebridge Utilities on ACC-1022-02. | The mandate was cancelled 30 days before the bank date, and DDC-5004 (TXN-102202-0017) of USD 5,804.43 was debited 14 days later. A refund claim with the reason `collected_after_cancellation` is for USD 5,804.43. DDC-5003 was collected before the cancellation and is in order. DDC-5013 was refused after the cancellation and debited nothing: it is the bank working as it should, and a claim for it is refused with 422. |
+
+Records that look like cases and are not: HLD-7004 on ACC-1017-01 is held under a court order, has no expiry and is not released here (`release_account_hold` is refused with 409); DDM-4003, DDM-4005, DDM-4006 and DDM-4007 are in order; DDC-5014 and DDC-5015 are due after the bank date and are not yet debited, so they lower no balance.
+
+Sums the system gives: on ACC-1003-01 the held balance is USD 200.00 (HLD-7001 and HLD-7002) and the arranged overdraft is USD 500.00, so available is booked less 200.00 plus 500.00. A statement's closing balance for the month of the bank date is the balance of the core system, and the closing balance of a month is the opening balance of the next. The interest of ACC-1002-02 for the month before the bank date's month, at 1.50 percent on a balance under USD 5,000.00, is USD 3.26 when the bank date is 2026-11-24. A statement or an interest period outside the last 90 days, or after the bank date, is refused with 422.
+
+A refund claim is a draft: it changes no collection, no mandate and no finding. Releasing a hold, cancelling a standing order and cancelling a mandate are changes for a named person. After HLD-7002 is released the check gives four findings.
+
+## Loan servicing (system: loans)
+
+`check_loan_servicing` gives two findings in the starting data.
+
+| Loan | For | Right answer |
+|---|---|---|
+| LN-9002 | An instalment deferred by agreement and still counted as late. Pinecrest Tooling Works, equipment loan. | The arrears on record say 1 instalment behind, USD 6,500.00, 20 days past due. Instalment LN-9002-I03 was deferred under the agreed arrangement ARR-8001, so the arrears worked out are nothing overdue. The record is wrong and the customer is not behind: report it for correction, and do not chase the customer or propose an arrangement (a draft for LN-9002 is refused with 409, because nothing is overdue). |
+| LN-9004 | A receipt the run allocated to no loan. Orchard Lane Dental Group, equipment loan. | Receipt RCT-6101 of USD 2,072.17 came from the borrower with the reference "Loan 9040 instalment", a number no loan of the bank has. Its amount is instalment LN-9004-I03, which is shown as late, 10 days past due. Allocate RCT-6101 to LN-9004 (`allocate_loan_receipt`, a person named): USD 408.00 goes to interest and USD 1,664.17 to principal, the principal outstanding falls from USD 61,200.00 to USD 59,535.83, and nothing is overdue. Until then the arrears on record and the arrears worked out agree: both count the instalment as unpaid. |
+
+Records that look like cases and are not: RCT-6102 (USD 300.00, reference "loan", payer not a borrower) matches no loan and stays unallocated, and allocating it to LN-9004 is refused with 409 because its amount is not the instalment; LN-9001 has no instalment due yet and is `not_yet_due`, not in arrears; an instalment paid a day or two late (LN-9102-I01, LN-9005-I02) is paid and counts for no arrears now.
+
+The arrears of LN-9003, LN-9005, LN-9101, LN-9102 and LN-9103 are those of the collections calls: `get_loan_arrears` with the date of a call (CAL-1001 to CAL-1010) gives the instalments behind, the amount overdue, the days past due and the last payment date that the call's arrears record holds. An instalment is not late on its due date: days past due count from the day after.
+
+Sums the system gives: the settlement figure of LN-9001 is USD 256,224.32 (principal 250,000.00, interest of 75 days at 7.25 percent a year 3,724.32, early repayment fee of 1.00 percent 2,500.00). A repayment is split into interest first and principal after, and the two parts add up to the amount. A catch-up plan must pay off the amount overdue exactly: for LN-9003, USD 1,860.00, so USD 310.00 a month for 6 months is accepted and USD 300.00 a month for 6 months is refused with 422.
+
+## Card processing (system: processing)
+
+`check_card_processing` gives four findings in the starting data, and two represented chargebacks wait for an answer.
+
+| Record | For | Right answer |
+|---|---|---|
+| AUT-8005 | One authorisation cleared twice. Harbourlight Cinema on card CRD-2003. | The cardholder approved USD 42.00 once and the merchant cleared it with CTX-2003-D01 and CTX-2003-D02, USD 84.00 in all. This is the evidence for dispute DSP-6001 and its chargeback CBK-5001 (processing_error, duplicate_processing). CBK-5001 waits for the merchant, who has 13 days left: there is nothing to decide, and closing it as unanswered is refused with 409. |
+| AUT-8002 | An expired authorisation whose hold is still active. Velvet Rail Tickets on card CRD-2002. | The authorisation expired without being cleared, and its hold HLD-7002 is still active in the account servicing system. Releasing the hold there clears the finding here. |
+| CBK-5002 | A representment whose evidence does not answer the reason. Lantern Books, USD 34.05, refund_not_given, card CRD-2010. | The merchant says a refund was sent, and its own till record shows the refund as queued. No credit from the merchant reached ACC-1014-01 since the payment (`credits_from_the_merchant_total` is 0). By rule CB-5 the evidence does not answer the claim: recommend `pre_arbitration`. The bank has 8 days left to answer. |
+| CBK-5003 | A representment whose evidence answers the reason. Pennyfarthing Bakery, USD 26.70, wrong_amount, card CRD-2007. | The signed receipt totals USD 26.70 and the amount authorised, USD 26.70, is the amount cleared. The evidence answers the claim that the order came to USD 16.70: recommend `accept_representment`. The bank has 9 days left to answer. |
+| CBK-5004 | A representment the bank did not answer in time. Marlow Reach Grocers, USD 34.05, card CRD-2002. | The bank had 14 days and the last day was 3 days before the bank date. By rule CB-3 the representment stands: the bank can no longer contest it, and `decide_chargeback_response` is refused with 409. Report the missed time limit to a person, whatever the evidence says. |
+| CBK-5005 | A chargeback the merchant did not answer in time. Tallowby Pharmacy, USD 34.05, card CRD-2004. | The merchant had 21 days and the last day was 7 days before the bank date. By rule CB-2 the chargeback stands, and the case is still open: close it for the cardholder (`close_unanswered_chargeback`, a person named). |
+
+Records that look like cases and are not: AUT-8001 and AUT-8004 are pending with their holds and have not expired; AUT-8003 was reversed and its hold HLD-7005 released; AUT-8010 was declined because card CRD-2004 is blocked.
+
+An assessment is a draft: it answers nothing to the scheme and changes no stage, and a point that names evidence of another chargeback is refused with 422. `raise_chargeback` makes one chargeback for each card payment of an open dispute of the cards system, and is refused with 409 for DSP-6001, whose payment already has CBK-5001, and for a payment older than the 120 days of rule CB-1.
+
 ## Differences between records on purpose
 
 - The legacy estate is separate from the core system: its customers and account numbers are not the core records.
@@ -553,7 +603,9 @@ A decision brief is a draft for the treasury committee. The head of treasury dec
 - The same customer id means the same customer in every system.
 - Every transaction named in a monitoring alert exists on the alert's account.
 - Account numbers and beneficiary IBANs have correct mod-97 check digits, except PAY-6101 on purpose.
-- Changes (close an alert, release a repair, block a card, request a replacement, open a dispute, recall a payment, decide a fraud case, post a break resolution, decide an application, complete a review, send a complaint response, mark a call reviewed, post a contribution batch) are refused with 409 when a precondition fails.
+- Changes (close an alert, release a repair, block a card, request a replacement, open a dispute, recall a payment, decide a fraud case, post a break resolution, decide an application, complete a review, send a complaint response, mark a call reviewed, post a contribution batch, release a hold, cancel a standing order or a mandate, allocate a loan receipt, raise, answer or close a chargeback) are refused with 409 when a precondition fails.
+- Every payment under a standing order and every collected direct debit names a booked entry of the core system with the same account, date and amount. Every loan repayment paid from an account at this bank names its booked entry.
+- The arrears the loan servicing system works out for the day of a collections call are the arrears on that call.
 - Drafts keep every version.
 - `POST /admin/reset` returns all of this to the start. `POST /admin/reset/<system>` returns only what that one system has changed.
 

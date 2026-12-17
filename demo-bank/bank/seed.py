@@ -11,6 +11,7 @@ from .seed_base import (build_accounts, build_background_transactions, build_ban
 from .seed_aud import build_audit
 from .seed_aml_text import add_reader_alerts
 from .seed_crm import build_crm
+from .seed_deposits import build_deposits
 from .seed_finance import build_finance
 from .seed_funds import build_funds
 from .seed_itops import build_itops
@@ -20,10 +21,12 @@ from .seed_research import build_research
 from .seed_cmp import PROCEDURE, add_complaints_for_a_reader, align_accounts, build_complaints
 from .seed_col import RULES as CONDUCT_RULES, add_loans, build_calls, build_promises
 from .seed_fraud import build_fraud
+from .seed_loans import build_loan_servicing
 from .seed_lend import POLICY, build_applications, build_approved_loan
 from .seed_news import build_news
 from .seed_onb import REQUIREMENTS, build_onboarding, build_reviews
 from .seed_onb_reviews import build_contacts as build_review_contacts
+from .seed_processing import build_processing
 from .seed_policy_library import build_policy_library
 from .seed_recon import RULES as RECON_RULES, build_recon
 from .seed_reg import build_publications
@@ -86,4 +89,6 @@ def build_all(today: date) -> dict:
         **build_audit(today), **build_suppliers(today),
         **build_itops(today), **build_legacy(today), **build_funds(today, customers, accounts, tb.rows),
         **build_crm(today), **build_finance(today), **build_research(today), **build_rates(today),
+        **build_deposits(today, accounts, tb.rows), **build_loan_servicing(today, loans, accounts, tb.rows),
+        **build_processing(today, cards, card_txns),
     }

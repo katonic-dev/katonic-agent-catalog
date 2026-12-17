@@ -16,7 +16,7 @@ KEY = "test-key-123"
 TODAY = "2026-11-24"
 SYSTEMS = ["core", "cards", "screening", "aml", "payments", "lending", "fraud", "recon", "news"]
 ALL_SYSTEMS = SYSTEMS + ["onboarding", "complaints", "collections", "audit", "itops", "legacy", "funds", "crm", "finance",
-                        "research"]
+                        "research", "deposits", "loans", "processing"]
 H = {"X-API-Key": KEY}
 
 
