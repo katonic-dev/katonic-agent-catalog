@@ -1,0 +1,48 @@
+Simulated admission ENC-7101 of the simulated hospital, as the inpatient system gives it with every discharge criterion measured. All names, ids and records are made up.
+
+Admission: ENC-7101: PAT-1121 Gareth Ilsley, Plover Ward (WRD-34), bed BED-3405; consultant responsible PRC-201 Dr Ansel Varro; admitted 24 Nov 2026 at 14:00, reason for admission: a planned knee replacement; destination: home with a care package.
+Expected date of discharge: 1 Dec 2026. Length of stay: 6 days. Day of the review: 30 Nov 2026.
+
+Discharge plan
+- follow-up asked: yes, the orthopaedics clinic
+- equipment: walking frame, raised toilet seat
+- medicines to take home: yes
+
+Records behind the criteria
+- medically optimised: 30 Nov 2026 at 09:10 by PRC-201
+- pharmacy record: dispensed and checked, 30 Nov 2026 at 11:30, by PRC-225
+- transport: booked with ORG-519 for 1 Dec 2026 at 10:00
+- receiving provider: ORG-518, visits twice a day, confirmed yes, start 1 Dec 2026, recorded 29 Nov 2026 at 15:20
+- follow-up appointment: APT-6230
+- delivered: walking frame, to the patient's home, 29 Nov 2026 at 13:00
+- delivered: raised toilet seat, to the patient's home, 29 Nov 2026 at 13:00
+- agreement: by the patient, 28 Nov 2026 at 12:00
+- discharge letter: preliminary, 30 Nov 2026 at 15:00
+
+Nursing notes
+- 29 Nov 2026 at 18:30: Walked to the end of the ward and back with the frame and one nurse.
+
+Ward notes
+- none
+
+Criterion measures
+- DC-1 Medically optimised, met: Medically optimised recorded by PRC-201 Dr Ansel Varro, the consultant responsible, on 30 Nov 2026 at 09:10.
+- DC-2 Medicines to take home, met: The pharmacy record of 30 Nov 2026 at 11:30 shows the medicines dispensed and checked.
+- DC-3 Transport, met: Transport by Ilvane Patient Transport (ORG-519) is booked for 1 Dec 2026 at 10:00, on or before the expected date of discharge, 1 Dec 2026.
+- DC-4 Receiving provider, met: Port Ilvane Home Care Agency (ORG-518) confirmed visits twice a day from 1 Dec 2026; the expected date of discharge is 1 Dec 2026. The start is on the expected date of discharge, which meets the rule.
+- DC-5 Follow-up, met: APT-6230 is booked for 11 Jan 2027 at 10:00 at Old Harbour Clinic.
+- DC-6 Safeguarding plan, not needed: The register holds no safeguarding flag for the patient.
+- DC-7 Equipment, met: Delivered: walking frame, to the patient's home, on 29 Nov 2026; raised toilet seat, to the patient's home, on 29 Nov 2026.
+- DC-8 Agreement, met: The patient agreed to the plan on 28 Nov 2026.
+- DC-9 Discharge letter, met: A discharge letter is held, status preliminary, of 30 Nov 2026.
+
+Delay
+- No record names a reason for a delay.
+
+Flag
+- none
+
+Records that may disagree, found from times and dates alone
+- none
+
+The proposal the rules give: for the consultant, every criterion met
