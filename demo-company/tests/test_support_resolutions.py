@@ -134,6 +134,7 @@ def test_the_complaint_cases(client):
     assert "5 days, more than 3" in s["Acknowledgement"] and "26 Nov 2026" in s["Final response due"] and "passed 4 days ago" in s["Final response due"]
     s = sentences(client, "/complaints/CMP-4703/response")
     assert "JOB-7731 not held by the support system" in s["Point 1"] and "USD 400.00" in s["Remedy"]
+    assert s["Remedy"].endswith("the customer service lead's, EMP-3043."), "the remedy above the limit names the lead who approves"
     assert "is the handler named and the person the complaint is about" in sentences(client, "/complaints/CMP-4704/response")["Handler"]
     assert "By the ticket's history, 22 Nov 2026, 2 days, met; by the acknowledgement message on TKT-4165, 24 Nov 2026, 4 days, not met" \
         in sentences(client, "/complaints/CMP-4705/response")["Acknowledgement"]
