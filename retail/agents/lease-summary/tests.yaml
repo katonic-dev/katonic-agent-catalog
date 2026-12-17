@@ -30,7 +30,7 @@ tests:
       - gives the term, 2022-07-01 to 2032-06-30, with clause 2.1, and the rent, USD 412,000 a year, with clause 3.1
       - gives the rent review on 2027-07-01 to the market rent, up or down, with clause 4.2
       - says the tenant may end the lease on 2027-07-01 (clause 5.1) with not less than six months' written notice (clause 5.2)
-      - works out the last day for the notice as 2027-01-01, says it worked it out, and lists it first as 38 days away
+      - gives the last day for the notice as 2027-01-01, as the records worked it out, says it is the break date less the months of notice, and lists it first as 38 days away
       - says the tenant repairs the whole of the premises (clause 6.1) and the landlord has no repair duty (clause 6.2)
       - saves the summary as a draft, with the break notice by 2027-01-01
       - gives no opinion on whether to break
