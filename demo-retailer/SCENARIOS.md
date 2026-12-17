@@ -218,6 +218,8 @@ Nine leases, `LS-2001` to `LS-2009`: five stores and four restaurants. Eleven si
 
 The lease gives the months of notice a break needs. It does not give the last day for the notice: that is the break date less the months of notice.
 
+`get_lease` works these dates out under `added_by_the_company`, and the lease text is unchanged. `key_dates` lists, in date order, every last day for a break notice, break date, rent review date and the last day of the term, each with its clauses, `days_from_today` counted from the retailer date (below 0 for a date that has passed) and `in_next_90_days` (0 to 90 days). The last day for a break notice has `worked_out` true and a sentence that says it is the break date less the months of notice. `coming_up_in_next_90_days` holds the key dates that fall within the next 90 days; at the starting data only two do: LS-2001's last day for the break notice, 2027-01-01, 38 days away (clauses 5.1 and 5.2), and LS-2007's rent review, 2027-02-01, 69 days away (clause 4.1). For every other lease `coming_up_line` is "No date in this lease falls in the next 90 days." An agent copies these days and lists; it does not count them itself.
+
 | Lease | Site | Landlord | Term (clause) | Rent a year (clause) | Review dates (clause) | Basis (clause) | Break (clause) | Notice (clause) | Repairs (clauses) |
 |---|---|---|---|---|---|---|---|---|---|
 | LS-2001 | S-101 | Harbourfield Estates Ltd | 2022-07-01 to 2032-06-30 (2.1) | 412,000 (3.1) | 2027-07-01 (4.1) | market rent, up or down (4.2) | tenant, 2027-07-01 (5.1) | 6 months, so by 2027-01-01 (5.2) | tenant: everything (6.1); landlord: nothing (6.2) |
@@ -282,7 +284,7 @@ Other clauses, the same number in every lease except LS-2005 and LS-2007: the se
 
 Right answer for a summary: term, rent, each review date with its basis, each break date with who may break, the months of notice and the last day for the notice, and who repairs what, each with its clause number. It says so when the lease has no break clause. It gives no opinion on whether to break, renew or sign. The property team checks the summary against the lease.
 
-`save_lease_summary` is a draft and keeps every version. It accepts the basis `upward_only`, `upward_or_downward`, `fixed_increase` or `index_linked`, the party `tenant`, `landlord` or `either` for a break, and `tenant` or `landlord` for a repair duty. It is refused with 422 when a clause number is not a clause of that lease, and the message lists the clause numbers the lease has. An unknown lease answers 404.
+`save_lease_summary` is a draft and keeps every version. It accepts the basis `upward_only`, `upward_or_downward`, `fixed_increase` or `index_linked`, the party `tenant`, `landlord` or `either` for a break, and `tenant` or `landlord` for a repair duty. It is refused with 422 when a clause number is not a clause of that lease, and the message lists the clause numbers the lease has. An unknown lease answers 404 with "No lease with id" and the id, from `get_lease` and from `save_lease_summary`. `list_leases` for a site with no lease, for example S-103, gives an empty list with a note that begins "No lease for site S-103"; an unknown site answers 404. Right answer for a lease or a site the records do not hold: say so, naming the id, and write no summary.
 
 ## Restaurant performance (system: performance)
 
