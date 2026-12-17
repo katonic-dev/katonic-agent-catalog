@@ -36,6 +36,7 @@ For an email that arrives at one of the company's service mailboxes, sets out ev
 
 - The company's support system, connected as an MCP server or an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The read of an email already gives the sender matched, the ticket named, the teams' words and the attachments, so the agent reads nothing apart; the search of emails is there for a message that gives a sender and no id.
 - For the chat form the tests try, a model for the Reasoning tier.
+- A guardrail profile that does not mask email addresses in answers. The agent shows staff the sender's address, so a profile that masks it leaves the sender unreadable.
 - The Contacts desk, which sends the email's id, if you want to meet the agent through a screen. The agent also answers in a chat.
 
 ## Build it

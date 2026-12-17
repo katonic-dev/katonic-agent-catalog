@@ -15,7 +15,7 @@ For a complaint, sets out the acknowledgement and the final response due, the ti
 
 - Reads the complaint, every time. One read gives the complaint as held and what the system worked out: a standing and a sentence for each check, the timeline, the final response due, the referral wording of KB-31 and the proposal the rules give.
 - Writes one row for each check, in the order of CM-9, with the system's sentence and its standing as the mark: met, not met, listed, found, nothing found, within, above the limit, does not apply, control point, disagree or rules silent. It works out no date and no limit, and judges no row again.
-- Gives a goodwill credit of exactly USD 250.00 as within the complaints handler's limit, with the system's sentence; above it, names the customer service lead.
+- Gives a goodwill credit of exactly USD 250.00 as within the complaints handler's limit, with the system's sentence; above it, names the customer service lead by the id the system gives, as the one who approves the response and decides the credit.
 - Names a record a point names and the system does not hold as nothing found, and never describes it.
 - Where the ticket's history and the acknowledgement message give a different acknowledgement date, gives the days each way and chooses neither.
 - Where the complaint is about a subcontractor's staff, marks it rules silent.

@@ -16,7 +16,7 @@ A company publishes its help centre as articles, and this agent would answer fro
 
 ## What it does
 
-- Searches the help centre for every question, and reads only what an article says. For a time or a window it searches once more with the unit of the answer, such as days or hours, so that every article that gives a figure is found.
+- Searches the help centre for every question, and reads only what an article says. It reads every article a search returns, not only the first ones, since they come in order of words shared rather than of fit. For a time or a window it searches again with the main word alone and with the unit of the answer, such as days or hours, so that every article that gives a figure is found.
 - Starts every reply with its state, alone on the first line: `Answered from the help centre.`, `Partly answered from the help centre.`, `The help centre does not cover this.` or `Two help centre articles disagree.`, and ends it with the line that the answer is from an AI assistant, using the published help centre articles only.
 - Where the articles answer, says which articles it used and gives the answer in plain sentences, each with its id, such as `(KB-15)`, and every figure as the article writes it.
 - Where two articles give different figures for the same thing, gives each after its id and chooses neither: asked how long goods no longer needed may be returned, it gives KB-12's 30 calendar days and KB-27's 28 days at the trade counter, and says an adviser can say which applies.
