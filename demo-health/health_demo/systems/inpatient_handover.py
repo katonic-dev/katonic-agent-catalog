@@ -18,6 +18,7 @@ advice, changes an order or a chart, or records an administration.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -164,6 +165,40 @@ def due_times(r: dict) -> list:
     return out
 
 
+def named_by(device: str) -> str:
+    """The word an order or a note names a device by: the last word of its name, such as catheter for urinary catheter."""
+    return device.split()[-1].lower()
+
+
+def names(text: str, word: str) -> bool:
+    """Whether a text names a word, whole, in small or capital letters."""
+    return re.search(rf"(?i)\b{re.escape(word)}\b", text or "") is not None
+
+
+def may_disagree(r: dict, who) -> list:
+    """The places where two records of the shift can disagree, as far as the system can tell without reading the words:
+    a device on the chart at the end of the shift whose last check comes before an order of the shift, written after that
+    check, whose words name the device. The order is matched to the device by a word of its name, not by a field."""
+    out = []
+    for v in r["devices"]:
+        if v["removed_at"] and v["removed_at"] <= r["ends_at"]:
+            continue
+        last = max(v["checks"]) if v["checks"] else None
+        word = named_by(v["device"])
+        for o in r["orders"]:
+            if not (r["starts_at"] <= o["written_at"] <= r["ends_at"]) or (last and o["written_at"] <= last):
+                continue
+            if not names(o["order"], word):
+                continue
+            checked = f"last checked at {clock(last)}" if last else "with no check recorded"
+            out.append({"device": v["device"], "site": v["site"], "named_by": word, "last_check_at": last,
+                        "order_written_at": o["written_at"], "order_by": o["by"], "order": o["order"],
+                        "sentence": f"The {v['device']} ({v['site']}) is in place on the chart at the end of the shift, "
+                                    f"{checked}, and the order of {clock(o['written_at'])} by {who(o['by'])}, written after "
+                                    f"that check, names the {word}: \"{o['order']}\""})
+    return out
+
+
 def build(d: dict, r: dict) -> dict:
     def who(pid) -> str:
         p = practitioner_of(d, pid)
@@ -255,7 +290,7 @@ def build(d: dict, r: dict) -> dict:
     headline = (f"{sid}: {r['patient_id']} {p.get('name')}, {ward} ({r['ward_id']}), bed {r['bed_id']}, the {r['shift']} "
                 f"shift, {long_time(start)} to {long_time(end)}.")
     return {"headline": headline, "identification": identification, "background": background, "transfer": transfer,
-            "rule_measures": ms, "proposal_the_rules_give": proposal}
+            "rule_measures": ms, "proposal_the_rules_give": proposal, "records_that_may_disagree": may_disagree(r, who)}
 
 
 def register(app, ctx: Ctx):
@@ -305,7 +340,10 @@ def register(app, ctx: Ctx):
          "item, the rule, a standing (recorded, set missed, below trigger, at trigger, given, reason recorded, no record, "
          "acknowledged, unacknowledged, checked, no check, rules silent), a sentence, a source and the facts; and the "
          "proposal the rules give. A set recorded exactly 60 minutes from its due time counts; a score of exactly 5 is at "
-         "the trigger. The read gives no clinical advice and changes no record. An id the system does not hold answers 404 "
+         "the trigger. Then records_that_may_disagree: each device on the chart at the end of the shift whose last check "
+         "comes before an order of the shift, written after that check, whose words name the device, with the device, its "
+         "site, the word that names it, the last check, the order's time, author and words, and a sentence. The read gives "
+         "no clinical advice and changes no record. An id the system does not hold answers 404 "
          "with the id written out.")
     def get_nursing_handover_case(shift_id: str = sid_p):
         r = shift_or_404(shift_id)
