@@ -151,7 +151,7 @@ The tools are:
 | core | `add_contact_note` | POST `/customers/{customer_id}/contacts` |
 | core | `get_customer_exposure` | GET `/customers/{customer_id}/exposure` |
 
-The other seventeen systems work the same way. Import each one at `<the app's address>/<system>/openapi.json`. The names of the systems are in the table at the top of the [README](../README.md).
+The other systems work the same way. Import each one at `<the app's address>/<system>/openapi.json`. The names of the systems are in the table at the top of the [README](../README.md).
 
 ## 5. Attach the tools to an agent
 
@@ -173,9 +173,9 @@ Four of the fifteen tools change data: `open_card_dispute`, `block_card`, `reque
 
 ## Check it works
 
-1. Open the landing page. Open `<the app's address>` in a browser. It is titled "Meridian Trust Bank (simulated)" and lists the nineteen systems with links to their OpenAPI documents and docs pages.
+1. Open the landing page. Open `<the app's address>` in a browser. It is titled "Meridian Trust Bank (simulated)" and lists the twenty-two systems with links to their OpenAPI documents and docs pages.
 
-   ![The bank's landing page: the nineteen systems](images/23-bank-landing-page.png)
+   ![The bank's landing page: the systems](images/23-bank-landing-page.png)
 
 2. Check the health path. It needs no key:
 
