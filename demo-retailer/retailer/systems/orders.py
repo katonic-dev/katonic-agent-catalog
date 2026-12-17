@@ -259,7 +259,7 @@ def build(ctx: Ctx):
     @reg(app, "post", "/returns/{request_id}/approve", "approve_return", "Approve a return (change)",
          "Approve one return request. This is a change: the status becomes approved. Needs approved_by. Refused with 409 "
          "until an assessment has been saved with save_return_assessment, and when the request is already approved or "
-         "refused. It pays no refund: the refund follows in the payment system.")
+         "refused. It pays no refund: a person issues the refund in the payments system with issue_refund.")
     def approve_return(body: ApproveReturn, request_id: str = request_p):
         return decide(request_id, "approved", body.approved_by, body.note)
 
