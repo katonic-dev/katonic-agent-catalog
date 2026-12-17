@@ -1,21 +1,19 @@
-# Medication Reconciliation Check, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# Medication Reconciliation Check, Code step 2: hold the read to the reconciliation asked for, and print the ids of the patient, the practitioners it names and every record the first answer names. The same text as answer_ids in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
+import re
 
-AUTHOR = "Medication Reconciliation Check (workflow form)"
+ID = r"\b(?:MRC|MRD|PAT|PRC|ENC)-\d+\b"
+READ_BY_ID = r"\b(?:PAT|PRC|ENC)-\d+\b"
 NOTHING = "Nothing was saved."
+MOST_IDS = 40
 MARKS = ("same", "explained", "difference", "cannot tell")
-DIFFERENCES = "for the pharmacist, differences to resolve"
-CANNOT_SETTLE = "for the pharmacist, a medicine the records cannot settle"
-NO_DIFFERENCE = "for the pharmacist, no difference to resolve"
-READ_KEYS = ("id", "patient_id", "ward_id", "list_source", "admission_list", "chart", "chart_changes",
+READ_KEYS = ("id", "patient_id", "ward_id", "list_source", "admission_list", "chart", "chart_changes", "source_documents",
              "added_by_the_organisation")
-WORKED_KEYS = ("heading", "patient", "rows", "standing_by_item")
+WORKED_KEYS = ("heading", "patient", "rows", "standing_by_item", "cross_list")
 ROW_KEYS = ("item", "standing", "sentence", "source", "facts")
-NO_DIFFERENCE_LINE = "Every medicine is the same or explained, by the system's measure."
-DECIDES_DIFFERENCE = "The pharmacist resolves each difference with the prescriber."
-DECIDES_CANNOT = "The pharmacist confirms each medicine the records cannot settle."
-DECIDES_NONE = "The pharmacist signs off the reconciliation."
+CROSS_KEYS = ("item", "why", "source", "sentence")
+DOCUMENT_KEYS = ("id", "kind", "written_by", "written_at", "text")
 
 
 def _loaded(value):
@@ -24,8 +22,23 @@ def _loaded(value):
 
 
 def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("\u2019", "'").replace("\u2018", "'")
+    return " ".join(text.split())
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
 
 
 def _worked(case):
@@ -65,8 +78,40 @@ def _medicine_faults(case):
     return faults
 
 
+def _cross_faults(case):
+    """The cross-list lists each row marked difference or cannot tell, and each item it lists is whole."""
+    faults = []
+    items = _worked(case)["cross_list"]
+    if not isinstance(items, list):
+        return ["the cross-list is not a list"]
+    for x in items:
+        lacks = [k for k in CROSS_KEYS if k not in x] if isinstance(x, dict) else list(CROSS_KEYS)
+        if lacks or not all(_plain(x[k]) for k in CROSS_KEYS):
+            faults.append("an item of the cross-list lacks %s" % ", ".join(lacks or CROSS_KEYS))
+    if not faults:
+        listed = {x["item"] for x in items}
+        absent = [r["item"] for r in _rows(case) if r["standing"] in ("difference", "cannot tell") and r["item"] not in listed]
+        if absent:
+            faults.append("the cross-list does not list %s, marked difference or cannot tell" % _and(absent))
+    return faults
+
+
+def _document_faults(case):
+    """Each document is whole: an id, a kind, who wrote it, when, and its text."""
+    faults = []
+    if not isinstance(case["source_documents"], list):
+        return ["the documents are not a list"]
+    for d in case["source_documents"]:
+        lacks = [k for k in DOCUMENT_KEYS if k not in d] if isinstance(d, dict) else list(DOCUMENT_KEYS)
+        if lacks:
+            faults.append("a document lacks %s" % ", ".join(lacks))
+        elif not re.fullmatch(ID, str(d["id"])) or not _plain(d["text"]):
+            faults.append("a document has no well formed id or no text")
+    return faults
+
+
 def checked_read(case, asked=""):
-    """The read of the reconciliation, held to the one asked for and to the parts the check is written from."""
+    """The check read of the reconciliation, held to the one asked for and to the parts the check is written from."""
     case = _loaded(case)
     if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_organisation"), dict):
         raise SystemExit("The read of the medicines reconciliation did not come back as one check read. %s" % NOTHING)
@@ -90,47 +135,30 @@ def checked_read(case, asked=""):
     if not faults and worked["standing_by_item"] != {r["item"]: r["standing"] for r in worked["rows"]}:
         faults.append("the standing of each medicine is not the standing of its row")
     if not faults:
-        faults += _medicine_faults(case)
+        faults += _medicine_faults(case) + _cross_faults(case) + _document_faults(case)
     if faults:
         raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
     return case
 
 
-def _proposal(case):
-    """The proposal of the instructions: the first of the three that holds."""
-    marks = [r["standing"] for r in _rows(case)]
-    if "difference" in marks:
-        return DIFFERENCES
-    if "cannot tell" in marks:
-        return CANNOT_SETTLE
-    return NO_DIFFERENCE
+def _named(case):
+    """The records the reconciliation names that the read of named records gives: the patient, each prescriber of a
+    change and each practitioner who wrote a document."""
+    authors = [d["written_by"] for d in case["source_documents"] if re.fullmatch(READ_BY_ID, str(d["written_by"]))]
+    return _once([case["patient_id"]] + [c["by"] for c in case["chart_changes"]] + authors)
 
 
-def check_rows(case):
-    """One row for each medicine: its name, the system's sentence whole, its source and its standing."""
-    return [{"item": _plain(r["item"]), "what_the_records_show": _plain(r["sentence"]), "source": _plain(r["source"]) or "-",
-             "mark": r["standing"]} for r in _rows(case)]
-
-
-def summary_lines(case):
-    """At most three lines; the Saved line follows once the system has said the draft was saved."""
-    points = ["%s, %s: %s" % (r["item"], r["standing"], r["sentence"]) for r in _rows(case)
-              if r["standing"] in ("difference", "cannot tell")]
-    proposal = _proposal(case)
-    decides = DECIDES_DIFFERENCE if proposal == DIFFERENCES else DECIDES_CANNOT if proposal == CANNOT_SETTLE else DECIDES_NONE
-    if proposal == DIFFERENCES and any(r["standing"] == "cannot tell" for r in _rows(case)):
-        decides += " " + DECIDES_CANNOT
-    lines = [_worked(case)["heading"], " ".join(points) if points else NO_DIFFERENCE_LINE, decides]
-    return [_plain(line) for line in lines]
-
-
-def save_body(case):
-    """The fields of save_medicines_reconciliation_check, each given to the Tool step as its own argument."""
-    case = _loaded(case)
-    return {"reconciliation_id": case["id"], "rows": check_rows(case), "proposal": _proposal(case),
-            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the records the reconciliation names and every patient,
+    practitioner or encounter the answer names, as one text for the read of named records. The reconciliation and its
+    documents come with the check read. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(READ_BY_ID, str(answer or ""), re.I)]
+    ids = _once(_named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 case = {{n_get_medicines_reconciliation_check}}
-print(json.dumps(save_body(checked_read(case, "$n_find_the_reconciliation.result"))), end="")
+answer = r'''$n_medicines_reader.text'''
+print(json.dumps(answer_ids(answer, case, "$n_find_the_reconciliation.result")), end="")

@@ -1,7 +1,9 @@
 # Discharge Readiness Review, Code step 1: the one admission id the message names. The same text as find_encounter in step.py.
 import re
 
-ENCOUNTER = r"(?i)\bENC-\d+\b(?!-\d)"
+PATTERN = r"(?i)\bENC-\d+\b(?!-\d)"
+NAMED = "admission"
+EXAMPLE = "ENC-7101"
 NOTHING = "Nothing was saved."
 
 
@@ -15,14 +17,14 @@ def find_encounter(message):
     (encounter_id: ENC-7101 or encounter_id ENC-7101), in the form as JSON ({"encounter_id": "ENC-7101"}), or with the
     field again after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
     found = []
-    for encounter_id in re.findall(ENCOUNTER, str(message or "")):
-        encounter_id = encounter_id.upper()
-        if encounter_id not in found:
-            found.append(encounter_id)
+    for ident in re.findall(PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
     if not found:
-        raise SystemExit("The message names no admission. Give the admission's id, for example ENC-7101. %s" % NOTHING)
+        raise SystemExit("The message names no %s. Give the admission's id, for example %s. %s" % (NAMED, EXAMPLE, NOTHING))
     if len(found) > 1:
-        raise SystemExit("The message must name one admission, and it names %s. %s" % (_and(found), NOTHING))
+        raise SystemExit("The message must name one %s, and it names %s. %s" % (NAMED, _and(found), NOTHING))
     return found[0]
 
 
