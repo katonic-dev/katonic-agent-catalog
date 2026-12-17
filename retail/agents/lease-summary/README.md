@@ -14,8 +14,9 @@ Summarises a store or restaurant lease: the term, the rent, the review and break
 
 - Reads the whole lease, clause by clause, and gives the number of the clause behind every point.
 - Sets out the term, the rent, each rent review date and how the rent is reviewed, each break option with who may break and the months of notice, and who repairs what.
-- Works out the last day for a break notice, which a lease does not state: the break date less the months of notice. It says that it worked the day out.
-- Lists first every date that falls in the next 90 days, with the number of days, counted from the date the records give as today.
+- Gives the last day for a break notice, which a lease does not state. The property records work it out as the break date less the months of notice, and the summary says so.
+- Lists first every date the property records give as falling in the next 90 days, with the number of days the records give. It counts no days itself.
+- Says so plainly, naming the number or the site, when the records hold no such lease, and writes no summary.
 - Says so plainly when a lease has no break clause, when only the landlord may break, and when the rent cannot go down on a review.
 - Saves the summary as a draft and says so only when the records say it was applied.
 - Ends on one fixed line: "This is a summary, not advice. The property team checks it against the lease."
