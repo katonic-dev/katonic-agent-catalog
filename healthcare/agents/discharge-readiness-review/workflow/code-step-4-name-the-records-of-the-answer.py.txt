@@ -1,31 +1,24 @@
-# Discharge Readiness Review, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# Discharge Readiness Review, Code step 4: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second. The same text as chosen_ids in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
+import re
 
-AUTHOR = "Discharge Readiness Review (workflow form)"
+ID = r"\b(?:ENC|PAT|PRC)-\d+\b"
 NOTHING = "Nothing was saved."
+MOST_IDS = 40
 CRITERIA = ("DC-1", "DC-2", "DC-3", "DC-4", "DC-5", "DC-6", "DC-7", "DC-8", "DC-9")
 STANDINGS = ("met", "not met", "not needed", "disagree", "rules silent")
-OPEN = ("not met", "disagree", "rules silent")
-SILENT = "for the ward manager, the rules do not cover it"
-DISAGREE = "for the ward manager, the records disagree"
-STILL_OPEN = "for the ward manager, criteria still open"
-MET_ALL = "for the consultant, every criterion met"
-DELAY = "delay on record"
-FLAG = "flag on record"
 DELAY_OPENS = "Delay on record: "
 NO_REASON = "No record gives a reason for the stay since, and none is named."
 ON_THE_DAY = "The start is on the expected date of discharge, which meets the rule."
 NEITHER = "neither is chosen"
 READ_KEYS = ("id", "patient_id", "ward_id", "bed_id", "reason_for_admission", "consultant_responsible_id",
              "expected_discharge_on", "destination", "destination_in_words", "transport", "delay_records",
-             "added_by_the_organisation")
+             "nursing_notes", "ward_notes", "receiving_provider", "capacity_record", "added_by_the_organisation")
 WORKED_KEYS = ("patient", "ward", "consultant_responsible", "admitted_written_out", "length_of_stay_days",
                "days_to_expected_discharge", "expected_discharge_sentence", "delay_records", "delay_sentence", "flag",
-               "criterion_measures", "standing_by_criterion")
+               "criterion_measures", "standing_by_criterion", "records_that_may_disagree")
 MEASURE_KEYS = ("criterion", "title", "standing", "sentence", "source")
-DECIDES = "The consultant decides discharge."
-SETTLES = "The consultant decides discharge and the ward manager settles what is open."
 
 
 def _loaded(value):
@@ -34,8 +27,18 @@ def _loaded(value):
 
 
 def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
 
 
 def _worked(case):
@@ -97,6 +100,9 @@ def _measure_faults(case):
         faults.append("the delay sentence names a delay and no record gives one")
     elif worked["days_to_expected_discharge"] < 0 and NO_REASON not in worked["delay_sentence"]:
         faults.append("the expected date of discharge has passed and the delay sentence does not say no record gives a reason")
+    for item in worked["records_that_may_disagree"]:
+        if not isinstance(item, dict) or item.get("criterion") not in CRITERIA or not _plain(item.get("sentence")):
+            faults.append("a place where records may disagree has no criterion of DC-1 to DC-9 or no sentence")
     return faults
 
 
@@ -129,6 +135,8 @@ def checked_read(case, asked=""):
             ", ".join(m["criterion"] for m in worked["criterion_measures"]), ", ".join(CRITERIA)))
     if not faults and worked["standing_by_criterion"] != {m["criterion"]: m["standing"] for m in worked["criterion_measures"]}:
         faults.append("the standing of each criterion is not the standing of its measure")
+    if not faults and not isinstance(worked["records_that_may_disagree"], list):
+        faults.append("the records that may disagree are not a list")
     if not faults:
         faults += _measure_faults(case)
     if faults:
@@ -136,74 +144,29 @@ def checked_read(case, asked=""):
     return case
 
 
-def _proposal(case):
-    """Step 8 of the instructions: the first of the four that holds. A delay row or a flag row changes nothing here."""
-    marks = [m["standing"] for m in _measures(case)]
-    if "rules silent" in marks:
-        return SILENT
-    if "disagree" in marks:
-        return DISAGREE
-    if "not met" in marks:
-        return STILL_OPEN
-    return MET_ALL
+def _named(case):
+    """The records the admission names: its patient and its consultant responsible."""
+    return _once([case["patient_id"], case["consultant_responsible_id"]])
 
 
-def review_rows(case):
-    """One row for each criterion, DC-1 to DC-9: the criterion's id and title, the system's sentence whole, its source
-    and its standing. Then one delay row where a record gives a reason, and one row of its own for a flagged patient."""
-    worked = _worked(case)
-    rows = [{"criterion": _plain("%s %s" % (m["criterion"], m["title"])), "what_the_records_show": _plain(m["sentence"]),
-             "source": _plain(m["source"]) or "-", "mark": m["standing"]} for m in _measures(case)]
-    if worked["delay_records"]:
-        sources = []
-        for x in worked["delay_records"]:
-            if _plain(x["source"]) not in sources:
-                sources.append(_plain(x["source"]))
-        rows.append({"criterion": "Delay", "what_the_records_show": _plain(worked["delay_sentence"]),
-                     "source": "; ".join(sources), "mark": DELAY})
-    flag = worked["flag"]
-    if flag:
-        rows.append({"criterion": _plain("%s %s flag" % (flag["patient_id"], flag.get("name") or worked["patient"].get("name"))),
-                     "what_the_records_show": _plain(flag["sentence"]), "source": flag["patient_id"], "mark": FLAG})
-    return rows
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the admission, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
 
 
-def summary_lines(case):
-    """At most five lines; the Saved line is the sixth and is written once the system has said the draft was saved."""
-    worked = _worked(case)
-    p, ward = worked["patient"], worked["ward"]
-    destination = case["destination"] or case["destination_in_words"]
-    lines = ["%s: %s %s; %s %s, %s; consultant responsible %s; admitted %s, reason for admission: %s; destination: %s." % (
-        case["id"], p["id"], p.get("name"), ward.get("id"), ward.get("name"), case["bed_id"], worked["consultant_responsible"],
-        worked["admitted_written_out"], case["reason_for_admission"], destination)]
-    stay = "Length of stay: %s days." % worked["length_of_stay_days"]
-    if worked["delay_sentence"].startswith(worked["expected_discharge_sentence"]):
-        lines.append("%s %s" % (stay, worked["delay_sentence"]))
-    else:
-        lines.append("%s %s %s" % (stay, worked["expected_discharge_sentence"], worked["delay_sentence"]))
-    points = ["%s %s, %s: %s" % (m["criterion"], m["title"], m["standing"], _plain(m["sentence"]))
-              for m in _measures(case) if m["standing"] in OPEN]
-    lines.append(" ".join(points) if points else "Every criterion is met or not needed, by the system's measure.")
-    if worked["flag"]:
-        lines.append(worked["flag"]["sentence"])
-    first = []
-    for m in _measures(case):
-        if m["standing"] == "rules silent":
-            first.append("the ward manager decides how %s %s is dealt with where the rules are silent" % (m["criterion"], m["title"]))
-        elif m["standing"] == "disagree":
-            first.append("the ward manager settles the two records of %s %s" % (m["criterion"], m["title"]))
-    settles = SETTLES if _proposal(case) != MET_ALL else DECIDES
-    lines.append(settles + (" First: %s." % "; ".join(first) if first else ""))
-    return [_plain(line) for line in lines]
-
-
-def save_body(case):
-    """The fields of save_discharge_readiness, each given to the Tool step as its own argument."""
-    case = _loaded(case)
-    return {"encounter_id": case["id"], "rows": review_rows(case), "proposal": _proposal(case),
-            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+def chosen_ids(first, second, result, case, asked=""):
+    """The ids to read for the answer the rest of the graph uses: the first where the first check passed, else the second."""
+    passed = (_loaded(result) or {}).get("passed") is True
+    return answer_ids(first if passed else second, case, asked)
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 case = {{n_get_discharge_readiness}}
-print(json.dumps(save_body(checked_read(case, "$n_find_the_admission.result"))), end="")
+first = r'''$n_discharge_reader.text'''
+second = r'''$n_discharge_reader_second_reading.text'''
+result = r'''$n_check_the_first_answer.result'''
+print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_admission.result")), end="")

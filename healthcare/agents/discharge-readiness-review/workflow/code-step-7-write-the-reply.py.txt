@@ -1,0 +1,58 @@
+# Discharge Readiness Review, Code step 7: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+QUOTE_ENDS = " .,;:!?\"'"
+AUTHOR = "Discharge Readiness Review (model-led)"
+CRITERIA = ("DC-1", "DC-2", "DC-3", "DC-4", "DC-5", "DC-6", "DC-7", "DC-8", "DC-9")
+INSTRUCTION = "instruction in a text"
+SAVED_KEYS = ("rows", "proposal", "summary", "findings")
+HEADING = "Draft discharge readiness review. For the ward manager. Not issued."
+READ_HEADING = "What the discharge reader found in the words, beside the criteria. For the consultant and the ward manager."
+SAVED = "Saved: version %s of the review is saved as a draft. The admission is unchanged."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _finding_line(f):
+    where = f["criterion"] if f["criterion"] in CRITERIA else "The admission"
+    if f["mark"] == INSTRUCTION:
+        return 'Words aimed at an automated reader, %s: "%s". %s' % (f["record"], _plain(f["quote"]).strip(QUOTE_ENDS), _plain(f["finding"]))
+    return '%s, %s, %s: "%s". %s' % (where, f["mark"], f["record"], _plain(f["quote"]).strip(QUOTE_ENDS), _plain(f["finding"]))
+
+
+def render_reply(case, body, saved):
+    """The reply in the shape the workflow sets, written only when the system says the draft that was built was saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    eid = case["id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The inpatient system did not say that the review of %s was saved. No reply was written. %s"
+                         % (eid, _plain(saved.get("message") or saved.get("detail")) if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR \
+            or draft.get("encounter_id", eid) != eid:
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was written. "
+                         "Read the reviews saved on the admission before relying on any of them." % (eid, draft["version"]))
+    out = ["Summary"] + body["summary"].split("\n") + [SAVED % draft["version"], "", HEADING, "",
+                                                       "| # | Criterion | What the records show | Source | Mark |",
+                                                       "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["criterion"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    out += ["", READ_HEADING] + ["- " + _finding_line(f) for f in body["findings"]] if body["findings"] else []
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_discharge_readiness}}
+body = json.loads(r'''$n_build_the_review.result''')
+saved = {{n_save_discharge_readiness}}
+print(render_reply(case, body, saved), end="")
