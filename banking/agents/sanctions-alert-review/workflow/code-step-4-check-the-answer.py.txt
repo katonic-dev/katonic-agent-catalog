@@ -178,7 +178,8 @@ def answer_faults(answer, alert, entry, customer, contacts, notes):
         if theirs and not _is_in(theirs, held[eid]):
             faults.append("the value %r given for the entry's %s is not in %s" % (theirs, name, eid))
         if mark in FIELD_MARKS and mark != "not on the entry" and not (mine and theirs):
-            faults.append("the field %s is marked %s and does not quote a value from both records" % (name, mark))
+            faults.append("the field %s is marked %s and does not quote a value from both records: where a record holds no "
+                          "value for a field, its mark is not on the entry" % (name, mark))
         faults += _figure_faults("the finding on the %s" % name, finding, [mine, theirs] + held[cid] + held[eid])
         fields[name] = {"field": name, "mark": mark, "customer": mine, "entry": theirs, "finding": finding}
     for name in FIELDS:

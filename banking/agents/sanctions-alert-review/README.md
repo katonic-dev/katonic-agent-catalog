@@ -33,7 +33,7 @@ Reads a screening alert the way a compliance analyst does: the customer's record
 ## What you set up
 
 - The bank's screening system and its core system, connected as imported APIs, with the seven operations listed in [`agent.yaml`](agent.yaml) and no others. Auto-approve the draft save before the first publish. The screening system also has an operation that closes an alert. Do not attach it: closing is the compliance officer's.
-- The alert reader: a published chat agent on the Reasoning tier, with [`instructions.md`](instructions.md) and the five read tools listed under `model_agents` in [`agent.yaml`](agent.yaml). It does not hold the read of the system's comparison, which only the workflow reads.
+- The alert reader: a published chat agent on the Reasoning tier, with no memory (Stateless), [`instructions.md`](instructions.md) and the five read tools listed under `model_agents` in [`agent.yaml`](agent.yaml). It does not hold the read of the system's comparison, which only the workflow reads.
 - The [Sanctions desk](../../desks/sanctions/README.md), which sends the case, if you want to meet the agent through a screen. It needs the case desk engine that reads `DESK_CONFIG`.
 
 ## Build it

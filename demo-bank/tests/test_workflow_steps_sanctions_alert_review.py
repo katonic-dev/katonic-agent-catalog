@@ -268,6 +268,8 @@ def test_sar_a_corrected_second_answer_is_the_one_saved(client):
     first = s.first_check(as_text(a), *reads(client, "SCR-2008"), "SCR-2008")
     assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
     assert first["message"].startswith("Read screening alert SCR-2008.") and "is not in CNT-5301" in first["message"]
+    alert, entry = reads(client, "SCR-2008")[:2]
+    assert first["message"].split("\n")[1] == s.PAIR % (alert["customer_id"], entry["entry_id"])
     *_, body, saved, reply = sar_run(client, "SCR-2008", a, canned("SCR-2008"))
     point = [r for r in body["field_comparison"] if r["mark"] == "supports the match"][0]
     assert point["quotes"] == [{"source_id": "CNT-5301", "words": ANSWERS["SCR-2008"]["points"][0][2]}]
@@ -361,3 +363,15 @@ def test_sar_the_code_steps_pasted_as_text_give_what_step_py_gives(client):
         assert json.loads(run(pasted(files["4"], "", values, as_json))) == s.checked_summary(s.check_answer(text, *got, alert_id))
         assert json.loads(run(pasted(files["5"], "", values, as_json))) == body
         assert run(pasted(files["6"], "", values, as_json)) == reply
+
+
+def test_sar_a_gap_marked_differs_is_named_with_the_mark_it_should_take(client):
+    """Seen on a cluster: the entry holds no identity number and the reader marks the field differs. The fault says
+    which mark a gap takes, so that a second reading can mend it."""
+    s = step(SAR)
+    a = wrong("SCR-2005")
+    row = [f for f in a["fields"] if f["field"] == "identity number"][0]
+    row["mark"], row["entry"] = "differs", ""
+    first = s.first_check(as_text(a), *reads(client, "SCR-2005"), "SCR-2005")
+    assert first["passed"] is False
+    assert any("identity number is marked differs" in f and "its mark is not on the entry" in f for f in first["faults"])
