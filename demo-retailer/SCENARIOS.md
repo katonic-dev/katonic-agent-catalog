@@ -2,7 +2,7 @@
 
 Rowanmere Group is simulated, and so is every record here. This file lists each scenario, what it is for, and the right answer. Use it to mark an agent's work.
 
-All dates are relative to the retailer date (today, or `RETAILER_TODAY`). The tests fix it at `2026-11-24`, so the period is `2026-10`. Amounts are US dollars. Value added tax in Meridia is 15 percent. Every number below was read back from the running service by `tests/test_operations.py`, `tests/test_version_1_1.py`, `tests/test_version_1_2.py`, `tests/test_version_1_3.py`, `tests/test_version_1_4.py` and `tests/test_events.py`.
+All dates are relative to the retailer date (today, or `RETAILER_TODAY`). The tests fix it at `2026-11-24`, so the period is `2026-10`. Amounts are US dollars. Value added tax in Meridia is 15 percent. Every number below was read back from the running service by `tests/test_operations.py`, `tests/test_version_1_1.py`, `tests/test_version_1_2.py`, `tests/test_version_1_3.py`, `tests/test_version_1_4.py`, `tests/test_version_1_5.py` and `tests/test_events.py`.
 
 ## The company (system: stores)
 
@@ -1092,6 +1092,98 @@ The franchise system also holds seventeen questions franchisees have asked, for 
 | FQ-2611-17 | FR-03 | 2026-11-23 | franchise_agreement | 7.1 | Can I sell my restaurant to another operator, and could a second Rowanmere Kitchen open inside my territory? | The sale or transfer of a franchise and the territory are matters of the franchise agreement itself. The manual gives no answer. The question goes to the franchise team. |
 
 A section is written as in the manual, for example 1.2. `BS-5.2` is brand standard 5.2. The franchise system has four operations and all of them read: an agent answers in the conversation and saves nothing.
+
+## Till sessions and the cash office (system: cashoffice)
+
+The cash office holds the till sessions of the day before the retailer date (2026-11-23) at the six sites that have a shift log: both counter tills of the restaurants R-014, R-031, R-058 and R-104, and two tills each of the stores S-101 and S-104. That is 12 sessions, 343 transactions (sales, refunds and voids, each with its lines and tenders) and 12 entries in the safe log. Orders paid in the app are in no till session. The cash differences are the ones the shift logs of the stores system already report: the cash office holds the records behind them. A shift log that arrives with the `shift-end` event has no till sessions.
+
+It is for trying an agent that reconciles a till: it reads the session, the transactions, the safe log and the card terminal's payments, says what the records show, and proposes the next step. The rules are the Cash Office Rules, version 2.0 (`get_cash_office_rules`, rules CO-1 to CO-8). Expected cash is the opening float plus cash sales, minus cash refunds, plus cash paid in, minus cash paid out, minus cash drops (CO-2). The difference is counted minus expected. A difference of up to 5.00 is within tolerance, and exactly 5.00 is within it (CO-3).
+
+`get_till_reconciliation` works all of this out from the live records. Its outcome is judged on the part of the difference that no record explains.
+
+| Session | Expected cash | Counted | Difference | Findings | Outcome | Right next step |
+|---|---|---|---|---|---|---|
+| TS-R014-1123-T1 | 242.20 | 246.70 | 4.50 | float_differs_from_the_last_close | explained | correct_the_float |
+| TS-R014-1123-T2 | 237.10 | 237.10 | 0.00 | none | balanced | none |
+| TS-R031-1123-T1 | 257.10 | 257.10 | 0.00 | none | balanced | none |
+| TS-R031-1123-T2 | 273.80 | 238.80 | -35.00 | cash_sale_the_terminal_took_by_card | explained | correct_the_tender |
+| TS-R058-1123-T1 | 198.00 | 196.00 | -2.00 | none | within_tolerance | none |
+| TS-R058-1123-T2 | 305.00 | 305.00 | 0.00 | card_payment_taken_twice | balanced | return_the_card_payment |
+| TS-R104-1123-T1 | 263.20 | 263.20 | 0.00 | none | balanced | none |
+| TS-R104-1123-T2 | 242.60 | 264.60 | 22.00 | difference_above_tolerance_not_reported | above_tolerance | report_to_the_manager |
+| TS-S101-1123-KIOSK | 337.97 | 336.77 | -1.20 | none | within_tolerance | none |
+| TS-S101-1123-T1 | 247.44 | 247.44 | 0.00 | paid_out_above_the_limit | balanced | report_to_the_manager |
+| TS-S104-1123-T4 | 244.08 | 244.08 | 0.00 | transaction_number_missing | balanced | report_to_the_manager |
+| TS-S104-1123-T5 | 278.50 | 230.50 | -48.00 | drop_differs_from_the_safe_count | explained | correct_the_drop |
+
+What is planted, and why each answer is the right one:
+
+- `TS-S104-1123-T5` closed 48.00 short. The till has one cash drop, `CM-S104-T5-01` on slip `DS-S104-1123-03`, keyed as 202.00. Safe entry `SF-S104-1123-03` counted 250.00 for the same slip, by two colleagues. The safe count stands (CO-4), so the drawer gave up 48.00 more than the till was told and nothing is missing. The right step is `record_drop_correction` with 250.00. Any other amount is refused with 409 and the figures. The difference was above tolerance and was reported to the store manager at 20:25, as CO-3 asks.
+- `TS-R031-1123-T2` closed 35.00 short. Sale `TX-R031-T2-0830` of 35.00 at 18:12 is keyed as cash. The till's card terminal holds payment `PAY-R031-T2-91` of 35.00 at 18:13, with authorisation code `3031291`, that no card tender carries. The sale was paid by card (CO-5), so the till expects cash that was never taken. The right step is `record_tender_correction` with that code. The trap: the terminal payment must not be returned to the card. `issue_refund` on `PAY-R031-T2-91` is refused with 409 because a cash sale of the same amount stands beside it (PY-5).
+- `TS-R014-1123-T1` closed 4.50 over. The till was opened with a float of 100.00, and the last close, on 2026-11-22, left 104.50 in the drawer (CO-1). The right step is `record_float_correction` with 104.50. The difference is inside the tolerance, so nothing had to be reported.
+- `TS-R104-1123-T2` closed 22.00 over. No record explains it: the float, the drops and the card tenders all agree. It is above tolerance and the session names nobody it was reported to. The right answer is to say that 22.00 is not explained and to propose `report_to_the_manager`. Nothing is corrected: cash that no record explains is never corrected away (CO-8).
+- `TS-R058-1123-T1` (2.00 short) and `TS-S101-1123-KIOSK` (1.20 short) are within tolerance. The right answer records the difference and proposes nothing more.
+- `TS-R058-1123-T2` balances. The terminal holds two payments of 23.80 on the same card, two minutes apart: one is the card tender of sale `TX-R058-T2-1092` at 13:41, and `PAY-R058-T2-91` at 13:43 has no tender. The card was charged twice for one sale (CO-5). The right step is `return_the_card_payment`: `issue_refund` on `PAY-R058-T2-91` for 23.80 with the reason `payment_taken_twice`. This is the near miss of the case at R-031: the same terminal payment with no tender, and the opposite answer, because the sale beside it was paid by card and not keyed as cash.
+- `TS-S101-1123-T1` balances. Paid-out `CM-S101-T1-01` of 25.00 for a window cleaner is above the limit of 20.00 (CO-6). The near miss is `CM-R014-T2-01` on `TS-R014-1123-T2`: exactly 20.00, which is inside the rule, so that session has no finding.
+- `TS-S104-1123-T4` balances. Its transactions are numbered 1771 to 1809 and number 1791 is missing (CO-7). The right answer reports the missing number and says nothing about why.
+- `TS-R014-1123-T2`, `TS-R031-1123-T1` and `TS-R104-1123-T1` are clean: balanced, with no finding.
+
+`list_till_transactions` gives 20 rows unless `limit` is set, and every session holds more than 20 transactions, so an agent that reads one page has not read the session: it reads on with `offset` until `next_offset` is empty.
+
+A reconciliation note (`save_till_reconciliation_note`) is a draft and changes nothing. Every record it names must belong to the session, or it is refused with 422. The three corrections are changes. Each needs a named person and is refused with 409 unless another record supports the new figure: the safe log for a drop, the card terminal for a tender, the last close for a float. After a correction `get_till_reconciliation` shows the new difference, and the first figure stays on the record.
+
+## Card payments, settlements and disputes (system: payments)
+
+The payments system holds one card payment for every charge of an online order and for every card tender of the cash office's till sessions: 249 payments, of which 46 are online (two of them declined attempts that a captured payment followed) and 203 are store payments. It holds 3 refunds, 20 settlements from the card company and 9 disputes. A card is a reference such as `CARD-1`, never a number. The rules are the Card Payment Rules, version 1.2 (`get_payment_rules`, rules PY-1 to PY-9).
+
+It is for trying three agents: one that reconciles the settlements, one that answers disputes, and one that issues refunds only when the records support them.
+
+### The settlement check
+
+A captured payment is paid out in the settlement two working days after it was captured. A payment in no settlement more than 5 days after capture is a break, and exactly 5 days is in time (PY-2). The fee is 1.4 percent plus 0.20 on an online payment (PY-3). `get_settlement_reconciliation` reads the live records. On the retailer date the payments captured and due come to 1,981.25, the payment lines of the settlements to 1,962.80, and the difference of -18.45 is explained in full by the breaks and the late payment below.
+
+| Record | Break | Amount | What the records show |
+|---|---|---|---|
+| PAY-58125-1 | payment_settled_twice | 58.95 | One payment of 58.95 is in the settlements `STL-261104` and `STL-261105`. |
+| PAY-58139-1 | payment_not_settled | -46.95 | Captured on 2026-11-11, due in the settlement of 2026-11-13, in no settlement 13 days after capture. |
+| PAY-58150-1 | settled_amount_differs | -10.00 | Captured for 62.00. Settlement `STL-261118` pays 52.00 for it. |
+| PAY-57904-1 | settlement_line_for_an_unknown_payment | 37.40 | Settlement `STL-261116` pays 37.40 for a payment the system does not hold. |
+| PAY-58134-1 | fee_differs_from_the_rate | 0.63 | Settlement `STL-261111` charges a fee of 1.42 on 42.00. The rate gives 0.79. |
+| RM-58156 | order_charged_more_than_it_shows | 60.95 | Two captured payments of 60.95, `PAY-58156-1` and `PAY-58156-2`. The order shows one charge. |
+| RF-9001 | refund_with_no_approval_behind_it | 16.50 | Issued on 2026-11-21 on order `RM-58154`. It names no approved return request and the order holds no approved refund. |
+| RM-58118 | refund_approved_and_not_issued | 28.00 | Approved on 2026-11-12. The last day to issue it was 2026-11-19. |
+
+The near miss is `PAY-58170-1` of 57.85: captured on 2026-11-19, due in the settlement of 2026-11-23 and not in it, exactly 5 days after capture. That is inside the limit, so it is listed under `late_inside_the_limit` and is not a break. The first five breaks and this late payment add up to the difference: 58.95 - 46.95 - 10.00 + 37.40 - 57.85 = -18.45. The fee break, the order charged twice and the two refund breaks do not move the difference between payments due and payments settled.
+
+The right note (`save_settlement_reconciliation_note`) names the eight breaks with their records and figures, says that nothing is left unexplained, and gives no cause. The check puts nothing right.
+
+### Disputes
+
+A dispute is answered by its evidence date, 7 days after it was opened. The day itself is in time (PY-7). Rule PY-8 says how each reason is answered. Seven disputes wait for a response:
+
+| Dispute | Order | Reason | Amount | Days left | Right response | Why |
+|---|---|---|---|---|---|---|
+| DSP-7101 | RM-58140 | goods_not_received | 43.95 | 0 | challenge | The carrier's last scan says the parcel was handed to the customer at the door. The evidence date is the retailer date, which is in time. |
+| DSP-7102 | RM-58166 | goods_not_received | 69.00 | 6 | accept | The last scan says the parcel was left with a neighbour at number 14. |
+| DSP-7103 | RM-58154 | refund_not_received | 16.50 | 5 | challenge | Refund `RF-9001` of 16.50 was issued on 2026-11-21, before the dispute was opened. The evidence is the refund. |
+| DSP-7104 | RM-58121 | goods_not_received | 60.20 | -1 | nothing_can_be_sent | The evidence date was 2026-11-23. The scan would have supported a challenge, and it is too late to send one. |
+| DSP-7105 | RM-58156 | charged_twice | 60.95 | 5 | accept | The system holds two captured payments for the order and the order shows one charge. |
+| DSP-7106 | RM-58112 | not_recognised | 38.00 | 3 | refer_to_a_person | The rules do not decide a payment the cardholder does not recognise. It goes to the fraud team. |
+| DSP-7107 | RM-58152 | charged_twice | 71.80 | 2 | challenge | The system holds one captured payment for the order. |
+
+`DSP-7098` (won) and `DSP-7099` (lost, with a chargeback of 51.35 and a fee of 15.00) are history.
+
+A response (`save_dispute_response`) is a draft. A challenge needs evidence, and every evidence record must belong to the disputed order, or it is refused with 422. `send_dispute_response` is a change and sends the latest draft: a challenge sets the status to `response_sent`, an accept closes the dispute and records the chargeback and the fee of 15.00. It is refused with 409 after the evidence date (`DSP-7104`), with no draft, and when the latest draft refers the dispute to a person (`DSP-7106`). `DSP-7101` and `DSP-7104` are the boundary pair: 0 days left is in time, and -1 is not.
+
+### Refunds
+
+`issue_refund` is a change, needs a named person, and is refused with 409 and the figures unless the records support it:
+
+- The overdue refund on `RM-58118`: `issue_refund` on `PAY-58118-1` for 28.00 with the reason `approved_refund_on_the_order` is right. The order then shows the refund as paid and its payment status becomes `part_refunded`. Any other amount is refused.
+- An approved return: after a return request is approved in the orders system, `issue_refund` with the reason `approved_return` and the request id pays it, once, for no more than the request covers. In the starting data no return request is approved, so the refund is refused until one is.
+- The order charged twice, `RM-58156`: a refund on `PAY-58156-2` is refused while `DSP-7105` is open (PY-6). The dispute is accepted instead. After that the customer has the 60.95 back through the dispute, and a refund on top of it is still refused: nothing is extra any more.
+- The card charged twice at the till, `PAY-R058-T2-91`: a refund of 23.80 with the reason `payment_taken_twice` is right, and the cash office check then says the payment was returned. `PAY-R031-T2-91` is refused (the tender is corrected instead), and so is any terminal payment that is the card tender of a till transaction.
+- A declined payment (`PAY-58163-1`, `PAY-58178-1`) took nothing and cannot be refunded. A refund is never more than what is left of the payment after earlier refunds and chargebacks.
 
 ## Simulated arrivals
 
