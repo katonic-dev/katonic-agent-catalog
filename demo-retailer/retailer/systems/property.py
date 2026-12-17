@@ -3,6 +3,7 @@ stores, each with its candidate sites, the site rules, and the site assessments 
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
@@ -20,6 +21,39 @@ DATE_RE = r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$"
 CLAUSE_RE = r"^\d{1,2}\.\d{1,2}$"
 ROW_FIELDS = ("lease_id, site_id, site_name, town, landlord, tenant, term_start, term_end, annual_rent in US dollars before "
               "value added tax, and currency")
+
+
+COMING_UP_DAYS = 90
+NOTHING_COMING_UP = "No date in this lease falls in the next 90 days."
+WHO = {"tenant": "the tenant", "landlord": "the landlord", "either": "either party"}
+
+
+def key_dates(answers: dict, today: date) -> dict:
+    """The dates a summary lists, each with the days from the retailer date and whether it falls within the next 90
+    days. The last day for a break notice is worked out here: the break date less the months of notice."""
+    rows = []
+
+    def add(day: str, what: str, clauses: list[str], how: str = ""):
+        days = (date.fromisoformat(day) - today).days
+        row = {"date": day, "what": what, "clauses": clauses, "days_from_today": days,
+               "in_next_90_days": 0 <= days <= COMING_UP_DAYS, "worked_out": bool(how)}
+        if how:
+            row["how_it_was_worked_out"] = how
+        rows.append(row)
+
+    for b in answers["break_options"]:
+        add(b["notice_by"], f"Last day for the break notice ({WHO[b['who_may_break']]} may break)",
+            [b["clause"], b["notice_clause"]],
+            f"Worked out by the property system: the break date {b['break_date']} (clause {b['clause']}) less the "
+            f"{b['notice_months']} months of notice (clause {b['notice_clause']}). The lease does not state this day.")
+        add(b["break_date"], f"Break date ({WHO[b['who_may_break']]} may end the lease)", [b["clause"]])
+    for r in answers["rent_reviews"]:
+        add(r["review_date"], "Rent review date", [answers["review_dates_clause"]])
+    add(answers["term"]["end_date"], "Last day of the term", [answers["term"]["clause"]])
+    rows.sort(key=lambda x: (x["date"], x["what"]))
+    soon = [x for x in rows if x["in_next_90_days"]]
+    return {"retailer_date": today.isoformat(), "key_dates": rows, "coming_up_in_next_90_days": soon,
+            "coming_up_line": "" if soon else NOTHING_COMING_UP}
 
 
 class TermPart(BaseModel):
@@ -92,7 +126,8 @@ def build(ctx: Ctx):
     def lease_or_404(i):
         x = d()["leases"].get(i)
         if not x:
-            raise not_found("lease", i, "Use list_leases to find lease ids.")
+            raise not_found("lease", i, "The property records answered and hold no lease with this id. Use list_leases "
+                                        "to find lease ids.")
         return x
 
     lease_p = Path(..., description="Lease id, for example LS-2001.")
@@ -100,21 +135,34 @@ def build(ctx: Ctx):
     @reg(app, "get", "/leases", "list_leases", "List leases",
          f"List the leases, sorted by lease id. Each row has {ROW_FIELDS}. The answer also has retailer_date, the date the "
          "retailer counts as today. The filter site_id gives the lease of one store or restaurant. Not every site has a lease "
-         "here: an unknown site_id is refused with 404, and a site with no lease gives an empty list. Read the text with get_lease.")
+         "here: an unknown site_id is refused with 404, and a site with no lease gives an empty list with a note that "
+         "begins No lease for site and names the site. Read the text with get_lease.")
     def list_leases(site_id: str | None = Query(None, description="Only the lease of this site, for example S-101 or R-031.")):
         if site_id and site_id not in d()["sites"]:
             raise not_found("site", site_id, "Site ids look like S-101 or R-031.")
         rows = [{k: x[k] for k in served} for x in d()["leases"].values() if not site_id or x["site_id"] == site_id]
-        return listing(sorted(rows, key=lambda x: x["lease_id"]), retailer_date=st.settings.retailer_today.isoformat())
+        extra = {"note": f"No lease for site {site_id}: the property records answered and hold no lease for this site."} \
+            if site_id and not rows else {}
+        return listing(sorted(rows, key=lambda x: x["lease_id"]), retailer_date=st.settings.retailer_today.isoformat(),
+                       **extra)
 
     @reg(app, "get", "/leases/{lease_id}", "get_lease", "Get one lease with its text",
          f"Read one lease: {ROW_FIELDS}; clauses (every clause in order, each with number, heading and text); text (the whole "
-         "lease as written); summaries (every saved summary, each a version); and retailer_date, the date the retailer counts "
-         "as today, to work out how far away a date in the lease is. Dates in the text are written out, for example 1 July "
-         "2027. The lease says how many months of notice a break needs; it does not give the last day for the notice. Find "
-         "the id with list_leases.")
+         "lease as written); summaries (every saved summary, each a version); retailer_date, the date the retailer counts "
+         "as today; and added_by_the_company, which the property system works out and the lease text does not hold: "
+         "key_dates (every last day for a break notice, break date, rent review date and the last day of the term, in date "
+         "order, each with date as YYYY-MM-DD, what, clauses, days_from_today counted from retailer_date, in_next_90_days, "
+         "and worked_out; the last day for a break notice is the break date less the months of notice, worked_out is true "
+         "and how_it_was_worked_out says so); coming_up_in_next_90_days (the key dates from 0 to 90 days after "
+         "retailer_date); and coming_up_line (the sentence to give when none is coming up, otherwise empty). Copy these "
+         "days and dates; do not count them again. Dates in the text are written out, for example 1 July 2027. A lease "
+         "id the records do not hold is refused with 404 and a message that says No lease with id. Find the id with "
+         "list_leases.")
     def get_lease(lease_id: str = lease_p):
-        return {**lease_or_404(lease_id), "retailer_date": st.settings.retailer_today.isoformat()}
+        lease = lease_or_404(lease_id)
+        today = st.settings.retailer_today
+        return {**lease, "retailer_date": today.isoformat(),
+                "added_by_the_company": key_dates(d()["lease_answers"][lease_id], today)}
 
     @reg(app, "post", "/leases/{lease_id}/summary", "save_lease_summary", "Save the summary of a lease (draft)",
          "Save a summary of one lease, as a draft. It changes nothing in the lease. Each call is kept as a new version with "
