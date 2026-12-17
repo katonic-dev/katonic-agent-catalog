@@ -136,7 +136,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Healthcare
 
-19 agents and 199 tests, built against Halverne Health, a simulated hospital and clinic network. [The pack](../healthcare/README.md).
+19 agents and 200 tests, built against Halverne Health, a simulated hospital and clinic network. [The pack](../healthcare/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
