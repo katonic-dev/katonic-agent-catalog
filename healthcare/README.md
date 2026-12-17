@@ -30,7 +30,7 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 | 5 | [Theatre List Readiness Check](agents/theatre-list-readiness-check/) | For each theatre list of the next day, marks every case ready, not ready or cannot tell against consent, pre-assessment and equipment | Workflow, scheduled | Work Room, Automations |
 | 6 | [Outpatient No-Show Review](agents/outpatient-no-show-review/) | For a week of outpatient clinics, lists the patients to rebook and those at the discharge threshold, never a child or a flagged patient | Workflow, scheduled | Work Room, Automations |
 | | **Wards and medicines** | | | |
-| 7 | [Medication Reconciliation Check](agents/medication-reconciliation-check/) | Sets each medicine taken before admission against the current chart and lists the differences for the pharmacist | Workflow, API | Work Room, Automations |
+| 7 | [Medication Reconciliation Check](agents/medication-reconciliation-check/) | Sets each medicine taken before admission against the current chart, with what the practice letter and the medicines interview show, and lists the differences for the pharmacist | Workflow, API, model-led | Work Room, Automations |
 | 8 | [Rota Gap Review](agents/rota-gap-review/) | For a week's ward rota, lists the unfilled shifts by ward and grade against the staffing establishment | Workflow, scheduled | Work Room, Automations |
 | 9 | [Nursing Shift Handover Summary](agents/nursing-shift-handover-summary/) | At the end of a ward shift, drafts one patient's handover for the incoming nurse in ISBAR sections, with each item the rules leave open and what the notes show | Workflow, by hand, model-led | Work Room, Automations |
 | | **Revenue cycle** | | | |
