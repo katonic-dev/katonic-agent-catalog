@@ -39,7 +39,7 @@ In Control Room, Tools, import `<organisation>/<system>/openapi.json` once for e
 | Connection | Tools |
 |---|---|
 | `Halverne demo health: access` | 20 |
-| `Halverne demo health: inpatient` | 35 |
+| `Halverne demo health: inpatient` | 36 |
 | `Halverne demo health: revenue` | 30 |
 | `Halverne demo health: quality` | 32 |
 
@@ -66,7 +66,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_complaint_acknowledgement` | Complaint Acknowledgement Preparation |
 | `save_rota_gap_review` | Rota Gap Review |
 | `save_outpatient_no_show_review` | Outpatient No-Show Review |
-| `save_medicines_reconciliation_check` | Medication Reconciliation Check |
+| `save_medicines_reconciliation_check` | Medication Reconciliation Check (a Tool step of the workflow) |
 | `save_theatre_readiness_check` | Theatre List Readiness Check |
 | `save_nursing_handover` | Nursing Shift Handover Summary (a Tool step of the workflow) |
 
@@ -81,7 +81,7 @@ For each agent: a blank chat agent with its name, a description of at most 160 c
 | [Capacity Huddle Summary](agents/capacity-huddle-summary/) | reasoning | inpatient | `get_capacity_snapshot`, `save_capacity_huddle_summary` | 12 |
 | [Discharge Readiness Review](agents/discharge-readiness-review/) | reasoning | inpatient | `get_discharge_readiness`, `save_discharge_readiness` | 12 |
 | [Theatre List Readiness Check](agents/theatre-list-readiness-check/) | reasoning | inpatient | `get_theatre_list_readiness`, `save_theatre_readiness_check` | 8 |
-| [Medication Reconciliation Check](agents/medication-reconciliation-check/) | reasoning | inpatient | `get_medicines_reconciliation_check`, `save_medicines_reconciliation_check` | 7 |
+| [Medication Reconciliation Check](agents/medication-reconciliation-check/): the medicines reader, a model agent the workflow calls | reasoning | inpatient | `get_medicines_reconciliation`, `get_medicines_reconciliation_check`, `read_ward_records`, `get_medicines_rules` (no save: the workflow saves) | 8 |
 | [Outpatient No-Show Review](agents/outpatient-no-show-review/) | reasoning | access | `get_outpatient_no_show_review`, `save_outpatient_no_show_review` | 7 |
 | [Rota Gap Review](agents/rota-gap-review/) | reasoning | inpatient | `get_rota_gap_review`, `save_rota_gap_review` | 7 |
 | [Nursing Shift Handover Summary](agents/nursing-shift-handover-summary/): the handover reader, a model agent the workflow calls | reasoning | inpatient | `get_nursing_shift`, `get_nursing_handover_case`, `search_ward_records`, `read_ward_records` (no save: the workflow saves) | 11 |
@@ -120,7 +120,7 @@ Each workflow hands its case to the tested chat agent of the same name, so staff
 | Capacity Huddle Summary (automation) | a clock (Each day at 07:30, for that day, half an hour after the inpatient system takes the day's snapshot at 07:00. A schedule carries fixed values and cannot carry the day it runs on, so it leaves the form's field empty, and each run asks for the snapshot of the organisation's day. The inpatient system reads the day left empty, or written as today, as the organisation's day and names the day it read), or by hand | Day (leave empty for today) (may be empty) | `Prepare the capacity huddle summary for {{day}}.` |
 | Discharge Readiness Review (automation) | the arrival `nearing-discharge`, or by hand | Admission | `Review discharge readiness for admission {{encounter_id}}.` |
 | Theatre List Readiness Check | a clock (Each day at 14:00, one run for each theatre list of the next day that the inpatient system lists; on 30 Nov 2026 the lists of 1 Dec 2026 are THL-4101 to THL-4105), or by hand | Theatre list | `Check the readiness of theatre list {{list_id}}.` |
-| Medication Reconciliation Check | a call (the pharmacy system, when an admission's list of medicines is recorded), or by hand | Medicines reconciliation | `Check the medicines reconciliation {{reconciliation_id}}.` |
+| Medication Reconciliation Check (model-led) | a call (the pharmacy system, when an admission's list of medicines is recorded), or by hand | Medicines reconciliation | `Check the medicines reconciliation {{reconciliation_id}}.` The graph of its `workflow/README.md` calls the medicines reader twice and saves the draft in a Tool step. |
 | Outpatient No-Show Review | a clock (Each Monday at 08:00, for the week before; the field takes any day of the week), or by hand | Week (any day of it) | `Review the missed outpatient appointments for the week of {{week}}.` |
 | Rota Gap Review | a clock (Each Thursday at 09:00, for the week after; the field takes any day of the week), or by hand | Week (any day of it) | `Review the rota for the week of {{week}}.` |
 | Nursing Shift Handover Summary (model-led) | by hand, by the outgoing nurse at the end of each shift | Nursing shift | `Draft the handover for nursing shift {{shift_id}}.` The graph of its `workflow/README.md` calls the handover reader twice and saves the draft in a Tool step. |

@@ -136,7 +136,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Healthcare
 
-19 agents and 198 tests, built against Halverne Health, a simulated hospital and clinic network. [The pack](../healthcare/README.md).
+19 agents and 199 tests, built against Halverne Health, a simulated hospital and clinic network. [The pack](../healthcare/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -156,7 +156,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Coding Query Review](../healthcare/agents/coding-query-review/README.md) | Revenue cycle | For a coding query a coder has raised with a clinician, sets out the coder's question, each document on the encounter with its state, version and authenticator, the codes already on the encounter with the documentation the code table requires for each, and whether the query is still open, overdue, answered by the clinician or overtaken by an amended document, as the revenue system measured each against the coding rules CO-1 to CO-6. | Workflow, API |
 | [Patient Bill Explanation](../healthcare/agents/patient-bill-explanation/README.md) | Revenue cycle | For a patient who asks about a bill, sets out what the letter must hold under the billing rules BL-1 to BL-7 against what the records show. | Workflow, event-triggered |
 | [Prior Authorisation Check](../healthcare/agents/prior-authorisation-check/README.md) | Revenue cycle | For a procedure booked that may need the payer's prior authorisation, sets out each payer rule PR-1 to PR-9 as the revenue system measured it. | Workflow, event-triggered |
-| [Medication Reconciliation Check](../healthcare/agents/medication-reconciliation-check/README.md) | Wards and medicines | For an admission's medicines reconciliation, sets each medicine the patient took before admission against the current inpatient chart, by the rules MR-1 to MR-4. | Workflow, API |
+| [Medication Reconciliation Check](../healthcare/agents/medication-reconciliation-check/README.md) | Wards and medicines | For an admission's medicines reconciliation, sets each medicine the patient took before admission against the current inpatient chart, by the rules MR-1 to MR-4, and has a medicines reader read the practice letter and the medicines interview note beside them. | Workflow, API |
 | [Nursing Shift Handover Summary](../healthcare/agents/nursing-shift-handover-summary/README.md) | Wards and medicines | At the end of a ward shift, drafts the handover of one patient's shift for the incoming nurse in the ISBAR sections: identification, situation, background, assessment, recommendation and transfer. | Workflow, started by hand |
 | [Rota Gap Review](../healthcare/agents/rota-gap-review/README.md) | Wards and medicines | For a week's ward rota, sets each ward at each grade against its staffing establishment by the rota rules RS-1 to RS-4. | Workflow, scheduled |
 

@@ -1,4 +1,4 @@
-# Medication Reconciliation Check, Code step 1: the one medicines reconciliation id the message names. The same text as find_reconciliation in step.py.
+# Medication Reconciliation Check, Code step 1: the one medicines reconciliation the message names. The same text as find_reconciliation in step.py.
 import re
 
 RECONCILIATION = r"(?i)\bMRC-\d+\b(?!-\d)"
