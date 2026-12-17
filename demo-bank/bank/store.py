@@ -329,4 +329,8 @@ class Store:
             "upcoming_client_meetings": openc("crm_meetings", val="scheduled"),
             "finance_tables": len(d["finance"]),
             "research_companies": len(d["research_companies"]),
+            "active_account_holds": openc("dep_holds", val="active"),
+            "loans_in_arrears_on_record": sum(1 for x in d["ln_servicing"].values() if x["arrears_on_record"]["instalments_behind"]),
+            "unallocated_loan_receipts": openc("ln_receipts", val="unallocated"),
+            "chargebacks_waiting_for_the_bank": openc("cp_chargebacks", field="stage", val="represented"),
         }
