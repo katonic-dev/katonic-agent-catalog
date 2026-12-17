@@ -10,6 +10,17 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 | Reads from | The operator's assurance system: the trouble ticket with its whole case in one read, and the ticket as recorded, its alarms, the changes and the inventory record of its equipment and past tickets, as the reader chooses |
 | Changes | Saves a draft enrichment. The draft leaves the status and the notes of the ticket as they were. In the workflow, adding the summary to the ticket as a note waits for the approval of the engineer who owns the ticket |
 
+<!-- screens:start -->
+## What it looks like
+
+One run against the simulated operator, on `TT-6002`.
+
+| [![Trouble Ticket Enrichment: started from Automations in the Work Room, with one id](docs/images/start.jpg)](docs/images/start.jpg) | [![Trouble Ticket Enrichment: the result, written from the records](docs/images/result.jpg)](docs/images/result.jpg) | [![Trouble Ticket Enrichment: the fixed steps of the run](docs/images/steps.jpg)](docs/images/steps.jpg) |
+|---|---|---|
+| Started from Automations in the Work Room, with one id | The result, written from the records | The fixed steps of the run |
+
+<!-- screens:end -->
+
 ## What it does
 
 - Hands the reading of the ticket's notes to one model agent, the ticket reader. It reads the ticket as it was recorded, chooses which alarms, changes, equipment and past tickets to read, and writes its points in its own words: what is worth a look first, what a note says that another record does not bear out, and what a note says was not done. Each point gives the ids of its records and the exact words of a note it rests on. Code holds every id, quote and figure of the answer to the read of the ticket, refuses words that name a cause, and hands the faults back to the reader once. A second refused answer stops the run, and nothing is saved.
