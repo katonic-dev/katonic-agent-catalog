@@ -11,8 +11,10 @@ ALLOWED = {'NH-1': ('recorded', 'set missed', 'rules silent'), 'NH-2': ('below t
 REQUIRED = ('NH-1',)
 PROPOSALS = (('for the incoming nurse, the handover rules are silent', ('rules silent',)), ('for the incoming nurse, items open at the start of the shift', ('set missed', 'at trigger', 'no record', 'unacknowledged', 'no check')))
 DEFAULT = 'for the incoming nurse, everything recorded in order'
+DISAGREE_KEYS = ("device", "site", "named_by", "order_written_at", "order_by", "order")
 READ_KEYS = ("id", "encounter_id", "patient_id", "observations", "medicine_doses", "orders", "devices", "nursing_notes", "doctors_notes", "added_by_the_organisation")
-WORKED_KEYS = ("headline", "identification", "background", "transfer", "rule_measures", "proposal_the_rules_give")
+WORKED_KEYS = ("headline", "identification", "background", "transfer", "rule_measures", "proposal_the_rules_give",
+               "records_that_may_disagree")
 MEASURE_KEYS = ("item", "rule", "standing", "sentence", "source")
 
 
@@ -87,6 +89,13 @@ def checked_read(case, asked=""):
     for part in ("identification", "background", "transfer"):
         if not isinstance(worked[part], list) or not worked[part] or not all(_plain(x) for x in worked[part]):
             faults.append("it gives no lines for the %s" % part)
+    if not isinstance(worked["records_that_may_disagree"], list):
+        faults.append("it gives the records that may disagree as no list")
+    else:
+        for x in worked["records_that_may_disagree"]:
+            lacks = [k for k in DISAGREE_KEYS if not (isinstance(x, dict) and _plain(x.get(k)))]
+            if lacks:
+                faults.append("a record that may disagree lacks %s" % ", ".join(lacks))
     if not faults and _proposal(case) != worked["proposal_the_rules_give"]:
         faults.append("the marks give the proposal %s and the read gives %s" % (_proposal(case), worked["proposal_the_rules_give"]))
     if faults:

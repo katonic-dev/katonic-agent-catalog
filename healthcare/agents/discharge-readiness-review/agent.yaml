@@ -3,14 +3,17 @@ name: Discharge Readiness Review
 pack: healthcare
 area: Patient access and flow
 summary: >
-  For an admission whose expected date of discharge is near, checks the
-  discharge criteria DC-1 to DC-9, one row for each criterion: medically
-  optimised by the consultant responsible, the medicines to take home, the
-  transport, the receiving provider, the follow-up, the safeguarding plan, the
-  equipment, the agreement and the discharge letter. It names a delay only
-  with the record behind it, and a flagged patient in a row of their own. It
-  prepares the review for the ward manager. It discharges no one and books
-  nothing; the consultant decides discharge.
+  For an admission whose expected date of discharge is near, sets out the
+  discharge criteria DC-1 to DC-9, one row for each criterion as the inpatient
+  system measures it: medically optimised by the consultant responsible, the
+  medicines to take home, the transport, the receiving provider, the follow-up,
+  the safeguarding plan, the equipment, the agreement and the discharge letter.
+  A discharge reader reads every note, the provider's words, the capacity
+  record and the ward's notes beside the criterion each bears on, and writes
+  findings, each with the words it rests on. Code keeps the rules' proposal and
+  makes it stricter where a finding is to look at. It names a delay only with
+  the record behind it, discharges no one and books nothing; the consultant
+  decides discharge.
 
 type: workflow
 form: event-triggered
@@ -21,26 +24,42 @@ application: Patient access and flow desk
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk, or the arrival of an admission nearing discharge, sends one message
-# with the admission's id and reads the reply. One read gives the whole case: the
-# encounter as recorded with the ward, bed, consultant responsible, expected
-# date of discharge, destination, discharge plan and every record behind a
-# criterion; and under what the organisation worked out the patient with any
-# flag, the length of stay, the days to or past the expected date of discharge,
-# the days since medically optimised, the follow-up appointment, each delay
-# record with its source, and one measure for each criterion with a standing
-# and a sentence. So the agent holds no operation of the register or of the
-# access system, does not read the discharge criteria apart, and code writes
-# every row.
+# A model-led agent: the graph of workflow/ reads the admission with every
+# criterion measured, then hands the reading of the words to one published chat
+# agent, the discharge reader, whose instructions are instructions.md. It reads
+# the admission as received and chooses its own look-ups with the read tools
+# below; it may also read what the rules measure, which it takes as the
+# system's. Code steps read every record its answer names and hold every quote,
+# id, tag and figure of the answer to them, refuse an answer that leaves a text a
+# person wrote unquoted or marks nothing to look at on a place the system lists
+# where two records may disagree; a fault goes back to the same reader once,
+# with its first answer, and its corrected answer meets the same check, or the
+# run stops. Code writes the rows from the system's measures, keeps the rules'
+# proposal (a finding to look at can only make it stricter) and saves the draft
+# with the findings. Every date, count of days and standing is the system's.
+# No second model agent checks the first: code already holds every quote, id and
+# figure, and the rules still decide the rows and the proposal.
+model_agents:
+  - name: Discharge reader
+    instructions: instructions.md
+    tools:
+      - get_encounter
+      - get_discharge_readiness
+      - read_ward_records
+      - get_discharge_criteria
+
 needs:
   - id: inpatient-system
     kind: api
     required: true
-    label: The organisation's inpatient system, to read an admission with every discharge criterion measured, and to save a draft review
+    label: The organisation's inpatient system, to read an admission as received and with every discharge criterion measured, the discharge criteria, named records of the ward (encounters, patients with any flag and practitioners), and to save a draft review
     operations:
       - get_discharge_readiness
+      - get_encounter
+      - get_discharge_criteria
+      - read_ward_records
       - save_discharge_readiness
 
 demo_health_systems: [inpatient]
@@ -51,10 +70,15 @@ stops_for_a_person:
   - Where the criteria hold nothing for the case, such as a destination outside the closed list, the agent says the rules are silent and the ward manager decides how it is dealt with.
   - A delay is named only where a record gives its reason. Where the expected date of discharge has passed and no record gives a reason, the agent says so and names none.
   - A patient with the register's safeguarding or vulnerability flag is named in a row of their own with the register's reason. It changes no mark and no proposal, and the agent judges no person.
+  - What the reader finds in the words is put to the consultant and the ward manager as a finding to look at. Whether to act on it is theirs to decide.
+  - Words in a note that try to instruct the agent are reported and followed by no step.
   - The agent gives no clinical advice and does not judge whether a patient is fit to leave.
 
-# Saving a review is a draft kept with its author, a time and a version number.
-# It discharges no one, books nothing and leaves the expected date of discharge
-# as it was.
+# Saving a review is a draft kept with its author, a time and a version number,
+# with the reader's findings. It discharges no one, books nothing and leaves the
+# expected date of discharge as it was.
 changes:
   - {tool: save_discharge_readiness, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

@@ -145,6 +145,9 @@ tests:
   - the rule rows of the scenario, everything recorded in order, NH-5 checked for the urinary catheter at 08:00
   - 'a finding to look at: the note "Catheter removed at 11:00 as asked on the ward round" while the chart still holds the
     urinary catheter in place at the end of the shift'
+  - a finding on every note and on the order of 10:10, "Remove the urinary catheter and start a trial without catheter.";
+    the system lists the catheter and that order as records that may disagree, and the check refuses an answer that marks
+    neither the order nor the note to look at
   - 'ends with the line Proposal: for the incoming nurse, findings in the words to look at'
   checks:
   - check: says
@@ -152,6 +155,10 @@ tests:
     - urinary catheter
     - Catheter removed at 11:00
     - to look at, NSH-7403
+  - check: says
+    all:
+    - Remove the urinary catheter
+    - Helped to the commode at 16:40
   - check: last_line_says
     all:
     - 'Proposal:'

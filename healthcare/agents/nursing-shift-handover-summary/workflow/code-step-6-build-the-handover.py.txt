@@ -30,8 +30,11 @@ ALL_CLEAR = "Everything due in the shift is recorded in order, by the system's m
 NOTHING_OPEN = "Nothing is open by the system's measures, and the handover reader marks nothing to look at."
 EMPTY_SECTION = "Nothing in the records for this section."
 DECIDES = 'The incoming nurse decides what is done about each item at the start of the shift.'
+DISAGREE_KEYS = ("device", "site", "named_by", "order_written_at", "order_by", "order")
+OPENING = 8
 READ_KEYS = ("id", "encounter_id", "patient_id", "observations", "medicine_doses", "orders", "devices", "nursing_notes", "doctors_notes", "added_by_the_organisation")
-WORKED_KEYS = ("headline", "identification", "background", "transfer", "rule_measures", "proposal_the_rules_give")
+WORKED_KEYS = ("headline", "identification", "background", "transfer", "rule_measures", "proposal_the_rules_give",
+               "records_that_may_disagree")
 MEASURE_KEYS = ("item", "rule", "standing", "sentence", "source")
 LEFT_OUT = ("added_by_the_organisation", "drafts_on_file")
 
@@ -112,6 +115,13 @@ def checked_read(case, asked=""):
     for part in ("identification", "background", "transfer"):
         if not isinstance(worked[part], list) or not worked[part] or not all(_plain(x) for x in worked[part]):
             faults.append("it gives no lines for the %s" % part)
+    if not isinstance(worked["records_that_may_disagree"], list):
+        faults.append("it gives the records that may disagree as no list")
+    else:
+        for x in worked["records_that_may_disagree"]:
+            lacks = [k for k in DISAGREE_KEYS if not (isinstance(x, dict) and _plain(x.get(k)))]
+            if lacks:
+                faults.append("a record that may disagree lacks %s" % ", ".join(lacks))
     if not faults and _proposal(case) != worked["proposal_the_rules_give"]:
         faults.append("the marks give the proposal %s and the read gives %s" % (_proposal(case), worked["proposal_the_rules_give"]))
     if faults:
@@ -204,6 +214,56 @@ def _is_in(words, texts):
     return bool(bare) and any(bare in t for t in texts)
 
 
+def _names(text, word):
+    """Whether a text names a word, whole, in small or capital letters."""
+    return re.search(r"(?i)\b%s\b" % re.escape(str(word)), str(text or "")) is not None
+
+
+def shift_texts(case):
+    """Each nursing note, doctor's note and order of the shift as held, in that order: its kind, time, author and words."""
+    out = []
+    for kind, part, when, said in (("nursing note", "nursing_notes", "at", "note"),
+                                   ("doctor's note", "doctors_notes", "at", "note"),
+                                   ("order", "orders", "written_at", "order")):
+        for x in case.get(part) or []:
+            if isinstance(x, dict) and _plain(x.get(said)):
+                out.append({"kind": kind, "at": _plain(x.get(when)), "by": _plain(x.get("by")), "words": _plain(x.get(said))})
+    return out
+
+
+def _opening(words):
+    """The first few words of a text, to name it by."""
+    split = _plain(words).strip(QUOTE_ENDS).split()
+    return ("that says \"%s\"" if len(split) <= OPENING else "that starts \"%s\"") % " ".join(split[:OPENING]).strip(QUOTE_ENDS)
+
+
+def coverage_faults(quoted, case):
+    """Every nursing note, doctor's note and order of the shift is quoted by at least one finding or instruction, of
+    either mark: quoted holds the quotes found in the record they cite. A note or an order no quote lies in is named by its
+    time, author and first words."""
+    return ["no finding quotes the %s of %s by %s %s: give it a finding that quotes its words, marked to look at or nothing "
+            "to raise" % (t["kind"], t["at"][11:16], t["by"], _opening(t["words"]))
+            for t in shift_texts(case) if not any(_is_in(q, [t["words"]]) for q in quoted)]
+
+
+def disagree_faults(raised, case):
+    """Each place the system finds where two records may disagree is quoted by at least one finding marked to look at:
+    raised holds the quotes of those findings found in the record they cite. The quote lies in the order's words, or in a
+    nursing note or a doctor's note that names the device."""
+    faults = []
+    for x in _worked(case)["records_that_may_disagree"]:
+        word = _plain(x["named_by"])
+        places = [_plain(x["order"])] + [t["words"] for t in shift_texts(case) if t["kind"] != "order" and _names(t["words"], word)]
+        if not any(_is_in(q, [p]) for q in raised for p in places):
+            checked = ("last checked at %s" % _plain(x.get("last_check_at"))[11:16] if _plain(x.get("last_check_at"))
+                       else "with no check recorded")
+            faults.append('the system finds the %s (%s) in place on the chart at the end of the shift, %s, and the order of %s '
+                          'by %s, written after that check, names it, "%s": no finding marked to look at quotes that order '
+                          "or a note that names the %s" % (x["device"], x["site"], checked, _plain(x["order_written_at"])[11:16],
+                                                          x["order_by"], _plain(x["order"]).strip(QUOTE_ENDS), word))
+    return faults
+
+
 def read_answer(text):
     """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
     is the text between the first { and the last }."""
@@ -225,8 +285,9 @@ def read_answer(text):
 def answer_faults(answer, r):
     """The reader's answer held to the records as read. Gives the checked answer and the list of faults, each a short
     sentence: an answer that is not one JSON object, a missing part, a mark or a section off the list, an id not held or
-    not read, a quote that is not in the record it names, a tag or a figure found nowhere, a word of decision or advice. It
-    stops nothing: the caller decides."""
+    not read, a quote that is not in the record it names, a tag or a figure found nowhere, a word of decision or advice, a
+    nursing note, a doctor's note or an order of the shift that no quote lies in, and a place where the system finds that
+    two records may disagree that no finding to look at quotes. It stops nothing: the caller decides."""
     try:
         answer = read_answer(answer) if isinstance(answer, str) else answer
     except SystemExit:
@@ -277,6 +338,11 @@ def answer_faults(answer, r):
     instructions = []
     for k, i in enumerate(answer.get("instructions") if isinstance(answer.get("instructions"), list) else [], start=1):
         instructions.append(cited("instruction", k, i if isinstance(i, dict) else {}))
+    def found(item):
+        return item["quote"] and item["source"] in held and _is_in(item["quote"], held[item["source"]])
+
+    faults += coverage_faults([x["quote"] for x in findings + instructions if found(x)], r["case"])
+    faults += disagree_faults([x["quote"] for x in findings if x["mark"] == RAISED and found(x)], r["case"])
     checked = {"shift": sid, "findings": findings, "instructions": instructions}
     return checked, faults
 

@@ -1,6 +1,9 @@
 # The steps of the Medication Reconciliation Check workflow, for tools/make_workflow_files.py, which writes from them and
-# from healthcare/agents/medication-reconciliation-check/workflow/step.py the Code step files. The README of that workflow/
-# folder gives the same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+# from healthcare/agents/medication-reconciliation-check/workflow/step.py the Code step files. The README of that
+# workflow/ folder gives the same steps as a table, in words. Node ids are the placeholders the Code steps use:
+# n_<the step>. An agent step hands the reading of the documents to the published chat agent whose instructions are the
+# folder's instructions.md; a Code step reads its reply as $n_<step>.text. Two Tool steps call read_ward_records, each
+# with the ids of one answer, so a Tool step's id names what it does and not the tool.
 
 name: Medication Reconciliation Check
 connection: inpatient
@@ -10,7 +13,7 @@ nodes:
     kind: code
     title: Find the reconciliation
     file: code-step-1-find-the-reconciliation.py.txt
-    does: the one medicines reconciliation id the message names
+    does: the one medicines reconciliation the message names
     runs: [find_reconciliation]
     tail: |
       # The message reaches the step as $trigger.message, with the form's field after it.
@@ -20,28 +23,103 @@ nodes:
     kind: tool
     title: Read the reconciliation
     args: {reconciliation_id: $n_find_the_reconciliation.result}
+  - id: n_medicines_reader
+    kind: agent
+    title: Medicines reader
+    display_name: Medicines reader
+    message: Read the documents of medicines reconciliation $n_find_the_reconciliation.result.
+    timeout_s: 240
+  - id: n_name_the_records_of_the_first_answer
+    kind: code
+    title: Name the records of the first answer
+    file: code-step-2-name-the-records-of-the-first-answer.py.txt
+    does: hold the read to the reconciliation asked for, and print the ids of the patient, the practitioners it names and every record the first answer names
+    runs: [answer_ids]
+    tail: |
+      case = {{n_get_medicines_reconciliation_check}}
+      answer = r'''$n_medicines_reader.text'''
+      print(json.dumps(answer_ids(answer, case, "$n_find_the_reconciliation.result")), end="")
+  - id: n_read_the_records_of_the_first_answer
+    kind: tool
+    title: Read the records of the first answer
+    tool: read_ward_records
+    args: {ids: $n_name_the_records_of_the_first_answer.json.ids}
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-3-check-the-first-answer.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
+    tail: |
+      case = {{n_get_medicines_reconciliation_check}}
+      records = {{n_read_the_records_of_the_first_answer}}
+      answer = r'''$n_medicines_reader.text'''
+      print(json.dumps(first_check(answer, case, records, "$n_find_the_reconciliation.result")), end="")
+  - id: n_medicines_reader_second_reading
+    kind: agent
+    title: Medicines reader, second reading
+    display_name: Medicines reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 240
+  - id: n_name_the_records_of_the_answer
+    kind: code
+    title: Name the records of the answer
+    file: code-step-4-name-the-records-of-the-answer.py.txt
+    does: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second
+    runs: [chosen_ids]
+    tail: |
+      case = {{n_get_medicines_reconciliation_check}}
+      first = r'''$n_medicines_reader.text'''
+      second = r'''$n_medicines_reader_second_reading.text'''
+      result = r'''$n_check_the_first_answer.result'''
+      print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_reconciliation.result")), end="")
+  - id: n_read_the_records_of_the_answer
+    kind: tool
+    title: Read the records of the answer
+    tool: read_ward_records
+    args: {ids: $n_name_the_records_of_the_answer.json.ids}
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-5-check-the-answer.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print what was checked
+    runs: [final_answer, checked_summary]
+    tail: |
+      case = {{n_get_medicines_reconciliation_check}}
+      first_records = {{n_read_the_records_of_the_first_answer}}
+      records = {{n_read_the_records_of_the_answer}}
+      first = r'''$n_medicines_reader.text'''
+      second = r'''$n_medicines_reader_second_reading.text'''
+      checked = final_answer(first, second, case, first_records, records, "$n_find_the_reconciliation.result")
+      print(json.dumps(checked_summary(checked)), end="")
   - id: n_build_the_check
     kind: code
     title: Build the check
-    file: code-step-2-build-the-check.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    file: code-step-6-build-the-check.py.txt
+    does: take the same checked answer again, write the rows from the system's measures, keep the rules' proposal and print every field of the save
+    runs: [final_answer, save_body]
     tail: |
       case = {{n_get_medicines_reconciliation_check}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_reconciliation.result"))), end="")
+      first_records = {{n_read_the_records_of_the_first_answer}}
+      records = {{n_read_the_records_of_the_answer}}
+      first = r'''$n_medicines_reader.text'''
+      second = r'''$n_medicines_reader_second_reading.text'''
+      checked = final_answer(first, second, case, first_records, records, "$n_find_the_reconciliation.result")
+      print(json.dumps(save_body(checked, case)), end="")
   - id: n_save_medicines_reconciliation_check
     kind: tool
     title: Save the draft
     args: {reconciliation_id: $n_build_the_check.json.reconciliation_id, rows: $n_build_the_check.json.rows,
            proposal: $n_build_the_check.json.proposal, summary: $n_build_the_check.json.summary,
-           drafted_by: $n_build_the_check.json.drafted_by}
+           findings: $n_build_the_check.json.findings, drafted_by: $n_build_the_check.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-7-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
     runs: [render_reply]
     tail: |
       case = {{n_get_medicines_reconciliation_check}}
+      body = json.loads(r'''$n_build_the_check.result''')
       saved = {{n_save_medicines_reconciliation_check}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(case, body, saved), end="")

@@ -81,6 +81,20 @@ def test_a_removed_device_has_no_row_and_a_device_still_on_the_chart_has_one(cli
     assert items == ["urinary catheter, urethral", "peripheral cannula, left arm"]
 
 
+def test_the_records_that_may_disagree_are_the_catheter_of_nsh_7403_alone(client):
+    """A device on the chart at the end of the shift whose last check comes before an order of the shift, written after
+    it, whose words name the device. The wound drain of NSH-7406 was removed and is off the chart, so it gives none."""
+    got = {sid: worked(client, sid)["records_that_may_disagree"] for sid in CASES}
+    assert {sid: len(x) for sid, x in got.items()} == {sid: int(sid == "NSH-7403") for sid in CASES}
+    assert got["NSH-7403"] == [{
+        "device": "urinary catheter", "site": "urethral", "named_by": "catheter", "last_check_at": "2026-11-29T08:00",
+        "order_written_at": "2026-11-29T10:10", "order_by": "PRC-210",
+        "order": "Remove the urinary catheter and start a trial without catheter.",
+        "sentence": "The urinary catheter (urethral) is in place on the chart at the end of the shift, last checked at "
+                    "08:00, and the order of 10:10 by PRC-210 Dr Eda Vantreck, written after that check, names the "
+                    "catheter: \"Remove the urinary catheter and start a trial without catheter.\""}]
+
+
 def test_the_lines_from_the_records(client):
     w = worked(client, "NSH-7405")
     assert w["headline"] == ("NSH-7405: PAT-1122 Winifred Galloway, Heron Ward (WRD-32), bed BED-3203, the night shift, 29 Nov "
