@@ -442,7 +442,8 @@
       "noteHint": "The case waits here until the ward team has settled what is open. The desk books no transport, care or follow-up and changes nothing in the inpatient system.",
       "proposalPrefix": [
         "for the ward manager, criteria still open",
-        "for the ward manager, the records disagree"
+        "for the ward manager, the records disagree",
+        "for the consultant, findings in the words to look at"
       ]
     },
     {

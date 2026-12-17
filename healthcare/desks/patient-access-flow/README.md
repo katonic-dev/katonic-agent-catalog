@@ -88,7 +88,7 @@ In the order of the queue. Every figure is what the simulated organisation retur
 | WLE-6399 | Not held: two sentences |
 | ENC-7102 | DC-3, DC-4, DC-6 not met; delay on record (the care home's assessment on 2 Dec 2026); PAT-1122's flag row. Criteria still open |
 | ENC-7104 | DC-1 (entry not by the consultant responsible), DC-5, DC-9 not met; the date passed 2 days ago and no reason is named. Criteria still open |
-| ENC-7103 | DC-2 disagree: the pharmacy record and the nursing note. The records disagree |
+| ENC-7103 | Every criterion met by the records; the discharge reader marks the nursing note of 12:40 (medicines sent back to pharmacy, after the pharmacy record of 10:15) to look at. Findings in the words to look at |
 | ENC-7105 | DC-4 rules silent: a step-down flat of the housing team. The rules do not cover it |
 | ENC-7101 | Every criterion met; DC-4 starts on the expected date. For the consultant |
 | ENC-7199 | Not held: two sentences |
