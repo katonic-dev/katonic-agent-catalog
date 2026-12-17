@@ -1,0 +1,45 @@
+Simulated admission ENC-7103 of the simulated hospital, as the inpatient system gives it with every discharge criterion measured. All names, ids and records are made up.
+
+Admission: ENC-7103: PAT-1123 Rhodri Vance, Osprey Ward (WRD-33), bed BED-3311; consultant responsible PRC-205 Dr Corvin Ash; admitted 26 Nov 2026 at 14:00, reason for admission: planned bowel surgery; destination: home.
+Expected date of discharge: 1 Dec 2026. Length of stay: 4 days. Day of the review: 30 Nov 2026.
+
+Discharge plan
+- follow-up asked: yes, the general surgery clinic
+- equipment: none
+- medicines to take home: yes
+
+Records behind the criteria
+- medically optimised: 30 Nov 2026 at 08:50 by PRC-205
+- pharmacy record: dispensed and checked, 30 Nov 2026 at 10:15, by PRC-225
+- transport: by own means; the record says: His partner collects him.
+- follow-up appointment: APT-6231
+- agreement: by the patient, 29 Nov 2026 at 12:00
+- discharge letter: preliminary, 30 Nov 2026 at 15:00
+
+Nursing notes
+- 30 Nov 2026 at 12:40: One item of the medicines to take home is missing. The bag was sent back to pharmacy.
+
+Ward notes
+- none
+
+Criterion measures
+- DC-1 Medically optimised, met: Medically optimised recorded by PRC-205 Dr Corvin Ash, the consultant responsible, on 30 Nov 2026 at 08:50.
+- DC-2 Medicines to take home, met: The pharmacy record of 30 Nov 2026 at 10:15 shows the medicines dispensed and checked.
+- DC-3 Transport, met: The record says the patient leaves by their own means: "His partner collects him."
+- DC-4 Receiving provider, not needed: The destination is home with no new support.
+- DC-5 Follow-up, met: APT-6231 is booked for 14 Dec 2026 at 11:30 at Halverne General Hospital.
+- DC-6 Safeguarding plan, not needed: The register holds no safeguarding flag for the patient.
+- DC-7 Equipment, not needed: The plan lists no equipment.
+- DC-8 Agreement, met: The patient agreed to the plan on 29 Nov 2026.
+- DC-9 Discharge letter, met: A discharge letter is held, status preliminary, of 30 Nov 2026.
+
+Delay
+- No record names a reason for a delay.
+
+Flag
+- none
+
+Records that may disagree, found from times and dates alone
+- DC-2: DC-2 stands met on the pharmacy record of 30 Nov 2026 at 10:15, and a nursing note of 30 Nov 2026 at 12:40 was written after it. The system does not read what the note says.
+
+The proposal the rules give: for the consultant, every criterion met

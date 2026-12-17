@@ -2,11 +2,13 @@
 capacity part (inpatient_capacity) registers its operations on the same app.
 
 For an encounter the system measures each criterion from the record behind it: who recorded medically optimised and
-whether that is the consultant responsible, the pharmacy record against any nursing note, the transport against the
-expected date of discharge, the receiving provider's start date against it, the follow-up, the safeguarding plan's sign-off,
+whether that is the consultant responsible, the pharmacy record, the transport against the expected date of discharge, the receiving provider's start date against it, the follow-up, the safeguarding plan's sign-off,
 each equipment delivery, the agreement and who gave it, and the discharge letter's status. It gives the length of stay, the
 days to or past the expected date of discharge, the days since medically optimised and any record that names a reason for
-a delay. Nothing here discharges, books or moves anyone.
+a delay. It reads no words a person wrote: a nursing note, a ward note or a provider's words are given as received, and
+what the system can see without reading them, such as a note written after the record a criterion stands on, is listed
+as records that may disagree. The save keeps a draft review with the rows, the proposal, the summary and any findings
+of a reader of the words. Nothing here discharges, books or moves anyone.
 """
 
 from __future__ import annotations
@@ -31,7 +33,10 @@ LINE = "Encounters with their discharge criteria, beds and closures, and the dai
 DRAFTS = {"readiness_drafts": "discharge_readiness_reviews"}
 MARK = Literal["met", "not met", "not needed", "disagree", "rules silent", "delay on record", "flag on record"]
 PROPOSAL = Literal["for the consultant, every criterion met", "for the ward manager, criteria still open",
-                   "for the ward manager, the records disagree", "for the ward manager, the rules do not cover it"]
+                   "for the ward manager, the records disagree", "for the ward manager, the rules do not cover it",
+                   "for the consultant, findings in the words to look at"]
+FINDING_MARKS = ("nothing to raise", "to look at", "instruction in a text")
+FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 
 
 class ReadinessRow(ForgivingModel):
@@ -54,14 +59,34 @@ class ReadinessRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
+class ReadinessFinding(ForgivingModel):
+    record: str = Field(..., min_length=1, description="The id of the record the finding rests on, for example the encounter.")
+    quote: str = Field(..., min_length=1, description="The words of that record the finding rests on, copied exactly.")
+    mark: FINDING_MARK = Field(..., description="One of: " + ", ".join(FINDING_MARKS) + ".")
+    finding: str = Field(..., min_length=1, description="The reader's sentence on what the words show.")
+    criterion: str = Field("", description="The criterion the words bear on, DC-1 to DC-9, or none. Empty for an "
+                                           "instruction found in a text.")
+
+    @field_validator("mark", mode="before")
+    @classmethod
+    def _mark_as_written(cls, value):
+        return clean_proposal(value, FINDING_MARKS)
+
+
 class Readiness(ForgivingModel):
     rows: list[ReadinessRow] = Field(..., min_length=1, description="One row for each criterion, then a delay row where a "
                                                                     "record names one, then a flag row for a flagged patient.")
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the ward manager, the rules do not cover it (a criterion is rules silent); for the ward "
         "manager, the records disagree; for the ward manager, criteria still open (a criterion not met); for the consultant, "
-        "every criterion met (each met or not needed). Send the words without the word Proposal in front."))
+        "every criterion met (each met or not needed). Where every criterion is met and a reader of the words marks a "
+        "finding to look at: for the consultant, findings in the words to look at. Send the words without the word Proposal "
+        "in front."))
     summary: str = Field("", description="The few lines of summary for the ward manager. May be left empty.")
+    findings: list[ReadinessFinding] | None = Field(None, description=(
+        "Optional: the findings of a reader of the words, each with the record it rests on, the words quoted, a mark ("
+        + ", ".join(FINDING_MARKS) + "), the reader's sentence and the criterion. Left out, the draft is stored without "
+        "them."))
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
@@ -125,14 +150,7 @@ def build(ctx: Ctx):
         if not e["discharge_plan"].get("medicines_to_take_home"):
             return crit("DC-2", "not needed", "The plan says no medicines to take home.", e["id"])
         ph = e.get("pharmacy_record")
-        notes = [n for n in e.get("nursing_notes", []) if "medicine" in flat(n.get("about"))]
         if ph and ph.get("status") == "dispensed and checked":
-            if notes:
-                n = notes[-1]
-                return crit("DC-2", "disagree", f"Ready by the pharmacy record of {long_time(ph['at'])}: dispensed and "
-                                                f"checked. The nursing note of {long_time(n['at'])} says: \"{n['says']}\" Each "
-                                                "stands after its record; neither is chosen.", "the pharmacy record; the "
-                                                "nursing note")
             return crit("DC-2", "met", f"The pharmacy record of {long_time(ph['at'])} shows the medicines dispensed and "
                                        "checked.", "the pharmacy record")
         return crit("DC-2", "not met", "No pharmacy record shows the medicines dispensed and checked.", e["id"])
@@ -228,6 +246,31 @@ def build(ctx: Ctx):
             return crit("DC-9", "met", f"A discharge letter is held, status {lt['status']}, of {long_date(lt['at'])}.", e["id"])
         return crit("DC-9", "not met", "No discharge letter is held.", e["id"])
 
+    def may_disagree(e: dict, measures: list, edd: str) -> list:
+        """Where two records of the encounter can give different accounts, found from times and dates alone, without
+        reading any words: a nursing note written after the pharmacy record on which DC-2 stands met, and a receiving
+        provider's start on or after the expected date of discharge with no transport booked for a time."""
+        by = {m["criterion"]: m for m in measures}
+        out = []
+        ph = e.get("pharmacy_record")
+        if by["DC-2"]["standing"] == "met" and ph:
+            for n in e.get("nursing_notes", []):
+                if n["at"] > ph["at"]:
+                    out.append({"criterion": "DC-2", "records": [f"the pharmacy record of {long_time(ph['at'])}",
+                                                                  f"the nursing note of {long_time(n['at'])}"],
+                                "sentence": f"DC-2 stands met on the pharmacy record of {long_time(ph['at'])}, and a nursing "
+                                            f"note of {long_time(n['at'])} was written after it. The system does not read "
+                                            "what the note says."})
+        prov, t = e.get("receiving_provider") or {}, e.get("transport") or {}
+        start = prov.get("starts_on")
+        if start and start >= edd and t.get("kind") != "booked":
+            out.append({"criterion": "DC-4", "records": [f"the receiving provider's record of {long_date(prov['recorded_at'])}",
+                                                          "the transport record"],
+                        "sentence": f"The receiving provider's start, {long_date(start)}, is on or after the expected date "
+                                    f"of discharge, {long_date(edd)}, and no transport is booked for a time. The system "
+                                    "does not read what the records say of the day."})
+        return out
+
     def whole(e: dict) -> dict:
         on = today()
         edd = e["expected_discharge_on"]
@@ -279,6 +322,7 @@ def build(ctx: Ctx):
             "criterion_measures": measures,
             "standing_by_criterion": {m["criterion"]: m["standing"] for m in measures},
             "standings_sentence": "; ".join(f"{k.capitalize()}: {join(v)}" for k, v in by.items()) + ".",
+            "records_that_may_disagree": may_disagree(e, measures, edd),
         }}
 
     # ------------------------------------------------------------ operations
@@ -330,7 +374,11 @@ def build(ctx: Ctx):
          "days past) with a sentence; the days since medically optimised by the consultant responsible; the follow-up "
          "appointment; each delay record with its source and a sentence, or the sentence that no record gives a reason; and "
          "criterion_measures, one for each criterion with a standing in the words of the marks (met, not met, not needed, "
-         "disagree, rules silent), a sentence, a source and the facts. A transport booking or a care start on the expected date "
+         "disagree, rules silent), a sentence, a source and the facts; and records_that_may_disagree, each place where two "
+         "records can give different accounts found from times and dates alone (a nursing note written after the pharmacy "
+         "record on which DC-2 stands met; a receiving provider's start on or after the expected date with no transport "
+         "booked for a time), with the criterion, the two records and a sentence. The read reads no words a person wrote: "
+         "notes and a provider's words are given as received. A transport booking or a care start on the expected date "
          "of discharge meets the rule. An entry of medically optimised by a clinician who is not the consultant responsible "
          "does not meet DC-1. A destination none of the closed list stands as rules silent under DC-4. The read discharges no "
          "one and books nothing. An id the system does not hold answers 404 with the id written out.")
@@ -340,9 +388,10 @@ def build(ctx: Ctx):
     @reg(app, "get", "/encounters/{encounter_id}/discharge-readiness-reviews", "list_discharge_readiness_reviews",
          "List the readiness reviews saved on an encounter",
          "Read every discharge readiness review saved on one encounter, oldest first, each with its version number, who wrote "
-         "it and when, its rows (criterion, what the records show, source, mark), its proposal and its summary. A saved review "
-         "is a proposal for the ward manager, not a decision. With none saved the list is empty and a sentence says so. An id "
-         "the system does not hold answers 404 with the id written out.")
+         "it and when, its rows (criterion, what the records show, source, mark), its proposal, its summary and the "
+         "findings of a reader of the words where they were saved. A saved review is a proposal for the ward manager, not a "
+         "decision. With none saved the list is empty and a sentence says so. An id the system does not hold answers 404 "
+         "with the id written out.")
     def list_discharge_readiness_reviews(encounter_id: str = enc_p):
         e = enc_or_404(encounter_id)
         items = e.get("readiness_drafts", [])
@@ -356,14 +405,19 @@ def build(ctx: Ctx):
          "one and a flag row for a flagged patient, each with what the records show, the source and a mark (met, not met, not "
          "needed, disagree, rules silent, delay on record, flag on record), then the proposal (for the consultant, every "
          "criterion met; for the ward manager, criteria still open; for the ward manager, the records disagree; for the ward "
-         "manager, the rules do not cover it) and an optional summary. This is a draft: stored with who wrote it, a time and a "
+         "manager, the rules do not cover it; for the consultant, findings in the words to look at), an optional summary and "
+         "optional findings of a reader of the words, each with the record, the words quoted, a mark (" + ", ".join(FINDING_MARKS)
+         + "), a sentence and the criterion. This is a draft: stored with who wrote it, a time and a "
          "version number, with earlier versions kept. It changes nothing else: no one is discharged, no transport booked and "
          "the expected date of discharge stays as it was. Refused with 422, and nothing saved, when a mark or the proposal is "
          "not one of the words above or no row is sent. An id the system does not hold answers 404 and nothing is saved.")
     def save_discharge_readiness(body: Readiness, encounter_id: str = enc_p):
         e = enc_or_404(encounter_id)
-        v = st.add_draft(e, "readiness_drafts", {"encounter_id": e["id"], "rows": [x.model_dump() for x in body.rows],
-                                                 "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        payload = {"encounter_id": e["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,
+                   "summary": body.summary}
+        if body.findings is not None:
+            payload["findings"] = [x.model_dump() for x in body.findings]
+        v = st.add_draft(e, "readiness_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "encounter_id": e["id"], "draft": v,
                 "message": f"Review version {v['version']} is saved on {e['id']} as a draft. The encounter itself is unchanged."}
 

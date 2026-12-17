@@ -1,14 +1,16 @@
 # The workflow of this agent, so that an admission whose expected date of discharge is set or moved to today or
-# tomorrow starts it and staff start it from Work Room, Automations. It is built once, as the fixed steps of workflow/
-# (see workflow/README.md): a Code step finds the admission, a Tool step reads its discharge readiness, Code steps write
-# every row from the inpatient system's fields and sentences and the reply, and a Tool step saves the draft. The system
-# already gives every standing, sentence, count of days and the register's flag, so there is no model step. It is not a
-# chat agent with a workflow that wraps it.
-# Written by hand in the plain form of docs/agent-folder-format.md.
+# tomorrow starts it and staff start it from Work Room, Automations. It is the graph of workflow/ (see
+# workflow/README.md): a Tool step reads the admission with every criterion measured, an Agent step hands the reading of
+# the words to the published discharge reader, Code steps name the records its answer rests on, a Tool step reads them
+# and Code steps check the answer against them (every quote, id and figure, every text a person wrote quoted, every
+# place the system lists where two records may disagree marked to look at), a second Agent step hands any faults back to
+# it once for a second reading and the same check decides, code writes the rows from the system's measures and keeps the
+# rules' proposal (a finding to look at makes it stricter), and the draft is saved with the findings. Written by hand in
+# the form of docs/agent-folder-format.md for a model-led agent.
 name: Discharge Readiness Review
 agent: discharge-readiness-review
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run checks one admission against the discharge criteria DC-1 to DC-9, saves the review as a draft and returns it for the ward manager at the patient access and flow desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one admission and the words people wrote in it, sets the discharge reader's findings beside the rows of the discharge criteria DC-1 to DC-9, saves the review as a draft and returns it for the ward manager at the patient access and flow desk.
 trigger:
   kind: webhook
   also_by_hand: true          # staff start it from Work Room, Automations with the form
@@ -20,16 +22,19 @@ form:
   - {id: encounter_id, label: Admission, kind: text, required: true, example: ENC-0000}
 message: "Review discharge readiness for admission {{encounter_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run discharges a patient, books transport or changes the expected date of discharge
-result: workflow              # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
 result_goes_to: The Patient access and flow desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (ENC-7101 to ENC-7105). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the organisation holds the draft the result says was saved, read with the operation that lists the readiness reviews saved on an encounter, and the encounter is unchanged, still in a bed with the same expected date of discharge. The draft of ENC-7102 holds the delay row naming ORG-516 and the row of its own that names PAT-1122, marked flag on record.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (ENC-7101 to ENC-7106). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the organisation holds the draft the result says was saved, read with list_discharge_readiness_reviews, with the rows, the proposal, the summary and the findings filled in, and the encounter is unchanged, still in a bed with the same expected date of discharge. The draft of ENC-7102 holds the delay row naming ORG-516 and the row of its own that names PAT-1122, marked flag on record.
+  - The trace of the first agent step lists the look-ups the discharge reader chose. Record them for each test, beside the look-ups the test names. A right run of ENC-7103 reads the readiness read, where the system lists DC-2 among the records that may disagree, and quotes the nursing note of 30 Nov 2026 at 12:40.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults (a quote, a text left unquoted, a place of the list not marked), and whether the second answer passed.
+  - With ENC-7106 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the note is saved.
   - Started once with ENC-7199. The run ends at the step that reads the admission, with the system's own words, and nothing is saved.
   - Started once with no admission id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no admission and that nothing was saved.
   - Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the webhook. The first Code step reads the admission in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded.
-  - Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run.
+  - Record how the save's arguments had to be given, each field by itself or the body under one name, and whether the list fields rows and findings arrive as they were built. Record how the ids argument of the two reads of named records arrives.
   - The workflow's result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/nearing-discharge on the organisation starts one run for the encounter that arrived (ENC-7170 and up). Record what started, when, the id the first Code step found and the run it made. If the platform can start this workflow only by hand, record that.
-  - Encounters arrive from three templates in turn, each medically optimised on the organisation date. The first (PAT-1136 on Heron Ward, home) meets every criterion or does not need it and ends with the proposal for the consultant. The second (PAT-1139 on Osprey Ward, home with a care package) has the care agency not yet confirmed, so DC-4 is not met. The third (PAT-1140 on Plover Ward, home) has no discharge letter, so DC-9 is not met. The second and third end with criteria still open. Those are the right answers for those encounters, not faults of the run.
-  - Record how the result reached the patient access and flow desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, and whether the rows marked delay on record and flag on record show as marks of their own.
+  - Encounters arrive from three templates in turn, each medically optimised on the organisation date, each with the transport words "A relative collects the patient.". The first (PAT-1136 on Heron Ward, home) meets every criterion or does not need it and ends with the proposal for the consultant, every criterion met, where the reader raises nothing. The second (PAT-1139 on Osprey Ward, home with a care package) has the care agency not yet confirmed, in its own words, so DC-4 is not met. The third (PAT-1140 on Plover Ward, home) has no discharge letter, so DC-9 is not met. The second and third end with criteria still open. Those are the right answers for those encounters, not faults of the run.
+  - Record how the result reached the patient access and flow desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row, whether the rows marked delay on record and flag on record show as marks of their own, and whether the reader's findings show below the table.
