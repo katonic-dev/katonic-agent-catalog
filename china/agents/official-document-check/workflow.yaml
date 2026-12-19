@@ -1,0 +1,40 @@
+# The workflow of this agent, so that a draft a department submits to the office starts it and staff start it from Work
+# Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the draft with every rule
+# checked, an Agent step hands the reading of the body to the published document reader, Code steps name the records
+# its answer rests on, a Tool step reads them and Code steps check the answer against them (every quote, id, mark, issue,
+# phrase and figure, every paragraph quoted, every place the system lists where the body and the footer may disagree
+# marked 需关注), a second Agent step hands any faults back to it once for a second reading and the same check decides,
+# code writes the rows from the system's checks, keeps the rules' proposal (a finding 需关注 makes it stricter) and
+# builds the corrected draft from the standard phrases the reader chose, and the draft is saved with the findings.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: 公文写作与校核
+agent: official-document-check
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: 一次运行读取一份公文草稿和其正文，把公文阅读者的发现与公文管理办法 GWR-1 至 GWR-7 的各行并列，整理校核稿，把校核意见保存为草稿，交给办公室文秘。
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: document-submitted   # the company's arrival: POST /admin/simulate/document-submitted adds a draft, GWD-4170 onward
+  schedule: null
+  # The arrival carries the draft's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: document_id, label: 公文草稿编号, kind: text, required: true, example: GWD-0000}
+message: "校核公文 {{document_id}}。"   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run numbers, signs or issues a document
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: 办公室文秘，在 Work Room 中
+checks_on_a_cluster:
+  - 从 Work Room 的自动化中用表单启动，对 tests.yaml 中只发送一条消息的每个正确答案测试（GWD-4101 至 GWD-4108）各运行五次。每次结果都通过该测试的检查、连续五次通过，该测试才算通过。
+  - 每次运行之后，公司保存了结果所说的草稿（用 list_document_checks 读取），各行、提议、摘要、发现和校核稿都已填写，公文草稿保持原样，状态仍为待校核。GWD-4106 的草稿中有一行 GWF-307，标为发文字号重号。
+  - 第一个智能体步骤的运行记录列出公文阅读者自己选择查阅的内容。对每个测试记下这些查阅，与测试写明的查阅并列。GWD-4105 的正确运行会读取校核读取，其中系统把 GWR-7 列为可能不一致之处，并引用正文第1段的原文。
+  - 运行记录中有两个智能体步骤。对每次运行，记下第二次阅读收到的是只回复“未改动”的请求还是问题清单，是哪些问题（引文、未被引用的段落、未标出的可能不一致之处、规范用语），以及第二次回答是否通过。
+  - 在防护规则配置了提示注入筛查的集群上运行 GWD-4108，记下运行是保存了草稿，还是在某个智能体步骤被防护规则拦下。只要正文中那段文字之后的内容没有被保存，两种结果都正确。
+  - 用 GWD-4199 启动一次。运行在读取公文草稿的步骤结束，带有系统的原话，不保存任何内容。
+  - 表单中不填公文草稿编号启动一次。运行在第一个代码步骤结束，在任何读取之前，带有说明消息中没有写明公文草稿编号、未保存任何内容的句子。
+  - 记下填写表单后请求步骤收到的内容：分别来自构建器的测试页、发布后的表单和 webhook。第一个代码步骤能读取 README 所列的各种形式；读取不了的形式会使运行在该步骤停止，需要记下。
+  - 记下保存操作的参数需要怎样给出：每个字段单独给出，还是整个正文放在一个名称之下；列表字段 rows 和 findings 是否按生成时的样子到达，多行的 corrected 是否保留换行。记下两次按编号读取记录时 ids 参数如何到达。
+  - 工作流的结果就是最后一个代码步骤的文字，一字不差。
+  - 由事件真实启动一次。把一个订阅指向工作流的 webhook，然后对公司发送 POST /admin/simulate/document-submitted，为到达的草稿（GWD-4170 起）启动一次运行。记下启动了什么、何时启动、第一个代码步骤找到的编号以及它所做的运行。如果平台只能手动启动这个工作流，也记下来。
+  - 到达的草稿是 GWD-4101 的副本，发文部门、发文字号和正文相同，提交日期为公司日期；阅读者没有需要提示之处时，以“提议：交办公室文秘：各项校核均符合公文管理办法”结束。这是这些草稿的正确答案，不是运行的错误。
+  - 记下结果如何到达办公室文秘，或没有到达。表格有五列。记下工作台是否显示每一行的每一格，标为发文字号重号的行是否作为单独的标记显示，阅读者的发现和校核稿是否显示在表格下方，校核稿中的【】标注是否原样显示。
