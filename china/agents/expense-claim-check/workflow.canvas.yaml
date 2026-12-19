@@ -13,7 +13,7 @@ canvas:
   height: 460
 nodes:
 - id: n_trigger
-  title: Request
+  title: 请求
   kind: in
   config:
     inputs:
@@ -192,7 +192,7 @@ nodes:
   sub: ''
   badge: null
 - id: n_output
-  title: Result
+  title: 结果
   kind: out
   config:
     shape: $n_write_the_reply.result

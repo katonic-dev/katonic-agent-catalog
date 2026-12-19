@@ -71,6 +71,8 @@ DEFAULT = {
     "spec": None,                 # a folder of <agent>.yaml step specs that give each step's id, tool, connection and
                                   # arguments exactly, where the README's table gives them in words
     "header": None,
+    "request_title": "Request",   # the title of the first step, which the run form shows
+    "result_title": "Result",     # the title of the last step, which the run form shows as what you get
     "agent_specs": None,          # a folder of <agent>.yaml step specs whose agent nodes give each Agent step's message,
                                   # its display name and its timeout; read only for the Agent steps
 }
@@ -88,7 +90,7 @@ PACKS = {
     "education": {"system": "university", "agent_specs": "demo-university/tools/workflows"},
     "government": {"agent_specs": "demo-municipality/tools/workflows"},
     "healthcare": {"agent_specs": "demo-health/tools/workflows"},
-    "china": {"spec": "demo-china-company/tools/workflows"},
+    "china": {"spec": "demo-china-company/tools/workflows", "request_title": "请求", "result_title": "结果"},
 }
 
 
@@ -377,11 +379,11 @@ def build(pack, agent, bodies):
         node = {"id": ids[row["n"]], "title": row["title"]}
         if row["kind"] == "request":
             asked = fields[:1] if conf["first_field_only"] else fields
-            node.update(kind="in", title="Request", config={"inputs": [
+            node.update(kind="in", title=conf["request_title"], config={"inputs": [
                 {"id": f["id"], "type": "text", "label": field_label(f),
                  "required": bool(f.get("required", conf["first_field_only"]))} for f in asked]})
         elif row["kind"] == "output":
-            node.update(kind="out", title="Result", config={"shape": result_of(row), "sideEffect": "none"})
+            node.update(kind="out", title=conf["result_title"], config={"shape": result_of(row), "sideEffect": "none"})
         elif row["kind"] == "code":
             found = re.search(r"`(code-step-[^`]+\.py\.txt)`", row["uses"])
             if not found or found.group(1) not in code_text:
