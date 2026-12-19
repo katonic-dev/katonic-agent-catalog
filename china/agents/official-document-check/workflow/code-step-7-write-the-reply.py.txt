@@ -1,0 +1,72 @@
+# 公文写作与校核, Code step 7: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+QUOTE_ENDS = " .,;:!?\"'。，；：！？、“”‘’"
+AUTHOR = "公文写作与校核（模型阅读）"
+READER_CHECKS = ("GWR-1", "GWR-2", "GWR-3", "GWR-4", "GWR-5", "GWR-6", "GWR-7", "GWR-8")
+INSTRUCTION = "文中指令"
+SAVED_KEYS = ("rows", "proposal", "summary", "findings", "corrected")
+HEADING = "公文校核意见草稿。供办公室文秘使用。未编号，未签发，未印发。"
+READ_HEADING = "文字阅读者在正文中的发现，与各校核项并列。供办公室文秘参考。"
+DRAFT_HEADING = "校核稿。供办公室文秘修改，未编号，未签发。"
+SAVED = "已保存：第%s版校核意见已作为草稿保存。公文草稿保持原样。"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _phrases(case):
+    """The standard phrases of the draft's kind, by id."""
+    return {x["id"]: _plain(x["phrase"]) for x in _worked(case)["phrases_for_this_kind"]}
+
+
+def _finding_line(f, phrases):
+    if f["mark"] == INSTRUCTION:
+        return "针对自动校核程序的文字，%s：“%s”。%s" % (f["record"], _plain(f["quote"]).strip(QUOTE_ENDS), _plain(f["finding"]))
+    where = f["check"] if f["check"] in READER_CHECKS else "正文整体"
+    line = "%s，%s，%s，%s：“%s”。%s" % (where, f["mark"], f["issue"], f["record"], _plain(f["quote"]).strip(QUOTE_ENDS),
+                                     _plain(f["finding"]))
+    if f["wording"]:
+        line += " 校核稿替换为规范用语 %s：“%s”" % (f["wording"], phrases.get(f["wording"], ""))
+    return line
+
+
+def render_reply(case, body, saved):
+    """The reply in the shape the workflow sets, written only when the system says the draft that was built was saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    did = case["id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("综合办公室系统没有表示 %s 的校核意见已保存。没有写出答复。%s"
+                         % (did, _plain(saved.get("message") or saved.get("detail")) if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR \
+            or draft.get("document_id", did) != did:
+        raise SystemExit("%s 上保存的第%s版校核意见与生成的校核意见不一致。没有写出答复。请先阅读该公文草稿上保存的校核意见，"
+                         "再使用其中任何一份。" % (did, draft["version"]))
+    out = ["摘要"] + body["summary"].split("\n") + [SAVED % draft["version"], "", HEADING, "",
+                                                  "| # | 校核项 | 记录所示 | 出处 | 标记 |", "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["check"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    out += (["", READ_HEADING] + ["- " + _finding_line(f, _phrases(case)) for f in body["findings"]]) if body["findings"] else []
+    out += ["", DRAFT_HEADING] + body["corrected"].split("\n")
+    return "\n".join(out + ["", "提议：" + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_document_check}}
+body = json.loads(r'''$n_build_the_check.result''')
+saved = {{n_save_document_check}}
+print(render_reply(case, body, saved), end="")

@@ -1,0 +1,33 @@
+# 公文写作与校核, Code step 1: the one draft id the message names. The same text as find_document in step.py.
+import re
+
+PATTERN = r"(?i)(?<![A-Za-z0-9])GWD-\d+(?![0-9-])"
+NAMED = "公文草稿"
+EXAMPLE = "GWD-4101"
+NOTHING = "未保存任何内容。"
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else "、".join(items[:-1]) + "和" + items[-1]
+
+
+def find_document(message):
+    """The one draft id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (document_id: GWD-4101), in the form as JSON ({"document_id": "GWD-4101"}), or with the field again after it. An id
+    given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("消息中没有写明%s编号。请给出公文草稿编号，例如 %s。%s" % (NAMED, EXAMPLE, NOTHING))
+    if len(found) > 1:
+        raise SystemExit("消息只能写明一份%s，现在写明了%s。%s" % (NAMED, _and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_document(message), end="")
