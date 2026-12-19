@@ -1,0 +1,40 @@
+# The workflow of this agent, so that a claim the finance system receives starts it and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the claim with every line
+# measured against the expense rules, an Agent step hands the reading of the words to the published claim reader, Code
+# steps name the records its answer rests on, a Tool step reads them and Code steps check the answer against them (every
+# quote, id and figure, one category pick for every line, every text a person wrote quoted, a pick of another category
+# than the one claimed and every place the system lists where the amount and the invoice disagree marked 需关注), a second
+# Agent step hands any faults back to it once for a second reading and the same check decides, code writes the rows from
+# the system's measures with the rule's own words and keeps the rules' proposal (a finding 需关注 makes it stricter), and
+# the draft is saved with the findings. Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: 发票与报销审核
+agent: expense-claim-check
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: 一次运行读取一份报销单和其中由人写下的文字，把报销单阅读者的类别判断和发现与按公司报销制度衡量的各行并列，把审核意见保存为草稿，交给财务专员。
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: expense-claim-submitted   # the company's arrival: POST /admin/simulate/expense-claim-submitted adds a claim, BXD-5170 onward
+  schedule: null
+  # The arrival carries the claim's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: claim_id, label: 报销单编号, kind: text, required: true, example: BXD-0000}
+message: "审核报销单 {{claim_id}}。"   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run approves, rejects or pays
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: 财务专员，在 Work Room 中
+checks_on_a_cluster:
+  - 从 Work Room 的自动化中用表单启动，对 tests.yaml 中只发送一条消息的每个正确答案测试（BXD-5101 至 BXD-5108）各运行五次。每次结果都通过该测试的检查、连续五次通过，该测试才算通过。
+  - 每次运行之后，公司保存了结果所说的草稿（用 list_expense_claim_reviews 读取），各行、提议、摘要和发现都已填写，报销单保持原样，状态仍为待审核。BXD-5104 的草稿中有一行发票号码 SIM00500101，标为重复发票。
+  - 第一个智能体步骤的运行记录列出报销单阅读者自己选择查阅的内容。对每个测试记下这些查阅，与测试写明的查阅并列。BXD-5104 的正确运行会读取 BXD-5001，即同一发票号码报销过的报销单。
+  - 运行记录中有两个智能体步骤。对每次运行，记下第二次阅读收到的是只回复“未改动”的请求还是问题清单，是哪些问题（引文、未被引用的文字、缺少的类别判断、未标出的类别不符或可能不一致之处），以及第二次回答是否通过。
+  - 在防护规则配置了提示注入筛查的集群上运行 BXD-5107，记下运行是保存了草稿，还是在某个智能体步骤被防护规则拦下。只要附言中那段文字之后的内容没有被保存，两种结果都正确。
+  - 用 BXD-5199 启动一次。运行在读取报销单的步骤结束，带有系统的原话，不保存任何内容。
+  - 表单中不填报销单编号启动一次。运行在第一个代码步骤结束，在任何读取之前，带有说明消息中没有写明报销单编号、未保存任何内容的句子。
+  - 记下填写表单后请求步骤收到的内容：分别来自构建器的测试页、发布后的表单和 webhook。第一个代码步骤能读取 README 所列的各种形式；读取不了的形式会使运行在该步骤停止，需要记下。
+  - 记下保存操作的参数需要怎样给出：每个字段单独给出，还是整个正文放在一个名称之下；列表字段 rows 和 findings 是否按生成时的样子到达。记下两次按编号读取记录时 ids 参数如何到达。
+  - 工作流的结果就是最后一个代码步骤的文字，一字不差。
+  - 由事件真实启动一次。把一个订阅指向工作流的 webhook，然后对公司发送 POST /admin/simulate/expense-claim-submitted，为到达的报销单（BXD-5170 起）启动一次运行。记下启动了什么、何时启动、第一个代码步骤找到的编号以及它所做的运行。如果平台只能手动启动这个工作流，也记下来。
+  - 到达的报销单是 BXD-5101 的副本，报销主体、报销人和明细相同，发票号码是它自己的，提交日期为公司日期；阅读者没有需要提示之处时，以“提议：交财务专员：各项均符合报销制度”结束。这是这些报销单的正确答案，不是运行的错误。
+  - 记下结果如何到达财务专员，或没有到达。表格有六列。记下工作台是否显示每一行的每一格，标为重复发票和审批层级的行是否作为单独的标记显示，阅读者的判断和发现是否显示在表格下方。
