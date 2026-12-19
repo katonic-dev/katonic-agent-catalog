@@ -1,0 +1,71 @@
+id: official-document-check
+name: 公文写作与校核
+pack: china
+area: 综合办公室
+summary: >
+  对部门提交综合办公室校核的公文草稿（通知、请示、报告、函或会议纪要），按公司的公文管理办法 GWR-1 至 GWR-7 逐项列出综合办公室系统的校核结果：必备要素、发文字号的格式和顺序号、标题、请示的一文一事、附件、签发层级、成文日期与办理期限，另列发文登记中重号的发文字号作为控制点。公文阅读者逐段阅读正文，从公文管理办法给出的封闭清单中选出文种、问题类别和规范用语，写出发现并引用原文；代码核对每条引文和数字，保留规则的提议，只能从严调整，按所选规范用语整理校核稿，然后把校核意见保存为草稿交办公室文秘。它不编发文字号，不签发，不印发，也不发出任何公文。
+
+type: workflow
+form: event-triggered
+started_by: 部门向综合办公室提交一份公文草稿（到达事件 document-submitted），或由员工把草稿交给工作流
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the draft with every rule of the document rules checked, then hands the
+# reading of the body to one published chat agent, the document reader (公文阅读者), whose instructions are
+# instructions.md. It reads the draft as submitted and chooses its own look-ups with the read tools below; it may also
+# read what the rules check, which it takes as the system's. Code steps read every record its answer names and hold
+# every quote, id, mark, issue, phrase and figure of the answer to them, refuse an answer that leaves a paragraph
+# unquoted or marks nothing 需关注 on a place the system lists where the body and the footer may disagree; a fault goes
+# back to the same reader once, with its first answer, and its corrected answer meets the same check, or the run stops.
+# Code writes the rows from the system's checks, keeps the rules' proposal (a finding 需关注 can only make it stricter),
+# builds the corrected draft from the standard phrases the reader chose and saves the draft with the findings. Every
+# mark, count of characters and count of days is the system's.
+model_agents:
+  - name: 公文阅读者
+    instructions: instructions.md
+    tools:
+      - get_document
+      - get_document_check
+      - get_document_rules
+      - read_office_records
+
+needs:
+  - id: office-system
+    kind: api
+    required: true
+    label: 公司的综合办公室系统：按提交的原样读取公文草稿，读取按公文管理办法校核的结果和办法本身（含规范用语），按编号读取相关记录（公文草稿、发文登记、办法条目、规范用语、员工、部门、法人主体），并保存校核意见草稿
+    operations:
+      - get_document_check
+      - get_document
+      - get_document_rules
+      - read_office_records
+      - save_document_check
+  - id: document-text-server
+    kind: server
+    required: false
+    label: 可选。Catalog 中把文件转为文字的 MCP 服务器，用于部门以文档形式提交公文草稿的情况
+    met_by: [Markitdown]
+
+demo_china_company_systems: [office]
+
+stops_for_a_person:
+  - 由办公室文秘决定是否采用校核稿、如何补正；由签发人签发。智能体不编发文字号，不签发，不印发，也不发出任何公文。
+  - 发文字号与发文登记重号、签发层级不足时如何处理，由综合办公室主任决定。
+  - 正文与落款日期不一致时，智能体列出两处，两处都不采信，由办公室文秘核对。
+  - 发文字号重号只作为控制点单列一行，不指向任何人的过错。
+  - 公文阅读者在正文中发现的内容，作为需关注的发现交给办公室文秘；校核稿只按公文管理办法的规范用语替换所引原文，其余不作改动，是否采用由办公室文秘决定。
+  - 正文中试图指示智能体的内容会被报告，任何步骤都不遵循。
+
+# Saving a check is a draft kept with its author, a time and a version number, with the reader's findings and the
+# corrected draft. It numbers nothing, signs nothing, issues nothing and leaves the draft document as it was.
+changes:
+  - {tool: save_document_check, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

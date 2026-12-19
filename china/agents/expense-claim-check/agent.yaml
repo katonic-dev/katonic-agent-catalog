@@ -1,0 +1,72 @@
+id: expense-claim-check
+name: 发票与报销审核
+pack: china
+area: 财务与报销
+summary: >
+  对员工提交的报销单，按公司报销制度 BXZ-1 至 BXZ-7 逐行列出财务系统的衡量结果：符合制度、缺少发票、报销金额与发票价税合计不一致、发票购买方与报销主体不符、不在报销期限内或超出限额，另列与本单其他行或其他报销单重复的发票号码和报销总额所需的审批层级，并为每个不符合制度的行附上制度原文。报销单阅读者阅读报销事由、发票的项目名称和备注以及附言，为每一行从系统给出的费用类别中选出文字所支持的类别并引用原文；代码核对每条引文和数字，保留制度的提议，只能从严调整，然后把审核意见保存为草稿交财务专员。它不批准、不退回、不支付任何报销。
+
+type: workflow
+form: event-triggered
+started_by: 财务系统收到一份员工提交的报销单（到达事件 expense-claim-submitted），或由员工把报销单交给工作流
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the claim with every line measured against the expense rules, then
+# hands the reading of the words to one published chat agent, the claim reader (报销单阅读者), whose instructions are
+# instructions.md. It reads the claim as submitted and chooses its own look-ups with the read tools below; it may also
+# read what the rules measure, which it takes as the system's. For each line it picks the expense category the words
+# support from the system's list. Code steps read every record its answer names and hold every quote, id, line number,
+# category and figure of the answer to them, refuse an answer that leaves a text a person wrote unquoted or a line
+# without a pick, that picks another category than the one claimed without marking it 需关注, or that marks nothing
+# 需关注 on a line the system lists where the amount and the invoice disagree; a fault goes back to the same reader once,
+# with its first answer, and its corrected answer meets the same check, or the run stops. Code writes the rows from the
+# system's measures with the rule's own words, keeps the rules' proposal (a pick or a finding 需关注 can only make it
+# stricter) and saves the draft with the findings. Every limit, sum and count of days is the system's.
+model_agents:
+  - name: 报销单阅读者
+    instructions: instructions.md
+    tools:
+      - get_expense_claim
+      - get_expense_claim_review
+      - get_expense_rules
+      - read_finance_records
+
+needs:
+  - id: finance-system
+    kind: api
+    required: true
+    label: 公司的财务系统：按提交的原样读取报销单及所附发票，读取按公司报销制度衡量的结果和制度本身，按编号读取相关记录（报销单、制度条目、员工、法人主体、部门），并保存审核意见草稿
+    operations:
+      - get_expense_claim_review
+      - get_expense_claim
+      - get_expense_rules
+      - read_finance_records
+      - save_expense_claim_review
+  - id: document-text-server
+    kind: server
+    required: false
+    label: 可选。Catalog 中把文件转为文字的 MCP 服务器，用于公司以扫描件或文档形式保存发票和附件的情况
+    met_by: [Markitdown]
+
+demo_china_company_systems: [finance]
+
+stops_for_a_person:
+  - 由财务专员决定是否通过报销：通过、与报销人核对后补正，或提出其他意见。智能体不批准、不退回、不支付任何报销，也不修改报销单或发票。
+  - 与本单其他行或其他报销单重复的发票号码，由财务部经理核对。智能体只把它作为控制点单列一行，不指向任何人。
+  - 报销金额与发票价税合计不一致时，智能体列出两处，两处都不采信，由财务专员核对。
+  - 报销单阅读者判断文字所支持的类别与申报的类别不同时，作为需关注的判断交给财务专员；是否据此处理，由财务专员决定。
+  - 报销总额所需的审批层级由制度给出，审批由该层级的负责人在报销流程中进行，不由智能体进行。
+  - 文字中试图指示智能体的内容会被报告，任何步骤都不遵循。
+
+# Saving a review is a draft kept with its author, a time and a version number, with the reader's picks and findings.
+# It approves nothing, rejects nothing, pays nothing and leaves the claim as it was.
+changes:
+  - {tool: save_expense_claim_review, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

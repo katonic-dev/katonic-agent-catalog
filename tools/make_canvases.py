@@ -88,6 +88,7 @@ PACKS = {
     "education": {"system": "university", "agent_specs": "demo-university/tools/workflows"},
     "government": {"agent_specs": "demo-municipality/tools/workflows"},
     "healthcare": {"agent_specs": "demo-health/tools/workflows"},
+    "china": {"spec": "demo-china-company/tools/workflows"},
 }
 
 
@@ -99,7 +100,7 @@ def generated_packs():
     return sorted(yaml.safe_load(p.read_text(encoding="utf-8"))["pack"] for p in REPO.glob("*/tools/pack.yaml"))
 
 
-WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education"] + generated_packs()
+WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education", "china"] + generated_packs()
 WRITTEN_ELSEWHERE = {
     "utilities": "demo-utility/tools/make_workflow_files.py, from demo-utility/tools/workflows/<agent>.yaml",
 }
@@ -199,9 +200,11 @@ def prompts(readme):
 
 
 def field_label(field):
+    """The label the Request step shows. A label written in Chinese is joined to its choices or its example in Chinese."""
+    chinese = bool(re.search(r"[\u4e00-\u9fff]", field["label"]))
     if field.get("choices"):
-        return field["label"] + ": " + ", ".join(field["choices"])
-    return field["label"] + ", for example " + str(field.get("example", ""))
+        return field["label"] + ("：" + "、".join(field["choices"]) if chinese else ": " + ", ".join(field["choices"]))
+    return field["label"] + ("，例如 " if chinese else ", for example ") + str(field.get("example", ""))
 
 
 def form_fields(flow):
