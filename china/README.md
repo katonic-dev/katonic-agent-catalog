@@ -1,0 +1,34 @@
+# 面向中国企业的 AI 智能体：1 个带测试的示例
+
+**In English.** One AI agent example for companies in China, written natively in Simplified Chinese and built on the Katonic platform: contract review against the company's own contract clause playbook. It is specified against one simulated company, Lanchuan Group (澜川集团), a manufacturing and trading group in eastern China with about 1,500 staff, whose systems run with their tests in [demo-china-company](../demo-china-company/README.md). Everything a user or the model reads is in Chinese: the records, the rules, the instructions, the tests and the replies. Code, operation names and record ids stay in ASCII. Each agent prepares the work and a named person decides; no agent accepts, signs, seals, sends or pays.
+
+1 个 AI 智能体示例，面向中国企业，用简体中文原生编写，构建在 Katonic 平台上。它们依据一家模拟公司编写：澜川集团，一家位于华东地区的制造与贸易集团，约1,500名员工，下设制造和贸易两家企业，以人民币记账。它的业务系统连同测试在 [demo-china-company](../demo-china-company/README.md) 中运行，合同条款手册在 [library/playbook](library/playbook/README.md) 中，可作为知识来源。
+
+每个智能体都遵循一条规则：它准备工作，由一位具名的人作决定。没有智能体会接受条款、签署、盖章、向外发出任何内容或付款。答复的最后一行把决定交给一个具名的岗位。
+
+## 阅读下表之前要知道的三件事
+
+- **模型主导的工作流。** 系统衡量数字，模型阅读文字，代码核对模型的回答：每条引文、每个数字和编号都要与读到的记录一致，由人写下的每段文字都要被引用，系统列出的每一处可能不一致之处都要标为需关注。不合格的回答退回一次，第二次仍不合格的，运行停止，不保存任何内容。
+- **系统负责计算。** 金额、合计、天数和立场都由公司的系统给出，每个都附一句说明。智能体的工作是阅读。数字恰在界限上时，系统的说明写明落在哪一边。
+- **公司自己的制度。** 智能体依据的立场是公司的制度，保存在 `library/` 中。页面和数据不引用任何法律条文，不提及任何真实的公司、产品、机构、法院或个人。
+
+## 智能体
+
+| # | 智能体 | 做什么 | 类型和形式 | 人在哪里使用 |
+|---|---|---|---|---|
+| | **法务与合同** | | | |
+| 1 | [合同审查](agents/contract-review/) | 对交易对方发来的采购或销售合同，按合同条款手册 HTC-1 至 HTC-8 逐个主题列出立场，另列缺少的必备条款、手册未涉及的条款、正文与附件的金额差异和未结争议，附手册标准措辞，交法务专员 | 工作流，事件触发，模型主导 | Work Room，自动化 |
+
+目录中各包的全部智能体：[all agents](../docs/all-agents.md)。
+
+## 智能体如何连接公司的系统
+
+1. **导入的 API。** 公司把已有 API 的 OpenAPI 文件交给平台，每个操作成为一个工具。
+2. **MCP 服务器**，运行在公司自己的集群中。
+3. **知识来源。** 公司自己的制度文件，按每位读者的权限编入索引。
+
+在连接你自己的系统之前，模拟公司 [`demo-china-company/`](../demo-china-company/README.md) 提供前两种方式，它的[场景页](../demo-china-company/SCENARIOS.md)给出每个用例的正确答案。
+
+## 模拟数据
+
+澜川集团并不存在。本包中它的每一名员工、每一家往来单位、每一份合同和每一条记录都是模拟的，出现之处都标明是模拟的。

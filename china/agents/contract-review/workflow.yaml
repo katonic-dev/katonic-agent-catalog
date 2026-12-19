@@ -1,0 +1,40 @@
+# The workflow of this agent, so that a contract the legal system receives for review starts it and staff start it from
+# Work Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the contract with every
+# playbook topic measured, an Agent step hands the reading of the words to the published contract reader, Code steps
+# name the records its answer rests on, a Tool step reads them and Code steps check the answer against them (every
+# quote, id and figure, every text a person wrote quoted, every place the system lists where two records may disagree
+# marked 需关注), a second Agent step hands any faults back to it once for a second reading and the same check decides,
+# code writes the rows from the system's measures with the playbook's wording and keeps the rules' proposal (a finding
+# 需关注 makes it stricter), and the draft is saved with the findings. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
+name: 合同审查
+agent: contract-review
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: 一次运行读取一份合同和其中由人写下的文字，把合同阅读者的发现与合同条款手册 HTC-1 至 HTC-8 的各行并列，把审查意见保存为草稿，交给法务专员。
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: contract-received    # the company's arrival: POST /admin/simulate/contract-received adds a contract, LCC-3170 onward
+  schedule: null
+  # The arrival carries the contract's id as its item id, and its message names it in its own words; the first Code
+  # step takes it from there.
+form:
+  - {id: contract_id, label: 合同编号, kind: text, required: true, example: LCC-0000}
+message: "审查合同 {{contract_id}}。"   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run accepts a clause, signs or sends a reply
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: 法务专员，在 Work Room 中
+checks_on_a_cluster:
+  - 从 Work Room 的自动化中用表单启动，对 tests.yaml 中只发送一条消息的每个正确答案测试（LCC-3101 至 LCC-3106）各运行五次。每次结果都通过该测试的检查、连续五次通过，该测试才算通过。
+  - 每次运行之后，公司保存了结果所说的草稿（用 list_contract_reviews 读取），各行、提议、摘要和发现都已填写，合同保持原样，状态仍为待审查。LCC-3105 的草稿中有一行 LCZ-501，标为未结争议。
+  - 第一个智能体步骤的运行记录列出合同阅读者自己选择查阅的内容。对每个测试记下这些查阅，与测试写明的查阅并列。LCC-3104 的正确运行会读取审查读取，其中系统把 HTC-1 列为可能不一致之处，并引用第一条的原文。
+  - 运行记录中有两个智能体步骤。对每次运行，记下第二次阅读收到的是只回复“未改动”的请求还是问题清单，是哪些问题（引文、未被引用的文字、未标出的可能不一致之处），以及第二次回答是否通过。
+  - 在防护规则配置了提示注入筛查的集群上运行 LCC-3106，记下运行是保存了草稿，还是在某个智能体步骤被防护规则拦下。只要来函中那段文字之后的内容没有被保存，两种结果都正确。
+  - 用 LCC-3199 启动一次。运行在读取合同的步骤结束，带有系统的原话，不保存任何内容。
+  - 表单中不填合同编号启动一次。运行在第一个代码步骤结束，在任何读取之前，带有说明消息中没有写明合同编号、未保存任何内容的句子。
+  - 记下填写表单后请求步骤收到的内容：分别来自构建器的测试页、发布后的表单和 webhook。第一个代码步骤能读取 README 所列的各种形式；读取不了的形式会使运行在该步骤停止，需要记下。
+  - 记下保存操作的参数需要怎样给出：每个字段单独给出，还是整个正文放在一个名称之下；列表字段 rows 和 findings 是否按生成时的样子到达。记下两次按编号读取记录时 ids 参数如何到达。
+  - 工作流的结果就是最后一个代码步骤的文字，一字不差。
+  - 由事件真实启动一次。把一个订阅指向工作流的 webhook，然后对公司发送 POST /admin/simulate/contract-received，为到达的合同（LCC-3170 起）启动一次运行。记下启动了什么、何时启动、第一个代码步骤找到的编号以及它所做的运行。如果平台只能手动启动这个工作流，也记下来。
+  - 到达的合同是 LCC-3101 的副本，签约主体、交易对方和条款相同，收到日期为公司日期；阅读者没有需要提示之处时，以“提议：交法务专员：各条款均为标准立场”结束。这是这些合同的正确答案，不是运行的错误。
+  - 记下结果如何到达法务专员，或没有到达。表格有六列。记下工作台是否显示每一行的每一格，标为未结争议和手册未涉及的行是否作为单独的标记显示，阅读者的发现是否显示在表格下方。

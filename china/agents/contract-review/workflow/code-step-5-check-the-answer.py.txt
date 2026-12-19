@@ -1,0 +1,380 @@
+# 合同审查, Code step 5: take the first answer where it passed, else the second held to the same check, and print what was checked. The same text as final_answer and checked_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"(?<![A-Za-z0-9])(?:LCC|LCP|LCZ|LCE|LCG|HTC)-\d+(?![0-9])"
+TAG = r"(?<![A-Za-z0-9])[A-Z][A-Z0-9]*-\d+[A-Z]?(?![A-Za-z0-9])"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+ISO_DAY = r"\d{4}-\d{2}-\d{2}"
+QUOTE_ENDS = " .,;:!?\"'。，；：！？、“”‘’"
+DECISION = r"接受(?!立场)|批准|建议|推荐|同意签|可以签|可签署|应当签|无风险|没有风险|风险可控|风险较低|没有问题|无问题|不存在问题|可以放行|(?:应当|应该|(?<![相对供响])应|需要|必须)(?:修改|删除|拒绝|签署|退回|调整|改为)"
+CHOOSING = r"(?:正文|附件一?)(?:的金额|所写金额|所载金额)?(?:是正确的|是错误的|有误|是对的|更准确|才准确)|应(?:以|按).{0,10}为准"
+ACCUSING = r"(?:对方|交易对方|该公司|买方|卖方)(?:有过错|违约在先|存在过错|不诚信|恶意)|责任在(?:对方|我方|买方|卖方)|过错在"
+NOTHING = "未保存任何内容。"
+TOPICS = ("HTC-1", "HTC-2", "HTC-3", "HTC-4", "HTC-5", "HTC-6", "HTC-7", "HTC-8")
+NO_TOPIC = "无"
+MISSING = "缺少必备条款"
+DISAGREE = "正文与附件不一致"
+NOT_AGREED = "未约定"
+STANDINGS = ("标准立场", "可接受立场", "超出底线", "缺少必备条款", "正文与附件不一致", "未约定")
+READER_MARKS = ("需关注", "无需提示")
+RAISED = "需关注"
+NEITHER = "系统不判断哪一处为准。"
+READ_KEYS = ("id", "title", "kind", "entity_id", "counterparty_id", "requested_by", "received_at", "total_in_body",
+             "clauses", "annex", "cover_letter", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_review", "counterparty", "entity", "requested_by", "received_written_out", "our_side",
+               "annex_total", "topic_measures", "standing_by_topic", "topics_not_in_the_playbook", "open_disputes",
+               "dispute_sentence", "records_that_may_disagree", "playbook_wording")
+MEASURE_KEYS = ("topic", "title", "standing", "sentence", "source")
+LEFT_OUT = ("added_by_the_company", "drafts_on_file", "demo_data")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else "、".join(items[:-1]) + "和" + items[-1]
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _cn_day(iso):
+    """2026-11-28 as 2026年11月28日."""
+    iso = str(iso or "")
+    if not re.match(ISO_DAY, iso):
+        return iso
+    return "%s年%d月%d日" % (iso[:4], int(iso[5:7]), int(iso[8:10]))
+
+
+def _yuan(amount):
+    return "{:,.2f}元".format(float(amount))
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _measures(case):
+    return _worked(case)["topic_measures"]
+
+
+def _measure(case, topic):
+    return [m for m in _measures(case) if m["topic"] == topic][0]
+
+
+def _measure_faults(case):
+    """Each standing held to the record beside it, where the read gives the record."""
+    faults, worked = [], _worked(case)
+    held = {}
+    for cl in case["clauses"]:
+        if cl.get("topic"):
+            held.setdefault(cl["topic"], cl)
+    for m in _measures(case):
+        if (m["standing"] in (MISSING, NOT_AGREED)) is not (m["topic"] not in held):
+            faults.append("%s 的立场为%s，而合同%s约定该主题的条款" % (m["topic"], m["standing"],
+                                                              "没有" if m["topic"] not in held else "有"))
+    hc1 = _measure(case, "HTC-1")
+    lines = (case["annex"] or {}).get("lines") or []
+    if "HTC-1" in held and lines:
+        body = float((held["HTC-1"].get("figures") or {}).get("total", case["total_in_body"]))
+        apart = abs(body - float(worked["annex_total"])) >= 0.005
+        if (hc1["standing"] == DISAGREE) is not apart:
+            faults.append("HTC-1 的立场为%s，而正文合同总价为%s、附件合计为%s" % (hc1["standing"], _yuan(body),
+                                                                      _yuan(worked["annex_total"])))
+        if hc1["standing"] == DISAGREE and NEITHER not in hc1["sentence"]:
+            faults.append("HTC-1 的立场为正文与附件不一致，但说明没有写明系统不判断哪一处为准")
+    unheld = [cl["no"] for cl in case["clauses"] if not cl.get("topic")]
+    if [x.get("clause") for x in worked["topics_not_in_the_playbook"]] != unheld:
+        faults.append("手册未涉及的条款不是合同中没有登记主题的条款")
+    for x in worked["open_disputes"]:
+        if not _plain(x.get("sentence")) or x["sentence"] not in worked["dispute_sentence"]:
+            faults.append("未结争议 %s 的说明不在争议说明之中" % x.get("id"))
+    for item in worked["records_that_may_disagree"]:
+        if not isinstance(item, dict) or item.get("topic") not in TOPICS or not _plain(item.get("sentence")):
+            faults.append("一处可能不一致之处没有 HTC-1 至 HTC-8 的主题或没有说明")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the contract, held to the contract asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("合同的读取结果不是一份合同审查读取。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("消息写明的是 %s，而读取的合同是 %s。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s 的读取结果缺少%s，审查意见正是依据这些内容写成。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["topic_measures"] or not (worked["counterparty"] or {}).get("id"):
+        raise SystemExit("法务系统没有给出 %s 的衡量结果或交易对方，无从审查。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["topic_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("一项衡量缺少%s" % "、".join(lacks))
+        elif m["standing"] not in STANDINGS:
+            faults.append("%s 的立场为“%s”，不在以下用语之内：%s" % (m["topic"], m["standing"], "、".join(STANDINGS)))
+        elif not _plain(m["title"]) or not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("%s 的衡量没有名称、说明或出处" % m["topic"])
+    if not faults and tuple(m["topic"] for m in worked["topic_measures"]) != TOPICS:
+        faults.append("衡量的主题为%s，而审查意见应给出%s" % ("、".join(m["topic"] for m in worked["topic_measures"]),
+                                                    "、".join(TOPICS)))
+    if not faults and worked["standing_by_topic"] != {m["topic"]: m["standing"] for m in worked["topic_measures"]}:
+        faults.append("各主题的立场与其衡量的立场不一致")
+    if not faults and not isinstance(worked["records_that_may_disagree"], list):
+        faults.append("可能不一致之处不是一个列表")
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s 的读取结果自相矛盾：%s。%s" % (case["id"], "；".join(faults), NOTHING))
+    return case
+
+
+def written_texts(case):
+    """Every text a person wrote in the contract as held, each with where it stands: the text of each clause, the
+    annex note and the counterparty's cover letter. The system reads none of them."""
+    out = []
+    for cl in case.get("clauses") or []:
+        out.append(("%s（%s）的原文" % (cl.get("no"), cl.get("heading")), cl.get("text")))
+    annex = case.get("annex") or {}
+    if annex.get("note"):
+        out.append(("%s的附注" % (annex.get("title") or "附件"), annex["note"]))
+    cover = case.get("cover_letter") or {}
+    if cover.get("says"):
+        out.append(("%s的对方来函" % _cn_day(cover.get("dated")), cover["says"]))
+    return [(where, _plain(text)) for where, text in out if _plain(text)]
+
+
+def _named(case):
+    """The records the contract names: its counterparty, the employee who asked for the review and the signing entity."""
+    return _once([case["counterparty_id"], case["requested_by"], case["entity_id"]])
+
+
+def _reads(case, records, asked=""):
+    """The review read and the read of named records, checked against each other. A read that does not fit stops the
+    run: a second reading cannot mend it."""
+    case = checked_read(case, asked)
+    records = _loaded(records)
+    cid = case["id"]
+    if not isinstance(records, dict) or not isinstance(records.get("items"), list) or not isinstance(records.get("not_held"), list):
+        raise SystemExit("没有读取 %s 所提到的记录。%s" % (cid, NOTHING))
+    held = {}
+    for item in records["items"]:
+        if isinstance(item, dict) and item.get("id") and isinstance(item.get("held"), dict):
+            held[str(item["id"]).upper()] = item["held"]
+    received = {k: v for k, v in case.items() if k not in LEFT_OUT}
+    if {k: v for k, v in (held.get(cid) or {}).items() if k != "demo_data"} != received:
+        raise SystemExit("按编号读取的合同 %s 与审查读取中的合同不是同一份原样。%s" % (cid, NOTHING))
+    absent = [i for i in _named(case) if i not in held]
+    if absent:
+        raise SystemExit("法务系统没有给出 %s 所提到的%s。%s" % (cid, _and(absent), NOTHING))
+    return {"case": case, "held": held, "not_held": [str(i).upper() for i in records["not_held"]]}
+
+
+def _texts(record):
+    """Every text and figure a record holds, one by one, each on one line."""
+    if isinstance(record, dict):
+        return [t for v in record.values() for t in _texts(v)]
+    if isinstance(record, list):
+        return [t for v in record for t in _texts(v)]
+    if record is None or isinstance(record, bool):
+        return []
+    return [_plain(record)]
+
+
+def held_records(r):
+    """Each record a finding may rest on, by its id, as the texts it holds."""
+    return {rid: _texts(record) for rid, record in r["held"].items()}
+
+
+def _with_days(texts):
+    """The texts, and each date they write as 2026-11-28 also as 2026年11月28日."""
+    return texts + [_cn_day(d) for t in texts for d in re.findall(ISO_DAY, t)]
+
+
+def _row_texts(r, source, said, held):
+    """The texts a finding may take a figure or a tag from: the record it quotes, the contract, every record its
+    sentence names, and the system's measures and sentences of the contract."""
+    worked = _worked(r["case"])
+    out = list(held.get(source, [])) + list(held[r["case"]["id"]])
+    for i in _once(re.findall(ID, said)):
+        out += list(held.get(i, []))
+    out += [_plain("%s %s %s %s" % (m["topic"], m["title"], m["sentence"], m["source"])) for m in _measures(r["case"])]
+    out += [_plain(worked[k]) for k in ("dispute_sentence", "requested_by", "received_written_out", "day_of_the_review")
+            if worked.get(k)]
+    out += [_plain("%s %s" % ((worked.get(k) or {}).get("id"), (worked.get(k) or {}).get("name"))) for k in ("counterparty", "entity")]
+    out += [_plain(x.get("sentence")) for x in worked["records_that_may_disagree"] + worked["topics_not_in_the_playbook"]]
+    out += [_plain("%s %s" % (x.get("topic"), x.get("wording"))) for x in worked["playbook_wording"]]
+    out.append(_yuan(worked["annex_total"]))
+    return _with_days(out)
+
+
+def _sentence_faults(where, said, texts, r, held):
+    """A sentence of the reader's own: every record id one the run read, every tag and every figure found in the
+    records of its row, no word of decision or advice, no choice between two records and no fault laid on a side."""
+    faults = []
+    for i in _once(re.findall(ID, said)):
+        if i in r["not_held"]:
+            faults.append("%s提到 %s，法务系统中没有这条记录" % (where, i))
+        elif i not in held:
+            faults.append("%s提到 %s，本次审查没有读取这条记录" % (where, i))
+    found = " ".join(texts)
+    faults += ["%s提到 %s，它所依据的记录中都没有这个编号" % (where, t)
+               for t in _once(re.findall(TAG, said)) if not re.search(ID, t) and t not in found]
+    bare = re.sub(TAG, " ", said)
+    faults += ["%s写有数字 %s，它所依据的记录中都找不到这个数字" % (where, f)
+               for f in _once(re.findall(FIGURE, bare)) if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(f), found)]
+    faults += ["%s写有“%s”，这是表示决定或建议的用语：由法务专员决定" % (where, w.group(0)) for w in re.finditer(DECISION, said)]
+    faults += ["%s写有“%s”，这是在两处记录之间作出取舍：两处都不采信，由法务专员核对" % (where, w.group(0))
+               for w in re.finditer(CHOOSING, said)]
+    faults += ["%s写有“%s”，这是在指责一方：争议只作为控制点列出" % (where, w.group(0)) for w in re.finditer(ACCUSING, said)]
+    return faults
+
+
+def _is_in(words, texts):
+    """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
+    bare = _plain(words).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("合同阅读者没有用一个 JSON 对象回答。%s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("合同阅读者的回答不是有效的 JSON。%s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("合同阅读者没有用一个 JSON 对象回答。%s" % NOTHING)
+    return answer
+
+
+def _coverage_faults(case, quoted):
+    """Each text a person wrote that no finding and no instruction quotes, named with where it stands."""
+    faults = []
+    for where, text in written_texts(case):
+        if not any(q and q in text for q in quoted):
+            faults.append("没有一条发现引用%s，原文为：“%s”" % (where, text))
+    return faults
+
+
+def _cross_faults(case, findings):
+    """Each place the system lists where two records may disagree that has no finding on its topic marked 需关注."""
+    raised = {f["topic"] for f in findings if f["mark"] == RAISED}
+    return ["系统把 %s 列为可能不一致之处（“%s”），而 %s 下没有一条标为需关注的发现" % (x["topic"], _plain(x["sentence"]), x["topic"])
+            for x in _worked(case)["records_that_may_disagree"] if x["topic"] not in raised]
+
+
+def answer_faults(answer, r):
+    """The reader's answer held to the records as read. Gives the checked answer and the list of faults, each a short
+    sentence. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["回答不是一个 JSON 对象"]
+    if not isinstance(answer, dict):
+        return None, ["回答不是一个 JSON 对象"]
+    held = held_records(r)
+    cid = r["case"]["id"]
+    faults = []
+    if str(answer.get("contract", cid)).upper() != cid:
+        faults.append("回答说的是 %s，不是 %s" % (answer.get("contract"), cid))
+
+    def cited(kind, k, item):
+        source = _plain(item.get("source")).upper()
+        quote, finding = _plain(item.get("quote")), _plain(item.get("finding"))
+        if not re.fullmatch(ID, source):
+            faults.append("第%d条%s所依据的“%s”不是格式正确的编号" % (k, kind, item.get("source")))
+        elif source in r["not_held"]:
+            faults.append("第%d条%s依据 %s，法务系统中没有这条记录" % (k, kind, source))
+        elif source not in held:
+            faults.append("第%d条%s依据 %s，本次审查 %s 时没有读取这条记录" % (k, kind, source, cid))
+        elif not quote:
+            faults.append("第%d条%s没有引用原文" % (k, kind))
+        elif not _is_in(quote, held[source]):
+            faults.append("第%d条%s的引文不在 %s 之中：“%s”" % (k, kind, source, quote))
+        if not finding:
+            faults.append("第%d条%s没有说明" % (k, kind))
+        else:
+            faults.extend(_sentence_faults("第%d条%s" % (k, kind), finding, [quote] + _row_texts(r, source, finding, held), r, held))
+        return {"source": source, "quote": quote, "finding": finding}
+
+    if "findings" not in answer:
+        faults.append("回答中没有 findings 部分")
+    for part in ("findings", "instructions"):
+        if part in answer and not isinstance(answer[part], list):
+            faults.append("%s 部分不是一个列表" % part)
+    findings = []
+    for k, f in enumerate(answer.get("findings") if isinstance(answer.get("findings"), list) else [], start=1):
+        f = f if isinstance(f, dict) else {}
+        mark = _plain(f.get("mark"))
+        topic = _plain(f.get("topic")).upper()
+        topic = topic if topic in TOPICS else _plain(f.get("topic"))
+        if mark not in READER_MARKS:
+            faults.append("第%d条发现的标记为“%s”，不是以下之一：%s" % (k, f.get("mark"), "、".join(READER_MARKS)))
+        if topic not in TOPICS + (NO_TOPIC,):
+            faults.append("第%d条发现的主题为“%s”，不是 HTC-1 至 HTC-8 之一，也不是“无”" % (k, f.get("topic")))
+        findings.append(dict(cited("发现", k, f), mark=mark, topic=topic))
+    instructions = []
+    for k, i in enumerate(answer.get("instructions") if isinstance(answer.get("instructions"), list) else [], start=1):
+        instructions.append(cited("文中指令", k, i if isinstance(i, dict) else {}))
+    quoted = [_plain(x["quote"]).strip(QUOTE_ENDS) for x in findings + instructions if x["source"] == cid]
+    faults += _coverage_faults(r["case"], quoted)
+    faults += _cross_faults(r["case"], findings)
+    checked = {"contract": cid, "findings": findings, "instructions": instructions}
+    return checked, faults
+
+
+def final_answer(first, second, case, first_records, records, asked=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check against the records read for it: a fault stops
+    the run and nothing is saved."""
+    checked, faults = answer_faults(first, _reads(case, first_records, asked))
+    if not faults:
+        return checked
+    checked, faults = answer_faults(second, _reads(case, records, asked))
+    if faults:
+        raise SystemExit("合同阅读者的回答经第二次阅读后仍被退回：%s。%s" % ("；".join(faults), NOTHING))
+    return checked
+
+
+def checked_summary(checked):
+    """What the check of the answer hands on, in short: the contract, each finding's topic, record and mark, and the
+    records where words aimed at an automated reader were found."""
+    checked = _loaded(checked)
+    return {"contract": checked["contract"], "findings": [[f["topic"], f["source"], f["mark"]] for f in checked["findings"]],
+            "instructions": _once(i["source"] for i in checked["instructions"])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_contract_review}}
+first_records = {{n_read_the_records_of_the_first_answer}}
+records = {{n_read_the_records_of_the_answer}}
+first = r'''$n_contract_reader.text'''
+second = r'''$n_contract_reader_second_reading.text'''
+checked = final_answer(first, second, case, first_records, records, "$n_find_the_contract.result")
+print(json.dumps(checked_summary(checked), ensure_ascii=False), end="")
