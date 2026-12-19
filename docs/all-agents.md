@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-629 agents in 23 packs: 12 industries and 11 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+632 agents in 24 packs: 12 industries, 11 departments and 1 language pack. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -18,6 +18,10 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Logistics and ports](#logistics-and-ports) | 18 | [Data and analytics](#data-and-analytics) | 34 |
 | [Airlines and airports](#airlines-and-airports) | 30 | [Risk and compliance](#risk-and-compliance) | 36 |
 | [Education](#education) | 31 |  |  |
+
+| Language packs | Agents |
+|---|---|
+| [China (Simplified Chinese)](#china-simplified-chinese) | 3 |
 
 ## Banking
 
@@ -808,4 +812,14 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Third-Party Due Diligence Summary](../risk-compliance/agents/third-party-due-diligence-summary/README.md) | Third-party risk | Summarises one third party's non-security due diligence file against the due diligence rules RX-DD-1 to RX-DD-6, one row for each. | Workflow, event-triggered |
 | [Third-Party Intake Pre-Screen](../risk-compliance/agents/third-party-intake-pre-screen/README.md) | Third-party risk | Reads a request for a new third party against the questions of the inherent risk questionnaire RX-TI-1 to RX-TI-6 and the checks RX-TI-7 and RX-TI-8, and prepares the questionnaire pre-filled from the request's own answers, one row for each. | Workflow, event-triggered |
 | [Third-Party Reassessment Due List](../risk-compliance/agents/third-party-reassessment-due-list/README.md) | Third-party risk | Reads a relationship owner's third parties against the third-party register, their tiers, their last assessments, the third-party incidents and the contract changes, and prepares the reassessment due list, one row for each third party. | Workflow, event-triggered |
+
+## China (Simplified Chinese)
+
+3 agents and 37 tests, built against Lanchuan Group (澜川集团), a simulated manufacturing and trading group in eastern China. [The pack](../china/README.md).
+
+| Agent | Area | What it does | Type and form |
+|---|---|---|---|
+| [合同审查](../china/agents/contract-review/README.md) | 法务与合同 | 对交易对方发来的采购合同或销售合同，按合同条款手册 HTC-1 至 HTC-8 逐个主题列出法务系统的衡量结果：标准立场、可接受立场、超出底线、缺少必备条款或正文与附件不一致，另列手册未涉及的条款和与交易对方之间的未结争议，并为每个不是标准立场的主题附上手册的标准措辞。 | Workflow, event-triggered |
+| [公文写作与校核](../china/agents/official-document-check/README.md) | 综合办公室 | 对部门提交综合办公室校核的公文草稿（通知、请示、报告、函或会议纪要），按公司的公文管理办法 GWR-1 至 GWR-7 逐项列出综合办公室系统的校核结果：必备要素、发文字号的格式和顺序号、标题、请示的一文一事、附件、签发层级、成文日期与办理期限，另列发文登记中重号的发文字号作为控制点。 | Workflow, event-triggered |
+| [发票与报销审核](../china/agents/expense-claim-check/README.md) | 财务与报销 | 对员工提交的报销单，按公司报销制度 BXZ-1 至 BXZ-7 逐行列出财务系统的衡量结果：符合制度、缺少发票、报销金额与发票价税合计不一致、发票购买方与报销主体不符、不在报销期限内或超出限额，另列与本单其他行或其他报销单重复的发票号码和报销总额所需的审批层级，并为每个不符合制度的行附上制度原文。 | Workflow, event-triggered |
 

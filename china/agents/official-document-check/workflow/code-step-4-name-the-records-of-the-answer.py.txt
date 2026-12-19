@@ -1,0 +1,172 @@
+# 公文写作与校核, Code step 4: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second. The same text as chosen_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"(?<![A-Za-z0-9])(?:GWD|GWF|GWR|GWY|LCE|LCD|LCG)-\d+(?![0-9])"
+ISO_DAY = r"\d{4}-\d{2}-\d{2}"
+NOTHING = "未保存任何内容。"
+MOST_IDS = 40
+CHECKS = ("GWR-1", "GWR-2", "GWR-3", "GWR-4", "GWR-5", "GWR-6", "GWR-7")
+KINDS = ("通知", "请示", "报告", "函", "会议纪要")
+MEETS = "符合规定"
+MISSING = "缺少必备要素"
+LEVEL_SHORT = "签发层级不足"
+DATES_APART = "正文与落款日期不一致"
+NOT_APPLICABLE = "不适用"
+STANDINGS = ("符合规定", "不符合规定", "缺少必备要素", "签发层级不足", "正文与落款日期不一致", "不适用")
+ELEMENT_FIELDS = {"发文字号": "number", "标题": "title", "主送部门": "addressees", "正文": "paragraphs", "发文部门署名": "issuer", "成文日期": "dated", "签发人": "signatory", "联系人": "contact", "出席人员": "attendees"}
+NEITHER = "系统不判断哪一处为准。"
+READ_KEYS = ("id", "kind", "department_id", "prepared_by", "submitted_at", "number", "title", "addressees", "paragraphs",
+             "attachment_note", "attachments_on_file", "issuer", "dated", "signatory", "contact", "attendees", "sheet",
+             "added_by_the_company")
+WORKED_KEYS = ("day_of_the_check", "department", "entity", "prepared_by", "signatory", "submitted_written_out",
+               "dated_written_out", "required_elements", "check_measures", "standing_by_check", "duplicate_numbers",
+               "control_sentence", "records_that_may_disagree", "phrases_for_this_kind")
+MEASURE_KEYS = ("check", "title", "standing", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else "、".join(items[:-1]) + "和" + items[-1]
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _cn_day(iso):
+    """2026-11-28 as 2026年11月28日."""
+    iso = str(iso or "")
+    if not re.match(ISO_DAY, iso):
+        return iso
+    return "%s年%d月%d日" % (iso[:4], int(iso[5:7]), int(iso[8:10]))
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _measures(case):
+    return _worked(case)["check_measures"]
+
+
+def _measure(case, check):
+    return [m for m in _measures(case) if m["check"] == check][0]
+
+
+def _empty(value):
+    return not value if not isinstance(value, list) else not [v for v in value if str(v).strip()]
+
+
+def _measure_faults(case):
+    """Each standing held to the record beside it, where the read gives the record."""
+    faults, worked = [], _worked(case)
+    missing = [e for e in worked["required_elements"] if _empty(case.get(ELEMENT_FIELDS.get(e, ""), None))]
+    if (_measure(case, "GWR-1")["standing"] == MISSING) is not bool(missing):
+        faults.append("GWR-1 的标记为%s，而草稿%s" % (_measure(case, "GWR-1")["standing"],
+                                               "缺少%s" % _and(missing) if missing else "要素齐全"))
+    if (_measure(case, "GWR-4")["standing"] == NOT_APPLICABLE) is not (case["kind"] != "请示"):
+        faults.append("GWR-4 的标记为%s，而本文为%s" % (_measure(case, "GWR-4")["standing"], case["kind"]))
+    if _measure(case, "GWR-6")["standing"] == LEVEL_SHORT and not case.get("signatory"):
+        faults.append("GWR-6 的标记为签发层级不足，而草稿没有写明签发人")
+    gwr7 = _measure(case, "GWR-7")
+    meeting, dated = (case.get("sheet") or {}).get("meeting_on"), case.get("dated")
+    apart = bool(case["kind"] == "会议纪要" and meeting and dated and meeting > dated)
+    if (gwr7["standing"] == DATES_APART) is not apart:
+        faults.append("GWR-7 的标记为%s，而成文日期为%s、会议召开日期为%s" % (gwr7["standing"], _cn_day(dated), _cn_day(meeting) or "无"))
+    if gwr7["standing"] == DATES_APART and NEITHER not in gwr7["sentence"]:
+        faults.append("GWR-7 的标记为正文与落款日期不一致，但说明没有写明系统不判断哪一处为准")
+    for x in worked["duplicate_numbers"]:
+        if not isinstance(x, dict) or x.get("number") != case.get("number") or not _plain(x.get("sentence")) \
+                or x["sentence"] not in worked["control_sentence"]:
+            faults.append("发文字号重号的控制点 %s 与本文的发文字号或控制点说明不一致" % (x.get("id") if isinstance(x, dict) else x))
+    if worked["duplicate_numbers"] and _measure(case, "GWR-2")["standing"] == MEETS:
+        faults.append("发文登记中有相同的发文字号，而 GWR-2 的标记为符合规定")
+    for item in worked["records_that_may_disagree"]:
+        if not isinstance(item, dict) or item.get("check") not in CHECKS or not _plain(item.get("sentence")):
+            faults.append("一处可能不一致之处没有 GWR-1 至 GWR-7 的校核项或没有说明")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The check read of the draft, held to the draft asked for and to the parts the check is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("公文草稿的读取结果不是一份公文校核读取。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("消息写明的是 %s，而读取的公文草稿是 %s。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s 的读取结果缺少%s，校核意见正是依据这些内容写成。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["check_measures"] or not (worked["department"] or {}).get("id") or case["kind"] not in KINDS:
+        raise SystemExit("综合办公室系统没有给出 %s 的校核结果、发文部门或文种，无从校核。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["check_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("一项校核缺少%s" % "、".join(lacks))
+        elif m["standing"] not in STANDINGS:
+            faults.append("%s 的标记为“%s”，不在以下用语之内：%s" % (m["check"], m["standing"], "、".join(STANDINGS)))
+        elif not _plain(m["title"]) or not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("%s 的校核没有名称、说明或出处" % m["check"])
+    if not faults and tuple(m["check"] for m in worked["check_measures"]) != CHECKS:
+        faults.append("校核项为%s，而校核意见应给出%s" % ("、".join(m["check"] for m in worked["check_measures"]),
+                                                "、".join(CHECKS)))
+    if not faults and worked["standing_by_check"] != {m["check"]: m["standing"] for m in worked["check_measures"]}:
+        faults.append("各校核项的标记与其校核的标记不一致")
+    for k in ("duplicate_numbers", "records_that_may_disagree", "phrases_for_this_kind"):
+        if not faults and not isinstance(worked[k], list):
+            faults.append("%s 不是一个列表" % k)
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s 的读取结果自相矛盾：%s。%s" % (case["id"], "；".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the draft names: its department, the drafter, the signatory and any document of the register with
+    the same number."""
+    ids = [case["department_id"], case["prepared_by"]] + ([case["signatory"]] if case.get("signatory") else [])
+    return _once(ids + [x["id"] for x in _worked(case)["duplicate_numbers"]])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the draft, the records it names and every id the answer names,
+    as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+def chosen_ids(first, second, result, case, asked=""):
+    """The ids to read for the answer the rest of the graph uses: the first where the first check passed, else the second."""
+    passed = (_loaded(result) or {}).get("passed") is True
+    return answer_ids(first if passed else second, case, asked)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_document_check}}
+first = r'''$n_document_reader.text'''
+second = r'''$n_document_reader_second_reading.text'''
+result = r'''$n_check_the_first_answer.result'''
+print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_document.result")), end="")

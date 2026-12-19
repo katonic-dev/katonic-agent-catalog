@@ -1,4 +1,4 @@
-@@agents@@ AI agent examples for the enterprise, open source under Apache-2.0, in @@packs@@ packs: @@industries@@ industries and @@departments@@ departments. Each agent is a folder of plain files: what it does and what it does not do, its instructions, the systems it needs connected, where it stops for a person, and its tests.
+@@agents@@ AI agent examples for the enterprise, open source under Apache-2.0, in @@packs@@ packs: @@kinds_of_packs@@. Each agent is a folder of plain files: what it does and what it does not do, its instructions, the systems it needs connected, where it stops for a person, and its tests.
 
 The agents are built on the Katonic platform. Every pack comes with a simulated company to build against (a bank, an insurer, a telecom operator, a hospital network, a city authority and more), so an agent can be built and tested before any real system is connected.
 
@@ -28,6 +28,9 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 
 **Where can I find AI agent examples for finance, HR, IT, security and other departments?**
 @@Departments_in_words@@ department packs hold @@department_agents@@ agents that suit a company in any industry: @@department_list@@.
+
+**Are there agents in a language other than English?**
+@@language_answer@@
 
 **What does an AI agent look like when it is written down?**
 One folder, the same files in every folder: `agent.yaml` says what the agent is, what starts it and what it needs connected. `instructions.md` holds its instructions, word for word. `tests.yaml` holds its tests, each with a known right answer. `README.md` is the build guide. A workflow agent also has its steps and the code of each step. [The format](docs/agent-folder-format.md).

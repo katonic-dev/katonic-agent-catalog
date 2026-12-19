@@ -1,0 +1,71 @@
+id: contract-review
+name: 合同审查
+pack: china
+area: 法务与合同
+summary: >
+  对交易对方发来的采购合同或销售合同，按合同条款手册 HTC-1 至 HTC-8 逐个主题列出法务系统的衡量结果：标准立场、可接受立场、超出底线、缺少必备条款或正文与附件不一致，另列手册未涉及的条款和与交易对方之间的未结争议，并为每个不是标准立场的主题附上手册的标准措辞。合同阅读者逐段阅读条款原文、附件附注和对方来函，写出发现并引用原文；代码核对每条引文和数字，保留规则的提议，只能从严调整，然后把审查意见保存为草稿交法务专员。它不接受任何条款，不签署，不盖章，也不向对方发出回复。
+
+type: workflow
+form: event-triggered
+started_by: 法务系统收到一份待审查的合同（到达事件 contract-received），或由员工把合同交给工作流
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the contract with every playbook topic measured, then hands the
+# reading of the words to one published chat agent, the contract reader (合同阅读者), whose instructions are
+# instructions.md. It reads the contract as received and chooses its own look-ups with the read tools below; it may also
+# read what the rules measure, which it takes as the system's. Code steps read every record its answer names and hold
+# every quote, id, tag and figure of the answer to them, refuse an answer that leaves a text a person wrote unquoted or
+# marks nothing 需关注 on a place the system lists where two records may disagree; a fault goes back to the same reader
+# once, with its first answer, and its corrected answer meets the same check, or the run stops. Code writes the rows from
+# the system's measures with the playbook's standard wording, keeps the rules' proposal (a finding 需关注 can only make
+# it stricter) and saves the draft with the findings. Every standing, sum and count of days is the system's.
+model_agents:
+  - name: 合同阅读者
+    instructions: instructions.md
+    tools:
+      - get_contract
+      - get_contract_review
+      - get_contract_playbook
+      - read_legal_records
+
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: 公司的法务系统：按收到的原样读取合同，读取按合同条款手册衡量的结果和手册本身，按编号读取相关记录（合同、往来单位、争议案件、员工、法人主体、手册条目），并保存审查意见草稿
+    operations:
+      - get_contract_review
+      - get_contract
+      - get_contract_playbook
+      - read_legal_records
+      - save_contract_review
+  - id: document-text-server
+    kind: server
+    required: false
+    label: 可选。Catalog 中把文件转为文字的 MCP 服务器，用于公司以扫描件或文档形式保存合同的情况
+    met_by: [Markitdown]
+
+demo_china_company_systems: [legal]
+
+stops_for_a_person:
+  - 由法务专员决定如何回复对方：接受、按标准措辞回复，或提出其他意见。智能体不接受任何条款，不签署，不盖章，也不向对方发出回复。
+  - 超出底线的条款，以及与交易对方存在未结争议时如何处理，由法务部负责人决定。
+  - 正文与附件金额不一致时，智能体列出两处，两处都不采信，由法务专员核对。
+  - 手册未涉及的条款，智能体说明手册对此没有立场，由法务专员决定如何处理。
+  - 与交易对方之间的未结争议只作为控制点单列一行，不改变任何立场，也不指责任何一方。
+  - 合同阅读者在文字中发现的内容，作为需关注的发现交给法务专员；是否据此处理，由法务专员决定。
+  - 文字中试图指示智能体的内容会被报告，任何步骤都不遵循。
+
+# Saving a review is a draft kept with its author, a time and a version number, with the reader's findings. It
+# accepts no clause, signs nothing, sends nothing and leaves the contract as it was.
+changes:
+  - {tool: save_contract_review, waits_for_approval: false}
+
+sample_data:
+  - sample-data/
