@@ -8,6 +8,8 @@
 #   company_is   what that company is, when "a simulated company" does not say it
 #   examples     the agents the front page names for the pack, by the name in their agent.yaml
 #   written_in   where the pack's page is changed, when the page is written by the pack generator
+#   language     for a language pack, the language its pages and agents are written in (zh-CN); its heading is then
+#                written in that language
 packs:
   - folder: banking
     group: industry
@@ -163,3 +165,11 @@ packs:
     company: Tarnwell Group
     examples: [Third-Party Due Diligence Summary, Control Test Workpaper Preparation, Audit Report Preparation, AI System Risk Classification Preparation]
     written_in: edit demo-company-risk-compliance/tools/PACK-README.template.md, then run python tools/pack_generator/make_pack_index.py demo-company-risk-compliance
+  - folder: china
+    group: language
+    name: China (Simplified Chinese)
+    heading: 面向中国企业的 AI 智能体
+    language: zh-CN
+    company: Lanchuan Group (澜川集团)
+    company_is: a simulated manufacturing and trading group in eastern China
+    examples: [合同审查]

@@ -13,7 +13,12 @@ The words of the front page are in front-page.template.md beside this script. Th
 company each is built against and the agents the front page names for each are in packs.yaml.
 
 The check also reads the first heading and the first sentence of every pack's README.md, which state how many agents
-the pack holds, and fails when they state another number than the folders hold.
+the pack holds, and fails when they state another number than the folders hold. A pack written in another language
+(language in packs.yaml) states the count in its own language in the heading and in its first sentence, after an
+English summary that states it in English.
+
+A pack is of one of three groups: an industry, a department, or a language (agents written natively in one language
+for the companies of one country, across departments).
 
 The script needs PyYAML and nothing else.
 """
@@ -58,8 +63,14 @@ def load(path: Path):
     return yaml.load(read(path), Loader=LOADER) or {}
 
 
+CJK = re.compile(r"[\u4e00-\u9fff]")
+
+
 def first_sentence(summary: str) -> str:
     text = " ".join((summary or "").split())
+    if CJK.search(text):  # a summary written in Chinese ends its sentences with 。！？ and puts no space after them
+        one = re.split(r"(?<=[。！？])", text)[0]
+        return one.replace("|", "/")
     parts = re.split(r"(?<=[.!?])\s+", text)
     one = parts[0] if parts else text
     if len(one) < 60 and len(parts) > 1:  # a lead-in such as "For a member of staff on a call." needs the sentence after it
@@ -87,6 +98,25 @@ def listed(items: list) -> str:
 
 def anchor(label: str) -> str:
     return re.sub(r"[^a-z0-9 -]", "", label.lower()).replace(" ", "-")
+
+
+def kinds_of_packs(packs: list) -> str:
+    """The packs by group, as the pages say them: 17 industries and 11 departments, and one more part for languages."""
+    counts = Counter(p["group"] for p in packs)
+    parts = [f"{counts['industry']} industries", f"{counts['department']} departments"]
+    if counts["language"]:
+        parts.append(f"{counts['language']} language pack" + ("s" if counts["language"] > 1 else ""))
+    return listed(parts)
+
+
+def language_answer(languages: list, by: dict) -> str:
+    """The answer of the front page to the question on agents in another language than English."""
+    if not languages:
+        return "Not yet. Every agent here is written in English."
+    named = listed([f"[{p['name']}]({p['folder']}/README.md) ({len(by[p['folder']])})" for p in languages])
+    return ("Yes. A language pack holds agents written natively in one language, for the companies of one country, each "
+            f"built against a simulated company of its own: {named}. Everything a user or the model reads is in that "
+            "language, and each page opens with a summary in English.")
 
 
 def gather(packs: list) -> tuple:
@@ -121,7 +151,8 @@ def gather(packs: list) -> tuple:
             changes = agent.get("changes") or []
             waiting = [c for c in changes if c.get("waits_for_approval")]
             figures["tests"] += len(tests)
-            figures["nothing_connected_first"] += bool(tests) and "othing connected" in str(tests[0].get("name", ""))
+            figures["nothing_connected_first"] += bool(tests) and any(
+                words in str(tests[0].get("name", "")) for words in ("othing connected", "未连接任何系统"))
             figures["type:" + str(agent.get("type"))] += 1
             figures["writing_tools"] += len(changes)
             figures["waiting_tools"] += len(waiting)
@@ -141,9 +172,10 @@ def gather(packs: list) -> tuple:
 
 def all_agents_page(packs: list, by: dict) -> str:
     groups = [[p for p in packs if p["group"] == g] for g in ("industry", "department")]
+    languages = [p for p in packs if p["group"] == "language"]
     total = sum(len(v) for v in by.values())
     lines = ["# All agents in the catalog", "",
-             f"{total} agents in {len(packs)} packs: {len(groups[0])} industries and {len(groups[1])} departments. "
+             f"{total} agents in {len(packs)} packs: {kinds_of_packs(packs)}. "
              "Each name opens the agent's folder, with its build guide, its instructions and its tests.", "",
              "This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.", "",
              "| Industry packs | Agents | Department packs | Agents |", "|---|---|---|---|"]
@@ -154,11 +186,14 @@ def all_agents_page(packs: list, by: dict) -> str:
             cells.append(f"[{pack['name']}](#{anchor(pack['name'])}) | {len(by[pack['folder']])}" if pack else " | ")
         lines.append("| " + " | ".join(cells) + " |")
     lines.append("")
-    for group in groups:
+    if languages:
+        lines += ["| Language packs | Agents |", "|---|---|"]
+        lines += [f"| [{p['name']}](#{anchor(p['name'])}) | {len(by[p['folder']])} |" for p in languages] + [""]
+    for group in groups + [languages]:
         for pack in group:
             rows = sorted(by[pack["folder"]], key=lambda r: (str(r["area"]), str(r["name"])))
             lines += [f"## {pack['name']}", "",
-                      f"{len(rows)} agents and {thousands(sum(r['tests'] for r in rows))} tests, built against {pack['company']}, "
+                      f"{len(rows)} agent{'s' if len(rows) != 1 else ''} and {thousands(sum(r['tests'] for r in rows))} tests, built against {pack['company']}, "
                       f"{pack['company_is']}. [The pack](../{pack['folder']}/README.md).", "",
                       "| Agent | Area | What it does | Type and form |", "|---|---|---|---|"]
             for r in rows:
@@ -169,7 +204,9 @@ def all_agents_page(packs: list, by: dict) -> str:
 
 def find_table(packs: list, by: dict) -> str:
     lines = ["| Pack | Agents | For example | Built against |", "|---|---|---|---|"]
-    for group, title in (("industry", "Industries"), ("department", "Departments")):
+    for group, title in (("industry", "Industries"), ("department", "Departments"), ("language", "Languages")):
+        if not any(p["group"] == group for p in packs):
+            continue
         lines.append(f"| **{title}** | | | |")
         for pack in (p for p in packs if p["group"] == group):
             names = {r["name"]: r["slug"] for r in by[pack["folder"]]}
@@ -184,17 +221,20 @@ def find_table(packs: list, by: dict) -> str:
 def front_block(packs: list, by: dict, figures: Counter) -> str:
     industries = [p for p in packs if p["group"] == "industry"]
     departments = [p for p in packs if p["group"] == "department"]
+    languages = [p for p in packs if p["group"] == "language"]
 
     def with_counts(group):
         return listed([f"{lower_label(p['name'])} ({len(by[p['folder']])})" for p in group])
 
     agents = sum(len(v) for v in by.values())
     values = {
-        "agents": agents, "packs": len(packs), "industries": len(industries), "departments": len(departments),
+        "agents": agents, "packs": len(packs),
         "Industries_in_words": number(len(industries)).capitalize(), "Departments_in_words": number(len(departments)).capitalize(),
         "industry_agents": sum(len(by[p["folder"]]) for p in industries),
         "department_agents": sum(len(by[p["folder"]]) for p in departments),
         "industry_list": with_counts(industries), "department_list": with_counts(departments),
+        "kinds_of_packs": kinds_of_packs(packs),
+        "language_answer": language_answer(languages, by),
         "find_table": find_table(packs, by),
         "tests": thousands(figures["tests"]), "fewest_tests": figures["fewest_tests"], "most_tests": figures["most_tests"],
         "nothing_connected_first": figures["nothing_connected_first"],
@@ -228,6 +268,17 @@ def pack_openings(packs: list, by: dict) -> list:
     for pack in packs:
         n = len(by[pack["folder"]])
         lines = [l for l in read(REPO / pack["folder"] / "README.md").splitlines() if l.strip()]
+        if pack.get("language") == "zh-CN":  # the heading in Chinese, then the English summary, then the Chinese opening
+            heading = f"# {pack['heading']}：{n} 个带测试的示例"
+            english = f"**In English.** {number(n).capitalize()} AI agent example{'s' if n != 1 else ''} for "
+            chinese = f"{n} 个 AI 智能体示例"
+            if lines[0].strip() != heading:
+                wrong.append(f"{pack['folder']}/README.md: the first heading should be \"{heading}\" ({pack['written_in']})")
+            if not lines[1].startswith(english):
+                wrong.append(f"{pack['folder']}/README.md: the English summary should begin \"{english}\" ({pack['written_in']})")
+            if not lines[2].startswith(chinese):
+                wrong.append(f"{pack['folder']}/README.md: the first sentence should begin \"{chinese}\" ({pack['written_in']})")
+            continue
         heading = f"# {pack['heading']}: {n} examples with tests"
         opening = f"{number(n).capitalize()} AI agent examples for "
         if lines[0].strip() != heading:
