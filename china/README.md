@@ -1,10 +1,10 @@
-# 面向中国企业的 AI 智能体：1 个带测试的示例
+# 面向中国企业的 AI 智能体：2 个带测试的示例
 
-**In English.** One AI agent example for companies in China, written natively in Simplified Chinese and built on the Katonic platform: contract review against the company's own contract clause playbook. It is specified against one simulated company, Lanchuan Group (澜川集团), a manufacturing and trading group in eastern China with about 1,500 staff, whose systems run with their tests in [demo-china-company](../demo-china-company/README.md). Everything a user or the model reads is in Chinese: the records, the rules, the instructions, the tests and the replies. Code, operation names and record ids stay in ASCII. Each agent prepares the work and a named person decides; no agent accepts, signs, seals, sends or pays.
+**In English.** Two AI agent examples for companies in China, written natively in Simplified Chinese and built on the Katonic platform: contract review against the company's own contract clause playbook, and the check of a draft internal official document against the company's own document rules. It is specified against one simulated company, Lanchuan Group (澜川集团), a manufacturing and trading group in eastern China with about 1,500 staff, whose systems run with their tests in [demo-china-company](../demo-china-company/README.md). Everything a user or the model reads is in Chinese: the records, the rules, the instructions, the tests and the replies. Code, operation names and record ids stay in ASCII. Each agent prepares the work and a named person decides; no agent accepts, signs, seals, sends or pays.
 
-1 个 AI 智能体示例，面向中国企业，用简体中文原生编写，构建在 Katonic 平台上。它们依据一家模拟公司编写：澜川集团，一家位于华东地区的制造与贸易集团，约1,500名员工，下设制造和贸易两家企业，以人民币记账。它的业务系统连同测试在 [demo-china-company](../demo-china-company/README.md) 中运行，合同条款手册在 [library/playbook](library/playbook/README.md) 中，可作为知识来源。
+2 个 AI 智能体示例，面向中国企业，用简体中文原生编写，构建在 Katonic 平台上。它们依据一家模拟公司编写：澜川集团，一家位于华东地区的制造与贸易集团，约1,500名员工，下设制造和贸易两家企业，以人民币记账。它的业务系统连同测试在 [demo-china-company](../demo-china-company/README.md) 中运行，合同条款手册在 [library/playbook](library/playbook/README.md) 中，公文管理办法在 [library/document-rules](library/document-rules/README.md) 中，都可作为知识来源。
 
-每个智能体都遵循一条规则：它准备工作，由一位具名的人作决定。没有智能体会接受条款、签署、盖章、向外发出任何内容或付款。答复的最后一行把决定交给一个具名的岗位。
+每个智能体都遵循一条规则：它准备工作，由一位具名的人作决定。没有智能体会接受条款、签署、盖章、编发文字号、签发、向外发出任何内容或付款。答复的最后一行把决定交给一个具名的岗位。
 
 ## 阅读下表之前要知道的三件事
 
@@ -18,6 +18,8 @@
 |---|---|---|---|---|
 | | **法务与合同** | | | |
 | 1 | [合同审查](agents/contract-review/) | 对交易对方发来的采购或销售合同，按合同条款手册 HTC-1 至 HTC-8 逐个主题列出立场，另列缺少的必备条款、手册未涉及的条款、正文与附件的金额差异和未结争议，附手册标准措辞，交法务专员 | 工作流，事件触发，模型主导 | Work Room，自动化 |
+| | **综合办公室** | | | |
+| 2 | [公文写作与校核](agents/official-document-check/) | 对部门提交的公文草稿（通知、请示、报告、函、会议纪要），按公文管理办法 GWR-1 至 GWR-7 逐项列出要素、发文字号、标题、一文一事、附件、签发层级和日期的校核结果，另列重号的发文字号，按规范用语整理校核稿，交办公室文秘 | 工作流，事件触发，模型主导 | Work Room，自动化 |
 
 目录中各包的全部智能体：[all agents](../docs/all-agents.md)。
 

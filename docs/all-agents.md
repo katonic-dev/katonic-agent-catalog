@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-630 agents in 24 packs: 12 industries, 11 departments and 1 language pack. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+631 agents in 24 packs: 12 industries, 11 departments and 1 language pack. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -21,7 +21,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 | Language packs | Agents |
 |---|---|
-| [China (Simplified Chinese)](#china-simplified-chinese) | 1 |
+| [China (Simplified Chinese)](#china-simplified-chinese) | 2 |
 
 ## Banking
 
@@ -815,9 +815,10 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## China (Simplified Chinese)
 
-1 agent and 11 tests, built against Lanchuan Group (澜川集团), a simulated manufacturing and trading group in eastern China. [The pack](../china/README.md).
+2 agents and 24 tests, built against Lanchuan Group (澜川集团), a simulated manufacturing and trading group in eastern China. [The pack](../china/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
 | [合同审查](../china/agents/contract-review/README.md) | 法务与合同 | 对交易对方发来的采购合同或销售合同，按合同条款手册 HTC-1 至 HTC-8 逐个主题列出法务系统的衡量结果：标准立场、可接受立场、超出底线、缺少必备条款或正文与附件不一致，另列手册未涉及的条款和与交易对方之间的未结争议，并为每个不是标准立场的主题附上手册的标准措辞。 | Workflow, event-triggered |
+| [公文写作与校核](../china/agents/official-document-check/README.md) | 综合办公室 | 对部门提交综合办公室校核的公文草稿（通知、请示、报告、函或会议纪要），按公司的公文管理办法 GWR-1 至 GWR-7 逐项列出综合办公室系统的校核结果：必备要素、发文字号的格式和顺序号、标题、请示的一文一事、附件、签发层级、成文日期与办理期限，另列发文登记中重号的发文字号作为控制点。 | Workflow, event-triggered |
 

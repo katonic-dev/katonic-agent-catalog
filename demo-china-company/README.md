@@ -10,8 +10,9 @@
 |---|---|---|---|
 | 组织与往来单位 | /registry | 三家法人主体（LCG-）、八个部门（LCD-）、记录中提到的员工（LCE-）、往来单位（LCP-） | 7，均只读 |
 | 法务 | /legal | 合同条款手册（HTC-1 至 HTC-8）、待审查的合同（LCC-）、争议案件（LCZ-）、合同审查意见草稿 | 8：7 个只读，1 个保存草稿 |
+| 综合办公室 | /office | 公文管理办法（GWR-1 至 GWR-8）和规范用语（GWY-1 至 GWY-10）、发文登记（GWF-）、待校核的公文草稿（GWD-）、公文校核意见草稿 | 8：7 个只读，1 个保存草稿 |
 
-每个系统在 `/<系统>/openapi.json` 给出 OpenAPI 文档，在 `/<系统>/docs` 给出接口文档页（不从互联网加载任何内容），在 `/<系统>/mcp` 和 `/<系统>/sse` 给出 MCP 地址。每个操作都写明它对数据做什么（`x-effect` 为 `read`、`draft` 或 `change`），POST 操作的摘要以（只读）、（草稿）或（变更）结尾。这里没有任何操作会接受条款、签署、盖章、发出回复、付款或删除任何内容。
+每个系统在 `/<系统>/openapi.json` 给出 OpenAPI 文档，在 `/<系统>/docs` 给出接口文档页（不从互联网加载任何内容），在 `/<系统>/mcp` 和 `/<系统>/sse` 给出 MCP 地址。每个操作都写明它对数据做什么（`x-effect` 为 `read`、`draft` 或 `change`），POST 操作的摘要以（只读）、（草稿）或（变更）结尾。这里没有任何操作会接受条款、签署、盖章、编发文字号、签发、印发、发出回复、付款或删除任何内容。
 
 每个系统的记录和每个智能体的正确答案见 [SCENARIOS.md](SCENARIOS.md)。
 
@@ -43,13 +44,14 @@ curl -H "X-API-Key: 换成你的密钥" http://localhost:8080/legal/contracts/LC
 | `POST /admin/reset` | 全部数据恢复到初始状态 |
 | `POST /admin/reset/<系统>` | 只恢复该系统改动过的数据 |
 | `POST /admin/simulate/contract-received` | 一份待审查的合同到达（LCC-3170 起），并通知订阅者 |
+| `POST /admin/simulate/document-submitted` | 一份待校核的公文草稿到达（GWD-4170 起），并通知订阅者 |
 | `GET /admin/changes`、`GET /admin/calls` | 与初始数据相比改动了什么，调用了哪些操作；`POST /admin/mark` 之后可以加 `?since=mark` |
 
 ## 数据的规则
 
 - 模拟数据。没有真实的公司、产品、机构、法院或个人，不引用任何法律条文。`tests/test_api.py` 中的 `REAL_NAMES` 是测试读取的名单。
 - 每个日期都由公司日期推算。记录中没有“昨天”“上周”“三天前”“星期一”之类随阅读之日而变的说法。
-- 记录编号由二至四个大写字母、一个连字符和其余部分组成。每个前缀只属于一个记录集：LCG、LCD、LCE、LCP（组织与往来单位），HTC、LCC、LCZ（法务）。
+- 记录编号由二至四个大写字母、一个连字符和其余部分组成。每个前缀只属于一个记录集：LCG、LCD、LCE、LCP（组织与往来单位），HTC、LCC、LCZ（法务），GWR、GWY、GWF、GWD（综合办公室）。
 - 金额以人民币写作 1,280,000.00元，日期写作 2026年11月30日。
 
 ## 测试
@@ -59,4 +61,4 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-测试也会用本公司检查 [china 包](../china/README.md)的智能体文件夹，并在本地运行每个工作流的代码步骤。`tools/` 中的脚本写出由数据和代码生成的页面：`join_scenarios.py` 写出 SCENARIOS.md，`make_workflow_files.py` 写出各工作流的代码步骤文件，`make_playbook_documents.py` 写出 `china/library/playbook/` 中的手册文件。
+测试也会用本公司检查 [china 包](../china/README.md)的智能体文件夹，并在本地运行每个工作流的代码步骤。`tools/` 中的脚本写出由数据和代码生成的页面：`join_scenarios.py` 写出 SCENARIOS.md，`make_workflow_files.py` 写出各工作流的代码步骤文件，`make_playbook_documents.py` 写出 `china/library/playbook/` 中的手册文件，`make_document_rules.py` 写出 `china/library/document-rules/` 中的公文管理办法文件。
