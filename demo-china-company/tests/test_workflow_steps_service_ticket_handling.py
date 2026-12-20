@@ -371,7 +371,7 @@ def test_the_records_read_for_an_answer_are_the_ticket_what_it_names_and_what_th
     s = step(AGENT)
     case = read(client, case_path("LCK-7104"))
     assert s.answer_ids(as_text(canned("LCK-7104")), case, "LCK-7104")["ids"] == \
-        "LCK-7104, LCP-202, KHD-202, XSD-6104, LCE-1702, LCK-7001, LCK-7002, SHR-7, SHR-5"
+        "LCK-7104, LCP-202, KHD-202, XSD-6104, LCE-1802, LCK-7001, LCK-7002, SHR-7, SHR-5"
     assert s.answer_ids("提到SHR-7和XSD-6106", case, "LCK-7104")["ids"].endswith("LCK-7002, SHR-7, XSD-6106")
     first = json.dumps({"passed": False, "faults": ["x"], "message": "m"})
     assert s.chosen_ids("提到 SHR-2", "提到 SHR-3", first, case, "LCK-7104")["ids"].endswith("SHR-3")
@@ -643,10 +643,10 @@ def test_a_read_of_named_records_that_does_not_fit_the_ticket_stops(client):
     s = step(AGENT)
     case = read(client, case_path("LCK-7101"))
     text = as_text(canned("LCK-7101"))
-    other = named(client, {"ids": "LCK-7102, LCP-205, KHD-205, XSD-6101, LCE-1702"})
+    other = named(client, {"ids": "LCK-7102, LCP-205, KHD-205, XSD-6101, LCE-1802"})
     assert "与处理读取中的工单不是同一份原样" in stopped(s.first_check, text, case, other, "LCK-7101")
     short = named(client, {"ids": "LCK-7101"})
-    assert "客服系统没有给出 LCK-7101 所提到的LCP-205、KHD-205、XSD-6101和LCE-1702" in stopped(s.first_check, text, case, short, "LCK-7101")
+    assert "客服系统没有给出 LCK-7101 所提到的LCP-205、KHD-205、XSD-6101和LCE-1802" in stopped(s.first_check, text, case, short, "LCK-7101")
     assert "没有读取 LCK-7101 所提到的记录" in stopped(s.first_check, text, case, {"detail": "refused"}, "LCK-7101")
 
 

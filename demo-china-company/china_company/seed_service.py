@@ -33,7 +33,7 @@ PHONE, WECHAT, MAIL = "电话记录", "微信", "邮件"
 CHANNELS = (PHONE, WECHAT, MAIL)
 DRAFTS_FIELD = "review_drafts"
 SELLER = "LCG-2"
-OFFICER, SUPERVISOR, DESK = "LCE-1702", "LCE-1701", "LCE-1703"
+OFFICER, SUPERVISOR, DESK = "LCE-1802", "LCE-1801", "LCE-1803"
 
 # ---------------------------------------------------------------- the rules
 RULES = [
