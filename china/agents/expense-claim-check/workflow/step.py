@@ -93,6 +93,7 @@ SAVED = "已保存：第%s版审核意见已作为草稿保存。报销单保持
 NO_FAULT = "你上一次的回答未发现问题。只回复“未改动”这一个词，不要再查阅任何记录。"
 REFUSED = "你的回答因以下问题被退回："
 WAS = "你的回答是："
+NO_ANSWER = "你上一次没有写出回答。请完成这项任务：读取所需的记录，然后把回答写出来。只给出一个 JSON 对象，不要写其他内容。"
 REPAIR = ("请重新给出完整的、改正后的 JSON 对象，结构与之前相同。只改动上述问题所指的部分，其余保持原样。原文引用被退回的，"
           "请用工具重新读取该记录，逐字照抄原文。有文字未被引用的，请读取该文字并增加一条引用它的发现。缺少某一行判断的，"
           "请为该行增加一项判断。所选类别与申报类别不同、或系统列出的可能不一致之处未标出的，请把该行标为需关注。"
@@ -522,9 +523,12 @@ def task_line(cid):
 
 def repair_message(task, answer, faults):
     """The message of the second reading. With no fault, the fixed sentence that asks for the one word 未改动. With
-    faults, the task, each fault, the first answer whole and what to do."""
+    faults, the task, each fault, the first answer whole and what to do. With no first answer at all, the task again
+    and the sentence that asks for the answer to be written out."""
     if not faults:
         return NO_FAULT
+    if not str(answer if answer is not None else "").strip():
+        return "\n".join([task, "", NO_ANSWER])
     lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
     return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
 
