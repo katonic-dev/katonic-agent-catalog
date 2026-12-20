@@ -19,7 +19,7 @@ SYSTEM = "registry"
 # entity id, name, what it does
 ENTITIES = [
     ("LCG-1", "澜川集团有限公司", "集团母公司，负责集团的投资、财务与法务管理"),
-    ("LCG-2", "澜川智能装备有限公司", "集团下属制造企业，生产数控机床及自动化装备"),
+    ("LCG-2", "澜川智能装备有限公司", "集团下属制造企业，生产数控机床及自动化装备，并以“澜悦”品牌生产和销售小家电"),
     ("LCG-3", "澜川国际贸易有限公司", "集团下属贸易企业，经营工业材料与包装材料的购销"),
 ]
 
@@ -33,6 +33,7 @@ DEPARTMENTS = [
     ("LCD-6", "综合办公室", "LCG-1", "LCE-1401"),
     ("LCD-7", "生产部", "LCG-2", "LCE-1501"),
     ("LCD-8", "人力资源部", "LCG-1", "LCE-1601"),
+    ("LCD-9", "品牌营销部", "LCG-2", "LCE-1701"),
 ]
 
 # employee id, name, title, department, manager, days since joining (counted back from the company date)
@@ -52,6 +53,10 @@ EMPLOYEES = [
     ("LCE-1402", "白若琳", "文秘", "LCD-6", "LCE-1401", 545),
     ("LCE-1501", "何志远", "生产部经理", "LCD-7", "LCE-1000", 3105),
     ("LCE-1601", "梁晓峰", "人力资源部经理", "LCD-8", "LCE-1000", 2190),
+    ("LCE-1701", "苏映雪", "品牌营销部经理", "LCD-9", "LCE-1000", 2370),
+    ("LCE-1702", "江一帆", "新媒体运营专员", "LCD-9", "LCE-1701", 610),
+    ("LCE-1703", "陶可欣", "新媒体运营专员", "LCD-9", "LCE-1701", 380),
+    ("LCE-1704", "程嘉禾", "品牌专员", "LCD-9", "LCE-1701", 1150),
 ]
 
 # counterparty id, name, role, days since the first deal (counted back from the company date)
