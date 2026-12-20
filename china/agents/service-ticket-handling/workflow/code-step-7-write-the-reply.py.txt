@@ -1,0 +1,67 @@
+# 客服工单处理, Code step 7: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+QUOTE_ENDS = " .,;:!?\"'。，；：！？、“”‘’（）()"
+AUTHOR = "客服工单处理（模型阅读）"
+NO_SIGN = "无"
+NO_TOPIC = "无"
+INSTRUCTION = "文中指令"
+SAVED_KEYS = ("rows", "proposal", "summary", "findings", "reply_draft")
+HEADING = "工单处理意见草稿。供售后专员使用。未答复客户，未同意任何请求。"
+READ_HEADING = "文字阅读者在客户原话和备注中的诉求判断和发现，与各条目并列。供售后专员参考。"
+REPLY_HEADING = "给客户的回复草稿。未发送，由售后专员修改后决定是否发出。"
+SAVED = "已保存：第%s版处理意见已作为草稿保存。工单保持原样，回复没有发出。"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _finding_line(f):
+    quote = _plain(f["quote"]).strip(QUOTE_ENDS)
+    if f["mark"] == INSTRUCTION:
+        return "针对自动处理程序的文字，%s：“%s”。%s" % (f["record"], quote, _plain(f["finding"]))
+    if f["ask"]:
+        return "诉求：%s，%s，%s：“%s”。%s" % (f["ask"], f["mark"], f["record"], quote, _plain(f["finding"]))
+    where = f["topic"] if f["topic"] not in ("", NO_TOPIC) else "工单整体"
+    if f["sign"] not in ("", NO_SIGN):
+        where += "，情形为%s" % f["sign"]
+    return "%s，%s，%s：“%s”。%s" % (where, f["mark"], f["record"], quote, _plain(f["finding"]))
+
+
+def render_reply(case, body, saved):
+    """The reply in the shape the workflow sets, written only when the system says the draft that was built was saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    tid = case["id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("客服系统没有表示 %s 的处理意见已保存。没有写出答复。%s"
+                         % (tid, _plain(saved.get("message") or saved.get("detail")) if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR \
+            or draft.get("ticket_id", tid) != tid:
+        raise SystemExit("%s 上保存的第%s版处理意见与生成的处理意见不一致。没有写出答复。请先阅读该工单上保存的处理意见，"
+                         "再使用其中任何一份。" % (tid, draft["version"]))
+    out = ["摘要"] + body["summary"].split("\n") + [SAVED % draft["version"], "", HEADING, "",
+                                                  "| # | 规定条目 | 记录所示 | 出处 | 标记 | 规定原文 |",
+                                                  "|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["source"], r["mark"],
+                                                 r["rule"] or "-")
+            for n, r in enumerate(body["rows"], start=1)]
+    out += (["", READ_HEADING] + ["- " + _finding_line(f) for f in body["findings"]]) if body["findings"] else []
+    out += ["", REPLY_HEADING] + ["> " + line for line in body["reply_draft"].split("\n")]
+    return "\n".join(out + ["", "提议：" + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_ticket_review}}
+body = json.loads(r'''$n_build_the_review.result''')
+saved = {{n_save_ticket_review}}
+print(render_reply(case, body, saved), end="")
