@@ -1,0 +1,155 @@
+# 客服工单处理, Code step 2: hold the read to the ticket asked for, and print the ids of the ticket, the records it names and every record the first answer names. The same text as answer_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"(?<![A-Za-z0-9])(?:LCK|XSD|SHR|KHD|LCP|LCE|LCG|LCD)-\d+(?![0-9])"
+NOTHING = "未保存任何内容。"
+MOST_IDS = 40
+TOPICS = ("SHR-1", "SHR-3", "SHR-4", "SHR-5", "SHR-6", "SHR-7", "SHR-8")
+UNMEASURED = "无法衡量"
+IN_WARRANTY = "在保修期内"
+NO_RETURN_ASKED = "未登记退货"
+COMPANY_PAYS = "公司承担"
+CUSTOMER_PAYS = "客户承担"
+NO_VISIT = "未登记上门"
+NO_SUM = "未提出金额"
+OVER = "超出上限"
+TO_HEAD = "需交售后主管"
+STANDINGS = {"SHR-1": ("在保修期内", "超出保修期", "不在保修范围", "无法衡量"),
+             "SHR-3": ("未登记退货", "在退货期限内", "超出退货期限", "不适用退货", "无法衡量"),
+             "SHR-4": ("公司承担", "客户承担", "无法衡量"),
+             "SHR-5": ("未登记上门", "已按时安排", "尚在时限内", "已超过时限"),
+             "SHR-6": ("未提出金额", "在上限之内", "超出上限", "无法衡量"),
+             "SHR-7": ("需交售后主管", "无需交售后主管"),
+             "SHR-8": ("已按期答复", "尚在答复期限内", "已超过答复期限")}
+INSIDE = ("在保修期内", "未登记退货", "在退货期限内", "公司承担", "未登记上门", "已按时安排", "尚在时限内", "未提出金额",
+          "在上限之内", "无需交售后主管", "已按期答复", "尚在答复期限内")
+RETURN_ASKS = ("退货", "退款")
+HEAD_COUNT = 3
+READ_KEYS = ("id", "customer_id", "account_id", "channel", "received_at", "order_id", "order_item", "registered_ask",
+             "on_site_requested", "amount_claimed", "first_reply_at", "visit_arranged_at", "status", "handled_by",
+             "message", "notes", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_review", "customer", "account", "seller", "handled_by", "received_written_out", "item", "asks",
+               "signs", "topic_measures", "standing_by_topic", "earlier_tickets", "records_that_may_disagree", "rule_text")
+MEASURE_KEYS = ("topic", "title", "standing", "sentence", "source", "facts")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _measures(case):
+    return _worked(case)["topic_measures"]
+
+
+def _measure_faults(case):
+    """Each topic's mark held to the registered facts beside it, where the read gives them."""
+    faults, worked = [], _worked(case)
+    s, item = worked["standing_by_topic"], worked["item"]
+    if (s["SHR-1"] == UNMEASURED) is not (item is None):
+        faults.append("保修期的标记为%s，而工单%s可以衡量的货物" % (s["SHR-1"], "没有" if item is None else "有"))
+    want = {IN_WARRANTY: COMPANY_PAYS, UNMEASURED: UNMEASURED}.get(s["SHR-1"], CUSTOMER_PAYS)
+    if s["SHR-4"] != want:
+        faults.append("运费承担的标记为%s，而保修期的标记为%s" % (s["SHR-4"], s["SHR-1"]))
+    if item is not None and (s["SHR-3"] == NO_RETURN_ASKED) is (case["registered_ask"] in RETURN_ASKS):
+        faults.append("退货期限的标记为%s，而登记的诉求为%s" % (s["SHR-3"], case["registered_ask"]))
+    if (s["SHR-5"] == NO_VISIT) is bool(case["on_site_requested"]):
+        faults.append("上门响应的标记为%s，而工单%s登记上门服务的要求" % (s["SHR-5"], "有" if case["on_site_requested"] else "没有"))
+    if (s["SHR-6"] == NO_SUM) is not (case["amount_claimed"] is None):
+        faults.append("赔偿上限的标记为%s，而工单%s登记赔偿金额" % (s["SHR-6"], "没有" if case["amount_claimed"] is None else "有"))
+    earlier = worked["earlier_tickets"]
+    if not isinstance(earlier, list) or [x for x in earlier if not isinstance(x, dict) or x.get("ticket") in (None, case["id"])]:
+        faults.append("此前的工单不是一个列表，或其中有本工单")
+        earlier = []
+    should = len(earlier) + 1 >= HEAD_COUNT or s["SHR-6"] == OVER
+    if (s["SHR-7"] == TO_HEAD) is not should:
+        faults.append("交售后主管的标记为%s，而此前的工单有%d张、赔偿上限的标记为%s" % (s["SHR-7"], len(earlier), s["SHR-6"]))
+    apart = item is not None and item.get("order_customer") != case["customer_id"]
+    if bool(worked["records_that_may_disagree"]) is not apart:
+        faults.append("可能不一致之处与工单的客户和订单的客户是否相同不一致")
+    for x in worked["records_that_may_disagree"]:
+        if not isinstance(x, dict) or not _plain(x.get("sentence")) or not isinstance(x.get("records"), list):
+            faults.append("一处可能不一致之处没有说明或记录")
+    told = [x.get("topic") for x in worked["rule_text"] if isinstance(x, dict)]
+    if told != [m["topic"] for m in _measures(case) if m["standing"] not in INSIDE]:
+        faults.append("规定原文不是不在规定之内的那些条目的原文")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the ticket, held to the ticket asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("工单的读取结果不是一份工单处理读取。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("消息写明的是 %s，而读取的工单是 %s。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s 的读取结果缺少%s，处理意见正是依据这些内容写成。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["topic_measures"] or not worked["asks"] or not worked["signs"]:
+        raise SystemExit("客服系统没有给出 %s 的衡量结果、诉求的列表或规定所列情形的列表，无从处理。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["topic_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("一项衡量缺少%s" % "、".join(lacks))
+        elif m["topic"] not in STANDINGS or m["standing"] not in STANDINGS[m["topic"]]:
+            faults.append("%s的标记为“%s”，不在该条目的用语之内" % (m["topic"], m["standing"]))
+        elif not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("%s的衡量没有说明或出处" % m["topic"])
+    if not faults and [m["topic"] for m in worked["topic_measures"]] != list(TOPICS):
+        faults.append("衡量的条目为%s，而应为%s" % ("、".join(str(m["topic"]) for m in worked["topic_measures"]), "、".join(TOPICS)))
+    if not faults and worked["standing_by_topic"] != {m["topic"]: m["standing"] for m in worked["topic_measures"]}:
+        faults.append("各条目的标记与其衡量的标记不一致")
+    for k in ("records_that_may_disagree", "earlier_tickets", "rule_text"):
+        if not faults and not isinstance(worked[k], list):
+            faults.append("%s 不是一个列表" % k)
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s 的读取结果自相矛盾：%s。%s" % (case["id"], "；".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the ticket names: the customer, its service account, the order, the staff member handling it and the
+    earlier tickets of the same customer on the same item."""
+    ids = [case["customer_id"], case["account_id"]] + ([case["order_id"]] if case.get("order_id") else [])
+    return _once(ids + [case["handled_by"]] + [x["ticket"] for x in _worked(case)["earlier_tickets"]])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the ticket, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_ticket_review}}
+answer = r'''$n_ticket_reader.text'''
+print(json.dumps(answer_ids(answer, case, "$n_find_the_ticket.result")), end="")
