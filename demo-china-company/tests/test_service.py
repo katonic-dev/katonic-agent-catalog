@@ -106,11 +106,11 @@ def test_the_review_read_is_the_ticket_as_received_with_the_measures_beside_it(c
 
 
 def test_the_read_of_named_records_gives_each_as_held_and_lists_what_it_does_not_hold(client):
-    r = client.get("/service/records/read", params={"ids": "LCK-7101，XSD-6101、SHR-1, KHD-205 LCP-205, LCE-1702, LCK-7199"},
+    r = client.get("/service/records/read", params={"ids": "LCK-7101，XSD-6101、SHR-1, KHD-205 LCP-205, LCE-1802, LCK-7199"},
                    headers=H).json()
     assert [(i["id"], i["record"]) for i in r["items"]] == [
         ("LCK-7101", "工单"), ("XSD-6101", "销售订单"), ("SHR-1", "售后服务规定条目"), ("KHD-205", "客户服务档案"),
-        ("LCP-205", "往来单位"), ("LCE-1702", "员工")]
+        ("LCP-205", "往来单位"), ("LCE-1802", "员工")]
     assert r["not_held"] == ["LCK-7199"] and "系统中没有：LCK-7199" in r["sentence"]
     assert "review_drafts" not in r["items"][0]["held"]
     too_many = ", ".join(f"LCK-{n}" for n in range(7000, 7041))
