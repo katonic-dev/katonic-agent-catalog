@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-632 agents in 24 packs: 12 industries, 11 departments and 1 language pack. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+633 agents in 24 packs: 12 industries, 11 departments and 1 language pack. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -21,7 +21,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 | Language packs | Agents |
 |---|---|
-| [China (Simplified Chinese)](#china-simplified-chinese) | 3 |
+| [China (Simplified Chinese)](#china-simplified-chinese) | 4 |
 
 ## Banking
 
@@ -815,11 +815,12 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## China (Simplified Chinese)
 
-3 agents and 37 tests, built against Lanchuan Group (澜川集团), a simulated manufacturing and trading group in eastern China. [The pack](../china/README.md).
+4 agents and 49 tests, built against Lanchuan Group (澜川集团), a simulated manufacturing and trading group in eastern China. [The pack](../china/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
 | [合同审查](../china/agents/contract-review/README.md) | 法务与合同 | 对交易对方发来的采购合同或销售合同，按合同条款手册 HTC-1 至 HTC-8 逐个主题列出法务系统的衡量结果：标准立场、可接受立场、超出底线、缺少必备条款或正文与附件不一致，另列手册未涉及的条款和与交易对方之间的未结争议，并为每个不是标准立场的主题附上手册的标准措辞。 | Workflow, event-triggered |
 | [公文写作与校核](../china/agents/official-document-check/README.md) | 综合办公室 | 对部门提交综合办公室校核的公文草稿（通知、请示、报告、函或会议纪要），按公司的公文管理办法 GWR-1 至 GWR-7 逐项列出综合办公室系统的校核结果：必备要素、发文字号的格式和顺序号、标题、请示的一文一事、附件、签发层级、成文日期与办理期限，另列发文登记中重号的发文字号作为控制点。 | Workflow, event-triggered |
 | [发票与报销审核](../china/agents/expense-claim-check/README.md) | 财务与报销 | 对员工提交的报销单，按公司报销制度 BXZ-1 至 BXZ-7 逐行列出财务系统的衡量结果：符合制度、缺少发票、报销金额与发票价税合计不一致、发票购买方与报销主体不符、不在报销期限内或超出限额，另列与本单其他行或其他报销单重复的发票号码和报销总额所需的审批层级，并为每个不符合制度的行附上制度原文。 | Workflow, event-triggered |
+| [投标文件审查](../china/agents/bid-document-review/README.md) | 采购与招标 | 公司作为采购方发起招标，对供应商递交的一份投标文件，按公司招标管理办法 ZBR-1 至 ZBR-8 逐条列出采购系统的衡量结果：递交时间、资格证明文件、投标保证金、投标有效期、投标总价与报价明细的合计、最高限价、交货期和商务偏离表声明的偏离，每条标为符合、逾期递交、未提交、不符合、报价计算不一致、超出最高限价或有声明偏离，并为每条不符合的办法附上条文。 | Workflow, event-triggered |
 
