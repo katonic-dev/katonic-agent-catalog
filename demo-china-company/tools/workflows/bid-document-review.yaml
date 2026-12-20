@@ -1,0 +1,126 @@
+# The steps of the Bid Document Review (投标文件审查) workflow, for tools/make_workflow_files.py, which writes from them and from
+# china/agents/bid-document-review/workflow/step.py the Code step files, and for tools/make_canvases.py, which takes from
+# them each step's id, tool, connection and arguments. The README of that workflow/ folder gives the same steps as a
+# table, in words, with the same titles. Node ids are the placeholders the Code steps use: n_<the step>. An agent step
+# hands the reading to the published chat agent whose instructions are the folder's instructions.md; a Code step reads
+# its reply as $n_<step>.text. Two Tool steps call read_procurement_records, each with the ids of one answer, so a Tool step's
+# id names what it does and not the tool.
+
+name: 投标文件审查
+connection: procurement
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_bid
+    kind: code
+    title: 找出投标文件编号
+    file: code-step-1-find-the-bid.py.txt
+    does: the one bid id the message names
+    runs: [find_bid]
+    tail: |
+      # The message reaches the step as $trigger.message, with the form's field after it.
+      message = r'''$trigger.message'''
+      print(find_bid(message), end="")
+  - id: n_get_bid_review
+    kind: tool
+    title: 读取投标文件及衡量结果
+    args: {bid_id: $n_find_the_bid.result}
+  - id: n_bid_reader
+    kind: agent
+    title: 投标文件阅读者
+    display_name: 投标文件阅读者
+    message: 阅读投标文件 $n_find_the_bid.result，供投标文件审查使用。
+    timeout_s: 240
+  - id: n_name_the_records_of_the_first_answer
+    kind: code
+    title: 列出第一次回答所涉记录
+    file: code-step-2-name-the-records-of-the-first-answer.py.txt
+    does: hold the read to the bid asked for, and print the ids of the bid, the records it names and every record the first answer names
+    runs: [answer_ids]
+    tail: |
+      case = {{n_get_bid_review}}
+      answer = r'''$n_bid_reader.text'''
+      print(json.dumps(answer_ids(answer, case, "$n_find_the_bid.result")), end="")
+  - id: n_read_the_records_of_the_first_answer
+    kind: tool
+    title: 读取第一次回答所涉记录
+    tool: read_procurement_records
+    args: {ids: $n_name_the_records_of_the_first_answer.json.ids}
+  - id: n_check_the_first_answer
+    kind: code
+    title: 核对第一次回答
+    file: code-step-3-check-the-first-answer.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
+    tail: |
+      case = {{n_get_bid_review}}
+      records = {{n_read_the_records_of_the_first_answer}}
+      answer = r'''$n_bid_reader.text'''
+      print(json.dumps(first_check(answer, case, records, "$n_find_the_bid.result"), ensure_ascii=False), end="")
+  - id: n_bid_reader_second_reading
+    kind: agent
+    title: 投标文件阅读者，第二次阅读
+    display_name: 投标文件阅读者
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 240
+  - id: n_name_the_records_of_the_answer
+    kind: code
+    title: 列出所用回答涉及的记录
+    file: code-step-4-name-the-records-of-the-answer.py.txt
+    does: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second
+    runs: [chosen_ids]
+    tail: |
+      case = {{n_get_bid_review}}
+      first = r'''$n_bid_reader.text'''
+      second = r'''$n_bid_reader_second_reading.text'''
+      result = r'''$n_check_the_first_answer.result'''
+      print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_bid.result")), end="")
+  - id: n_read_the_records_of_the_answer
+    kind: tool
+    title: 读取所用回答涉及的记录
+    tool: read_procurement_records
+    args: {ids: $n_name_the_records_of_the_answer.json.ids}
+  - id: n_check_the_answer
+    kind: code
+    title: 核对回答
+    file: code-step-5-check-the-answer.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print what was checked
+    runs: [final_answer, checked_summary]
+    tail: |
+      case = {{n_get_bid_review}}
+      first_records = {{n_read_the_records_of_the_first_answer}}
+      records = {{n_read_the_records_of_the_answer}}
+      first = r'''$n_bid_reader.text'''
+      second = r'''$n_bid_reader_second_reading.text'''
+      checked = final_answer(first, second, case, first_records, records, "$n_find_the_bid.result")
+      print(json.dumps(checked_summary(checked), ensure_ascii=False), end="")
+  - id: n_build_the_review
+    kind: code
+    title: 生成审查意见
+    file: code-step-6-build-the-review.py.txt
+    does: take the same checked answer again, write the rows from the system's measures, keep the rules' proposal and print every field of the save
+    runs: [final_answer, save_body]
+    tail: |
+      case = {{n_get_bid_review}}
+      first_records = {{n_read_the_records_of_the_first_answer}}
+      records = {{n_read_the_records_of_the_answer}}
+      first = r'''$n_bid_reader.text'''
+      second = r'''$n_bid_reader_second_reading.text'''
+      checked = final_answer(first, second, case, first_records, records, "$n_find_the_bid.result")
+      print(json.dumps(save_body(checked, case), ensure_ascii=False), end="")
+  - id: n_save_bid_review
+    kind: tool
+    title: 保存草稿
+    args: {bid_id: $n_build_the_review.json.bid_id, rows: $n_build_the_review.json.rows,
+           proposal: $n_build_the_review.json.proposal, summary: $n_build_the_review.json.summary,
+           findings: $n_build_the_review.json.findings, drafted_by: $n_build_the_review.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: 写出答复
+    file: code-step-7-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_bid_review}}
+      body = json.loads(r'''$n_build_the_review.result''')
+      saved = {{n_save_bid_review}}
+      print(render_reply(case, body, saved), end="")
