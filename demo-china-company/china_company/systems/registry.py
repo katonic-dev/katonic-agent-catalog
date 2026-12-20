@@ -51,7 +51,7 @@ def build(ctx: Ctx):
     def get_employee(employee_id: str = Path(..., description="员工编号，例如 LCE-1002。")):
         e = employee_of(d(), employee_id)
         if e is None:
-            raise not_found("员工", employee_id.strip().upper(), "员工编号为 LCE-1000 至 LCE-1601 之间登记的编号。未保存任何内容。")
+            raise not_found("员工", employee_id.strip().upper(), "员工编号为 LCE-1000 至 LCE-1704 之间登记的编号。未保存任何内容。")
         dep = department_of(d(), e["department_id"]) or {}
         return {**e, "department_name": dep.get("name")}
 
