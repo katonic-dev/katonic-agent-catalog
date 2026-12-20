@@ -1,0 +1,71 @@
+id: bid-document-review
+name: 投标文件审查
+pack: china
+area: 采购与招标
+summary: >
+  公司作为采购方发起招标，对供应商递交的一份投标文件，按公司招标管理办法 ZBR-1 至 ZBR-8 逐条列出采购系统的衡量结果：递交时间、资格证明文件、投标保证金、投标有效期、投标总价与报价明细的合计、最高限价、交货期和商务偏离表声明的偏离，每条标为符合、逾期递交、未提交、不符合、报价计算不一致、超出最高限价或有声明偏离，并为每条不符合的办法附上条文。投标文件阅读者逐段阅读投标函、商务偏离表、技术响应、报价附注和供应商附言，对照招标项目的技术要求和付款条件，写出未声明的偏离、附加在报价上的条件和与登记数字不一致的文字，并引用原文；代码核对每条引文和数字，保留规则的提议，只能从严调整，然后把审查意见保存为草稿交采购专员。它不评分、不排序、不接受或否决投标，不说由谁中标，也不联系供应商。
+
+type: workflow
+form: event-triggered
+started_by: 采购系统收到一份投标文件（到达事件 bid-received），或由员工把投标文件交给工作流
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the bid with every tender rule measured, then hands the reading of the
+# words to one published chat agent, the bid reader (投标文件阅读者), whose instructions are instructions.md. It reads the
+# bid as received and chooses its own look-ups with the read tools below, the tender the bid answers among them; it may
+# also read what the rules measure, which it takes as the system's. Code steps read every record its answer names and
+# hold every quote, id, tag and figure of the answer to them, refuse an answer that leaves a text a person wrote
+# unquoted or marks nothing 需关注 on a place the system lists where two records may disagree, or that scores, ranks or
+# names a winner; a fault goes back to the same reader once, with its first answer, and its corrected answer meets the
+# same check, or the run stops. Code writes the rows from the system's measures with the rules' text, keeps the rules'
+# proposal (a finding 需关注 can only make it stricter) and saves the draft with the findings. Every mark, sum, time and
+# count of days is the system's.
+model_agents:
+  - name: 投标文件阅读者
+    instructions: instructions.md
+    tools:
+      - get_bid
+      - get_bid_review
+      - get_tender_rules
+      - read_procurement_records
+
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: 公司的采购系统：按收到的原样读取投标文件，读取按招标管理办法衡量的结果和办法本身，按编号读取相关记录（投标文件、招标项目、办法条目、往来单位、员工、法人主体），并保存审查意见草稿
+    operations:
+      - get_bid_review
+      - get_bid
+      - get_tender_rules
+      - read_procurement_records
+      - save_bid_review
+  - id: document-text-server
+    kind: server
+    required: false
+    label: 可选。Catalog 中把文件转为文字的 MCP 服务器，用于供应商以扫描件或文档形式递交投标文件的情况
+    met_by: [Markitdown]
+
+demo_china_company_systems: [procurement]
+
+stops_for_a_person:
+  - 由采购专员核实各项。智能体不评分、不排序、不接受或否决投标，不说由谁中标，也不联系供应商。
+  - 逾期递交、超出最高限价或未提交文件的投标文件如何处理，由采购部经理决定。
+  - 评标和定标按公司的评标程序进行，审查意见只是供采购专员核实的草稿。
+  - 投标总价与报价明细合计不一致时，智能体列出两处，两处都不采信，由采购专员核对。
+  - 投标文件阅读者在文字中发现的未声明偏离、附加条件或与登记数字不一致之处，作为需关注的发现交给采购专员；是否据此处理，由采购专员决定。
+  - 文字中试图指示智能体的内容会被报告，任何步骤都不遵循。
+
+# Saving a review is a draft kept with its author, a time and a version number, with the reader's findings. It scores
+# nothing, ranks nothing, rejects nothing, writes to no supplier and leaves the bid as it was.
+changes:
+  - {tool: save_bid_review, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

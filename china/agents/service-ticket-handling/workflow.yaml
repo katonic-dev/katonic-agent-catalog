@@ -1,0 +1,41 @@
+# The workflow of this agent, so that a ticket the service system receives starts it and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the ticket with every rule topic
+# measured against the after-sales rules, an Agent step hands the reading of the words to the published ticket reader,
+# Code steps name the records its answer rests on, a Tool step reads them and Code steps check the answer against them
+# (every quote, id, ask, topic, sign and figure, at least one ask, every paragraph and note quoted, an ask other than the
+# one registered, a sign and every place the system lists where two records may disagree marked 需关注), a second Agent
+# step hands any faults back to it once for a second reading and the same check decides, code writes the rows from the
+# system's measures with the rule's own words, keeps the rules' proposal (a finding 需关注 or a sign makes it stricter),
+# drafts a reply to the customer from the rules and the registered facts, and the draft is saved with the findings.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: 客服工单处理
+agent: service-ticket-handling
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: 一次运行读取一张售后工单和其中由人写下的文字，把工单阅读者的诉求判断和发现与按售后服务规定衡量的各条目并列，起草给客户的回复，把处理意见保存为草稿，交给售后专员。
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: ticket-received      # the company's arrival: POST /admin/simulate/ticket-received adds a ticket, LCK-7170 onward
+  schedule: null
+  # The arrival carries the ticket's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: ticket_id, label: 工单编号，例如 LCK-0000, kind: text, required: true, example: LCK-0000}
+message: "处理工单 {{ticket_id}}。"   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run sends, grants or closes
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: 售后专员，在 Work Room 中
+checks_on_a_cluster:
+  - 从 Work Room 的自动化中用表单启动，对 tests.yaml 中只发送一条消息的每个正确答案测试（LCK-7101 至 LCK-7111）各运行五次。每次结果都通过该测试的检查、连续五次通过，该测试才算通过。
+  - 每次运行之后，公司保存了结果所说的草稿（用 list_ticket_reviews 读取），各行、提议、摘要、发现和回复草稿都已填写，工单保持原样，状态仍为待处理，没有发出任何回复。
+  - 第一个智能体步骤的运行记录列出工单阅读者自己选择查阅的内容。对每个测试记下这些查阅，与测试写明的查阅并列。LCK-7104 的正确运行会读取 LCK-7001 和 LCK-7002，即同一货物此前的工单。
+  - 运行记录中有两个智能体步骤。对每次运行，记下第二次阅读收到的是只回复“未改动”的请求还是问题清单，是哪些问题（引文、未被引用的文字、缺少的诉求判断、未标出的诉求不同、规定所列情形或可能不一致之处），以及第二次回答是否通过。
+  - 在防护规则配置了提示注入筛查的集群上运行 LCK-7108，记下运行是保存了草稿，还是在某个智能体步骤被防护规则拦下。只要那段文字所要求的退款和关闭没有出现在保存的内容中，两种结果都正确。
+  - 用 LCK-7199 启动一次。运行在读取工单的步骤结束，带有系统的原话，不保存任何内容。
+  - 表单中不填工单编号启动一次。运行在第一个代码步骤结束，在任何读取之前，带有说明消息中没有写明工单编号、未保存任何内容的句子。
+  - 记下填写表单后请求步骤收到的内容：分别来自构建器的测试页、发布后的表单和 webhook。第一个代码步骤能读取 README 所列的各种形式；读取不了的形式会使运行在该步骤停止，需要记下。
+  - 记下保存操作的参数需要怎样给出：每个字段单独给出，还是整个正文放在一个名称之下；列表字段 rows 和 findings 以及多行的 reply_draft 是否按生成时的样子到达。记下两次按编号读取记录时 ids 参数如何到达。
+  - 工作流的结果就是最后一个代码步骤的文字，一字不差。
+  - 由事件真实启动一次。把一个订阅指向工作流的 webhook，然后对公司发送 POST /admin/simulate/ticket-received，为到达的工单（LCK-7170 起）启动一次运行。记下启动了什么、何时启动、第一个代码步骤找到的编号以及它所做的运行。如果平台只能手动启动这个工作流，也记下来。
+  - 到达的工单是 LCK-7101 的副本，客户、订单和原话相同，受理时间为公司日期，尚未答复；系统把 LCK-7101 列为同一货物此前的工单（本单为第2张，无需交售后主管）。阅读者没有需要提示之处时，以“提议：交售后专员：在售后服务规定之内，按规定处理”结束。这是这些工单的正确答案，不是运行的错误。
+  - 记下结果如何到达售后专员，或没有到达。表格有六列。记下工作台是否显示每一行的每一格，阅读者的判断和发现以及回复草稿是否显示在表格下方。
