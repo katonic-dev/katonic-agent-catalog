@@ -33,6 +33,7 @@ DEPARTMENTS = [
     ("LCD-6", "综合办公室", "LCG-1", "LCE-1401"),
     ("LCD-7", "生产部", "LCG-2", "LCE-1501"),
     ("LCD-8", "人力资源部", "LCG-1", "LCE-1601"),
+    ("LCD-9", "售后服务部", "LCG-2", "LCE-1701"),
 ]
 
 # employee id, name, title, department, manager, days since joining (counted back from the company date)
@@ -52,6 +53,9 @@ EMPLOYEES = [
     ("LCE-1402", "白若琳", "文秘", "LCD-6", "LCE-1401", 545),
     ("LCE-1501", "何志远", "生产部经理", "LCD-7", "LCE-1000", 3105),
     ("LCE-1601", "梁晓峰", "人力资源部经理", "LCD-8", "LCE-1000", 2190),
+    ("LCE-1701", "杜昕然", "售后主管", "LCD-9", "LCE-1000", 2740),
+    ("LCE-1702", "邵嘉禾", "售后专员", "LCD-9", "LCE-1701", 1180),
+    ("LCE-1703", "温语晨", "客服专员", "LCD-9", "LCE-1701", 395),
 ]
 
 # counterparty id, name, role, days since the first deal (counted back from the company date)
