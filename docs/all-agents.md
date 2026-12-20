@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-632 agents in 24 packs: 12 industries, 11 departments and 1 language pack. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+633 agents in 24 packs: 12 industries, 11 departments and 1 language pack. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -21,7 +21,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 | Language packs | Agents |
 |---|---|
-| [China (Simplified Chinese)](#china-simplified-chinese) | 3 |
+| [China (Simplified Chinese)](#china-simplified-chinese) | 4 |
 
 ## Banking
 
@@ -815,10 +815,11 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## China (Simplified Chinese)
 
-3 agents and 37 tests, built against Lanchuan Group (澜川集团), a simulated manufacturing and trading group in eastern China. [The pack](../china/README.md).
+4 agents and 53 tests, built against Lanchuan Group (澜川集团), a simulated manufacturing and trading group in eastern China. [The pack](../china/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
+| [客服工单处理](../china/agents/service-ticket-handling/README.md) | 客户服务与售后 | 对客户提出的售后工单，按售后服务规定 SHR-1 至 SHR-8 逐个条目列出客服系统根据登记事实的衡量结果：是否在保修期内、 是否在退货期限内、运费由谁承担、上门服务是否在响应时限之内、赔偿金额是否超出上限、是否须交售后主管、首次答复是否超过 期限，另列同一客户就同一货物此前的工单和工单与订单客户不一致之处，并为每个不在规定之内的条目附上规定原文。 | Workflow, event-triggered |
 | [合同审查](../china/agents/contract-review/README.md) | 法务与合同 | 对交易对方发来的采购合同或销售合同，按合同条款手册 HTC-1 至 HTC-8 逐个主题列出法务系统的衡量结果：标准立场、可接受立场、超出底线、缺少必备条款或正文与附件不一致，另列手册未涉及的条款和与交易对方之间的未结争议，并为每个不是标准立场的主题附上手册的标准措辞。 | Workflow, event-triggered |
 | [公文写作与校核](../china/agents/official-document-check/README.md) | 综合办公室 | 对部门提交综合办公室校核的公文草稿（通知、请示、报告、函或会议纪要），按公司的公文管理办法 GWR-1 至 GWR-7 逐项列出综合办公室系统的校核结果：必备要素、发文字号的格式和顺序号、标题、请示的一文一事、附件、签发层级、成文日期与办理期限，另列发文登记中重号的发文字号作为控制点。 | Workflow, event-triggered |
 | [发票与报销审核](../china/agents/expense-claim-check/README.md) | 财务与报销 | 对员工提交的报销单，按公司报销制度 BXZ-1 至 BXZ-7 逐行列出财务系统的衡量结果：符合制度、缺少发票、报销金额与发票价税合计不一致、发票购买方与报销主体不符、不在报销期限内或超出限额，另列与本单其他行或其他报销单重复的发票号码和报销总额所需的审批层级，并为每个不符合制度的行附上制度原文。 | Workflow, event-triggered |
