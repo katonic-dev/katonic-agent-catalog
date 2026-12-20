@@ -1,0 +1,147 @@
+# 投标文件审查, Code step 4: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second. The same text as chosen_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"(?<![A-Za-z0-9])(?:LCB|LCT|ZBR|LCP|LCE|LCG)-\d+(?![0-9])"
+NOTHING = "未保存任何内容。"
+MOST_IDS = 40
+RULES = ("ZBR-1", "ZBR-2", "ZBR-3", "ZBR-4", "ZBR-5", "ZBR-6", "ZBR-7", "ZBR-8")
+LATE = "逾期递交"
+MISMATCH = "报价计算不一致"
+OVER = "超出最高限价"
+DECLARED = "有声明偏离"
+STANDINGS = ("符合", "逾期递交", "未提交", "不符合", "报价计算不一致", "超出最高限价", "有声明偏离")
+NEITHER = "系统不判断哪一处为准。"
+READ_KEYS = ("id", "tender_id", "supplier_id", "received_by", "submitted_at", "registered", "sections", "price_schedule",
+             "cover_note", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_review", "tender", "supplier", "entity", "received_by", "submitted_written_out", "line_total",
+               "rule_measures", "standing_by_rule", "records_that_may_disagree", "rule_text")
+MEASURE_KEYS = ("rule", "title", "standing", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _yuan(amount):
+    return "{:,.2f}元".format(float(amount))
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _measures(case):
+    return _worked(case)["rule_measures"]
+
+
+def _measure(case, rule):
+    return [m for m in _measures(case) if m["rule"] == rule][0]
+
+
+def _measure_faults(case):
+    """Each mark held to the figures beside it, where the read gives them."""
+    faults, worked = [], _worked(case)
+    registered, tender = case["registered"] or {}, worked["tender"] or {}
+    late = str(case["submitted_at"]) > str(tender.get("deadline"))
+    if (_measure(case, "ZBR-1")["standing"] == LATE) is not late:
+        faults.append("ZBR-1 的标记为%s，而递交时间为%s、投标截止时间为%s" % (_measure(case, "ZBR-1")["standing"],
+                                                                 case["submitted_at"], tender.get("deadline")))
+    total, lines = float(registered.get("total") or 0), float(worked["line_total"])
+    zbr5 = _measure(case, "ZBR-5")
+    if (zbr5["standing"] == MISMATCH) is not (abs(total - lines) >= 0.005):
+        faults.append("ZBR-5 的标记为%s，而投标总价为%s、报价明细合计为%s" % (zbr5["standing"], _yuan(total), _yuan(lines)))
+    if zbr5["standing"] == MISMATCH and NEITHER not in zbr5["sentence"]:
+        faults.append("ZBR-5 的标记为报价计算不一致，但说明没有写明系统不判断哪一处为准")
+    zbr6 = _measure(case, "ZBR-6")
+    if (zbr6["standing"] == OVER) is not (total > float(tender.get("ceiling") or 0)):
+        faults.append("ZBR-6 的标记为%s，而投标总价为%s、最高限价为%s" % (zbr6["standing"], _yuan(total),
+                                                                _yuan(tender.get("ceiling") or 0)))
+    declared = int(registered.get("declared_deviations") or 0)
+    if (_measure(case, "ZBR-8")["standing"] == DECLARED) is not (declared > 0):
+        faults.append("ZBR-8 的标记为%s，而登记的声明偏离为%d项" % (_measure(case, "ZBR-8")["standing"], declared))
+    for item in worked["records_that_may_disagree"]:
+        if not isinstance(item, dict) or item.get("rule") not in RULES or not _plain(item.get("sentence")):
+            faults.append("一处可能不一致之处没有 ZBR-1 至 ZBR-8 的条目或没有说明")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the bid, held to the bid asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("投标文件的读取结果不是一份投标文件审查读取。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("消息写明的是 %s，而读取的投标文件是 %s。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s 的读取结果缺少%s，审查意见正是依据这些内容写成。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["rule_measures"] or not (worked["supplier"] or {}).get("id") or not (worked["tender"] or {}).get("id"):
+        raise SystemExit("采购系统没有给出 %s 的衡量结果、供应商或招标项目，无从审查。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["rule_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("一项衡量缺少%s" % "、".join(lacks))
+        elif m["standing"] not in STANDINGS:
+            faults.append("%s 的标记为“%s”，不在以下用语之内：%s" % (m["rule"], m["standing"], "、".join(STANDINGS)))
+        elif not _plain(m["title"]) or not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("%s 的衡量没有名称、说明或出处" % m["rule"])
+    if not faults and tuple(m["rule"] for m in worked["rule_measures"]) != RULES:
+        faults.append("衡量的条目为%s，而审查意见应给出%s" % ("、".join(m["rule"] for m in worked["rule_measures"]),
+                                                    "、".join(RULES)))
+    if not faults and worked["standing_by_rule"] != {m["rule"]: m["standing"] for m in worked["rule_measures"]}:
+        faults.append("各条的标记与其衡量的标记不一致")
+    if not faults and not isinstance(worked["records_that_may_disagree"], list):
+        faults.append("可能不一致之处不是一个列表")
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s 的读取结果自相矛盾：%s。%s" % (case["id"], "；".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the bid names: its supplier, the tender it answers, the officer who received it and the entity that buys."""
+    return _once([case["supplier_id"], case["tender_id"], case["received_by"], (_worked(case)["entity"] or {}).get("id")])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the bid, the records it names and every id the answer names,
+    as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+def chosen_ids(first, second, result, case, asked=""):
+    """The ids to read for the answer the rest of the graph uses: the first where the first check passed, else the second."""
+    passed = (_loaded(result) or {}).get("passed") is True
+    return answer_ids(first if passed else second, case, asked)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_bid_review}}
+first = r'''$n_bid_reader.text'''
+second = r'''$n_bid_reader_second_reading.text'''
+result = r'''$n_check_the_first_answer.result'''
+print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_bid.result")), end="")

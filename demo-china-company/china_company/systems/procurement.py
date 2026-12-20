@@ -215,7 +215,8 @@ def build(ctx: Ctx):
         entity = entity_of(d(), t["entity_id"]) or {}
         return {**received_only(b, DRAFTS), "added_by_the_company": {
             "day_of_the_review": cn_date(today),
-            "tender": {"id": t["id"], "title": t["title"], "ceiling": t["ceiling"], "deadline_written_out": cn_time(t["deadline"]),
+            "tender": {"id": t["id"], "title": t["title"], "ceiling": t["ceiling"], "deadline": t["deadline"],
+                       "deadline_written_out": cn_time(t["deadline"]),
                        "officer": named(d(), t["officer_id"])},
             "supplier": {"id": sp.get("id"), "name": sp.get("name"), "role": sp.get("role")},
             "entity": {"id": entity.get("id"), "name": entity.get("name")},
