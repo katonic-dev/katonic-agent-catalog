@@ -2,17 +2,18 @@
 
 **In English.** A simulated company for testing AI agents written in Simplified Chinese: Lanchuan Group (澜川集团), a manufacturing and trading group in eastern China with about 1,500 staff and three entities, keeping its books in 人民币. It serves the systems the agents of the [china pack](../china/README.md) read and save drafts to, each with an OpenAPI 3.0.3 document and an MCP address (streamable HTTP and SSE). Every record, rule, operation description and reply a model reads is in Chinese; operation names, field names and record ids are ASCII. The same company date gives the same data on every start. Nothing here describes a real company, product, body, court or person, and no law is cited: the positions the agents check against are the company's own rules.
 
-澜川集团是模拟的公司，本服务中的每一名员工、每一家往来单位、每一份合同、每一宗争议、每一张报销单和发票以及每一条记录都是模拟的。它模拟一家华东地区制造与贸易集团的业务系统，约1,500名员工，三家法人主体，以人民币记账，供 [china 包](../china/README.md)的智能体读取和保存草稿。
+澜川集团是模拟的公司，本服务中的每一名员工、每一家往来单位、每一份合同、每一宗争议、每一张报销单和发票、每一个产品和每一篇文案以及每一条记录都是模拟的。它模拟一家华东地区制造与贸易集团的业务系统，约1,500名员工，三家法人主体，以人民币记账，供 [china 包](../china/README.md)的智能体读取和保存草稿。
 
 ## 系统
 
 | 系统 | 路径 | 保存的内容 | 操作 |
 |---|---|---|---|
-| 组织与往来单位 | /registry | 三家法人主体（LCG-）、八个部门（LCD-）、记录中提到的员工（LCE-）、往来单位（LCP-） | 7，均只读 |
+| 组织与往来单位 | /registry | 三家法人主体（LCG-）、九个部门（LCD-）、记录中提到的员工（LCE-）、往来单位（LCP-） | 7，均只读 |
 | 法务 | /legal | 合同条款手册（HTC-1 至 HTC-8）、待审查的合同（LCC-）、争议案件（LCZ-）、合同审查意见草稿 | 8：7 个只读，1 个保存草稿 |
 | 财务 | /finance | 公司报销制度（BXZ-1 至 BXZ-7）、报销单及所附发票和附言（BXD-）、报销审核意见草稿 | 7：6 个只读，1 个保存草稿 |
 | 综合办公室 | /office | 公文管理办法（GWR-1 至 GWR-8）和规范用语（GWY-1 至 GWY-10）、发文登记（GWF-）、待校核的公文草稿（GWD-）、公文校核意见草稿 | 8：7 个只读，1 个保存草稿 |
 | 采购 | /procurement | 招标管理办法（ZBR-1 至 ZBR-8）、公司作为采购方发起的招标项目（LCT-）、供应商递交的投标文件（LCB-）、投标文件审查意见草稿 | 8：7 个只读，1 个保存草稿 |
+| 营销 | /marketing | 营销文案管理规定（YXR-1 至 YXR-8，含公司禁用词清单）、澜悦小家电的产品登记（LCS-）、待校核的小红书和抖音文案草稿（LCM-）、文案校核意见草稿 | 8：7 个只读，1 个保存草稿 |
 
 每个系统在 `/<系统>/openapi.json` 给出 OpenAPI 文档，在 `/<系统>/docs` 给出接口文档页（不从互联网加载任何内容），在 `/<系统>/mcp` 和 `/<系统>/sse` 给出 MCP 地址。每个操作都写明它对数据做什么（`x-effect` 为 `read`、`draft` 或 `change`），POST 操作的摘要以（只读）、（草稿）或（变更）结尾。这里没有任何操作会接受条款、签署、盖章、编发文字号、签发、印发、发出回复、批准报销、评标定标、付款或删除任何内容。
 

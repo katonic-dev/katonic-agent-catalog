@@ -1,0 +1,150 @@
+# 营销文案校核, Code step 2: hold the read to the draft asked for, and print the ids of the draft, the records it names and every record the first answer names. The same text as answer_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"(?<![A-Za-z0-9])(?:LCM|LCS|YXR|LCE|LCD|LCG)-\d+(?![0-9])"
+NOTHING = "未保存任何内容。"
+MOST_IDS = 40
+CHECKS = ("YXR-1", "YXR-2", "YXR-3", "YXR-4", "YXR-5", "YXR-6", "YXR-7")
+MEETS = "符合规定"
+BREAKS = "不符合规定"
+PRICE_APART = "价格与立减不一致"
+NOT_APPLICABLE = "不适用"
+STANDINGS = ("符合规定", "不符合规定", "与登记不符", "价格与立减不一致", "审核层级不足", "不适用")
+NEITHER = "系统不判断哪一处为准。"
+READ_KEYS = ("id", "channel", "format", "product_id", "department_id", "prepared_by", "approver", "submitted_at",
+             "planned_on", "title", "paragraphs", "hashtags", "note", "claims", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_check", "department", "entity", "product", "prepared_by", "approver", "submitted_written_out",
+               "planned_written_out", "channel_limits", "check_measures", "standing_by_check", "records_that_may_disagree",
+               "approved_selling_points", "not_allowed_words", "disclosure_line")
+MEASURE_KEYS = ("check", "title", "standing", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _measures(case):
+    return _worked(case)["check_measures"]
+
+
+def _measure(case, check):
+    return [m for m in _measures(case) if m["check"] == check][0]
+
+
+def _stated(case):
+    claims = case.get("claims") or {}
+    return claims.get("price") is not None or claims.get("cut") is not None
+
+
+def _tags(case):
+    return [t for t in case.get("hashtags") or [] if str(t).strip()]
+
+
+def _measure_faults(case):
+    """Each standing held to the record beside it, where the read gives the record."""
+    faults, worked = [], _worked(case)
+    stated = _stated(case)
+    for check in ("YXR-1", "YXR-5"):
+        if (_measure(case, check)["standing"] == NOT_APPLICABLE) is stated:
+            faults.append("%s 的标记为%s，而文案登记单%s促销价或立减金额" % (check, _measure(case, check)["standing"],
+                                                             "登记了" if stated else "没有登记"))
+    yxr6, limits = _measure(case, "YXR-6"), worked["channel_limits"]
+    title, tags = case.get("title") or "", _tags(case)
+    fits = 0 < len(title) <= limits["title_most"] and limits["tags_least"] <= len(tags) <= limits["tags_most"]
+    if (yxr6["standing"] == MEETS) is not fits:
+        faults.append("YXR-6 的标记为%s，而标题共%d字、话题标签%d个，%s的限制为标题不超过%d字、话题标签%d至%d个" % (
+            yxr6["standing"], len(title), len(tags), case["channel"], limits["title_most"], limits["tags_least"],
+            limits["tags_most"]))
+    yxr7 = _measure(case, "YXR-7")
+    if not case.get("approver") and yxr7["standing"] != BREAKS:
+        faults.append("YXR-7 的标记为%s，而草稿没有写明审核人" % yxr7["standing"])
+    yxr1 = _measure(case, "YXR-1")
+    listed = [x.get("check") for x in worked["records_that_may_disagree"] if isinstance(x, dict)]
+    if (yxr1["standing"] == PRICE_APART) is not ("YXR-1" in listed):
+        faults.append("YXR-1 的标记为%s，而可能不一致之处%s YXR-1" % (yxr1["standing"], "列有" if "YXR-1" in listed else "没有列出"))
+    if yxr1["standing"] == PRICE_APART and NEITHER not in yxr1["sentence"]:
+        faults.append("YXR-1 的标记为价格与立减不一致，但说明没有写明系统不判断哪一处为准")
+    for item in worked["records_that_may_disagree"]:
+        if not isinstance(item, dict) or item.get("check") not in CHECKS or not _plain(item.get("sentence")):
+            faults.append("一处可能不一致之处没有 YXR-1 至 YXR-7 的校核项或没有说明")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the draft, held to the draft asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("文案草稿的读取结果不是一份文案校核读取。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("消息写明的是 %s，而读取的文案草稿是 %s。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s 的读取结果缺少%s，校核意见正是依据这些内容写成。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["check_measures"] or not (worked["product"] or {}).get("id") or not isinstance(worked["channel_limits"], dict):
+        raise SystemExit("营销系统没有给出 %s 的校核结果、所推广的产品或渠道的限制，无从校核。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["check_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("一项校核缺少%s" % "、".join(lacks))
+        elif m["standing"] not in STANDINGS:
+            faults.append("%s 的标记为“%s”，不在以下用语之内：%s" % (m["check"], m["standing"], "、".join(STANDINGS)))
+        elif not _plain(m["title"]) or not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("%s 的校核没有名称、说明或出处" % m["check"])
+    if not faults and tuple(m["check"] for m in worked["check_measures"]) != CHECKS:
+        faults.append("校核项为%s，而校核意见应给出%s" % ("、".join(m["check"] for m in worked["check_measures"]),
+                                                "、".join(CHECKS)))
+    if not faults and worked["standing_by_check"] != {m["check"]: m["standing"] for m in worked["check_measures"]}:
+        faults.append("各校核项的标记与其校核的标记不一致")
+    for k in ("records_that_may_disagree", "approved_selling_points", "not_allowed_words"):
+        if not faults and not isinstance(worked[k], list):
+            faults.append("%s 不是一个列表" % k)
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s 的读取结果自相矛盾：%s。%s" % (case["id"], "；".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the draft names: its department, the drafter, the approver and the product."""
+    ids = [case["department_id"], case["prepared_by"]] + ([case["approver"]] if case.get("approver") else [])
+    return _once(ids + [case["product_id"]])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the draft, the records it names and every id the answer names,
+    as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_copy_review}}
+answer = r'''$n_copy_reader.text'''
+print(json.dumps(answer_ids(answer, case, "$n_find_the_copy.result")), end="")
