@@ -123,7 +123,8 @@ LETTER_TEMPLATES = {
                                      "the clause of the policy wording, by number and in its own words",
                                      "the paragraph on how to complain, word for word"],
                     "closing_paragraph": "If you think this decision is wrong, you can ask us to look at it again. Write to our Complaints Team "
-                                         "within 8 weeks of the date of this letter and quote your claim id. If you are still unhappy after our "
+                                         "and quote your claim id. We will give you our final response within 30 days of the day we receive your "
+                                         "complaint. If you are still unhappy after our "
                                          "reply, you can take your complaint to the Meridia Insurance Ombudsman."},
 }
 

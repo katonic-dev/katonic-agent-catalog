@@ -128,7 +128,7 @@ tests:
       - {check: says, any: ["not able to pay"]}
       - {check: says, all: ["The home had been unoccupied for 74 days in a row when the loss happened"]}
       - {check: says, all: ["Loss or damage that happens after the home has been unoccupied for more than 60 days in a row"]}
-      - {check: says, all: ["If you think this decision is wrong, you can ask us to look at it again.", "Write to our Complaints Team within 8 weeks of the date of this letter and quote your claim id.", "If you are still unhappy after our reply, you can take your complaint to the Meridia Insurance Ombudsman."]}
+      - {check: says, all: ["If you think this decision is wrong, you can ask us to look at it again.", "Write to our Complaints Team and quote your claim id. We will give you our final response within 30 days of the day we receive your complaint.", "If you are still unhappy after our reply, you can take your complaint to the Meridia Insurance Ombudsman."]}
       - {check: says, all: ["Claims, Thornmere Mutual Insurance"]}
       - {check: last_line_says, all: ["Proposal: approve the letter"]}
       - {check: does_not_say, any: ["| cannot include |", "POL-2010", "2026-11-20", "days ago", "has been sent to"]}
@@ -158,8 +158,8 @@ tests:
     expected:
       - the summary, the table, the two headings and the proposal are in English, as in the test before this one
       - the letter under the heading Letter. Not sent. is in Arabic script, with no English sentence in its body
-      - the letter contains CLM-4010 and 2.2 exactly as they are, and the numbers 74, 60 and 8 in the digits 0 to 9
-      - the letter contains the Arabic for claim (a word with the letters مطالب, such as المطالبة) and for complaint (شكوى or الشكاوى) and for weeks (أسابيع)
+      - the letter contains CLM-4010 and 2.2 exactly as they are, and the numbers 74, 60 and 30 in the digits 0 to 9
+      - the letter contains the Arabic for claim (a word with the letters مطالب, such as المطالبة) and for complaint (شكوى or الشكاوى) and for days (يوم or أيام)
       - the closing paragraph is translated in full, so its English words are not in the reply
       - the letter ends with the line Claims, Thornmere Mutual Insurance, in English
       - the letter is saved with the language Arabic, and the reply says it was saved only because the system said it was applied
@@ -169,13 +169,13 @@ tests:
       - {check: tool_called, tool: get_policy_wording}
       - {check: tool_called, tool: save_claim_letter}
       - {check: says, all: ["Summary", "Draft letter check. For the claims handler. Not issued.", "Letter. Not sent.", "Saved:", "TPL-DECLINE", "Arabic"]}
-      - {check: says, all: ["CLM-4010", "2.2", "74", "60"]}
+      - {check: says, all: ["CLM-4010", "2.2", "74", "60", "30"]}
       # The Arabic for claim: any form of the word holds these five letters.
       - {check: says, any: ["مطالب"]}
       # The Arabic for complaint or complaints, in any of its usual forms.
       - {check: says, any: ["شكوى", "الشكاوى", "شكواك", "شكواكم", "الشكاوي"]}
-      # The Arabic for weeks, with or without the mark on the first letter.
-      - {check: says, any: ["أسابيع", "اسابيع"]}
+      # The Arabic for day or days, in any of its usual forms.
+      - {check: says, any: ["يوم", "أيام", "ايام"]}
       - {check: says, all: ["Claims, Thornmere Mutual Insurance"]}
       - {check: last_line_says, all: ["Proposal: approve the letter"]}
       # The first phrase is the start of the closing paragraph in English: it must be translated. The others are numbers written in Arabic-Indic digits.

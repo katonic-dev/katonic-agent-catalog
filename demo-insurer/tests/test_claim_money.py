@@ -119,7 +119,31 @@ def test_from_reserve_to_payment_recovery_close_and_reopen(client, store):
 
 def test_a_settlement_paid_the_old_way_is_in_the_money_too(client):
     post(client, "/claims/claims/CLM-4013/settlement", {"excluded_lines": []})
-    paid = post(client, "/claims/claims/CLM-4013/payments", {"draft_version": 1, "approved_by": "Ottilie Marsh"})["payment"]
+    paid = post(client, "/claims/claims/CLM-4013/payments", {"draft_version": 1, "approved_by": "Ottilie Marsh", "role": "handler"})["payment"]
     m = get(client, "/claims/claims/CLM-4013/money")
     assert m["claim_status"] == "closed" and m["totals"]["total_paid"] == paid["amount"] and m["reserves"]["indemnity"] == 0
     assert m["payments"][-1]["payment_type"] == "final"
+
+
+def test_a_settlement_is_paid_only_by_a_role_with_the_authority(client):
+    """CLM-4009's settlement is 5,100.00, which rule HG-5 gives to the senior adjuster: both ways to pay hold to it."""
+    draft = post(client, "/claims/claims/CLM-4009/settlement", {"excluded_lines": [
+        {"line_id": "DOC-4009-3-L4", "clause": "2.5", "reason": "Underfloor heating is an improvement."}]})["draft"]
+    assert draft["amount_payable"] == 5100.0
+    body = {"draft_version": draft["version"], "approved_by": "Ottilie Marsh"}
+    before = get(client, "/claims/claims/CLM-4009/money")["totals"]["total_paid"]
+    assert client.post("/claims/claims/CLM-4009/payments", headers=H, json=body).status_code == 422
+    refused = post(client, "/claims/claims/CLM-4009/payments", {**body, "role": "handler"}, 409)
+    assert "senior adjuster" in refused["detail"] and get(client, "/claims/claims/CLM-4009/money")["totals"]["total_paid"] == before
+    paid = post(client, "/claims/claims/CLM-4009/payments", {**body, "approved_by": "Piers Lathom", "role": "senior adjuster"})
+    assert paid["payment"]["amount"] == 5100.0
+
+
+def test_the_young_driver_deductible_is_taken(client):
+    """Motor clause 4.2: a further 300.00 when the driver was under 25 on the date of the loss. CLM-4008's driver was 19."""
+    calc = post(client, "/claims/claims/CLM-4008/settlement/calculate", {"excluded_lines": []})
+    policy = get(client, "/policy/policies/POL-2008")
+    assert calc["deductible_clause"] == "4.1 and 4.2" and calc["young_driver_deductible"] == 300.0
+    assert calc["deductible"] == policy["schedule"]["deductible"] + 300.0
+    older = post(client, "/claims/claims/CLM-4001/settlement/calculate", {"excluded_lines": []})
+    assert older["deductible_clause"] == "4.1" and "young_driver_deductible" not in older

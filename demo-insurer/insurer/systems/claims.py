@@ -12,7 +12,7 @@ from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_fo
 from ..letter_checks import check_letter
 from ..seed_claims import CLAIM_TYPES
 from ..seed_policy import cover_on, long_date
-from .claim_money import add_operations as add_money_operations, post_settlement_payment
+from .claim_money import add_operations as add_money_operations, authority, ORDER, post_settlement_payment, ROLE, ROLE_FIELD
 
 KEY = "claims"
 TITLE = "Claims"
@@ -24,6 +24,11 @@ DRAFTED_BY = Field("agent", description="Who wrote the draft. Free text.")
 
 
 DRAFT_SETS = ("triage_drafts", "pack_check_drafts", "summary_drafts", "coverage_check_drafts", "settlement_drafts", "letter_drafts")
+
+
+def age_on(born_iso: str, on_iso: str) -> int:
+    born, on = date.fromisoformat(born_iso), date.fromisoformat(on_iso)
+    return on.year - born.year - ((on.month, on.day) < (born.month, born.day))
 
 
 def usd(amount: float) -> str:
@@ -274,6 +279,7 @@ class SendLetter(ForgivingModel):
 class Payment(ForgivingModel):
     draft_version: int = Field(..., ge=1, description="The version number of the saved settlement calculation to pay.")
     approved_by: str = Field(..., min_length=1, description="The person with the authority for the amount who approved it.")
+    role: ROLE = Field(..., description=ROLE_FIELD)
 
 
 def build(ctx: Ctx):
@@ -749,10 +755,16 @@ def build(ctx: Ctx):
                          "clause": limit_clause, "note": note})
         claimed = round(sum(r["amount"] for r in rows), 2)
         allowed_total = round(sum(r["allowed"] for r in rows), 2)
+        young = None
         if c["claim_type"] == "home_escape_of_water":
             deductible, ded_clause = 500.0, "4.2"
         else:
             deductible, ded_clause = sched["deductible"], "4.1"
+            driver = c.get("driver") if motor else None
+            if driver and driver.get("date_of_birth"):
+                age = age_on(driver["date_of_birth"], c["loss_date"])
+                if age < 25:  # motor clause 4.2: a further USD 300 for a driver under 25 at the time of the loss
+                    young, deductible, ded_clause = age, round(deductible + 300.0, 2), "4.1 and 4.2"
         payable = round(max(0.0, allowed_total - deductible), 2)
         approver = next(level["approver"] for level in d()["handling_guide"]["settlement_authority"]["levels"]
                         if level["up_to"] is None or payable <= level["up_to"])
@@ -765,6 +777,10 @@ def build(ctx: Ctx):
                "working": [f"Lines allowed: {parts} = {allowed_total:,.2f}",
                            f"Less the deductible under clause {ded_clause}: {allowed_total:,.2f} - {deductible:,.2f} = {payable:,.2f}",
                            f"Amount payable: {usd(payable)}. Under rule HG-5 this needs the approval of the {approver}."]}
+        if young is not None:  # only a claim with a driver under 25 says so
+            out["young_driver_deductible"] = 300.0
+            out["working"].insert(1, f"The deductible: {sched['deductible']:,.2f} in the schedule (clause 4.1) + 300.00 as the driver "
+                                     f"was {young} on the date of the loss (clause 4.2) = {deductible:,.2f}")
         if held:  # only a calculation with held lines says so, so that every other answer is as it always was
             held_rows = [r for r in rows if r.get("held")]
             out["total_held"] = round(sum(r["amount"] for r in held_rows), 2)
@@ -854,18 +870,23 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "change", "claim_id": claim_id, "sent": sent}
 
     @reg(app, "post", "/claims/{claim_id}/payments", "record_claim_payment", "Approve and record a claim payment (change)",
-         "Approve a saved settlement calculation and record the payment. This is a change and needs the name of the person with the "
-         "authority for the amount. Refused with 409 when there is no such saved calculation, or when the adjuster has not accepted cover.")
+         "Approve a saved settlement calculation and record the payment. This is a change and needs the name and the role of the person "
+         "with the authority for the amount. Refused with 409 when there is no such saved calculation, when the adjuster has not "
+         "accepted cover, or when the amount is above what the role may approve under rule HG-5.")
     def record_claim_payment(body: Payment, claim_id: str = clm_p):
         c = claim_or_404(claim_id)
         if (c.get("decision") or {}).get("decision") != "cover_accepted":
             raise conflict(f"No adjuster has accepted cover on {claim_id}. Nothing was paid.")
         if body.draft_version > len(c["settlement_drafts"]):
             raise conflict(f"{claim_id} has no saved settlement calculation with version {body.draft_version}. Nothing was paid.")
+        amount = c["settlement_drafts"][body.draft_version - 1]["amount_payable"]
+        needed = authority(d()["handling_guide"], amount)
+        if ORDER.index(body.role) < ORDER.index(needed):  # the same authority check as issue_claim_payment
+            raise conflict(f"A payment of {usd(amount)} needs the {needed} under rule HG-5; the role given is {body.role}. Nothing was paid.")
         with st.lock:
             draft = c["settlement_drafts"][body.draft_version - 1]
             paid = {"settlement_version": body.draft_version, "amount": draft["amount_payable"], "currency": "USD",
-                    "approved_by": body.approved_by, "paid_on": today().isoformat()}
+                    "approved_by": body.approved_by, "role": body.role, "paid_on": today().isoformat()}
             c["payments"].append(paid)
             post_settlement_payment(d(), c, paid["amount"], paid["paid_on"], body.approved_by)
             c["status"] = "closed"

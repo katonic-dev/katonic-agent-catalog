@@ -170,6 +170,14 @@ def test_chg_7305_a_cancellation_with_an_open_claim_goes_to_the_team_leader_and_
     store.data["claims"]["CLM-4005"]["status"] = "closed"  # the claims system as it stands is what counts
     after = chg(client, 7305)
     assert after["rules_that_apply"] == [] and after["premium_adjustment"]["amount"] == 189.04
+    # the customer's last day of cover is 30 Nov 2026: the policy system's cancellation date is the next day, and counted
+    # from there it leaves the same days unearned as servicing counts
+    adj = after["premium_adjustment"]
+    assert adj["policy_system_cancellation_date"] == "2026-12-01"
+    figures = client.get("/policy/policies/POL-2005/cancellation-figures", headers=H,
+                         params={"effective_date": adj["policy_system_cancellation_date"], "refund_method": "pro_rata"})
+    assert figures.status_code == 200, figures.text
+    assert figures.json()["days_in_the_period"] - figures.json()["days_on_risk"] == adj["days_remaining"]
 
 
 def test_chg_7306_a_cancellation_leaves_4_days_without_cover_before_the_new_policy(client):
@@ -447,7 +455,7 @@ def test_a_request_as_it_reads_gives_the_words_and_nothing_taken_out_of_them(cli
 
 def test_a_policy_wording_on_a_date_gives_the_clauses_and_every_endorsement_but_no_answer_on_a_waiver(client):
     w = get(client, "/policies/POL-2823/wording-on-date?on=2026-11-26")
-    assert w["wording"]["wording_id"] == "TMI-MOT-01" and len(w["wording"]["clauses"]) == 19
+    assert w["wording"]["wording_id"] == "TMI-MOT-01" and len(w["wording"]["clauses"]) == 21
     assert not [c for c in w["wording"]["clauses"] if "waive" in c["text"]], "the wording holds no waiver"
     [e] = w["endorsements"]
     assert e["endorsement_id"] == "END-2823-1" and e["in_effect_on_the_date"] is True and "waives its rights of recovery against Gullhaven Marina Ltd" in e["text"]
@@ -511,11 +519,11 @@ def test_a_prepared_draft_is_saved_as_the_draft_of_its_kind_with_its_findings_an
 def test_brokers_are_records_and_only_get_broker_gives_a_book(client):
     brokers = get(client, "/brokers")["items"]
     assert [(b["broker_id"], b["name"], b["policies_placed_count"]) for b in brokers] == [
-        ("BRK-7501", "Pennywhistle & Crane Insurance Brokers", 3), ("BRK-7502", "Marlow Lantern Brokers Ltd", 2),
+        ("BRK-7501", "Pennywhistle & Crane Insurance Brokers", 4), ("BRK-7502", "Marlow Lantern Brokers Ltd", 2),
         ("BRK-7503", "Thistle & Wren Broking", 2)]
     assert all("policies_placed" not in b and "call_back_requests" not in b for b in brokers)
     books = {n: {p["policy_id"]: p["claims"] for p in get(client, f"/brokers/BRK-{n}")["policies_placed"]} for n in (7501, 7502, 7503)}
-    assert books == {7501: {"POL-2009": ["CLM-4009"], "POL-2010": ["CLM-4010"], "POL-2811": ["SCL-7801"]},
+    assert books == {7501: {"POL-2009": ["CLM-4009"], "POL-2010": ["CLM-4010"], "POL-2018": ["CLM-4014"], "POL-2811": ["SCL-7801"]},
                      7502: {"POL-2812": ["SCL-7802"], "POL-2813": ["SCL-7803"]}, 7503: {"POL-2814": ["SCL-7804"], "POL-2822": []}}
     queries = get(client, "/broker-queries")["items"]
     assert [q["query_id"] for q in queries] == [f"BQ-76{n:02d}" for n in range(1, 9)]

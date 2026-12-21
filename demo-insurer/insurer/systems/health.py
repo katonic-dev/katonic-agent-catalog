@@ -446,7 +446,8 @@ def build(ctx: Ctx):
             policy, why = None, "No medical policy is read: " + {
                 "plan_is_silent": "the plan's documents do not name the procedure.",
                 "not_covered_by_the_plan": "the plan does not cover the procedure.",
-                "no_pre_authorisation_needed": "the plan needs no pre-authorisation for the procedure."}[position]
+                "no_pre_authorisation_needed": "the plan needs no pre-authorisation for the procedure. The claim for it is "
+                                               "still tested for medical necessity when it arrives."}[position]
         elif policy is None:
             why = "The insurer holds no medical policy for this procedure. A medical reviewer reads the request."
         else:
