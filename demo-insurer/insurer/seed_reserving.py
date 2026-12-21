@@ -6,6 +6,8 @@ two are not the same figures. Three cells are planted, each for a case of SCENAR
 
 from __future__ import annotations
 
+from .company import C
+
 from datetime import date, timedelta
 
 AGES = [12, 24, 36, 48, 60, 72]
@@ -37,11 +39,11 @@ def build_reserving(today: date) -> dict:
                           "accident_year_is": (f"The 12 months that end on {today.day} {today:%B} of the year named. Accident year "
                                                f"{today.year} runs from {year_from + timedelta(days=1):%d %B %Y} to {today:%d %B %Y}"
                                                ", so it is a complete year at 12 months on the valuation day."),
-                          "valued_on": today.isoformat(), "ages_in_months": AGES, "rows": rows, "currency": "USD"}
+                          "valued_on": today.isoformat(), "ages_in_months": AGES, "rows": rows, "currency": C.currency}
     y = [str(v) for v in years]
     triangles["TRI-6603"]["rows"][y[1]][3] = triangles["TRI-6603"]["rows"][y[1]][2] - 6200.0     # home paid falls from 36 to 48 months
     triangles["TRI-6601"]["rows"][y[3]][2] = triangles["TRI-6602"]["rows"][y[3]][2] + 4800.0     # motor paid above incurred at 36 months
     triangles["TRI-6602"]["rows"][y[4]][1] = round(triangles["TRI-6602"]["rows"][y[4]][0] * 1.62, -2)   # one large motor loss reported late
     position = {"position_id": "RSV-6600", "what": "The reserve for claims incurred but not reported that the insurer carries, by line.",
-                "carried_ibnr": dict(CARRIED_IBNR), "selection_drafts": [], "currency": "USD"}
+                "carried_ibnr": dict(CARRIED_IBNR), "selection_drafts": [], "currency": C.currency}
     return {"rv_triangles": triangles, "rv_position": {"RSV-6600": position}}

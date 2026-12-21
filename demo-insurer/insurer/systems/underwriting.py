@@ -3,6 +3,8 @@ rules, referrals with precedents, the renewal rules and renewals. Every save is 
 
 from __future__ import annotations
 
+from ..company import C
+
 from typing import Any, Literal
 
 from fastapi import Path, Query
@@ -397,7 +399,7 @@ def build(ctx: Ctx):
     def get_authority_levels():
         return {"document": "Underwriting authority levels", "version": "4", "how_to_read": AUTHORITY_HOW_TO_READ,
                 "grades": [d()["uw_authority_levels"][g] for g in GRADE_ORDER],
-                "referral_rules": list(d()["uw_referral_rules"].values()), "currency": "USD"}
+                "referral_rules": list(d()["uw_referral_rules"].values()), "currency": C.currency}
 
     def ref_view(r):
         return {**without(without(r, "memo_drafts"), "papers"), "authority_check": check_authority(r),

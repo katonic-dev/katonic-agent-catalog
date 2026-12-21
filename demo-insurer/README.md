@@ -112,6 +112,7 @@ Data operations, the MCP addresses and the admin routes need the key, as the hea
 |---|---|
 | `INSURER_API_KEY` | The key. On a laptop, if it is not set, a random key is made at start and printed once on the terminal. On a cluster the service does not start without it. It is never shown on a page and never written by the logger. |
 | `INSURER_AUTH` | `off` turns the key check off, on a laptop only: on a cluster the service refuses to start with it. `/health` says whether the key check is on. |
+| `INSURER_COMPANY_FILE` | The path of a JSON file that names the insurer: any of `name`, `short_name`, `country`, `currency`, `regulator` and `ombudsman`, the `grouping` of an amount, and the counts of days for complaints, cooling-off and loss notice. A field left out keeps its value. Not set, the insurer is Thornmere Mutual Insurance of Meridia, in USD, which the right answers in SCENARIOS.md are written for. Read once at start; a file that cannot be used stops the start with the reason. See [docs/make-it-your-own.md](docs/make-it-your-own.md). |
 | `INSURER_TODAY` | The insurer date, `YYYY-MM-DD`. Default is today. Dates in the data are relative to it. With the same date the data is identical on every start. The right answers in SCENARIOS.md are written for `2026-11-26`. |
 | `DATA_DIR` | A writable folder. State is written there as one JSON file. |
 | `KATONIC_DATASET_PATH` | If `DATA_DIR` is not set and this is, state goes to `<KATONIC_DATASET_PATH>/demo-insurer-state`. |

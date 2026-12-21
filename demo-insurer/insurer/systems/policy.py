@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 from datetime import date
 
 from typing import Literal
@@ -160,7 +162,7 @@ def build(ctx: Ctx):
                                        refund_method: REFUND_METHOD = Query("pro_rata", description="pro_rata, short_rate or flat.")):
         p = policy_or_404(policy_id)
         effective_or_422(p, effective_date, refund_method)
-        return {"policy_id": policy_id, "effective_date": effective_date, "currency": "USD",
+        return {"policy_id": policy_id, "effective_date": effective_date, "currency": C.currency,
                 **return_premium(p, effective_date, refund_method), "saved": False}
 
     @reg(app, "post", "/policies/{policy_id}/cancel", "cancel_policy", "Cancel a policy (change)",

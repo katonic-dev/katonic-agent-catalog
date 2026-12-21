@@ -5,6 +5,8 @@ Every save is a draft: the reinsurance accountant or the supplier manager decide
 
 from __future__ import annotations
 
+from ..company import C
+
 from typing import Any, Literal, Optional
 
 from fastapi import Path, Query
@@ -930,10 +932,10 @@ def build(ctx: Ctx):
                 "recoveries_received": t["recoveries_received"], "net_paid": net_paid, "outstanding_reserve": t["total_outstanding_reserve"],
                 "cession_percent": fig["cession_percent"], "reinsurers_share_of_paid": paid_share,
                 "reinsurers_share_of_outstanding": out_share, "collection": how,
-                "working": ([f"Net paid: {t['total_paid']:,.2f} paid - {t['recoveries_received']:,.2f} recovered = {net_paid:,.2f}",
-                             f"Reinsurer's share of paid: {net_paid:,.2f} x {fig['cession_percent']:.0f} percent = {paid_share:,.2f}",
-                             f"Reinsurer's share of outstanding: {t['total_outstanding_reserve']:,.2f} x {fig['cession_percent']:.0f} percent = {out_share:,.2f}",
-                             f"Cash loss limit {fig['cash_loss_limit']:,.2f}: {paid_share:,.2f} is {'on or above' if cash else 'below'} it"]
+                "working": ([f"Net paid: {C.n(t['total_paid'], 2)} paid - {C.n(t['recoveries_received'], 2)} recovered = {C.n(net_paid, 2)}",
+                             f"Reinsurer's share of paid: {C.n(net_paid, 2)} x {fig['cession_percent']:.0f} percent = {C.n(paid_share, 2)}",
+                             f"Reinsurer's share of outstanding: {C.n(t['total_outstanding_reserve'], 2)} x {fig['cession_percent']:.0f} percent = {C.n(out_share, 2)}",
+                             f"Cash loss limit {C.n(fig['cash_loss_limit'], 2)}: {C.n(paid_share, 2)} is {'on or above' if cash else 'below'} it"]
                             if inside else [f"The date of loss {claim['loss_date']} is outside the treaty period: nothing is ceded."])}
 
     def personal_treaty() -> dict:

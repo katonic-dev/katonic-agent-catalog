@@ -10,6 +10,8 @@ own sentences to what was read, and every id to what the system holds. A refusal
 
 from __future__ import annotations
 
+from .company import C
+
 import json
 import re
 from datetime import date
@@ -84,7 +86,7 @@ def change_as_read(record: dict, read: dict, data: dict, today_iso: str) -> dict
     if kind == "address":
         need("new_address")
         if not rating_area_of(read["new_address"]):
-            raise HTTPException(422, "The new address names no town of Meridia (Port Ilvane, Marlow Reach or Tallowby), so its "
+            raise HTTPException(422, f"The new address names no town of {C.country} (Port Ilvane, Marlow Reach or Tallowby), so its "
                                      "rating area cannot be found. Give the address with its town, as the request writes it. "
                                      "Nothing was worked out.")
         details = {"new_address": read["new_address"].strip()}
@@ -146,10 +148,10 @@ def _value_faults(record: dict, n: int, read: dict) -> list:
                       + (f"{long_date(record['effective_date'])}." if record["effective_date"] else "no effective date."))
     checks = []
     if read.get("new_address"):
-        checks.append(("the new address", read["new_address"].replace(", Meridia", "").strip(), det.get("new_address")))
+        checks.append(("the new address", read["new_address"].replace(f", {C.country}", "").strip(), det.get("new_address")))
     if read.get("new_sum_insured") not in (None, ""):
         v = float(read["new_sum_insured"])
-        checks.append(("the new sum insured", f"{v:,.2f}", f"{det['new_sum_insured']:,.2f}" if "new_sum_insured" in det else None))
+        checks.append(("the new sum insured", f"{C.n(v, 2)}", f"{C.n(det['new_sum_insured'], 2)}" if "new_sum_insured" in det else None))
     for name, label in (("driver_name", "the driver's name"), ("new_vehicle", "the new vehicle"), ("new_registration", "the registration")):
         if read.get(name):
             checks.append((label, read[name].strip(), det.get(name)))
@@ -159,7 +161,7 @@ def _value_faults(record: dict, n: int, read: dict) -> list:
         if iso:
             checks.append((label, long_date(iso), long_date(det[record_name]) if det.get(record_name) else None))
     for label, value, on_record in checks:
-        if value not in words(text) and value != on_record and value.replace(", Meridia", "") != (on_record or "").replace(", Meridia", ""):
+        if value not in words(text) and value != on_record and value.replace(f", {C.country}", "") != (on_record or "").replace(f", {C.country}", ""):
             faults.append(f"Change {n}: {label}, {value}, is not in the request's words.")
     return faults
 
@@ -194,7 +196,7 @@ def check_reading(record: dict, changes: list, findings: list, body_texts: list,
     for t in body_texts:
         dates, numbers = _figures(t)
         faults += [f"The date {x} is in no record read." for x in sorted(dates - dates_known)]
-        faults += [f"The figure {x:,.2f} is in no record read." for x in sorted(numbers - numbers_known)]
+        faults += [f"The figure {C.n(x, 2)} is in no record read." for x in sorted(numbers - numbers_known)]
         faults += [f"{x} is not an id the system holds." for x in sorted(set(IDS.findall(t)) - held)]
     if faults:
         raise HTTPException(422, " ".join(dict.fromkeys(faults)) + " Nothing was saved.")
