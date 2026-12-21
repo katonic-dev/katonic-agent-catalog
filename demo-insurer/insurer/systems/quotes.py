@@ -62,7 +62,7 @@ def measure(q: dict, today: date) -> dict:
         step, why = "decide_quote_referral", "An underwriter decides: " + " ".join(f"{r}." for r in q["referral_reasons"])
     elif q["status"] == "quoted":
         step, why = (("rate_quote", f"QR-6: the quote was valid until {q['valid_until']}.") if expired else
-                     ("rate_quote", f"QR-9: the quote holds {q['premium']:,.2f} and the tables give {now['premium']:,.2f}.") if differs else
+                     ("rate_quote", f"QR-9: the quote holds {C.n(q['premium'], 2)} and the tables give {C.n(now['premium'], 2)}.") if differs else
                      ("bind_quote", f"The quote is valid until {q['valid_until']}."))
     elif q["status"] == "bound":
         step, why = "issue_policy_from_quote", f"Bound to start on {q['bound']['start_date']}."

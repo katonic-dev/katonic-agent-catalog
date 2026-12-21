@@ -13,7 +13,9 @@ from insurer.company import C, Company, load_company
 
 ROOT = Path(__file__).resolve().parent.parent
 OTHER = {"name": "Northgate General Insurance", "short_name": "Northgate", "country": "Arcady", "currency": "ARD",
-         "regulator": "Arcady Insurance Commission", "ombudsman": "Arcady Insurance Ombudsman"}
+         "regulator": "Arcady Insurance Commission", "ombudsman": "Arcady Insurance Ombudsman", "grouping": "lakh",
+         "complaint_ack_working_days": 1, "complaint_final_days": 14, "complaint_final_days_vulnerable": 7,
+         "cooling_off_days": 28, "loss_notice_days": 9}
 SCAN = r"""
 import json, re, sys
 from datetime import date
@@ -39,9 +41,18 @@ for page in pages:
         found[page] = answer.status_code
     elif words.search(answer.text):
         found[page] = sorted(set(words.findall(answer.text)))
+by_thousands = sorted(set(re.findall(r"(?<![\d,.])\d{1,3},\d{3},\d{3}(?![\d,])|(?<![\d,.])\d{3},\d{3}(?![\d,])", data)))
+rules = {"CH-1": "acknowledged in writing within 1 working days after the day it is received" in data,
+         "CH-2": "final response is given within 14 days after the day the complaint is received" in data}
+wording = client.get("/policy/wordings/TMI-MOT-01", headers=head).text
 calc = client.post("/claims/claims/CLM-4001/settlement/calculate", headers=head, json={"excluded_lines": []}).json()
 print(json.dumps({"found": found, "systems": len(systems), "name": C.name, "currency": calc["currency"],
-                  "sentence": calc["working"][-1]}))
+                  "sentence": calc["working"][-1],
+                  "by_thousands": by_thousands, "lakh": len(re.findall(C.currency + r" \d{1,2},\d{2},\d{3}", data)),
+                  "ack": rules["CH-1"], "final": rules["CH-2"], "notice": "within 9 days of the date it happened" in wording,
+                  "cooling_off": "within 28 days of the day the cooling-off notice" in data,
+                  "old_clocks": sorted(set(re.findall(r"within (?:3 working days of the day it is received|30 days of the day "
+                                                      r"(?:it is received|we receive)|14 days of the day (?:you|the cooling))", data)))}))
 """
 
 
@@ -59,6 +70,19 @@ def test_with_no_file_the_insurer_is_the_one_the_right_answers_are_written_for()
     assert (C.name, C.short_name, C.country, C.currency) == ("Thornmere Mutual Insurance", "Thornmere", "Meridia", "USD")
     assert (C.regulator, C.ombudsman) == ("Meridia Insurance Authority", "Meridia Insurance Ombudsman")
     assert (C.name_upper, C.slug) == ("THORNMERE MUTUAL INSURANCE", "thornmere-mutual-insurance")
+    assert (C.grouping, C.complaint_ack_working_days, C.complaint_final_days, C.complaint_final_days_vulnerable) == ("thousands", 3, 30, 15)
+    assert (C.cooling_off_days, C.loss_notice_days) == (14, 30)
+
+
+@pytest.mark.parametrize("amount, places, thousands, lakh", [
+    (500, 0, "500", "500"), (1980, 2, "1,980.00", "1,980.00"), (150000, 2, "150,000.00", "1,50,000.00"),
+    (2500000, 0, "2,500,000", "25,00,000"), (10000000, 2, "10,000,000.00", "1,00,00,000.00"), (-125000.5, 2, "-125,000.50", "-1,25,000.50"),
+    (1234567, None, "1,234,567", "12,34,567"),
+])
+def test_an_amount_is_grouped_by_thousands_or_by_lakh(amount, places, thousands, lakh):
+    assert Company().n(amount, places) == thousands
+    assert Company(grouping="lakh").n(amount, places) == lakh
+    assert Company(currency="INR", grouping="lakh").money(amount, places) == "INR " + lakh
 
 
 def test_another_company_leaves_none_of_the_first_ones_words(tmp_path):
@@ -66,6 +90,9 @@ def test_another_company_leaves_none_of_the_first_ones_words(tmp_path):
     assert seen["found"] == {} and seen["systems"] == 18
     assert (seen["name"], seen["currency"]) == ("Northgate General Insurance", "ARD")
     assert seen["sentence"].startswith("Amount payable: ARD 1,980.00.")
+    assert seen["by_thousands"] == [] and seen["lakh"] > 50
+    assert seen["ack"] and seen["final"]
+    assert seen["notice"] and seen["cooling_off"] and seen["old_clocks"] == []
 
 
 def test_a_file_may_change_one_field_and_keep_the_rest(tmp_path):
@@ -81,6 +108,10 @@ def test_a_file_may_change_one_field_and_keep_the_rest(tmp_path):
     ('{"currency": "INR", "capital": "Delhi"}', "does not know: capital"),
     ('{"currency": ""}', "not empty. Wrong: currency"),
     ('{"currency": 356}', "not empty. Wrong: currency"),
+    ('{"grouping": "myriad"}', "grouping is one of thousands, lakh"),
+    ('{"cooling_off_days": "14"}', "whole number of 1 or more. Wrong: cooling_off_days"),
+    ('{"loss_notice_days": 0}', "whole number of 1 or more. Wrong: loss_notice_days"),
+    ('{"complaint_final_days": 10}', "cannot be more than complaint_final_days"),
 ])
 def test_a_file_that_cannot_be_used_stops_the_start_with_the_reason(tmp_path, text, says):
     path = tmp_path / "company.json"

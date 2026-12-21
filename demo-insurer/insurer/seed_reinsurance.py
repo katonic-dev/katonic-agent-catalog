@@ -27,11 +27,11 @@ def rel(today: date, iso: str) -> str:
 
 
 def usd(amount: float) -> str:
-    return f"{C.currency} {amount:,.2f}"
+    return f"{C.money(amount, 2)}"
 
 
 def plain(amount: float) -> str:
-    return f"{amount:,.2f}"
+    return f"{C.n(amount, 2)}"
 
 
 def plural(n, word: str) -> str:
@@ -100,7 +100,7 @@ def build_contracts(today: date) -> dict:
              "The coverholder may bind household buildings and contents (class HH) and let property (class LL). No other class."),
             ("2", "Territory", "measured", f"The risk must be in {C.country}. A risk in any other country is outside this binder."),
             ("3", "Maximum line per risk", "measured",
-             f"The sum insured of one risk must not be more than {C.currency} 750,000.00. A risk exactly on {C.currency} 750,000.00 is within the line."),
+             f"The sum insured of one risk must not be more than {C.money(750000, 2)}. A risk exactly on {C.money(750000, 2)} is within the line."),
             ("4", "Period", "measured",
              f"The coverholder may bind risks that start from {L('2026-01-01')} to {L('2026-12-31')}, both days included. The "
              "start date of the risk decides."),
@@ -113,9 +113,9 @@ def build_contracts(today: date) -> dict:
              "row; a house in multiple occupation (let room by room to people who are not one household); a property under "
              "construction or major renovation."),
             ("8", "Claims authority", "measured",
-             f"The coverholder may pay a claim of up to {C.currency} 10,000.00 in all, fees included. A claim of more needs the insurer's "
+             f"The coverholder may pay a claim of up to {C.money(10000, 2)} in all, fees included. A claim of more needs the insurer's "
              "agreement in writing before it is paid, and the row of the bordereau carries the agreement reference. A claim exactly "
-             f"on {C.currency} 10,000.00 is within the authority."),
+             f"on {C.money(10000, 2)} is within the authority."),
             ("9", "Bordereaux", "measured",
              "The coverholder sends one bordereau of risks bound and one of claims paid for each month. Each risk and each claim is "
              "declared once. Every row adds up and the totals are the sum of the rows."),
@@ -144,7 +144,7 @@ def build_contracts(today: date) -> dict:
              f"The craft must be kept in {C.country}, on its coastal or inland waters. A craft kept in any other country is outside this "
              "binder."),
             ("3", "Maximum line per risk", "measured",
-             f"The sum insured of one craft must not be more than {C.currency} 250,000.00. A craft exactly on {C.currency} 250,000.00 is within the line."),
+             f"The sum insured of one craft must not be more than {C.money(250000, 2)}. A craft exactly on {C.money(250000, 2)} is within the line."),
             ("4", "Period", "measured",
              f"The coverholder may bind risks that start from {L('2026-04-01')} to {L('2027-03-31')}, both days included. The "
              "start date of the risk decides."),
@@ -156,7 +156,7 @@ def build_contracts(today: date) -> dict:
              "The coverholder may not bind: a craft used for racing; a craft let out for hire or charter; a craft with a maximum "
              "speed above 35 knots; a houseboat used as a permanent home."),
             ("8", "Claims authority", "measured",
-             f"The coverholder may pay a claim of up to {C.currency} 5,000.00 in all, fees included. A claim of more needs the insurer's "
+             f"The coverholder may pay a claim of up to {C.money(5000, 2)} in all, fees included. A claim of more needs the insurer's "
              "agreement in writing before it is paid, and the row of the bordereau carries the agreement reference."),
             ("9", "Bordereaux", "measured",
              "The coverholder sends one bordereau of risks bound and one of claims paid for each month. Each risk and each claim is "
@@ -179,18 +179,18 @@ def build_contracts(today: date) -> dict:
              f"Losses that happen from {L('2026-01-01')} to {L('2026-12-31')}, both days included. The date of loss decides, not "
              "the date a claim is paid. A loss that happened before or after the period is not recovered under this treaty."),
             ("4", "Attachment point", "measured",
-             f"The insurer keeps the first {C.currency} 250,000.00 of each loss. The reinsurer pays only the part of the paid loss that is "
-             f"above {C.currency} 250,000.00. A paid loss exactly on {C.currency} 250,000.00 gives no recovery."),
+             f"The insurer keeps the first {C.money(250000, 2)} of each loss. The reinsurer pays only the part of the paid loss that is "
+             f"above {C.money(250000, 2)}. A paid loss exactly on {C.money(250000, 2)} gives no recovery."),
             ("5", "Limit", "measured",
-             f"The reinsurer pays at most {C.currency} 750,000.00 for each loss, above the attachment point. The part of a paid loss above "
-             f"{C.currency} 1,000,000.00 stays with the insurer."),
+             f"The reinsurer pays at most {C.money(750000, 2)} for each loss, above the attachment point. The part of a paid loss above "
+             f"{C.money(1000000, 2)} stays with the insurer."),
             ("6", "One event", "measured",
              "Where two or more claims arise from one event, they are added together and treated as one loss: the attachment point "
              "and the limit apply once, to the sum. The claims handler records the event on each claim with an event id. Claims "
              "that carry no event id are each a loss alone."),
             ("7", "Reinstatement", "measured",
              "After a recovery the limit is reinstated in full. The number of reinstatements in the treaty year is not limited. For each recovery the insurer "
-             f"pays a reinstatement premium: the recovery divided by the limit, times the annual premium of {C.currency} 180,000.00."),
+             f"pays a reinstatement premium: the recovery divided by the limit, times the annual premium of {C.money(180000, 2)}."),
             ("8", "Raising a recovery", "for_reading",
              "A recovery is raised when the paid loss passes the attachment point, and again for each later payment on the same "
              "loss. The reinsurance accountant raises it; the reinsurer is told by the reinsurance accountant and by nobody else."),
@@ -228,7 +228,7 @@ def build_contracts(today: date) -> dict:
             ("2", "Territory", "measured", f"Risks in {C.country}."),
             ("3", "Cession", "measured",
              "The insurer cedes 40.00 percent of the sum insured and of the premium of every risk. The ceded sum insured of one "
-             f"risk must not be more than {C.currency} 2,000,000.00. A cession exactly on {C.currency} 2,000,000.00 is within the line."),
+             f"risk must not be more than {C.money(2000000, 2)}. A cession exactly on {C.money(2000000, 2)} is within the line."),
             ("4", "Period", "measured",
              f"Risks that start, and losses that happen, from {L('2026-01-01')} to {L('2026-12-31')}, both days included."),
             ("5", "Ceding commission", "measured",
@@ -240,7 +240,7 @@ def build_contracts(today: date) -> dict:
              "machinery; machinery installed more than 25 years before the start of the risk."),
             ("8", "Losses and cash calls", "measured",
              "The reinsurer pays 40.00 percent of every paid loss, from the first dollar. Its share is collected in the quarterly "
-             f"account. Where the paid loss is {C.currency} 100,000.00 or more, the share is collected at once by a cash call, which the "
+             f"account. Where the paid loss is {C.money(100000, 2)} or more, the share is collected at once by a cash call, which the "
              "reinsurance accountant raises."),
             ("9", "Cession lists", "measured",
              "The insurer sends one list of risks ceded for each month. Each risk is declared once. Every row adds up and the totals "
@@ -789,11 +789,11 @@ def build_recoveries(today: date) -> dict:
         "RCV-8851": {"recovery_id": "RCV-8851", "claim_id": "RCL-8804", "treaty_id": "TRY-8651", "kind": "recovery",
                      "kind_label": "recovery under the excess of loss treaty", "amount": 300000.0, "raised_on": R("2026-09-11"),
                      "raised_by": {"role": "reinsurance accountant"}, "paid_loss_when_raised": 550000.0,
-                     "note": f"Raised on the paid loss as it stood on {long_date(R('2026-09-11'))}: {C.currency} 550,000.00."},
+                     "note": f"Raised on the paid loss as it stood on {long_date(R('2026-09-11'))}: {C.money(550000, 2)}."},
         "RCV-8852": {"recovery_id": "RCV-8852", "claim_id": "RCL-8811", "treaty_id": "TRY-8652", "kind": "cash_call",
                      "kind_label": "cash call under the quota share treaty", "amount": 60000.0, "raised_on": R("2026-09-16"),
                      "raised_by": {"role": "reinsurance accountant"}, "paid_loss_when_raised": 150000.0,
-                     "note": f"Cash call for the reinsurer's share of a paid loss of {C.currency} 150,000.00."},
+                     "note": f"Cash call for the reinsurer's share of a paid loss of {C.money(150000, 2)}."},
     }
 
 
@@ -1230,7 +1230,7 @@ def partner_documents(R) -> dict:
                         f"{D('2025-10-01')} to {D('2027-09-30')}."),
             certificate("PTN-8909", 4, "C2", "Certificate of insurance", "2026-04-22",
                         f"Stonebeck Assurance (simulated). Certificate of insurance. Insured: Westerholt Home Emergency Plumbing. "
-                        f"Cover: public liability for plumbing work at customers' homes, up to {C.currency} 2,000,000.00 for any one event. "
+                        f"Cover: public liability for plumbing work at customers' homes, up to {C.money(2000000, 2)} for any one event. "
                         f"Period of insurance: {D('2026-05-01')} to {D('2027-04-30')}.")],
         "PTN-8910": [
             report("PTN-8910", "Dunmore Vehicle Repair Group", "2026-11-08", [
@@ -1248,7 +1248,7 @@ def partner_documents(R) -> dict:
                                "Closed with an apology.")]),
             certificate("PTN-8910", 3, "C1", "Certificate of insurance", "2026-08-25",
                         f"Harrowmere Mutual (simulated). Certificate of insurance. Insured: Dunmore Vehicle Repair Group. Cover: "
-                        f"public liability for motor repair work, up to {C.currency} 5,000,000.00 for any one event. Period of insurance: "
+                        f"public liability for motor repair work, up to {C.money(5000000, 2)} for any one event. Period of insurance: "
                         f"{D('2026-09-01')} to {D('2027-08-31')}."),
             certificate("PTN-8910", 4, "C2", "Motor repair standard", "2026-05-20",
                         f"{C.country} Vehicle Repair Board (simulated). Accreditation to the motor repair standard. Holder: Dunmore "
@@ -1266,7 +1266,7 @@ def partner_documents(R) -> dict:
                         f"Storage. Licence number MTR-RM-08812. Valid from {D('2026-04-01')} to {D('2027-03-31')}."),
             certificate("PTN-8911", 4, "C2", "Certificate of insurance", "2026-06-24",
                         f"Harrowmere Mutual (simulated). Certificate of insurance. Insured: Orrin Vale Logistics Holdings Limited, "
-                        f"registered number OVL-118204. Cover: goods in transit and goods held in store, up to {C.currency} 250,000.00 for "
+                        f"registered number OVL-118204. Cover: goods in transit and goods held in store, up to {C.money(250000, 2)} for "
                         f"any one event. Period of insurance: {D('2026-07-01')} to {D('2027-06-30')}.")],
         "PTN-8912": [
             report("PTN-8912", "Kestrel Bay Travel Claims Services", "2026-11-05", [
@@ -1287,7 +1287,7 @@ def partner_documents(R) -> dict:
                         f"Services. Licence number MTR-CA-30558. Valid from {D('2025-11-01')} to {D('2027-10-31')}."),
             certificate("PTN-8912", 4, "C2", "Certificate of insurance", "2026-07-27",
                         f"Stonebeck Assurance (simulated). Certificate of insurance. Insured: Kestrel Bay Travel Claims Services. "
-                        f"Cover: professional indemnity for claims handling, up to {C.currency} 1,000,000.00 for any one claim. Period of "
+                        f"Cover: professional indemnity for claims handling, up to {C.money(1000000, 2)} for any one claim. Period of "
                         f"insurance: {D('2026-08-01')} to {D('2027-07-31')}.")],
         "PTN-8913": [
             report("PTN-8913", "Pellham Locksmiths and Security", "2026-11-07", [
@@ -1306,7 +1306,7 @@ def partner_documents(R) -> dict:
                         f"Licence number MTR-LK-11930. Valid from {D('2025-03-01')} to {D('2027-02-28')}."),
             certificate("PTN-8913", 4, "C2", "Certificate of insurance", "2026-05-26",
                         f"Stonebeck Assurance (simulated). Certificate of insurance. Insured: Pellham Locksmiths and Security. "
-                        f"Cover: public liability for locksmith and security work at customers' homes, up to {C.currency} 2,000,000.00 for "
+                        f"Cover: public liability for locksmith and security work at customers' homes, up to {C.money(2000000, 2)} for "
                         f"any one event. Period of insurance: {D('2026-06-01')} to {D('2027-05-31')}.")],
     }
 
@@ -1421,7 +1421,7 @@ PERSONAL_TREATY = {
         {"term": "2", "text": "A loss is within the treaty when its date of loss is inside the treaty period."},
         {"term": "3", "text": "The reinsurer's share is 25 percent of what the insurer has paid on the claim, indemnity and expense, less 25 percent of what the insurer has recovered on it. A payment that was voided or stopped is not paid."},
         {"term": "4", "text": "The reinsurer's share of the outstanding reserve is reported and is not collected."},
-        {"term": "5", "text": f"Cash loss: when the reinsurer's share of what is paid on one claim, net of recoveries, is {C.currency} 2,000.00 or more, the insurer may call for it at once. A share exactly on the limit may be called. Any other share is settled in the account of the quarter."},
+        {"term": "5", "text": f"Cash loss: when the reinsurer's share of what is paid on one claim, net of recoveries, is {C.money(2000, 2)} or more, the insurer may call for it at once. A share exactly on the limit may be called. Any other share is settled in the account of the quarter."},
     ],
 }
 

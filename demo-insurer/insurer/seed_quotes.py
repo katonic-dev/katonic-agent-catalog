@@ -110,7 +110,7 @@ def rate(product: str, risk: dict, today: date) -> dict:
     claims = risk["claims_in_last_3_years"]
     if product == "private_motor":
         base = risk["sum_insured"] * 0.04 + 150
-        said = f"Base premium: {risk['sum_insured']:,.2f} x 0.04 + 150 = {base:,.2f}"
+        said = f"Base premium: {C.n(risk['sum_insured'], 2)} x 0.04 + 150 = {C.n(base, 2)}"
         age = age_on(risk["main_driver_date_of_birth"], today)
         factors.append({"factor": "main_driver_age", "value": age, "multiplier": 1.6 if age < 25 else 1.25 if age >= 70 else 1.0})
         if risk["named_drivers"]:
@@ -121,7 +121,7 @@ def rate(product: str, risk: dict, today: date) -> dict:
             refer.append(rule("QR-2"))
     else:
         base = risk["buildings_sum_insured"] * 0.0015 + risk["contents_sum_insured"] * 0.008
-        said = f"Base premium: {risk['buildings_sum_insured']:,.2f} x 0.0015 + {risk['contents_sum_insured']:,.2f} x 0.008 = {base:,.2f}"
+        said = f"Base premium: {C.n(risk['buildings_sum_insured'], 2)} x 0.0015 + {C.n(risk['contents_sum_insured'], 2)} x 0.008 = {C.n(base, 2)}"
         factors.append({"factor": "construction", "value": risk["construction"],
                         "multiplier": {"standard": 1.0, "timber_frame": 1.35, "thatched": 1.8}[risk["construction"]]})
         factors.append({"factor": "flood_zone", "value": risk["flood_zone"], "multiplier": 1.0 if risk["flood_zone"] == "low" else 1.2})
@@ -141,8 +141,8 @@ def rate(product: str, risk: dict, today: date) -> dict:
         worked *= f["multiplier"]
     premium = max(float(round(worked)), MINIMUM_PREMIUM)
     working = [said, "Factors: " + " x ".join(f"{f['multiplier']} ({f['factor']})" for f in factors),
-               f"{base:,.2f} x " + " x ".join(str(f["multiplier"]) for f in factors) + f" = {worked:,.2f}",
-               f"Premium, rounded to a whole dollar and not below {MINIMUM_PREMIUM:,.2f}: {premium:,.2f}"]
+               f"{C.n(base, 2)} x " + " x ".join(str(f["multiplier"]) for f in factors) + f" = {C.n(worked, 2)}",
+               f"Premium, rounded to a whole dollar and not below {C.n(MINIMUM_PREMIUM, 2)}: {C.n(premium, 2)}"]
     return {"can_be_rated": True, "problems": [], "base_premium": round(base, 2), "factors": factors, "premium": premium,
             "referrals": refer, "declines": decline, "working": working}
 

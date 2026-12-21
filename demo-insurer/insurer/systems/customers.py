@@ -98,7 +98,7 @@ def build(ctx: Ctx):
                 know.append(f"{p['policy_id']} is {p['status']}.")
         for a in accounts:
             if a["past_due_amount"] > 0:
-                know.append(f"{C.currency} {a['past_due_amount']:,.2f} is past due on {a['account_id']}, {a['days_past_due']} days.")
+                know.append(f"{C.money(a['past_due_amount'], 2)} is past due on {a['account_id']}, {a['days_past_due']} days.")
         if any(x["status"] != "closed" for x in complaints):
             know.append("A complaint is open.")
         if not c["consents"]["paperless_documents"]:

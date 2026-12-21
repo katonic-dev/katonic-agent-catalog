@@ -5,10 +5,12 @@ another company, write a JSON file with the fields you change and name it in INS
 starts:
 
     {"name": "Northgate General Insurance", "short_name": "Northgate", "country": "Arcady", "currency": "ARD",
-     "regulator": "Arcady Insurance Commission", "ombudsman": "Arcady Insurance Ombudsman"}
+     "regulator": "Arcady Insurance Commission", "ombudsman": "Arcady Insurance Ombudsman", "grouping": "lakh",
+     "complaint_final_days": 14}
 
-A field left out keeps the value below. The file is read once, when the service starts. These settings change words,
-not records: the amounts, the addresses and the cases stay as the seed files give them.
+A field left out keeps the value below. The file is read once, when the service starts. The words and the grouping
+change how a record reads, not the record: the amounts, the addresses and the cases stay as the seed files give them.
+The counts of days are rules. A changed count moves every date worked out from it, and the answers that rest on it.
 """
 
 from __future__ import annotations
@@ -17,6 +19,8 @@ import json
 import os
 from dataclasses import dataclass, fields
 from pathlib import Path
+
+GROUPINGS = ("thousands", "lakh")
 
 
 @dataclass(frozen=True)
@@ -27,6 +31,30 @@ class Company:
     currency: str = "USD"                               # the code written before every amount
     regulator: str = "Meridia Insurance Authority"      # the insurance regulator
     ombudsman: str = "Meridia Insurance Ombudsman"      # where a customer takes a complaint the insurer did not settle
+    grouping: str = "thousands"                         # how the digits of an amount are grouped: thousands or lakh
+    complaint_ack_working_days: int = 3                 # a complaint is acknowledged within this many working days
+    complaint_final_days: int = 30                      # the final response to a complaint is due within this many days
+    complaint_final_days_vulnerable: int = 15           # the same, for a customer marked as possibly vulnerable
+    cooling_off_days: int = 14                          # a new customer may cancel and get the premium back within this
+    loss_notice_days: int = 30                          # a loss must be reported within this many days of its date
+
+    def n(self, amount, places: int | None = None) -> str:
+        """A number with its digits grouped: 1,500,000.00 by thousands, 15,00,000.00 by lakh."""
+        text = format(amount, "," if places is None else f",.{places}f")
+        if self.grouping != "lakh":
+            return text
+        sign = "-" if text.startswith("-") else ""
+        whole, dot, rest = text.lstrip("-").replace(",", "").partition(".")
+        head, tail = whole[:-3], whole[-3:]
+        pairs = []
+        while head:
+            pairs.insert(0, head[-2:])
+            head = head[:-2]
+        return sign + ",".join(pairs + [tail]) + dot + rest
+
+    def money(self, amount, places: int | None = 2) -> str:
+        """An amount as the insurer writes it: the currency code, a space, the grouped number."""
+        return f"{self.currency} {self.n(amount, places)}"
 
     @property
     def name_upper(self) -> str:
@@ -67,10 +95,19 @@ def load_company(env: dict | None = None) -> Company:
     if unknown:
         raise RuntimeError(f"INSURER_COMPANY_FILE has fields the insurer does not know: {', '.join(unknown)}. "
                            f"The fields are: {', '.join(sorted(known))}.")
-    empty = sorted(k for k, v in given.items() if not isinstance(v, str) or not v.strip())
+    days = {f.name for f in fields(Company) if f.type == "int"}
+    empty = sorted(k for k, v in given.items() if k not in days and (not isinstance(v, str) or not v.strip()))
     if empty:
         raise RuntimeError(f"INSURER_COMPANY_FILE: each field is a text that is not empty. Wrong: {', '.join(empty)}.")
-    return Company(**{k: v.strip() for k, v in given.items()})
+    wrong = sorted(k for k, v in given.items() if k in days and (type(v) is not int or v < 1))
+    if wrong:
+        raise RuntimeError(f"INSURER_COMPANY_FILE: a count of days is a whole number of 1 or more. Wrong: {', '.join(wrong)}.")
+    company = Company(**{k: v if k in days else v.strip() for k, v in given.items()})
+    if company.complaint_final_days_vulnerable > company.complaint_final_days:
+        raise RuntimeError("INSURER_COMPANY_FILE: complaint_final_days_vulnerable cannot be more than complaint_final_days.")
+    if company.grouping not in GROUPINGS:
+        raise RuntimeError(f"INSURER_COMPANY_FILE: grouping is one of {', '.join(GROUPINGS)}. Given: {company.grouping}.")
+    return company
 
 
 C = load_company()

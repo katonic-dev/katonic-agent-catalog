@@ -72,25 +72,25 @@ HANDLING_GUIDE = {
              "track": "person first", "team": "senior adjuster", "severity": "high",
              "what_happens": "A senior adjuster takes the claim the same day and a person calls the customer before anything else is done."},
             {"rule_id": "HG-2", "name": "Complex",
-             "applies_when": f"The estimate is {C.currency} 25,000 or more, or another party is involved, or the policy was not in force on the date of the loss.",
+             "applies_when": f"The estimate is {C.money(25000, 0)} or more, or another party is involved, or the policy was not in force on the date of the loss.",
              "track": "complex", "team": "liability team when another party is involved, otherwise senior adjuster",
-             "severity": f"high when the estimate is {C.currency} 25,000 or more, otherwise medium",
+             "severity": f"high when the estimate is {C.money(25000, 0)} or more, otherwise medium",
              "what_happens": "An adjuster with the authority for the amount takes the claim."},
             {"rule_id": "HG-3", "name": "Fast track",
-             "applies_when": f"The estimate is under {C.currency} 2,500 and every document on the checklist is received and meets what it must show.",
+             "applies_when": f"The estimate is under {C.money(2500, 0)} and every document on the checklist is received and meets what it must show.",
              "track": "fast track", "team": "fast-track team", "severity": "low",
              "what_happens": "A handler settles the claim from the file."},
             {"rule_id": "HG-4", "name": "Standard",
              "applies_when": "No earlier rule applies.",
              "track": "standard", "team": "theft team for a theft of a vehicle, motor team for any other motor claim, property team for a home claim",
-             "severity": f"medium when the estimate is {C.currency} 2,500 or more, otherwise low",
+             "severity": f"medium when the estimate is {C.money(2500, 0)} or more, otherwise low",
              "what_happens": "A handler in the team takes the claim."},
         ],
     },
     "settlement_authority": {
         "rule_id": "HG-5",
-        "text": f"A handler approves a settlement up to {C.currency} 5,000. A senior adjuster approves a settlement above {C.currency} 5,000 and up to {C.currency} 25,000. "
-                f"The claims manager approves a settlement above {C.currency} 25,000. Nobody pays a claim that an adjuster has not approved.",
+        "text": f"A handler approves a settlement up to {C.money(5000, 0)}. A senior adjuster approves a settlement above {C.money(5000, 0)} and up to {C.money(25000, 0)}. "
+                f"The claims manager approves a settlement above {C.money(25000, 0)}. Nobody pays a claim that an adjuster has not approved.",
         "levels": [{"up_to": 5000.0, "approver": "handler"}, {"up_to": 25000.0, "approver": "senior adjuster"},
                    {"up_to": None, "approver": "claims manager"}],
     },
@@ -125,7 +125,7 @@ LETTER_TEMPLATES = {
                                      "the clause of the policy wording, by number and in its own words",
                                      "the paragraph on how to complain, word for word"],
                     "closing_paragraph": "If you think this decision is wrong, you can ask us to look at it again. Write to our Complaints Team "
-                                         "and quote your claim id. We will give you our final response within 30 days of the day we receive your "
+                                         f"and quote your claim id. We will give you our final response within {C.complaint_final_days} days of the day we receive your "
                                          "complaint. If you are still unhappy after our "
                                          f"reply, you can take your complaint to the {C.ombudsman}."},
 }

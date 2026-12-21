@@ -62,7 +62,7 @@ def check(data: dict, st: dict) -> dict:
             by_plan += right
             if line["amount"] != right:
                 add("amount_differs", "CP-1", line, right,
-                    f"{line['transaction_id']}: premium change {tx['premium_change']:,.2f} at the plan rate gives {right:,.2f}; the statement pays {line['amount']:,.2f} at a rate of {line['rate']}.")
+                    f"{line['transaction_id']}: premium change {C.n(tx['premium_change'], 2)} at the plan rate gives {C.n(right, 2)}; the statement pays {C.n(line['amount'], 2)} at a rate of {line['rate']}.")
     on_any = {l["transaction_id"] for s in data["pd_statements"].values() for l in s["lines"]}
     for tx in sorted(txs.values(), key=lambda t: t["transaction_id"]):
         if (tx["policy_id"] in producer["policies"] and tx["status"] == "issued" and tx["premium_change"]
@@ -74,7 +74,7 @@ def check(data: dict, st: dict) -> dict:
                 findings.append({"kind": "line_missing", "rule": "CP-2" if right < 0 else "CP-1", "line_id": None,
                                  "transaction_id": tx["transaction_id"], "amount_on_the_statement": 0.0, "amount_by_the_plan": right,
                                  "difference": round(-right, 2),
-                                 "sentence": f"{tx['transaction_id']} ({tx['type']} on {tx['policy_id']}, premium change {tx['premium_change']:,.2f}) has no line. The plan gives {right:,.2f}."})
+                                 "sentence": f"{tx['transaction_id']} ({tx['type']} on {tx['policy_id']}, premium change {C.n(tx['premium_change'], 2)}) has no line. The plan gives {C.n(right, 2)}."})
     by_plan = round(by_plan, 2)
     return {"statement_id": st["statement_id"], "producer_id": producer["producer_id"], "lines_checked": len(st["lines"]),
             "findings": findings, "statement_total": st["total"], "total_by_the_plan": by_plan,
@@ -175,7 +175,7 @@ def build(ctx: Ctx):
             found = check(d(), s)
             if found["findings"]:
                 raise conflict(f"Statement {statement_id} has {len(found['findings'])} findings against the plan and is overpaid by "
-                               f"{found['overpaid_by']:,.2f}. It cannot be approved. Nothing was changed.")
+                               f"{C.n(found['overpaid_by'], 2)}. It cannot be approved. Nothing was changed.")
         with st.lock:
             s["status_history"].append({"from": s["status"], "to": body.status, "reason": body.reason, "by": {"name": body.decided_by}, "on": today()})
             s["status"] = body.status

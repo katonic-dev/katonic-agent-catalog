@@ -16,7 +16,7 @@ from .seed_policy import annual_premium, long_date, return_premium
 
 
 def usd(amount: float) -> str:
-    return f"{C.currency} {amount:,.2f}"
+    return f"{C.money(amount, 2)}"
 
 
 def days_word(n: int) -> str:

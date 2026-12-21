@@ -20,7 +20,7 @@ ROLE_FIELD = "That person's role: handler, senior adjuster or claims manager. Ru
 
 
 def usd(amount: float) -> str:
-    return f"{C.currency} {amount:,.2f}"
+    return f"{C.money(amount, 2)}"
 
 
 class ReserveProposal(ForgivingModel):
@@ -107,10 +107,10 @@ def totals(ledger: dict) -> dict:
             "outstanding_indemnity_reserve": out_ind, "outstanding_expense_reserve": out_exp, "total_outstanding_reserve": total_out,
             "gross_incurred": incurred, "recoveries_received": received, "recoveries_still_expected": still,
             "net_incurred": round(incurred - received, 2),
-            "working": [f"Paid: {paid['indemnity']:,.2f} indemnity + {paid['expense']:,.2f} expense = {total_paid:,.2f}",
-                        f"Outstanding reserves: {out_ind:,.2f} indemnity + {out_exp:,.2f} expense = {total_out:,.2f}",
-                        f"Gross incurred: {total_paid:,.2f} + {total_out:,.2f} = {incurred:,.2f}",
-                        f"Net incurred: {incurred:,.2f} - {received:,.2f} recovered = {incurred - received:,.2f}"]}
+            "working": [f"Paid: {C.n(paid['indemnity'], 2)} indemnity + {C.n(paid['expense'], 2)} expense = {C.n(total_paid, 2)}",
+                        f"Outstanding reserves: {C.n(out_ind, 2)} indemnity + {C.n(out_exp, 2)} expense = {C.n(total_out, 2)}",
+                        f"Gross incurred: {C.n(total_paid, 2)} + {C.n(total_out, 2)} = {C.n(incurred, 2)}",
+                        f"Net incurred: {C.n(incurred, 2)} - {C.n(received, 2)} recovered = {C.n(incurred - received, 2)}"]}
 
 
 def authority(guide: dict, amount: float) -> str:
@@ -191,7 +191,7 @@ def add_operations(app, ctx, claim_or_404):
          "Set the reserve on one cost type of a claim to a new figure. This is a change and needs the name and the role of the "
          "person who sets it. The system records a transaction for the difference. Refused with 409 when the claim is closed, "
          "when the new reserve is the same as the reserve held, or when the new reserve is above what the role may approve "
-         f"under rule HG-5: a handler up to {C.currency} 5,000, a senior adjuster up to {C.currency} 25,000, the claims manager above that. A figure "
+         f"under rule HG-5: a handler up to {C.money(5000, 0)}, a senior adjuster up to {C.money(25000, 0)}, the claims manager above that. A figure "
          "exactly on a limit is within it.")
     def set_claim_reserve(body: SetReserve, claim_id: str = clm_p):
         claim = claim_or_404(claim_id)
