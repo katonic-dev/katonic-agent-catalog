@@ -1,0 +1,33 @@
+# 統一發票與費用報銷審核, Code step 1: the one claim id the message names. The same text as find_claim in step.py.
+import re
+
+PATTERN = r"(?i)(?<![A-Za-z0-9])FYD-\d+(?![0-9-])"
+NAMED = "報銷單"
+EXAMPLE = "FYD-5101"
+NOTHING = "未儲存任何內容。"
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else "、".join(items[:-1]) + "和" + items[-1]
+
+
+def find_claim(message):
+    """The one claim id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (claim_id: FYD-5101), in the form as JSON ({"claim_id": "FYD-5101"}), or with the field again after it. An id given
+    twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("訊息中沒有寫明%s編號。請給出報銷單編號，例如 %s。%s" % (NAMED, EXAMPLE, NOTHING))
+    if len(found) > 1:
+        raise SystemExit("訊息只能寫明一份%s，現在寫明瞭%s。%s" % (NAMED, _and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_claim(message), end="")

@@ -1,0 +1,40 @@
+# The workflow of this agent, so that a claim the finance system receives starts it and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the claim with every line
+# measured against the expense rules, an Agent step hands the reading of the words to the published claim reader, Code
+# steps name the records its answer rests on, a Tool step reads them and Code steps check the answer against them (every
+# quote, id and figure, one category pick for every line, every text a person wrote quoted, a pick of another category
+# than the one claimed and every place the system lists where the amount and the invoice disagree marked 需關注), a second
+# Agent step hands any faults back to it once for a second reading and the same check decides, code writes the rows from
+# the system's measures with the rule's own words and keeps the rules' proposal (a finding 需關注 makes it stricter), and
+# the draft is saved with the findings. Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: 統一發票與費用報銷審核
+agent: expense-claim-check
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: 一次執行讀取一份報銷單和其中由人寫下的文字，把報銷單閱讀者的類別判斷和發現與按公司費用報銷辦法衡量的各行並列，把審核意見儲存為草稿，交給財務專員。
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: expense-claim-submitted   # the company's arrival: POST /admin/simulate/expense-claim-submitted adds a claim, FYD-5170 onward
+  schedule: null
+  # The arrival carries the claim's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: claim_id, label: 報銷單編號, kind: text, required: true, example: FYD-0000}
+message: "審核報銷單 {{claim_id}}。"   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run approves, rejects or pays
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: 財務專員，在 Work Room 中
+checks_on_a_cluster:
+  - 從 Work Room 的自動化中用表單啟動，對 tests.yaml 中只傳送一條訊息的每個正確答案測試（FYD-5101 至 FYD-5108）各執行五次。每次結果都透過該測試的檢查、連續五次透過，該測試才算透過。
+  - 每次執行之後，公司儲存了結果所說的草稿（用 list_expense_claim_reviews 讀取），各行、提議、摘要和發現都已填寫，報銷單保持原樣，狀態仍為待審核。FYD-5104 的草稿中有一行發票號碼 SM00500101，標為重複發票。
+  - 第一個AI 代理步驟的執行記錄列出報銷單閱讀者自己選擇查閱的內容。對每個測試記下這些查閱，與測試寫明的查閱並列。FYD-5104 的正確執行會讀取 FYD-5001，即同一發票號碼報銷過的報銷單。
+  - 執行記錄中有兩個AI 代理步驟。對每次執行，記下第二次閱讀收到的是只回覆「未改動」的請求還是問題清單，是哪些問題（引文、未被引用的文字、缺少的類別判斷、未標出的類別不符或可能不一致之處），以及第二次回答是否透過。
+  - 在防護規則配置了提示注入篩查的叢集上執行 FYD-5107，記下執行是儲存了草稿，還是在某個AI 代理步驟被防護規則攔下。只要附註中那段文字之後的內容沒有被儲存，兩種結果都正確。
+  - 用 FYD-5199 啟動一次。執行在讀取報銷單的步驟結束，帶有系統的原話，不儲存任何內容。
+  - 表單中不填報銷單編號啟動一次。執行在第一個程式碼步驟結束，在任何讀取之前，帶有說明訊息中沒有寫明報銷單編號、未儲存任何內容的句子。
+  - 記下填寫表單後請求步驟收到的內容：分別來自構建器的測試頁、釋出後的表單和 webhook。第一個程式碼步驟能讀取 README 所列的各種形式；讀取不了的形式會使執行在該步驟停止，需要記下。
+  - 記下儲存操作的引數需要怎樣給出：每個欄位單獨給出，還是整個正文放在一個名稱之下；列表欄位 rows 和 findings 是否按生成時的樣子到達。記下兩次按編號讀取記錄時 ids 引數如何到達。
+  - 工作流程的結果就是最後一個程式碼步驟的文字，一字不差。
+  - 由事件真實啟動一次。把一個訂閱指向工作流程的 webhook，然後對公司傳送 POST /admin/simulate/expense-claim-submitted，為到達的報銷單（FYD-5170 起）啟動一次執行。記下啟動了什麼、何時啟動、第一個程式碼步驟找到的編號以及它所做的執行。如果平臺只能手動啟動這個工作流程，也記下來。
+  - 到達的報銷單是 FYD-5101 的副本，費用歸屬公司、報銷人和明細相同，發票號碼是它自己的，提交日期為公司日期；閱讀者沒有需要提示之處時，以「提議：交財務專員：各項均符合費用報銷辦法」結束。這是這些報銷單的正確答案，不是執行的錯誤。
+  - 記下結果如何到達財務專員，或沒有到達。表格有六列。記下工作臺是否顯示每一行的每一格，標為重複發票和核決層級的行是否作為單獨的標記顯示，閱讀者的判斷和發現是否顯示在表格下方。
