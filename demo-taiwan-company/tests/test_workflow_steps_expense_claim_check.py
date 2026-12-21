@@ -29,7 +29,7 @@ P_OVER = "交財務專員：存在超出費用報銷辦法之處"
 P_FITS = "交財務專員：各項均符合費用報銷辦法"
 P_LOOK = "交財務專員：文字中有需關注的發現"
 L, N = "需關注", "無需提示"
-ROOM, RIDE, MEAL = "*住宿服務*住宿費", "*運輸服務*客運服務費", "*餐飲服務*餐飲費"
+ROOM, RIDE, MEAL = "住宿費", "車資", "餐費"
 
 
 def p(line, category, source, quote, mark, finding):
@@ -385,9 +385,9 @@ def test_a_quote_not_in_the_record_it_names_is_refused(client):
 
 def test_a_figure_found_nowhere_is_refused(client):
     said = stops(client, "FYD-5108", _pick("FYD-5108", finding="兩者相差新臺幣350元。"))
-    assert "第1條類別判斷寫有數字 70.00，它所依據的記錄中都找不到這個數字" in said
+    assert "第1條類別判斷寫有數字 350，它所依據的記錄中都找不到這個數字" in said
     said = stops(client, "FYD-5101", _finding("FYD-5101", at=1, finding="入住三晚，共新臺幣5,700元。"))
-    assert "寫有數字 1,140.00" in said
+    assert "寫有數字 5,700" in said
 
 
 def test_a_tag_found_nowhere_is_refused(client):
@@ -588,7 +588,7 @@ def test_a_read_that_does_not_agree_with_itself_stops(client):
     assert "缺少records_that_may_disagree" in stopped(s.checked_read, changed, "FYD-5101")
     changed = changed_read()
     changed["added_by_the_company"]["claim_total"] = 1000.0
-    assert "報銷總額為新臺幣5,000元，而各行金額的合計為新臺幣6,230元" in stopped(s.checked_read, changed, "FYD-5101")
+    assert "報銷總額為新臺幣1,000元，而各行金額的合計為新臺幣6,230元" in stopped(s.checked_read, changed, "FYD-5101")
     changed = changed_read("FYD-5108")
     measures(changed)[0]["standing"] = "符合制度"
     changed["added_by_the_company"]["standing_by_line"]["1"] = "符合制度"
