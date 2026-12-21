@@ -15,7 +15,7 @@ NOTHING = "未儲存任何內容。"
 CHECKS = ("WSR-1", "WSR-2", "WSR-3", "WSR-4", "WSR-5", "WSR-6", "WSR-7")
 READER_CHECKS = ("WSR-1", "WSR-2", "WSR-3", "WSR-4", "WSR-5", "WSR-6", "WSR-7", "WSR-8")
 NO_CHECK = "無"
-KINDS = ("通知", "簽", "報告", "函", "會議紀錄")
+KINDS = ("公告", "簽", "報告", "函", "會議紀錄")
 MEETS = "符合規定"
 MISSING = "缺少必備要素"
 LEVEL_SHORT = "決行層級不足"
@@ -65,11 +65,11 @@ def _once(ids):
 
 
 def _tw_day(iso):
-    """2026-11-28 as 2026年11月28日."""
+    """2026-11-28 as 115年11月28日, in the 民國 years a 公文 writes."""
     iso = str(iso or "")
     if not re.match(ISO_DAY, iso):
         return iso
-    return "%s年%d月%d日" % (iso[:4], int(iso[5:7]), int(iso[8:10]))
+    return "%d年%d月%d日" % (int(iso[:4]) - 1911, int(iso[5:7]), int(iso[8:10]))
 
 
 def _worked(case):
@@ -130,7 +130,7 @@ def checked_read(case, asked=""):
     if missing:
         raise SystemExit("%s 的讀取結果缺少%s，校核意見正是依據這些內容寫成。%s" % (case["id"], "、".join(missing), NOTHING))
     if not worked["check_measures"] or not (worked["department"] or {}).get("id") or case["kind"] not in KINDS:
-        raise SystemExit("行政部系統沒有給出 %s 的校核結果、發文部門或文種，無從校核。%s" % (case["id"], NOTHING))
+        raise SystemExit("行政部系統沒有給出 %s 的校核結果、發文部門或文別，無從校核。%s" % (case["id"], NOTHING))
     faults = []
     for m in worked["check_measures"]:
         lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
@@ -206,7 +206,7 @@ def held_records(r):
 
 
 def _with_days(texts):
-    """The texts, and each date they write as 2026-11-28 also as 2026年11月28日."""
+    """The texts, and each date they write as 2026-11-28 also as 115年11月28日."""
     return texts + [_tw_day(d) for t in texts for d in re.findall(ISO_DAY, t)]
 
 
@@ -331,7 +331,7 @@ def answer_faults(answer, r):
     if "kind" not in answer:
         faults.append("回答中沒有 kind 部分")
     elif kind not in KINDS:
-        faults.append("回答所寫的文種為「%s」，不是以下之一：%s" % (answer.get("kind"), "、".join(KINDS)))
+        faults.append("回答所寫的文別為「%s」，不是以下之一：%s" % (answer.get("kind"), "、".join(KINDS)))
 
     def cited(kind_of, k, item):
         source = _plain(item.get("source")).upper()
@@ -377,7 +377,7 @@ def answer_faults(answer, r):
         found = dict(cited("發現", k, f), mark=mark, check=check, issue=issue, wording=wording)
         if wording:
             if wording not in phrases:
-                faults.append("第%d條發現的公文用語「%s」不是本文文種（%s）適用的公文用語之一：%s" % (
+                faults.append("第%d條發現的公文用語「%s」不是本文文別（%s）適用的公文用語之一：%s" % (
                     k, f.get("wording"), case["kind"], "、".join(phrases) or "無"))
             elif issue not in WORDING_ISSUES:
                 faults.append("第%d條發現的問題類別為「%s」，只有%s才能替換為公文用語" % (k, issue, "、".join(WORDING_ISSUES)))
