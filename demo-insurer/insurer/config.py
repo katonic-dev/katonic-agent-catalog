@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .company import C
+
 import json
 import logging
 import os
@@ -12,9 +14,9 @@ from pathlib import Path
 
 log = logging.getLogger("demo-insurer")
 
-INSURER_NAME = "Thornmere Mutual Insurance"
+INSURER_NAME = C.name
 SIMULATED_NOTICE = (
-    "Thornmere Mutual Insurance is simulated, and so is every person, company, policy, claim "
+    f"{C.name} is simulated, and so is every person, company, policy, claim "
     "and record in this service. Nothing here describes a real insurer or a real customer."
 )
 SEED = 20260201

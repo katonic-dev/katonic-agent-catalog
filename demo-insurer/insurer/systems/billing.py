@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 from datetime import date
 from typing import Literal
 
@@ -90,14 +92,14 @@ class CancelForNonPayment(ForgivingModel):
 class ApproveRefund(ForgivingModel):
     draft_version: int = Field(..., ge=1, description="The version number of the saved refund request to approve, as the save returned it.")
     approved_by: str = Field(..., min_length=1, description="The person who approves the refund.")
-    role: ROLE = Field(..., description="That person's role. A billing clerk approves up to USD 500.00; more needs the billing supervisor.")
+    role: ROLE = Field(..., description=f"That person's role. A billing clerk approves up to {C.currency} 500.00; more needs the billing supervisor.")
 
 
 class WriteOff(ForgivingModel):
     amount: float = Field(..., gt=0, description="The amount to write off. It cannot be more than the amount due on the invoice.")
     reason: str = Field(..., min_length=1, description="Why, in a sentence.")
     approved_by: str = Field(..., min_length=1, description="The person who approves the write-off.")
-    role: ROLE = Field(..., description="That person's role. A billing clerk writes off up to USD 10.00 on one invoice; more needs "
+    role: ROLE = Field(..., description=f"That person's role. A billing clerk writes off up to {C.currency} 10.00 on one invoice; more needs "
                                         "the billing supervisor.")
 
 
@@ -146,7 +148,7 @@ def build(ctx: Ctx):
         return {"account_id": a["account_id"], "account_number": a["account_number"], "holder": a["holder"],
                 "policy_id": a["policy_id"], "policy_status": policy.get("status"), "billing_method": a["billing_method"],
                 "payment_plan": a["payment_plan"], "past_due_amount": pos["past_due_amount"], "days_past_due": pos["days_past_due"],
-                "unapplied_amount": a["unapplied_amount"], "currency": "USD"}
+                "unapplied_amount": a["unapplied_amount"], "currency": C.currency}
 
     def payments_of(account_id):
         rows = [p for p in d()["bl_payments"].values() if p["account_id"] == account_id]
@@ -369,7 +371,7 @@ def build(ctx: Ctx):
             payment = {"payment_id": payment_id, "account_id": account_id, "received_date": today().isoformat(),
                        "amount": float(body.amount), "method": body.method, "reference": body.reference or a["account_number"],
                        "status": "posted", "applied_to": applied, "unapplied_amount": left, "returned_on": None,
-                       "return_reason": None, "currency": "USD", "recorded_by": body.recorded_by}
+                       "return_reason": None, "currency": C.currency, "recorded_by": body.recorded_by}
             taken[payment_id] = payment
             settled = settle_if_paid(d(), a, today())
             st.save()
@@ -378,7 +380,7 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/payments/{payment_id}/return", "record_returned_payment", "Record that the bank returned a payment (change)",
          "Record that the bank returned a payment. This is a change and needs the name of the billing clerk. Under BR-4 the "
-         "payment is reversed, the invoices it paid are unpaid again from their own due dates, a returned payment fee of USD 25.00 "
+         f"payment is reversed, the invoices it paid are unpaid again from their own due dates, a returned payment fee of {C.currency} 25.00 "
          "is added to the oldest of them, and a delinquency is opened when one of them is past due and none is open. Refused with "
          "409 when the payment is already returned.")
     def record_returned_payment(body: ReturnedPayment, payment_id: str = pay_p):
@@ -484,8 +486,8 @@ def build(ctx: Ctx):
          "Approve a saved refund request and record the refund. This is a change and needs the name and the role of the person "
          "who approves it. The amount leaves the money held unapplied on the account. Refused with 409 when there is no such "
          "saved request, when the amount is now more than the money held, when an amount is past due on the account, or when the "
-         "amount is over USD 500.00 and the role is billing clerk: a larger refund needs the billing supervisor (BR-9). Exactly "
-         "USD 500.00 is within the clerk's limit.")
+         f"amount is over {C.currency} 500.00 and the role is billing clerk: a larger refund needs the billing supervisor (BR-9). Exactly "
+         f"{C.currency} 500.00 is within the clerk's limit.")
     def approve_refund(body: ApproveRefund, account_id: str = acc_p):
         a = account_or_404(account_id)
         if body.draft_version > len(a["refund_request_drafts"]):
@@ -499,7 +501,7 @@ def build(ctx: Ctx):
             refund_id = st.next_free("refund", 9601, d()["bl_disbursements"], lambda k: f"RFD-{k}")
             refund = {"refund_id": refund_id, "account_id": account_id, "amount": draft["amount"], "pay_to": draft["pay_to"],
                       "reason": draft["reason"], "status": "approved", "request_version": body.draft_version,
-                      "approved_by": {"name": body.approved_by, "role": body.role}, "approved_on": today().isoformat(), "currency": "USD"}
+                      "approved_by": {"name": body.approved_by, "role": body.role}, "approved_on": today().isoformat(), "currency": C.currency}
             d()["bl_disbursements"][refund_id] = refund
             a["unapplied_amount"] = round(a["unapplied_amount"] - draft["amount"], 2)
             left = draft["amount"]
@@ -517,8 +519,8 @@ def build(ctx: Ctx):
     @reg(app, "post", "/invoices/{invoice_id}/write-off", "write_off_invoice_amount", "Write off an unpaid amount on an invoice (change)",
          "Write off an unpaid amount on one invoice. This is a change and needs the name and the role of the person who approves "
          "it. Refused with 409 when the amount is more than the amount due on the invoice, when the invoice is void, or when the "
-         "amount is over USD 10.00 and the role is billing clerk: a larger write-off needs the billing supervisor (BR-9). Exactly "
-         "USD 10.00 is within the clerk's limit. When the write-off clears everything past due, the open delinquency is settled.")
+         f"amount is over {C.currency} 10.00 and the role is billing clerk: a larger write-off needs the billing supervisor (BR-9). Exactly "
+         f"{C.currency} 10.00 is within the clerk's limit. When the write-off clears everything past due, the open delinquency is settled.")
     def write_off_invoice_amount(body: WriteOff, invoice_id: str = inv_p):
         inv = invoice_or_404(invoice_id)
         due = amount_due(inv)

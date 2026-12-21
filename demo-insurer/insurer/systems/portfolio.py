@@ -6,6 +6,8 @@ record. The one save is a question for a person, kept as a draft."""
 
 from __future__ import annotations
 
+from ..company import C
+
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query, Request
@@ -462,11 +464,11 @@ def build(ctx: Ctx):
 
     def limit_view(limit):
         return {k: limit[k] for k in ("limit_id", "heading", "text")} | {
-            "unit": "USD" if limit["kind"] == "amount" else "percent", "limit": limit["limit"]}
+            "unit": C.currency if limit["kind"] == "amount" else "percent", "limit": limit["limit"]}
 
     @reg(app, "get", "/concentration-limits", "get_concentration_limits", "Get the concentration limits as numbered rules",
          "Read the insurer's concentration limits LIM-1 to LIM-6, each with its id, a heading, its exact text, the unit (percent or "
-         "USD) and the limit as a figure. how_to_read says who sets them, that a value exactly on a limit is within it, and who is "
+         f"{C.currency}) and the limit as a figure. how_to_read says who sets them, that a value exactly on a limit is within it, and who is "
          "told when one is passed. It measures nothing: measure_portfolio_against_concentration_limits does.")
     def get_concentration_limits():
         return listing([limit_view(x) for x in d()["pf_limits"].values()], document="Concentration limits", version="3",

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 from fastapi import Path, Query
 from pydantic import Field
 
@@ -26,7 +28,7 @@ class ContactNote(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="Simulated. The customer records of Thornmere Mutual Insurance. A service agent starts here "
+                      description=f"Simulated. The customer records of {C.name}. A service agent starts here "
                                   "when it has a person and not a policy number. The record holds how to reach the person and "
                                   "what they agreed to; the view of their policies, claims, billing and complaints is read from "
                                   "the other systems at the time of the call. The one save is a draft note of a contact.")
@@ -96,7 +98,7 @@ def build(ctx: Ctx):
                 know.append(f"{p['policy_id']} is {p['status']}.")
         for a in accounts:
             if a["past_due_amount"] > 0:
-                know.append(f"USD {a['past_due_amount']:,.2f} is past due on {a['account_id']}, {a['days_past_due']} days.")
+                know.append(f"{C.currency} {a['past_due_amount']:,.2f} is past due on {a['account_id']}, {a['days_past_due']} days.")
         if any(x["status"] != "closed" for x in complaints):
             know.append("A complaint is open.")
         if not c["consents"]["paperless_documents"]:

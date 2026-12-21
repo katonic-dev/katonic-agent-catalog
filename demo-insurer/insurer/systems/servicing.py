@@ -3,6 +3,8 @@ a policy as it stands on a date, and the broker desk. Every save is a draft: a s
 
 from __future__ import annotations
 
+from ..company import C
+
 from datetime import date
 from typing import Literal
 
@@ -34,7 +36,7 @@ class ChangeRead(ForgivingModel):
     new_address: str = Field("", description="For a change of address: the new address with its town, as the words give it.")
     sum_insured_field: str = Field("", description="For a change of sum insured: which sum insured, as the schedule names it, "
                                                    "for example contents sum insured or sum insured for the vehicle.")
-    new_sum_insured: float | None = Field(None, description="For a change of sum insured or of vehicle: the new sum insured in USD.")
+    new_sum_insured: float | None = Field(None, description=f"For a change of sum insured or of vehicle: the new sum insured in {C.currency}.")
     driver_name: str = Field("", description="For an added driver: the driver's name, as the words give it.")
     date_of_birth: str = Field("", description="For an added driver: the date of birth, as YYYY-MM-DD.")
     new_vehicle: str = Field("", description="For a change of vehicle: the new vehicle, as the words give it.")
@@ -208,7 +210,7 @@ def build(ctx: Ctx):
          "Read the servicing rules SR-1 to SR-8, each with its id, heading, kind (referral, calculation or point_to_raise), who a "
          "referral goes to, and its text with the exact test: backdating, a change of address to another rating area, an increase "
          "in a sum insured, a cancellation with an open claim, a young driver, the premium adjustment pro rata, a gap in cover, "
-         "and a policy not in force on the effective date. It also gives the three rating areas of Meridia. A value exactly on a "
+         f"and a policy not in force on the effective date. It also gives the three rating areas of {C.country}. A value exactly on a "
          "limit does not make a rule apply. It measures no request: get_change_request gives a request measured against these "
          "rules.")
     def get_servicing_rules():
@@ -406,7 +408,7 @@ def build(ctx: Ctx):
     def calculate_premium_adjustment(
             policy_id: str = pol_p,
             effective_on: str = Query(..., description="The effective date of the change, or the cancellation date, as YYYY-MM-DD."),
-            new_annual_premium: float | None = Query(None, ge=0, description="The new annual premium in USD, from the rating "
+            new_annual_premium: float | None = Query(None, ge=0, description=f"The new annual premium in {C.currency}, from the rating "
                                                      "engine. Leave empty for a cancellation."),
             cancellation: bool = Query(False, description="true to work out the return premium on a cancellation.")):
         p = policy_or_404(policy_id)
@@ -475,7 +477,7 @@ def build(ctx: Ctx):
             sum_insured_field: str | None = Query(None, description="For a change of sum insured: which sum insured, as the "
                                                                     "schedule names it, for example contents sum insured."),
             new_sum_insured: float | None = Query(None, ge=0, description="For a change of sum insured or of vehicle: the new "
-                                                                          "sum insured in USD."),
+                                                                          f"sum insured in {C.currency}."),
             driver_name: str | None = Query(None, description="For an added driver: the driver's name."),
             date_of_birth: str | None = Query(None, description="For an added driver: the date of birth, as YYYY-MM-DD."),
             new_vehicle: str | None = Query(None, description="For a change of vehicle: the new vehicle."),

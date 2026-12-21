@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 from fastapi import Path, Query
 from pydantic import Field
 
@@ -97,7 +99,7 @@ def reconcile(data: dict) -> dict:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="Simulated. The general ledger of Thornmere Mutual Insurance, for cash: premium payments "
+                      description=f"Simulated. The general ledger of {C.name}, for cash: premium payments "
                                   "received and returned, claim payments issued and reversed, and receipts nobody has "
                                   "identified. It is posted from billing and claims, and the system reconciles it with them "
                                   "and does every sum. A note on the reconciliation is a draft; a journal entry is a change "
@@ -201,7 +203,7 @@ def build(ctx: Ctx):
         with st.lock:
             entry_id = st.next_free("journal", 30501, d()["gl_entries"], lambda k: f"GL-{k}")
             entry = {"entry_id": entry_id, "posted_on": today(), "text": body.text, "source": body.source, "kind": "manual",
-                     "lines": [l.model_dump() for l in body.lines], "posted_by": {"name": body.posted_by}, "currency": "USD"}
+                     "lines": [l.model_dump() for l in body.lines], "posted_by": {"name": body.posted_by}, "currency": C.currency}
             d()["gl_entries"][entry_id] = entry
             st.save()
         return {"applied": True, "kind": "change", "entry": entry}

@@ -31,6 +31,7 @@ All of it is in `demo-insurer/insurer/`.
 | Product catalogue, pricing segments, exposure warehouse | `seed_portfolio.py` | Carries its own records. |
 | Reserving triangles | `seed_reserving.py` | Carries its own figures. |
 | The operations each system serves | `systems/*.py` | One file for each of the 18 systems. |
+| Who the insurer is | `company.py` | The name, the short name, the country, the currency, the regulator and the ombudsman. Every system and every seed file takes these words from here. |
 | Settings | `config.py` | The insurer date (`INSURER_TODAY`) and the key. |
 
 The service keeps the company in memory. With `DATA_DIR` set it also writes it as one JSON file.
@@ -45,7 +46,33 @@ The service keeps the company in memory. With `DATA_DIR` set it also writes it a
 | A rating area factor | `TABLES` in `seed_quotes.py` | A quote that names a rating area is rated with the new factor. | The other rating factors are written in the function `rate` as well as in the table. Change both. |
 | A policy or a claim | `seed_policy.py`, `seed_claims.py` | Billing, the customer record, the claim's money, the ledger, commissions and the returns are built from them. | The desks marked "carries its own records" above do not read them. Their cases still show Thornmere's. |
 | A rule that is text for an agent to read | The seed file of its desk | The agent reads the new text. | If the system also measures the rule, the measure is code in the same file or in `systems/`. |
-| The insurer's name, country, currency or regulator | Many places | Nothing. | These are not settings yet. In the service, "USD" is written about 410 times, "Meridia" about 280 and "Thornmere" about 80, and the tests add about 430 more. A search and replace does most of it. Read the letters and templates afterwards. |
+| The insurer's name, country, currency, regulator or ombudsman | A JSON file named in `INSURER_COMPANY_FILE` (see below) | Every record, letter, wording, rule, sentence and docs page the service gives carries the new words. Public bodies are named for the country, such as the police and the trades register. | The amounts stay as they are: 500 in one currency is 500 in the other. Ids keep their letters (`TMI-MOT-01`, `MIA-C-2026-09`). Towns and addresses are records. The right answers, the tests and the agents' own tests are written for the company as shipped. |
+
+## Who the insurer is
+
+One file says who the insurer is. Write the fields you change, and name the file before the service starts:
+
+```json
+{"name": "Northgate General Insurance", "short_name": "Northgate", "country": "Arcady", "currency": "ARD",
+ "regulator": "Arcady Insurance Commission", "ombudsman": "Arcady Insurance Ombudsman"}
+```
+
+```
+INSURER_COMPANY_FILE=/path/to/company.json python -m uvicorn main:app --port 8080
+```
+
+| Field | What it is | As shipped |
+|---|---|---|
+| `name` | The full name, as on a letterhead | Thornmere Mutual Insurance |
+| `short_name` | The name in running text and in the names of its health plans | Thornmere |
+| `country` | The country it writes in | Meridia |
+| `currency` | The code written before every amount | USD |
+| `regulator` | The insurance regulator | Meridia Insurance Authority |
+| `ombudsman` | Where a customer takes a complaint the insurer did not settle | Meridia Insurance Ombudsman |
+
+A field left out keeps its value. The file is read once, at start. A file that cannot be read, or that holds a field the insurer does not know, stops the start with the reason. `tests/test_company_settings.py` starts the service as another company and checks that none of the first company's words is left in the data, in the OpenAPI documents or on the docs pages.
+
+These settings change words, not records. They do not convert an amount, change how an amount is grouped, add a tax or move a clock.
 
 ## The agents
 
@@ -73,7 +100,7 @@ An agent tested on the twin calls operations by name. To run it on a live core s
 
 Said plainly, so that nobody finds it later:
 
-- **No settings file for the company.** Name, country, currency, regulator, tax rate and the complaint and notice clocks are written into the code and the text.
+- **The settings stop at words.** The tax rate, the way an amount is grouped, and the complaint, notice and cooling-off clocks are not settings. The clocks are numbers in the rules of each desk, and no sum takes a tax.
 - **Half the desks carry their own records.** Health, underwriting, servicing, conduct, investigations, reinsurance, portfolio, quotes and reserving do not follow the shared policies and claims. Servicing still keeps its own premium for a policy, which differs from the premium billed.
 - **No case kit.** A planted case is spread over a seed file, `SCENARIOS.md` and a test. The five steps above are the whole of the help.
 - **The structure is fixed.** A claim has one type and one set of reserves. A wording has one version. There is no field for tax, a no-claims discount, salvage, depreciation or a diagnosis code. Adding one is a change to code.

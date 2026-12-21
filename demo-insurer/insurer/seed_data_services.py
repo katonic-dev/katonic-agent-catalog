@@ -7,6 +7,8 @@ records. Every record is simulated. Most agree with the insurer's records; a few
 
 from __future__ import annotations
 
+from .company import C
+
 from datetime import date, timedelta
 
 from .seed_policy import d_ago
@@ -20,16 +22,16 @@ COLOURS = ["grey", "blue", "white", "red", "black", "silver", "green"]
 
 WATCHLIST = [
     {"entry_id": "WLE-9701", "kind": "person", "name": "Evander Pollock", "also_known_as": ["E. J. Pollock"], "year_of_birth": 1968,
-     "town": "Port Ilvane", "country": "Meridia", "list": "Meridia financial sanctions list", "category": "sanctions",
-     "listed_ago": 210, "reason": "Named in a freezing order of the Meridia Treasury."},
+     "town": "Port Ilvane", "country": C.country, "list": f"{C.country} financial sanctions list", "category": "sanctions",
+     "listed_ago": 210, "reason": f"Named in a freezing order of the {C.country} Treasury."},
     {"entry_id": "WLE-9702", "kind": "person", "name": "Hollis Varden", "also_known_as": [], "year_of_birth": 1949,
      "town": "Hartsfell", "country": "Quenmark", "list": "Quenmark public office holders", "category": "politically_exposed_person",
      "listed_ago": 900, "reason": "A former regional treasurer in Quenmark."},
     {"entry_id": "WLE-9703", "kind": "organisation", "name": "Quarry Bank Motors Holdings", "also_known_as": ["QBM Holdings"],
-     "year_of_birth": None, "town": "Brevnia", "country": "Quenmark", "list": "Meridia financial sanctions list",
-     "category": "sanctions", "listed_ago": 400, "reason": "Named in a freezing order of the Meridia Treasury."},
+     "year_of_birth": None, "town": "Brevnia", "country": "Quenmark", "list": f"{C.country} financial sanctions list",
+     "category": "sanctions", "listed_ago": 400, "reason": f"Named in a freezing order of the {C.country} Treasury."},
     {"entry_id": "WLE-9704", "kind": "person", "name": "Tobin Halewoode", "also_known_as": [], "year_of_birth": 1975,
-     "town": "Cinder Quay", "country": "Meridia", "list": "Meridia disqualified directors", "category": "adverse_record",
+     "town": "Cinder Quay", "country": C.country, "list": f"{C.country} disqualified directors", "category": "adverse_record",
      "listed_ago": 1300, "reason": "Disqualified as a company director for five years."},
 ]
 
@@ -59,7 +61,7 @@ def build_vehicles(today: date, policies: dict, claims: dict) -> dict:
     for claim in claims.values():
         if claim["claim_type"] == "motor_theft" and claim["claim_id"] != "CLM-4032":
             marked = (date.fromisoformat(claim["loss_date"]) + timedelta(days=1)).isoformat()
-            by_policy[claim["policy_id"]]["stolen_marker"] = {"recorded_on": marked, "recorded_by": "Meridia police",
+            by_policy[claim["policy_id"]]["stolen_marker"] = {"recorded_on": marked, "recorded_by": f"{C.country} police",
                                                                "status": "not recovered"}
     # POL-2025: the register holds an older car than the schedule says.
     by_policy["POL-2025"]["year_of_manufacture"] -= 2
@@ -116,7 +118,7 @@ def build_properties(today: date, policies: dict) -> dict:
         address = policy["schedule"]["insured_home"]
         street, town = [part.strip() for part in address.split(",")[:2]]
         pid = f"PRP-{9801 + n}"
-        out[pid] = {"property_id": pid, "address": address, "street": street, "town": town, "country": "Meridia",
+        out[pid] = {"property_id": pid, "address": address, "street": street, "town": town, "country": C.country,
                     "kind": "house" if n % 4 else "flat", "use": "owner_occupied", "year_built": 1936 + (n * 7) % 80,
                     "walls": "brick" if n % 5 else "timber frame", "roof": "tile" if n % 3 else "slate",
                     "flood_band": ["very_low", "low", "low", "medium"][n % 4], "last_sold_on": d_ago(today, 500 + 211 * (n % 13))}

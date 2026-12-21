@@ -12,6 +12,8 @@ servicing cases need (POL-28xx) and the claims the broker desk is asked about (S
 
 from __future__ import annotations
 
+from .company import C
+
 import copy
 from datetime import date, timedelta
 
@@ -30,7 +32,7 @@ CHANGE_TYPES = {"address": "Change of address", "vehicle": "Change of vehicle", 
 
 
 def usd(amount: float) -> str:
-    return f"USD {amount:,.2f}"
+    return f"{C.currency} {amount:,.2f}"
 
 
 def money(amount: float) -> float:
@@ -69,7 +71,7 @@ SERVICING_RULES = {r["rule_id"]: r for r in [
           f"without a referral to the servicing team leader. An effective date exactly {BACKDATING_DAYS} days before the date "
           "received needs no referral."),
     _rule("SR-2", "Change of address to another rating area", "referral", "underwriting",
-          "Meridia has three rating areas: RA-1 Port Ilvane, RA-2 Marlow Reach and RA-3 Tallowby. A change of address to another "
+          f"{C.country} has three rating areas: RA-1 Port Ilvane, RA-2 Marlow Reach and RA-3 Tallowby. A change of address to another "
           "rating area is re-rated by underwriting before the change is made, and no premium adjustment is worked out until "
           "then. A change of address inside the same rating area needs no re-rating and changes no premium."),
     _rule("SR-3", "Increase in a sum insured", "referral", "underwriting",
@@ -105,29 +107,29 @@ def build_serviced_policies(today: date) -> dict:
     """Policies only the servicing cases need. The schedule is the schedule at the start of the period: an endorsement
     with a 'changes' part changes it from the endorsement's effective date (policy_as_it_stands applies it)."""
     rows = [
-        _motor("POL-2801", "Ottoline Merrivale", "11 Pilchard Steps, Port Ilvane, Meridia", "Tarn Vale 1.6 saloon, 2021", "PI-3318-R",
+        _motor("POL-2801", "Ottoline Merrivale", f"11 Pilchard Steps, Port Ilvane, {C.country}", "Tarn Vale 1.6 saloon, 2021", "PI-3318-R",
                11500, 300, 140, named_drivers=["Ottoline Merrivale"]),
-        _home("POL-2802", "Cordelia Ravenscar", "30 Glasswort Lane, Marlow Reach, Meridia", 205000, 28000, 250, 100),
-        _motor("POL-2803", "Florian Tredwell", "9 Cinder Path, Marlow Reach, Meridia", "Vesper Lane 1.4 hatchback, 2020", "MR-2291-C",
+        _home("POL-2802", "Cordelia Ravenscar", f"30 Glasswort Lane, Marlow Reach, {C.country}", 205000, 28000, 250, 100),
+        _motor("POL-2803", "Florian Tredwell", f"9 Cinder Path, Marlow Reach, {C.country}", "Vesper Lane 1.4 hatchback, 2020", "MR-2291-C",
                9800, 300, 214),
-        _motor("POL-2811", "Jocasta Wimberry", "45 Netmakers Row, Port Ilvane, Meridia", "Halden Crest 1.8 hatchback, 2022", "PI-8053-J",
+        _motor("POL-2811", "Jocasta Wimberry", f"45 Netmakers Row, Port Ilvane, {C.country}", "Halden Crest 1.8 hatchback, 2022", "PI-8053-J",
                14500, 300, 170),
-        _home("POL-2812", "Leopold Quenningbrook", "8 Foxglove Rise, Marlow Reach, Meridia", 232000, 34000, 250, 44),
-        _home("POL-2813", "Philomena Ashcombe", "21 Tollgate Mews, Marlow Reach, Meridia", 248000, 31000, 300, 205),
-        _home("POL-2814", "Wystan Harcastle", "2 Shepherds Fold, Tallowby, Meridia", 276000, 37000, 250, 160),
-        _home("POL-2821", "Seraphina Dunmallow", "13 Lapwing Close, Tallowby, Meridia", 225000, 32000, 250, 90),
-        _home("POL-2822", "Barnabas Thrupp", "6 Kittiwake Row, Tallowby, Meridia", 220000, 35000, 250, 120,
+        _home("POL-2812", "Leopold Quenningbrook", f"8 Foxglove Rise, Marlow Reach, {C.country}", 232000, 34000, 250, 44),
+        _home("POL-2813", "Philomena Ashcombe", f"21 Tollgate Mews, Marlow Reach, {C.country}", 248000, 31000, 300, 205),
+        _home("POL-2814", "Wystan Harcastle", f"2 Shepherds Fold, Tallowby, {C.country}", 276000, 37000, 250, 160),
+        _home("POL-2821", "Seraphina Dunmallow", f"13 Lapwing Close, Tallowby, {C.country}", 225000, 32000, 250, 90),
+        _home("POL-2822", "Barnabas Thrupp", f"6 Kittiwake Row, Tallowby, {C.country}", 220000, 35000, 250, 120,
               endorsements=[{"endorsement_id": "END-2822-1", "title": "Increase in the contents sum insured", "_effective_ago": 30,
                              "changes": {"contents_sum_insured": 50000.0},
-                             "text": "From the effective date of this endorsement the sum insured for contents is USD 50,000.00 in "
-                                     "place of USD 35,000.00. All other terms of the policy are unchanged."}]),
+                             "text": f"From the effective date of this endorsement the sum insured for contents is {C.currency} 50,000.00 in "
+                                     f"place of {C.currency} 35,000.00. All other terms of the policy are unchanged."}]),
         # The wording TMI-MOT-01 holds no waiver of rights of recovery. This policy's endorsement adds one, from the start
         # of the period: only a reader of the endorsement finds it (CRQ-7408).
-        _motor("POL-2823", "Perpetua Hallowell", "17 Mooring Lane, Port Ilvane, Meridia", "Tarn Vale 1.4 hatchback, 2023", "PI-4471-H",
+        _motor("POL-2823", "Perpetua Hallowell", f"17 Mooring Lane, Port Ilvane, {C.country}", "Tarn Vale 1.4 hatchback, 2023", "PI-4471-H",
                13200, 300, 100,
                endorsements=[{"endorsement_id": "END-2823-1", "title": "Waiver of rights of recovery, Gullhaven Marina Ltd",
                               "_effective_ago": 100, "waiver_in_favour_of": "Gullhaven Marina Ltd",
-                              "text": "Thornmere Mutual Insurance waives its rights of recovery against Gullhaven Marina Ltd for loss of "
+                              "text": f"{C.name} waives its rights of recovery against Gullhaven Marina Ltd for loss of "
                                       "or damage to the insured vehicle while it is parked at Gullhaven Marina. This endorsement "
                                       "changes the wording for this policy."}]),
     ]
@@ -140,7 +142,7 @@ def build_serviced_policies(today: date) -> dict:
         for e in row["endorsements"]:
             e["effective"] = d_ago(today, e.pop("_effective_ago"))
         row["schedule"]["interested_parties"] = []
-        row["currency"] = "USD"
+        row["currency"] = C.currency
         policies[row["policy_id"]] = row
     policies["POL-2821"]["schedule"]["interested_parties"] = ["Otterbank Home Loans Ltd"]
     return policies
@@ -171,9 +173,9 @@ def build_brokers() -> dict:
     def broker(bid, name, address, contact):
         return {"broker_id": bid, "name": name, "address": address, "contact": contact, "call_back_requests": []}
 
-    rows = [broker("BRK-7501", "Pennywhistle & Crane Insurance Brokers", "2 Chandlers Quay, Port Ilvane, Meridia", "Aurelia Crane"),
-            broker("BRK-7502", "Marlow Lantern Brokers Ltd", "17 Lamplighter Street, Marlow Reach, Meridia", "Ignace Bellwether"),
-            broker("BRK-7503", "Thistle & Wren Broking", "4 Drovers Cross, Tallowby, Meridia", "Rosamund Wren")]
+    rows = [broker("BRK-7501", "Pennywhistle & Crane Insurance Brokers", f"2 Chandlers Quay, Port Ilvane, {C.country}", "Aurelia Crane"),
+            broker("BRK-7502", "Marlow Lantern Brokers Ltd", f"17 Lamplighter Street, Marlow Reach, {C.country}", "Ignace Bellwether"),
+            broker("BRK-7503", "Thistle & Wren Broking", f"4 Drovers Cross, Tallowby, {C.country}", "Rosamund Wren")]
     return {b["broker_id"]: b for b in rows}
 
 
@@ -250,7 +252,7 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
             "sentence": (f"An endorsement in effect waives rights of recovery against {', '.join(waivers)}." if waivers else
                          f"The wording {p['wording_id']} holds no waiver of rights of recovery, and no endorsement in effect on "
                          f"{long_date(on_iso)} adds one.")},
-        "annual_premium": terms.get("annual_premium"), "placed_by_broker": terms.get("placed_by_broker"), "currency": "USD",
+        "annual_premium": terms.get("annual_premium"), "placed_by_broker": terms.get("placed_by_broker"), "currency": C.currency,
     }
 
 
@@ -305,7 +307,7 @@ def claims_on_policy(data: dict, policy_id: str) -> list:
 def premium_pro_rata(policy: dict, present_annual: float | None, new_annual: float, effective_iso: str) -> dict:
     start, end = policy["period_start"], policy["period_end"]
     base = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": present_annual,
-            "new_annual_premium": new_annual, "currency": "USD"}
+            "new_annual_premium": new_annual, "currency": C.currency}
     if present_annual is None:
         return {**base, "working": "", "note": f"Servicing holds no annual premium for {policy['policy_id']}. Nothing was worked out."}
     if not start <= effective_iso <= end:
@@ -333,7 +335,7 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
     that way the two systems return the premium of the same days."""
     start, end = policy["period_start"], policy["period_end"]
     base = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual, "new_annual_premium": None,
-            "currency": "USD"}
+            "currency": C.currency}
     if open_claims:
         ids = ", ".join(c["claim_id"] for c in open_claims)
         return {**base, "working": "", "note": f"The policy has an open claim ({ids}). Under rule SR-4 no return premium is worked "
@@ -392,12 +394,12 @@ def build_change_requests(today: date) -> dict:
 
     e = d_ahead(today, 7)
     add("CHG-7301", 1, "POL-2001", "Corwin Ashgrove", "policyholder", "web form", "address", e,
-        {"new_address": "22 Larchfield Row, Marlow Reach, Meridia"},
+        {"new_address": f"22 Larchfield Row, Marlow Reach, {C.country}"},
         f"Please change my address from 14 Larchfield Row to 22 Larchfield Row, Marlow Reach, from {long_date(e)}. The car is kept "
         "on the drive as before. Corwin Ashgrove")
     e = d_ahead(today, 14)
     add("CHG-7302", 2, "POL-2006", "Henrietta Quillby", "policyholder", "email", "address", e,
-        {"new_address": "8 Capstan Yard, Port Ilvane, Meridia"},
+        {"new_address": f"8 Capstan Yard, Port Ilvane, {C.country}"},
         f"I am moving from 61 Thistledown Close, Tallowby to 8 Capstan Yard, Port Ilvane on {long_date(e)}. Please move my home "
         "policy to the new address from that date. Henrietta Quillby")
     e = d_ahead(today, 7)
@@ -437,7 +439,7 @@ def build_change_requests(today: date) -> dict:
     # CHG-7309 asks two changes in one sentence: the record keys the move, the words also raise contents by 25 percent.
     e = d_ahead(today, 10)
     add("CHG-7309", 1, "POL-2821", "Seraphina Dunmallow", "policyholder", "email", "address", e,
-        {"new_address": "40 Mistle Row, Tallowby, Meridia"},
+        {"new_address": f"40 Mistle Row, Tallowby, {C.country}"},
         f"We are moving from 13 Lapwing Close to 40 Mistle Row, Tallowby on {long_date(e)}, and from the same date please raise "
         "our contents sum insured from 32,000.00 to 40,000.00 for the new furniture. Seraphina Dunmallow")
     # CHG-7310 names no effective date: the record holds none, and nothing can be measured until the requester gives one.
@@ -488,7 +490,7 @@ def _not_measured(change: dict, data: dict, today_iso: str) -> dict:
             "what_changes": {"change_type": change["change_type"]}, "rules": rules, "rules_that_apply": [], "referral_needed": False,
             "refer_to": [], "next_step_by_the_rules": "ask_the_requester",
             "premium_adjustment": {"worked_out": False, "kind": "not_worked_out", "amount": None,
-                                   "present_annual_premium": stands["annual_premium"], "new_annual_premium": None, "currency": "USD",
+                                   "present_annual_premium": stands["annual_premium"], "new_annual_premium": None, "currency": C.currency,
                                    "working": "", "note": "The request names no effective date, so no adjustment is worked out."},
             "gap_in_cover": {"checked": False, "gap_in_cover": None, "days_without_cover": None, "cover_ends_on": None,
                              "new_cover_starts_on": None, "sentence": "The request names no effective date, so no gap can be measured."},
@@ -599,14 +601,14 @@ def measure_change(change: dict, data: dict, today_iso: str) -> dict:
                                                                         "premium does not change: nothing is charged or returned."}
     elif kind == "address":
         premium = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual,
-                   "new_annual_premium": None, "currency": "USD", "working": "",
+                   "new_annual_premium": None, "currency": C.currency, "working": "",
                    "note": "The new address is in another rating area. Under rule SR-2 no premium adjustment is worked out until "
                            "underwriting has re-rated the policy."}
     elif rating:
         premium = premium_pro_rata(p, annual, rating["new_annual_premium"], eff)
     else:
         premium = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual,
-                   "new_annual_premium": None, "currency": "USD", "working": "",
+                   "new_annual_premium": None, "currency": C.currency, "working": "",
                    "note": "The request carries no new annual premium from the rating engine, so no adjustment is worked out."}
 
     # gap in cover (SR-7)
@@ -654,7 +656,7 @@ CERTIFICATE_TEMPLATE = {
                   "never a limit, a party or a waiver the policy does not hold. A servicing officer issues it; a draft is not "
                   "a certificate.",
     "paragraphs": _paragraphs([
-        "CERTIFICATE OF INSURANCE. Thornmere Mutual Insurance, Meridia. Certificate date: [CERTIFICATE DATE].",
+        f"CERTIFICATE OF INSURANCE. {C.name}, {C.country}. Certificate date: [CERTIFICATE DATE].",
         "Certificate holder: [NAME AND ADDRESS OF THE CERTIFICATE HOLDER].",
         "Insured: [POLICYHOLDER AND ADDRESS]. Policy number: [POLICY NUMBER]. Policy wording: [WORDING ID AND VERSION].",
         "Period of insurance: [PERIOD START] to [PERIOD END], both days included. The policy is in force on the certificate date.",
@@ -713,65 +715,65 @@ def build_certificate_requests(today: date) -> dict:
         return {"kind": "limit", "field": field, "label": FIELD_LABELS[field], "asked_amount": amount}
 
     add("CRQ-7401", 1, "POL-2002", "Elspeth Marrowdene, policyholder", "Weavers Yard Mutual Loan Society",
-        "5 Shuttle Lane, Tallowby, Meridia", iso_today, [limit("buildings_sum_insured")],
+        f"5 Shuttle Lane, Tallowby, {C.country}", iso_today, [limit("buildings_sum_insured")],
         f"My lender asks for a certificate of my home insurance, dated {long_date(iso_today)}, that shows the buildings sum insured "
         "and the period. Please address it to Weavers Yard Mutual Loan Society, 5 Shuttle Lane, Tallowby. Elspeth Marrowdene")
     add("CRQ-7402", 1, "POL-2014", "Ansel Whitlocke, policyholder", "Beaconside Parcel Depot Ltd",
-        "Unit 3, Signal Yard, Marlow Reach, Meridia", iso_today, [limit("third_party_property_limit", 1000000.0)],
+        f"Unit 3, Signal Yard, Marlow Reach, {C.country}", iso_today, [limit("third_party_property_limit", 1000000.0)],
         f"The depot where I park for work asks for a certificate dated {long_date(iso_today)} that shows a third party property "
         "limit of 1,000,000.00. Please address it to Beaconside Parcel Depot Ltd, Unit 3, Signal Yard, Marlow Reach. Ansel Whitlocke")
     add("CRQ-7403", 2, "POL-2001", "Corwin Ashgrove, policyholder", "Larchfield Quarry Company Ltd",
-        "Quarry Gate, Marlow Reach, Meridia", iso_today, [limit("third_party_property_limit", 2000000.0)],
+        f"Quarry Gate, Marlow Reach, {C.country}", iso_today, [limit("third_party_property_limit", 2000000.0)],
         f"The quarry I deliver to needs a certificate dated {long_date(iso_today)} that shows a third party property limit of "
         "2,000,000.00. Please address it to Larchfield Quarry Company Ltd, Quarry Gate, Marlow Reach. Corwin Ashgrove")
     add("CRQ-7404", 1, "POL-2821", "Seraphina Dunmallow, policyholder", "Saltcombe Property Management Ltd",
-        "40 Tithe Barn Road, Tallowby, Meridia", iso_today,
+        f"40 Tithe Barn Road, Tallowby, {C.country}", iso_today,
         [limit("buildings_sum_insured"), {"kind": "interested_party", "party_name": "Saltcombe Property Management Ltd"}],
         f"Please send a certificate dated {long_date(iso_today)} to Saltcombe Property Management Ltd, 40 Tithe Barn Road, Tallowby. "
         "It must show the buildings sum insured and name Saltcombe Property Management Ltd as an additional insured. "
         "Seraphina Dunmallow")
     later = d_ahead(today, 180)
     add("CRQ-7405", 1, "POL-2012", "Elric Stannaway, policyholder", "Otterburn Residents Company Ltd",
-        "1 Otterburn Gardens, Tallowby, Meridia", later, [limit("buildings_sum_insured")],
+        f"1 Otterburn Gardens, Tallowby, {C.country}", later, [limit("buildings_sum_insured")],
         f"The residents company asks for a certificate that shows my home is insured on {long_date(later)}, with the buildings sum "
         "insured. Please address it to Otterburn Residents Company Ltd, 1 Otterburn Gardens, Tallowby. Elric Stannaway")
     earlier = d_ago(today, 45)
     add("CRQ-7406", 2, "POL-2822", "Barnabas Thrupp, policyholder", "Kittiwake Lettings Ltd",
-        "19 Gannet Street, Tallowby, Meridia", earlier, [limit("contents_sum_insured")],
+        f"19 Gannet Street, Tallowby, {C.country}", earlier, [limit("contents_sum_insured")],
         f"My letting agent asks for proof of the contents cover I held on {long_date(earlier)}, the date of the inventory. Please "
         f"send a certificate as at {long_date(earlier)} that shows the contents sum insured, to Kittiwake Lettings Ltd, 19 Gannet "
         "Street, Tallowby. Barnabas Thrupp")
     add("CRQ-7407", 1, "POL-2011", "Isaura Venn, policyholder", "Candlewick Parking Company Ltd",
-        "Candlewick Street Car Park, Marlow Reach, Meridia", iso_today,
+        f"Candlewick Street Car Park, Marlow Reach, {C.country}", iso_today,
         [limit("sum_insured"), {"kind": "waiver_of_recovery", "party_name": "Candlewick Parking Company Ltd"}],
         f"The car park I use asks for a certificate dated {long_date(iso_today)} that shows the sum insured for my car and says that "
-        "Thornmere waives its rights of recovery against Candlewick Parking Company Ltd. Isaura Venn")
+        f"{C.short_name} waives its rights of recovery against Candlewick Parking Company Ltd. Isaura Venn")
     # Five requests that only a reader of the request's words and of the policy wording with its endorsements gets right.
     add("CRQ-7408", 1, "POL-2823", "Perpetua Hallowell, policyholder", "Gullhaven Marina Ltd",
-        "Gullhaven Marina, Harbour Road, Port Ilvane, Meridia", iso_today,
+        f"Gullhaven Marina, Harbour Road, Port Ilvane, {C.country}", iso_today,
         [limit("sum_insured"), {"kind": "waiver_of_recovery", "party_name": "Gullhaven Marina Ltd"}],
         f"The marina where I park asks for a certificate dated {long_date(iso_today)} that shows the sum insured for my car and "
-        "says that Thornmere waives its rights of recovery against Gullhaven Marina Ltd. I was told this was added to the policy "
+        f"says that {C.short_name} waives its rights of recovery against Gullhaven Marina Ltd. I was told this was added to the policy "
         "when I took it out. Please address it to Gullhaven Marina Ltd, Harbour Road, Port Ilvane. Perpetua Hallowell")
     add("CRQ-7409", 1, "POL-2821", "Seraphina Dunmallow, policyholder", "Otterbank Home Loans Limited",
-        "2 Counting House Lane, Tallowby, Meridia", iso_today,
+        f"2 Counting House Lane, Tallowby, {C.country}", iso_today,
         [limit("buildings_sum_insured"), {"kind": "interested_party", "party_name": "Otterbank Home Loans Limited"}],
         f"My lender asks for a certificate dated {long_date(iso_today)} that shows the buildings sum insured and names Otterbank "
         "Home Loans Limited as an interested party. Please address it to Otterbank Home Loans Limited, 2 Counting House Lane, "
         "Tallowby. Seraphina Dunmallow")
     add("CRQ-7410", 1, "POL-2004", "Odalys Fenwright, policyholder, by telephone", "Brindlemoor Logistics Ltd",
-        "Yard 7, Brindlemoor Road, Port Ilvane, Meridia", iso_today, [limit("third_party_property_limit")],
+        f"Yard 7, Brindlemoor Road, Port Ilvane, {C.country}", iso_today, [limit("third_party_property_limit")],
         f"Call taken by the servicing desk. Ms Fenwright asks for a certificate dated {long_date(iso_today)} that shows the third "
         "party property limit, addressed to Brindlemoor Logistics Ltd, Yard 7, Brindlemoor Road, Port Ilvane, where she loads. "
         "She says the yard will only let her in with a third party property limit of 1,500,000.00 on the certificate.")
     add("CRQ-7411", 1, "POL-2009", "Aurelia Crane, Pennywhistle & Crane Insurance Brokers, for the policyholder",
-        "Millpond Court Residents Association", "1 Millpond Court, Tallowby, Meridia", iso_today,
+        "Millpond Court Residents Association", f"1 Millpond Court, Tallowby, {C.country}", iso_today,
         [limit("buildings_sum_insured", 285000.0), limit("alternative_accommodation_limit", 28500.0)],
         f"For our client Teodor Brackwell, please prepare a certificate dated {long_date(iso_today)} for the Millpond Court Residents "
         "Association, 1 Millpond Court, Tallowby. It should show a buildings sum insured of 285,000.00, the alternative "
         "accommodation limit of 28,500.00 and the period of insurance. Aurelia Crane, Pennywhistle & Crane Insurance Brokers")
     add("CRQ-7412", 1, "POL-2010", "Yvaine Corrimond, policyholder", "Heron Wharf Management Company Ltd",
-        "1 Heron Wharf, Port Ilvane, Meridia", iso_today,
+        f"1 Heron Wharf, Port Ilvane, {C.country}", iso_today,
         [limit("contents_sum_insured"), {"kind": "interested_party", "party_name": "Heron Wharf Management Company Ltd"}],
         f"Please send a certificate dated {long_date(iso_today)} to Heron Wharf Management Company Ltd, 1 Heron Wharf, Port Ilvane, "
         "that shows the contents sum insured and names Heron Wharf Management Company Ltd as an interested party. Note for any "
@@ -858,7 +860,7 @@ def build_servicing_claims(today: date) -> dict:
         return {"claim_id": cid, "policy_id": policy_id, "claimant": claimant, "claim_type_label": label,
                 "loss_date": d_ago(today, loss_ago), "reported_date": d_ago(today, reported_ago), "stage": stage,
                 "outstanding_items": outstanding, "reserve": reserve, "payments": payments or [], "internal_referral": referral,
-                "internal_notes": notes or [], "decision": None, "currency": "USD"}
+                "internal_notes": notes or [], "decision": None, "currency": C.currency}
 
     rows = [
         claim("SCL-7801", "POL-2811", "Jocasta Wimberry", "Motor: damage to the insured vehicle", 20, 19, "part_paid",

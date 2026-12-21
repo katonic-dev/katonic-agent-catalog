@@ -6,6 +6,8 @@ Everything here reads and writes the record sets directly, so both systems give 
 
 from __future__ import annotations
 
+from .company import C
+
 from datetime import date, timedelta
 
 from .seed_billing import (NOTICE_AFTER_DAYS, NOTICE_PERIOD_DAYS, REINSTATEMENT_WINDOW_DAYS, REMINDER_AFTER_DAYS,
@@ -14,7 +16,7 @@ from .seed_policy import annual_premium, long_date, return_premium
 
 
 def usd(amount: float) -> str:
-    return f"USD {amount:,.2f}"
+    return f"{C.currency} {amount:,.2f}"
 
 
 def days_word(n: int) -> str:
@@ -61,7 +63,7 @@ def position(data: dict, account: dict, today: date) -> dict:
     billed = [r for r in rows if r["status"] == "billed"]
     planned = [r for r in rows if r["status"] == "planned"]
     past_due = round(sum(r["amount_due"] for r in past), 2)
-    out = {"account_id": account["account_id"], "on": today.isoformat(), "currency": "USD",
+    out = {"account_id": account["account_id"], "on": today.isoformat(), "currency": C.currency,
            "past_due_amount": past_due, "past_due_invoices": [r["invoice_id"] for r in past],
            "oldest_past_due_invoice": past[0]["invoice_id"] if past else None,
            "days_past_due": past[0]["days_past_due"] if past else 0,
@@ -225,7 +227,7 @@ def cancel_policy(data: dict, policy: dict, *, effective: str, reason: str, sour
           "effective_date": effective, "created_on": today.isoformat(), "term": 1,
           "premium_change": -figures["return_premium"], "annual_premium_after": annual_premium(policy), "reason": reason,
           "source": source, "refund_method": refund_method, "note": CANCELLATION_REASONS[reason],
-          "by": {"name": by, "role": role}, "currency": "USD"}
+          "by": {"name": by, "role": role}, "currency": C.currency}
     data["policy_transactions"][transaction_id] = tx
     voided = []
     for invoice in data["bl_invoices"].values():
@@ -299,7 +301,7 @@ def reinstate_policy(data: dict, policy: dict, *, reason: str, by: str, role: st
           "premium_change": -cancellation["premium_change"] if cancellation else 0.0,
           "annual_premium_after": annual_premium(policy), "reason": reason, "source": "insurer", "refund_method": None,
           "note": f"Reinstated with effect from {long_date(effective)}, the cancellation date, so there is no gap in cover.",
-          "by": {"name": by, "role": role}, "currency": "USD"}
+          "by": {"name": by, "role": role}, "currency": C.currency}
     data["policy_transactions"][transaction_id] = tx
     restored, applied = [], []
     account = account_of_policy(data, policy["policy_id"])

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 import copy
 from datetime import date
 from typing import Literal
@@ -88,7 +90,7 @@ def measure(data: dict, doc: dict, today: date) -> dict:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="Simulated. The sending of documents at Thornmere Mutual Insurance. The other systems decide "
+                      description=f"Simulated. The sending of documents at {C.name}. The other systems decide "
                                   "what is written; this one holds how each document went out, whether it arrived and whether "
                                   "it was signed. The system counts the days and gives the one next step the delivery rules "
                                   "give. Sending a document again and recording an outcome are changes for a named person.")

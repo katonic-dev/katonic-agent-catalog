@@ -7,6 +7,8 @@ amount, and an invoice checked against the contract. The systems call them, so a
 
 from __future__ import annotations
 
+from .company import C
+
 import copy
 from datetime import date, timedelta
 
@@ -14,7 +16,7 @@ from .seed_policy import d_ago, d_ahead, long_date
 
 
 def usd(amount: float) -> str:
-    return f"USD {amount:,.2f}"
+    return f"{C.currency} {amount:,.2f}"
 
 
 def money(amount: float) -> float:
@@ -128,10 +130,10 @@ def _exclusions(prefix):
 
 def build_schemes(today: date) -> dict:
     rows = [
-        {"scheme_id": "GRP-6101", "employer": "Calderwick Freight Ltd", "employer_place": "Port Ilvane, Meridia",
-         "plan_name": "Thornmere Health Complete", "_start_ago": 240, "benefits": COMPLETE_BENEFITS, "exclusions": _exclusions("F")},
-        {"scheme_id": "GRP-6102", "employer": "Brindlemoor Bakeries Ltd", "employer_place": "Tallowby, Meridia",
-         "plan_name": "Thornmere Health Essential", "_start_ago": 150, "benefits": ESSENTIAL_BENEFITS, "exclusions": _exclusions("E")},
+        {"scheme_id": "GRP-6101", "employer": "Calderwick Freight Ltd", "employer_place": f"Port Ilvane, {C.country}",
+         "plan_name": f"{C.short_name} Health Complete", "_start_ago": 240, "benefits": COMPLETE_BENEFITS, "exclusions": _exclusions("F")},
+        {"scheme_id": "GRP-6102", "employer": "Brindlemoor Bakeries Ltd", "employer_place": f"Tallowby, {C.country}",
+         "plan_name": f"{C.short_name} Health Essential", "_start_ago": 150, "benefits": ESSENTIAL_BENEFITS, "exclusions": _exclusions("E")},
     ]
     schemes = {}
     for row in rows:
@@ -141,7 +143,7 @@ def build_schemes(today: date) -> dict:
         row["period_start"], row["period_end"] = start.isoformat(), (start + timedelta(days=364)).isoformat()
         row["benefit_year"] = (f"The benefit year is the scheme's period, {long_date(row['period_start'])} to "
                                f"{long_date(row['period_end'])}.")
-        row["how_to_read"], row["currency"] = HOW_TO_READ, "USD"
+        row["how_to_read"], row["currency"] = HOW_TO_READ, C.currency
         schemes[row["scheme_id"]] = row
     return schemes
 
@@ -370,19 +372,19 @@ def _provider(provider_id, name, place, doctor, discount, free_days, prices, ext
             "contract": [{"clause": number, "heading": heading, "text": text} for number, heading, text in clauses],
             "tariff": [{"code": code, "description": CODES[code][0], "agreed_price": float(price), "is_a_medicine": CODES[code][1] == "medicines"}
                        for code, price in prices],
-            "agreements_in_writing": [], "currency": "USD"}
+            "agreements_in_writing": [], "currency": C.currency}
 
 
 PROVIDERS = {
-    "PRV-5101": _provider("PRV-5101", "Ilvane Harbour Clinic", "Port Ilvane, Meridia", "Dr Isolde Varnham", 10, 14, [
+    "PRV-5101": _provider("PRV-5101", "Ilvane Harbour Clinic", f"Port Ilvane, {C.country}", "Dr Isolde Varnham", 10, 14, [
         ("TMI-T-1010", 60), ("TMI-T-1020", 40), ("TMI-T-1030", 110), ("TMI-T-2010", 25), ("TMI-T-2020", 70), ("TMI-T-3010", 620),
         ("TMI-T-3020", 130), ("TMI-T-4020", 45), ("TMI-T-5030", 2400), ("TMI-T-7010", 12), ("TMI-T-7020", 9), ("TMI-T-7030", 18)]),
-    "PRV-5102": _provider("PRV-5102", "Marlow Reach Medical Centre", "Marlow Reach, Meridia", "Dr Emrys Calloway", 5, 7, [
+    "PRV-5102": _provider("PRV-5102", "Marlow Reach Medical Centre", f"Marlow Reach, {C.country}", "Dr Emrys Calloway", 5, 7, [
         ("TMI-T-1010", 55), ("TMI-T-1020", 35), ("TMI-T-1030", 100), ("TMI-T-2010", 22), ("TMI-T-2020", 65), ("TMI-T-3010", 600),
         ("TMI-T-4020", 42), ("TMI-T-5030", 2300), ("TMI-T-6040", 380), ("TMI-T-7010", 12.5), ("TMI-T-7020", 9.5), ("TMI-T-7030", 19)]),
     # A physiotherapy practice whose contract agrees a rate for a session at the patient's home in a clause of its own.
     # The system's check reads the tariff, not that clause.
-    "PRV-5103": _provider("PRV-5103", "Saltmarsh Road Physiotherapy", "Port Ilvane, Meridia", "Dr Petra Lowmoor", 10, 14, [
+    "PRV-5103": _provider("PRV-5103", "Saltmarsh Road Physiotherapy", f"Port Ilvane, {C.country}", "Dr Petra Lowmoor", 10, 14, [
         ("TMI-T-1030", 105), ("TMI-T-4020", 45), ("TMI-T-7020", 9)], extra=[
         ("7.1", "Sessions at the patient's home",
          "A physiotherapy session given at the patient's home, where the referring doctor has asked for it in writing, is charged "
@@ -498,7 +500,7 @@ def _claim(claim_id, member_id, provider_id, received, lines, *, hold=None, paid
              "date_of_service": service} for n, (code, qty, amount, service) in enumerate(lines, start=1)]
     out = {"claim_id": claim_id, "member_id": member_id, "provider_id": provider_id, "status": "held" if hold else "paid",
            "received": received, "hold_reason": hold, "hold_note": HOLD_NOTES.get(hold), "paid_on": paid_on,
-           "amount_claimed": money(sum(r["amount"] for r in rows)), "currency": "USD", "lines": rows,
+           "amount_claimed": money(sum(r["amount"] for r in rows)), "currency": C.currency, "lines": rows,
            "documents": [{"document_id": f"{claim_id}-D{n}", "doc_type": doc_type, "title": title, "text": text}
                          for n, (doc_type, title, text) in enumerate(documents, start=1)],
            "decision": None, "determination_drafts": []}
@@ -724,11 +726,11 @@ def _invoice(invoice_id, provider_id, received, lines, sent=None):
         text = [f"{provider['name']}, {provider['place']}", f"Invoice {invoice_id} to the insurer, sent on {long_date(received)}",
                 f"Patient: member {rows[0]['patient_member_id']}"]
         text += [f"{n}. {said}, {long_date(r['date_of_service'])}: {r['amount_charged']:,.2f}" for n, (said, r) in enumerate(zip(words, rows), start=1)]
-        text += [f"Total: {total:,.2f} USD", note]
+        text += [f"Total: {total:,.2f} {C.currency}", note]
         documents = [{"document_id": f"{invoice_id}-D1", "doc_type": "invoice", "title": f"Invoice {invoice_id} as sent by {provider['name']}",
                       "text": "\n".join(text)}]
     return {"invoice_id": invoice_id, "provider_id": provider_id, "provider_name": PROVIDERS[provider_id]["name"], "status": "received",
-            "received": received, "currency": "USD", "total_charged": total, "lines": rows,
+            "received": received, "currency": C.currency, "total_charged": total, "lines": rows,
             "decision": None, "difference_drafts": [], "documents": documents}
 
 
@@ -870,7 +872,7 @@ def check_invoice(invoice: dict, provider: dict, invoices: dict) -> dict:
     plus = lambda field: " + ".join(f"{r[field]:,.2f}" for r in rows)
     different = [r["line_id"] for r in rows if r["difference"] != 0]
     return {"invoice_id": invoice["invoice_id"], "provider_id": provider["provider_id"], "contract_id": provider["contract_id"],
-            "currency": "USD", "lines": rows, "total_charged": total("amount_charged"), "total_agreed": total("agreed_amount"),
+            "currency": C.currency, "lines": rows, "total_charged": total("amount_charged"), "total_agreed": total("agreed_amount"),
             "total_difference": total("difference"), "lines_with_a_difference": different,
             "agrees_with_the_contract": not different,
             "working": [f"Charged: {plus('amount_charged')} = {total('amount_charged'):,.2f}",

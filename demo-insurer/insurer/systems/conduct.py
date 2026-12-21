@@ -5,6 +5,8 @@ Every save is a draft: a complaints officer, the compliance officer or a lawyer 
 
 from __future__ import annotations
 
+from ..company import C
+
 from typing import Literal
 
 from fastapi import Path, Query
@@ -155,7 +157,7 @@ def build(ctx: Ctx):
                       description="This system holds complaints with the complaint categories and handling rules, the insurer's "
                                   "conduct rules with a sample of files to audit, the publications of the regulators the insurer "
                                   "names with the obligations register, and the documents of disputed claims with the document "
-                                  "categories and the privilege guide. The Meridia Insurance Authority and the Meridia Data "
+                                  f"categories and the privilege guide. The {C.regulator} and the {C.country} Data "
                                   "Protection Office are simulated, as is every circular. The system does every day count. Every "
                                   "save is a draft with who wrote it, a time and a version number. Nothing here upholds or rejects "
                                   "a complaint, sends a letter, reports to a regulator or gives a legal opinion: a person decides.")
@@ -226,7 +228,7 @@ def build(ctx: Ctx):
          "where a complaint that mentions the regulator or a lawyer goes, how a repeat complaint is linked, what is not a complaint, "
          "and who decides. A rule of the kind measured turns on dates and the system works them out; a rule of the kind for_reading "
          "is read against the words of the complaint. who_handles names the people an item is sent to. public_holidays lists the "
-         "simulated public holidays of Meridia that the system leaves out when it counts working days. It works out no date itself: "
+         f"simulated public holidays of {C.country} that the system leaves out when it counts working days. It works out no date itself: "
          "get_complaint gives a complaint with its dates.")
     def get_complaints_procedure():
         return {"document": "Complaints procedure", "version": "5", "how_to_read": COMPLAINTS_HOW_TO_READ,
@@ -741,7 +743,7 @@ def build(ctx: Ctx):
          "form (letter, email, file note, report, draft and so on), a title, the date (empty when the document has none), the "
          "author (empty when it names none) with the author's role, who it is to, who is copied, and the full text. For each "
          "document the system also gives recipients_outside_thornmere_and_its_lawyers (the people it was sent or copied to who are "
-         "neither Thornmere staff nor Thornmere's lawyers) and identical_text_to (the id of an earlier document of the set with "
+         f"neither {C.short_name} staff nor {C.short_name}'s lawyers) and identical_text_to (the id of an earlier document of the set with "
          "exactly the same text, for a copy). documents_in_date_order lists the ids oldest first, undated ones last. The system does "
          "not sort the documents into categories and does not say what may be privileged: read each text against the guide. Saved "
          "schedules are not part of the claim: drafts_on_file only counts them, and list_document_schedule_drafts reads them.")
