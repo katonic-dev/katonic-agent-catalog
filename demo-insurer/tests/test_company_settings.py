@@ -112,9 +112,10 @@ def test_a_file_may_change_one_field_and_keep_the_rest(tmp_path):
     ('{"cooling_off_days": "14"}', "whole number of 1 or more. Wrong: cooling_off_days"),
     ('{"loss_notice_days": 0}', "whole number of 1 or more. Wrong: loss_notice_days"),
     ('{"complaint_final_days": 10}', "cannot be more than complaint_final_days"),
-    ('{"obligations": ["OBL-05"]}', "obligations is an object of obligation ids"),
-    ('{"obligations": {"OBL-05": {"owner": "someone"}}}', "obligations is an object of obligation ids"),
-    ('{"obligations": {"OBL-05": {"text": ""}}}', "obligations is an object of obligation ids"),
+    ('{"obligations": ["OBL-05"]}', "obligations is an object of ids"),
+    ('{"obligations": {"OBL-05": {"owner": "someone"}}}', "obligations is an object of ids"),
+    ('{"obligations": {"OBL-05": {"text": ""}}}', "obligations is an object of ids"),
+    ('{"publications": {"PUB-7301": {"kind": "notice"}}}', "publications is an object of ids"),
 ])
 def test_a_file_that_cannot_be_used_stops_the_start_with_the_reason(tmp_path, text, says):
     path = tmp_path / "company.json"
@@ -164,4 +165,55 @@ def test_a_file_restates_a_row_of_the_obligations_register_and_keeps_its_owner(t
 def test_an_obligation_the_register_does_not_hold_stops_the_start(tmp_path):
     done = restated(tmp_path, {"OBL-99": {"text": "Nothing."}})
     assert done.returncode != 0 and "obligations names OBL-99, which the register does not hold" in done.stderr
+
+
+PUBLISHED = r"""
+import json, sys
+from datetime import date
+from insurer.seed_conduct import REGULATORS, build_publications
+pubs = build_publications(date(2026, 11, 26))
+print(json.dumps({"pubs": pubs, "regulators": [r["name"] for r in REGULATORS]}, default=str))
+"""
+
+
+def published(tmp_path, company=None, file=None):
+    path = file or tmp_path / "company.json"
+    if company is not None:
+        path.write_text(json.dumps(company), encoding="utf-8")
+    env = {**os.environ, "INSURER_COMPANY_FILE": str(path), "PYTHONPATH": str(ROOT)}
+    return subprocess.run([sys.executable, "-c", PUBLISHED], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+
+
+def test_a_file_restates_a_publication_and_keeps_its_kind_and_dates(tmp_path):
+    done = published(tmp_path, {"data_protection_office": "Arcady Privacy Board", "publications": {
+        "PUB-7301": {"reference": "AIC-2026-14", "text": "From {effective} the limit is 10 days. Published {published}."},
+        "PUB-7291": {"note": "Paragraph 3 is OBL-03."}}})
+    assert done.returncode == 0, done.stderr[-1500:]
+    seen = json.loads(done.stdout.strip().splitlines()[-1])
+    pub = seen["pubs"]["PUB-7301"]
+    assert pub["reference"] == "AIC-2026-14" and pub["text"] == "From 1 Jan 2027 the limit is 10 days. Published 20 Nov 2026."
+    assert (pub["kind"], pub["effective_from"], pub["title"]) == ("circular", "2027-01-01", "Complaints: time limit for the final response")
+    assert seen["pubs"]["PUB-7291"]["noted_earlier"]["note"] == "Paragraph 3 is OBL-03."
+    assert seen["pubs"]["PUB-7292"]["regulator"] == "Arcady Privacy Board" and seen["regulators"][1] == "Arcady Privacy Board"
+
+
+@pytest.mark.parametrize("rows, says", [
+    ({"PUB-9999": {"title": "Nothing"}}, "publications names PUB-9999, which the insurer does not hold"),
+    ({"PUB-7301": {"note": "A note"}}, "gives a note for PUB-7301, which was not noted earlier"),
+    ({"PUB-7301": {"text": "Pay by {payment_due}."}}, "the text of PUB-7301 writes {payment_due}, and PUB-7301 has no such date"),
+])
+def test_a_publication_that_cannot_be_restated_stops_the_start(tmp_path, rows, says):
+    done = published(tmp_path, {"publications": rows})
+    assert done.returncode != 0 and says in done.stderr
+
+
+def test_the_indian_file_restates_every_publication_and_marks_each_as_simulated(tmp_path):
+    done = published(tmp_path, file=ROOT / "companies" / "india.json")
+    assert done.returncode == 0, done.stderr[-1500:]
+    pubs = json.loads(done.stdout.strip().splitlines()[-1])["pubs"]
+    assert len(pubs) == 15
+    for pub in pubs.values():
+        lines = pub["text"].splitlines()
+        assert pub["reference"].startswith("SIM-") and lines[1].startswith("Simulated ") and "Not issued by" in lines[1]
+        assert pub["reference"] in lines[2] and "{" not in pub["text"] and "MIA-" not in pub["text"] and "MDPO-" not in pub["text"]
 
