@@ -6,7 +6,7 @@ two are not the same figures. Three cells are planted, each for a case of SCENAR
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 AGES = [12, 24, 36, 48, 60, 72]
 # The ultimate cost of each accident year, oldest first, and how much of it is paid or reported at each age.
@@ -30,7 +30,13 @@ def build_reserving(today: date) -> dict:
             cells = [float(round(ultimate * s / 100) * 100) for s in share][: 6 - y]
             rows[str(year)] = [max(cells[: k + 1]) for k in range(len(cells))]   # cumulative, so it never falls
         tid = f"TRI-660{n}"
+        # An accident year here is the 12 months that end on the valuation day of the year named, not a calendar year: so
+        # the latest year is a complete year at 12 months on the day the triangle is valued, and every age is a whole one.
+        year_from = date(today.year - 1, today.month, today.day) if (today.month, today.day) != (2, 29) else date(today.year - 1, 3, 1)
         triangles[tid] = {"triangle_id": tid, "line": line, "measure": measure, "basis": "cumulative, by accident year",
+                          "accident_year_is": (f"The 12 months that end on {today.day} {today:%B} of the year named. Accident year "
+                                               f"{today.year} runs from {year_from + timedelta(days=1):%d %B %Y} to {today:%d %B %Y}"
+                                               ", so it is a complete year at 12 months on the valuation day."),
                           "valued_on": today.isoformat(), "ages_in_months": AGES, "rows": rows, "currency": "USD"}
     y = [str(v) for v in years]
     triangles["TRI-6603"]["rows"][y[1]][3] = triangles["TRI-6603"]["rows"][y[1]][2] - 6200.0     # home paid falls from 36 to 48 months

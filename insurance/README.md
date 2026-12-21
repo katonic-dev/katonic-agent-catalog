@@ -96,6 +96,8 @@ Three agents show the pack in a quarter of an hour, against the simulated insure
 
 To try an agent before your own systems are connected, run the simulated insurer in [`demo-insurer/`](../demo-insurer/README.md). It offers the first two routes, and [its scenario list](../demo-insurer/SCENARIOS.md) gives the right answer for every case.
 
+The simulated insurer is a starting point. To test the agents on your own products, rules and cases, reshape it into a twin of your company: [Make it your own](../demo-insurer/docs/make-it-your-own.md) says what that work is today.
+
 ## Where the designs come from
 
 The agents and desks are our own. Three public claims applications were read in code for ideas, and no code or sample data was taken from them: Microsoft's content processing accelerator (MIT), and two claims samples from AWS (MIT-0). From them come three ideas used here: a finding is a missing document, two records that disagree, or a point worth a look; the working table comes first and the conclusion is written from it; and every case set includes one where a rule must not fire.

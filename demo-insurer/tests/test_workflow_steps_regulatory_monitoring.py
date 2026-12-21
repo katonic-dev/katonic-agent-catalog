@@ -58,7 +58,7 @@ ANSWERS = {
                  "says": "The Authority proposes a cooling-off period of 21 days in place of 14 days for home and private motor policies.", "quote": PROPOSES,
                  "ground": "This paper is a proposal. No rule changes until the Authority publishes a circular after the consultation.",
                  "obligations": [_row("OBL-02", "If it were adopted, a customer could cancel within 21 days in place of 14 days.", PROPOSES,
-                                      "A customer may cancel a home or private motor policy within 14 days of the day it is issued and get the premium back.")]},
+                                      "A customer may cancel a home or private motor policy within 14 days of the day the cooling-off notice reaches them and get the premium back.")]},
     "PUB-7303": {"finding": "bears on", "read": ["PUB-7303"],
                  "says": "Each insurer licensed for general insurance pays a supervisory fee of USD 84,000.00 for the coming year.", "quote": FEE,
                  "obligations": [_row("OBL-11", "The fee for the coming year is set at USD 84,000.00.", FEE,

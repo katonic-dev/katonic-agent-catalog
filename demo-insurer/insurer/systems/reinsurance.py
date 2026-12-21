@@ -497,7 +497,7 @@ def build(ctx: Ctx):
 
     # ------------------------------------------------------------ paid claims and recoveries
     def claim_view(c, read_with=None):
-        calc = recovery_for_claim(c, d(), read_with)
+        calc = recovery_for_claim(c, d(), read_with, today())
         return {**c, "paid_total": paid_total(c),
                 "event": d()["ri_events"].get(c["event_id"]) if c["event_id"] else None,
                 "recoveries_raised_on_this_claim": [r for r in d()["ri_recoveries"].values() if r["claim_id"] == c["claim_id"]],
@@ -609,7 +609,7 @@ def build(ctx: Ctx):
          "outside_the_treaty_period or collected_in_the_quarterly_account. to_raise_on_this_claim is the amount for this claim. "
          "It is a calculation: it saves nothing, raises nothing and tells no reinsurer.")
     def calculate_treaty_recovery(claim_id: str = clm_p):
-        return {**recovery_for_claim(clm_or_404(claim_id), d()), "saved": False}
+        return {**recovery_for_claim(clm_or_404(claim_id), d(), None, today()), "saved": False}
 
     # ------------------------------------------------------------ plain reads of the paid claims, for a reader of the words
     def as_filed(c):
@@ -693,7 +693,7 @@ def build(ctx: Ctx):
                 continue
             done.append(ids)
             group = [c for c in claims.values() if c["claim_id"] in ids]
-            line = next(x for x in recovery_for_claim(group[0], d(), ids)["under_each_treaty"] if x["treaty_id"] == xl["contract_id"])
+            line = next(x for x in recovery_for_claim(group[0], d(), ids, today())["under_each_treaty"] if x["treaty_id"] == xl["contract_id"])
             events.append({**measure_event(group, xl), "treaty_id": xl["contract_id"], "loss_of_the_event": line["loss_measured"],
                            "recovery_of_the_event": line["recoverable"], "still_to_raise": line["still_to_raise"]})
         return listing(rows, period={"paid_from": first, "paid_to": last}, claim_ids=named, summary=summary, events=events,
@@ -756,7 +756,7 @@ def build(ctx: Ctx):
                         fault = f"{', '.join(group)} cannot be read as one event: {hours['sentence']} Nothing was saved."
                 if fault:
                     raise conflict(fault)
-            line = next(x for x in recovery_for_claim(claims[cid], d(), group or None)["under_each_treaty"] if x["treaty_id"] == tid)
+            line = next(x for x in recovery_for_claim(claims[cid], d(), group or None, today())["under_each_treaty"] if x["treaty_id"] == tid)
             sent = r.model_dump()
             sent.pop("read_together_with")
             rows.append({**sent, "claim_id": cid, "treaty_id": tid, "event_id": r.event_id.strip().upper() or None,

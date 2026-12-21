@@ -14,6 +14,7 @@ def test_the_triangles(client):
         ("TRI-6601", "motor", "paid"), ("TRI-6602", "motor", "incurred"), ("TRI-6603", "home", "paid"), ("TRI-6604", "home", "incurred")]
     t = get(client, "/triangles/TRI-6604")
     assert list(t["rows"]) == ["2021", "2022", "2023", "2024", "2025", "2026"] and [len(c) for c in t["rows"].values()] == [6, 5, 4, 3, 2, 1]
+    assert "27 November 2025 to 26 November 2026" in t["accident_year_is"]   # the latest year is a whole year when valued
     get(client, "/triangles/TRI-0", 404)
 
 
