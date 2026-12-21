@@ -20,6 +20,10 @@ Section 1 says what is covered. Section 2 says what is not covered. Section 3 gi
 
 **1.5 Hire car.** While the insured vehicle is being repaired after loss or damage we cover, or after its theft, we pay for a hire car.
 
+**1.6 Personal belongings.** We pay for loss of or damage to personal belongings in the insured vehicle caused by an accident, fire, theft or attempted theft.
+
+**1.7 Injury to other people.** We pay what you are legally liable to pay for the death of, or injury to, another person caused by an accident involving the insured vehicle.
+
 ## Section 2. What is not covered
 
 **2.1 No valid licence.** Loss or damage while the insured vehicle is driven by a person who does not hold a valid driving licence.

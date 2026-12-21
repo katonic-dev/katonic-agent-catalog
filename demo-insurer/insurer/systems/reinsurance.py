@@ -5,6 +5,8 @@ Every save is a draft: the reinsurance accountant or the supplier manager decide
 
 from __future__ import annotations
 
+from ..company import C
+
 from typing import Any, Literal, Optional
 
 from fastapi import Path, Query
@@ -497,7 +499,7 @@ def build(ctx: Ctx):
 
     # ------------------------------------------------------------ paid claims and recoveries
     def claim_view(c, read_with=None):
-        calc = recovery_for_claim(c, d(), read_with)
+        calc = recovery_for_claim(c, d(), read_with, today())
         return {**c, "paid_total": paid_total(c),
                 "event": d()["ri_events"].get(c["event_id"]) if c["event_id"] else None,
                 "recoveries_raised_on_this_claim": [r for r in d()["ri_recoveries"].values() if r["claim_id"] == c["claim_id"]],
@@ -609,7 +611,7 @@ def build(ctx: Ctx):
          "outside_the_treaty_period or collected_in_the_quarterly_account. to_raise_on_this_claim is the amount for this claim. "
          "It is a calculation: it saves nothing, raises nothing and tells no reinsurer.")
     def calculate_treaty_recovery(claim_id: str = clm_p):
-        return {**recovery_for_claim(clm_or_404(claim_id), d()), "saved": False}
+        return {**recovery_for_claim(clm_or_404(claim_id), d(), None, today()), "saved": False}
 
     # ------------------------------------------------------------ plain reads of the paid claims, for a reader of the words
     def as_filed(c):
@@ -693,7 +695,7 @@ def build(ctx: Ctx):
                 continue
             done.append(ids)
             group = [c for c in claims.values() if c["claim_id"] in ids]
-            line = next(x for x in recovery_for_claim(group[0], d(), ids)["under_each_treaty"] if x["treaty_id"] == xl["contract_id"])
+            line = next(x for x in recovery_for_claim(group[0], d(), ids, today())["under_each_treaty"] if x["treaty_id"] == xl["contract_id"])
             events.append({**measure_event(group, xl), "treaty_id": xl["contract_id"], "loss_of_the_event": line["loss_measured"],
                            "recovery_of_the_event": line["recoverable"], "still_to_raise": line["still_to_raise"]})
         return listing(rows, period={"paid_from": first, "paid_to": last}, claim_ids=named, summary=summary, events=events,
@@ -756,7 +758,7 @@ def build(ctx: Ctx):
                         fault = f"{', '.join(group)} cannot be read as one event: {hours['sentence']} Nothing was saved."
                 if fault:
                     raise conflict(fault)
-            line = next(x for x in recovery_for_claim(claims[cid], d(), group or None)["under_each_treaty"] if x["treaty_id"] == tid)
+            line = next(x for x in recovery_for_claim(claims[cid], d(), group or None, today())["under_each_treaty"] if x["treaty_id"] == tid)
             sent = r.model_dump()
             sent.pop("read_together_with")
             rows.append({**sent, "claim_id": cid, "treaty_id": tid, "event_id": r.event_id.strip().upper() or None,
@@ -930,10 +932,10 @@ def build(ctx: Ctx):
                 "recoveries_received": t["recoveries_received"], "net_paid": net_paid, "outstanding_reserve": t["total_outstanding_reserve"],
                 "cession_percent": fig["cession_percent"], "reinsurers_share_of_paid": paid_share,
                 "reinsurers_share_of_outstanding": out_share, "collection": how,
-                "working": ([f"Net paid: {t['total_paid']:,.2f} paid - {t['recoveries_received']:,.2f} recovered = {net_paid:,.2f}",
-                             f"Reinsurer's share of paid: {net_paid:,.2f} x {fig['cession_percent']:.0f} percent = {paid_share:,.2f}",
-                             f"Reinsurer's share of outstanding: {t['total_outstanding_reserve']:,.2f} x {fig['cession_percent']:.0f} percent = {out_share:,.2f}",
-                             f"Cash loss limit {fig['cash_loss_limit']:,.2f}: {paid_share:,.2f} is {'on or above' if cash else 'below'} it"]
+                "working": ([f"Net paid: {C.n(t['total_paid'], 2)} paid - {C.n(t['recoveries_received'], 2)} recovered = {C.n(net_paid, 2)}",
+                             f"Reinsurer's share of paid: {C.n(net_paid, 2)} x {fig['cession_percent']:.0f} percent = {C.n(paid_share, 2)}",
+                             f"Reinsurer's share of outstanding: {C.n(t['total_outstanding_reserve'], 2)} x {fig['cession_percent']:.0f} percent = {C.n(out_share, 2)}",
+                             f"Cash loss limit {C.n(fig['cash_loss_limit'], 2)}: {C.n(paid_share, 2)} is {'on or above' if cash else 'below'} it"]
                             if inside else [f"The date of loss {claim['loss_date']} is outside the treaty period: nothing is ceded."])}
 
     def personal_treaty() -> dict:

@@ -6,6 +6,8 @@ the same data. Each account is planted for one case of SCENARIOS.md; the comment
 
 from __future__ import annotations
 
+from .company import C
+
 import copy
 
 from datetime import date, timedelta
@@ -31,7 +33,7 @@ BILLING_RULES = {
     "rules": [
         {"rule_id": "BR-1", "name": "Payment plans",
          "text": "A policy is paid on one of three plans. Annual: one invoice. Quarterly: four invoices, 91 days apart. Monthly: "
-                 "twelve invoices, 30 days apart, each with an instalment fee of USD 3.00."},
+                 f"twelve invoices, 30 days apart, each with an instalment fee of {C.money(3, 2)}."},
         {"rule_id": "BR-2", "name": "Billing and due dates",
          "text": "An invoice is billed 20 days before its due date. It is past due from the day after its due date while any "
                  "of it is unpaid."},
@@ -41,7 +43,7 @@ BILLING_RULES = {
                  "the account as unapplied. Unapplied money that covers what is past due is applied before any notice is sent."},
         {"rule_id": "BR-4", "name": "Returned payment",
          "text": "When the bank returns a payment, the payment is reversed, the invoices it paid are unpaid again from their own "
-                 "due dates, and a returned payment fee of USD 25.00 is added to the oldest of them."},
+                 f"due dates, and a returned payment fee of {C.money(25, 2)} is added to the oldest of them."},
         {"rule_id": "BR-5", "name": "Reminder",
          "text": "When the oldest unpaid invoice is 5 days or more past due, a reminder is sent to the policyholder."},
         {"rule_id": "BR-6", "name": "Notice of cancellation",
@@ -59,8 +61,8 @@ BILLING_RULES = {
                  "three fails, an underwriter decides, and the money held is refunded if the policy is not reinstated."},
         {"rule_id": "BR-9", "name": "Refunds and write-offs",
          "text": "Unapplied money on an account with nothing due is refunded to the payer. A billing clerk approves a refund up "
-                 "to USD 500.00; a larger refund needs the billing supervisor. A billing clerk may write off an unpaid amount "
-                 "of up to USD 10.00 on one invoice; a larger write-off needs the billing supervisor."},
+                 f"to {C.money(500, 2)}; a larger refund needs the billing supervisor. A billing clerk may write off an unpaid amount "
+                 f"of up to {C.money(10, 2)} on one invoice; a larger write-off needs the billing supervisor."},
         {"rule_id": "BR-10", "name": "Agency bill",
          "text": "On an agency bill account the broker collects the premium and pays the insurer. No reminder and no notice of "
                  "cancellation is sent to the policyholder: a past due amount is referred to the broker accounts team."},
@@ -82,7 +84,7 @@ def _account(today, policies, number, policy_id, plan, first_due_ago, paid, *, m
     account_id = f"BA-{number}"
     account = {"account_id": account_id, "account_number": f"TMI-{number}-{policy_id[-4:]}", "holder": policy["holder"],
                "policy_id": policy_id, "billing_method": billing_method, "broker": broker, "payment_plan": plan,
-               "payment_method": method, "annual_premium": premium, "unapplied_amount": 0.0, "currency": "USD",
+               "payment_method": method, "annual_premium": premium, "unapplied_amount": 0.0, "currency": C.currency,
                "notes": [], "review_drafts": [], "refund_request_drafts": []}
     invoices, payments = {}, {}
     for i in range(count):
@@ -96,7 +98,7 @@ def _account(today, policies, number, policy_id, plan, first_due_ago, paid, *, m
         invoices[invoice_id] = {"invoice_id": invoice_id, "account_id": account_id, "policy_id": policy_id, "instalment": i + 1,
                                 "of": count, "bill_date": _iso(today, due_ago + BILLED_DAYS_BEFORE_DUE),
                                 "due_date": _iso(today, due_ago), "items": items, "total": total, "amount_paid": 0.0,
-                                "written_off": 0.0, "voided": False, "void_reason": "", "currency": "USD"}
+                                "written_off": 0.0, "voided": False, "void_reason": "", "currency": C.currency}
         if i < paid:
             _pay(account, invoices, payments, due_ago, total, method, applied=[(invoice_id, total)])
     return account, invoices, payments
@@ -113,7 +115,7 @@ def _pay(account, invoices, payments, received_ago, amount, method, *, applied=(
                             "reference": reference if reference is not None else account["account_number"],
                             "status": "posted", "applied_to": [{"invoice_id": i, "amount": a} for i, a in applied],
                             "unapplied_amount": round(amount - used, 2), "returned_on": None, "return_reason": None,
-                            "currency": "USD"}
+                            "currency": C.currency}
     for invoice_id, a in applied:
         invoices[invoice_id]["amount_paid"] = round(invoices[invoice_id]["amount_paid"] + a, 2)
     account["unapplied_amount"] = round(account["unapplied_amount"] + amount - used, 2)

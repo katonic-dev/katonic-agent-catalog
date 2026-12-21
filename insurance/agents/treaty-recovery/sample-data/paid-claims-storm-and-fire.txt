@@ -1,7 +1,7 @@
 Simulated paid claims of the simulated insurer Thornmere Mutual Insurance. Every name, place and figure is simulated.
 A complete case: six paid claims of September and October, as the claims handler filed them, with no event id.
 
-Treaty TRY-8651, commercial property excess of loss, per risk, with Greyfell Reinsurance Company.
+Treaty TRY-8651, commercial property excess of loss, per risk and per event, with Greyfell Reinsurance Company.
 Term 6 and endorsement 1, from 1 Sep 2026: claims are one event when they arise from one cause and the date of loss
 of each is within 72 hours of the date of loss of the first. A loss from another cause in those hours is a loss
 alone, and so is a loss after them.

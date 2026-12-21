@@ -192,7 +192,7 @@ def test_a_search_matches_any_word_lists_everything_when_empty_and_says_when_it_
     x = get(client, "/catalogue/search", text="flood exclusion")
     assert x["words_used"] == ["flood", "exclusion"] and "SEC-8303-2.1" in [r["id"] for r in x["items"]]
     assert {r["product_id"] for r in get(client, "/catalogue/search", text="glass")["items"]} == {"PRD-8301"}
-    assert get(client, "/catalogue/search")["count"] == 62 + 18 + 29
+    assert get(client, "/catalogue/search")["count"] == 64 + 18 + 29
     x = get(client, "/catalogue/search", text="earthquake")
     assert x["count"] == 0 and "silent" in x["note"]
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 from fastapi import Path, Query
 from pydantic import Field
 
@@ -90,14 +92,14 @@ def reconcile(data: dict) -> dict:
     return {"cash_in_the_ledger": cash_ledger, "cash_by_billing_and_claims": cash_sources, "unidentified_receipts_in_suspense": unidentified,
             "difference": round(cash_ledger - cash_sources, 2), "breaks": breaks, "breaks_total": total_breaks, "suspense_items": suspense,
             "explained": round(cash_ledger - cash_sources - total_breaks - unidentified, 2) == 0,
-            "working": [f"Cash in the ledger: {cash_ledger:,.2f}", f"Cash by billing and claims: {cash_sources:,.2f}",
-                        f"Difference: {cash_ledger - cash_sources:,.2f}",
-                        f"Breaks {total_breaks:,.2f} + unidentified receipts {unidentified:,.2f} = {total_breaks + unidentified:,.2f}"]}
+            "working": [f"Cash in the ledger: {C.n(cash_ledger, 2)}", f"Cash by billing and claims: {C.n(cash_sources, 2)}",
+                        f"Difference: {C.n(cash_ledger - cash_sources, 2)}",
+                        f"Breaks {C.n(total_breaks, 2)} + unidentified receipts {C.n(unidentified, 2)} = {C.n(total_breaks + unidentified, 2)}"]}
 
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="Simulated. The general ledger of Thornmere Mutual Insurance, for cash: premium payments "
+                      description=f"Simulated. The general ledger of {C.name}, for cash: premium payments "
                                   "received and returned, claim payments issued and reversed, and receipts nobody has "
                                   "identified. It is posted from billing and claims, and the system reconciles it with them "
                                   "and does every sum. A note on the reconciliation is a draft; a journal entry is a change "
@@ -197,11 +199,11 @@ def build(ctx: Ctx):
                 raise conflict(f"The line on account {line.account} must have a debit or a credit, and not both. Nothing was posted.")
         debits, credits = round(sum(l.debit for l in body.lines), 2), round(sum(l.credit for l in body.lines), 2)
         if debits != credits:
-            raise conflict(f"The entry does not balance: debits {debits:,.2f}, credits {credits:,.2f}. Nothing was posted.")
+            raise conflict(f"The entry does not balance: debits {C.n(debits, 2)}, credits {C.n(credits, 2)}. Nothing was posted.")
         with st.lock:
             entry_id = st.next_free("journal", 30501, d()["gl_entries"], lambda k: f"GL-{k}")
             entry = {"entry_id": entry_id, "posted_on": today(), "text": body.text, "source": body.source, "kind": "manual",
-                     "lines": [l.model_dump() for l in body.lines], "posted_by": {"name": body.posted_by}, "currency": "USD"}
+                     "lines": [l.model_dump() for l in body.lines], "posted_by": {"name": body.posted_by}, "currency": C.currency}
             d()["gl_entries"][entry_id] = entry
             st.save()
         return {"applied": True, "kind": "change", "entry": entry}
