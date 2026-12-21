@@ -1,0 +1,162 @@
+# 統一發票與費用報銷審核, Code step 4: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second. The same text as chosen_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"(?<![A-Za-z0-9])(?:FYD|FYR|RNE|RNB|RND)-\d+(?![0-9])"
+NOTHING = "未儲存任何內容。"
+MOST_IDS = 40
+NO_INVOICE = "缺少發票"
+APART = "金額不一致"
+LINE_MARKS = ("缺少發票", "金額不一致", "買受人不符", "不在報銷期限內", "超出限額", "符合制度")
+LEVELS = ("部門主管", "財務部經理", "總經理")
+NEITHER = "系統不判斷哪一處為準"
+NO_ONE = "此為控制點，不指向任何人。"
+READ_KEYS = ("id", "entity_id", "claimant", "department_id", "grade", "submitted_at", "status", "purpose", "lines", "notes",
+             "added_by_the_company")
+WORKED_KEYS = ("day_of_the_review", "claimant", "entity", "department", "submitted_written_out", "claim_total", "categories",
+               "line_measures", "standing_by_line", "duplicate_invoices", "records_that_may_disagree", "approval", "rule_text")
+MEASURE_KEYS = ("line", "category", "standing", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _twd(amount):
+    return "新臺幣{:,.0f}元".format(float(amount))
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _measures(case):
+    return _worked(case)["line_measures"]
+
+
+def _line_numbers(case):
+    return [x["line"] for x in case["lines"]]
+
+
+def _measure_faults(case):
+    """Each line's mark held to the line beside it, where the read gives the line."""
+    faults, worked = [], _worked(case)
+    lines = {x["line"]: x for x in case["lines"]}
+    total = round(sum(float(x["amount"]) for x in case["lines"]), 2)
+    if abs(total - float(worked["claim_total"])) >= 0.005:
+        faults.append("報銷總額為%s，而各行金額的合計為%s" % (_twd(worked["claim_total"]), _twd(total)))
+    apart_lines = []
+    for m in _measures(case):
+        x = lines.get(m["line"])
+        if x is None:
+            faults.append("第%s行有衡量，而報銷單沒有這一行" % m["line"])
+            continue
+        if m["category"] != x["category"]:
+            faults.append("第%s行衡量的類別為%s，而報銷單申報的是%s" % (m["line"], m["category"], x["category"]))
+        inv = x.get("invoice")
+        if (m["standing"] == NO_INVOICE) is not (inv is None):
+            faults.append("第%s行的標記為%s，而這一行%s所附發票" % (m["line"], m["standing"], "沒有" if inv is None else "有"))
+        if inv is not None:
+            apart = abs(float(inv["total"]) - float(x["amount"])) >= 0.005
+            if apart:
+                apart_lines.append(x["line"])
+            if (m["standing"] == APART) is not apart:
+                faults.append("第%s行的標記為%s，而報銷金額為%s、發票總計為%s" % (m["line"], m["standing"], _twd(x["amount"]),
+                                                                       _twd(inv["total"])))
+            if m["standing"] == APART and NEITHER not in m["sentence"]:
+                faults.append("第%s行的標記為金額不一致，但說明沒有寫明系統不判斷哪一處為準" % m["line"])
+    listed = [x.get("line") if isinstance(x, dict) else None for x in worked["records_that_may_disagree"]]
+    if listed != apart_lines:
+        faults.append("可能不一致之處不是報銷金額與發票總計不同的那些行")
+    for x in worked["records_that_may_disagree"]:
+        if not isinstance(x, dict) or not _plain(x.get("sentence")):
+            faults.append("一處可能不一致之處沒有說明")
+    for x in worked["duplicate_invoices"]:
+        if not isinstance(x, dict) or NO_ONE not in _plain(x.get("sentence")) or not x.get("number"):
+            faults.append("一個重複的發票號碼沒有號碼，或說明沒有寫明此為控制點、不指向任何人")
+    approval = worked["approval"] if isinstance(worked["approval"], dict) else {}
+    if approval.get("level") not in LEVELS or not _plain(approval.get("sentence")):
+        faults.append("核決層級不是%s之一，或沒有說明" % "、".join(LEVELS))
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the claim, held to the claim asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("報銷單的讀取結果不是一份報銷審核讀取。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("訊息寫明的是 %s，而讀取的報銷單是 %s。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s 的讀取結果缺少%s，審核意見正是依據這些內容寫成。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["line_measures"] or not case["lines"] or not worked["categories"]:
+        raise SystemExit("財務系統沒有給出 %s 的明細、衡量結果或費用類別，無從審核。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["line_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("一項衡量缺少%s" % "、".join(lacks))
+        elif m["standing"] not in LINE_MARKS:
+            faults.append("第%s行的標記為「%s」，不在以下用語之內：%s" % (m["line"], m["standing"], "、".join(LINE_MARKS)))
+        elif not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("第%s行的衡量沒有說明或出處" % m["line"])
+    if not faults and [m["line"] for m in worked["line_measures"]] != _line_numbers(case):
+        faults.append("衡量的行為%s，而報銷單的行為%s" % ("、".join(str(m["line"]) for m in worked["line_measures"]),
+                                               "、".join(str(n) for n in _line_numbers(case))))
+    if not faults and worked["standing_by_line"] != {str(m["line"]): m["standing"] for m in worked["line_measures"]}:
+        faults.append("各行的標記與其衡量的標記不一致")
+    for k in ("records_that_may_disagree", "duplicate_invoices", "rule_text"):
+        if not faults and not isinstance(worked[k], list):
+            faults.append("%s 不是一個列表" % k)
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s 的讀取結果自相矛盾：%s。%s" % (case["id"], "；".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the claim names: the claimant, the entity that bears the cost and the department."""
+    return _once([case["claimant"], case["entity_id"], case["department_id"]])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the claim, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+def chosen_ids(first, second, result, case, asked=""):
+    """The ids to read for the answer the rest of the graph uses: the first where the first check passed, else the second."""
+    passed = (_loaded(result) or {}).get("passed") is True
+    return answer_ids(first if passed else second, case, asked)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_expense_claim_review}}
+first = r'''$n_claim_reader.text'''
+second = r'''$n_claim_reader_second_reading.text'''
+result = r'''$n_check_the_first_answer.result'''
+print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_claim.result")), end="")
