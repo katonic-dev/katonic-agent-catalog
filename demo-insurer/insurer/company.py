@@ -11,13 +11,16 @@ starts:
 A field left out keeps the value below. The file is read once, when the service starts. The words and the grouping
 change how a record reads, not the record: the amounts, the addresses and the cases stay as the seed files give them.
 The counts of days are rules. A changed count moves every date worked out from it, and the answers that rest on it.
+
+obligations restates rows of the obligations register, by id: {"OBL-05": {"text": "...", "source": "..."}}. A row keeps
+its id and its owner. An id the register does not hold stops the start.
 """
 
 from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 GROUPINGS = ("thousands", "lakh")
@@ -37,6 +40,7 @@ class Company:
     complaint_final_days_vulnerable: int = 15           # the same, for a customer marked as possibly vulnerable
     cooling_off_days: int = 14                          # a new customer may cancel and get the premium back within this
     loss_notice_days: int = 30                          # a loss must be reported within this many days of its date
+    obligations: dict = field(default_factory=dict)     # rows of the obligations register to restate, by obligation id
 
     def n(self, amount, places: int | None = None) -> str:
         """A number with its digits grouped: 1,500,000.00 by thousands, 15,00,000.00 by lakh."""
@@ -96,13 +100,20 @@ def load_company(env: dict | None = None) -> Company:
         raise RuntimeError(f"INSURER_COMPANY_FILE has fields the insurer does not know: {', '.join(unknown)}. "
                            f"The fields are: {', '.join(sorted(known))}.")
     days = {f.name for f in fields(Company) if f.type == "int"}
+    rows = given.pop("obligations", {})
+    parts = ("heading", "text", "source", "lines_of_business")
+    if not isinstance(rows, dict) or any(
+            not isinstance(row, dict) or not row or set(row) - set(parts) or any(not isinstance(v, str) or not v.strip() for v in row.values())
+            for row in rows.values()):
+        raise RuntimeError("INSURER_COMPANY_FILE: obligations is an object of obligation ids, each with some of "
+                           f"{', '.join(parts)}, each a text that is not empty.")
     empty = sorted(k for k, v in given.items() if k not in days and (not isinstance(v, str) or not v.strip()))
     if empty:
         raise RuntimeError(f"INSURER_COMPANY_FILE: each field is a text that is not empty. Wrong: {', '.join(empty)}.")
     wrong = sorted(k for k, v in given.items() if k in days and (type(v) is not int or v < 1))
     if wrong:
         raise RuntimeError(f"INSURER_COMPANY_FILE: a count of days is a whole number of 1 or more. Wrong: {', '.join(wrong)}.")
-    company = Company(**{k: v if k in days else v.strip() for k, v in given.items()})
+    company = Company(**{k: v if k in days else v.strip() for k, v in given.items()}, obligations=rows)
     if company.complaint_final_days_vulnerable > company.complaint_final_days:
         raise RuntimeError("INSURER_COMPANY_FILE: complaint_final_days_vulnerable cannot be more than complaint_final_days.")
     if company.grouping not in GROUPINGS:
