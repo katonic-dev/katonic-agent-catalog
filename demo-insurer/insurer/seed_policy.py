@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from .company import C
+
 from datetime import date, timedelta
 
-HOME_COUNTRY = "Meridia"
+HOME_COUNTRY = C.country
 
 
 def d_ago(today: date, n: int) -> str:
@@ -54,12 +56,12 @@ WORDINGS = {
             ("2.6", "What is not covered", "Loss of value", "Any loss of value of the insured vehicle after it has been repaired."),
             ("3.1", "The most we pay", "The vehicle",
              "The most we pay for the insured vehicle is its market value at the date of the loss, and never more than the sum insured in the schedule."),
-            ("3.2", "The most we pay", "Windscreen and glass", "The most we pay under clause 1.4 is USD 500 for any one claim."),
-            ("3.3", "The most we pay", "Personal belongings", "The most we pay for personal belongings in the insured vehicle is USD 300 for any one claim."),
-            ("3.4", "The most we pay", "Hire car", "The most we pay under clause 1.5 is USD 40 a day, for up to 10 days, for any one claim."),
+            ("3.2", "The most we pay", "Windscreen and glass", f"The most we pay under clause 1.4 is {C.money(500, 0)} for any one claim."),
+            ("3.3", "The most we pay", "Personal belongings", f"The most we pay for personal belongings in the insured vehicle is {C.money(300, 0)} for any one claim."),
+            ("3.4", "The most we pay", "Hire car", f"The most we pay under clause 1.5 is {C.money(40, 0)} a day, for up to 10 days, for any one claim."),
             ("4.1", "The deductible", "The deductible", "The deductible in the schedule is taken once from each claim."),
-            ("4.2", "The deductible", "Young driver", "A further USD 300 is taken when the driver at the time of the loss is under 25 years of age."),
-            ("5.1", "Conditions", "Telling us", "You must tell us about a loss within 30 days of the date it happened."),
+            ("4.2", "The deductible", "Young driver", f"A further {C.money(300, 0)} is taken when the driver at the time of the loss is under 25 years of age."),
+            ("5.1", "Conditions", "Telling us", f"You must tell us about a loss within {C.loss_notice_days} days of the date it happened."),
             ("5.2", "Conditions", "The police",
              "Theft, attempted theft, and any accident in which a person is injured must be reported to the police. You must send us the police report."),
         ]),
@@ -87,12 +89,12 @@ WORDINGS = {
             ("2.4", "What is not covered", "Wear and tear", "Wear and tear, and damage caused by pets or vermin."),
             ("2.5", "What is not covered", "Improvements", "The cost of improving the home beyond its condition immediately before the loss."),
             ("3.1", "The most we pay", "Buildings and contents", "The most we pay is the sum insured for buildings and the sum insured for contents in the schedule."),
-            ("3.2", "The most we pay", "Single items", "The most we pay for any one item of contents is USD 2,500, unless the item is listed in the schedule."),
+            ("3.2", "The most we pay", "Single items", f"The most we pay for any one item of contents is {C.money(2500, 0)}, unless the item is listed in the schedule."),
             ("3.3", "The most we pay", "Alternative accommodation", "The most we pay under clause 1.5 is 10 percent of the sum insured for buildings."),
-            ("3.4", "The most we pay", "Trace and access", "The most we pay under clause 1.6 is USD 1,500 for any one claim."),
+            ("3.4", "The most we pay", "Trace and access", f"The most we pay under clause 1.6 is {C.money(1500, 0)} for any one claim."),
             ("4.1", "The deductible", "The deductible", "The deductible in the schedule is taken once from each claim."),
-            ("4.2", "The deductible", "Escape of water", "For a claim under clause 1.3 the deductible is USD 500, in place of the deductible in the schedule."),
-            ("5.1", "Conditions", "Telling us", "You must tell us about a loss within 30 days of the date it happened."),
+            ("4.2", "The deductible", "Escape of water", f"For a claim under clause 1.3 the deductible is {C.money(500, 0)}, in place of the deductible in the schedule."),
+            ("5.1", "Conditions", "Telling us", f"You must tell us about a loss within {C.loss_notice_days} days of the date it happened."),
             ("5.2", "Conditions", "The police", "Theft or attempted theft must be reported to the police. You must send us the police report."),
             ("5.3", "Conditions", "Damaged items", "Keep damaged items until we have had the chance to see them."),
         ]),
@@ -106,7 +108,7 @@ def _motor(pid, holder, address, vehicle, registration, sum_insured, deductible,
             "holder": holder, "address": address, "status": status, "_start_ago": start_ago, "_term": term, "status_note": note,
             "schedule": {"insured_vehicle": vehicle, "registration": registration, "sum_insured": float(sum_insured),
                          "deductible": float(deductible), "third_party_property_limit": 1000000.0,
-                         "named_drivers": named_drivers or [], "currency": "USD"},
+                         "named_drivers": named_drivers or [], "currency": C.currency},
             "endorsements": endorsements or []}
 
 
@@ -116,90 +118,90 @@ def _home(pid, holder, address, buildings, contents, deductible, start_ago, *, s
             "holder": holder, "address": address, "status": status, "_start_ago": start_ago, "_term": term, "status_note": note,
             "schedule": {"insured_home": address, "buildings_sum_insured": float(buildings), "contents_sum_insured": float(contents),
                          "deductible": float(deductible), "alternative_accommodation_limit": round(buildings * 0.10, 2),
-                         "listed_items": listed_items or [], "currency": "USD"},
+                         "listed_items": listed_items or [], "currency": C.currency},
             "endorsements": endorsements or []}
 
 
 def build_policies(today: date) -> dict:
     rows = [
-        _motor("POL-2001", "Corwin Ashgrove", "14 Larchfield Row, Marlow Reach, Meridia", "Tarn Vale 1.6 saloon, 2022", "MR-4417-K", 16500, 250, 210),
-        _home("POL-2002", "Elspeth Marrowdene", "3 Weavers Yard, Tallowby, Meridia", 310000, 45000, 300, 150),
+        _motor("POL-2001", "Corwin Ashgrove", f"14 Larchfield Row, Marlow Reach, {C.country}", "Tarn Vale 1.6 saloon, 2022", "MR-4417-K", 16500, 250, 210),
+        _home("POL-2002", "Elspeth Marrowdene", f"3 Weavers Yard, Tallowby, {C.country}", 310000, 45000, 300, 150),
         # The period ended 20 days before the insurer date and the policy was not renewed.
-        _motor("POL-2003", "Dariusz Kellhaven", "88 Saltmarsh Lane, Port Ilvane, Meridia", "Orrin Bay 2.0 estate, 2019", "PI-2086-T", 10500, 400,
+        _motor("POL-2003", "Dariusz Kellhaven", f"88 Saltmarsh Lane, Port Ilvane, {C.country}", "Orrin Bay 2.0 estate, 2019", "PI-2086-T", 10500, 400,
                385, status="lapsed", note="The period ended and the policy was not renewed."),
-        _motor("POL-2004", "Odalys Fenwright", "27 Cobblers Rise, Port Ilvane, Meridia", "Halden Crest 1.8 hatchback, 2023", "PI-9031-C", 15000, 400, 95),
-        _motor("POL-2005", "Bram Tollermoor", "5 Quarry Bank, Marlow Reach, Meridia", "Vesper Lane 1.4 hatchback, 2021", "MR-7720-B", 12000, 300, 260),
-        _home("POL-2006", "Henrietta Quillby", "61 Thistledown Close, Tallowby, Meridia", 265000, 38000, 250, 120),
-        _home("POL-2007", "Aldous Pennicott", "9 Ferrymans Walk, Port Ilvane, Meridia", 240000, 30000, 250, 330),
-        _motor("POL-2008", "Marisol Underhay", "40 Hawthorn Steps, Marlow Reach, Meridia", "Tarn Vale 1.2 hatchback, 2020", "MR-3358-D", 9000, 350, 175,
+        _motor("POL-2004", "Odalys Fenwright", f"27 Cobblers Rise, Port Ilvane, {C.country}", "Halden Crest 1.8 hatchback, 2023", "PI-9031-C", 15000, 400, 95),
+        _motor("POL-2005", "Bram Tollermoor", f"5 Quarry Bank, Marlow Reach, {C.country}", "Vesper Lane 1.4 hatchback, 2021", "MR-7720-B", 12000, 300, 260),
+        _home("POL-2006", "Henrietta Quillby", f"61 Thistledown Close, Tallowby, {C.country}", 265000, 38000, 250, 120),
+        _home("POL-2007", "Aldous Pennicott", f"9 Ferrymans Walk, Port Ilvane, {C.country}", 240000, 30000, 250, 330),
+        _motor("POL-2008", "Marisol Underhay", f"40 Hawthorn Steps, Marlow Reach, {C.country}", "Tarn Vale 1.2 hatchback, 2020", "MR-3358-D", 9000, 350, 175,
                named_drivers=["Marisol Underhay", "Piers Underhay"],
                endorsements=[{"endorsement_id": "END-2008-1", "title": "Named drivers only", "_effective_ago": 175,
                               "text": "Cover under clauses 1.1 and 1.2 applies only while the insured vehicle is driven by a person named as a "
                                       "driver in the schedule. This endorsement changes the wording for this policy."}]),
-        _home("POL-2009", "Teodor Brackwell", "12 Millpond Court, Tallowby, Meridia", 285000, 42000, 300, 240),
-        _home("POL-2010", "Yvaine Corrimond", "2 Heron Wharf, Port Ilvane, Meridia", 355000, 50000, 300, 290),
-        _motor("POL-2011", "Isaura Venn", "33 Candlewick Street, Marlow Reach, Meridia", "Halden Crest 1.6 saloon, 2024", "MR-6104-H", 19500, 300, 60),
-        _home("POL-2012", "Elric Stannaway", "7 Otterburn Gardens, Tallowby, Meridia", 298000, 40000, 250, 200),
+        _home("POL-2009", "Teodor Brackwell", f"12 Millpond Court, Tallowby, {C.country}", 285000, 42000, 300, 240),
+        _home("POL-2010", "Yvaine Corrimond", f"2 Heron Wharf, Port Ilvane, {C.country}", 355000, 50000, 300, 290),
+        _motor("POL-2011", "Isaura Venn", f"33 Candlewick Street, Marlow Reach, {C.country}", "Halden Crest 1.6 saloon, 2024", "MR-6104-H", 19500, 300, 60),
+        _home("POL-2012", "Elric Stannaway", f"7 Otterburn Gardens, Tallowby, {C.country}", 298000, 40000, 250, 200),
         # Cancelled for non-payment 40 days before the insurer date.
-        _motor("POL-2013", "Ludovic Harrowell", "19 Tanners Row, Port Ilvane, Meridia", "Orrin Bay 1.6 saloon, 2018", "PI-5570-M", 8200, 400, 190,
+        _motor("POL-2013", "Ludovic Harrowell", f"19 Tanners Row, Port Ilvane, {C.country}", "Orrin Bay 1.6 saloon, 2018", "PI-5570-M", 8200, 400, 190,
                status="cancelled", note="Cancelled for non-payment of the premium."),
-        _motor("POL-2014", "Ansel Whitlocke", "52 Beacon Hill, Marlow Reach, Meridia", "Vesper Lane 2.0 estate, 2022", "MR-8842-P", 17800, 300, 130),
+        _motor("POL-2014", "Ansel Whitlocke", f"52 Beacon Hill, Marlow Reach, {C.country}", "Vesper Lane 2.0 estate, 2022", "MR-8842-P", 17800, 300, 130),
         # The five policies of the settlement claims CLM-4011 to CLM-4015. POL-2015 carries a sub-limit in an
         # endorsement that the wording does not hold. The claims system applies an endorsement's limit_amount only to a
         # line a reader names under that endorsement.
-        _home("POL-2015", "Isolde Farrowmere", "4 Kestrel Mews, Tallowby, Meridia", 330000, 46000, 300, 200,
+        _home("POL-2015", "Isolde Farrowmere", f"4 Kestrel Mews, Tallowby, {C.country}", 330000, 46000, 300, 200,
               endorsements=[{"endorsement_id": "END-2015-1", "title": "Outbuildings limit", "_effective_ago": 200,
                              "limit_amount": 1000.0,
                              "text": "The most we pay for loss or damage to a shed, greenhouse, summer house or other outbuilding in "
-                                     "the grounds of the home is USD 1,000 for any one claim. This endorsement changes the wording "
+                                     f"the grounds of the home is {C.money(1000, 0)} for any one claim. This endorsement changes the wording "
                                      "for this policy."}]),
-        _home("POL-2016", "Caspian Holloway", "18 Saddlers Walk, Marlow Reach, Meridia", 276000, 39000, 300, 160),
-        _home("POL-2017", "Ottoline Pembrey", "27 Lantern Row, Port Ilvane, Meridia", 248000, 35000, 250, 230),
-        _motor("POL-2018", "Rufus Tregarth", "9 Copper Beech Lane, Marlow Reach, Meridia", "Orrin Bay 1.6 hatchback, 2021", "MR-5268-L",
+        _home("POL-2016", "Caspian Holloway", f"18 Saddlers Walk, Marlow Reach, {C.country}", 276000, 39000, 300, 160),
+        _home("POL-2017", "Ottoline Pembrey", f"27 Lantern Row, Port Ilvane, {C.country}", 248000, 35000, 250, 230),
+        _motor("POL-2018", "Rufus Tregarth", f"9 Copper Beech Lane, Marlow Reach, {C.country}", "Orrin Bay 1.6 hatchback, 2021", "MR-5268-L",
                11000, 300, 140),
-        _motor("POL-2019", "Philippa Sandercock", "61 Gull Terrace, Port Ilvane, Meridia", "Halden Crest 1.4 estate, 2020", "PI-7745-R",
+        _motor("POL-2019", "Philippa Sandercock", f"61 Gull Terrace, Port Ilvane, {C.country}", "Halden Crest 1.4 estate, 2020", "PI-7745-R",
                9500, 350, 300),
         # The five policies of the coverage claims CLM-4016 to CLM-4020. POL-2021 is left out on purpose: the loss report
         # LR-3002 gives that number, and the insurer holds no such policy. POL-2020 carries an endorsement that writes
         # back cover clause 2.2 of the home wording takes away. POL-2022 started the day after its claim's loss.
-        _home("POL-2020", "Wendeline Ashcombe", "15 Rookery Lane, Tallowby, Meridia", 302000, 44000, 300, 250,
+        _home("POL-2020", "Wendeline Ashcombe", f"15 Rookery Lane, Tallowby, {C.country}", 302000, 44000, 300, 250,
               endorsements=[{"endorsement_id": "END-2020-1", "title": "Longer unoccupancy", "_effective_ago": 250,
                              "text": "For this policy clause 2.2 applies only after the home has been unoccupied for more than "
                                      "120 days in a row, in place of 60 days. This endorsement changes the wording for this policy."}]),
-        _motor("POL-2022", "Gideon Farrance", "8 Wicker Lane, Marlow Reach, Meridia", "Vesper Lane 1.6 saloon, 2024", "MR-2290-S",
+        _motor("POL-2022", "Gideon Farrance", f"8 Wicker Lane, Marlow Reach, {C.country}", "Vesper Lane 1.6 saloon, 2024", "MR-2290-S",
                18500, 300, 6),
-        _home("POL-2023", "Barnaby Quenell", "22 Glovers Row, Port Ilvane, Meridia", 262000, 36000, 250, 180),
-        _home("POL-2024", "Marguerite Dallow", "3 Chandlers Quay, Tallowby, Meridia", 318000, 41000, 250, 140),
-        _motor("POL-2025", "Hollis Varden", "70 Lamplighter Way, Port Ilvane, Meridia", "Orrin Bay 1.8 estate, 2022", "PI-6318-V",
+        _home("POL-2023", "Barnaby Quenell", f"22 Glovers Row, Port Ilvane, {C.country}", 262000, 36000, 250, 180),
+        _home("POL-2024", "Marguerite Dallow", f"3 Chandlers Quay, Tallowby, {C.country}", 318000, 41000, 250, 140),
+        _motor("POL-2025", "Hollis Varden", f"70 Lamplighter Way, Port Ilvane, {C.country}", "Orrin Bay 1.8 estate, 2022", "PI-6318-V",
                13500, 300, 210),
         # The five policies of the summary claims CLM-4021 to CLM-4025. Each was in force on every date its claim's file gives.
-        _home("POL-2026", "Rosalind Thackery", "11 Tidewater Row, Port Ilvane, Meridia", 276000, 38000, 250, 200),
-        _home("POL-2027", "Perpetua Wrayburn", "6 Lindenfold Crescent, Tallowby, Meridia", 289000, 40000, 300, 170),
-        _home("POL-2028", "Lucan Ferriby", "31 Brackenhurst Road, Marlow Reach, Meridia", 254000, 36000, 250, 230),
-        _motor("POL-2029", "Evander Pollock", "14 Fallowmere Street, Port Ilvane, Meridia", "Tarn Vale 1.4 hatchback, 2019", "PI-3381-W",
+        _home("POL-2026", "Rosalind Thackery", f"11 Tidewater Row, Port Ilvane, {C.country}", 276000, 38000, 250, 200),
+        _home("POL-2027", "Perpetua Wrayburn", f"6 Lindenfold Crescent, Tallowby, {C.country}", 289000, 40000, 300, 170),
+        _home("POL-2028", "Lucan Ferriby", f"31 Brackenhurst Road, Marlow Reach, {C.country}", 254000, 36000, 250, 230),
+        _motor("POL-2029", "Evander Pollock", f"14 Fallowmere Street, Port Ilvane, {C.country}", "Tarn Vale 1.4 hatchback, 2019", "PI-3381-W",
                8800, 400, 150),
-        _home("POL-2030", "Cressida Ormsby", "2 Saltings Close, Tallowby, Meridia", 271000, 39000, 250, 120),
+        _home("POL-2030", "Cressida Ormsby", f"2 Saltings Close, Tallowby, {C.country}", 271000, 39000, 250, 120),
         # A second policy held by the name Barnaby Quenell, for a second home. The loss report LR-3006 gives that name, no
         # policy number and no address, so the report cannot tell the two policies apart.
-        _home("POL-2031", "Barnaby Quenell", "9 Mallow Court, Tallowby, Meridia", 214000, 28000, 250, 90),
+        _home("POL-2031", "Barnaby Quenell", f"9 Mallow Court, Tallowby, {C.country}", 214000, 28000, 250, 90),
         # The five policies of the sorting claims CLM-4026 to CLM-4030. Each was in force on every date its claim's file gives.
-        _motor("POL-2032", "Tamsin Rookwood", "21 Slipway Terrace, Tallowby, Meridia", "Halden Crest 1.4 hatchback, 2021", "TB-5512-N",
+        _motor("POL-2032", "Tamsin Rookwood", f"21 Slipway Terrace, Tallowby, {C.country}", "Halden Crest 1.4 hatchback, 2021", "TB-5512-N",
                10800, 300, 160),
-        _home("POL-2033", "Winifred Alderidge", "5 Orchard Steps, Marlow Reach, Meridia", 236000, 31000, 250, 280),
-        _motor("POL-2034", "Corentin Halloway", "17 Brindle Lane, Marlow Reach, Meridia", "Tarn Vale 1.2 hatchback, 2019", "MR-6630-J",
+        _home("POL-2033", "Winifred Alderidge", f"5 Orchard Steps, Marlow Reach, {C.country}", 236000, 31000, 250, 280),
+        _motor("POL-2034", "Corentin Halloway", f"17 Brindle Lane, Marlow Reach, {C.country}", "Tarn Vale 1.2 hatchback, 2019", "MR-6630-J",
                7400, 300, 110),
-        _motor("POL-2035", "Margery Hartwell", "3 Linnet Close, Tallowby, Meridia", "Vesper Lane 1.4 hatchback, 2018", "TB-2047-E",
+        _motor("POL-2035", "Margery Hartwell", f"3 Linnet Close, Tallowby, {C.country}", "Vesper Lane 1.4 hatchback, 2018", "TB-2047-E",
                6900, 250, 240),
-        _motor("POL-2036", "Desmond Arkle", "48 Pier Road, Port Ilvane, Meridia", "Orrin Bay 2.0 saloon, 2022", "PI-8126-G",
+        _motor("POL-2036", "Desmond Arkle", f"48 Pier Road, Port Ilvane, {C.country}", "Orrin Bay 2.0 saloon, 2022", "PI-8126-G",
                17200, 350, 190),
         # The five policies of the pack claims CLM-4031 to CLM-4035. Each was in force on every date its claim's file gives.
-        _motor("POL-2037", "Linnea Brightwater", "9 Kingfisher Row, Marlow Reach, Meridia", "Vesper Lane 1.6 hatchback, 2020", "MR-3318-P",
+        _motor("POL-2037", "Linnea Brightwater", f"9 Kingfisher Row, Marlow Reach, {C.country}", "Vesper Lane 1.6 hatchback, 2020", "MR-3318-P",
                11800, 300, 200),
-        _motor("POL-2038", "Osric Penhallow", "26 Gannet Street, Port Ilvane, Meridia", "Orrin Bay 1.8 saloon, 2021", "PI-4462-B",
+        _motor("POL-2038", "Osric Penhallow", f"26 Gannet Street, Port Ilvane, {C.country}", "Orrin Bay 1.8 saloon, 2021", "PI-4462-B",
                14300, 400, 230),
-        _home("POL-2039", "Hester Quarrington", "8 Ropewalk Close, Tallowby, Meridia", 258000, 37000, 250, 150),
-        _home("POL-2040", "Rowena Castellane", "12 Saltpan Row, Port Ilvane, Meridia", 296000, 41000, 300, 260),
-        _home("POL-2041", "Fabian Whitcombe", "40 Larkspur Avenue, Marlow Reach, Meridia", 243000, 34000, 250, 180),
+        _home("POL-2039", "Hester Quarrington", f"8 Ropewalk Close, Tallowby, {C.country}", 258000, 37000, 250, 150),
+        _home("POL-2040", "Rowena Castellane", f"12 Saltpan Row, Port Ilvane, {C.country}", 296000, 41000, 300, 260),
+        _home("POL-2041", "Fabian Whitcombe", f"40 Larkspur Avenue, Marlow Reach, {C.country}", 243000, 34000, 250, 180),
     ]
     policies = {}
     for row in rows:
@@ -209,7 +211,7 @@ def build_policies(today: date) -> dict:
         row["cancelled_on"] = d_ago(today, 40) if row["status"] == "cancelled" else None
         for e in row["endorsements"]:
             e["effective"] = d_ago(today, e.pop("_effective_ago"))
-        row["currency"] = "USD"
+        row["currency"] = C.currency
         policies[row["policy_id"]] = row
     return policies
 
@@ -261,16 +263,16 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
     if refund_method == "flat":
         earned, returned = 0.0, premium
         working = ["Flat cancellation: the policy is cancelled from its first day, so no premium is earned.",
-                   f"Return premium: USD {premium:,.2f}"]
+                   f"Return premium: {C.money(premium, 2)}"]
     else:
         earned = round(premium * on_risk / days, 2)
         unearned = round(premium - earned, 2)
         returned = unearned if refund_method == "pro_rata" else round(unearned * 0.9, 2)
         working = [f"Days on risk: {on_risk} of {days}",
-                   f"Earned premium: {premium:,.2f} x {on_risk} / {days} = {earned:,.2f}",
-                   f"Unearned premium: {premium:,.2f} - {earned:,.2f} = {unearned:,.2f}"]
-        working.append(f"Pro rata: the whole unearned premium is returned: USD {returned:,.2f}" if refund_method == "pro_rata" else
-                       f"Short rate: 90 percent of the unearned premium is returned: {unearned:,.2f} x 0.90 = {returned:,.2f}")
+                   f"Earned premium: {C.n(premium, 2)} x {on_risk} / {days} = {C.n(earned, 2)}",
+                   f"Unearned premium: {C.n(premium, 2)} - {C.n(earned, 2)} = {C.n(unearned, 2)}"]
+        working.append(f"Pro rata: the whole unearned premium is returned: {C.money(returned, 2)}" if refund_method == "pro_rata" else
+                       f"Short rate: 90 percent of the unearned premium is returned: {C.n(unearned, 2)} x 0.90 = {C.n(returned, 2)}")
     return {"annual_premium": premium, "days_in_the_period": days, "days_on_risk": 0 if refund_method == "flat" else on_risk,
             "earned_premium": earned, "return_premium": returned, "refund_method": refund_method, "working": working}
 
@@ -289,7 +291,7 @@ def build_policy_transactions(today: date, policies: dict) -> dict:
                     "premium_change": more.pop("premium_change", 0.0), "annual_premium_after": annual_premium(policy),
                     "reason": more.pop("reason", None), "source": more.pop("source", None),
                     "refund_method": more.pop("refund_method", None), "note": more.pop("note", ""),
-                    "by": {"role": more.pop("role", "policy administration")}, "currency": "USD"}
+                    "by": {"role": more.pop("role", "policy administration")}, "currency": C.currency}
 
     for p in policies.values():
         premium = annual_premium(p)

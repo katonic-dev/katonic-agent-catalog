@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 from datetime import date
 
 from fastapi import Path
@@ -47,7 +49,7 @@ def check(data: dict, ret: dict) -> dict:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="Simulated. The returns Thornmere Mutual Insurance owes the Meridia Insurance Authority, a "
+                      description=f"Simulated. The returns {C.name} owes the {C.regulator}, a "
                                   "regulator that does not exist: a premium return and a claims return, each a list of lines "
                                   "prepared from the policy and claims records. The system counts the days to the due date and "
                                   "works every line out again from the records. A review is a draft; correcting a line and "

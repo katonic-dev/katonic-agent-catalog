@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 import re
 from datetime import date
 from typing import Literal
@@ -74,7 +76,7 @@ def build(ctx: Ctx):
                                                      "on the policy schedule; if it is right, report that the register holds none.")
         test_until = date.fromisoformat(v["roadworthiness_test_valid_until"])
         return {**v, "roadworthiness_test_valid_on_the_insurer_date": test_until >= today(),
-                "source": "Meridia vehicle register (simulated)", "read_on": today().isoformat()}
+                "source": f"{C.country} vehicle register (simulated)", "read_on": today().isoformat()}
 
     def weather_view(w: dict) -> dict:
         frost = w["lowest_temperature_c"] <= FROST_AT_OR_BELOW_C
@@ -98,7 +100,7 @@ def build(ctx: Ctx):
          f"was frost (lowest temperature at or below {FROST_AT_OR_BELOW_C:.0f} C), a storm (a gust of {STORM_GUST_KMH:.0f} km/h or "
          f"more) and heavy rain ({HEAVY_RAIN_MM:.0f} mm or more), with one sentence. Use those and judge no figure yourself. With "
          "days_before it also gives the days before, oldest first: use it for a loss that builds over nights, such as a frozen "
-         f"pipe. The record covers the three towns of Meridia for the {WEATHER_DAYS} days up to the insurer date. 404 for a day "
+         f"pipe. The record covers the three towns of {C.country} for the {WEATHER_DAYS} days up to the insurer date. 404 for a day "
          "outside it. The weather on a day is a fact beside a claim, not a decision on it.")
     def get_weather_on_date(town: str = Query(..., description="The town: Marlow Reach, Tallowby or Port Ilvane."),
                             on: str = Query(..., description="The day, as YYYY-MM-DD."),
@@ -113,7 +115,7 @@ def build(ctx: Ctx):
         view = [weather_view(w) for w in rows]
         return {"town": town, "on": on, "day": view[-1], "days_before": view[:-1],
                 "frost_on_any_of_these_days": any(v["frost"] for v in view),
-                "source": "Meridia weather record (simulated)", "read_on": today().isoformat()}
+                "source": f"{C.country} weather record (simulated)", "read_on": today().isoformat()}
 
     @reg(app, "get", "/weather/warnings", "list_weather_warnings", "List the weather warnings that were in force",
          "List the days on which a weather warning was in force, newest first, for one town or for all three: the town, the day, "
@@ -205,6 +207,6 @@ def build(ctx: Ctx):
         p = d()["xd_properties"].get(property_id)
         if not p:
             raise not_found("property", property_id, "Use find_address with the street line to find property ids.")
-        return {**p, "source": "Meridia address and property register (simulated)", "read_on": today().isoformat()}
+        return {**p, "source": f"{C.country} address and property register (simulated)", "read_on": today().isoformat()}
 
     return app

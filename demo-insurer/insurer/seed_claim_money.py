@@ -6,6 +6,8 @@ estimate, set on the day the claim was reported. Four claims carry more, each fo
 
 from __future__ import annotations
 
+from .company import C
+
 from datetime import date
 
 from .seed_policy import d_ago
@@ -19,7 +21,7 @@ def money_id(claim_id: str) -> str:
 
 
 def empty_ledger(claim_id: str) -> dict:
-    return {"money_id": money_id(claim_id), "claim_id": claim_id, "currency": "USD", "reserves": {"indemnity": 0.0, "expense": 0.0}, "transactions": [],
+    return {"money_id": money_id(claim_id), "claim_id": claim_id, "currency": C.currency, "reserves": {"indemnity": 0.0, "expense": 0.0}, "transactions": [],
             "payments": {}, "recoveries": {}, "reserve_proposal_drafts": []}
 
 
@@ -52,7 +54,7 @@ def add_payment(ledger: dict, cost_type: str, amount: float, payment_type: str, 
     payment = {"payment_id": payment_id, "cost_type": cost_type, "amount": round(float(amount), 2), "payment_type": payment_type,
                "payee_type": payee_type, "payee": payee, "method": method, "status": "issued", "issued_on": on, "cleared_on": None,
                "ended_on": None, "end_reason": "", "reserve_before": before, "reserve_released_by_a_final_payment": released,
-               "approved_by": by, "note": note, "currency": "USD"}
+               "approved_by": by, "note": note, "currency": C.currency}
     ledger["payments"][payment_id] = payment
     post(ledger, "payment", cost_type, amount, on, by, note, payment_id=payment_id, outstanding_after=ledger["reserves"][cost_type])
     return payment

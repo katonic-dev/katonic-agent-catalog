@@ -6,6 +6,8 @@ each for a case of SCENARIOS.md. Every record is simulated.
 
 from __future__ import annotations
 
+from .company import C
+
 from datetime import date
 
 from .seed_policy import d_ago
@@ -28,7 +30,7 @@ def build_ledger(today: date, payments: dict, claim_money: dict) -> dict:
         entries[entry_id] = {"entry_id": entry_id, "posted_on": on, "text": text, "source": source, "kind": kind,
                              "lines": [{"account": debit, "debit": amount, "credit": 0.0},
                                        {"account": credit, "debit": 0.0, "credit": amount}],
-                             "posted_by": {"role": "posting run"}, "currency": "USD"}
+                             "posted_by": {"role": "posting run"}, "currency": C.currency}
         return entries[entry_id]
 
     for p in sorted(payments.values(), key=lambda p: (p["received_date"], p["payment_id"])):

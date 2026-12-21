@@ -6,6 +6,8 @@ simulated.
 
 from __future__ import annotations
 
+from .company import C
+
 from datetime import date
 
 from .seed_policy import d_ago, d_ahead
@@ -44,7 +46,7 @@ def build_producers(today: date, policies: dict, transactions: dict) -> dict:
                           "licences": [{"line": line, "valid_from": d_ago(today, appointed_ago),
                                         "expires_on": d_ahead(today, days) if days >= 0 else d_ago(today, -days)}
                                        for line, days in licences.items()],
-                          "policies": [], "currency": "USD"}
+                          "policies": [], "currency": C.currency}
     ids = list(producers)
     for n, policy_id in enumerate(sorted(policies)):
         if policy_id == "POL-2013":
@@ -68,7 +70,7 @@ def build_producers(today: date, policies: dict, transactions: dict) -> dict:
             line["line_id"] = f"{sid}-{n:02d}"
         return {"statement_id": sid, "producer_id": producer_id, "period_start": first, "period_end": last, "status": status,
                 "lines": lines, "total": round(sum(l["amount"] for l in lines), 2), "review_drafts": [], "status_history": [],
-                "currency": "USD"}
+                "currency": C.currency}
 
     first, last = d_ago(today, FIRST_DAY), d_ago(today, LAST_DAY)
     early_first, early_last = d_ago(today, EARLIER_DAY), d_ago(today, FIRST_DAY + 1)

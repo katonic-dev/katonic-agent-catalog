@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 from datetime import date
 from typing import Literal
 
@@ -32,7 +34,7 @@ def age_on(born_iso: str, on_iso: str) -> int:
 
 
 def usd(amount: float) -> str:
-    return f"USD {amount:,.2f}"
+    return f"{C.money(amount, 2)}"
 
 
 class ClaimFileQuote(ForgivingModel):
@@ -444,7 +446,7 @@ def build(ctx: Ctx):
             d()["claims"][claim_id] = {
                 "claim_id": claim_id, "policy_id": draft["policy_id"], "claimant": policy["holder"], "claim_type": draft["claim_type"],
                 "claim_type_label": CLAIM_TYPES[draft["claim_type"]], "status": "new", "loss_date": draft["loss_date"],
-                "reported_date": r["received"], "estimate": None, "currency": "USD",
+                "reported_date": r["received"], "estimate": None, "currency": C.currency,
                 "third_party_involved": draft["another_party_involved"] == "yes", "description": draft["what_happened"],
                 "notes": [], "decision": None, "driver": None, "handling_team": None, "team_assigned_by": None, "documents": {}, "triage_drafts": [], "pack_check_drafts": [], "summary_drafts": [],
                 "coverage_check_drafts": [], "settlement_drafts": [], "letter_drafts": [], "letters_sent": [], "payments": [],
@@ -717,13 +719,13 @@ def build(ctx: Ctx):
                 allowed = min(amount, glass_left)
                 glass_left -= allowed
                 if allowed < amount:
-                    note = "Limited to USD 500.00 for any one claim by clause 3.2."
+                    note = f"Limited to {C.money(500, 2)} for any one claim by clause 3.2."
                     limit_clause = "3.2"
             elif motor and cat == "hire_car":
                 days, rate = min(line.get("quantity", 1), 10), min(line.get("unit_amount", amount), 40.0)
                 allowed = min(amount, round(days * rate, 2))
                 if allowed < amount:
-                    note = f"Limited to USD 40.00 a day for up to 10 days by clause 3.4: {days} days at {usd(rate)} a day."
+                    note = f"Limited to {C.money(40, 2)} a day for up to 10 days by clause 3.4: {days} days at {usd(rate)} a day."
                     limit_clause = "3.4"
             elif motor and cat == "vehicle":
                 allowed = min(amount, sched["sum_insured"])
@@ -733,18 +735,18 @@ def build(ctx: Ctx):
             elif motor and cat == "personal_belongings":
                 allowed = min(amount, 300.0)
                 if allowed < amount:
-                    note = "Limited to USD 300.00 for any one claim by clause 3.3."
+                    note = f"Limited to {C.money(300, 2)} for any one claim by clause 3.3."
                     limit_clause = "3.3"
             elif not motor and cat == "trace_and_access":
                 allowed = min(amount, trace_left)
                 trace_left -= allowed
                 if allowed < amount:
-                    note = "Limited to USD 1,500.00 for any one claim by clause 3.4."
+                    note = f"Limited to {C.money(1500, 2)} for any one claim by clause 3.4."
                     limit_clause = "3.4"
             elif not motor and cat == "contents_item" and line["description"].lower() not in listed:
                 allowed = min(amount, 2500.0)
                 if allowed < amount:
-                    note = "Limited to USD 2,500.00 for any one item by clause 3.2: the item is not listed in the schedule."
+                    note = f"Limited to {C.money(2500, 2)} for any one item by clause 3.2: the item is not listed in the schedule."
                     limit_clause = "3.2"
             elif not motor and cat == "alternative_accommodation":
                 allowed = min(amount, sched["alternative_accommodation_limit"])
@@ -768,24 +770,24 @@ def build(ctx: Ctx):
         payable = round(max(0.0, allowed_total - deductible), 2)
         approver = next(level["approver"] for level in d()["handling_guide"]["settlement_authority"]["levels"]
                         if level["up_to"] is None or payable <= level["up_to"])
-        parts = " + ".join(f"{r['allowed']:,.2f}" for r in rows if not r["excluded"] and not r.get("held")) or "0.00"
-        out = {"claim_id": c["claim_id"], "currency": "USD", "lines": rows, "total_claimed": claimed,
+        parts = " + ".join(f"{C.n(r['allowed'], 2)}" for r in rows if not r["excluded"] and not r.get("held")) or "0.00"
+        out = {"claim_id": c["claim_id"], "currency": C.currency, "lines": rows, "total_claimed": claimed,
                "total_not_covered": round(sum(r["amount"] for r in rows if r["excluded"]), 2),
                "total_reduced_by_limits": round(sum(r["amount"] - r["allowed"] for r in rows if not r["excluded"] and not r.get("held")), 2),
                "total_allowed": allowed_total, "deductible": deductible, "deductible_clause": ded_clause, "amount_payable": payable,
                "approval_needed_from": approver, "authority_rule": "HG-5",
-               "working": [f"Lines allowed: {parts} = {allowed_total:,.2f}",
-                           f"Less the deductible under clause {ded_clause}: {allowed_total:,.2f} - {deductible:,.2f} = {payable:,.2f}",
+               "working": [f"Lines allowed: {parts} = {C.n(allowed_total, 2)}",
+                           f"Less the deductible under clause {ded_clause}: {C.n(allowed_total, 2)} - {C.n(deductible, 2)} = {C.n(payable, 2)}",
                            f"Amount payable: {usd(payable)}. Under rule HG-5 this needs the approval of the {approver}."]}
         if young is not None:  # only a claim with a driver under 25 says so
             out["young_driver_deductible"] = 300.0
-            out["working"].insert(1, f"The deductible: {sched['deductible']:,.2f} in the schedule (clause 4.1) + 300.00 as the driver "
-                                     f"was {young} on the date of the loss (clause 4.2) = {deductible:,.2f}")
+            out["working"].insert(1, f"The deductible: {C.n(sched['deductible'], 2)} in the schedule (clause 4.1) + 300.00 as the driver "
+                                     f"was {young} on the date of the loss (clause 4.2) = {C.n(deductible, 2)}")
         if held:  # only a calculation with held lines says so, so that every other answer is as it always was
             held_rows = [r for r in rows if r.get("held")]
             out["total_held"] = round(sum(r["amount"] for r in held_rows), 2)
             out["working"].insert(0, "Held for the adjuster and left out: " + "; ".join(
-                f"{r['line_id']} {r['amount']:,.2f}" for r in held_rows))
+                f"{r['line_id']} {C.n(r['amount'], 2)}" for r in held_rows))
         return out
 
     @reg(app, "post", "/claims/{claim_id}/settlement/calculate", "calculate_settlement", "Work out a settlement (reads only)",
@@ -885,7 +887,7 @@ def build(ctx: Ctx):
             raise conflict(f"A payment of {usd(amount)} needs the {needed} under rule HG-5; the role given is {body.role}. Nothing was paid.")
         with st.lock:
             draft = c["settlement_drafts"][body.draft_version - 1]
-            paid = {"settlement_version": body.draft_version, "amount": draft["amount_payable"], "currency": "USD",
+            paid = {"settlement_version": body.draft_version, "amount": draft["amount_payable"], "currency": C.currency,
                     "approved_by": body.approved_by, "role": body.role, "paid_on": today().isoformat()}
             c["payments"].append(paid)
             post_settlement_payment(d(), c, paid["amount"], paid["paid_on"], body.approved_by)

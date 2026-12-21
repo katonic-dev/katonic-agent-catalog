@@ -3,6 +3,8 @@ medical claims held for review, providers with their contracts and tariffs, and 
 
 from __future__ import annotations
 
+from ..company import C
+
 from datetime import date
 from typing import Literal
 
@@ -344,7 +346,7 @@ def build(ctx: Ctx):
     def calculate_member_benefit(
             member_id: str = mem_p,
             benefit_id: str = Path(..., description="The benefit's id in the member's own plan, for example BEN-E06."),
-            amount: float = Query(..., gt=0, description="The amount of the bill in USD, for example 100."),
+            amount: float = Query(..., gt=0, description=f"The amount of the bill in {C.currency}, for example 100."),
             visits_or_sessions: int = Query(1, ge=1, description="How many visits or sessions the amount is for. Leave at 1 for one "
                                                                  "visit, one session or a bill for medicines.")):
         m = member_or_404(member_id)
@@ -366,9 +368,9 @@ def build(ctx: Ctx):
             whole = figures["amount"]
             figures = {**figures, "within_the_limit": 0.0, "over_the_limit": 0.0, "member_share": 0.0, "plan_pays": 0.0,
                        "member_pays": whole, "sessions_within_the_plan": None, "sessions_beyond_the_plan": None,
-                       "note": f"{stop} Nothing is worked out against the plan: the plan pays USD 0.00 and the member pays the "
+                       "note": f"{stop} Nothing is worked out against the plan: the plan pays {C.money(0, 2)} and the member pays the "
                                f"whole {usd(whole)}."}
-        return {"member_id": member_id, "scheme_id": m["scheme_id"], "plan_name": scheme["plan_name"], "currency": "USD",
+        return {"member_id": member_id, "scheme_id": m["scheme_id"], "plan_name": scheme["plan_name"], "currency": C.currency,
                 **figures, "state": benefit["state"],
                 "conditions": benefit["conditions"], "pre_authorisation_needed": benefit["pre_authorisation_needed"],
                 "waiting_period": wait, "cover_on_read_date": cover, "saved": False}
@@ -725,7 +727,7 @@ def build(ctx: Ctx):
     def work_out_medical_claim(claim_id: str = mc_p):
         c = claim_or_404(claim_id)
         m = d()["health_members"][c["member_id"]]
-        return {"claim_id": claim_id, "member_id": c["member_id"], "currency": "USD",
+        return {"claim_id": claim_id, "member_id": c["member_id"], "currency": C.currency,
                 **claim_figures(c, m, d()["health_schemes"][m["scheme_id"]]), "read_on": today()}
 
     @reg(app, "get", "/medical-claims/{claim_id}/drafts", "list_medical_claim_drafts", "List the determinations saved on a medical claim",
@@ -820,7 +822,7 @@ def build(ctx: Ctx):
                       if necessity_lines(c) else figures["plan_pays"])
         with st.lock:
             c["decision"] = {"decision": body.decision, "decided_by": body.decided_by, "role": "assessor", "decided_on": today(),
-                             "reason": body.reason, "amount_to_pay": amount, "currency": "USD"}
+                             "reason": body.reason, "amount_to_pay": amount, "currency": C.currency}
             c["status"] = "decided"
             st.save()
         return {"applied": True, "kind": "change", "claim_id": claim_id, "decision": c["decision"],
