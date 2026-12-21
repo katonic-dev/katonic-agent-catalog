@@ -96,10 +96,10 @@ CHG = {"CHG-7301": ("ET-ADDRESS", "Premium: No change in premium.", "Proposal: r
                     REFER + "SR-1 to the servicing team leader; The effective date, 4 Nov 2026, is 22 days before the insurer date, 26 Nov 2026: "
                             "the change would reach back over days that have passed"),
        "CHG-7305": ("ET-CANCELLATION", "Premium: To be worked out after referral.", REFER + "SR-4 to the servicing team leader"),
-       "CHG-7306": ("ET-CANCELLATION", "547.50 x 254 / 365 = 381.00.",
+       "CHG-7306": ("ET-CANCELLATION", "532.00 x 254 / 365 = 370.21.",
                     REFER + "Cover ends at the end of 6 Dec 2026 and new cover starts on 11 Dec 2026. That leaves 4 days without cover: 7 Dec 2026 to 10 Dec 2026"),
-       "CHG-7307": ("ET-VEHICLE", "182.50 x 146 / 365 = 73.00.", "Proposal: ready for the servicing officer"),
-       "CHG-7308": ("ET-SUM-INSURED", "73.00 x 302 / 365 = 60.40.", "Proposal: ready for the servicing officer")}
+       "CHG-7307": ("ET-VEHICLE", "448.00 x 146 / 365 = 179.20.", "Proposal: ready for the servicing officer"),
+       "CHG-7308": ("ET-SUM-INSURED", "156.00 x 302 / 365 = 129.07.", "Proposal: ready for the servicing officer")}
 
 
 def _read(client, rid: str) -> dict:
@@ -416,8 +416,8 @@ def test_no_reply_is_written_when_the_saved_draft_is_not_the_one_that_was_built(
         assert "No reply was written." in str(stop.value)
     got, checked, body, saved, reply = _prepare(client, "CHG-7308")
     draft = saved["draft"]
-    for wrong in ({"applied": True, "draft": dict(draft, endorsement_text=draft["endorsement_text"].replace("60.40", "73.00"))},
-                  {"applied": True, "draft": dict(draft, premium_adjustment_by_the_system=dict(draft["premium_adjustment_by_the_system"], amount=73.0))}):
+    for wrong in ({"applied": True, "draft": dict(draft, endorsement_text=draft["endorsement_text"].replace("129.07", "156.00"))},
+                  {"applied": True, "draft": dict(draft, premium_adjustment_by_the_system=dict(draft["premium_adjustment_by_the_system"], amount=156.0))}):
         with pytest.raises(SystemExit) as stop:
             s.render_reply(got, checked, wrong)
         assert "No reply was written." in str(stop.value)

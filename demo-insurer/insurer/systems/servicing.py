@@ -12,7 +12,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field
 
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
-from ..seed_policy import long_date
+from ..seed_policy import annual_premium, long_date
 from ..servicing_checks import check_reading, measure_as_read
 from ..seed_servicing import (ENDORSEMENT_HOW_TO_USE, RATING_AREAS, RULES_HOW_TO_READ, book_of, check_certificate_request,
                               claim_for_broker, claims_on_policy, find_claim, find_policy, gap_between, last_day_of_cover,
@@ -403,7 +403,7 @@ def build(ctx: Ctx):
          "and the working in a sentence. For a cancellation send the effective date as the cancellation date and cancellation as "
          "true: the answer gives the return premium for the days after that date, and works out nothing when the policy has an "
          "open claim (rule SR-4). When the date is outside the policy period nothing is worked out and the note says why. The "
-         "present annual premium is the one servicing holds. Use the amount given and do not do the sum yourself. It saves "
+         "present annual premium is the premium of record, the one billing charges. Use the amount given and do not do the sum yourself. It saves "
          "nothing and changes nothing.")
     def calculate_premium_adjustment(
             policy_id: str = pol_p,
@@ -413,7 +413,7 @@ def build(ctx: Ctx):
             cancellation: bool = Query(False, description="true to work out the return premium on a cancellation.")):
         p = policy_or_404(policy_id)
         eff = iso(effective_on, "effective_on")
-        annual = terms_of(d(), policy_id).get("annual_premium")
+        annual = annual_premium(p)
         if cancellation:
             answer = return_premium_on_cancellation(p, annual, eff, [c for c in claims_on_policy(d(), policy_id) if c["open"]])
         elif new_annual_premium is None:
