@@ -1,10 +1,10 @@
 # 公文撰寫與校核
 
-**In English.** Official Document Check reads a draft internal official document of the company (a notice, request, report, letter or minutes) against the company's own document rules (WSR-1 to WSR-8). The office system checks what a system can: the elements the kind must show, the format and sequence of the document number, the title, one matter and one addressee for a request, the attachments, the signatory's level and the dates; a number already in the register of issued documents is a control point of its own. A model agent reads every paragraph of the body, picks from closed lists the kind the text supports, an issue for each passage and, for wording, a standard phrase, and quotes the words; code checks every quote and figure, keeps the rules' proposal, builds a corrected draft that changes only the words a standard phrase was chosen for, and saves a draft check for the office secretary. It numbers nothing, signs nothing and issues nothing. Everything a user or the model reads is in Traditional Chinese.
+**In English.** Official Document Check reads a draft internal official document of the company (公告 announcement, 簽 internal request, 報告 report, 函 letter or 會議紀錄 minutes, in the Taiwan form with 主旨 and 說明, 民國 dates and 字第 numbers) against the company's own document rules (WSR-1 to WSR-8). The office system checks what a system can: the elements the kind must show, the format and serial of the document number, the 主旨 and its closing phrase (期望語), one matter and one addressee for a request, the attachments, the signatory's level and the dates; a number already in the register of issued documents is a control point of its own. A model agent reads every paragraph of the body, picks from closed lists the kind the text supports, an issue for each passage and, for wording, a standard phrase, and quotes the words; code checks every quote and figure, keeps the rules' proposal, builds a corrected draft that changes only the words a standard phrase was chosen for, and saves a draft check for the office secretary. It numbers nothing, signs nothing and issues nothing. Everything a user or the model reads is in Traditional Chinese.
 
 ## 它做什麼
 
-對部門提交行政部校核的一份公文草稿（公告、簽、報告、函或會議紀錄），它按公司的公文處理規定 WSR-1 至 WSR-7 逐項列出行政部系統的校核結果，每項一行：必備要素、發文字號的格式和流水號、主旨、簽的一文一事和單一主送、附件說明與隨文附件、決行層級、發文日期與辦理期限或會議日期。發文登記中已有相同發文字號的，作為控制點另列一行，不指向任何人的過錯。
+對部門提交行政部校核的一份公文草稿（公告、簽、報告、函或會議紀錄），它按公司的公文處理規定 WSR-1 至 WSR-7 逐項列出行政部系統的校核結果，每項一行：必備要素、發文字號的格式和流水號、主旨及其期望語、簽的一文一事和單一受文者、附件說明與隨文附件、決行層級、發文日期與辦理期限或會議日期。發文登記中已有相同發文字號的，作為控制點另列一行，不指向任何人的過錯。
 
 系統校核的是欄位和公文稿面的登記，不閱讀說明。公文閱讀者逐段閱讀說明，從公文處理規定給出的封閉清單中選出說明所支持的文別、每段的問題類別，用語問題可從公文用語中選出一條，並照抄原文。程式碼核對每條引文、數字、編號、標記、問題類別和公文用語，檢查說明每一段都被引用、系統列出的說明與署名可能不一致之處都標為需關注，然後整理校核稿：只用所選公文用語替換所引原文，缺項和問題處加【】標註，其餘一字不改。校核意見連同校核稿儲存為草稿，交給行政部文書專員。
 
@@ -34,9 +34,9 @@
 - 可選：Catalog 中把檔案轉為文字的 MCP 伺服器，用於部門以文件形式提交草稿的情況。
 - 公文處理規定和公文用語的文字版本在 [../../library/document-rules/](../../library/document-rules/README.md)，可以作為知識來源，供人查閱。AI 代理本身從行政部系統讀取辦法。
 
-## 構建步驟
+## 建構步驟
 
-本 AI 代理按模型主導的工作流程構建：一個已發布的聊天 AI 代理（公文閱讀者）負責閱讀，一張工作流程圖負責讀取、核對、整理校核稿和儲存。完整的步驟、每個程式碼步驟的文字和侷限，見 [workflow/README.md](workflow/README.md)。
+本 AI 代理按模型主導的工作流程建構：一個已發布的聊天 AI 代理（公文閱讀者）負責閱讀，一張工作流程圖負責讀取、核對、整理校核稿和儲存。完整的步驟、每個程式碼步驟的文字和侷限，見 [workflow/README.md](workflow/README.md)。
 
 1. 在 Katonic Studio 中建立聊天 AI 代理「公文閱讀者」（「Answer questions」，工具呼叫，Reasoning 檔位），把 [instructions.md](instructions.md) 貼上為說明，選擇 `model_agents` 之下列出的四個只讀工具，發布，記下已發布 AI 代理的編號。
 2. 新建一個空白工作流程，開啟 YAML，貼上 [workflow.canvas.yaml](workflow.canvas.yaml)，按 Apply。

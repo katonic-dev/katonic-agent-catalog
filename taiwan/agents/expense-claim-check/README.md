@@ -33,9 +33,9 @@
 - 可選：Catalog 中把檔案轉為文字的 MCP 伺服器，用於公司以掃描件或文件形式儲存發票和附件的情況。
 - 公司費用報銷辦法的文字版本在 [../../library/expense-rules/](../../library/expense-rules/README.md)，可以作為知識來源，供人查閱。AI 代理本身從財務系統讀取制度。
 
-## 構建步驟
+## 建構步驟
 
-本 AI 代理按模型主導的工作流程構建：一個已發布的聊天 AI 代理（報銷單閱讀者）負責閱讀，一張工作流程圖負責讀取、核對和儲存。完整的步驟、每個程式碼步驟的文字和侷限，見 [workflow/README.md](workflow/README.md)。
+本 AI 代理按模型主導的工作流程建構：一個已發布的聊天 AI 代理（報銷單閱讀者）負責閱讀，一張工作流程圖負責讀取、核對和儲存。完整的步驟、每個程式碼步驟的文字和侷限，見 [workflow/README.md](workflow/README.md)。
 
 1. 在 Katonic Studio 中建立聊天 AI 代理「報銷單閱讀者」（「Answer questions」，工具呼叫，Reasoning 檔位），把 [instructions.md](instructions.md) 貼上為說明，選擇 `model_agents` 之下列出的四個只讀工具，發布，記下已發布 AI 代理的編號。
 2. 新建一個空白工作流程，開啟 YAML，貼上 [workflow.canvas.yaml](workflow.canvas.yaml)，按 Apply。
