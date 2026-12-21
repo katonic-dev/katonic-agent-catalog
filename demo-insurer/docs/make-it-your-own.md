@@ -76,10 +76,19 @@ INSURER_COMPANY_FILE=/path/to/company.json python -m uvicorn main:app --port 808
 | `complaint_final_days_vulnerable` | The same, for a customer marked as possibly vulnerable (rule CH-3) | 15 |
 | `cooling_off_days` | A new customer may cancel and get the premium back within this many days | 14 |
 | `loss_notice_days` | A loss must be reported within this many days of its date (clause 5.1 of each wording) | 30 |
+| `obligations` | Rows of the obligations register to restate, by id. Each row gives some of `heading`, `text`, `source` and `lines_of_business` | none |
+| `publications` | Publications of the regulators to restate, by id. Each gives some of `reference`, `title`, `text` and `note` | none |
+| `data_protection_office` | The data protection regulator | named for the country: Meridia Data Protection Office |
 
 A field left out keeps its value. The file is read once, at start. A file that cannot be read, or that holds a field the insurer does not know, stops the start with the reason. `tests/test_company_settings.py` starts the service as another company and checks that none of the first company's words is left in the data, in the OpenAPI documents or on the docs pages.
 
 The words and the grouping change how a record reads, not the record. They do not convert an amount or add a tax.
+
+`obligations` restates what the regulators ask of the insurer: `{"OBL-05": {"text": "...", "source": "..."}}`. A row keeps its id and its owner. An id the register does not hold stops the start. The publications PUB-7291 to PUB-7313 are the reading tests of the regulatory monitoring desk. They are invented, and they amend the register as shipped: a restated row no longer matches the publication that amends it, so restate the two together.
+
+`publications` restates a publication by its id: its reference, its title, its text, and the note made when it was noted. It keeps its kind, its status and its dates, so each stays the same test: an amendment, a consultation, a fee notice, a duplicate, a line the insurer does not write. In a text, `{published}`, `{effective}`, `{comments_close}` and `{payment_due}` are written as the publication's own dates.
+
+`companies/india.json` is a settings file for an Indian general insurer: rupees, lakh grouping, the regulator, the ombudsman, the complaint and free look counts, the rows of the register that the regulator's master circulars of 2024 state, and the fifteen publications rewritten to amend those rows. Each of the fifteen is invented, has a reference that starts with `SIM-`, and says in its second line that the regulator did not issue it. The file changes no product, wording or case. `companies/india-scenarios.md` gives the right answer for each of the fifteen under this file.
 
 The counts of days are rules. A changed count moves every date the service works out from it, such as the day a final response is due, and the sentences that state it. The right answers in SCENARIOS.md, the tests and the agents' own tests are written for the counts as shipped. Three things keep their own numbers:
 
