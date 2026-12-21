@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 from datetime import date, timedelta
 from typing import Literal
 
@@ -72,7 +74,7 @@ def measure(q: dict, today: date) -> dict:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="Simulated. New business at Thornmere Mutual Insurance for private motor and home: what a risk "
+                      description=f"Simulated. New business at {C.name} for private motor and home: what a risk "
                                   "must say, the rating tables and rules QR-1 to QR-9, and each quote. A quote is a draft, then "
                                   "rated and so quoted, referred or declined, then bound, then issued as a policy of the policy "
                                   "system. The system works out every premium. Each step is a change for a named person; a "
@@ -148,7 +150,7 @@ def build(ctx: Ctx):
             q = {"quote_id": qid, "product": body.product, "applicant": {"name": body.applicant_name, "address": body.applicant_address},
                  "risk": dict(body.risk), "status": "draft", "created_on": today().isoformat(), "rated_on": None, "valid_until": None,
                  "premium": None, "rating": None, "referral_reasons": [], "referral": None, "bound": None, "policy_id": None,
-                 "recommendation_drafts": [], "history": [], "currency": "USD"}
+                 "recommendation_drafts": [], "history": [], "currency": C.currency}
             log(q, "created", body.created_by)
             d()["qt_quotes"][qid] = q
             st.save()
@@ -231,7 +233,7 @@ def build(ctx: Ctx):
                 "transaction_id": tid, "policy_id": pid, "type": "new_business", "status": "issued", "effective_date": policy["period_start"],
                 "created_on": today().isoformat(), "term": 1, "premium_change": q["premium"], "annual_premium_after": q["premium"],
                 "reason": None, "source": None, "refund_method": None, "note": f"Issued from quote {quote_id}.",
-                "by": {"name": body.by, "role": "new business"}, "currency": "USD"}
+                "by": {"name": body.by, "role": "new business"}, "currency": C.currency}
             q.update(status="issued", policy_id=pid)
             log(q, "issued", body.by, policy_id=pid, transaction_id=tid)
             st.save()

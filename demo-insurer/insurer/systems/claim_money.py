@@ -3,6 +3,8 @@ closing and reopening. Every movement is a transaction, and the system adds them
 
 from __future__ import annotations
 
+from ..company import C
+
 from typing import Literal
 
 from fastapi import Path
@@ -18,7 +20,7 @@ ROLE_FIELD = "That person's role: handler, senior adjuster or claims manager. Ru
 
 
 def usd(amount: float) -> str:
-    return f"USD {amount:,.2f}"
+    return f"{C.currency} {amount:,.2f}"
 
 
 class ReserveProposal(ForgivingModel):
@@ -164,7 +166,7 @@ def add_operations(app, ctx, claim_or_404):
         claim = claim_or_404(claim_id)
         ledger = ledger_of(claim_id)
         return {"money_id": ledger["money_id"], "claim_id": claim_id, "claim_status": claim["status"], "estimate_on_the_claim_record": claim.get("estimate"),
-                "currency": "USD", "reserves": ledger["reserves"], "payments": list(ledger["payments"].values()),
+                "currency": C.currency, "reserves": ledger["reserves"], "payments": list(ledger["payments"].values()),
                 "recoveries": list(ledger["recoveries"].values()), "transactions": ledger["transactions"],
                 "totals": totals(ledger), "reserve_proposals_on_file": len(ledger["reserve_proposal_drafts"]), "read_on": today()}
 
@@ -189,7 +191,7 @@ def add_operations(app, ctx, claim_or_404):
          "Set the reserve on one cost type of a claim to a new figure. This is a change and needs the name and the role of the "
          "person who sets it. The system records a transaction for the difference. Refused with 409 when the claim is closed, "
          "when the new reserve is the same as the reserve held, or when the new reserve is above what the role may approve "
-         "under rule HG-5: a handler up to USD 5,000, a senior adjuster up to USD 25,000, the claims manager above that. A figure "
+         f"under rule HG-5: a handler up to {C.currency} 5,000, a senior adjuster up to {C.currency} 25,000, the claims manager above that. A figure "
          "exactly on a limit is within it.")
     def set_claim_reserve(body: SetReserve, claim_id: str = clm_p):
         claim = claim_or_404(claim_id)
@@ -278,7 +280,7 @@ def add_operations(app, ctx, claim_or_404):
             by = {"name": body.opened_by, "role": "recoveries team"}
             recovery = {"recovery_id": recovery_id, "category": body.category, "against": body.against,
                         "expected_amount": round(body.expected_amount, 2), "received_amount": 0.0, "status": "open",
-                        "reason": body.reason, "opened_on": today(), "opened_by": by, "receipts": [], "currency": "USD"}
+                        "reason": body.reason, "opened_on": today(), "opened_by": by, "receipts": [], "currency": C.currency}
             ledger["recoveries"][recovery_id] = recovery
             post(ledger, "recovery_opened", None, body.expected_amount, today(), by, body.reason, recovery_id=recovery_id)
             st.save()

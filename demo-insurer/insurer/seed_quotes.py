@@ -6,6 +6,8 @@ policies of the starting data are charged. Every record is simulated.
 
 from __future__ import annotations
 
+from .company import C
+
 from datetime import date, timedelta
 
 from .seed_policy import d_ago, d_ahead
@@ -17,7 +19,7 @@ PRODUCTS = {
         "risk_fields": [
             {"field": "vehicle", "type": "text", "what": "Make, model and year of the vehicle."},
             {"field": "registration", "type": "text", "what": "The registration mark."},
-            {"field": "sum_insured", "type": "amount", "what": "The value of the vehicle, in USD."},
+            {"field": "sum_insured", "type": "amount", "what": f"The value of the vehicle, in {C.currency}."},
             {"field": "deductible", "type": "choice", "choices": [250, 500, 1000], "what": "What the insured bears of each claim."},
             {"field": "main_driver_date_of_birth", "type": "date", "what": "Date of birth of the main driver, as YYYY-MM-DD."},
             {"field": "claims_in_last_3_years", "type": "whole number", "what": "Claims made by the main driver in the last three years."},
@@ -28,8 +30,8 @@ PRODUCTS = {
     "home": {
         "product": "home", "name": "Home", "wording_id": "TMI-HOM-02", "wording_version": "2", "term_days": 365,
         "risk_fields": [
-            {"field": "buildings_sum_insured", "type": "amount", "what": "The cost of rebuilding the home, in USD."},
-            {"field": "contents_sum_insured", "type": "amount", "what": "The value of the contents, in USD."},
+            {"field": "buildings_sum_insured", "type": "amount", "what": f"The cost of rebuilding the home, in {C.currency}."},
+            {"field": "contents_sum_insured", "type": "amount", "what": f"The value of the contents, in {C.currency}."},
             {"field": "deductible", "type": "choice", "choices": [300, 500, 1000], "what": "What the insured bears of each claim."},
             {"field": "construction", "type": "choice", "choices": ["standard", "timber_frame", "thatched"], "what": "How the home is built."},
             {"field": "flood_zone", "type": "choice", "choices": ["low", "medium", "high"], "what": "The flood zone of the address."},
@@ -151,16 +153,16 @@ def policy_from(quote: dict, policy_id: str) -> dict:
     if quote["product"] == "private_motor":
         schedule = {"insured_vehicle": risk["vehicle"], "registration": risk["registration"], "sum_insured": float(risk["sum_insured"]),
                     "deductible": float(risk["deductible"]), "third_party_property_limit": 1000000.0,
-                    "named_drivers": list(risk["named_drivers"]), "currency": "USD"}
+                    "named_drivers": list(risk["named_drivers"]), "currency": C.currency}
     else:
         schedule = {"insured_home": quote["applicant"]["address"], "buildings_sum_insured": float(risk["buildings_sum_insured"]),
                     "contents_sum_insured": float(risk["contents_sum_insured"]), "deductible": float(risk["deductible"]),
-                    "alternative_accommodation_limit": round(risk["buildings_sum_insured"] * 0.10, 2), "listed_items": [], "currency": "USD"}
+                    "alternative_accommodation_limit": round(risk["buildings_sum_insured"] * 0.10, 2), "listed_items": [], "currency": C.currency}
     return {"policy_id": policy_id, "product": quote["product"], "wording_id": product["wording_id"], "wording_version": product["wording_version"],
             "holder": quote["applicant"]["name"], "address": quote["applicant"]["address"], "status": "in_force",
             "status_note": f"Issued from quote {quote['quote_id']}.", "schedule": schedule, "endorsements": [],
             "period_start": start.isoformat(), "period_end": (start + timedelta(days=product["term_days"] - 1)).isoformat(),
-            "cancelled_on": None, "currency": "USD", "rated_premium": quote["premium"], "quote_id": quote["quote_id"]}
+            "cancelled_on": None, "currency": C.currency, "rated_premium": quote["premium"], "quote_id": quote["quote_id"]}
 
 
 def build_quotes(today: date) -> dict:
@@ -172,7 +174,7 @@ def build_quotes(today: date) -> dict:
         q = {"quote_id": qid, "product": product, "applicant": {"name": name, "address": address}, "risk": risk, "status": status,
              "created_on": d_ago(today, created_ago), "rated_on": None, "valid_until": None, "premium": None, "rating": None,
              "referral_reasons": [], "referral": None, "bound": None, "policy_id": None, "recommendation_drafts": [], "history": [],
-             "currency": "USD"}
+             "currency": C.currency}
         if rated_ago is not None:
             r = rate(product, risk, today)
             q.update(rated_on=d_ago(today, rated_ago), valid_until=(today - timedelta(days=rated_ago) + timedelta(days=VALID_DAYS)).isoformat(),
@@ -186,26 +188,26 @@ def build_quotes(today: date) -> dict:
                                                                  "named_drivers": list(named)}
     home = lambda b, c, ded, construction, flood, claims: {"buildings_sum_insured": b, "contents_sum_insured": c, "deductible": ded,
                                                            "construction": construction, "flood_zone": flood, "claims_in_last_3_years": claims}
-    add(3101, "private_motor", "Hesper Dunmore", "6 Cooper's Wynd, Marlow Reach, Meridia", motor("Fennick Arrow 1.4, 2023", "MR-7781-D", 21000, 500, 34, 0), "draft")
-    add(3102, "home", "Lorcan Abernethy", "22 Saltbox Lane, Port Ilvane, Meridia", home(280000, 40000, 500, "standard", "medium", 0), "quoted", rated_ago=4)
-    add(3103, "private_motor", "Sunniva Blackwood", "9 Tannery Close, Tallowby, Meridia", motor("Corvane Estate 2.0, 2021", "TB-3320-A", 18500, 250, 46, 1),
+    add(3101, "private_motor", "Hesper Dunmore", f"6 Cooper's Wynd, Marlow Reach, {C.country}", motor("Fennick Arrow 1.4, 2023", "MR-7781-D", 21000, 500, 34, 0), "draft")
+    add(3102, "home", "Lorcan Abernethy", f"22 Saltbox Lane, Port Ilvane, {C.country}", home(280000, 40000, 500, "standard", "medium", 0), "quoted", rated_ago=4)
+    add(3103, "private_motor", "Sunniva Blackwood", f"9 Tannery Close, Tallowby, {C.country}", motor("Corvane Estate 2.0, 2021", "TB-3320-A", 18500, 250, 46, 1),
         "quoted", rated_ago=35, created_ago=36)
-    add(3104, "private_motor", "Evander Quillfeather", "1 Observatory Hill, Marlow Reach, Meridia", motor("Halcyon GT 3.0, 2025", "MR-9004-X", 72000, 1000, 52, 0),
+    add(3104, "private_motor", "Evander Quillfeather", f"1 Observatory Hill, Marlow Reach, {C.country}", motor("Halcyon GT 3.0, 2025", "MR-9004-X", 72000, 1000, 52, 0),
         "referred", rated_ago=2)
-    add(3105, "private_motor", "Ignatius Fairweather", "40 Ropewalk, Port Ilvane, Meridia", motor("Sable Sprint 1.8, 2024", "PI-6612-C", 31000, 500, 19, 0),
+    add(3105, "private_motor", "Ignatius Fairweather", f"40 Ropewalk, Port Ilvane, {C.country}", motor("Sable Sprint 1.8, 2024", "PI-6612-C", 31000, 500, 19, 0),
         "referred", rated_ago=1)
-    add(3106, "home", "Marguerite Oxenholme", "The Ferry House, Low Strand, Tallowby, Meridia", home(350000, 55000, 300, "standard", "high", 0), "draft")
-    q = add(3107, "private_motor", "Barnaby Thistlewood", "17 Glasshouse Street, Marlow Reach, Meridia",
+    add(3106, "home", "Marguerite Oxenholme", f"The Ferry House, Low Strand, Tallowby, {C.country}", home(350000, 55000, 300, "standard", "high", 0), "draft")
+    q = add(3107, "private_motor", "Barnaby Thistlewood", f"17 Glasshouse Street, Marlow Reach, {C.country}",
             motor("Tarn Vale 1.2 hatchback, 2020", "MR-2158-H", 14000, 250, 23, 0), "quoted", rated_ago=3)
     q["rating"]["factors"][0]["multiplier"] = 1.0                 # rated without the factor for a driver under 25
     q["premium"] = 710.0
-    q = add(3108, "home", "Clementine Varley", "5 Chandlers Row, Port Ilvane, Meridia", home(410000, 60000, 1000, "timber_frame", "low", 1), "bound", rated_ago=6)
+    q = add(3108, "home", "Clementine Varley", f"5 Chandlers Row, Port Ilvane, {C.country}", home(410000, 60000, 1000, "timber_frame", "low", 1), "bound", rated_ago=6)
     q["bound"] = {"start_date": d_ahead(today, 5), "accepted_by": "Clementine Varley", "bound_on": d_ago(today, 1), "by": {"role": "sales desk"}}
-    q = add(3109, "private_motor", "Corwin Ashgrove", "14 Larchfield Row, Marlow Reach, Meridia", motor("Tarn Vale 1.6 saloon, 2022", "MR-4417-K", 16500, 250, 41, 0),
+    q = add(3109, "private_motor", "Corwin Ashgrove", f"14 Larchfield Row, Marlow Reach, {C.country}", motor("Tarn Vale 1.6 saloon, 2022", "MR-4417-K", 16500, 250, 41, 0),
             "issued", rated_ago=215, created_ago=216)
     q["bound"] = {"start_date": d_ago(today, 210), "accepted_by": "Corwin Ashgrove", "bound_on": d_ago(today, 212), "by": {"role": "sales desk"}}
     q["policy_id"] = "POL-2001"
     risk = home(240000, 30000, 300, "standard", "low", 0)
     del risk["flood_zone"]
-    add(3110, "home", "Odalys Winterbourne", "3 Millrace Cottages, Tallowby, Meridia", risk, "draft")
+    add(3110, "home", "Odalys Winterbourne", f"3 Millrace Cottages, Tallowby, {C.country}", risk, "draft")
     return {"qt_products": {f"TMI-QTE-PM-{k}": v for k, v in PRODUCTS.items()}, "qt_tables": {"TMI-QTE-RT-1": TABLES}, "qt_quotes": quotes}

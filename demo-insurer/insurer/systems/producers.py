@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 from typing import Literal
 
 from fastapi import Path
@@ -81,7 +83,7 @@ def check(data: dict, st: dict) -> dict:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="Simulated. The agencies that sell the personal lines policies of Thornmere Mutual Insurance: "
+                      description=f"Simulated. The agencies that sell the personal lines policies of {C.name}: "
                                   "who they are, the licences they hold, the policies assigned to them, the commission plan, and "
                                   "the commission statements. The system checks a statement line by line against the policy "
                                   "transactions and does every sum. A review is a draft; approving or holding a statement is a "

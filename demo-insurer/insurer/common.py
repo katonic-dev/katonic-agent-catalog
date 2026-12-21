@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .company import C
+
 import copy
 import hmac
 import os
@@ -282,7 +284,7 @@ def mark_effects(doc: dict) -> dict:
 def make_subapp(ctx: Ctx, *, key: str, title: str, summary_line: str, description: str) -> FastAPI:
     """One system of the insurer: its own FastAPI app, OpenAPI document and docs page."""
     kwargs = dict(
-        title=f"Thornmere Mutual Insurance (simulated): {title}",
+        title=f"{C.name} (simulated): {title}",
         version="1.0.0",
         description=f"{SIMULATED_NOTICE} {description}",
         default_response_class=DemoJSONResponse,

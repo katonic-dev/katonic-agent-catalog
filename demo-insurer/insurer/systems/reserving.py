@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..company import C
+
 from typing import Literal
 
 from fastapi import Path, Query
@@ -21,7 +23,7 @@ OUT_OF_LINE = 0.25   # a development factor this far from the average of the oth
 class Selection(ForgivingModel):
     line: Literal["motor", "home"] = Field(..., description="The line the selection is for.")
     method: str = Field(..., min_length=1, description="The method selected, for example chain ladder on incurred, all years.")
-    selected_ibnr: float = Field(..., description="The reserve for claims not yet reported that is proposed, in USD.")
+    selected_ibnr: float = Field(..., description=f"The reserve for claims not yet reported that is proposed, in {C.currency}.")
     reasons: str = Field(..., min_length=1, description="Why, with the triangle ids, the cells set aside and the figures of get_chain_ladder used.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
@@ -84,7 +86,7 @@ def checks(data: dict, tri: dict) -> list:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="Simulated. The reserving data of Thornmere Mutual Insurance for motor and home: cumulative "
+                      description=f"Simulated. The reserving data of {C.name} for motor and home: cumulative "
                                   "paid and incurred claims by accident year and age, for the whole book. The system checks the "
                                   "data, works out development factors and the chain ladder, and sets the result beside the "
                                   "reserve carried. It selects nothing: a selection is a draft for the reserving actuary.")
@@ -105,7 +107,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/triangles", "list_triangles", "List the development triangles",
          "List the triangles: the id, the line (motor or home), the measure (paid or incurred), the date valued, the accident "
-         "years and the ages in months. Incurred is paid plus case reserves. Amounts are cumulative and in USD.")
+         f"years and the ages in months. Incurred is paid plus case reserves. Amounts are cumulative and in {C.currency}.")
     def list_triangles():
         return listing([{k: v for k, v in t.items() if k != "rows"} | {"accident_years": list(t["rows"])} for t in d()["rv_triangles"].values()])
 
