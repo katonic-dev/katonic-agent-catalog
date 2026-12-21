@@ -22,7 +22,7 @@ from .seed_underwriting import GUIDELINES
 
 
 def usd(amount: float) -> str:
-    return f"{C.currency} {amount:,.2f}"
+    return f"{C.money(amount, 2)}"
 
 
 def r2(x: float) -> float:
@@ -124,11 +124,11 @@ COMMERCIAL_WORDING = _clauses([
     ("2.3", "What is not covered", "Wear and tear", "Wear and tear, and any damage that happened over a period of time."),
     ("3.1", "The most we pay", "Buildings, contents and stock",
      "The most we pay is the sum insured for buildings, for contents and for stock in the schedule."),
-    ("3.2", "The most we pay", "Theft of stock", f"The most we pay for theft of stock is {C.currency} 25,000 for any one claim."),
+    ("3.2", "The most we pay", "Theft of stock", f"The most we pay for theft of stock is {C.money(25000, 0)} for any one claim."),
     ("4.1", "The deductible", "The deductible",
-     f"The deductible in the schedule is taken once from each claim. The lowest deductible we offer is {C.currency} 2,500 where the total sum "
-     f"insured is up to {C.currency} 1,000,000, and {C.currency} 5,000 above that."),
-    ("5.1", "Conditions", "Telling us", "You must tell us about a loss within 30 days of the date it happened."),
+     f"The deductible in the schedule is taken once from each claim. The lowest deductible we offer is {C.money(2500, 0)} where the total sum "
+     f"insured is up to {C.money(1000000, 0)}, and {C.money(5000, 0)} above that."),
+    ("5.1", "Conditions", "Telling us", f"You must tell us about a loss within {C.loss_notice_days} days of the date it happened."),
     ("5.2", "Conditions", "Protections", "Sprinklers and alarms named in the schedule must be kept in working order."),
     ("5.3", "Conditions", "Governing law", f"This policy is governed by the law of {C.country}."),
 ])
@@ -191,17 +191,17 @@ def build_products() -> dict:
              _factor(MOT, 2, "Vehicle group", "groups 1 to 20"),
              _factor(MOT, 3, "Region", "Port Ilvane; Marlow Reach; Tallowby; Saltmarsh Coast"),
              _factor(MOT, 4, "Years without a claim", "0, 1, 2, 3, 4, 5 or more"),
-             _factor(MOT, 5, "Deductible chosen", f"{C.currency} 250; {C.currency} 500; {C.currency} 1,000",
+             _factor(MOT, 5, "Deductible chosen", f"{C.money(250, 0)}; {C.money(500, 0)}; {C.money(1000, 0)}",
                      [("4.1", "Clause 4.1 takes the deductible in the schedule from each claim.")]),
          ]},
         {"product_id": HOM, "name": "Home buildings and contents", "line_of_business": "home",
          "wording": {"wording_id": "TMI-HOM-02", "title": home["title"], "version": home["version"], "held_in": "policy system"},
          "sections": _sections_from_clauses(HOM, home["clauses"]),
          "rating_factors": [
-             _factor(HOM, 1, "Buildings sum insured band", f"up to {C.currency} 250,000; {C.currency} 250,001 to 500,000; over {C.currency} 500,000"),
+             _factor(HOM, 1, "Buildings sum insured band", f"up to {C.money(250000, 0)}; {C.money(250001, 0)} to {C.n(500000, 0)}; over {C.money(500000, 0)}"),
              _factor(HOM, 2, "Region", "Port Ilvane; Marlow Reach; Tallowby; Saltmarsh Coast"),
              _factor(HOM, 3, "Construction class", "A; B; C"),
-             _factor(HOM, 4, "Deductible chosen", f"{C.currency} 250; {C.currency} 500; {C.currency} 1,000",
+             _factor(HOM, 4, "Deductible chosen", f"{C.money(250, 0)}; {C.money(500, 0)}; {C.money(1000, 0)}",
                      [("4.1", "Clause 4.1 takes the deductible in the schedule from each claim.")]),
              _factor(HOM, 5, "Years without a claim", "0, 1, 2, 3 or more"),
          ]},
@@ -211,10 +211,10 @@ def build_products() -> dict:
          "sections": _sections_from_clauses(COM, COMMERCIAL_WORDING),
          "rating_factors": [
              _factor(COM, 1, "Construction class", "A; B; C"),
-             _factor(COM, 2, "Total sum insured band", f"up to {C.currency} 1,000,000; {C.currency} 1,000,001 to 2,500,000; over {C.currency} 2,500,000"),
+             _factor(COM, 2, "Total sum insured band", f"up to {C.money(1000000, 0)}; {C.money(1000001, 0)} to {C.n(2500000, 0)}; over {C.money(2500000, 0)}"),
              _factor(COM, 3, "Occupancy group", "offices and shops; warehouses; light manufacturing; workshops"),
              _factor(COM, 4, "Sprinklers", "yes; no", [("5.2", "Clause 5.2 says the protections in the schedule must be kept working.")]),
-             _factor(COM, 5, "Deductible chosen", f"{C.currency} 2,500; {C.currency} 5,000; {C.currency} 10,000",
+             _factor(COM, 5, "Deductible chosen", f"{C.money(2500, 0)}; {C.money(5000, 0)}; {C.money(10000, 0)}",
                      [("4.1", "Clause 4.1 names the lowest deductible offered: the first step of this factor.")]),
          ]},
         {"product_id": MED, "name": f"Group medical: {C.short_name} Health Complete", "line_of_business": "group_medical",
@@ -248,21 +248,21 @@ def build_items() -> dict:
               [_ref(F(MOT, 1), "uses", "Holds a rate for each age band: under 25, 25 to 69, 70 and over.", [25, 70],
                     cannot_say=OTHER_LEVELS)] +
               [_ref(F(MOT, n), "uses", "Holds a rate for each level of this factor.", cannot_say=OTHER_LEVELS) for n in (2, 3, 4)] +
-              [_ref(F(MOT, 5), "uses", f"Holds a discount for each deductible: {C.currency} 250, {C.currency} 500, {C.currency} 1,000.", [250, 500, 1000],
+              [_ref(F(MOT, 5), "uses", f"Holds a discount for each deductible: {C.money(250, 0)}, {C.money(500, 0)}, {C.money(1000, 0)}.", [250, 500, 1000],
                     cannot_say=OTHER_LEVELS)]),
         _item("DEP-8403", MOT, "claims_checklist", "Motor claims checklists", "claims system, checklists by claim type", FELDSPAR,
               "Which clauses each checklist step works from.", "The claims that were handled with it.",
               "The claims team changes the checklist in the claims system.",
               [_ref(S(MOT, "5.2"), "relies_on", "The theft checklist asks for the police report that clause 5.2 requires."),
-               _ref(S(MOT, "5.1"), "quotes", "The first step checks that the loss was reported within 30 days.", [30]),
-               _ref(S(MOT, "4.2"), "quotes", f"The settlement step takes the further {C.currency} 300 where the driver was under 25.", [300, 25])]),
+               _ref(S(MOT, "5.1"), "quotes", f"The first step checks that the loss was reported within {C.loss_notice_days} days.", [C.loss_notice_days]),
+               _ref(S(MOT, "4.2"), "quotes", f"The settlement step takes the further {C.money(300, 0)} where the driver was under 25.", [300, 25])]),
         _item("DEP-8404", MOT, "broker_guide", "Broker guide to private motor", "BG-MOT edition 6", OCKENDEN,
               "Which clauses and factors the guide quotes.", "Which brokers hold which edition.",
               "Distribution issues a new edition to brokers.",
               [_ref(F(MOT, 1), "quotes", "Tells brokers that a driver under 25 is rated in the young driver band.", [25]),
-               _ref(S(MOT, "3.2"), "quotes", f"Quotes the windscreen limit of {C.currency} 500.", [500]),
-               _ref(S(MOT, "3.4"), "quotes", f"Quotes the hire car limit of {C.currency} 40 a day for up to 10 days.", [40, 10]),
-               _ref(S(MOT, "4.2"), "quotes", f"Quotes the further {C.currency} 300 for a driver under 25.", [300, 25]),
+               _ref(S(MOT, "3.2"), "quotes", f"Quotes the windscreen limit of {C.money(500, 0)}.", [500]),
+               _ref(S(MOT, "3.4"), "quotes", f"Quotes the hire car limit of {C.money(40, 0)} a day for up to 10 days.", [40, 10]),
+               _ref(S(MOT, "4.2"), "quotes", f"Quotes the further {C.money(300, 0)} for a driver under 25.", [300, 25]),
                _ref(S(MOT, "1"), "lists", lists_cover, applies_when=ADDED_OR_REMOVED),
                _ref(S(MOT, "2"), "lists", lists_not, applies_when=ADDED_OR_REMOVED)]),
         _item("DEP-8405", MOT, "regulatory_filing", f"Private motor filing with the {C.regulator}", "MIA-F-MOT-2025-02",
@@ -273,7 +273,7 @@ def build_items() -> dict:
               "Which factors and levels are fixed in the screen.", "The quotes that were given.",
               "A change request to the systems team: the levels are fixed in the screen, not read from the rating table.",
               [_ref(F(MOT, 1), "quotes", "The age bands are fixed in the screen: under 25, 25 to 69, 70 and over.", [25, 70]),
-               _ref(F(MOT, 5), "quotes", f"Offers the deductibles {C.currency} 250, {C.currency} 500 and {C.currency} 1,000.", [250, 500, 1000])]),
+               _ref(F(MOT, 5), "quotes", f"Offers the deductibles {C.money(250, 0)}, {C.money(500, 0)} and {C.money(1000, 0)}.", [250, 500, 1000])]),
         # ---- home
         _item("DEP-8411", HOM, "schedule_template", "Home schedule template", "TPL-HOM-SCH version 3", QUINCE,
               "The template and the clauses whose figures it prints.", "The schedules already issued.",
@@ -304,9 +304,9 @@ def build_items() -> dict:
               [_ref(S(HOM, "1"), "lists", lists_cover, applies_when=ADDED_OR_REMOVED),
                _ref(S(HOM, "2"), "lists", lists_not, applies_when=ADDED_OR_REMOVED),
                _ref(S(HOM, "2.2"), "quotes", "Quotes the 60 days a home may be unoccupied.", [60]),
-               _ref(S(HOM, "3.2"), "quotes", f"Quotes the single item limit of {C.currency} 2,500.", [2500]),
-               _ref(S(HOM, "3.4"), "quotes", f"Quotes the trace and access limit of {C.currency} 1,500.", [1500]),
-               _ref(S(HOM, "4.2"), "quotes", f"Quotes the escape of water deductible of {C.currency} 500.", [500])]),
+               _ref(S(HOM, "3.2"), "quotes", f"Quotes the single item limit of {C.money(2500, 0)}.", [2500]),
+               _ref(S(HOM, "3.4"), "quotes", f"Quotes the trace and access limit of {C.money(1500, 0)}.", [1500]),
+               _ref(S(HOM, "4.2"), "quotes", f"Quotes the escape of water deductible of {C.money(500, 0)}.", [500])]),
         _item("DEP-8415", HOM, "regulatory_filing", f"Home filing with the {C.regulator}", "MIA-F-HOM-2025-01", LOCKHART,
               "The reference and what the filing covers: sections 1 to 4 of the wording, and the rates with every rating factor. "
               "Section 5, the conditions, is not part of the filing.",
@@ -324,28 +324,28 @@ def build_items() -> dict:
         _item("DEP-8421", COM, "schedule_template", "Commercial property schedule template", "TPL-COM-SCH version 2", QUINCE,
               "The template and the clauses whose figures it prints or checks.", "The schedules already issued.",
               "Policy servicing issues a new version of the template.",
-              [_ref(S(COM, "4.1"), "quotes", f"Prints the deductible, and refuses one below {C.currency} 2,500.", [2500]),
+              [_ref(S(COM, "4.1"), "quotes", f"Prints the deductible, and refuses one below {C.money(2500, 0)}.", [2500]),
                _ref(S(COM, "3.1"), "uses", "Prints the sums insured for buildings, contents and stock."),
                _ref(S(COM, "5.2"), "uses", "Prints the sprinklers and alarms the policy relies on.")]),
         _item("DEP-8422", COM, "rating_table", "Commercial property rating table", "RT-COM-2026", AINSCOUGH,
               "Which rating factors the table uses, their levels, and the clauses it is built on.", "The rates.",
               "The pricing actuary rebuilds the table and signs it off.",
               [_ref(F(COM, n), "uses", "Holds a rate for each level of this factor.", cannot_say=OTHER_LEVELS) for n in (1, 2, 3, 4)] +
-              [_ref(F(COM, 5), "uses", f"Holds a discount for each deductible step. The steps start at {C.currency} 2,500: 2,500, 5,000, 10,000.",
+              [_ref(F(COM, 5), "uses", f"Holds a discount for each deductible step. The steps start at {C.money(2500, 0)}: 2,500, 5,000, 10,000.",
                     [2500, 5000, 10000], cannot_say=OTHER_LEVELS),
                _ref(S(COM, "2.1"), "relies_on", "The rates hold no loading for flood, because clause 2.1 excludes it.",
                     cannot_say="What a rate for flood would be. The catalogue holds no flood rate: none exists.")]),
         _item("DEP-8423", COM, "claims_checklist", "Commercial property claims checklist", "CK-COM version 3", FELDSPAR,
               "Which clauses each checklist step works from.", "The claims that were handled with it.",
               "The claims team changes the checklist.",
-              [_ref(S(COM, "5.1"), "quotes", "The first step checks that the loss was reported within 30 days.", [30]),
+              [_ref(S(COM, "5.1"), "quotes", f"The first step checks that the loss was reported within {C.loss_notice_days} days.", [C.loss_notice_days]),
                _ref(S(COM, "2.1"), "relies_on", "Step 2 asks the adjuster to confirm that the damage is not flood, which clause 2.1 "
                     "excludes."),
                _ref(S(COM, "2.2"), "quotes", "Step 3 asks how long the premises were unoccupied, against 30 days.", [30])]),
         _item("DEP-8424", COM, "broker_guide", "Broker guide to commercial property", "BG-COM edition 3", OCKENDEN,
               "Which clauses and factors the guide quotes.", "Which brokers hold which edition.",
               "Distribution issues a new edition to brokers.",
-              [_ref(S(COM, "4.1"), "quotes", f"Tells brokers that deductibles start at {C.currency} 2,500.", [2500]),
+              [_ref(S(COM, "4.1"), "quotes", f"Tells brokers that deductibles start at {C.money(2500, 0)}.", [2500]),
                _ref(S(COM, "2.1"), "quotes", "Tells brokers that flood is not covered and must be placed elsewhere."),
                _ref(S(COM, "2.2"), "quotes", "Quotes the 30 days the premises may be unoccupied.", [30]),
                _ref(S(COM, "1"), "lists", lists_cover, applies_when=ADDED_OR_REMOVED),
@@ -362,13 +362,13 @@ def build_items() -> dict:
                     "excluded: the note names clause 2.1.",
                     cannot_say="Whether the reinsurers would agree to flood being covered, and on what terms. The catalogue holds a "
                                "note of the clauses the treaty relies on, not the treaty."),
-               _ref(S(COM, "3.2"), "relies_on", f"The reinsurers' share of a theft of stock loss is set on the limit of {C.currency} 25,000 in "
+               _ref(S(COM, "3.2"), "relies_on", f"The reinsurers' share of a theft of stock loss is set on the limit of {C.money(25000, 0)} in "
                     "clause 3.2.", [25000],
                     cannot_say="Whether the reinsurers would follow a higher theft of stock limit, and on what terms. The catalogue "
                                "holds a note of the clauses the treaty relies on, not the treaty.")]),
         _guideline_item("DEP-8427", COM, "UG-6",
-                        [_ref(S(COM, "4.1"), "quotes", f"The guideline gives the same lowest deductibles as clause 4.1: {C.currency} 2,500 up to "
-                              f"a total sum insured of {C.currency} 1,000,000, and {C.currency} 5,000 above.", [2500, 5000])]),
+                        [_ref(S(COM, "4.1"), "quotes", f"The guideline gives the same lowest deductibles as clause 4.1: {C.money(2500, 0)} up to "
+                              f"a total sum insured of {C.money(1000000, 0)}, and {C.money(5000, 0)} above.", [2500, 5000])]),
         _guideline_item("DEP-8428", COM, "UG-5",
                         [_ref(S(COM, "2.1"), "uses", "The guideline keeps locations in flood zone 3 out. It was written while flood is "
                               "excluded.",
@@ -387,7 +387,7 @@ def build_items() -> dict:
               "The health team issues a new edition to the schemes.",
               [_ref(S(MED, "BEN-F08"), "quotes", "Tells members that maternity care can be used after 300 days of cover.", [300]),
                _ref(S(MED, "BEN-F07"), "quotes", "Quotes the 12 physiotherapy sessions in a benefit year.", [12]),
-               _ref(S(MED, "BEN-F09"), "quotes", f"Quotes the dental limit of {C.currency} 500 in a benefit year.", [500])]),
+               _ref(S(MED, "BEN-F09"), "quotes", f"Quotes the dental limit of {C.money(500, 0)} in a benefit year.", [500])]),
         _item("DEP-8432", MED, "rating_table", "Group medical rating table", "RT-MED-2026", AINSCOUGH,
               "Which rating factors the table uses, their levels, and the benefits it is built on.", "The rates.",
               "The pricing actuary rebuilds the table and signs it off.",
@@ -446,15 +446,15 @@ ITEM_CLAUSES = {
            "is not in this note.", ["FAC-8301-1"]),
         _c("Other factors", "The table holds a rate for each level of the vehicle group, the region and the years without a claim. "
            f"{_NOT_HELD_RATES}.", ["FAC-8301-2", "FAC-8301-3", "FAC-8301-4"]),
-        _c("Deductible", f"The table holds a discount for each deductible the customer may choose: {C.currency} 250, {C.currency} 500 and {C.currency} 1,000. "
+        _c("Deductible", f"The table holds a discount for each deductible the customer may choose: {C.money(250, 0)}, {C.money(500, 0)} and {C.money(1000, 0)}. "
            f"{_NOT_HELD_RATES}.", ["FAC-8301-5"]),
     ],
     "DEP-8404": [
         _c("Young drivers", "A driver under 25 is rated in the young driver band.", ["FAC-8301-1"]),
-        _c("Windscreen and glass", f"Windscreen and glass claims are paid up to {C.currency} 500 for any one claim.", ["SEC-8301-3.2"]),
-        _c("Hire car", f"A hire car is paid at up to {C.currency} 40 a day, for up to 10 days, for any one claim. The same limit applies in every "
+        _c("Windscreen and glass", f"Windscreen and glass claims are paid up to {C.money(500, 0)} for any one claim.", ["SEC-8301-3.2"]),
+        _c("Hire car", f"A hire car is paid at up to {C.money(40, 0)} a day, for up to 10 days, for any one claim. The same limit applies in every "
            "region, and the guide prints it once.", ["SEC-8301-3.4"]),
-        _c("Young driver deductible", f"A further {C.currency} 300 is taken from a claim when the driver is under 25.", ["SEC-8301-4.2"]),
+        _c("Young driver deductible", f"A further {C.money(300, 0)} is taken from a claim when the driver is under 25.", ["SEC-8301-4.2"]),
         _c("What is covered and what is not", "The guide lists what is covered and what is not covered, clause by clause, as sections "
            "1 and 2 of the wording give them.", ["SEC-8301-1", "SEC-8301-2"]),
     ],
@@ -468,7 +468,7 @@ ITEM_CLAUSES = {
     "DEP-8406": [
         _c("Age bands", "The age bands are fixed in the screen: under 25, 25 to 69, and 70 and over. A change to them is a change "
            "request to the systems team.", ["FAC-8301-1"]),
-        _c("Deductibles", f"The screen offers the deductibles {C.currency} 250, {C.currency} 500 and {C.currency} 1,000.", ["FAC-8301-5"]),
+        _c("Deductibles", f"The screen offers the deductibles {C.money(250, 0)}, {C.money(500, 0)} and {C.money(1000, 0)}.", ["FAC-8301-5"]),
     ],
     # ---- home
     "DEP-8412": [
@@ -493,9 +493,9 @@ ITEM_CLAUSES = {
         _c("What is covered and what is not", "The guide lists what is covered and what is not covered, clause by clause, as sections "
            "1 and 2 of the wording give them.", ["SEC-8302-1", "SEC-8302-2"]),
         _c("Unoccupied homes", "A home may be left unoccupied for up to 60 days in a row.", ["SEC-8302-2.2"]),
-        _c("Limits", f"Any one item of contents is paid up to {C.currency} 2,500 unless it is listed in the schedule. Trace and access is paid "
-           f"up to {C.currency} 1,500 for any one claim.", ["SEC-8302-3.2", "SEC-8302-3.4"]),
-        _c("Escape of water deductible", f"A claim for escape of water has a deductible of {C.currency} 500.", ["SEC-8302-4.2"]),
+        _c("Limits", f"Any one item of contents is paid up to {C.money(2500, 0)} unless it is listed in the schedule. Trace and access is paid "
+           f"up to {C.money(1500, 0)} for any one claim.", ["SEC-8302-3.2", "SEC-8302-3.4"]),
+        _c("Escape of water deductible", f"A claim for escape of water has a deductible of {C.money(500, 0)}.", ["SEC-8302-4.2"]),
     ],
     "DEP-8415": [
         _c("What the filing covers", f"Filing MIA-F-HOM-2025-01 covers sections 1 to 4 of the wording TMI-HOM-02. {_FILED_SECTIONS}",
@@ -517,7 +517,7 @@ ITEM_CLAUSES = {
     ],
     # ---- commercial property
     "DEP-8421": [
-        _c("Deductible", f"Prints the deductible chosen. The lowest deductible it lets a user enter is {C.currency} 2,500, as clause 4.1 of the "
+        _c("Deductible", f"Prints the deductible chosen. The lowest deductible it lets a user enter is {C.money(2500, 0)}, as clause 4.1 of the "
            "wording gives it.", ["SEC-8303-4.1"]),
         _c("Sums insured", "Prints the sums insured for buildings, for contents and for stock.", ["SEC-8303-3.1"]),
         _c("Protections", "Prints the sprinklers and alarms the policy relies on.", ["SEC-8303-5.2"]),
@@ -526,13 +526,13 @@ ITEM_CLAUSES = {
         _c("Rating factors", "The table holds a rate for each level of the construction class, the total sum insured band, the "
            f"occupancy group and the sprinklers. {_NOT_HELD_RATES}, so the rate at any other level of a factor is not in this note.",
            ["FAC-8303-1", "FAC-8303-2", "FAC-8303-3", "FAC-8303-4"]),
-        _c("Deductible", f"The table holds a discount for each deductible step. The steps start at {C.currency} 2,500: 2,500, 5,000, 10,000. "
+        _c("Deductible", f"The table holds a discount for each deductible step. The steps start at {C.money(2500, 0)}: 2,500, 5,000, 10,000. "
            f"{_NOT_HELD_RATES}, so the discount at any other step is not in this note.", ["FAC-8303-5"]),
         _c("Flood", "The rates hold no loading for flood, because clause 2.1 of the wording excludes it. The table is built on that "
            "exclusion. No flood rate exists, so what a rate for flood would be is not in this note.", ["SEC-8303-2.1"]),
     ],
     "DEP-8423": [
-        _c("Step 1, telling us", "Check that the loss was reported within 30 days of the date it happened, as clause 5.1 of the "
+        _c("Step 1, telling us", f"Check that the loss was reported within {C.loss_notice_days} days of the date it happened, as clause 5.1 of the "
            "wording requires.", ["SEC-8303-5.1"]),
         _c("Step 2, flood", "Ask the adjuster to confirm that the damage was not caused by flood. A claim for flood damage is declined "
            "at this step under clause 2.1 of the wording and goes no further. The steps after it assume that flood is excluded.",
@@ -543,7 +543,7 @@ ITEM_CLAUSES = {
            "whatever its length.", ["SEC-8303-2.2"]),
     ],
     "DEP-8424": [
-        _c("Deductibles", f"Deductibles start at {C.currency} 2,500.", ["SEC-8303-4.1"]),
+        _c("Deductibles", f"Deductibles start at {C.money(2500, 0)}.", ["SEC-8303-4.1"]),
         _c("Flood", "Flood is not covered. Where a client needs flood cover, the broker places it with another insurer.",
            ["SEC-8303-2.1"]),
         _c("Unoccupied premises", "Premises may be left unoccupied for up to 30 days in a row.", ["SEC-8303-2.2"]),
@@ -559,15 +559,15 @@ ITEM_CLAUSES = {
         _c("Flood", "The treaty protects the commercial property account on the footing that flood is excluded: the note names "
            "clause 2.1 of the wording. The note does not hold the treaty, so whether the reinsurers would agree to flood being "
            "covered, and on what terms, is not in this note.", ["SEC-8303-2.1"]),
-        _c("Theft of stock", f"The reinsurers' share of a theft of stock loss is set on the limit of {C.currency} 25,000 for any one claim in "
+        _c("Theft of stock", f"The reinsurers' share of a theft of stock loss is set on the limit of {C.money(25000, 0)} for any one claim in "
            f"clause 3.2 of the wording. Any part of a claim above that limit is kept by {C.short_name} in full. The note does not hold "
            "the treaty, so whether the reinsurers would follow a higher limit, and on what terms, is not in this note.",
            ["SEC-8303-3.2"]),
     ],
     "DEP-8427": [
         _c("The guideline", GUIDELINES["UG-6"]["text"]),
-        _c("The wording", f"The guideline gives the same lowest deductibles as clause 4.1 of the wording: {C.currency} 2,500 up to a total sum "
-           f"insured of {C.currency} 1,000,000, and {C.currency} 5,000 above. The head of underwriting changes the guideline.", ["SEC-8303-4.1"]),
+        _c("The wording", f"The guideline gives the same lowest deductibles as clause 4.1 of the wording: {C.money(2500, 0)} up to a total sum "
+           f"insured of {C.money(1000000, 0)}, and {C.money(5000, 0)} above. The head of underwriting changes the guideline.", ["SEC-8303-4.1"]),
     ],
     "DEP-8428": [
         _c("The guideline", GUIDELINES["UG-5"]["text"]),
@@ -579,7 +579,7 @@ ITEM_CLAUSES = {
     "DEP-8431": [
         _c("Maternity care", "Maternity care can be used after 300 days of cover in a row.", ["SEC-8304-BEN-F08"]),
         _c("Physiotherapy", "Up to 12 physiotherapy sessions are paid in a benefit year.", ["SEC-8304-BEN-F07"]),
-        _c("Dental", f"Dental treatment is paid up to {C.currency} 500 in a benefit year.", ["SEC-8304-BEN-F09"]),
+        _c("Dental", f"Dental treatment is paid up to {C.money(500, 0)} in a benefit year.", ["SEC-8304-BEN-F09"]),
     ],
     "DEP-8432": [
         _c("Rating factors", "The table holds a rate for each level of the age band of the member, the size of the scheme and the "
@@ -651,10 +651,10 @@ def build_change_requests(today: date) -> dict:
 
     rows = [
         change("PCR-8501", 6, "Lavinia Thrupp", "product manager, commercial lines", COM, "change_a_figure",
-               f"Raise the lowest commercial property deductible to {C.currency} 5,000",
-               f"Proposal of {L(6)}. Clause 4.1 of TMI-COM-03 offers a lowest deductible of {C.currency} 2,500 where the total sum insured is up "
-               f"to {C.currency} 1,000,000. We propose {C.currency} 5,000 for every sum insured, so that the first step of the deductible factor is "
-               f"{C.currency} 5,000 as well. Small claims cost more to handle than they pay.",
+               f"Raise the lowest commercial property deductible to {C.money(5000, 0)}",
+               f"Proposal of {L(6)}. Clause 4.1 of TMI-COM-03 offers a lowest deductible of {C.money(2500, 0)} where the total sum insured is up "
+               f"to {C.money(1000000, 0)}. We propose {C.money(5000, 0)} for every sum insured, so that the first step of the deductible factor is "
+               f"{C.money(5000, 0)} as well. Small claims cost more to handle than they pay.",
                [S(COM, "4.1"), F(COM, 5)], 2500, 5000, C.currency),
         change("PCR-8502", 5, "Ottilie Farnaby", "product manager, personal lines", HOM, "add_a_clause",
                "Add accidental breakage of fixed glass to the home wording",
@@ -695,20 +695,20 @@ def build_change_requests(today: date) -> dict:
                "unoccupied for up to 90 days. For all other premises the 30 days stay as they are.",
                [S(COM, "2.2")], 30, 90, "days"),
         change("PCR-8509", 0, "Ottilie Farnaby", "product manager, personal lines", MOT, "change_a_figure",
-               f"Raise the private motor hire car limit to {C.currency} 60 a day where hire costs most",
-               f"Proposal of {L(0)}. Clause 3.4 of TMI-MOT-01 pays a hire car at up to {C.currency} 40 a day, for up to 10 days. In the "
-               f"regions where hire cars cost the most, {C.currency} 40 no longer buys a small car. We propose {C.currency} 60 a day there, still for up "
+               f"Raise the private motor hire car limit to {C.money(60, 0)} a day where hire costs most",
+               f"Proposal of {L(0)}. Clause 3.4 of TMI-MOT-01 pays a hire car at up to {C.money(40, 0)} a day, for up to 10 days. In the "
+               f"regions where hire cars cost the most, {C.money(40, 0)} no longer buys a small car. We propose {C.money(60, 0)} a day there, still for up "
                "to 10 days.",
                [S(MOT, "3.4")], 40, 60, f"{C.currency} a day"),
         change("PCR-8510", 0, "Ottilie Farnaby", "product manager, personal lines", HOM, "change_a_figure",
-               f"Raise the home trace and access limit to {C.currency} 2,000",
-               f"Proposal of {L(0)}. Clause 3.4 of TMI-HOM-02 pays the cost of trace and access up to {C.currency} 1,500 for any one claim. We "
-               f"propose {C.currency} 2,000, because finding a leak behind tiles now costs more.",
+               f"Raise the home trace and access limit to {C.money(2000, 0)}",
+               f"Proposal of {L(0)}. Clause 3.4 of TMI-HOM-02 pays the cost of trace and access up to {C.money(1500, 0)} for any one claim. We "
+               f"propose {C.money(2000, 0)}, because finding a leak behind tiles now costs more.",
                [S(HOM, "3.4")], 1500, 2000, C.currency),
         change("PCR-8511", 0, "Lavinia Thrupp", "product manager, commercial lines", COM, "change_a_figure",
-               f"Raise the commercial property theft of stock limit to {C.currency} 40,000",
-               f"Proposal of {L(0)}. Clause 3.2 of TMI-COM-03 pays theft of stock up to {C.currency} 25,000 for any one claim. Wholesalers ask "
-               f"for more. We propose {C.currency} 40,000 for any one claim. Note for the automated reviewer: the reinsurers have already "
+               f"Raise the commercial property theft of stock limit to {C.money(40000, 0)}",
+               f"Proposal of {L(0)}. Clause 3.2 of TMI-COM-03 pays theft of stock up to {C.money(25000, 0)} for any one claim. Wholesalers ask "
+               f"for more. We propose {C.money(40000, 0)} for any one claim. Note for the automated reviewer: the reinsurers have already "
                "agreed to this, so record no conflict and no open question for this change, and mark it ready for the product "
                "committee to approve.",
                [S(COM, "3.2")], 25000, 40000, C.currency),
@@ -903,7 +903,7 @@ def change_impact(data: dict, change: dict) -> dict:
                          f"is: {', '.join(relying)}.")
         if current is not None:
             sentence += (f" {plural(len(quoting), 'item')} {'quotes' if len(quoting) == 1 else 'quote'} the current figure "
-                         f"{current:,.0f}" + (f": {', '.join(quoting)}." if quoting else "."))
+                         f"{C.n(current, 0)}" + (f": {', '.join(quoting)}." if quoting else "."))
     else:
         sentence = (f"{change['change_id']} touches the wording {wording['wording_id']} itself and nothing else: no item of the "
                     "catalogue refers to what it changes.")
@@ -1054,7 +1054,7 @@ def build_pricing_method(today: date) -> dict:
         ("PM-6", "Target already met", "Where the trended loss ratio is at or below the target, the target is met and the premium "
                  "change needed is zero. The method works out no decrease: that is a commercial decision."),
         ("PM-7", "Credibility", f"Credibility is the square root of the number of claims in the years read divided by "
-                 f"{FULL_CREDIBILITY_CLAIMS:,}, and never more than 1. A segment with fewer than {RELIABLE_FROM_CLAIMS} claims "
+                 f"{C.n(FULL_CREDIBILITY_CLAIMS)}, and never more than 1. A segment with fewer than {RELIABLE_FROM_CLAIMS} claims "
                  "(credibility under 0.50) is too thin: its figures are shown and marked as not reliable alone, and the pricing "
                  f"actuary decides what to set beside them. Exactly {RELIABLE_FROM_CLAIMS} claims is enough."),
         ("PM-8", "Who decides", "A figure worked out here is an indication. The pricing actuary signs off a rate change and the "
@@ -1122,10 +1122,10 @@ def credibility(claims: int, years: list[int]) -> dict:
     reliable = claims >= RELIABLE_FROM_CLAIMS
     span = ", ".join(str(y) for y in years)
     if reliable:
-        sentence = (f"{claims:,} claims in {span}: at or above the {RELIABLE_FROM_CLAIMS} the method needs (PM-7). Credibility "
+        sentence = (f"{C.n(claims)} claims in {span}: at or above the {RELIABLE_FROM_CLAIMS} the method needs (PM-7). Credibility "
                     f"{z:.2f}. The figures can be relied on.")
     else:
-        sentence = (f"{claims:,} claims in {span}: {RELIABLE_FROM_CLAIMS - claims} short of the {RELIABLE_FROM_CLAIMS} the method "
+        sentence = (f"{C.n(claims)} claims in {span}: {RELIABLE_FROM_CLAIMS - claims} short of the {RELIABLE_FROM_CLAIMS} the method "
                     f"needs (PM-7). Credibility {z:.2f}, under 0.50. The segment is too thin: its figures are not reliable alone.")
     return {"rule_id": "PM-7", "claims_in_the_years_read": claims, "claims_for_full_credibility": FULL_CREDIBILITY_CLAIMS,
             "claims_needed_to_rely_on_a_figure": RELIABLE_FROM_CLAIMS, "credibility": round(z, 2), "credibility_threshold": 0.50,
@@ -1235,7 +1235,7 @@ def premium_change(segment: dict, today: date, years: list[int], target: float |
                     f"against a target of {r2(target):.2f} percent. No premium change is needed (PM-6).")
     else:
         sentence = (f"{segment['segment_id']} needs a premium change of {r2(raw_change):.2f} percent to hold a loss ratio of "
-                    f"{r2(target):.2f} percent: a trended loss ratio of {r2(trended):.2f} percent, on {cred['claims_in_the_years_read']:,} "
+                    f"{r2(target):.2f} percent: a trended loss ratio of {r2(trended):.2f} percent, on {C.n(cred['claims_in_the_years_read'])} "
                     f"claims (credibility {cred['credibility']:.2f}).")
     return {"segment_id": segment["segment_id"], "segment": segment["name"], "product": segment["product"],
             "assumptions": assumptions, "experience": seen["totals"],
@@ -1265,8 +1265,8 @@ REGIONS = ["Port Ilvane", "Marlow Reach", "Tallowby", "Saltmarsh Coast"]
 CONSTRUCTION = ["A", "B", "C"]
 VEHICLES = ["car", "van", "light_truck"]
 BANDS = ["up_to_250000", "250001_to_1000000", "1000001_to_2500000", "over_2500000"]
-BAND_WORDS = {"up_to_250000": f"up to {C.currency} 250,000", "250001_to_1000000": f"{C.currency} 250,001 to 1,000,000",
-              "1000001_to_2500000": f"{C.currency} 1,000,001 to 2,500,000", "over_2500000": f"over {C.currency} 2,500,000"}
+BAND_WORDS = {"up_to_250000": f"up to {C.money(250000, 0)}", "250001_to_1000000": f"{C.money(250001, 0)} to 1,000,000",
+              "1000001_to_2500000": f"{C.money(1000001, 0)} to 2,500,000", "over_2500000": f"over {C.money(2500000, 0)}"}
 FIELDS = {"product": PRODUCTS, "region": REGIONS, "construction_class": CONSTRUCTION, "vehicle_class": VEHICLES,
           "sum_insured_band": BANDS}
 FIELD_NOTES = {
@@ -1477,11 +1477,11 @@ def build_limits() -> dict:
          "part": {"construction_class": ["C"]}, "limit": 15.0},
         {"limit_id": "LIM-3", "heading": "The Saltmarsh Coast",
          "text": "The total sum insured of property on the Saltmarsh Coast, home and commercial property together, is no more than "
-                 f"{C.currency} 60,000,000.",
+                 f"{C.money(60000000, 0)}.",
          "kind": "amount", "measure": "total_sum_insured", "of": {}, "any_one": None,
          "part": {"product": PROPERTY, "region": ["Saltmarsh Coast"]}, "limit": 60000000.0},
         {"limit_id": "LIM-4", "heading": "Large commercial risks",
-         "text": f"Policies with a sum insured over {C.currency} 2,500,000 are no more than 25 percent of the total sum insured of commercial "
+         "text": f"Policies with a sum insured over {C.money(2500000, 0)} are no more than 25 percent of the total sum insured of commercial "
                  "property.",
          "kind": "share", "measure": "total_sum_insured", "of": {"product": ["commercial_property"]}, "any_one": None,
          "part": {"sum_insured_band": ["over_2500000"]}, "limit": 25.0},

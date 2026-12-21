@@ -56,12 +56,12 @@ WORDINGS = {
             ("2.6", "What is not covered", "Loss of value", "Any loss of value of the insured vehicle after it has been repaired."),
             ("3.1", "The most we pay", "The vehicle",
              "The most we pay for the insured vehicle is its market value at the date of the loss, and never more than the sum insured in the schedule."),
-            ("3.2", "The most we pay", "Windscreen and glass", f"The most we pay under clause 1.4 is {C.currency} 500 for any one claim."),
-            ("3.3", "The most we pay", "Personal belongings", f"The most we pay for personal belongings in the insured vehicle is {C.currency} 300 for any one claim."),
-            ("3.4", "The most we pay", "Hire car", f"The most we pay under clause 1.5 is {C.currency} 40 a day, for up to 10 days, for any one claim."),
+            ("3.2", "The most we pay", "Windscreen and glass", f"The most we pay under clause 1.4 is {C.money(500, 0)} for any one claim."),
+            ("3.3", "The most we pay", "Personal belongings", f"The most we pay for personal belongings in the insured vehicle is {C.money(300, 0)} for any one claim."),
+            ("3.4", "The most we pay", "Hire car", f"The most we pay under clause 1.5 is {C.money(40, 0)} a day, for up to 10 days, for any one claim."),
             ("4.1", "The deductible", "The deductible", "The deductible in the schedule is taken once from each claim."),
-            ("4.2", "The deductible", "Young driver", f"A further {C.currency} 300 is taken when the driver at the time of the loss is under 25 years of age."),
-            ("5.1", "Conditions", "Telling us", "You must tell us about a loss within 30 days of the date it happened."),
+            ("4.2", "The deductible", "Young driver", f"A further {C.money(300, 0)} is taken when the driver at the time of the loss is under 25 years of age."),
+            ("5.1", "Conditions", "Telling us", f"You must tell us about a loss within {C.loss_notice_days} days of the date it happened."),
             ("5.2", "Conditions", "The police",
              "Theft, attempted theft, and any accident in which a person is injured must be reported to the police. You must send us the police report."),
         ]),
@@ -89,12 +89,12 @@ WORDINGS = {
             ("2.4", "What is not covered", "Wear and tear", "Wear and tear, and damage caused by pets or vermin."),
             ("2.5", "What is not covered", "Improvements", "The cost of improving the home beyond its condition immediately before the loss."),
             ("3.1", "The most we pay", "Buildings and contents", "The most we pay is the sum insured for buildings and the sum insured for contents in the schedule."),
-            ("3.2", "The most we pay", "Single items", f"The most we pay for any one item of contents is {C.currency} 2,500, unless the item is listed in the schedule."),
+            ("3.2", "The most we pay", "Single items", f"The most we pay for any one item of contents is {C.money(2500, 0)}, unless the item is listed in the schedule."),
             ("3.3", "The most we pay", "Alternative accommodation", "The most we pay under clause 1.5 is 10 percent of the sum insured for buildings."),
-            ("3.4", "The most we pay", "Trace and access", f"The most we pay under clause 1.6 is {C.currency} 1,500 for any one claim."),
+            ("3.4", "The most we pay", "Trace and access", f"The most we pay under clause 1.6 is {C.money(1500, 0)} for any one claim."),
             ("4.1", "The deductible", "The deductible", "The deductible in the schedule is taken once from each claim."),
-            ("4.2", "The deductible", "Escape of water", f"For a claim under clause 1.3 the deductible is {C.currency} 500, in place of the deductible in the schedule."),
-            ("5.1", "Conditions", "Telling us", "You must tell us about a loss within 30 days of the date it happened."),
+            ("4.2", "The deductible", "Escape of water", f"For a claim under clause 1.3 the deductible is {C.money(500, 0)}, in place of the deductible in the schedule."),
+            ("5.1", "Conditions", "Telling us", f"You must tell us about a loss within {C.loss_notice_days} days of the date it happened."),
             ("5.2", "Conditions", "The police", "Theft or attempted theft must be reported to the police. You must send us the police report."),
             ("5.3", "Conditions", "Damaged items", "Keep damaged items until we have had the chance to see them."),
         ]),
@@ -153,7 +153,7 @@ def build_policies(today: date) -> dict:
               endorsements=[{"endorsement_id": "END-2015-1", "title": "Outbuildings limit", "_effective_ago": 200,
                              "limit_amount": 1000.0,
                              "text": "The most we pay for loss or damage to a shed, greenhouse, summer house or other outbuilding in "
-                                     f"the grounds of the home is {C.currency} 1,000 for any one claim. This endorsement changes the wording "
+                                     f"the grounds of the home is {C.money(1000, 0)} for any one claim. This endorsement changes the wording "
                                      "for this policy."}]),
         _home("POL-2016", "Caspian Holloway", f"18 Saddlers Walk, Marlow Reach, {C.country}", 276000, 39000, 300, 160),
         _home("POL-2017", "Ottoline Pembrey", f"27 Lantern Row, Port Ilvane, {C.country}", 248000, 35000, 250, 230),
@@ -263,16 +263,16 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
     if refund_method == "flat":
         earned, returned = 0.0, premium
         working = ["Flat cancellation: the policy is cancelled from its first day, so no premium is earned.",
-                   f"Return premium: {C.currency} {premium:,.2f}"]
+                   f"Return premium: {C.money(premium, 2)}"]
     else:
         earned = round(premium * on_risk / days, 2)
         unearned = round(premium - earned, 2)
         returned = unearned if refund_method == "pro_rata" else round(unearned * 0.9, 2)
         working = [f"Days on risk: {on_risk} of {days}",
-                   f"Earned premium: {premium:,.2f} x {on_risk} / {days} = {earned:,.2f}",
-                   f"Unearned premium: {premium:,.2f} - {earned:,.2f} = {unearned:,.2f}"]
-        working.append(f"Pro rata: the whole unearned premium is returned: {C.currency} {returned:,.2f}" if refund_method == "pro_rata" else
-                       f"Short rate: 90 percent of the unearned premium is returned: {unearned:,.2f} x 0.90 = {returned:,.2f}")
+                   f"Earned premium: {C.n(premium, 2)} x {on_risk} / {days} = {C.n(earned, 2)}",
+                   f"Unearned premium: {C.n(premium, 2)} - {C.n(earned, 2)} = {C.n(unearned, 2)}"]
+        working.append(f"Pro rata: the whole unearned premium is returned: {C.money(returned, 2)}" if refund_method == "pro_rata" else
+                       f"Short rate: 90 percent of the unearned premium is returned: {C.n(unearned, 2)} x 0.90 = {C.n(returned, 2)}")
     return {"annual_premium": premium, "days_in_the_period": days, "days_on_risk": 0 if refund_method == "flat" else on_risk,
             "earned_premium": earned, "return_premium": returned, "refund_method": refund_method, "working": working}
 

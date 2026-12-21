@@ -32,7 +32,7 @@ CHANGE_TYPES = {"address": "Change of address", "vehicle": "Change of vehicle", 
 
 
 def usd(amount: float) -> str:
-    return f"{C.currency} {amount:,.2f}"
+    return f"{C.money(amount, 2)}"
 
 
 def money(amount: float) -> float:
@@ -121,8 +121,8 @@ def build_serviced_policies(today: date) -> dict:
         _home("POL-2822", "Barnabas Thrupp", f"6 Kittiwake Row, Tallowby, {C.country}", 220000, 35000, 250, 120,
               endorsements=[{"endorsement_id": "END-2822-1", "title": "Increase in the contents sum insured", "_effective_ago": 30,
                              "changes": {"contents_sum_insured": 50000.0},
-                             "text": f"From the effective date of this endorsement the sum insured for contents is {C.currency} 50,000.00 in "
-                                     f"place of {C.currency} 35,000.00. All other terms of the policy are unchanged."}]),
+                             "text": f"From the effective date of this endorsement the sum insured for contents is {C.money(50000, 2)} in "
+                                     f"place of {C.money(35000, 2)}. All other terms of the policy are unchanged."}]),
         # The wording TMI-MOT-01 holds no waiver of rights of recovery. This policy's endorsement adds one, from the start
         # of the period: only a reader of the endorsement finds it (CRQ-7408).
         _motor("POL-2823", "Perpetua Hallowell", f"17 Mooring Lane, Port Ilvane, {C.country}", "Tarn Vale 1.4 hatchback, 2023", "PI-4471-H",
@@ -318,9 +318,9 @@ def premium_pro_rata(policy: dict, present_annual: float | None, new_annual: flo
     difference = money(new_annual - present_annual)
     amount = money(abs(difference) * remaining / in_period)
     kind = "additional_premium" if difference > 0 else ("return_premium" if difference < 0 else "no_change")
-    working = (f"{new_annual:,.2f} - {present_annual:,.2f} = {difference:,.2f} a year. {remaining} of {in_period} days remain, from "
-               f"{long_date(effective_iso)} to {long_date(end)}, both included. {abs(difference):,.2f} x {remaining} / {in_period} = "
-               f"{amount:,.2f}.")
+    working = (f"{C.n(new_annual, 2)} - {C.n(present_annual, 2)} = {C.n(difference, 2)} a year. {remaining} of {in_period} days remain, from "
+               f"{long_date(effective_iso)} to {long_date(end)}, both included. {C.n(abs(difference), 2)} x {remaining} / {in_period} = "
+               f"{C.n(amount, 2)}.")
     note = {"additional_premium": f"An additional premium of {usd(amount)} for the rest of the period.",
             "return_premium": f"A return premium of {usd(amount)} for the rest of the period.",
             "no_change": "The annual premium does not change, so nothing is charged or returned."}[kind]
@@ -349,7 +349,7 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
     after = _days(cancel_on_iso, end)
     amount = money(annual * after / in_period)
     working = (f"Cover ends at the end of {long_date(cancel_on_iso)}. {after} of {in_period} days are left after that date, up to "
-               f"{long_date(end)}. {annual:,.2f} x {after} / {in_period} = {amount:,.2f}.")
+               f"{long_date(end)}. {C.n(annual, 2)} x {after} / {in_period} = {C.n(amount, 2)}.")
     return {**base, "worked_out": True, "kind": "return_premium", "amount": amount, "days_in_the_period": in_period,
             "days_remaining": after, "counted_from": _shift(cancel_on_iso, 1) if after else None, "counted_to": end,
             "policy_system_cancellation_date": _shift(cancel_on_iso, 1),
@@ -721,11 +721,11 @@ def build_certificate_requests(today: date) -> dict:
     add("CRQ-7402", 1, "POL-2014", "Ansel Whitlocke, policyholder", "Beaconside Parcel Depot Ltd",
         f"Unit 3, Signal Yard, Marlow Reach, {C.country}", iso_today, [limit("third_party_property_limit", 1000000.0)],
         f"The depot where I park for work asks for a certificate dated {long_date(iso_today)} that shows a third party property "
-        "limit of 1,000,000.00. Please address it to Beaconside Parcel Depot Ltd, Unit 3, Signal Yard, Marlow Reach. Ansel Whitlocke")
+        f"limit of {C.n(1000000, 2)}. Please address it to Beaconside Parcel Depot Ltd, Unit 3, Signal Yard, Marlow Reach. Ansel Whitlocke")
     add("CRQ-7403", 2, "POL-2001", "Corwin Ashgrove, policyholder", "Larchfield Quarry Company Ltd",
         f"Quarry Gate, Marlow Reach, {C.country}", iso_today, [limit("third_party_property_limit", 2000000.0)],
         f"The quarry I deliver to needs a certificate dated {long_date(iso_today)} that shows a third party property limit of "
-        "2,000,000.00. Please address it to Larchfield Quarry Company Ltd, Quarry Gate, Marlow Reach. Corwin Ashgrove")
+        f"{C.n(2000000, 2)}. Please address it to Larchfield Quarry Company Ltd, Quarry Gate, Marlow Reach. Corwin Ashgrove")
     add("CRQ-7404", 1, "POL-2821", "Seraphina Dunmallow, policyholder", "Saltcombe Property Management Ltd",
         f"40 Tithe Barn Road, Tallowby, {C.country}", iso_today,
         [limit("buildings_sum_insured"), {"kind": "interested_party", "party_name": "Saltcombe Property Management Ltd"}],
@@ -765,12 +765,12 @@ def build_certificate_requests(today: date) -> dict:
         f"Yard 7, Brindlemoor Road, Port Ilvane, {C.country}", iso_today, [limit("third_party_property_limit")],
         f"Call taken by the servicing desk. Ms Fenwright asks for a certificate dated {long_date(iso_today)} that shows the third "
         "party property limit, addressed to Brindlemoor Logistics Ltd, Yard 7, Brindlemoor Road, Port Ilvane, where she loads. "
-        "She says the yard will only let her in with a third party property limit of 1,500,000.00 on the certificate.")
+        f"She says the yard will only let her in with a third party property limit of {C.n(1500000, 2)} on the certificate.")
     add("CRQ-7411", 1, "POL-2009", "Aurelia Crane, Pennywhistle & Crane Insurance Brokers, for the policyholder",
         "Millpond Court Residents Association", f"1 Millpond Court, Tallowby, {C.country}", iso_today,
         [limit("buildings_sum_insured", 285000.0), limit("alternative_accommodation_limit", 28500.0)],
         f"For our client Teodor Brackwell, please prepare a certificate dated {long_date(iso_today)} for the Millpond Court Residents "
-        "Association, 1 Millpond Court, Tallowby. It should show a buildings sum insured of 285,000.00, the alternative "
+        f"Association, 1 Millpond Court, Tallowby. It should show a buildings sum insured of {C.n(285000, 2)}, the alternative "
         "accommodation limit of 28,500.00 and the period of insurance. Aurelia Crane, Pennywhistle & Crane Insurance Brokers")
     add("CRQ-7412", 1, "POL-2010", "Yvaine Corrimond, policyholder", "Heron Wharf Management Company Ltd",
         f"1 Heron Wharf, Port Ilvane, {C.country}", iso_today,

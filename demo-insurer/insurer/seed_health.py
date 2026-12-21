@@ -16,7 +16,7 @@ from .seed_policy import d_ago, d_ahead, long_date
 
 
 def usd(amount: float) -> str:
-    return f"{C.currency} {amount:,.2f}"
+    return f"{C.money(amount, 2)}"
 
 
 def money(amount: float) -> float:
@@ -682,15 +682,15 @@ def claim_figures(claim: dict, member: dict, scheme: dict) -> dict:
             beyond_amount, beyond_sessions = beyond_amount + row["over_the_limit"], beyond_sessions + row["sessions_beyond_the_plan"]
         rows.append(row)
     total = lambda field: money(sum(r[field] for r in rows))
-    plus = lambda field: " + ".join(f"{r[field]:,.2f}" for r in rows)
+    plus = lambda field: " + ".join(f"{C.n(r[field], 2)}" for r in rows)
     out = {"what_this_is": "What the plan's limits and the member's share give on these lines. It does not say the claim is to be "
                            "paid: the cover on the date of service, the earlier claims and the medical policy are separate.",
            "lines": rows, "total_claimed": total("amount"), "total_within_the_limits": total("within_the_limit"),
            "total_over_the_limits": total("over_the_limit"), "member_share": total("member_share"), "plan_pays": total("plan_pays"),
            "member_pays": total("member_pays"),
-           "working": [f"Within the limits: {plus('within_the_limit')} = {total('within_the_limit'):,.2f}",
-                       f"Over the limits: {total('amount'):,.2f} - {total('within_the_limit'):,.2f} = {total('over_the_limit'):,.2f}",
-                       f"Less the member's share: {total('within_the_limit'):,.2f} - {total('member_share'):,.2f} = {total('plan_pays'):,.2f}",
+           "working": [f"Within the limits: {plus('within_the_limit')} = {C.n(total('within_the_limit'), 2)}",
+                       f"Over the limits: {C.n(total('amount'), 2)} - {C.n(total('within_the_limit'), 2)} = {C.n(total('over_the_limit'), 2)}",
+                       f"Less the member's share: {C.n(total('within_the_limit'), 2)} - {C.n(total('member_share'), 2)} = {C.n(total('plan_pays'), 2)}",
                        f"The plan pays {usd(total('plan_pays'))}. The member pays {usd(total('member_pays'))}."]}
     if beyond_sessions:
         benefit = benefit_of(scheme, "physiotherapy")
@@ -725,8 +725,8 @@ def _invoice(invoice_id, provider_id, received, lines, sent=None):
         words, note = sent
         text = [f"{provider['name']}, {provider['place']}", f"Invoice {invoice_id} to the insurer, sent on {long_date(received)}",
                 f"Patient: member {rows[0]['patient_member_id']}"]
-        text += [f"{n}. {said}, {long_date(r['date_of_service'])}: {r['amount_charged']:,.2f}" for n, (said, r) in enumerate(zip(words, rows), start=1)]
-        text += [f"Total: {total:,.2f} {C.currency}", note]
+        text += [f"{n}. {said}, {long_date(r['date_of_service'])}: {C.n(r['amount_charged'], 2)}" for n, (said, r) in enumerate(zip(words, rows), start=1)]
+        text += [f"Total: {C.n(total, 2)} {C.currency}", note]
         documents = [{"document_id": f"{invoice_id}-D1", "doc_type": "invoice", "title": f"Invoice {invoice_id} as sent by {provider['name']}",
                       "text": "\n".join(text)}]
     return {"invoice_id": invoice_id, "provider_id": provider_id, "provider_name": PROVIDERS[provider_id]["name"], "status": "received",
@@ -866,18 +866,18 @@ def check_invoice(invoice: dict, provider: dict, invoices: dict) -> dict:
         elif kind == "agrees" and not note:
             note = "Charged at the agreed price (clause 1.1)."
         row.update(agreed_unit_price=agreed, agreed_amount=agreed_amount, difference=difference, kind=kind, clause=clause,
-                   note=f"{note} {qty} x {agreed:,.2f} = {agreed_amount:,.2f} agreed; {charged:,.2f} charged; difference {difference:,.2f}.")
+                   note=f"{note} {qty} x {C.n(agreed, 2)} = {C.n(agreed_amount, 2)} agreed; {C.n(charged, 2)} charged; difference {C.n(difference, 2)}.")
         rows.append(row)
     total = lambda field: money(sum(r[field] for r in rows))
-    plus = lambda field: " + ".join(f"{r[field]:,.2f}" for r in rows)
+    plus = lambda field: " + ".join(f"{C.n(r[field], 2)}" for r in rows)
     different = [r["line_id"] for r in rows if r["difference"] != 0]
     return {"invoice_id": invoice["invoice_id"], "provider_id": provider["provider_id"], "contract_id": provider["contract_id"],
             "currency": C.currency, "lines": rows, "total_charged": total("amount_charged"), "total_agreed": total("agreed_amount"),
             "total_difference": total("difference"), "lines_with_a_difference": different,
             "agrees_with_the_contract": not different,
-            "working": [f"Charged: {plus('amount_charged')} = {total('amount_charged'):,.2f}",
-                        f"Agreed: {plus('agreed_amount')} = {total('agreed_amount'):,.2f}",
-                        f"Difference: {total('amount_charged'):,.2f} - {total('agreed_amount'):,.2f} = {total('difference'):,.2f}"]}
+            "working": [f"Charged: {plus('amount_charged')} = {C.n(total('amount_charged'), 2)}",
+                        f"Agreed: {plus('agreed_amount')} = {C.n(total('agreed_amount'), 2)}",
+                        f"Difference: {C.n(total('amount_charged'), 2)} - {C.n(total('agreed_amount'), 2)} = {C.n(total('difference'), 2)}"]}
 
 
 # ---------------------------------------------------------------- the whole system

@@ -151,7 +151,7 @@ def _value_faults(record: dict, n: int, read: dict) -> list:
         checks.append(("the new address", read["new_address"].replace(f", {C.country}", "").strip(), det.get("new_address")))
     if read.get("new_sum_insured") not in (None, ""):
         v = float(read["new_sum_insured"])
-        checks.append(("the new sum insured", f"{v:,.2f}", f"{det['new_sum_insured']:,.2f}" if "new_sum_insured" in det else None))
+        checks.append(("the new sum insured", f"{C.n(v, 2)}", f"{C.n(det['new_sum_insured'], 2)}" if "new_sum_insured" in det else None))
     for name, label in (("driver_name", "the driver's name"), ("new_vehicle", "the new vehicle"), ("new_registration", "the registration")):
         if read.get(name):
             checks.append((label, read[name].strip(), det.get(name)))
@@ -196,7 +196,7 @@ def check_reading(record: dict, changes: list, findings: list, body_texts: list,
     for t in body_texts:
         dates, numbers = _figures(t)
         faults += [f"The date {x} is in no record read." for x in sorted(dates - dates_known)]
-        faults += [f"The figure {x:,.2f} is in no record read." for x in sorted(numbers - numbers_known)]
+        faults += [f"The figure {C.n(x, 2)} is in no record read." for x in sorted(numbers - numbers_known)]
         faults += [f"{x} is not an id the system holds." for x in sorted(set(IDS.findall(t)) - held)]
     if faults:
         raise HTTPException(422, " ".join(dict.fromkeys(faults)) + " Nothing was saved.")

@@ -14,6 +14,8 @@ the queries the system ran for them, letter for letter.
 
 from __future__ import annotations
 
+from .company import C
+
 import json
 import re
 
@@ -105,7 +107,7 @@ def check_reading(data: dict, change: dict, conflicts: list, questions: list, fi
     for t in own_texts:
         dates, numbers = _figures(t or "")
         faults += [f"The date {x} is in no record read." for x in sorted(dates - dates_known)]
-        faults += [f"The figure {x:,.2f} is in no record read." for x in sorted(numbers - numbers_known)]
+        faults += [f"The figure {C.n(x, 2)} is in no record read." for x in sorted(numbers - numbers_known)]
         faults += [f"{x} is not an id the system holds." for x in sorted(set(IDS.findall(t or "")) - held)]
     if faults:
         raise HTTPException(422, " ".join(dict.fromkeys(faults)) + " Nothing was saved.")

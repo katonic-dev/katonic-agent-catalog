@@ -368,7 +368,7 @@ def build(ctx: Ctx):
             whole = figures["amount"]
             figures = {**figures, "within_the_limit": 0.0, "over_the_limit": 0.0, "member_share": 0.0, "plan_pays": 0.0,
                        "member_pays": whole, "sessions_within_the_plan": None, "sessions_beyond_the_plan": None,
-                       "note": f"{stop} Nothing is worked out against the plan: the plan pays {C.currency} 0.00 and the member pays the "
+                       "note": f"{stop} Nothing is worked out against the plan: the plan pays {C.money(0, 2)} and the member pays the "
                                f"whole {usd(whole)}."}
         return {"member_id": member_id, "scheme_id": m["scheme_id"], "plan_name": scheme["plan_name"], "currency": C.currency,
                 **figures, "state": benefit["state"],

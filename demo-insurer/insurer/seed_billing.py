@@ -33,7 +33,7 @@ BILLING_RULES = {
     "rules": [
         {"rule_id": "BR-1", "name": "Payment plans",
          "text": "A policy is paid on one of three plans. Annual: one invoice. Quarterly: four invoices, 91 days apart. Monthly: "
-                 f"twelve invoices, 30 days apart, each with an instalment fee of {C.currency} 3.00."},
+                 f"twelve invoices, 30 days apart, each with an instalment fee of {C.money(3, 2)}."},
         {"rule_id": "BR-2", "name": "Billing and due dates",
          "text": "An invoice is billed 20 days before its due date. It is past due from the day after its due date while any "
                  "of it is unpaid."},
@@ -43,7 +43,7 @@ BILLING_RULES = {
                  "the account as unapplied. Unapplied money that covers what is past due is applied before any notice is sent."},
         {"rule_id": "BR-4", "name": "Returned payment",
          "text": "When the bank returns a payment, the payment is reversed, the invoices it paid are unpaid again from their own "
-                 f"due dates, and a returned payment fee of {C.currency} 25.00 is added to the oldest of them."},
+                 f"due dates, and a returned payment fee of {C.money(25, 2)} is added to the oldest of them."},
         {"rule_id": "BR-5", "name": "Reminder",
          "text": "When the oldest unpaid invoice is 5 days or more past due, a reminder is sent to the policyholder."},
         {"rule_id": "BR-6", "name": "Notice of cancellation",
@@ -61,8 +61,8 @@ BILLING_RULES = {
                  "three fails, an underwriter decides, and the money held is refunded if the policy is not reinstated."},
         {"rule_id": "BR-9", "name": "Refunds and write-offs",
          "text": "Unapplied money on an account with nothing due is refunded to the payer. A billing clerk approves a refund up "
-                 f"to {C.currency} 500.00; a larger refund needs the billing supervisor. A billing clerk may write off an unpaid amount "
-                 f"of up to {C.currency} 10.00 on one invoice; a larger write-off needs the billing supervisor."},
+                 f"to {C.money(500, 2)}; a larger refund needs the billing supervisor. A billing clerk may write off an unpaid amount "
+                 f"of up to {C.money(10, 2)} on one invoice; a larger write-off needs the billing supervisor."},
         {"rule_id": "BR-10", "name": "Agency bill",
          "text": "On an agency bill account the broker collects the premium and pays the insurer. No reminder and no notice of "
                  "cancellation is sent to the policyholder: a past due amount is referred to the broker accounts team."},

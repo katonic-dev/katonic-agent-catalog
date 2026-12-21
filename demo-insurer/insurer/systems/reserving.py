@@ -65,7 +65,7 @@ def checks(data: dict, tri: dict) -> list:
             if cells[k] < cells[k - 1]:
                 found.append({"kind": "cumulative_amount_falls", "accident_year": year, "age_months": tri["ages_in_months"][k],
                               "value": cells[k], "compared_with": cells[k - 1],
-                              "sentence": f"Accident year {year} falls from {cells[k - 1]:,.0f} at {tri['ages_in_months'][k - 1]} months to {cells[k]:,.0f} at {tri['ages_in_months'][k]} months. A cumulative amount falls only on a recovery or a data error."})
+                              "sentence": f"Accident year {year} falls from {C.n(cells[k - 1], 0)} at {tri['ages_in_months'][k - 1]} months to {C.n(cells[k], 0)} at {tri['ages_in_months'][k]} months. A cumulative amount falls only on a recovery or a data error."})
     other = next(t for t in data["rv_triangles"].values() if t["line"] == tri["line"] and t["measure"] != tri["measure"])
     paid, incurred = (tri, other) if tri["measure"] == "paid" else (other, tri)
     for year, cells in paid["rows"].items():
@@ -73,7 +73,7 @@ def checks(data: dict, tri: dict) -> list:
             if value > incurred["rows"][year][k]:
                 found.append({"kind": "paid_above_incurred", "accident_year": year, "age_months": tri["ages_in_months"][k],
                               "value": tri["rows"][year][k], "compared_with": other["rows"][year][k],
-                              "sentence": f"Accident year {year} at {tri['ages_in_months'][k]} months: paid {value:,.0f} is above incurred {incurred['rows'][year][k]:,.0f} ({paid['triangle_id']} and {incurred['triangle_id']}). Incurred is paid plus case reserves, so it cannot be lower."})
+                              "sentence": f"Accident year {year} at {tri['ages_in_months'][k]} months: paid {C.n(value, 0)} is above incurred {C.n(incurred['rows'][year][k], 0)} ({paid['triangle_id']} and {incurred['triangle_id']}). Incurred is paid plus case reserves, so it cannot be lower."})
     for link in factors(tri, None):
         for one in link["by_year"]:
             rest = [o["factor"] for o in link["by_year"] if o is not one]
