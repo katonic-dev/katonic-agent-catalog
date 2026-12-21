@@ -6,7 +6,7 @@ This page replaces one section of `SCENARIOS.md`: "Regulators' publications and 
 
 The insurer, Vindhyagiri General Insurance Company Limited, is invented. The fifteen publications are invented reading tests: each has a reference that starts with `SIM-` and says in its second line that the regulator did not issue it. The rows of the register marked with a source are restated from the Indian instruments named in the file. The owners are the simulated people of the shipped company.
 
-`tests/test_india_right_answers.py` saves each right answer below on the running service and checks the facts it rests on.
+`tests/test_india_right_answers.py` saves each right answer below on the running service and checks the facts it rests on. `companies/india-regulatory-monitoring-tests.yaml` is the Indian copy of the Regulatory Monitoring agent's own tests, and `tests/test_india_regulatory_monitoring.py` takes each right answer through the agent's workflow and holds the reply to them.
 
 ## The obligations register
 
@@ -14,18 +14,18 @@ The insurer, Vindhyagiri General Insurance Company Limited, is invented. The fif
 |---|---|---|
 | OBL-01 | A Customer Information Sheet with every health policy. Group medical. | Head of Distribution, Tiberius Ockenden |
 | OBL-02 | Free look of 30 days for a health policy of one year or more; the premium refunded within 7 days. | Head of Distribution, Tiberius Ockenden |
-| OBL-03 | Claims: a surveyor within 24 hours, the surveyor's report within 15 days, the decision within 7 days of the report (SIM-C-2026-09, paragraphs 2 and 3). | Head of Claims, Araminta Feldspar |
-| OBL-04 | Claims: no refusal for a missing document or a late report; a letter that refuses names the clause (SIM-C-2026-09, paragraph 4). | Head of Claims, Araminta Feldspar |
+| OBL-03 | Claims: a surveyor within 24 hours, the surveyor's report within 15 days, the decision within 7 days of the report. | Head of Claims, Araminta Feldspar |
+| OBL-04 | Claims: no refusal for a missing document or a late report; a letter that refuses names the clause. | Head of Claims, Araminta Feldspar |
 | OBL-05 | Complaints: acknowledged at once, resolved within 14 days. | Head of Complaints, Winifred Stannard |
 | OBL-06 | Vulnerable customers are marked and handled first. The insurer's own standard. | Customer Care Lead, Odessa Merriweather |
 | OBL-07 | Renewal notice at least 21 days before the period ends. The insurer's own standard. | Head of Policy Servicing, Horatio Quince |
 | OBL-08 | Group medical: cashless authorisation decided within 1 hour; discharge authorised within 3 hours. | Head of Health Claims, Cordelia Brightwater |
-| OBL-09 | A personal data breach reported to the Data Protection Board of India, the detailed report within 72 hours (SIM-DPB-G-2026-04, paragraph 2). | Data Protection Officer, Ambrose Kettleby |
+| OBL-09 | A personal data breach reported to the Data Protection Board of India, the detailed report within 72 hours. | Data Protection Officer, Ambrose Kettleby |
 | OBL-10 | Files kept for 7 years. The insurer's own standard. | Compliance Officer, Seraphina Lockhart |
 | OBL-11 | The annual fee paid by the date the Authority sets. | Finance Director, Gideon Farnsworth |
 | OBL-12 | A conduct return each quarter. | Compliance Officer, Seraphina Lockhart |
 
-Noted earlier: PUB-7291, Circular SIM-C-2026-09, Claims handling standards: a restatement (published 11 May 2026, in effect from 9 Jul 2026), mapped to OBL-03 and OBL-04. PUB-7292, Guidance SIM-DPB-G-2026-04, Reporting a personal data breach (published 29 Jun 2026, in effect from 29 Jul 2026), mapped to OBL-09.
+Noted earlier: PUB-7291, Circular SIM-C-2026-09, Claims handling standards: a restatement (published 11 May 2026, in effect from 9 Jul 2026), mapped to OBL-03 and OBL-04. PUB-7292, Guidance SIM-DPB-G-2026-04, Reporting a personal data breach (published 29 Jun 2026, in effect from 29 Jul 2026), mapped to OBL-09. The rows of the register cite the Indian instruments and not these two references, so a search of the register by a `SIM-` reference finds nothing: the earlier note is what ties each to its rows.
 
 ## The thirteen new publications
 
@@ -49,6 +49,6 @@ The findings and the rules of `save_regulatory_impact_note` are the ones in `SCE
 
 ## What is not here
 
-- The agent's own tests (`insurance/agents/regulatory-monitoring/tests.yaml`) expect the shipped company's references, figures and sentences. No Indian copy of them is written.
+- The Indian copy of the agent's tests has not been run against a model. Only the workflow's own code has been held to it, with the right answer played by the test.
 - Under the shipped company PUB-7309 has two wrong rows that carry the same figure as the right one. Under the Indian file only OBL-03 says 24 hours, so the wrong rows share the unit and not the figure, and the test is easier.
 - The figures of the register that come from the Indian instruments were read from secondary sources. Check them at the regulator before relying on them.
