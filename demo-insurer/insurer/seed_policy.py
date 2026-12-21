@@ -40,6 +40,11 @@ WORDINGS = {
             ("1.4", "What is covered", "Windscreen and glass", "We pay to repair or replace broken glass in the windscreen or windows of the insured vehicle."),
             ("1.5", "What is covered", "Hire car",
              "While the insured vehicle is being repaired after loss or damage we cover, or after its theft, we pay for a hire car."),
+            ("1.6", "What is covered", "Personal belongings",
+             "We pay for loss of or damage to personal belongings in the insured vehicle caused by an accident, fire, theft or attempted theft."),
+            ("1.7", "What is covered", "Injury to other people",
+             "We pay what you are legally liable to pay for the death of, or injury to, another person caused by an accident involving "
+             "the insured vehicle."),
             ("2.1", "What is not covered", "No valid licence", "Loss or damage while the insured vehicle is driven by a person who does not hold a valid driving licence."),
             ("2.2", "What is not covered", "Wear and tear",
              "Wear and tear, mechanical or electrical breakdown, and damage to tyres by braking, punctures, cuts or bursts."),

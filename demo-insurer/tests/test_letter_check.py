@@ -17,9 +17,9 @@ SECTION = (Path(__file__).resolve().parent.parent / "SCENARIOS.md").read_text(en
 SIGN_OFF = "Claims, Thornmere Mutual Insurance"
 ACK_CLOSING = "If anything about your claim changes, please tell us and quote your claim id."
 MISSING_CLOSING = "You can send the documents by post or upload them through your online account. Please quote your claim id."
-DECLINE_CLOSING = ("If you think this decision is wrong, you can ask us to look at it again. Write to our Complaints Team within 8 weeks "
-                   "of the date of this letter and quote your claim id. If you are still unhappy after our reply, you can take your "
-                   "complaint to the Meridia Insurance Ombudsman.")
+DECLINE_CLOSING = ("If you think this decision is wrong, you can ask us to look at it again. Write to our Complaints Team and quote your "
+                   "claim id. We will give you our final response within 30 days of the day we receive your complaint. If you are "
+                   "still unhappy after our reply, you can take your complaint to the Meridia Insurance Ombudsman.")
 CLAUSE_2_2 = "Loss or damage that happens after the home has been unoccupied for more than 60 days in a row."
 
 
@@ -70,8 +70,8 @@ ARABIC = letter(
     "لقد درسنا مطالبتك رقم CLM-4010. يؤسفنا أن نبلغك بأننا لا نستطيع دفع المطالبة.",
     "سبب القرار: كان المنزل غير مأهول لمدة 74 يومًا متتالية عندما وقعت الخسارة.",
     f"يستند قرارنا إلى البند 2.2 من وثيقة التأمين، وهو ينص على: {ARABIC_CLAUSE}",
-    "إذا كنت تعتقدين أن هذا القرار خاطئ، يمكنك أن تطلبي منا النظر فيه مرة أخرى. اكتبي إلى فريق الشكاوى لدينا خلال 8 أسابيع من "
-    "تاريخ هذه الرسالة واذكري رقم مطالبتك. وإذا بقيت غير راضية بعد ردنا، يمكنك رفع شكواك إلى أمين مظالم التأمين في ميريديا.",
+    "إذا كنت تعتقدين أن هذا القرار خاطئ، يمكنك أن تطلبي منا النظر فيه مرة أخرى. اكتبي إلى فريق الشكاوى لدينا واذكري رقم مطالبتك. "
+    "سنرسل إليك ردنا النهائي خلال 30 يومًا من يوم استلامنا شكواك. وإذا بقيت غير راضية بعد ردنا، يمكنك رفع شكواك إلى أمين مظالم التأمين في ميريديا.",
     SIGN_OFF)
 
 
@@ -186,8 +186,8 @@ def test_a_letter_in_another_language_is_held_for_its_figures_and_its_clause_num
         return body("CLM-4010", "TPL-DECLINE", text, quoted or [{"clause": "2.2", "words": ARABIC_CLAUSE}], "Arabic")
 
     refused(client, store, "CLM-4010", arabic(ARABIC.replace("74", "75")), 422, "The figure 75 is in no record of CLM-4010.")
-    refused(client, store, "CLM-4010", arabic(ARABIC.replace("خلال 8 أسابيع", "خلال أسابيع")), 422,
-            "The figure 8 of the closing paragraph of TPL-DECLINE is not in the letter.")
+    refused(client, store, "CLM-4010", arabic(ARABIC.replace("خلال 30 يومًا", "خلال أيام")), 422,
+            "The figure 30 of the closing paragraph of TPL-DECLINE is not in the letter.")
     no_sixty = ARABIC_CLAUSE.replace("60", "ستين")
     refused(client, store, "CLM-4010", arabic(ARABIC.replace(ARABIC_CLAUSE, no_sixty), [{"clause": "2.2", "words": no_sixty}]), 422,
             "The figure 60 of clause 2.2 is not in the letter.")

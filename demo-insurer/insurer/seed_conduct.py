@@ -427,8 +427,8 @@ def build_audit(today: date) -> tuple[dict, dict]:
 
     def cooling_off(issued, sent, to, product):
         return ("cooling-off notice", "Cooling-off notice", sent,
-                _letter(sent, to, f"Your {product} policy started on {long_date(issued)}. You may cancel it within 14 days of that "
-                        "day and we will return the premium in full. This letter is your cooling-off notice.", "Policy Servicing"))
+                _letter(sent, to, f"Your {product} policy started on {long_date(issued)}. You may cancel it within 14 days of the day "
+                        "you receive this letter and we will return the premium in full. This letter is your cooling-off notice.", "Policy Servicing"))
 
     def renewal(sent, ends, to, product):
         return ("renewal notice", "Renewal notice", sent,
@@ -720,7 +720,7 @@ OBLIGATIONS = {o["obligation_id"]: o for o in [
          "Conduct Rulebook of the Meridia Insurance Authority, rule 4.1", "Head of Distribution", "Tiberius Ockenden",
          "private motor, home"),
     _obl("OBL-02", "Cooling-off period",
-         "A customer may cancel a home or private motor policy within 14 days of the day it is issued and get the premium back. The "
+         "A customer may cancel a home or private motor policy within 14 days of the day the cooling-off notice reaches them and get the premium back. The "
          "cooling-off notice is sent within 7 days of the day the policy is issued.",
          "Conduct Rulebook, rule 4.6", "Head of Distribution", "Tiberius Ockenden", "private motor, home"),
     _obl("OBL-03", "Claims: time limits",
@@ -1027,7 +1027,7 @@ def build_disputes(today: date) -> dict:
              ("report", "Engineer's report", 100, "Ignatius Calderbrook", ["Wilfred Ackerley"], [], engineer_7401),
              ("letter", "Letter declining the claim", 90, "Griselda Hoxton", ["Barnabas Hollowmere"], [],
               f"THORNMERE MUTUAL INSURANCE\n{L(90)}\nDear Mr Hollowmere,\nClaim DCL-7451. We are sorry to tell you that we cannot pay "
-              "this claim. Our engineer finds that the roof fixings had corroded over several years. Clause 2.1 of your policy "
+              "this claim. Our engineer finds that the roof fixings had corroded over several years. Clause 2.3 of your policy "
               "wording excludes gradual deterioration.\nGriselda Hoxton, claims manager"),
              ("letter", "Letter before action", 40, "Perpetua Quillon", ["Thornmere Mutual Insurance"], [],
               f"QUILLON & MARSH ADVOCATES\n{L(40)}\nLetter before action\nWe act for Hollowmere Cold Stores Ltd. The roof was torn "

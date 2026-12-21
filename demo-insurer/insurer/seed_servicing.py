@@ -148,10 +148,11 @@ def build_serviced_policies(today: date) -> dict:
 
 PREMIUMS = {"POL-2001": 780.0, "POL-2002": 640.0, "POL-2003": 520.0, "POL-2004": 760.0, "POL-2005": 690.0, "POL-2006": 580.0,
             "POL-2007": 1240.0, "POL-2008": 610.0, "POL-2009": 600.0, "POL-2010": 720.0, "POL-2011": 840.0, "POL-2012": 615.0,
-            "POL-2013": 480.0, "POL-2014": 810.0, "POL-2801": 700.0, "POL-2802": 547.5, "POL-2803": 730.0, "POL-2811": 795.0,
+            "POL-2013": 480.0, "POL-2014": 810.0, "POL-2018": 590.0, "POL-2801": 700.0, "POL-2802": 547.5, "POL-2803": 730.0, "POL-2811": 795.0,
             "POL-2812": 560.0, "POL-2813": 590.0, "POL-2814": 630.0, "POL-2821": 575.0, "POL-2822": 540.0,
             "POL-2823": 660.0}
-PLACED_BY = {"POL-2009": "BRK-7501", "POL-2010": "BRK-7501", "POL-2811": "BRK-7501", "POL-2812": "BRK-7502", "POL-2813": "BRK-7502",
+# POL-2018 is billed through Pennywhistle & Crane (BA-9113), so it is in that broker's book here too, at the premium billed.
+PLACED_BY = {"POL-2009": "BRK-7501", "POL-2010": "BRK-7501", "POL-2018": "BRK-7501", "POL-2811": "BRK-7501", "POL-2812": "BRK-7502", "POL-2813": "BRK-7502",
              "POL-2814": "BRK-7503", "POL-2822": "BRK-7503"}
 
 
@@ -327,6 +328,9 @@ def premium_pro_rata(policy: dict, present_annual: float | None, new_annual: flo
 
 
 def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on_iso: str, open_claims: list) -> dict:
+    """A customer asks to cancel "on" a day and keeps cover to the end of it. The policy system records a cancellation by
+    its first day without cover, so the same cancellation is the next day there: policy_system_cancellation_date. Counted
+    that way the two systems return the premium of the same days."""
     start, end = policy["period_start"], policy["period_end"]
     base = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual, "new_annual_premium": None,
             "currency": "USD"}
@@ -346,6 +350,7 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
                f"{long_date(end)}. {annual:,.2f} x {after} / {in_period} = {amount:,.2f}.")
     return {**base, "worked_out": True, "kind": "return_premium", "amount": amount, "days_in_the_period": in_period,
             "days_remaining": after, "counted_from": _shift(cancel_on_iso, 1) if after else None, "counted_to": end,
+            "policy_system_cancellation_date": _shift(cancel_on_iso, 1),
             "working": working, "note": f"A return premium of {usd(amount)} for the days after the cancellation date."}
 
 

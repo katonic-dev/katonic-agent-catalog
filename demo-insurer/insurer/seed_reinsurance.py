@@ -54,7 +54,7 @@ CHECK_LABELS = {"class": "class of business allowed", "territory": "territory", 
 BORDEREAU_KINDS = {"risks_bound": "risks bound in the month", "claims_paid": "claims paid in the month",
                    "cessions": "risks ceded to a treaty in the month"}
 CONTRACT_KINDS = {"binder": "binding authority (binder): a coverholder binds risks for the insurer",
-                  "excess_of_loss_per_risk": "excess of loss treaty, per risk: the reinsurer pays the part of a loss above the "
+                  "excess_of_loss_per_risk": "excess of loss treaty, per risk and per event: the reinsurer pays the part of a loss above the "
                                              "attachment point, up to the limit",
                   "quota_share": "quota share treaty: the reinsurer takes a fixed share of every risk and of every loss"}
 CLASS_LABELS = {"HH": "household buildings and contents", "LL": "let property (landlord's buildings and contents)",
@@ -161,14 +161,15 @@ def build_contracts(today: date) -> dict:
              "declared once. Every row adds up and the totals are the sum of the rows."),
         ])}
 
-    # Treaty 1: commercial property, excess of loss per risk, Greyfell Reinsurance Company.
+    # Treaty 1: commercial property, excess of loss per risk and per event, Greyfell Reinsurance Company. Term 6 adds the
+    # claims of one event together, so the treaty is named for both: a treaty per risk alone would not.
     out["TRY-8651"] = {
         "contract_id": "TRY-8651", "kind": "excess_of_loss_per_risk", "kind_label": CONTRACT_KINDS["excess_of_loss_per_risk"],
-        "title": "Commercial property excess of loss treaty, per risk", "status": "in_force",
+        "title": "Commercial property excess of loss treaty, per risk and per event", "status": "in_force",
         "counterparty": {"role": "reinsurer", "name": "Greyfell Reinsurance Company"},
         "period_start": R("2026-01-01"), "period_end": R("2026-12-31"), "treaty_year": R("2026-01-01")[:4], "currency": "USD",
         "figures": {"classes_covered": classes("CP"), "territory": ["Meridia"], "attachment_point": 250000.0, "limit": 750000.0,
-                    "reinstatements": 2, "annual_premium": 180000.0},
+                    "reinstatements": "not limited in number", "annual_premium": 180000.0},
         "terms": _terms([
             ("1", "Class covered", "measured", "Commercial property (class CP) written by the insurer. No other class."),
             ("2", "Territory", "measured", "Risks in Meridia."),
@@ -186,7 +187,7 @@ def build_contracts(today: date) -> dict:
              "and the limit apply once, to the sum. The claims handler records the event on each claim with an event id. Claims "
              "that carry no event id are each a loss alone."),
             ("7", "Reinstatement", "measured",
-             "After a recovery the limit is reinstated in full, up to two times in the treaty year. For each recovery the insurer "
+             "After a recovery the limit is reinstated in full. The number of reinstatements in the treaty year is not limited. For each recovery the insurer "
              "pays a reinstatement premium: the recovery divided by the limit, times the annual premium of USD 180,000.00."),
             ("8", "Raising a recovery", "for_reading",
              "A recovery is raised when the paid loss passes the attachment point, and again for each later payment on the same "
@@ -204,6 +205,7 @@ def build_contracts(today: date) -> dict:
                      "those hours is a loss alone, and so is a loss after them. An event id recorded before that day stands. Every "
                      "other term is unchanged."},
             {"endorsement": "2", "heading": "Notice of a recovery", "effective_from": R(EVENTS_READ_FROM), "amends_term": "8",
+             "notice_days": 60,
              "text": f"From {L(EVENTS_READ_FROM)} term 8 also asks for this: the reinsurance accountant gives the reinsurer notice "
                      "of each recovery in writing within 60 days after the payment that makes the paid loss pass the attachment "
                      "point. The notice carries the proof of loss, the record of each payment and, for claims read together as one "
@@ -857,7 +859,40 @@ def measure_event(group: list, treaty: dict) -> dict:
             "claims": claims, "within_the_hours": within, "from_the_endorsement": under, "sentence": " ".join(parts)}
 
 
-def recovery_for_claim(claim: dict, data: dict, read_with: list | None = None) -> dict:
+def notice_of_recovery(group: list, treaty: dict, raised_rows: list, today_iso: str | None) -> dict | None:
+    """Endorsement 2 of the excess of loss treaty: notice within its days after the payment that makes the paid loss pass
+    the attachment point. Measured only for a payment made on or after the day the endorsement starts."""
+    e = next((x for x in treaty.get("endorsements", []) if x.get("notice_days")), None)
+    attach, total, passed_on = treaty["figures"]["attachment_point"], 0.0, None
+    for day, amount in sorted((p["paid_on"], p["amount"]) for c in group for p in c["payments"]):
+        total = round(total + amount, 2)
+        if total > attach:
+            passed_on = day
+            break
+    if not e or not passed_on or passed_on < e["effective_from"]:
+        return None
+    due = plus_days(passed_on, e["notice_days"])
+    first_raised = min((r["raised_on"] for r in raised_rows), default=None)
+    out = {"endorsement": e["endorsement"], "days_of_the_term": e["notice_days"], "paid_loss_passed_the_attachment_point_on": passed_on,
+           "notice_due_by": due, "first_recovery_raised_on": first_raised}
+    if first_raised:
+        late = days_from(due, first_raised)
+        out.update(result="given_late" if late > 0 else "given_in_time", days_late=max(late, 0))
+        out["sentence"] = (f"The paid loss passed the attachment point on {long_date(passed_on)} and the first recovery was raised on "
+                           f"{long_date(first_raised)}" + (f", {plural(late, 'day')} after the {e['notice_days']} days of endorsement "
+                                                          f"{e['endorsement']} ended on {long_date(due)}." if late > 0 else
+                                                          f", within the {e['notice_days']} days of endorsement {e['endorsement']}."))
+    elif today_iso:
+        late = days_from(due, today_iso)
+        out.update(result="overdue" if late > 0 else "still_in_time", days_late=max(late, 0))
+        out["sentence"] = (f"The paid loss passed the attachment point on {long_date(passed_on)} and no recovery is raised. " + (
+            f"The {e['notice_days']} days of endorsement {e['endorsement']} ended on {long_date(due)}, {plural(late, 'day')} ago: "
+            "the notice is late. The reinsurance accountant is told." if late > 0 else
+            f"The {e['notice_days']} days of endorsement {e['endorsement']} end on {long_date(due)}."))
+    return out
+
+
+def recovery_for_claim(claim: dict, data: dict, read_with: list | None = None, today_iso: str | None = None) -> dict:
     """What a paid claim recovers under each treaty, with the working. The system does every sum and share. read_with
     names the claims read together with this one as one event under endorsement 1 of the excess of loss treaty, where
     no event id is recorded; without it a claim's recorded event id decides, as term 6 says."""
@@ -970,7 +1005,9 @@ def recovery_for_claim(claim: dict, data: dict, read_with: list | None = None) -
                                       recoverable=recoverable, raised_so_far=raised,
                                       recoveries_raised=[r["recovery_id"] for r in raised_rows], still_to_raise=still,
                                       to_raise_on_this_claim=max(mine, 0.0) if status != "recovery_raised_for_too_much" else 0.0,
-                                      reinstatement_premium=reinstatement, event=event, working=working))
+                                      reinstatement_premium=reinstatement, event=event, working=working,
+                                      notice_of_recovery=notice_of_recovery(group, treaty, raised_rows, today_iso)
+                                      if recoverable > 0 else None))
         else:  # quota share
             share_pct, cash = f["cession_percent"], f["cash_loss_limit"]
             share = round(paid * share_pct / 100, 2)

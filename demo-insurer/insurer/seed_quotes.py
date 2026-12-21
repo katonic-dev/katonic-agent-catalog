@@ -22,6 +22,8 @@ PRODUCTS = {
             {"field": "main_driver_date_of_birth", "type": "date", "what": "Date of birth of the main driver, as YYYY-MM-DD."},
             {"field": "claims_in_last_3_years", "type": "whole number", "what": "Claims made by the main driver in the last three years."},
             {"field": "named_drivers", "type": "list of names", "what": "Other drivers named on the policy. May be empty."},
+            {"field": "rating_area", "type": "choice", "choices": ["RA-1", "RA-2", "RA-3"], "optional": True,
+             "what": "The rating area of the address: RA-1 Port Ilvane, RA-2 Marlow Reach, RA-3 Tallowby. Left out, RA-1 is rated."},
         ]},
     "home": {
         "product": "home", "name": "Home", "wording_id": "TMI-HOM-02", "wording_version": "2", "term_days": 365,
@@ -32,6 +34,8 @@ PRODUCTS = {
             {"field": "construction", "type": "choice", "choices": ["standard", "timber_frame", "thatched"], "what": "How the home is built."},
             {"field": "flood_zone", "type": "choice", "choices": ["low", "medium", "high"], "what": "The flood zone of the address."},
             {"field": "claims_in_last_3_years", "type": "whole number", "what": "Claims made at the home in the last three years."},
+            {"field": "rating_area", "type": "choice", "choices": ["RA-1", "RA-2", "RA-3"], "optional": True,
+             "what": "The rating area of the address: RA-1 Port Ilvane, RA-2 Marlow Reach, RA-3 Tallowby. Left out, RA-1 is rated."},
         ]},
 }
 TABLES = {
@@ -44,6 +48,8 @@ TABLES = {
         "named_drivers": [{"value": "each named driver", "factor": 1.05}],
         "construction": [{"value": "standard", "factor": 1.0}, {"value": "timber_frame", "factor": 1.35}, {"value": "thatched", "factor": 1.8}],
         "flood_zone": [{"value": "low", "factor": 1.0}, {"value": "medium", "factor": 1.2}, {"value": "high", "factor": 1.2}],
+        # The three rating areas of servicing rule SR-2: a move to another area is re-rated with this factor.
+        "rating_area": [{"value": "RA-1", "factor": 1.0}, {"value": "RA-2", "factor": 0.95}, {"value": "RA-3", "factor": 0.9}],
     },
     "minimum_premium": MINIMUM_PREMIUM,
     "rules": [
@@ -72,6 +78,8 @@ def problems(product: str, risk: dict) -> list:
     out += [f"{k} is not a field of the {product} product." for k in risk if k not in known]
     for f in fields:
         v = risk.get(f["field"])
+        if (v is None or v == "") and f.get("optional"):
+            continue
         if v is None or v == "":
             out.append(f"{f['field']} is missing: {f['what']}")
         elif f["type"] == "choice" and v not in f["choices"]:
@@ -123,6 +131,9 @@ def rate(product: str, risk: dict, today: date) -> dict:
     factors.append({"factor": "deductible", "value": risk["deductible"], "multiplier": {500: 0.93, 1000: 0.85}.get(risk["deductible"], 1.0)})
     if claims >= 3:
         refer.append(rule("QR-3"))
+    if risk.get("rating_area"):  # a risk that names no area is rated for RA-1, whose factor is 1.0
+        factors.append({"factor": "rating_area", "value": risk["rating_area"],
+                        "multiplier": next(x["factor"] for x in TABLES["factors"]["rating_area"] if x["value"] == risk["rating_area"])})
     worked = base
     for f in factors:
         worked *= f["multiplier"]

@@ -773,3 +773,15 @@ def test_a_recovery_list_keeps_the_claims_read_together_and_the_reading(client):
     stray = {**reading, "words_aimed_at_a_reader": [{"claim_id": "RCL-8899", "quote": "x", "finding": "y"}]}
     assert "RCL-8899" in post(client, "/recovery-lists", {**body, "reading": stray}, 409)["detail"]
     assert get(client, "/recovery-lists/drafts")["count"] == 2
+
+
+def test_the_notice_of_a_recovery_is_measured_against_the_days_of_endorsement_2(client):
+    """RCL-8806 passed the attachment point on 1 Sep 2026: its 60 days ended on 31 Oct 2026 and nothing is raised."""
+    xl = lambda cid: next(x for x in get(client, f"/paid-claims/{cid}")["recovery"]["under_each_treaty"] if x["treaty_id"] == "TRY-8651")
+    late = xl("RCL-8806")["notice_of_recovery"]
+    assert (late["result"], late["notice_due_by"], late["days_late"]) == ("overdue", "2026-10-31", 26)
+    assert xl("RCL-8808")["notice_of_recovery"]["result"] == "still_in_time"
+    assert xl("RCL-8804")["notice_of_recovery"] is None    # it passed the attachment point before the endorsement started
+    assert xl("RCL-8801")["notice_of_recovery"] is None    # nothing is recoverable
+    treaty = get(client, "/contracts/TRY-8651")
+    assert treaty["figures"]["reinstatements"] == "not limited in number" and "per risk and per event" in treaty["title"]

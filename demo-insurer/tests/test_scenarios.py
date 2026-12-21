@@ -61,7 +61,7 @@ def test_a_search_finds_a_holder_with_one_word_misspelt_and_lists_all_with_no_te
 
 def test_the_wordings_and_the_one_endorsement(client):
     motor, home = get(client, "/policy/wordings/TMI-MOT-01"), get(client, "/policy/wordings/TMI-HOM-02")
-    assert motor["clause_count"] == 19 and home["clause_count"] == 20
+    assert motor["clause_count"] == 21 and home["clause_count"] == 20
     text = " ".join(c["text"] for c in motor["clauses"]).lower()
     assert "key" not in text and "unattended" not in text  # the wording is silent on a key left in the vehicle
     p = get(client, "/policy/policies/POL-2008")
