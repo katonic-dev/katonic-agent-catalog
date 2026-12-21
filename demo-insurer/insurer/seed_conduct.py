@@ -202,8 +202,8 @@ def build_complaints(today: date) -> dict:
         "work and a neighbour looked in on the house. I think your decision is wrong and I want it looked at again.")
     add("CMP-7103", "new", "web form", W(2), "Odalys Fenwright", "POL-2004", "CLM-4004",
         f"I reported the theft of my car on {L(7)} (claim CLM-4004). Since then nobody has told me what is happening or when I "
-        f"will hear. I am paying for a hire car every day. If I do not get a proper answer I will take this to the {C.country} Insurance "
-        "Authority.", acknowledged_on=W(1))
+        f"will hear. I am paying for a hire car every day. If I do not get a proper answer I will take this to the "
+        f"{C.regulator}.", acknowledged_on=W(1))
     add("CMP-7104", "new", "telephone", W(1), "Aldous Pennicott", "POL-2007", "CLM-4007",
         f"Note of a telephone call, in the customer's words. 'I have been out of my house since the fire on {L(3)}. I am staying "
         "with a neighbour and sleeping on a settee. Nobody from your company has told me whether you will pay for somewhere for me "
