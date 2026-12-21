@@ -15,6 +15,7 @@
   "demo-operator": {"name": "Larkstone Telecom", "plays": "a telecom operator"},
   "demo-port": {"name": "Ilvane Ports and Logistics", "plays": "a port and logistics operator"},
   "demo-retailer": {"name": "Rowanmere Group", "plays": "a retailer and restaurant operator"},
+  "demo-taiwan-company": {"name": "Rongxi Group (榕汐集團)", "plays": "a manufacturing and trading group in Taiwan, in Traditional Chinese: contracts, expense claims with 統一發票 and official documents (公文), with its legal, finance and office systems"},
   "demo-university": {"name": "Corrowdale University", "plays": "a university"},
   "demo-utility": {"name": "Quillmoor Utilities", "plays": "an electricity, water and gas utility"}
 }
