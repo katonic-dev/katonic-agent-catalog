@@ -24,7 +24,7 @@ from insurer.app import create_app
 from insurer.company import C
 from insurer.seed import build_all
 
-words = re.compile("USD|Thornmere|THORNMERE|thornmere-mutual|Meridia|MERIDIA")
+words = re.compile("USD|Thornmere|THORNMERE|thornmere-mutual|Meridia|MERIDIA|Arcady Insurance Authority")
 found = {}
 data = json.dumps(build_all(date(2026, 11, 26)), default=str)
 if words.search(data):
@@ -125,3 +125,12 @@ def test_a_file_that_is_not_there_stops_the_start(tmp_path):
     with pytest.raises(RuntimeError) as err:
         load_company({"INSURER_COMPANY_FILE": str(tmp_path / "none.json")})
     assert "cannot be read as JSON" in str(err.value)
+
+
+def test_the_settings_files_in_companies_can_all_be_used():
+    files = sorted((ROOT / "companies").glob("*.json"))
+    assert files
+    for path in files:
+        company = load_company({"INSURER_COMPANY_FILE": str(path)})
+        assert company.name and company.currency and company.grouping in ("thousands", "lakh")
+
