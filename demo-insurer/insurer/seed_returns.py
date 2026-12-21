@@ -6,11 +6,13 @@ of SCENARIOS.md. Every record is simulated.
 
 from __future__ import annotations
 
+from .company import C
+
 from datetime import date
 
 from .seed_policy import d_ago, d_ahead
 
-REGULATOR = "Meridia Insurance Authority"
+REGULATOR = C.regulator
 PREMIUM_LINES = [
     ("P1", "Premium written on new business and renewals"),
     ("P2", "Premium returned on cancellations"),
@@ -78,7 +80,7 @@ def build_returns(today: date, data: dict) -> dict:
         ret = {"return_id": rid, "kind": kind, "name": name, "regulator": REGULATOR, "period_start": d_ago(today, first_ago),
                "period_end": d_ago(today, last_ago), "due_on": d_ahead(today, due_in) if due_in >= 0 else d_ago(today, -due_in),
                "status": status, "filed_on": d_ago(today, filed_ago) if filed_ago else None, "filed_by": None,
-               "lines": [], "corrections": [], "review_drafts": [], "currency": "USD"}
+               "lines": [], "corrections": [], "review_drafts": [], "currency": C.currency}
         figures = by_the_records(data, ret)
         ret["lines"] = [{"line": line, "label": label, "prepared": figures[line]["value"]}
                         for line, label in (PREMIUM_LINES if kind == "premium" else CLAIM_LINES)]

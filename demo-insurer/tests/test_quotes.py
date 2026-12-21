@@ -108,3 +108,18 @@ def test_a_recommendation_is_a_draft(client, store):
     saved = post(client, "/quotes/quotes/QTE-3105/recommendations", {"recommendation": "QR-2: main driver is 19, vehicle 31,000. Premium 2,068.00. For the underwriter."})
     assert saved["kind"] == "draft" and get(client, "/quotes/quotes/QTE-3105/recommendations")["count"] == 1
     assert store.data["qt_quotes"]["QTE-3105"]["status"] == "referred" and get(client, "/quotes/quotes/QTE-3105")["drafts_saved"] == 1
+
+
+def test_the_rating_tables_hold_a_factor_for_each_rating_area():
+    """Servicing rule SR-2 sends a move to another rating area to be re-rated: the tables hold what it is re-rated with."""
+    from datetime import date
+    from insurer.seed_quotes import PRODUCTS, TABLES, rate
+    from insurer.seed_servicing import RATING_AREAS
+    assert [x["value"] for x in TABLES["factors"]["rating_area"]] == sorted(RATING_AREAS.values())
+    risk = {"vehicle": "Orrin Bay 1.6", "registration": "MR-1", "sum_insured": 20000, "deductible": 250,
+            "main_driver_date_of_birth": "1980-01-01", "claims_in_last_3_years": 0, "named_drivers": []}
+    plain, moved = rate("private_motor", risk, date(2026, 11, 26)), rate("private_motor", {**risk, "rating_area": "RA-3"}, date(2026, 11, 26))
+    assert plain["premium"] == 950.0 and "rating_area" not in [f["factor"] for f in plain["factors"]]
+    assert moved["premium"] == 855.0 and moved["factors"][-1] == {"factor": "rating_area", "value": "RA-3", "multiplier": 0.9}
+    assert "rating_area must be one of" in rate("private_motor", {**risk, "rating_area": "RA-9"}, date(2026, 11, 26))["problems"][0]
+    assert all(any(f["field"] == "rating_area" and f["optional"] for f in p["risk_fields"]) for p in PRODUCTS.values())

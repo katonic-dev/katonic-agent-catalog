@@ -348,7 +348,8 @@ def test_pa_8106_needs_no_pre_authorisation_on_the_fuller_plan(client):
     assert r["plan_position"] == {"position": "no_pre_authorisation_needed", "pre_authorisation_needed": False,
                                   "sentence": "Thornmere Health Complete needs no pre-authorisation for BEN-F05 MRI scans."}
     assert r["medical_policy"] is None
-    assert r["medical_policy_note"] == "No medical policy is read: the plan needs no pre-authorisation for the procedure."
+    assert r["medical_policy_note"] == ("No medical policy is read: the plan needs no pre-authorisation for the procedure. "
+                                        "The claim for it is still tested for medical necessity when it arrives.")
     assert r["cover_on_planned_date"]["in_force"] is True and r["member"]["cover_start"] == "2026-10-17"
 
 

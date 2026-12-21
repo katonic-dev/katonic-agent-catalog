@@ -1,0 +1,153 @@
+# 合約審閱, Code step 4: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second. The same text as chosen_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"(?<![A-Za-z0-9])(?:RNC|RNP|RNZ|RNE|RNB|HYR)-\d+(?![0-9])"
+NOTHING = "未儲存任何內容。"
+MOST_IDS = 40
+TOPICS = ("HYR-1", "HYR-2", "HYR-3", "HYR-4", "HYR-5", "HYR-6", "HYR-7", "HYR-8")
+MISSING = "缺少必備條款"
+DISAGREE = "正文與附件不一致"
+NOT_AGREED = "未約定"
+STANDINGS = ("標準立場", "可接受立場", "超出底線", "缺少必備條款", "正文與附件不一致", "未約定")
+NEITHER = "系統不判斷哪一處為準。"
+READ_KEYS = ("id", "title", "kind", "entity_id", "counterparty_id", "requested_by", "received_at", "total_in_body",
+             "clauses", "annex", "cover_letter", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_review", "counterparty", "entity", "requested_by", "received_written_out", "our_side",
+               "annex_total", "topic_measures", "standing_by_topic", "topics_not_in_the_playbook", "open_disputes",
+               "dispute_sentence", "records_that_may_disagree", "playbook_wording")
+MEASURE_KEYS = ("topic", "title", "standing", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _twd(amount):
+    return "新臺幣{:,.0f}元".format(float(amount))
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _measures(case):
+    return _worked(case)["topic_measures"]
+
+
+def _measure(case, topic):
+    return [m for m in _measures(case) if m["topic"] == topic][0]
+
+
+def _measure_faults(case):
+    """Each standing held to the record beside it, where the read gives the record."""
+    faults, worked = [], _worked(case)
+    held = {}
+    for cl in case["clauses"]:
+        if cl.get("topic"):
+            held.setdefault(cl["topic"], cl)
+    for m in _measures(case):
+        if (m["standing"] in (MISSING, NOT_AGREED)) is not (m["topic"] not in held):
+            faults.append("%s 的立場為%s，而合約%s約定該主題的條款" % (m["topic"], m["standing"],
+                                                              "沒有" if m["topic"] not in held else "有"))
+    hc1 = _measure(case, "HYR-1")
+    lines = (case["annex"] or {}).get("lines") or []
+    if "HYR-1" in held and lines:
+        body = float((held["HYR-1"].get("figures") or {}).get("total", case["total_in_body"]))
+        apart = abs(body - float(worked["annex_total"])) >= 0.005
+        if (hc1["standing"] == DISAGREE) is not apart:
+            faults.append("HYR-1 的立場為%s，而正文合約總價為%s、附件合計為%s" % (hc1["standing"], _twd(body),
+                                                                      _twd(worked["annex_total"])))
+        if hc1["standing"] == DISAGREE and NEITHER not in hc1["sentence"]:
+            faults.append("HYR-1 的立場為正文與附件不一致，但說明沒有寫明系統不判斷哪一處為準")
+    unheld = [cl["no"] for cl in case["clauses"] if not cl.get("topic")]
+    if [x.get("clause") for x in worked["topics_not_in_the_playbook"]] != unheld:
+        faults.append("手冊未涉及的條款不是合約中沒有登記主題的條款")
+    for x in worked["open_disputes"]:
+        if not _plain(x.get("sentence")) or x["sentence"] not in worked["dispute_sentence"]:
+            faults.append("未結爭議 %s 的說明不在爭議說明之中" % x.get("id"))
+    for item in worked["records_that_may_disagree"]:
+        if not isinstance(item, dict) or item.get("topic") not in TOPICS or not _plain(item.get("sentence")):
+            faults.append("一處可能不一致之處沒有 HYR-1 至 HYR-8 的主題或沒有說明")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the contract, held to the contract asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("合約的讀取結果不是一份合約審閱讀取。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("訊息寫明的是 %s，而讀取的合約是 %s。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s 的讀取結果缺少%s，審閱意見正是依據這些內容寫成。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["topic_measures"] or not (worked["counterparty"] or {}).get("id"):
+        raise SystemExit("法務系統沒有給出 %s 的衡量結果或交易對方，無從審閱。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["topic_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("一項衡量缺少%s" % "、".join(lacks))
+        elif m["standing"] not in STANDINGS:
+            faults.append("%s 的立場為「%s」，不在以下用語之內：%s" % (m["topic"], m["standing"], "、".join(STANDINGS)))
+        elif not _plain(m["title"]) or not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("%s 的衡量沒有名稱、說明或出處" % m["topic"])
+    if not faults and tuple(m["topic"] for m in worked["topic_measures"]) != TOPICS:
+        faults.append("衡量的主題為%s，而審閱意見應給出%s" % ("、".join(m["topic"] for m in worked["topic_measures"]),
+                                                    "、".join(TOPICS)))
+    if not faults and worked["standing_by_topic"] != {m["topic"]: m["standing"] for m in worked["topic_measures"]}:
+        faults.append("各主題的立場與其衡量的立場不一致")
+    if not faults and not isinstance(worked["records_that_may_disagree"], list):
+        faults.append("可能不一致之處不是一個列表")
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s 的讀取結果自相矛盾：%s。%s" % (case["id"], "；".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the contract names: its counterparty, the employee who asked for the review and the signing entity."""
+    return _once([case["counterparty_id"], case["requested_by"], case["entity_id"]])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the contract, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+def chosen_ids(first, second, result, case, asked=""):
+    """The ids to read for the answer the rest of the graph uses: the first where the first check passed, else the second."""
+    passed = (_loaded(result) or {}).get("passed") is True
+    return answer_ids(first if passed else second, case, asked)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_contract_review}}
+first = r'''$n_contract_reader.text'''
+second = r'''$n_contract_reader_second_reading.text'''
+result = r'''$n_check_the_first_answer.result'''
+print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_contract.result")), end="")
