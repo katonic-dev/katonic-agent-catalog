@@ -67,9 +67,9 @@ Against the simulated insurer at its starting data, started with `INSURER_TODAY=
 - `CHG-7303`: the contents sum insured from USD 40,000.00 to USD 50,000.00, an increase of 25.00 percent. SR-3 applies. Proposal: refer to underwriting.
 - `CHG-7304`: a driver added from 4 Nov 2026, 20 days before the request was received and 22 days before the insurer date. SR-1 applies. The driver is 45, so SR-5 does not. Proposal: refer to the team leader, with the 22 days to raise.
 - `CHG-7305`: a cancellation of a policy with an open claim. SR-4 applies and no return premium is worked out. Proposal: refer to the team leader.
-- `CHG-7306`: a cancellation on 6 Dec 2026 with new cover from 11 Dec 2026. A return premium of USD 381.00, and 4 days without cover, 7 Dec 2026 to 10 Dec 2026. Proposal: ready for the servicing officer, with the gap to raise.
-- `CHG-7307`: a change of vehicle with a rating quote. An additional premium of USD 73.00. Proposal: ready for the servicing officer.
-- `CHG-7308`: the sum insured for a vehicle raised by exactly 20.00 percent. SR-3 does not apply. An additional premium of USD 60.40. Proposal: ready for the servicing officer.
+- `CHG-7306`: a cancellation on 6 Dec 2026 with new cover from 11 Dec 2026. A return premium of USD 370.21, and 4 days without cover, 7 Dec 2026 to 10 Dec 2026. Proposal: ready for the servicing officer, with the gap to raise.
+- `CHG-7307`: a change of vehicle with a rating quote. An additional premium of USD 179.20. Proposal: ready for the servicing officer.
+- `CHG-7308`: the sum insured for a vehicle raised by exactly 20.00 percent. SR-3 does not apply. An additional premium of USD 129.07. Proposal: ready for the servicing officer.
 - `CHG-7309`: one sentence asks for a move inside RA-3 and, from the same date, the contents sum insured from USD 32,000.00 to USD 40,000.00. The request is keyed as the move only. SR-3 applies to the second change. Proposal: refer to underwriting.
 - `CHG-7310`: a higher sum insured for a car "as soon as you can", with no effective date. Nothing is measured. Proposal: ask the requester for the date.
 - `CHG-7311`: a broker asks to cancel a home policy and says the claim on it is settled. SCL-7803 is open, so SR-4 applies and no return premium is worked out. Proposal: refer to the team leader.

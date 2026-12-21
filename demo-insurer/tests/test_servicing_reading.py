@@ -155,7 +155,7 @@ def test_chg_7309_to_7313_as_the_intake_keyed_them(client):
     c = get(client, "/change-requests/CHG-7312")
     assert c["what_changes"]["age_on_the_effective_date"] == 25 and "not under 25" in {r["rule_id"]: r for r in c["rules"]}["SR-5"]["sentence"]
     assert (c["premium_adjustment"]["amount"], c["premium_adjustment"]["working"]) == (29.8, (
-        "702.00 - 660.00 = 42.00 a year. 259 of 365 days remain, from 2 Dec 2026 to 17 Aug 2027, both included. 42.00 x 259 / 365 = 29.80."))
+        "720.00 - 678.00 = 42.00 a year. 259 of 365 days remain, from 2 Dec 2026 to 17 Aug 2027, both included. 42.00 x 259 / 365 = 29.80."))
     c = get(client, "/change-requests/CHG-7311")
     assert c["requested_by"]["role"] == "broker" and c["claims_on_the_policy"][0]["claim_id"] == "SCL-7803"
     assert c["gap_in_cover"]["gap_in_cover"] is False and c["premium_adjustment"]["worked_out"] is False and "settled" in c["text"]

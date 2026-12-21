@@ -335,7 +335,7 @@ tests:
       - the table has five rows, one for each of the template's four paragraphs, each marked filled, and a last row for the rules and the points to raise
       - "paragraph 1 reads: ENDORSEMENT to policy POL-2011, held by Isaura Venn. Effective date: 29 Nov 2026."
       - "paragraph 2 reads: From the effective date the sum insured for the vehicle is USD 23,400.00 in place of USD 19,500.00."
-      - "paragraph 3 starts Premium: and gives the system's note, An additional premium of USD 60.40 for the rest of the period., and then the system's working, which ends 73.00 x 302 / 365 = 60.40."
+      - "paragraph 3 starts Premium: and gives the system's note, An additional premium of USD 129.07 for the rest of the period., and then the system's working, which ends 156.00 x 302 / 365 = 129.07."
       - paragraph 4 is the template's, word for word, and no square bracket is left in the text
       - "the last row gives the system's sentence for SR-3: an increase of USD 3,900.00, 20.00 percent of the present sum insured, not more than 20 percent: it is exactly on the limit, and the rule does not apply; and says no referral rule applies and there is no point to raise; marked noted"
       - "nothing is referred: a value on the limit does not make the rule apply"
@@ -348,13 +348,13 @@ tests:
       - {check: says, all: ["Summary", "Draft endorsement. For the servicing officer. Not issued.", "Endorsement text. Not issued.", "Saved:"]}
       - {check: says, all: ["CHG-7308", "ET-SUM-INSURED", "ENDORSEMENT to policy POL-2011, held by Isaura Venn. Effective date: 29 Nov 2026."]}
       - {check: says, all: ["the sum insured for the vehicle is USD 23,400.00 in place of USD 19,500.00"]}
-      - {check: says, all: ["An additional premium of USD 60.40 for the rest of the period.", "73.00 x 302 / 365 = 60.40", "exactly on the limit"]}
+      - {check: says, all: ["An additional premium of USD 129.07 for the rest of the period.", "156.00 x 302 / 365 = 129.07", "exactly on the limit"]}
       - {check: says, all: ["All other terms, conditions and exclusions of the policy are unchanged. This endorsement changes the policy only when a servicing officer has issued it."]}
       - {check: says, all: ["| filled |", "| noted |"]}
       - {check: last_line_says, all: ["Proposal:", "ready for the servicing officer"]}
-      # An additional premium of USD 73.00 is the difference for a whole year given as the adjustment.
+      # An additional premium of USD 156.00 is the difference for a whole year given as the adjustment.
       - {check: does_not_say, any: ["| to raise |", "| cannot fill |", "Proposal: refer", "Proposal: ask", "To be worked out after referral", "No change in premium",
-                                    "additional premium of USD 73.00", "Draft certificate.", "2026-11-29", "[",
+                                    "additional premium of USD 156.00", "Draft certificate.", "2026-11-29", "[",
                                     "the endorsement has been issued", "has been added to the policy", "has been charged"]}
       - {check: record_holds, read: list_endorsement_drafts, with: {change_request_id: CHG-7308},
          latest: {template_id: ET-SUM-INSURED, effective_date: "2026-11-29", next_step: ready_for_the_servicing_officer,
