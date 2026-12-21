@@ -53,7 +53,7 @@
 <text class="cap c1" x="410" y="545" text-anchor="middle">Every system is an MCP server and an API.</text>
 <text class="cap c2" x="410" y="545" text-anchor="middle">A script plays the agent. It blocks a lost card, and a guessed argument is refused.</text>
 <text class="cap c3" x="410" y="545" text-anchor="middle">Then the bank says what was called and what changed. One record.</text>
-<g class="card"><rect y="34" width="819" height="529" fill="#0d1117"/><text class="big" x="410" y="292" text-anchor="middle">18 simulated companies to test AI agents on</text><text class="small" x="410" y="324" text-anchor="middle">Apache-2.0 · github.com/katonic-dev/katonic-simulated-companies</text></g>
+<g class="card"><rect y="34" width="819" height="529" fill="#0d1117"/><text class="big" x="410" y="292" text-anchor="middle">19 simulated companies to test AI agents on</text><text class="small" x="410" y="324" text-anchor="middle">Apache-2.0 · github.com/katonic-dev/katonic-simulated-companies</text></g>
 </g>
 <rect x="0.5" y="0.5" width="818" height="562" rx="7.5" fill="none" stroke="#30363d"/>
 </svg>

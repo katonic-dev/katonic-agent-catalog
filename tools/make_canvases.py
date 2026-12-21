@@ -91,6 +91,7 @@ PACKS = {
     "government": {"agent_specs": "demo-municipality/tools/workflows"},
     "healthcare": {"agent_specs": "demo-health/tools/workflows"},
     "china": {"spec": "demo-china-company/tools/workflows", "request_title": "请求", "result_title": "结果"},
+    "taiwan": {"spec": "demo-taiwan-company/tools/workflows", "request_title": "請求", "result_title": "結果"},
 }
 
 
@@ -102,7 +103,7 @@ def generated_packs():
     return sorted(yaml.safe_load(p.read_text(encoding="utf-8"))["pack"] for p in REPO.glob("*/tools/pack.yaml"))
 
 
-WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education", "china"] + generated_packs()
+WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education", "china", "taiwan"] + generated_packs()
 WRITTEN_ELSEWHERE = {
     "utilities": "demo-utility/tools/make_workflow_files.py, from demo-utility/tools/workflows/<agent>.yaml",
 }
