@@ -153,7 +153,7 @@ def find_contract(message):
     if not found:
         raise SystemExit("訊息中沒有寫明%s編號。請給出合約編號，例如 %s。%s" % (NAMED, EXAMPLE, NOTHING))
     if len(found) > 1:
-        raise SystemExit("訊息只能寫明一份%s，現在寫明瞭%s。%s" % (NAMED, _and(found), NOTHING))
+        raise SystemExit("訊息只能寫明一份%s，現在寫明了%s。%s" % (NAMED, _and(found), NOTHING))
     return found[0]
 
 

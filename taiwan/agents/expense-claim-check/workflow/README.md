@@ -2,7 +2,7 @@
 
 **In English.** This is how Expense Claim Check is built: a model-led workflow. The finance system measures an expense claim against the company's expense rules FYR-1 to FYR-7 from the figures the claimant typed in: an invoice attached to each line, the line's amount against the invoice's total, the invoice's buyer against the entity that bears the cost, the invoice's date against the window, the amount against the limit of the category for the claimant's grade, an invoice number claimed twice, and the approval level the total needs. A model agent, the claim reader, reads the purpose, the item each invoice names, the remarks and the notes, picks for each line the expense category the words support from the system's list, and answers with picks and findings that quote the words; code steps hold every quote, id, line and figure to the records, refuse an answer that leaves a text unquoted or a line without a pick, a pick of another category not marked to look at, or a line where the amount and the invoice disagree left unmarked, give one second reading, write the rows from the system's measures with the rule's own words, keep the rules' proposal and save a draft for the finance specialist. The steps, the prompts and the code are below; the tests that hold the code are in `demo-taiwan-company/tests/test_workflow_steps_expense_claim_check.py`.
 
-這是本AI 代理的構建方式：模型主導的工作流程。財務系統按公司費用報銷辦法 FYR-1 至 FYR-7 衡量一份報銷單的每一行：是否附有發票、報銷金額與發票總計是否一致、發票的買受人與費用歸屬公司是否一致、發票開立日期是否在報銷期限內、金額是否超出該類別按報銷人職級的限額，每一項都依據報銷人錄入的數字。它列出與本單其他行或其他報銷單重複的每個發票號碼（控制點，不指向任何人）、報銷總額所需的核決層級，以及每個不符合制度的行所依據的制度原文。沒有任何系統閱讀文字本身：報銷事由、發票的品名和備註、報銷人的附註。例如，申報為交通費的一行，系統按交通費不設限額衡量為符合制度，不管發票的品名寫的是不是餐飲服務。系統不閱讀文字也能看出的，它列在 `records_that_may_disagree` 之下：報銷金額與發票總計不同。圖中的閱讀交給一個已發布的聊天AI 代理，即報銷單閱讀者，它的說明是 [`../instructions.md`](../instructions.md)，它的工具是 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的只讀操作。它按提交的原樣閱讀報銷單，自己選擇查閱什麼，為每一行從系統給出的費用類別中選出文字所支持的類別，用一個 JSON 物件回答。隨後，程式碼步驟讀取回答中提到的每條記錄，把回答與這些記錄逐一核對，檢查每一行都有一項類別判斷、由人寫下的每段文字都被引用、與申報類別不同的判斷和系統列出的每一處可能不一致之處都標為需關注，把問題交回報銷單閱讀者做一次第二次閱讀，並用同樣的核對檢查改正後的回答，然後根據系統的衡量寫出各行，保留制度的提議，把草稿連同判斷和發現一起儲存，寫出答覆。
+這是本 AI 代理的構建方式：模型主導的工作流程。財務系統按公司費用報銷辦法 FYR-1 至 FYR-7 衡量一份報銷單的每一行：是否附有發票、報銷金額與發票總計是否一致、發票的買受人與費用歸屬公司是否一致、發票開立日期是否在報銷期限內、金額是否超出該類別按報銷人職級的限額，每一項都依據報銷人錄入的數字。它列出與本單其他行或其他報銷單重複的每個發票號碼（控制點，不指向任何人）、報銷總額所需的核決層級，以及每個不符合制度的行所依據的制度原文。沒有任何系統閱讀文字本身：報銷事由、發票的品名和備註、報銷人的附註。例如，申報為交通費的一行，系統按交通費不設限額衡量為符合制度，不管發票的品名寫的是不是餐飲服務。系統不閱讀文字也能看出的，它列在 `records_that_may_disagree` 之下：報銷金額與發票總計不同。圖中的閱讀交給一個已發布的聊天 AI 代理，即報銷單閱讀者，它的說明是 [`../instructions.md`](../instructions.md)，它的工具是 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的只讀操作。它按提交的原樣閱讀報銷單，自己選擇查閱什麼，為每一行從系統給出的費用類別中選出文字所支持的類別，用一個 JSON 物件回答。隨後，程式碼步驟讀取回答中提到的每條記錄，把回答與這些記錄逐一核對，檢查每一行都有一項類別判斷、由人寫下的每段文字都被引用、與申報類別不同的判斷和系統列出的每一處可能不一致之處都標為需關注，把問題交回報銷單閱讀者做一次第二次閱讀，並用同樣的核對檢查改正後的回答，然後根據系統的衡量寫出各行，保留制度的提議，把草稿連同判斷和發現一起儲存，寫出答覆。
 
 這種形式見[AI 代理資料夾格式](../../../../docs/agent-folder-format.md#the-model-led-agent)。
 
@@ -56,14 +56,14 @@
 | 14 | 寫出答覆 | Code | [`code-step-7-write-the-reply.py.txt`](code-step-7-write-the-reply.py.txt)，讀取第3、12、13步的輸出 | 答覆：摘要、已儲存一行、標題、表格、閱讀者的判斷和發現以及提議 |
 | 15 | 結果 | Output | `$n_write_the_reply.result` | 財務專員看到的內容 |
 
-一次執行呼叫兩次模型，即兩個AI 代理步驟，都呼叫同一個已發布的報銷單閱讀者，每次呼叫內部各自呼叫工具。第一次回答通過時，第二次呼叫很短：只要求回覆「未改動」一詞，不再查閱。
+一次執行呼叫兩次模型，即兩個 AI 代理步驟，都呼叫同一個已發布的報銷單閱讀者，每次呼叫內部各自呼叫工具。第一次回答通過時，第二次呼叫很短：只要求回覆「未改動」一詞，不再查閱。
 
 關於這些步驟：
 
 - **報銷單閱讀者按提交的原樣閱讀報銷單。** 它持有 `get_expense_claim`，也可以用 `get_expense_claim_review` 讀取制度的衡量結果，用 `get_expense_rules` 讀取費用報銷辦法，用 `read_finance_records` 讀取其他報銷單、員工、部門和制度條目。它不持有儲存操作：只有第13步儲存。
 - **閱讀者引用的每段文字都在報銷單上。** 報銷事由、發票的品名和備註、附註都儲存在報銷單上，所以針對它們的判斷和發現寫報銷單的編號，`read_finance_records` 按原樣給出報銷單、報銷人、費用歸屬公司和部門。閱讀者不需要第二個連線。
 - **兩個工具步驟按編號讀取記錄**，每次回答一個，這樣第二次回答第一次沒有提到的記錄，會在核對之前先被讀取。
-- **AI 代理步驟只呼叫已發布的AI 代理，需要已發布AI 代理的編號。** 第4步和第8步呼叫同一個已發布的報銷單閱讀者。畫布中兩處都用 `PICK-YOUR-PUBLISHED-AGENT` 佔位。
+- **AI 代理步驟只呼叫已發布的 AI 代理，需要已發布 AI 代理的編號。** 第4步和第8步呼叫同一個已發布的報銷單閱讀者。畫布中兩處都用 `PICK-YOUR-PUBLISHED-AGENT` 佔位。
 - **AI 代理的回覆在程式碼步驟中以 `r'''$n_claim_reader.text'''` 和 `r'''$n_claim_reader_second_reading.text'''` 讀取。** 第5、7、9、11、12步取第一個 `{` 與最後一個 `}` 之間的文字並解析：單獨的物件、程式碼塊中的物件，或放在一個鍵之下的物件。
 - **第二次閱讀的訊息**是第7步的 `message` 欄位。第一次回答通過時，是固定的一句話：「你上一次的回答未發現問題。只回覆「未改動」這一個詞，不要再查閱任何記錄。」沒有通過時，依次是第4步的訊息、「你的回答因以下問題被退回：」及每個問題各佔一行、「你的回答是：」及第一次回答全文，最後是重新給出完整改正物件的要求。
 - **第12步再次取同一個回答**，用與第11步相同的函式，所以儲存的判斷和發現就是核對過的內容。
@@ -75,7 +75,7 @@
 
 ## 觸發方式
 
-本AI 代理由事件啟動，也可以手動啟動。財務系統收到一份員工提交的報銷單時，發出到達事件 `expense-claim-submitted`，帶有報銷單編號；在模擬公司上，`POST /admin/simulate/expense-claim-submitted` 會讓一份報銷單到達，編號從 FYD-5170 起。員工也可以在 Work Room 的自動化中啟動，表單只有一個必填欄位 claim_id。一次執行審核一份報銷單。
+本 AI 代理由事件啟動，也可以手動啟動。財務系統收到一份員工提交的報銷單時，發出到達事件 `expense-claim-submitted`，帶有報銷單編號；在模擬公司上，`POST /admin/simulate/expense-claim-submitted` 會讓一份報銷單到達，編號從 FYD-5170 起。員工也可以在 Work Room 的自動化中啟動，表單只有一個必填欄位 claim_id。一次執行審核一份報銷單。
 
 第2步從執行傳送的任何位置取出編號：單獨的編號（`FYD-5101`）、句子中的編號、表單欄位名之後的編號（`claim_id: FYD-5101` 或 `claim_id FYD-5101`）、以 JSON 文字給出的表單（`{"claim_id": "FYD-5101"}`）以及其後再跟欄位的形式、大寫或小寫字母，以及到達事件自己的訊息。同一個編號出現兩次只算一次。緊貼漢字的編號也能取出，例如「報銷單FYD-5101已提交」。[`../workflow.yaml`](../workflow.yaml) 給出觸發方式、表單，以及工作流程構建後要檢查的內容。
 
@@ -104,9 +104,9 @@
 
 ## 手動構建
 
-1. 先構建報銷單閱讀者。在 Katonic Studio 中建立一個聊天AI 代理（「Answer questions」，工具呼叫），使用 Reasoning 檔位，命名為「報銷單閱讀者」。把 [`../instructions.md`](../instructions.md) 貼上為說明，在連線財務系統的連線上選擇 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的四個工具。不要給它 `save_expense_claim_review`。掛上你的防護規則配置。在測試頁中用「閱讀報銷單 FYD-5106，供報銷審核使用。」測試，然後發布，記下已發布AI 代理的編號。
+1. 先構建報銷單閱讀者。在 Katonic Studio 中建立一個聊天 AI 代理（「Answer questions」，工具呼叫），使用 Reasoning 檔位，命名為「報銷單閱讀者」。把 [`../instructions.md`](../instructions.md) 貼上為說明，在連線財務系統的連線上選擇 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的四個工具。不要給它 `save_expense_claim_review`。掛上你的防護規則配置。在測試頁中用「閱讀報銷單 FYD-5106，供報銷審核使用。」測試，然後發布，記下已發布 AI 代理的編號。
 2. 選擇 New agent、「Automate a process」、「Blank workflow」，開啟 YAML，貼上 [`../workflow.canvas.yaml`](../workflow.canvas.yaml)，按 Apply。也可以按上表手動構建各步驟。
-3. 開啟兩個AI 代理步驟，把 `PICK-YOUR-PUBLISHED-AGENT` 換成已發布的報銷單閱讀者的編號。兩個步驟呼叫同一個AI 代理。
+3. 開啟兩個 AI 代理步驟，把 `PICK-YOUR-PUBLISHED-AGENT` 換成已發布的報銷單閱讀者的編號。兩個步驟呼叫同一個 AI 代理。
 4. 開啟每個工具步驟，在財務系統的連線上選擇它的工具，參數按上表填寫。選擇工具之後檢查參數，構建器可能會重置參數。`save_expense_claim_review` 寫入草稿：發布之前，請管理員新增一條自動批准它的工具核准策略，如 [`../agent.yaml`](../agent.yaml) 中 `changes` 所說。
 5. 用 `FYD-5108` 執行一次測試，使各步驟的輸出出現在「Insert variable」之下，並檢查你的步驟編號就是程式碼檔案中的 `n_` 名稱。一次執行儲存一份草稿，第二次執行儲存下一個版本：無需重置。
 6. 發布，從 Work Room 的自動化中啟動，並把到達事件 `expense-claim-submitted` 的訂閱指向它的 webhook。

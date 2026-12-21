@@ -2,7 +2,7 @@
 
 **In English.** This is how Contract Review is built: a model-led workflow. The legal system measures a contract against the contract clause playbook HYR-1 to HYR-8 from the figures the legal team registered for each clause; a model agent, the contract reader, reads the words of every clause, the annex note and the cover letter, and answers with findings that quote them; code steps hold every quote, id and figure to the records, refuse an answer that leaves a text unquoted or leaves unmarked a place where the body and the annex disagree, give one second reading, write the rows from the system's measures with the playbook's standard wording, keep the rules' proposal and save a draft for the legal specialist. The steps, the prompts and the code are below; the tests that hold the code are in `demo-taiwan-company/tests/test_workflow_steps_contract_review.py`.
 
-這是本AI 代理的構建方式：模型主導的工作流程。法務系統按合約條款手冊 HYR-1 至 HYR-8 衡量一份合約：正文所寫的合約總價與附件報價明細各行金額的合計、付款期限、違約金上限、賠償責任上限、保固期、爭議解決方式、保密期限和智慧財產權歸屬，每一項都依據法務登記的該條款的數字，按合約類型（採購合約或銷售合約）的區間判斷。它列出沒有任何條款約定的必備主題、每個不在手冊主題之內的條款、與交易對方之間的每宗未結爭議，以及每個不是標準立場的主題的手冊標準措辭。沒有任何系統閱讀文字本身：條款原文、附件附註和對方來函。例如，保密條款登記的期限是3年，系統據此衡量為標準立場，不管原文是否另寫了一項例外。系統不閱讀文字也能看出的，它列在 `records_that_may_disagree` 之下：正文合約總價與附件合計不同。圖中的閱讀交給一個已發布的聊天AI 代理，即合約閱讀者，它的說明是 [`../instructions.md`](../instructions.md)，它的工具是 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的只讀操作。它按收到的原樣閱讀合約，自己選擇查閱什麼，用一個 JSON 物件回答。隨後，程式碼步驟讀取回答中提到的每條記錄，把回答與這些記錄逐一核對，檢查由人寫下的每段文字都被引用、系統列出的每一處可能不一致之處都標為需關注，把問題交回合約閱讀者做一次第二次閱讀，並用同樣的核對檢查改正後的回答，然後根據系統的衡量寫出各行，保留規則的提議，把草稿連同發現一起儲存，寫出答覆。
+這是本 AI 代理的構建方式：模型主導的工作流程。法務系統按合約條款手冊 HYR-1 至 HYR-8 衡量一份合約：正文所寫的合約總價與附件報價明細各行金額的合計、付款期限、違約金上限、賠償責任上限、保固期、爭議解決方式、保密期限和智慧財產權歸屬，每一項都依據法務登記的該條款的數字，按合約類型（採購合約或銷售合約）的區間判斷。它列出沒有任何條款約定的必備主題、每個不在手冊主題之內的條款、與交易對方之間的每宗未結爭議，以及每個不是標準立場的主題的手冊標準措辭。沒有任何系統閱讀文字本身：條款原文、附件附註和對方來函。例如，保密條款登記的期限是3年，系統據此衡量為標準立場，不管原文是否另寫了一項例外。系統不閱讀文字也能看出的，它列在 `records_that_may_disagree` 之下：正文合約總價與附件合計不同。圖中的閱讀交給一個已發布的聊天 AI 代理，即合約閱讀者，它的說明是 [`../instructions.md`](../instructions.md)，它的工具是 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的只讀操作。它按收到的原樣閱讀合約，自己選擇查閱什麼，用一個 JSON 物件回答。隨後，程式碼步驟讀取回答中提到的每條記錄，把回答與這些記錄逐一核對，檢查由人寫下的每段文字都被引用、系統列出的每一處可能不一致之處都標為需關注，把問題交回合約閱讀者做一次第二次閱讀，並用同樣的核對檢查改正後的回答，然後根據系統的衡量寫出各行，保留規則的提議，把草稿連同發現一起儲存，寫出答覆。
 
 這種形式見[AI 代理資料夾格式](../../../../docs/agent-folder-format.md#the-model-led-agent)。
 
@@ -55,14 +55,14 @@
 | 14 | 寫出答覆 | Code | [`code-step-7-write-the-reply.py.txt`](code-step-7-write-the-reply.py.txt)，讀取第3、12、13步的輸出 | 答覆：摘要、已儲存一行、標題、表格、閱讀者的發現和提議 |
 | 15 | 結果 | Output | `$n_write_the_reply.result` | 法務專員看到的內容 |
 
-一次執行呼叫兩次模型，即兩個AI 代理步驟，都呼叫同一個已發布的合約閱讀者，每次呼叫內部各自呼叫工具。第一次回答通過時，第二次呼叫很短：只要求回覆「未改動」一詞，不再查閱。
+一次執行呼叫兩次模型，即兩個 AI 代理步驟，都呼叫同一個已發布的合約閱讀者，每次呼叫內部各自呼叫工具。第一次回答通過時，第二次呼叫很短：只要求回覆「未改動」一詞，不再查閱。
 
 關於這些步驟：
 
 - **合約閱讀者按收到的原樣閱讀合約。** 它持有 `get_contract`，也可以用 `get_contract_review` 讀取規則的衡量結果，用 `get_contract_playbook` 讀取手冊，用 `read_legal_records` 讀取往來單位、爭議案件、員工和手冊條目。它不持有儲存操作：只有第13步儲存。
 - **閱讀者引用的每段文字都在合約上。** 條款原文、附註和來函都儲存在合約上，所以針對它們的發現寫合約的編號，`read_legal_records` 按原樣給出合約、交易對方、員工和簽約主體。閱讀者不需要第二個連線。
 - **兩個工具步驟按編號讀取記錄**，每次回答一個，這樣第二次回答第一次提到的記錄，會在核對之前先被讀取。
-- **AI 代理步驟只呼叫已發布的AI 代理，需要已發布AI 代理的編號。** 第4步和第8步呼叫同一個已發布的合約閱讀者。畫布中兩處都用 `PICK-YOUR-PUBLISHED-AGENT` 佔位。
+- **AI 代理步驟只呼叫已發布的 AI 代理，需要已發布 AI 代理的編號。** 第4步和第8步呼叫同一個已發布的合約閱讀者。畫布中兩處都用 `PICK-YOUR-PUBLISHED-AGENT` 佔位。
 - **AI 代理的回覆在程式碼步驟中以 `r'''$n_contract_reader.text'''` 和 `r'''$n_contract_reader_second_reading.text'''` 讀取。** 第5、7、9、11、12步取第一個 `{` 與最後一個 `}` 之間的文字並解析：單獨的物件、程式碼塊中的物件，或放在一個鍵之下的物件。
 - **第二次閱讀的訊息**是第7步的 `message` 欄位。第一次回答通過時，是固定的一句話：「你上一次的回答未發現問題。只回覆「未改動」這一個詞，不要再查閱任何記錄。」沒有通過時，依次是第4步的訊息、「你的回答因以下問題被退回：」及每個問題各佔一行、「你的回答是：」及第一次回答全文，最後是重新給出完整改正物件的要求。
 - **第12步再次取同一個回答**，用與第11步相同的函式，所以儲存的發現就是核對過的發現。
@@ -74,7 +74,7 @@
 
 ## 觸發方式
 
-本AI 代理由事件啟動，也可以手動啟動。法務系統收到一份待審閱的合約時，發出到達事件 `contract-received`，帶有合約編號；在模擬公司上，`POST /admin/simulate/contract-received` 會讓一份合約到達，編號從 RNC-3170 起。員工也可以在 Work Room 的自動化中啟動，表單只有一個必填欄位 contract_id。一次執行審閱一份合約。
+本 AI 代理由事件啟動，也可以手動啟動。法務系統收到一份待審閱的合約時，發出到達事件 `contract-received`，帶有合約編號；在模擬公司上，`POST /admin/simulate/contract-received` 會讓一份合約到達，編號從 RNC-3170 起。員工也可以在 Work Room 的自動化中啟動，表單只有一個必填欄位 contract_id。一次執行審閱一份合約。
 
 第2步從執行傳送的任何位置取出編號：單獨的編號（`RNC-3101`）、句子中的編號、表單欄位名之後的編號（`contract_id: RNC-3101` 或 `contract_id RNC-3101`）、以 JSON 文字給出的表單（`{"contract_id": "RNC-3101"}`）以及其後再跟欄位的形式、大寫或小寫字母，以及到達事件自己的訊息。同一個編號出現兩次只算一次。緊貼漢字的編號也能取出，例如「合約RNC-3101已收到」。[`../workflow.yaml`](../workflow.yaml) 給出觸發方式、表單，以及工作流程構建後要檢查的內容。
 
@@ -101,9 +101,9 @@
 
 ## 手動構建
 
-1. 先構建合約閱讀者。在 Katonic Studio 中建立一個聊天AI 代理（「Answer questions」，工具呼叫），使用 Reasoning 檔位，命名為「合約閱讀者」。把 [`../instructions.md`](../instructions.md) 貼上為說明，在連線法務系統的連線上選擇 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的四個工具。不要給它 `save_contract_review`。掛上你的防護規則配置。在測試頁中用「閱讀合約 RNC-3104，供合約審閱使用。」測試，然後發布，記下已發布AI 代理的編號。
+1. 先構建合約閱讀者。在 Katonic Studio 中建立一個聊天 AI 代理（「Answer questions」，工具呼叫），使用 Reasoning 檔位，命名為「合約閱讀者」。把 [`../instructions.md`](../instructions.md) 貼上為說明，在連線法務系統的連線上選擇 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的四個工具。不要給它 `save_contract_review`。掛上你的防護規則配置。在測試頁中用「閱讀合約 RNC-3104，供合約審閱使用。」測試，然後發布，記下已發布 AI 代理的編號。
 2. 選擇 New agent、「Automate a process」、「Blank workflow」，開啟 YAML，貼上 [`../workflow.canvas.yaml`](../workflow.canvas.yaml)，按 Apply。也可以按上表手動構建各步驟。
-3. 開啟兩個AI 代理步驟，把 `PICK-YOUR-PUBLISHED-AGENT` 換成已發布的合約閱讀者的編號。兩個步驟呼叫同一個AI 代理。
+3. 開啟兩個 AI 代理步驟，把 `PICK-YOUR-PUBLISHED-AGENT` 換成已發布的合約閱讀者的編號。兩個步驟呼叫同一個 AI 代理。
 4. 開啟每個工具步驟，在法務系統的連線上選擇它的工具，參數按上表填寫。選擇工具之後檢查參數，構建器可能會重置參數。`save_contract_review` 寫入草稿：發布之前，請管理員新增一條自動批准它的工具核准策略，如 [`../agent.yaml`](../agent.yaml) 中 `changes` 所說。
 5. 用 `RNC-3104` 執行一次測試，使各步驟的輸出出現在「Insert variable」之下，並檢查你的步驟編號就是程式碼檔案中的 `n_` 名稱。一次執行儲存一份草稿，第二次執行儲存下一個版本：無需重置。
 6. 發布，從 Work Room 的自動化中啟動，並把到達事件 `contract-received` 的訂閱指向它的 webhook。

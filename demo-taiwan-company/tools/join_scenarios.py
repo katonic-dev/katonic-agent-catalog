@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 from taiwan_company.systems import discovered  # noqa: E402
 
 ORDER = [m.KEY for m in discovered()]
-HEAD = """# 場景：榕汐集團（模擬）的記錄與每個AI 代理的正確答案
+HEAD = """# 場景：榕汐集團（模擬）的記錄與每個 AI 代理的正確答案
 
 **In English.** The scenarios of Rongxi Group, a simulated manufacturing and trading group: what each system holds, and
 for each agent of the taiwan pack the cases it is tried on and the right answer of each, at the company date
