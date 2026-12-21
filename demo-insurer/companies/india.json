@@ -1,0 +1,14 @@
+{
+  "name": "Vindhyagiri General Insurance Company Limited",
+  "short_name": "Vindhyagiri",
+  "country": "India",
+  "currency": "Rs",
+  "regulator": "Insurance Regulatory and Development Authority of India",
+  "ombudsman": "Insurance Ombudsman",
+  "grouping": "lakh",
+  "complaint_ack_working_days": 1,
+  "complaint_final_days": 14,
+  "complaint_final_days_vulnerable": 14,
+  "cooling_off_days": 30,
+  "loss_notice_days": 30
+}
