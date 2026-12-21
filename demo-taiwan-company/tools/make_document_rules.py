@@ -19,7 +19,7 @@ from taiwan_company.seed_office import KINDS, PHRASES, RULES  # noqa: E402
 
 OUT = SERVICE.parent / "taiwan" / "library" / "document-rules"
 NOTICE = ("> 榕汐集團是模擬的公司，本檔案也是模擬的，僅供展示。這裡不描述任何真實的公司、機關、規定或標準。"
-          "公文處理規定是公司自己的內部制度，不引用任何法律法規或國家標準。")
+          "公文處理規定是公司自己的內部制度，不引用任何法令或公開的標準。")
 DEPARTMENTS = {"RND-1": "總經理室", "RND-2": "法務部", "RND-3": "採購部", "RND-4": "業務部", "RND-5": "財務部",
                "RND-6": "行政部", "RND-7": "生產部", "RND-8": "人力資源部"}
 

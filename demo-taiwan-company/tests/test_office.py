@@ -161,3 +161,23 @@ def test_a_sample_draft_holds_what_the_system_gives(client, sample):
     for m in worked["check_measures"]:
         assert m["sentence"] in text, m["check"]
     assert worked["control_sentence"] in text
+
+
+def test_a_subject_without_its_closing_phrase_or_over_the_limit_does_not_meet_the_rule(client, store):
+    draft = store.data["of_documents"]["WSD-4107"]
+    draft["title"] = "報告第四季客戶收款情形。"
+    m = check(client, "WSD-4107")["added_by_the_company"]["check_measures"][2]
+    assert m["standing"] == "不符合規定" and "未以「請鑒核」結尾" in m["sentence"]
+    draft["title"] = "報告" + "第四季客戶收款情形" * 6 + "，請鑒核。"
+    m = check(client, "WSD-4107")["added_by_the_company"]["check_measures"][2]
+    assert m["standing"] == "不符合規定" and "超過上限50字" in m["sentence"]
+
+
+def test_a_number_in_another_form_or_of_another_year_does_not_meet_the_rule(client, store):
+    draft = store.data["of_documents"]["WSD-4101"]
+    draft["number"] = "榕汐行〔2026〕23號"
+    m = check(client, "WSD-4101")["added_by_the_company"]["check_measures"][1]
+    assert m["standing"] == "不符合規定" and "不符合「代字字第" in m["sentence"]
+    draft["number"] = "榕汐行字第1140000023號"
+    m = check(client, "WSD-4101")["added_by_the_company"]["check_measures"][1]
+    assert m["standing"] == "不符合規定" and "發文年度為114年，而發文日期為115年11月29日" in m["sentence"]

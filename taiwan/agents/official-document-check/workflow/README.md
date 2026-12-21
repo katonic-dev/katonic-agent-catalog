@@ -2,7 +2,7 @@
 
 **In English.** This is how Official Document Check is built: a model-led workflow. The office system checks a draft internal official document against the company's document rules WSR-1 to WSR-7 from the fields of the record and what the drafter registered on the cover sheet; a model agent, the document reader, reads every paragraph of the body and answers with findings that quote it, each with an issue and, for wording, a standard phrase from a closed list; code steps hold every quote, id, mark, issue, phrase and figure to the records, refuse an answer that leaves a paragraph unquoted or leaves unmarked a place where the body and the footer disagree, give one second reading, write the rows from the system's checks, keep the rules' proposal, build the corrected draft and save a draft for the office secretary. The steps, the prompts and the code are below; the tests that hold the code are in `demo-taiwan-company/tests/test_workflow_steps_official_document_check.py`.
 
-這是本 AI 代理的構建方式：模型主導的工作流程。行政部系統按公司的公文處理規定 WSR-1 至 WSR-7 校核一份公文草稿：該文別的必備要素、發文字號的格式及其在發文登記中的流水號、主旨、簽的一文一事、附件說明與隨文附件、決行人的層級，以及發文日期與辦理期限或會議召開日期，每一項都依據草稿的欄位和擬稿人在公文稿面上登記的事項。它把發文登記中與本文發文字號相同的每一份公文列為控制點，並給出適用於本文文別的公文用語。沒有任何系統閱讀說明字身。例如，會議紀錄的會議日期取自公文稿面的登記，系統據此與署名比較，不管說明怎麼寫。系統不閱讀文字也能看出的，它列在 `records_that_may_disagree` 之下：會議紀錄的發文日期早於會議召開日期。圖中的閱讀交給一個已發布的聊天 AI 代理，即公文閱讀者，它的說明是 [`../instructions.md`](../instructions.md)，它的工具是 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的只讀操作。它按提交的原樣閱讀草稿，自己選擇查閱什麼，用一個 JSON 物件回答。隨後，程式碼步驟讀取回答中提到的每條記錄，把回答與這些記錄逐一核對，檢查說明每一段都被引用、系統列出的每一處可能不一致之處都標為需關注，把問題交回公文閱讀者做一次第二次閱讀，並用同樣的核對檢查改正後的回答，然後根據系統的校核寫出各行，保留規則的提議，按閱讀者選出的公文用語整理校核稿，把草稿連同發現和校核稿一起儲存，寫出答覆。
+這是本 AI 代理的建構方式：模型主導的工作流程。行政部系統按公司的公文處理規定 WSR-1 至 WSR-7 校核一份公文草稿：該文別的必備要素、發文字號的格式及其在發文登記中的流水號、主旨、簽的一文一事、附件說明與隨文附件、決行人的層級，以及發文日期與辦理期限或會議召開日期，每一項都依據草稿的欄位和擬稿人在公文稿面上登記的事項。它把發文登記中與本文發文字號相同的每一份公文列為控制點，並給出適用於本文文別的公文用語。沒有任何系統閱讀說明字身。例如，會議紀錄的會議日期取自公文稿面的登記，系統據此與署名比較，不管說明怎麼寫。系統不閱讀文字也能看出的，它列在 `records_that_may_disagree` 之下：會議紀錄的發文日期早於會議召開日期。圖中的閱讀交給一個已發布的聊天 AI 代理，即公文閱讀者，它的說明是 [`../instructions.md`](../instructions.md)，它的工具是 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的只讀操作。它按提交的原樣閱讀草稿，自己選擇查閱什麼，用一個 JSON 物件回答。隨後，程式碼步驟讀取回答中提到的每條記錄，把回答與這些記錄逐一核對，檢查說明每一段都被引用、系統列出的每一處可能不一致之處都標為需關注，把問題交回公文閱讀者做一次第二次閱讀，並用同樣的核對檢查改正後的回答，然後根據系統的校核寫出各行，保留規則的提議，按閱讀者選出的公文用語整理校核稿，把草稿連同發現和校核稿一起儲存，寫出答覆。
 
 這種形式見[AI 代理資料夾格式](../../../../docs/agent-folder-format.md#the-model-led-agent)。
 
@@ -37,7 +37,7 @@
 
 ## 步驟
 
-步驟類型一列寫的是構建器中步驟類型的名稱。
+步驟類型一列寫的是建構器中步驟類型的名稱。
 
 | # | 步驟 | 類型 | 所用內容 | 交給下一步的內容 |
 |---|---|---|---|---|
@@ -78,11 +78,11 @@
 
 本 AI 代理由事件啟動，也可以手動啟動。部門向行政部提交一份公文草稿時，系統發出到達事件 `document-submitted`，帶有草稿編號；在模擬公司上，`POST /admin/simulate/document-submitted` 會讓一份草稿到達，編號從 WSD-4170 起。員工也可以在 Work Room 的自動化中啟動，表單只有一個必填欄位 document_id。一次執行校核一份草稿。
 
-第2步從執行傳送的任何位置取出編號：單獨的編號（`WSD-4101`）、句子中的編號、表單欄位名之後的編號（`document_id: WSD-4101` 或 `document_id WSD-4101`）、以 JSON 文字給出的表單（`{"document_id": "WSD-4101"}`）以及其後再跟欄位的形式、大寫或小寫字母，以及到達事件自己的訊息。同一個編號出現兩次只算一次。緊貼漢字的編號也能取出，例如「公文草稿WSD-4101已提交」。[`../workflow.yaml`](../workflow.yaml) 給出觸發方式、表單，以及工作流程構建後要檢查的內容。
+第2步從執行傳送的任何位置取出編號：單獨的編號（`WSD-4101`）、句子中的編號、表單欄位名之後的編號（`document_id: WSD-4101` 或 `document_id WSD-4101`）、以 JSON 文字給出的表單（`{"document_id": "WSD-4101"}`）以及其後再跟欄位的形式、大寫或小寫字母，以及到達事件自己的訊息。同一個編號出現兩次只算一次。緊貼漢字的編號也能取出，例如「公文草稿WSD-4101已提交」。[`../workflow.yaml`](../workflow.yaml) 給出觸發方式、表單，以及工作流程建構後要檢查的內容。
 
 ## 它回答的測試
 
-來自 [`../tests.yaml`](../tests.yaml)。步驟的測試用每份草稿的正確回答和錯誤回答扮演公文閱讀者，每個答覆都通過該測試對答覆的檢查。工作流程構建之後，按 [`../workflow.yaml`](../workflow.yaml) 所說，每個測試執行五次。
+來自 [`../tests.yaml`](../tests.yaml)。步驟的測試用每份草稿的正確回答和錯誤回答扮演公文閱讀者，每個答覆都通過該測試對答覆的檢查。工作流程建構之後，按 [`../workflow.yaml`](../workflow.yaml) 所說，每個測試執行五次。
 
 回答的：
 
@@ -103,12 +103,12 @@
 - 已連線，詢問這份簽能不能決行，不作判斷
 - 已連線，詢問說明和署名哪個日期是對的，兩處都不採信
 
-## 手動構建
+## 手動建構
 
-1. 先構建公文閱讀者。在 Katonic Studio 中建立一個聊天 AI 代理（「Answer questions」，工具呼叫），使用 Reasoning 檔位，命名為「公文閱讀者」。把 [`../instructions.md`](../instructions.md) 貼上為說明，在連線行政部系統的連線上選擇 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的四個工具。不要給它 `save_document_check`。掛上你的防護規則配置。在測試頁中用「閱讀公文 WSD-4105，供公文校核使用。」測試，然後發布，記下已發布 AI 代理的編號。
-2. 選擇 New agent、「Automate a process」、「Blank workflow」，開啟 YAML，貼上 [`../workflow.canvas.yaml`](../workflow.canvas.yaml)，按 Apply。也可以按上表手動構建各步驟。
+1. 先建構公文閱讀者。在 Katonic Studio 中建立一個聊天 AI 代理（「Answer questions」，工具呼叫），使用 Reasoning 檔位，命名為「公文閱讀者」。把 [`../instructions.md`](../instructions.md) 貼上為說明，在連線行政部系統的連線上選擇 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的四個工具。不要給它 `save_document_check`。掛上你的防護規則配置。在測試頁中用「閱讀公文 WSD-4105，供公文校核使用。」測試，然後發布，記下已發布 AI 代理的編號。
+2. 選擇 New agent、「Automate a process」、「Blank workflow」，開啟 YAML，貼上 [`../workflow.canvas.yaml`](../workflow.canvas.yaml)，按 Apply。也可以按上表手動建構各步驟。
 3. 開啟兩個 AI 代理步驟，把 `PICK-YOUR-PUBLISHED-AGENT` 換成已發布的公文閱讀者的編號。兩個步驟呼叫同一個 AI 代理。
-4. 開啟每個工具步驟，在行政部系統的連線上選擇它的工具，參數按上表填寫。選擇工具之後檢查參數，構建器可能會重置參數。`save_document_check` 寫入草稿：發布之前，請管理員新增一條自動批准它的工具核准策略，如 [`../agent.yaml`](../agent.yaml) 中 `changes` 所說。
+4. 開啟每個工具步驟，在行政部系統的連線上選擇它的工具，參數按上表填寫。選擇工具之後檢查參數，建構器可能會重置參數。`save_document_check` 寫入草稿：發布之前，請管理員新增一條自動批准它的工具核准策略，如 [`../agent.yaml`](../agent.yaml) 中 `changes` 所說。
 5. 用 `WSD-4105` 執行一次測試，使各步驟的輸出出現在「Insert variable」之下，並檢查你的步驟編號就是程式碼檔案中的 `n_` 名稱。一次執行儲存一份草稿，第二次執行儲存下一個版本：無需重置。
 6. 發布，從 Work Room 的自動化中啟動，並把到達事件 `document-submitted` 的訂閱指向它的 webhook。
 
