@@ -34,13 +34,13 @@ def document(r: dict) -> str:
     lines = [f"# {r['id']} {r['title']}（模擬）", "", "榕汐集團（模擬）公文處理規定的一條。", "", NOTICE, "",
              f"**{r['id']} {r['title']}。** {r['text']}", "", how]
     if "elements" in r:
-        lines += ["", "| 文種 | 必備要素 |", "|---|---|"] + [f"| {k} | {'、'.join(r['elements'][k])} |" for k in KINDS]
+        lines += ["", "| 文別 | 必備要素 |", "|---|---|"] + [f"| {k} | {'、'.join(r['elements'][k])} |" for k in KINDS]
     if "codes" in r:
         lines += ["", "| 發文部門 | 代字 |", "|---|---|"] + [f"| {k} {DEPARTMENTS[k]} | {v} |" for k, v in r["codes"].items()]
     if "most_chars" in r:
         lines += ["", f"主旨字數上限：{r['most_chars']}字（含標點）。恰為{r['most_chars']}字的，符合規定。"]
     if "signing" in r:
-        lines += ["", "| 文種 | 最低決行層級 |", "|---|---|"] + [f"| {k} | {r['signing'][k]} |" for k in KINDS]
+        lines += ["", "| 文別 | 最低決行層級 |", "|---|---|"] + [f"| {k} | {r['signing'][k]} |" for k in KINDS]
     if "least_days" in r:
         lines += ["", f"辦理期限的下限：距發文日期{r['least_days']}日。恰為{r['least_days']}日的，符合規定。"]
     if "issues" in r:
@@ -50,7 +50,7 @@ def document(r: dict) -> str:
 
 def phrases() -> str:
     lines = ["# 公文用語（模擬）", "", "榕汐集團（模擬）公文處理規定 WSR-8 所附的公文用語。校核稿只用這些公文用語替換說明中口語化、"
-             "含糊或不規範的說法。", "", NOTICE, "", "| 編號 | 公文用語 | 適用文種 | 用於 | 替代的說法（範例） |", "|---|---|---|---|---|"]
+             "含糊或不規範的說法。", "", NOTICE, "", "| 編號 | 公文用語 | 適用文別 | 用於 | 替代的說法（範例） |", "|---|---|---|---|---|"]
     lines += [f"| {i} | {p} | {'、'.join(k)} | {u} | {'；'.join(x)} |" for i, p, k, u, x in PHRASES]
     return "\n".join(lines + [""])
 

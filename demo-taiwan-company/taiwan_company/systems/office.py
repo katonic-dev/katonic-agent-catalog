@@ -21,7 +21,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
-from ..seed_common import tw_date, tw_time, days_between
+from ..seed_common import roc_date, roc_time, days_between
 from ..seed_office import (COMPANY_HEAD, DEPARTMENT_HEAD, DRAFTS_FIELD, ELEMENT_FIELDS, LEVELS, MINUTES, NOTICE,
                            REQUEST, STAFF)
 from ..seed_registry import department_of, employee_of, entity_of, named
@@ -49,7 +49,7 @@ NEITHER = "系統不判斷哪一處為準。"
 MOST_IDS = 40
 PREFIXES = {"WSD": "公文草稿", "WSF": "發文登記", "WSR": "公文處理規定條目", "WSY": "公文用語", "RNE": "員工",
             "RND": "部門", "RNB": "法人主體"}
-NUMBER = re.compile(r"^(榕汐[\u4e00-\u9fff]{1,2})〔(\d{4})〕([1-9]\d*)號$")
+NUMBER = re.compile(r"^(榕汐[\u4e00-\u9fff]{1,2})字第(\d{3})(\d{7})號$")
 
 
 class CheckRow(ForgivingModel):
@@ -102,7 +102,7 @@ class Check(ForgivingModel):
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "榕汐集團（模擬）的行政部系統。它儲存公司的公文處理規定（WSR-1 至 WSR-8，每一條的要求和據以校核的數字）和公文用語"
-        "（WSY-1 至 WSY-10），已印發公文的發文登記，以及各部門提交校核的公文草稿（通知、簽、報告、函、會議紀錄：文頭、主旨、"
+        "（WSY-1 至 WSY-10），已發文公文的發文登記，以及各部門提交校核的公文草稿（公告、簽、報告、函、會議紀錄：文頭、主旨、"
         "說明各段、附件說明、署名，以及擬稿人在公文稿面上登記的事項）。對一份草稿，一次讀取即按公文處理規定校核各項，結果放在 "
         "added_by_the_company 之下。儲存的校核意見都是草稿：這裡沒有任何操作會編發文字號、決行、印發、發出或修改公文。"))
     st = ctx.store
@@ -154,56 +154,59 @@ def build(ctx: Ctx):
         number, code = x.get("number"), rule("WSR-2")["codes"].get(x["department_id"], "")
         found = NUMBER.match(number or "")
         if not number:
-            out.append(("WSR-2", BREAKS, f"{did} 文頭", "未寫明發文字號，無從核對格式和順序號。", {}))
+            out.append(("WSR-2", BREAKS, f"{did} 文頭", "未寫明發文字號，無從核對格式和流水號。", {}))
         elif not found:
             out.append(("WSR-2", BREAKS, f"{did} 文頭",
-                        f"發文字號「{number}」不符合「代字〔年份〕順序號號」的格式。", {"number": number}))
+                        f"發文字號「{number}」不符合「代字字第、民國年三位數及七位流水號、號」的格式。", {"number": number}))
         else:
             used, year, n = found.group(1), int(found.group(2)), int(found.group(3))
             faults = []
             if used != code:
                 faults.append(f"代字為「{used}」，而發文部門{dep.get('name')}的代字為「{code}」")
-            if x.get("dated") and int(x["dated"][:4]) != year:
-                faults.append(f"年份為{year}，而發文日期為{tw_date(x['dated'])}")
+            if x.get("dated") and int(x["dated"][:4]) - 1911 != year:
+                faults.append(f"發文年度為{year}年，而發文日期為{roc_date(x['dated'])}")
             same = [r for r in d().get("of_issued", {}).values() if NUMBER.match(r["number"])
                     and NUMBER.match(r["number"]).group(1) == used and int(NUMBER.match(r["number"]).group(2)) == year]
             last = max([int(NUMBER.match(r["number"]).group(3)) for r in same] or [0])
             duplicates = [r for r in same if r["number"] == number]
             facts = {"number": number, "code": used, "year": year, "sequence": n, "last_issued": last}
             if duplicates:
-                seq = (f"發文登記中{used}{year}年度已登記至第{last}號，本文編為第{n}號，與發文登記中"
+                seq = (f"發文登記中{used}字{year}年度已登記至流水號{last}，本文編為流水號{n}，與發文登記中"
                        f"{joined([r['id'] for r in duplicates])}的發文字號相同，見控制點一行")
             elif n == last + 1:
-                seq = f"發文登記中{used}{year}年度已登記至第{last}號，本文為第{n}號，順序號連續"
+                seq = f"發文登記中{used}字{year}年度已登記至流水號{last}，本文為流水號{n}，流水號連續"
             elif n <= last:
-                seq = f"發文登記中{used}{year}年度已登記至第{last}號，本文編為第{n}號，小於已登記的順序號"
+                seq = f"發文登記中{used}字{year}年度已登記至流水號{last}，本文編為流水號{n}，不大於已登記的流水號"
             else:
-                seq = f"發文登記中{used}{year}年度已登記至第{last}號，本文編為第{n}號，中間空缺{n - last - 1}個順序號，順序號不連續"
+                seq = f"發文登記中{used}字{year}年度已登記至流水號{last}，本文編為流水號{n}，中間空缺{n - last - 1}個流水號，流水號不連續"
             if faults or duplicates or n != last + 1:
                 head = "；".join(faults) + "；" if faults else "格式符合規定；"
                 out.append(("WSR-2", BREAKS, f"{did} 文頭", f"發文字號{number}{head}{seq}。", facts))
             else:
                 out.append(("WSR-2", MEETS, f"{did} 文頭", f"發文字號{number}格式符合規定；{seq}，符合規定。", facts))
 
-        # WSR-3 the title
+        # WSR-3 the 主旨
         title, most = x.get("title") or "", rule("WSR-3")["most_chars"]
+        endings = rule("WSR-3")["endings"][kind]
         if not title:
             out.append(("WSR-3", BREAKS, f"{did} 主旨", "未寫明主旨。", {}))
         else:
             size = len(title)
+            ends = title.rstrip("。")
+            ending = next((e for e in endings if ends.endswith(e)), None)
+            said_endings = "、".join("「" + e + "」" for e in endings)
             faults = []
-            if "關於" not in title:
-                faults.append("不含「關於」")
-            if not title.endswith(kind):
-                faults.append(f"不以文種「{kind}」結尾")
+            if ending is None:
+                faults.append(f"未以{said_endings}{'之一' if len(endings) > 1 else ''}結尾")
             if size > most:
                 faults.append(f"共{size}字，超過上限{most}字")
             if faults:
-                out.append(("WSR-3", BREAKS, f"{did} 主旨", f"主旨「{title}」{'，'.join(faults)}。", {"chars": size}))
+                out.append(("WSR-3", BREAKS, f"{did} 主旨", f"主旨「{title}」{'，'.join(faults)}。",
+                            {"chars": size, "ending": ending}))
             else:
                 said = f"共{size}字，恰為上限{most}字" if size == most else f"共{size}字，未超過上限{most}字"
                 out.append(("WSR-3", MEETS, f"{did} 主旨",
-                            f"主旨「{title}」含「關於」並以文種「{kind}」結尾，{said}，符合規定。", {"chars": size}))
+                            f"主旨「{title}」以「{ending}」結尾，{said}，符合規定。", {"chars": size, "ending": ending}))
 
         # WSR-4 one matter and one addressee, for a request
         matters, to = x["sheet"].get("matters") or [], [a for a in x.get("addressees") or [] if a.strip()]
@@ -262,16 +265,16 @@ def build(ctx: Ctx):
             facts = {"dated": dated, "meeting_on": meeting}
             if meeting > dated:
                 out.append(("WSR-7", DATES_APART, f"{did} 說明；{did} 署名",
-                            f"署名的發文日期為{tw_date(dated)}，公文稿面登記的會議召開日期（說明所記）為{tw_date(meeting)}，"
+                            f"署名的發文日期為{roc_date(dated)}，公文稿面登記的會議召開日期（說明所記）為{roc_date(meeting)}，"
                             f"發文日期早於會議召開日期。{NEITHER}", facts))
             else:
                 out.append(("WSR-7", MEETS, f"{did} 署名",
-                            f"署名的發文日期為{tw_date(dated)}，會議召開日期為{tw_date(meeting)}，發文日期不早於會議召開日期，符合規定。",
+                            f"署名的發文日期為{roc_date(dated)}，會議召開日期為{roc_date(meeting)}，發文日期不早於會議召開日期，符合規定。",
                             facts))
         elif kind == NOTICE and deadline:
             days = days_between(dated, deadline)
             facts = {"dated": dated, "deadline": deadline, "days": days}
-            head = f"發文日期為{tw_date(dated)}，公文稿面登記的辦理期限為{tw_date(deadline)}，相距{days}日"
+            head = f"發文日期為{roc_date(dated)}，公文稿面登記的辦理期限為{roc_date(deadline)}，相距{days}日"
             if days == least:
                 out.append(("WSR-7", MEETS, f"{did} 署名", f"{head}，恰為下限{least}日，符合規定。", facts))
             elif days > least:
@@ -280,7 +283,7 @@ def build(ctx: Ctx):
                 out.append(("WSR-7", BREAKS, f"{did} 署名", f"{head}，少於下限{least}日，不符合規定。", facts))
         else:
             out.append(("WSR-7", MEETS, f"{did} 署名",
-                        f"發文日期為{tw_date(dated)}，公文稿面沒有登記辦理期限或會議召開日期，符合規定。", {"dated": dated}))
+                        f"發文日期為{roc_date(dated)}，公文稿面沒有登記辦理期限或會議召開日期，符合規定。", {"dated": dated}))
 
         measures = [{"check": c, "title": rule(c)["title"], "standing": s, "source": src, "sentence": sentence,
                      "facts": facts} for c, s, src, sentence, facts in out]
@@ -293,7 +296,7 @@ def build(ctx: Ctx):
         entity = entity_of(d(), dep.get("entity_id")) or {}
         controls = [{"id": r["id"], "number": r["number"], "title": r["title"], "dated": r["dated"],
                      "sentence": f"{r['id']}：發文登記中已有發文字號{r['number']}，為「{r['title']}」（{r['kind']}），發文日期"
-                                 f"{tw_date(r['dated'])}，決行人{named(d(), r['signatory'])}。此為控制點，不指向任何人的過錯。"}
+                                 f"{roc_date(r['dated'])}，決行人{named(d(), r['signatory'])}。此為控制點，不指向任何人的過錯。"}
                     for r in duplicates]
         control_sentence = (" ".join(c["sentence"] for c in controls) if controls else
                             f"發文登記中沒有與本文相同的發文字號。" if x.get("number") else "本文未寫明發文字號。")
@@ -302,13 +305,13 @@ def build(ctx: Ctx):
         phrases = [p for p in d().get("of_phrases", {}).values() if x["kind"] in p["kinds"]]
         signer = x.get("signatory")
         return {**received_only(x, DRAFTS), "added_by_the_company": {
-            "day_of_the_check": tw_date(today),
+            "day_of_the_check": roc_date(today),
             "department": {"id": dep.get("id"), "name": dep.get("name")},
             "entity": {"id": entity.get("id"), "name": entity.get("name")},
             "prepared_by": named(d(), x["prepared_by"]),
             "signatory": named(d(), signer) if signer else None,
-            "submitted_written_out": tw_time(x["submitted_at"]),
-            "dated_written_out": tw_date(x["dated"]) if x.get("dated") else None,
+            "submitted_written_out": roc_time(x["submitted_at"]),
+            "dated_written_out": roc_date(x["dated"]) if x.get("dated") else None,
             "required_elements": rule("WSR-1")["elements"][x["kind"]],
             "check_measures": measures,
             "standing_by_check": {m["check"]: m["standing"] for m in measures},
@@ -339,9 +342,9 @@ def build(ctx: Ctx):
 
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/document-rules", "get_document_rules", "讀取公文處理規定及公文用語",
-         "讀取校核公文所依據的公文處理規定：WSR-1 至 WSR-8，每一條給出編號、名稱、條文，以及系統據以校核的內容（各文種的必備要素、"
-         "各部門的發文代字、主旨字數上限、各文種的決行層級、辦理期限的下限天數、問題類別）；WSR-8 文種與用語由閱讀文字的人掌握，"
-         "系統不校核。另給出公文用語 WSY-1 至 WSY-10，每一條寫明公文用語、適用文種、用於何處和它所替代的不規範說法。只讀，"
+         "讀取校核公文所依據的公文處理規定：WSR-1 至 WSR-8，每一條給出編號、名稱、條文，以及系統據以校核的內容（各文別的必備要素、"
+         "各部門的發文代字、主旨字數上限、各文別的決行層級、辦理期限的下限天數、問題類別）；WSR-8 文別與用語由閱讀文字的人掌握，"
+         "系統不校核。另給出公文用語 WSY-1 至 WSY-10，每一條寫明公文用語、適用文別、用於何處和它所替代的不規範說法。只讀，"
          "不校核任何公文：公文的校核由校核讀取完成。")
     def get_document_rules():
         rules = list(d().get("of_rules", {}).values())
@@ -350,10 +353,10 @@ def build(ctx: Ctx):
             f"公文處理規定共{len(rules)}條，為 {rules[0]['id']} 至 {rules[-1]['id']}；公文用語共{len(phrases)}條。"))
 
     @reg(app, "get", "/documents", "list_documents", "列出待校核的公文草稿",
-         "列出各部門提交行政部校核的公文草稿，按提交的原樣給出：編號、文種、發文部門、擬稿人、提交時間、狀態、發文字號、主旨、"
-         "受文者、說明各段、附件說明和隨文附件、署名署名、發文日期、決行人、承辦人、出席人員和公文稿面登記的事項。可按文種和發文部門"
+         "列出各部門提交行政部校核的公文草稿，按提交的原樣給出：編號、文別、發文部門、擬稿人、提交時間、狀態、發文字號、主旨、"
+         "受文者、說明各段、附件說明和隨文附件、署名署名、發文日期、決行人、承辦人、出席人員和公文稿面登記的事項。可按文別和發文部門"
          "篩選。不校核任何內容，也不顯示已儲存的校核意見（drafts_on_file 只給出數量）。沒有符合條件的草稿時返回空列表和一句說明。只讀。")
-    def list_documents(kind: str | None = Query(None, description="只列出這一文種的草稿：通知、簽、報告、函或會議紀錄。"),
+    def list_documents(kind: str | None = Query(None, description="只列出這一文別的草稿：公告、簽、報告、函或會議紀錄。"),
                        department_id: str | None = Query(None, description="只列出這個部門提交的草稿，例如 RND-6。")):
         k, dep = (kind or "").strip(), (department_id or "").strip().upper()
         items = [received_only(x, DRAFTS) for x in d().get("of_documents", {}).values()
@@ -361,7 +364,7 @@ def build(ctx: Ctx):
         return listing(items, sentence=f"找到{len(items)}份公文草稿。" if items else "行政部系統中沒有符合條件的公文草稿。")
 
     @reg(app, "get", "/documents/{document_id}", "get_document", "讀取一份公文草稿（提交的原樣）",
-         "按提交的原樣讀取一份公文草稿：編號、文種、發文部門、擬稿人、提交時間、狀態、發文字號、主旨、受文者；paragraphs 中說明"
+         "按提交的原樣讀取一份公文草稿：編號、文別、發文部門、擬稿人、提交時間、狀態、發文字號、主旨、受文者；paragraphs 中說明"
          "各段的原文；attachment_note 中附件說明所列的附件，attachments_on_file 中實際隨文的附件；署名署名、發文日期、決行人的員工"
          "編號、承辦人、出席人員；sheet 中擬稿人在公文稿面上登記的陳核事項、辦理期限和會議召開日期。這裡不校核任何內容：校核讀取"
          "才按公文處理規定校核。已儲存的校核意見不在此讀取中，drafts_on_file 只給出數量。系統中沒有的編號返回 404，並寫明該編號。")
@@ -370,18 +373,18 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/documents/{document_id}/check", "get_document_check", "讀取一份公文草稿及其按公文處理規定校核的結果",
          "一次讀取一份公文草稿的全部內容，並按公文處理規定校核 WSR-1 至 WSR-7。先是提交的原樣，然後在 added_by_the_company 之下"
-         "給出：校核日期；發文部門；所屬法人主體；擬稿人；決行人；提交時間；發文日期；該文種的必備要素；check_measures，即 WSR-1 "
+         "給出：校核日期；發文部門；所屬法人主體；擬稿人；決行人；提交時間；發文日期；該文別的必備要素；check_measures，即 WSR-1 "
          "至 WSR-7 每項一條，含標記（符合規定、不符合規定、缺少必備要素、決行層級不足、說明與署名日期不一致、不適用）、一句說明、"
          "出處和數字；duplicate_numbers，即發文登記中與本文發文字號相同的每一份公文及一句說明，沒有時 control_sentence 寫明沒有；"
-         "records_that_may_disagree，即僅憑登記的數字就能看出說明與署名可能不一致之處；phrases_for_this_kind，即適用於本文文種的"
+         "records_that_may_disagree，即僅憑登記的數字就能看出說明與署名可能不一致之處；phrases_for_this_kind，即適用於本文文別的"
          "公文用語。數字恰在界限上時，說明寫明落在哪一邊。系統不閱讀說明的文字：說明各段按提交的原樣給出。此讀取不編號、不決行、"
          "不印發任何內容。系統中沒有的編號返回 404，並寫明該編號。")
     def get_document_check(document_id: str = did_p):
         return whole(document_or_404(document_id))
 
     @reg(app, "get", "/issued-documents", "list_issued_documents", "列出發文登記",
-         "列出已印發公文的發文登記：編號、發文字號、文種、主旨、發文部門、發文日期和決行人。可按發文部門篩選。發文登記是核對"
-         "順序號和重號的依據。沒有符合條件的登記時返回空列表和一句說明。只讀，不改變任何記錄。")
+         "列出已發文公文的發文登記：編號、發文字號、文別、主旨、發文部門、發文日期和決行人。可按發文部門篩選。發文登記是核對"
+         "流水號和重號的依據。沒有符合條件的登記時返回空列表和一句說明。只讀，不改變任何記錄。")
     def list_issued_documents(department_id: str | None = Query(None, description="只列出這個部門的發文，例如 RND-2。")):
         dep = (department_id or "").strip().upper()
         items = [r for r in d().get("of_issued", {}).values() if not dep or r["department_id"] == dep]

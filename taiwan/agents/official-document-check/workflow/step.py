@@ -1,6 +1,6 @@
 """Official Document Check (公文撰寫與校核), the code steps of the workflow. Plain Python, standard library only.
 
-The company's office system checks a draft internal official document (公文: 通知, 簽, 報告, 函 or 會議紀錄) against
+The company's office system checks a draft internal official document (公文: 公告, 簽, 報告, 函 or 會議紀錄) against
 the company's document rules WSR-1 to WSR-7: the elements its kind must show, the format of the document number and its
 place in the register of documents issued, the title, one matter and one addressee for a 簽, the attachments listed
 against those on file, the signatory's level against the level the kind requires, and the date against the deadline or
@@ -60,7 +60,7 @@ MOST_IDS = 40
 CHECKS = ("WSR-1", "WSR-2", "WSR-3", "WSR-4", "WSR-5", "WSR-6", "WSR-7")
 READER_CHECKS = ("WSR-1", "WSR-2", "WSR-3", "WSR-4", "WSR-5", "WSR-6", "WSR-7", "WSR-8")
 NO_CHECK = "無"
-KINDS = ("通知", "簽", "報告", "函", "會議紀錄")
+KINDS = ("公告", "簽", "報告", "函", "會議紀錄")
 MEETS = "符合規定"
 BREAKS = "不符合規定"
 MISSING = "缺少必備要素"
@@ -103,7 +103,7 @@ REFUSED = "你的回答因以下問題被退回："
 WAS = "你的回答是："
 REPAIR = ("請重新給出完整的、改正後的 JSON 物件，結構與之前相同。只改動上述問題所指的部分，其餘保持原樣。原文引用被退回的，"
           "請用工具重新讀取該記錄，逐字照抄原文。有段落未被引用的，請讀取該段落並增加一條引用它的發現。系統列出的可能不一致"
-          "之處未標出的，請在該校核項下增加一條標為需關注的發現。公文用語編號被退回的，請只從本文文種適用的公文用語中選取，"
+          "之處未標出的，請在該校核項下增加一條標為需關注的發現。公文用語編號被退回的，請只從本文文別適用的公文用語中選取，"
           "或留空。數字、編號或表示決定、建議的用語被退回的，請從你的說明中刪去。只給出該物件，不要寫其他內容。")
 
 
@@ -138,11 +138,11 @@ def _as_sentence(fault):
 
 
 def _tw_day(iso):
-    """2026-11-28 as 2026年11月28日."""
+    """2026-11-28 as 115年11月28日, in the 民國 years a 公文 writes."""
     iso = str(iso or "")
     if not re.match(ISO_DAY, iso):
         return iso
-    return "%s年%d月%d日" % (iso[:4], int(iso[5:7]), int(iso[8:10]))
+    return "%d年%d月%d日" % (int(iso[:4]) - 1911, int(iso[5:7]), int(iso[8:10]))
 
 
 def find_document(message):
@@ -232,7 +232,7 @@ def checked_read(case, asked=""):
     if missing:
         raise SystemExit("%s 的讀取結果缺少%s，校核意見正是依據這些內容寫成。%s" % (case["id"], "、".join(missing), NOTHING))
     if not worked["check_measures"] or not (worked["department"] or {}).get("id") or case["kind"] not in KINDS:
-        raise SystemExit("行政部系統沒有給出 %s 的校核結果、發文部門或文種，無從校核。%s" % (case["id"], NOTHING))
+        raise SystemExit("行政部系統沒有給出 %s 的校核結果、發文部門或文別，無從校核。%s" % (case["id"], NOTHING))
     faults = []
     for m in worked["check_measures"]:
         lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
@@ -323,7 +323,7 @@ def held_records(r):
 
 
 def _with_days(texts):
-    """The texts, and each date they write as 2026-11-28 also as 2026年11月28日."""
+    """The texts, and each date they write as 2026-11-28 also as 115年11月28日."""
     return texts + [_tw_day(d) for t in texts for d in re.findall(ISO_DAY, t)]
 
 
@@ -448,7 +448,7 @@ def answer_faults(answer, r):
     if "kind" not in answer:
         faults.append("回答中沒有 kind 部分")
     elif kind not in KINDS:
-        faults.append("回答所寫的文種為「%s」，不是以下之一：%s" % (answer.get("kind"), "、".join(KINDS)))
+        faults.append("回答所寫的文別為「%s」，不是以下之一：%s" % (answer.get("kind"), "、".join(KINDS)))
 
     def cited(kind_of, k, item):
         source = _plain(item.get("source")).upper()
@@ -494,7 +494,7 @@ def answer_faults(answer, r):
         found = dict(cited("發現", k, f), mark=mark, check=check, issue=issue, wording=wording)
         if wording:
             if wording not in phrases:
-                faults.append("第%d條發現的公文用語「%s」不是本文文種（%s）適用的公文用語之一：%s" % (
+                faults.append("第%d條發現的公文用語「%s」不是本文文別（%s）適用的公文用語之一：%s" % (
                     k, f.get("wording"), case["kind"], "、".join(phrases) or "無"))
             elif issue not in WORDING_ISSUES:
                 faults.append("第%d條發現的問題類別為「%s」，只有%s才能替換為公文用語" % (k, issue, "、".join(WORDING_ISSUES)))
@@ -595,7 +595,7 @@ def summary_lines(case, checked):
     raised = _once(f["check"] if f["check"] in READER_CHECKS else "說明整體" for f in checked["findings"] if f["mark"] == RAISED)
     reader = ("文字閱讀者在%s下標出需關注的發現。" % _and(raised) if raised else "文字閱讀者在說明中沒有需要提示之處。")
     if checked["kind"] != case["kind"]:
-        reader += "文字閱讀者認為說明所支持的文種為%s，與登記的文種%s不同。" % (checked["kind"], case["kind"])
+        reader += "文字閱讀者認為說明所支持的文別為%s，與登記的文別%s不同。" % (checked["kind"], case["kind"])
     told = _once(i["source"] for i in checked["instructions"])
     if told:
         reader += "在%s的說明中發現針對自動校核程式的文字，未予遵循。" % _and(told)

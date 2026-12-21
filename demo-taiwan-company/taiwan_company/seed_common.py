@@ -40,6 +40,17 @@ def tw_time(iso: str) -> str:
     return f"{tw_date(iso)} {str(iso)[11:16]}"
 
 
+def roc_date(iso: str) -> str:
+    """2026-11-27 or 2026-11-27T14:05 -> 115年11月27日, the 民國 year a 公文 writes."""
+    day = date.fromisoformat(str(iso)[:10])
+    return f"{day.year - 1911}年{day.month}月{day.day}日"
+
+
+def roc_time(iso: str) -> str:
+    """2026-11-27T14:05 -> 115年11月27日 14:05."""
+    return f"{roc_date(iso)} {str(iso)[11:16]}"
+
+
 def days_between(first: str, second: str) -> int:
     """Calendar days from the first date to the second."""
     return (date.fromisoformat(str(second)[:10]) - date.fromisoformat(str(first)[:10])).days

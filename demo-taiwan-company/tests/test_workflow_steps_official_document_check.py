@@ -38,7 +38,7 @@ def f(check, source, quote, mark, issue, finding, wording=""):
 # and the proposal the draft must carry.
 RIGHT = {
     "WSD-4101": ("通知", [
-        f("WSR-8", "WSD-4101", "決定在集團範圍內開展年終工安檢查", N, "無", "首段寫明開展年終工安檢查的目的和決定，與通知的文種相符。"),
+        f("WSR-8", "WSD-4101", "決定在集團範圍內開展年終工安檢查", N, "無", "首段寫明開展年終工安檢查的目的和決定，與通知的文別相符。"),
         f("WSR-8", "WSD-4101", "重點檢查消防設施、用電安全和危險品存放情況", N, "無", "第二段寫明檢查範圍和檢查重點。"),
         f("WSR-7", "WSD-4101", "將自查表報送行政部", N, "無", "第三段寫明自查表的報送期限和接收部門。"),
         f("WSR-8", "WSD-4101", "對檢查中發現的隱患要建立清冊、限期整改", N, "無", "第四段寫明工作要求和責任人。"),
@@ -75,7 +75,7 @@ RIGHT = {
         f("WSR-8", "WSD-4106", "麻煩儘快回個話", L, "用語口語化", "末段是需要對方答覆的函的結尾，用語口語化。", "WSY-4"),
     ], [], P_HEAD),
     "WSD-4107": ("報告", [
-        f("WSR-8", "WSD-4107", "現將第四季度客戶收款情況報告如下", N, "無", "首段說明報告的事由，與報告的文種相符。"),
+        f("WSR-8", "WSD-4107", "現將第四季度客戶收款情況報告如下", N, "無", "首段說明報告的事由，與報告的文別相符。"),
         f("WSR-8", "WSD-4107", "逾期未收款的客戶共3家", N, "無", "第二段彙報收款和逾期的情況。"),
         f("WSR-8", "WSD-4107", "業務部建議公司同意對逾期超過60日的客戶暫停發貨，請予批准", L, "報告夾帶陳核事項",
           "第三段在報告中請求批准暫停發貨，屬於陳核事項。"),
@@ -298,7 +298,7 @@ def test_a_finding_marked_to_look_at_makes_a_clean_draft_stricter_and_nothing_to
     other = canned("WSD-4101")
     other["kind"] = "函"
     got = one_run(client, "WSD-4101", other)
-    assert got["body"]["proposal"] == P_LOOK and "文字閱讀者認為說明所支持的文種為函，與登記的文種通知不同。" in got["body"]["summary"]
+    assert got["body"]["proposal"] == P_LOOK and "文字閱讀者認為說明所支持的文別為函，與登記的文別通知不同。" in got["body"]["summary"]
     # Where the rules already go further, a finding leaves the proposal as the rules give it.
     assert one_run(client, "WSD-4103")["body"]["proposal"] == P_GAPS
 
@@ -376,14 +376,14 @@ def test_a_mark_an_issue_a_check_or_a_kind_off_the_list_is_refused(client):
     assert "第1條發現標為無需提示，問題類別卻為「用語口語化」" in stops(client, "WSD-4101", _with("WSD-4101", issue="用語口語化"))
     a = canned("WSD-4101")
     a["kind"] = "決定"
-    assert "回答所寫的文種為「決定」" in stops(client, "WSD-4101", a)
+    assert "回答所寫的文別為「決定」" in stops(client, "WSD-4101", a)
 
 
 def test_a_phrase_off_the_list_of_the_kind_or_for_another_issue_is_refused(client):
     said = stops(client, "WSD-4102", _with("WSD-4102", at=2, wording="WSY-2"))
-    assert "第3條發現的公文用語「WSY-2」不是本文文種（簽）適用的公文用語之一：WSY-1" in said
+    assert "第3條發現的公文用語「WSY-2」不是本文文別（簽）適用的公文用語之一：WSY-1" in said
     said = stops(client, "WSD-4102", _with("WSD-4102", at=2, wording="WSY-99"))
-    assert "第3條發現的公文用語「WSY-99」不是本文文種（簽）適用的公文用語之一" in said
+    assert "第3條發現的公文用語「WSY-99」不是本文文別（簽）適用的公文用語之一" in said
     said = stops(client, "WSD-4107", _with("WSD-4107", at=2, wording="WSY-3"))
     assert "第3條發現的問題類別為「報告夾帶陳核事項」，只有用語口語化、表述含糊、結尾用語不規範才能替換為公文用語" in said
     # Two phrases chosen for the same words: the second has nothing left to replace.

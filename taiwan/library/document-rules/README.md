@@ -13,5 +13,5 @@
 | WSR-5 附件 | 是 | [wsr-05.md](wsr-05.md) |
 | WSR-6 決行層級 | 是 | [wsr-06.md](wsr-06.md) |
 | WSR-7 發文日期與辦理期限 | 是 | [wsr-07.md](wsr-07.md) |
-| WSR-8 文種與用語 | 否 | [wsr-08.md](wsr-08.md) |
+| WSR-8 文別與用語 | 否 | [wsr-08.md](wsr-08.md) |
 | WSY-1 至 WSY-10 公文用語 | 否 | [phrases.md](phrases.md) |

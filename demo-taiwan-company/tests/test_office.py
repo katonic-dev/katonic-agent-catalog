@@ -53,8 +53,8 @@ def test_each_draft_is_checked_rule_by_rule(client, ident):
 
 def test_a_value_exactly_on_a_limit_falls_one_way_and_the_sentence_says_which(client):
     m = {x["check"]: x for x in check(client, "WSD-4104")["added_by_the_company"]["check_measures"]}
-    assert "共40字，恰為上限40字，符合規定。" in m["WSR-3"]["sentence"]
-    assert m["WSR-7"]["sentence"] == "發文日期為2026年11月29日，公文稿面登記的辦理期限為2026年12月6日，相距7日，恰為下限7日，符合規定。"
+    assert "共50字，恰為上限50字，符合規定。" in m["WSR-3"]["sentence"]
+    assert m["WSR-7"]["sentence"] == "發文日期為115年11月29日，公文稿面登記的辦理期限為115年12月6日，相距7日，恰為下限7日，符合規定。"
 
 
 def test_minutes_dated_before_the_meeting_are_listed_and_neither_date_is_chosen(client):
