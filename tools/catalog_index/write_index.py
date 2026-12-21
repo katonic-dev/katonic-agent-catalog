@@ -152,7 +152,7 @@ def gather(packs: list) -> tuple:
             waiting = [c for c in changes if c.get("waits_for_approval")]
             figures["tests"] += len(tests)
             figures["nothing_connected_first"] += bool(tests) and any(
-                words in str(tests[0].get("name", "")) for words in ("othing connected", "未连接任何系统"))
+                words in str(tests[0].get("name", "")) for words in ("othing connected", "未连接任何系统", "未連線任何系統"))
             figures["type:" + str(agent.get("type"))] += 1
             figures["writing_tools"] += len(changes)
             figures["waiting_tools"] += len(waiting)
@@ -262,16 +262,24 @@ def front_page(block: str) -> str:
     return head + START + "\n\n" + block + "\n\n" + END + rest.split(END)[1]
 
 
+# How a pack page in Chinese states its count: after the heading, and at the start of its first sentence in Chinese.
+OPENINGS = {
+    "zh-CN": ("个带测试的示例", "个 AI 智能体示例"),  # Simplified Chinese, as written in mainland China
+    "zh-TW": ("個附測試的範例", "個 AI 代理範例"),  # Traditional Chinese, as written in Taiwan
+}
+
+
 def pack_openings(packs: list, by: dict) -> list:
     """What is wrong with the first heading and first sentence of each pack's page; empty when nothing is."""
     wrong = []
     for pack in packs:
         n = len(by[pack["folder"]])
         lines = [l for l in read(REPO / pack["folder"] / "README.md").splitlines() if l.strip()]
-        if pack.get("language") == "zh-CN":  # the heading in Chinese, then the English summary, then the Chinese opening
-            heading = f"# {pack['heading']}：{n} 个带测试的示例"
+        if pack.get("language") in OPENINGS:  # the heading in Chinese, then the English summary, then the Chinese opening
+            with_tests, examples = OPENINGS[pack["language"]]
+            heading = f"# {pack['heading']}：{n} {with_tests}"
             english = f"**In English.** {number(n).capitalize()} AI agent example{'s' if n != 1 else ''} for "
-            chinese = f"{n} 个 AI 智能体示例"
+            chinese = f"{n} {examples}"
             if lines[0].strip() != heading:
                 wrong.append(f"{pack['folder']}/README.md: the first heading should be \"{heading}\" ({pack['written_in']})")
             if not lines[1].startswith(english):

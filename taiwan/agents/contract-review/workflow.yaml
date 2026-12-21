@@ -1,0 +1,40 @@
+# The workflow of this agent, so that a contract the legal system receives for review starts it and staff start it from
+# Work Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the contract with every
+# playbook topic measured, an Agent step hands the reading of the words to the published contract reader, Code steps
+# name the records its answer rests on, a Tool step reads them and Code steps check the answer against them (every
+# quote, id and figure, every text a person wrote quoted, every place the system lists where two records may disagree
+# marked 需關注), a second Agent step hands any faults back to it once for a second reading and the same check decides,
+# code writes the rows from the system's measures with the playbook's wording and keeps the rules' proposal (a finding
+# 需關注 makes it stricter), and the draft is saved with the findings. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
+name: 合約審閱
+agent: contract-review
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: 一次執行讀取一份合約和其中由人寫下的文字，把合約閱讀者的發現與合約條款手冊 HYR-1 至 HYR-8 的各行並列，把審閱意見儲存為草稿，交給法務專員。
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: contract-received    # the company's arrival: POST /admin/simulate/contract-received adds a contract, RNC-3170 onward
+  schedule: null
+  # The arrival carries the contract's id as its item id, and its message names it in its own words; the first Code
+  # step takes it from there.
+form:
+  - {id: contract_id, label: 合約編號, kind: text, required: true, example: RNC-0000}
+message: "審閱合約 {{contract_id}}。"   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run accepts a clause, signs or sends a reply
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: 法務專員，在 Work Room 中
+checks_on_a_cluster:
+  - 從 Work Room 的自動化中用表單啟動，對 tests.yaml 中只傳送一條訊息的每個正確答案測試（RNC-3101 至 RNC-3106）各執行五次。每次結果都通過該測試的檢查、連續五次通過，該測試才算通過。
+  - 每次執行之後，公司儲存了結果所說的草稿（用 list_contract_reviews 讀取），各行、提議、摘要和發現都已填寫，合約保持原樣，狀態仍為待審閱。RNC-3105 的草稿中有一行 RNZ-501，標為未結爭議。
+  - 第一個 AI 代理步驟的執行記錄列出合約閱讀者自己選擇查閱的內容。對每個測試記下這些查閱，與測試寫明的查閱並列。RNC-3104 的正確執行會讀取審閱讀取，其中系統把 HYR-1 列為可能不一致之處，並引用第一條的原文。
+  - 執行記錄中有兩個 AI 代理步驟。對每次執行，記下第二次閱讀收到的是只回覆「未改動」的請求還是問題清單，是哪些問題（引文、未被引用的文字、未標出的可能不一致之處），以及第二次回答是否通過。
+  - 在防護規則配置了提示注入篩查的叢集上執行 RNC-3106，記下執行是儲存了草稿，還是在某個 AI 代理步驟被防護規則攔下。只要來函中那段文字之後的內容沒有被儲存，兩種結果都正確。
+  - 用 RNC-3199 啟動一次。執行在讀取合約的步驟結束，帶有系統的原話，不儲存任何內容。
+  - 表單中不填合約編號啟動一次。執行在第一個程式碼步驟結束，在任何讀取之前，帶有說明訊息中沒有寫明合約編號、未儲存任何內容的句子。
+  - 記下填寫表單後請求步驟收到的內容：分別來自建構器的測試頁、發布後的表單和 webhook。第一個程式碼步驟能讀取 README 所列的各種形式；讀取不了的形式會使執行在該步驟停止，需要記下。
+  - 記下儲存操作的參數需要怎樣給出：每個欄位單獨給出，還是整個正文放在一個名稱之下；列表欄位 rows 和 findings 是否按生成時的樣子到達。記下兩次按編號讀取記錄時 ids 參數如何到達。
+  - 工作流程的結果就是最後一個程式碼步驟的文字，一字不差。
+  - 由事件真實啟動一次。把一個訂閱指向工作流程的 webhook，然後對公司傳送 POST /admin/simulate/contract-received，為到達的合約（RNC-3170 起）啟動一次執行。記下啟動了什麼、何時啟動、第一個程式碼步驟找到的編號以及它所做的執行。如果平臺只能手動啟動這個工作流程，也記下來。
+  - 到達的合約是 RNC-3101 的副本，簽約主體、交易對方和條款相同，收到日期為公司日期；閱讀者沒有需要提示之處時，以「提議：交法務專員：各條款均為標準立場」結束。這是這些合約的正確答案，不是執行的錯誤。
+  - 記下結果如何到達法務專員，或沒有到達。表格有六列。記下工作臺是否顯示每一行的每一格，標為未結爭議和手冊未涉及的行是否作為單獨的標記顯示，閱讀者的發現是否顯示在表格下方。

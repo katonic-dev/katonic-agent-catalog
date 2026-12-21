@@ -1,0 +1,59 @@
+# 合約審閱, Code step 7: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+QUOTE_ENDS = " .,;:!?\"'。，；：！？、「」『』"
+AUTHOR = "合約審閱（模型閱讀）"
+TOPICS = ("HYR-1", "HYR-2", "HYR-3", "HYR-4", "HYR-5", "HYR-6", "HYR-7", "HYR-8")
+INSTRUCTION = "文中指令"
+SAVED_KEYS = ("rows", "proposal", "summary", "findings")
+HEADING = "合約審閱意見草稿。供法務專員使用。未發出。"
+READ_HEADING = "文字閱讀者在合約文字中的發現，與各主題並列。供法務專員參考。"
+SAVED = "已儲存：第%s版審閱意見已作為草稿儲存。合約保持原樣。"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _finding_line(f):
+    if f["mark"] == INSTRUCTION:
+        return "針對自動審閱程式的文字，%s：「%s」。%s" % (f["record"], _plain(f["quote"]).strip(QUOTE_ENDS), _plain(f["finding"]))
+    where = f["topic"] if f["topic"] in TOPICS else "合約整體"
+    return "%s，%s，%s：「%s」。%s" % (where, f["mark"], f["record"], _plain(f["quote"]).strip(QUOTE_ENDS), _plain(f["finding"]))
+
+
+def render_reply(case, body, saved):
+    """The reply in the shape the workflow sets, written only when the system says the draft that was built was saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    cid = case["id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("法務系統沒有表示 %s 的審閱意見已儲存。沒有寫出答覆。%s"
+                         % (cid, _plain(saved.get("message") or saved.get("detail")) if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR \
+            or draft.get("contract_id", cid) != cid:
+        raise SystemExit("%s 上儲存的第%s版審閱意見與生成的審閱意見不一致。沒有寫出答覆。請先閱讀該合約上儲存的審閱意見，"
+                         "再使用其中任何一份。" % (cid, draft["version"]))
+    out = ["摘要"] + body["summary"].split("\n") + [SAVED % draft["version"], "", HEADING, "",
+                                                  "| # | 主題 | 記錄所示 | 出處 | 標記 | 手冊標準措辭 |",
+                                                  "|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s |" % (n, r["topic"], r["what_the_records_show"], r["source"], r["mark"],
+                                                 r["wording"] or "-")
+            for n, r in enumerate(body["rows"], start=1)]
+    out += (["", READ_HEADING] + ["- " + _finding_line(f) for f in body["findings"]]) if body["findings"] else []
+    return "\n".join(out + ["", "提議：" + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_contract_review}}
+body = json.loads(r'''$n_build_the_review.result''')
+saved = {{n_save_contract_review}}
+print(render_reply(case, body, saved), end="")
