@@ -762,6 +762,12 @@ OBLIGATIONS = {o["obligation_id"]: o for o in [
          "Conduct Rulebook, rule 10.3", "Compliance Officer", "Seraphina Lockhart"),
 ]}
 
+for _oid, _row in C.obligations.items():
+    if _oid not in OBLIGATIONS:
+        raise RuntimeError(f"INSURER_COMPANY_FILE: obligations names {_oid}, which the register does not hold. "
+                           f"It holds {', '.join(OBLIGATIONS)}.")
+    OBLIGATIONS[_oid].update(_row)
+
 OBLIGATIONS_HOW_TO_READ = ("The obligations register lists what the regulators ask of the insurer, one numbered obligation each, with "
                            "its source and the person who owns it. A publication bears on an obligation when it changes, sets or "
                            "restates what that obligation says. Where no obligation covers what a publication asks, the register is "

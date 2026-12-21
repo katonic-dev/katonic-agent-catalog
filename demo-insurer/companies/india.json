@@ -10,5 +10,61 @@
   "complaint_final_days": 14,
   "complaint_final_days_vulnerable": 14,
   "cooling_off_days": 30,
-  "loss_notice_days": 30
+  "loss_notice_days": 30,
+  "obligations": {
+    "OBL-01": {
+      "heading": "Customer Information Sheet",
+      "text": "A Customer Information Sheet is given with every health policy, to the policyholder and to each member of a group policy. It states the sum insured, the cover, the exclusions, the sub-limits, the deductibles, the waiting periods, the free look, renewal, portability, the moratorium, how to claim and how to complain. The customer's acknowledgement is kept.",
+      "source": "Master Circular on Health Insurance Business, 2024 (IRDAI/HLT/CIR/PRO/84/5/2024, 29 May 2024), paragraph 4",
+      "lines_of_business": "group medical"
+    },
+    "OBL-02": {
+      "heading": "Free look period",
+      "text": "A customer may return a health policy of one year or more within 30 days of the day the policy document is received. The premium is refunded within 7 days of the request.",
+      "source": "Master Circular on Health Insurance Business, 2024 (IRDAI/HLT/CIR/PRO/84/5/2024, 29 May 2024), paragraph 5",
+      "lines_of_business": "health policies of one year or more"
+    },
+    "OBL-03": {
+      "heading": "Claims: time limits",
+      "text": "A surveyor is allocated within 24 hours of the report of a claim. The surveyor's report is given within 15 days of the allocation. The decision on the claim is given within 7 days of the day the report is received. A licensed surveyor is used for a motor loss of Rs 50,000 or more and for any other loss of Rs 1,00,000 or more.",
+      "source": "Master Circular on Protection of Policyholders' Interests, 2024 (IRDAI/PP&GR/CIR/MISC/117/9/2024, 5 September 2024), settlement of claims under retail general insurance policies",
+      "lines_of_business": "private motor, home, commercial property, motor fleet, public liability"
+    },
+    "OBL-04": {
+      "heading": "Claims: refusing a claim",
+      "text": "No claim is refused because a document is missing or because the loss was reported late. A health claim is refused only with the approval of the Product Management Committee or the Claims Review Committee, and the letter names the clause of the policy relied on.",
+      "source": "Master Circular on Protection of Policyholders' Interests, 2024 (IRDAI/PP&GR/CIR/MISC/117/9/2024, 5 September 2024); Master Circular on Health Insurance Business, 2024 (IRDAI/HLT/CIR/PRO/84/5/2024, 29 May 2024), paragraph 17"
+    },
+    "OBL-05": {
+      "heading": "Complaints: time limits",
+      "text": "A complaint is acknowledged at once. It is resolved within 14 days of the day it is received, with reasons if it is not accepted. Each complaint is mirrored to the regulator's Bima Bharosa portal.",
+      "source": "Master Circular on Protection of Policyholders' Interests, 2024 (IRDAI/PP&GR/CIR/MISC/117/9/2024, 5 September 2024), Citizens' Charter"
+    },
+    "OBL-06": {
+      "source": "Vindhyagiri's own standard. No rule of a regulator is cited."
+    },
+    "OBL-07": {
+      "source": "Vindhyagiri's own standard. No rule of a regulator is cited."
+    },
+    "OBL-08": {
+      "heading": "Health: cashless authorisation",
+      "text": "A request for cashless authorisation is decided within 1 hour of the hour it is received. The final authorisation for discharge is given within 3 hours of the hospital's request.",
+      "source": "Master Circular on Health Insurance Business, 2024 (IRDAI/HLT/CIR/PRO/84/5/2024, 29 May 2024), paragraphs 15 and 16",
+      "lines_of_business": "group medical"
+    },
+    "OBL-09": {
+      "text": "A breach of personal data is reported to the Data Protection Board of India, and the people concerned are told without delay. The detailed report is given to the Board within 72 hours of the hour the breach is found.",
+      "source": "Digital Personal Data Protection Act, 2023 and Digital Personal Data Protection Rules, 2025"
+    },
+    "OBL-10": {
+      "source": "Vindhyagiri's own standard. No rule of a regulator is cited."
+    },
+    "OBL-11": {
+      "text": "The annual fee is paid to the Insurance Regulatory and Development Authority of India by the date the Authority sets for the year.",
+      "source": "Vindhyagiri's own record of the fee. The regulation is not cited."
+    },
+    "OBL-12": {
+      "source": "Vindhyagiri's own standard. No rule of a regulator is cited."
+    }
+  }
 }

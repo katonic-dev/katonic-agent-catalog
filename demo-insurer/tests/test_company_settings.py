@@ -112,6 +112,9 @@ def test_a_file_may_change_one_field_and_keep_the_rest(tmp_path):
     ('{"cooling_off_days": "14"}', "whole number of 1 or more. Wrong: cooling_off_days"),
     ('{"loss_notice_days": 0}', "whole number of 1 or more. Wrong: loss_notice_days"),
     ('{"complaint_final_days": 10}', "cannot be more than complaint_final_days"),
+    ('{"obligations": ["OBL-05"]}', "obligations is an object of obligation ids"),
+    ('{"obligations": {"OBL-05": {"owner": "someone"}}}', "obligations is an object of obligation ids"),
+    ('{"obligations": {"OBL-05": {"text": ""}}}', "obligations is an object of obligation ids"),
 ])
 def test_a_file_that_cannot_be_used_stops_the_start_with_the_reason(tmp_path, text, says):
     path = tmp_path / "company.json"
@@ -133,4 +136,32 @@ def test_the_settings_files_in_companies_can_all_be_used():
     for path in files:
         company = load_company({"INSURER_COMPANY_FILE": str(path)})
         assert company.name and company.currency and company.grouping in ("thousands", "lakh")
+
+
+RESTATED = r"""
+import json
+from insurer.seed_conduct import OBLIGATIONS
+print(json.dumps({k: OBLIGATIONS[k] for k in ("OBL-05", "OBL-06")}))
+"""
+
+
+def restated(tmp_path, rows):
+    path = tmp_path / "company.json"
+    path.write_text(json.dumps({"obligations": rows}), encoding="utf-8")
+    env = {**os.environ, "INSURER_COMPANY_FILE": str(path), "PYTHONPATH": str(ROOT)}
+    return subprocess.run([sys.executable, "-c", RESTATED], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+
+
+def test_a_file_restates_a_row_of_the_obligations_register_and_keeps_its_owner(tmp_path):
+    done = restated(tmp_path, {"OBL-05": {"text": "A complaint is resolved within 14 days.", "source": "Another rulebook, rule 2"}})
+    assert done.returncode == 0, done.stderr[-1500:]
+    rows = json.loads(done.stdout.strip().splitlines()[-1])
+    assert rows["OBL-05"]["text"] == "A complaint is resolved within 14 days." and rows["OBL-05"]["source"] == "Another rulebook, rule 2"
+    assert rows["OBL-05"]["heading"] == "Complaints: time limits" and rows["OBL-05"]["owner"]["name"] == "Winifred Stannard"
+    assert rows["OBL-06"]["source"] == "Conduct Rulebook, rule 2.4"
+
+
+def test_an_obligation_the_register_does_not_hold_stops_the_start(tmp_path):
+    done = restated(tmp_path, {"OBL-99": {"text": "Nothing."}})
+    assert done.returncode != 0 and "obligations names OBL-99, which the register does not hold" in done.stderr
 

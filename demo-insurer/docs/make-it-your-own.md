@@ -76,10 +76,15 @@ INSURER_COMPANY_FILE=/path/to/company.json python -m uvicorn main:app --port 808
 | `complaint_final_days_vulnerable` | The same, for a customer marked as possibly vulnerable (rule CH-3) | 15 |
 | `cooling_off_days` | A new customer may cancel and get the premium back within this many days | 14 |
 | `loss_notice_days` | A loss must be reported within this many days of its date (clause 5.1 of each wording) | 30 |
+| `obligations` | Rows of the obligations register to restate, by id. Each row gives some of `heading`, `text`, `source` and `lines_of_business` | none |
 
 A field left out keeps its value. The file is read once, at start. A file that cannot be read, or that holds a field the insurer does not know, stops the start with the reason. `tests/test_company_settings.py` starts the service as another company and checks that none of the first company's words is left in the data, in the OpenAPI documents or on the docs pages.
 
 The words and the grouping change how a record reads, not the record. They do not convert an amount or add a tax.
+
+`obligations` restates what the regulators ask of the insurer: `{"OBL-05": {"text": "...", "source": "..."}}`. A row keeps its id and its owner. An id the register does not hold stops the start. The publications PUB-7291 to PUB-7313 are the reading tests of the regulatory monitoring desk. They are invented, they stay as shipped, and they amend the register as shipped: a restated row no longer matches the publication that amends it.
+
+`companies/india.json` is a settings file for an Indian general insurer: rupees, lakh grouping, the regulator, the ombudsman, the complaint and free look counts, and the rows of the register that the regulator's master circulars of 2024 state. It changes no product, wording, case or publication.
 
 The counts of days are rules. A changed count moves every date the service works out from it, such as the day a final response is due, and the sentences that state it. The right answers in SCENARIOS.md, the tests and the agents' own tests are written for the counts as shipped. Three things keep their own numbers:
 
