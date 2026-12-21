@@ -35,11 +35,11 @@
 
 ## 構建步驟
 
-本AI 代理按模型主導的工作流程構建：一個已發布的聊天AI 代理（合約閱讀者）負責閱讀，一張工作流程圖負責讀取、核對和儲存。完整的步驟、每個程式碼步驟的文字和侷限，見 [workflow/README.md](workflow/README.md)。
+本 AI 代理按模型主導的工作流程構建：一個已發布的聊天 AI 代理（合約閱讀者）負責閱讀，一張工作流程圖負責讀取、核對和儲存。完整的步驟、每個程式碼步驟的文字和侷限，見 [workflow/README.md](workflow/README.md)。
 
-1. 在 Katonic Studio 中建立聊天AI 代理「合約閱讀者」（「Answer questions」，工具呼叫，Reasoning 檔位），把 [instructions.md](instructions.md) 貼上為說明，選擇 `model_agents` 之下列出的四個只讀工具，發布，記下已發布AI 代理的編號。
+1. 在 Katonic Studio 中建立聊天 AI 代理「合約閱讀者」（「Answer questions」，工具呼叫，Reasoning 檔位），把 [instructions.md](instructions.md) 貼上為說明，選擇 `model_agents` 之下列出的四個只讀工具，發布，記下已發布 AI 代理的編號。
 2. 新建一個空白工作流程，開啟 YAML，貼上 [workflow.canvas.yaml](workflow.canvas.yaml)，按 Apply。
-3. 在兩個AI 代理步驟中，把 `PICK-YOUR-PUBLISHED-AGENT` 換成合約閱讀者的編號。
+3. 在兩個 AI 代理步驟中，把 `PICK-YOUR-PUBLISHED-AGENT` 換成合約閱讀者的編號。
 4. 在每個工具步驟中，在法務系統的連線上選擇對應的工具，並檢查參數。
 5. 發布，並把到達事件 `contract-received` 的訂閱指向工作流程的 webhook。
 
@@ -68,4 +68,4 @@
 - 合約閱讀者在文字中發現的內容，作為需關注的發現交給法務專員。
 - 每份審閱意見都是草稿。儲存不改變合約，也不向任何人發出任何內容。
 
-本AI 代理的已知侷限：系統只能憑數字找出正文與附件的金額差異；條款原文與登記數字之間的其他差異，取決於合約閱讀者的閱讀。數字核對只認阿拉伯數字。每個測試都要連續執行五次通過，因為同一請求可能得到兩種不同的答覆。
+本 AI 代理的已知侷限：系統只能憑數字找出正文與附件的金額差異；條款原文與登記數字之間的其他差異，取決於合約閱讀者的閱讀。數字核對只認阿拉伯數字。每個測試都要連續執行五次通過，因為同一請求可能得到兩種不同的答覆。

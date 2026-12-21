@@ -492,7 +492,7 @@ def test_the_second_answer_is_held_to_the_records_read_for_it(client):
 
 
 def test_nothing_connected_stops_at_the_check_and_saves_nothing(client):
-    sentence = "公司的法務系統目前沒有連線到本AI 代理，無法讀取合約和合約條款手冊，沒有讀取或儲存任何內容。"
+    sentence = "公司的法務系統目前沒有連線到本 AI 代理，無法讀取合約和合約條款手冊，沒有讀取或儲存任何內容。"
     said = stops(client, "RNC-3101", sentence, sentence)
     assert "回答不是一個 JSON 物件" in said
 
@@ -528,7 +528,7 @@ def test_the_contract_is_found_in_every_shape_the_platform_sends(sent):
 
 
 @pytest.mark.parametrize("sent, fault", [
-    ("審閱合約 RNC-3101 和 RNC-3102。", "現在寫明瞭RNC-3101和RNC-3102。"),
+    ("審閱合約 RNC-3101 和 RNC-3102。", "現在寫明了RNC-3101和RNC-3102。"),
     ("審閱這份合約。", "訊息中沒有寫明合約編號。"),
     ('{"contract_id": ""}', "訊息中沒有寫明合約編號。"),
     ("", "訊息中沒有寫明合約編號。"),

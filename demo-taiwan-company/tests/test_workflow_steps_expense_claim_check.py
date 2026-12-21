@@ -513,7 +513,7 @@ def test_the_second_answer_is_held_to_the_records_read_for_it(client):
 
 
 def test_nothing_connected_stops_at_the_check_and_saves_nothing(client):
-    sentence = "公司的財務系統目前沒有連線到本AI 代理，無法讀取報銷單和公司費用報銷辦法，沒有讀取或儲存任何內容。"
+    sentence = "公司的財務系統目前沒有連線到本 AI 代理，無法讀取報銷單和公司費用報銷辦法，沒有讀取或儲存任何內容。"
     said = stops(client, "FYD-5101", sentence, sentence)
     assert "回答不是一個 JSON 物件" in said
 
@@ -551,7 +551,7 @@ def test_the_claim_is_found_in_every_shape_the_platform_sends(sent):
 
 
 @pytest.mark.parametrize("sent, fault", [
-    ("審核報銷單 FYD-5101 和 FYD-5102。", "現在寫明瞭FYD-5101和FYD-5102。"),
+    ("審核報銷單 FYD-5101 和 FYD-5102。", "現在寫明了FYD-5101和FYD-5102。"),
     ("審核這張報銷單。", "訊息中沒有寫明報銷單編號。"),
     ('{"claim_id": ""}', "訊息中沒有寫明報銷單編號。"),
     ("", "訊息中沒有寫明報銷單編號。"),

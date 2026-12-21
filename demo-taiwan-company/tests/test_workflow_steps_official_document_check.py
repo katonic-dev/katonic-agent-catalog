@@ -478,7 +478,7 @@ def test_the_second_answer_is_held_to_the_records_read_for_it(client):
 
 
 def test_nothing_connected_stops_at_the_check_and_saves_nothing(client):
-    sentence = "公司的行政部系統目前沒有連線到本AI 代理，無法讀取公文草稿和公文處理規定，沒有讀取或儲存任何內容。"
+    sentence = "公司的行政部系統目前沒有連線到本 AI 代理，無法讀取公文草稿和公文處理規定，沒有讀取或儲存任何內容。"
     said = stops(client, "WSD-4101", sentence, sentence)
     assert "回答不是一個 JSON 物件" in said
 
@@ -514,7 +514,7 @@ def test_the_draft_is_found_in_every_shape_the_platform_sends(sent):
 
 
 @pytest.mark.parametrize("sent, fault", [
-    ("校核公文 WSD-4101 和 WSD-4102。", "現在寫明瞭WSD-4101和WSD-4102。"),
+    ("校核公文 WSD-4101 和 WSD-4102。", "現在寫明了WSD-4101和WSD-4102。"),
     ("校核這份公文。", "訊息中沒有寫明公文草稿編號。"),
     ('{"document_id": ""}', "訊息中沒有寫明公文草稿編號。"),
 ])
