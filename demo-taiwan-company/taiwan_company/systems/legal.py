@@ -285,18 +285,18 @@ def build(ctx: Ctx):
         return listing(items, sentence=f"合約條款手冊共{len(items)}條，為 {items[0]['id']} 至 {items[-1]['id']}。")
 
     @reg(app, "get", "/contracts", "list_contracts", "列出待審閱的合約",
-         "列出法務系統收到的合約，按收到的原樣給出：編號、名稱、合約型別（採購合約或銷售合約）、簽約主體、交易對方、"
-         "申請審閱的員工、收到時間、狀態、正文所寫合約總價、各條款、附件和來函。可按交易對方和合約型別篩選。"
+         "列出法務系統收到的合約，按收到的原樣給出：編號、名稱、合約類型（採購合約或銷售合約）、簽約主體、交易對方、"
+         "申請審閱的員工、收到時間、狀態、正文所寫合約總價、各條款、附件和來函。可按交易對方和合約類型篩選。"
          "不衡量任何條款，也不顯示已儲存的審閱意見（drafts_on_file 只給出數量）。沒有符合條件的合約時返回空列表和一句說明。只讀。")
     def list_contracts(counterparty_id: str | None = Query(None, description="只列出與這家往來單位的合約，例如 RNP-201。"),
-                       kind: str | None = Query(None, description="只列出這一型別的合約：採購合約或銷售合約。")):
+                       kind: str | None = Query(None, description="只列出這一類型的合約：採購合約或銷售合約。")):
         cp, k = (counterparty_id or "").strip().upper(), (kind or "").strip()
         items = [received_only(c, DRAFTS) for c in d().get("lg_contracts", {}).values()
                  if (not cp or c["counterparty_id"] == cp) and (not k or c["kind"] == k)]
         return listing(items, sentence=f"找到{len(items)}份合約。" if items else "法務系統中沒有符合條件的合約。")
 
     @reg(app, "get", "/contracts/{contract_id}", "get_contract", "讀取一份合約（收到的原樣）",
-         "按收到的原樣讀取一份合約：編號、名稱、合約型別、簽約主體、交易對方、申請審閱的員工、收到時間、狀態、幣種、"
+         "按收到的原樣讀取一份合約：編號、名稱、合約類型、簽約主體、交易對方、申請審閱的員工、收到時間、狀態、幣種、"
          "正文所寫合約總價；clauses 中每一條款的條款號、標題、法務登記的手冊主題和數字、原文（不在手冊主題之內的條款帶有 topic_words）；"
          "annex 中附件的標題、各行報價明細和附註原文；cover_letter 中對方來函的日期和原文。這裡不衡量任何條款："
          "審閱讀取才按手冊衡量。已儲存的審閱意見不在此讀取中，drafts_on_file 只給出數量。系統中沒有的編號返回 404，並寫明該編號。")

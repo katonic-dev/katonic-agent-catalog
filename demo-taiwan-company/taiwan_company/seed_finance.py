@@ -8,7 +8,8 @@ seller, buyer, the item as the invoice names it, the total and any remark), and 
 figures against the rules; no record of this file holds a standing. The purpose, the item names, the remarks and the
 notes are words a person wrote, and no system reads them.
 
-Invoice numbers and tax numbers start with SIM: they are simulated and follow no real numbering. Every date is built
+Invoice numbers (字軌 SM and eight digits) and 統一編號 are simulated: every 統一編號 fails the check digit, and the
+invoice numbers follow no real allotment. Every date is built
 from the company date. No text counts time from the day it is read or names a day of the week.
 """
 
@@ -182,7 +183,7 @@ def _claim_submitted(store, n: int):
     record = claim_record(today, tuple(row))
     for line in record["lines"]:
         if line["invoice"]:
-            line["invoice"]["number"] = "SIM0%s%02d" % (ident.split("-")[1], line["line"])
+            line["invoice"]["number"] = "SM00%s%02d" % (ident.split("-")[1], line["line"])
     data[ident] = record
     return ident, f"報銷單 {ident} 已提交，待財務審核。"
 

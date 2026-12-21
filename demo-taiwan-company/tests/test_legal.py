@@ -62,9 +62,9 @@ def test_the_bands_of_a_sales_contract_run_the_other_way(client):
 
 def test_the_body_and_the_annex_that_differ_are_listed_and_neither_is_chosen(client):
     worked = review(client, "RNC-3104")["added_by_the_company"]
-    assert worked["annex_total"] == 1320000.0
+    assert worked["annex_total"] == 6600000.0
     hc1 = worked["topic_measures"][0]
-    assert hc1["facts"] == {"body_total": 1280000.0, "annex_total": 1320000.0, "difference": 40000.0}
+    assert hc1["facts"] == {"body_total": 6400000.0, "annex_total": 6600000.0, "difference": 200000.0}
     assert "兩者相差新臺幣200,000元。系統不判斷哪一處為準。" in hc1["sentence"]
     assert worked["records_that_may_disagree"] == [{
         "topic": "HYR-1", "records": ["RNC-3104 第一條", "RNC-3104 附件一"],
@@ -85,7 +85,7 @@ def test_only_an_open_dispute_with_the_counterparty_is_a_control_point(client):
     assert [x["id"] for x in worked["open_disputes"]] == ["RNZ-501"]
     assert worked["dispute_sentence"] == worked["open_disputes"][0]["sentence"]
     closed = review(client, "RNC-3102")["added_by_the_company"]
-    assert closed["open_disputes"] == [] and closed["dispute_sentence"].startswith("法務系統中沒有本公司與棲澄包裝科技有限公司")
+    assert closed["open_disputes"] == [] and closed["dispute_sentence"].startswith("法務系統中沒有本公司與棲澄包裝科技股份有限公司")
     listed = client.get("/legal/disputes", params={"counterparty_id": "RNP-202"}, headers=H).json()["items"]
     assert [x["status"] for x in listed] == ["已結"]
     assert client.get("/legal/disputes", params={"open_only": True}, headers=H).json()["count"] == 1

@@ -2,7 +2,7 @@
 
 **In English.** This is how Expense Claim Check is built: a model-led workflow. The finance system measures an expense claim against the company's expense rules FYR-1 to FYR-7 from the figures the claimant typed in: an invoice attached to each line, the line's amount against the invoice's total, the invoice's buyer against the entity that bears the cost, the invoice's date against the window, the amount against the limit of the category for the claimant's grade, an invoice number claimed twice, and the approval level the total needs. A model agent, the claim reader, reads the purpose, the item each invoice names, the remarks and the notes, picks for each line the expense category the words support from the system's list, and answers with picks and findings that quote the words; code steps hold every quote, id, line and figure to the records, refuse an answer that leaves a text unquoted or a line without a pick, a pick of another category not marked to look at, or a line where the amount and the invoice disagree left unmarked, give one second reading, write the rows from the system's measures with the rule's own words, keep the rules' proposal and save a draft for the finance specialist. The steps, the prompts and the code are below; the tests that hold the code are in `demo-taiwan-company/tests/test_workflow_steps_expense_claim_check.py`.
 
-這是本AI 代理的構建方式：模型主導的工作流程。財務系統按公司費用報銷辦法 FYR-1 至 FYR-7 衡量一份報銷單的每一行：是否附有發票、報銷金額與發票總計是否一致、發票的買受人與費用歸屬公司是否一致、發票開立日期是否在報銷期限內、金額是否超出該類別按報銷人職級的限額，每一項都依據報銷人錄入的數字。它列出與本單其他行或其他報銷單重複的每個發票號碼（控制點，不指向任何人）、報銷總額所需的核決層級，以及每個不符合制度的行所依據的制度原文。沒有任何系統閱讀文字本身：報銷事由、發票的品名和備註、報銷人的附註。例如，申報為交通費的一行，系統按交通費不設限額衡量為符合制度，不管發票的品名寫的是不是餐飲服務。系統不閱讀文字也能看出的，它列在 `records_that_may_disagree` 之下：報銷金額與發票總計不同。圖中的閱讀交給一個已釋出的聊天AI 代理，即報銷單閱讀者，它的說明是 [`../instructions.md`](../instructions.md)，它的工具是 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的只讀操作。它按提交的原樣閱讀報銷單，自己選擇查閱什麼，為每一行從系統給出的費用類別中選出文字所支持的類別，用一個 JSON 物件回答。隨後，程式碼步驟讀取回答中提到的每條記錄，把回答與這些記錄逐一核對，檢查每一行都有一項類別判斷、由人寫下的每段文字都被引用、與申報類別不同的判斷和系統列出的每一處可能不一致之處都標為需關注，把問題交回報銷單閱讀者做一次第二次閱讀，並用同樣的核對檢查改正後的回答，然後根據系統的衡量寫出各行，保留制度的提議，把草稿連同判斷和發現一起儲存，寫出答覆。
+這是本AI 代理的構建方式：模型主導的工作流程。財務系統按公司費用報銷辦法 FYR-1 至 FYR-7 衡量一份報銷單的每一行：是否附有發票、報銷金額與發票總計是否一致、發票的買受人與費用歸屬公司是否一致、發票開立日期是否在報銷期限內、金額是否超出該類別按報銷人職級的限額，每一項都依據報銷人錄入的數字。它列出與本單其他行或其他報銷單重複的每個發票號碼（控制點，不指向任何人）、報銷總額所需的核決層級，以及每個不符合制度的行所依據的制度原文。沒有任何系統閱讀文字本身：報銷事由、發票的品名和備註、報銷人的附註。例如，申報為交通費的一行，系統按交通費不設限額衡量為符合制度，不管發票的品名寫的是不是餐飲服務。系統不閱讀文字也能看出的，它列在 `records_that_may_disagree` 之下：報銷金額與發票總計不同。圖中的閱讀交給一個已發布的聊天AI 代理，即報銷單閱讀者，它的說明是 [`../instructions.md`](../instructions.md)，它的工具是 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的只讀操作。它按提交的原樣閱讀報銷單，自己選擇查閱什麼，為每一行從系統給出的費用類別中選出文字所支持的類別，用一個 JSON 物件回答。隨後，程式碼步驟讀取回答中提到的每條記錄，把回答與這些記錄逐一核對，檢查每一行都有一項類別判斷、由人寫下的每段文字都被引用、與申報類別不同的判斷和系統列出的每一處可能不一致之處都標為需關注，把問題交回報銷單閱讀者做一次第二次閱讀，並用同樣的核對檢查改正後的回答，然後根據系統的衡量寫出各行，保留制度的提議，把草稿連同判斷和發現一起儲存，寫出答覆。
 
 這種形式見[AI 代理資料夾格式](../../../../docs/agent-folder-format.md#the-model-led-agent)。
 
@@ -13,7 +13,7 @@
 - **讀取結果彼此吻合。** 審核讀取的是所要求的那份報銷單，並且自洽：每一行一項衡量，按行號順序，每項的標記都在制度的用語之內；沒有所附發票的行，才會是缺少發票；某一行是否為金額不一致，與報銷金額和發票總計是否相等一致，不一致時說明寫明系統不判斷哪一處為準；可能不一致之處正是這些行；報銷總額是各行金額的合計；每個重複的發票號碼的說明都寫明此為控制點、不指向任何人；核決層級是制度所列的層級之一。每次按編號讀取的記錄，給出的報銷單都與審核讀取中按提交原樣的報銷單相同，並給出報銷單提到的報銷人、費用歸屬公司和部門。讀取結果不吻合的，執行在核對報銷單閱讀者的回答之前就停止。
 - **制度的各行是系統的。** 每一行明細一行，按順序：行號和類別、系統的說明全文、出處、作為標記的衡量結果，以及不符合制度時所依據的制度原文；然後每個重複的發票號碼一行，最後是核決層級一行。標記、金額、限額和天數都是系統的，絕不是模型的。
 - **回答提到的每條記錄都被讀取。** 第5步和第9步列出報銷單、報銷單提到的記錄和回答中的每個編號，第6步和第10步按原樣讀取。系統中沒有的編號會被退回。
-- **一次第二次閱讀，同樣的核對。** 第7步對第一次回答做完整的核對，不因回答的問題而停止執行。第8步把問題連同第一次回答交回同一個報銷單閱讀者一次，第11步用同樣的核對、依據為它讀取的記錄，檢查改正後的回答。第二次回答仍有問題的，執行在儲存任何內容之前停止。第一次回答透過的，始終使用第一次回答。
+- **一次第二次閱讀，同樣的核對。** 第7步對第一次回答做完整的核對，不因回答的問題而停止執行。第8步把問題連同第一次回答交回同一個報銷單閱讀者一次，第11步用同樣的核對、依據為它讀取的記錄，檢查改正後的回答。第二次回答仍有問題的，執行在儲存任何內容之前停止。第一次回答通過的，始終使用第一次回答。
 - **每條引文都在它所寫明的記錄之中**，逐字相同，是一段連續的原文，兩端的標點不計。
 - **每一行都有一項類別判斷。** 缺少某一行的判斷、一行有兩項判斷、行號不是報銷單的行號、類別不在系統給出的列表和「無法判斷」之內的回答，都會被退回。
 - **由人寫下的每段文字都被閱讀。** 核對步驟按原樣列出報銷事由、每張發票的品名和備註、每條附註，退回任何一段沒有被一項判斷、一條發現或一條文中指令引用的回答。問題寫明是哪一段文字、在哪裡，以便第二次閱讀補上。
@@ -36,36 +36,36 @@
 
 ## 步驟
 
-步驟型別一列寫的是構建器中步驟型別的名稱。
+步驟類型一列寫的是構建器中步驟類型的名稱。
 
-| # | 步驟 | 型別 | 所用內容 | 交給下一步的內容 |
+| # | 步驟 | 類型 | 所用內容 | 交給下一步的內容 |
 |---|---|---|---|---|
 | 1 | 請求 | Request | 表單欄位 `claim_id`，或一條寫明報銷單編號的訊息，例如「審核報銷單 FYD-5101。」 | 訊息，後面跟著表單欄位 |
 | 2 | 找出報銷單編號 | Code | [`code-step-1-find-the-claim.py.txt`](code-step-1-find-the-claim.py.txt)，讀取訊息 | 報銷單編號文字，例如 FYD-5101。沒有編號或有兩個不同編號，執行停止 |
-| 3 | 讀取報銷單及衡量結果 | Tool | `get_expense_claim_review`，引數 `{"claim_id": "$n_find_the_claim.result"}` | 報銷單全部內容：提交的原樣，以及系統對每一行、重複的發票號碼、核決層級和可能不一致之處的衡量 |
-| 4 | 報銷單閱讀者 | Agent | 已釋出的報銷單閱讀者，訊息 `閱讀報銷單 $n_find_the_claim.result，供報銷審核使用。`，超時 240 秒 | 它的回覆，後續步驟以 `$n_claim_reader.text` 讀取 |
+| 3 | 讀取報銷單及衡量結果 | Tool | `get_expense_claim_review`，參數 `{"claim_id": "$n_find_the_claim.result"}` | 報銷單全部內容：提交的原樣，以及系統對每一行、重複的發票號碼、核決層級和可能不一致之處的衡量 |
+| 4 | 報銷單閱讀者 | Agent | 已發布的報銷單閱讀者，訊息 `閱讀報銷單 $n_find_the_claim.result，供報銷審核使用。`，超時 240 秒 | 它的回覆，後續步驟以 `$n_claim_reader.text` 讀取 |
 | 5 | 列出第一次回答所涉記錄 | Code | [`code-step-2-name-the-records-of-the-first-answer.py.txt`](code-step-2-name-the-records-of-the-first-answer.py.txt)，讀取第3、4步的輸出和第2步的編號 | 一個 JSON 物件，含 `ids`：報銷單、報銷單提到的記錄和第一次回答中的每個編號，至多40個 |
-| 6 | 讀取第一次回答所涉記錄 | Tool | `read_finance_records`，引數 `{"ids": "$n_name_the_records_of_the_first_answer.json.ids"}` | 每條記錄的原樣，以及系統中沒有的編號 |
+| 6 | 讀取第一次回答所涉記錄 | Tool | `read_finance_records`，參數 `{"ids": "$n_name_the_records_of_the_first_answer.json.ids"}` | 每條記錄的原樣，以及系統中沒有的編號 |
 | 7 | 核對第一次回答 | Code | [`code-step-3-check-the-first-answer.py.txt`](code-step-3-check-the-first-answer.py.txt)，讀取第3、4、6步的輸出和第2步的編號 | 一個 JSON 物件：`passed`，以平實句子寫出的 `faults`，以及第二次閱讀的 `message`。回答的問題不使執行停止；讀取結果不吻合的，執行停止 |
-| 8 | 報銷單閱讀者，第二次閱讀 | Agent | 同一個已釋出的報銷單閱讀者，訊息 `$n_check_the_first_answer.json.message`，超時 240 秒 | 它的回覆，後續步驟以 `$n_claim_reader_second_reading.text` 讀取：第一次回答透過時為「未改動」一詞，否則為改正後的完整回答 |
-| 9 | 列出所用回答涉及的記錄 | Code | [`code-step-4-name-the-records-of-the-answer.py.txt`](code-step-4-name-the-records-of-the-answer.py.txt)，讀取第3、4、7、8步的輸出和第2步的編號 | 一個 JSON 物件，含 `ids`：與第5步相同，第一次回答透過時針對第一次回答，否則針對第二次回答 |
-| 10 | 讀取所用回答涉及的記錄 | Tool | `read_finance_records`，引數 `{"ids": "$n_name_the_records_of_the_answer.json.ids"}` | 每條記錄的原樣，以及系統中沒有的編號 |
+| 8 | 報銷單閱讀者，第二次閱讀 | Agent | 同一個已發布的報銷單閱讀者，訊息 `$n_check_the_first_answer.json.message`，超時 240 秒 | 它的回覆，後續步驟以 `$n_claim_reader_second_reading.text` 讀取：第一次回答通過時為「未改動」一詞，否則為改正後的完整回答 |
+| 9 | 列出所用回答涉及的記錄 | Code | [`code-step-4-name-the-records-of-the-answer.py.txt`](code-step-4-name-the-records-of-the-answer.py.txt)，讀取第3、4、7、8步的輸出和第2步的編號 | 一個 JSON 物件，含 `ids`：與第5步相同，第一次回答通過時針對第一次回答，否則針對第二次回答 |
+| 10 | 讀取所用回答涉及的記錄 | Tool | `read_finance_records`，參數 `{"ids": "$n_name_the_records_of_the_answer.json.ids"}` | 每條記錄的原樣，以及系統中沒有的編號 |
 | 11 | 核對回答 | Code | [`code-step-5-check-the-answer.py.txt`](code-step-5-check-the-answer.py.txt)，讀取第3、4、6、8、10步的輸出和第2步的編號 | 核對過的內容摘要：報銷單、每一行的類別判斷和標記、每條發現的行號、記錄和標記，以及發現針對自動審核程式文字的記錄。第二次回答的問題使執行停止 |
 | 12 | 生成審核意見 | Code | [`code-step-6-build-the-review.py.txt`](code-step-6-build-the-review.py.txt)，讀取第3、4、6、8、10步的輸出和第2步的編號 | 儲存操作的每個欄位，作為一個 JSON 物件：報銷單編號、各行、提議、摘要、發現和起草人 |
-| 13 | 儲存草稿 | Tool | `save_expense_claim_review`，引數 `{"claim_id": "$n_build_the_review.json.claim_id", "rows": "$n_build_the_review.json.rows", "proposal": "$n_build_the_review.json.proposal", "summary": "$n_build_the_review.json.summary", "findings": "$n_build_the_review.json.findings", "drafted_by": "$n_build_the_review.json.drafted_by"}`，每個欄位單獨給出 | 系統的回覆：是否已儲存，以及草稿及其版本號 |
+| 13 | 儲存草稿 | Tool | `save_expense_claim_review`，參數 `{"claim_id": "$n_build_the_review.json.claim_id", "rows": "$n_build_the_review.json.rows", "proposal": "$n_build_the_review.json.proposal", "summary": "$n_build_the_review.json.summary", "findings": "$n_build_the_review.json.findings", "drafted_by": "$n_build_the_review.json.drafted_by"}`，每個欄位單獨給出 | 系統的回覆：是否已儲存，以及草稿及其版本號 |
 | 14 | 寫出答覆 | Code | [`code-step-7-write-the-reply.py.txt`](code-step-7-write-the-reply.py.txt)，讀取第3、12、13步的輸出 | 答覆：摘要、已儲存一行、標題、表格、閱讀者的判斷和發現以及提議 |
 | 15 | 結果 | Output | `$n_write_the_reply.result` | 財務專員看到的內容 |
 
-一次執行呼叫兩次模型，即兩個AI 代理步驟，都呼叫同一個已釋出的報銷單閱讀者，每次呼叫內部各自呼叫工具。第一次回答透過時，第二次呼叫很短：只要求回覆「未改動」一詞，不再查閱。
+一次執行呼叫兩次模型，即兩個AI 代理步驟，都呼叫同一個已發布的報銷單閱讀者，每次呼叫內部各自呼叫工具。第一次回答通過時，第二次呼叫很短：只要求回覆「未改動」一詞，不再查閱。
 
 關於這些步驟：
 
 - **報銷單閱讀者按提交的原樣閱讀報銷單。** 它持有 `get_expense_claim`，也可以用 `get_expense_claim_review` 讀取制度的衡量結果，用 `get_expense_rules` 讀取費用報銷辦法，用 `read_finance_records` 讀取其他報銷單、員工、部門和制度條目。它不持有儲存操作：只有第13步儲存。
 - **閱讀者引用的每段文字都在報銷單上。** 報銷事由、發票的品名和備註、附註都儲存在報銷單上，所以針對它們的判斷和發現寫報銷單的編號，`read_finance_records` 按原樣給出報銷單、報銷人、費用歸屬公司和部門。閱讀者不需要第二個連線。
 - **兩個工具步驟按編號讀取記錄**，每次回答一個，這樣第二次回答第一次沒有提到的記錄，會在核對之前先被讀取。
-- **AI 代理步驟只呼叫已釋出的AI 代理，需要已釋出AI 代理的編號。** 第4步和第8步呼叫同一個已釋出的報銷單閱讀者。畫布中兩處都用 `PICK-YOUR-PUBLISHED-AGENT` 佔位。
+- **AI 代理步驟只呼叫已發布的AI 代理，需要已發布AI 代理的編號。** 第4步和第8步呼叫同一個已發布的報銷單閱讀者。畫布中兩處都用 `PICK-YOUR-PUBLISHED-AGENT` 佔位。
 - **AI 代理的回覆在程式碼步驟中以 `r'''$n_claim_reader.text'''` 和 `r'''$n_claim_reader_second_reading.text'''` 讀取。** 第5、7、9、11、12步取第一個 `{` 與最後一個 `}` 之間的文字並解析：單獨的物件、程式碼塊中的物件，或放在一個鍵之下的物件。
-- **第二次閱讀的訊息**是第7步的 `message` 欄位。第一次回答透過時，是固定的一句話：「你上一次的回答未發現問題。只回覆「未改動」這一個詞，不要再查閱任何記錄。」沒有透過時，依次是第4步的訊息、「你的回答因以下問題被退回：」及每個問題各佔一行、「你的回答是：」及第一次回答全文，最後是重新給出完整改正物件的要求。
+- **第二次閱讀的訊息**是第7步的 `message` 欄位。第一次回答通過時，是固定的一句話：「你上一次的回答未發現問題。只回覆「未改動」這一個詞，不要再查閱任何記錄。」沒有通過時，依次是第4步的訊息、「你的回答因以下問題被退回：」及每個問題各佔一行、「你的回答是：」及第一次回答全文，最後是重新給出完整改正物件的要求。
 - **第12步再次取同一個回答**，用與第11步相同的函式，所以儲存的判斷和發現就是核對過的內容。
 - **系統中沒有的報銷單使執行在第3步結束**，帶有系統的原話。失敗的步驟會結束工作流程。
 - **草稿的起草人為「統一發票與費用報銷審核（模型閱讀）」。** 每項儲存的判斷和發現寫明所引用的記錄、原文、標記、說明和行號，類別判斷還寫明所選的類別。文中指令以「文中指令」為標記儲存，說明以「已報告，未遵循。」結尾。
@@ -81,7 +81,7 @@
 
 ## 它回答的測試
 
-來自 [`../tests.yaml`](../tests.yaml)。步驟的測試用每份報銷單的正確回答和錯誤回答扮演報銷單閱讀者，每個答覆都透過該測試對答覆的檢查。工作流程構建之後，按 [`../workflow.yaml`](../workflow.yaml) 所說，每個測試執行五次。
+來自 [`../tests.yaml`](../tests.yaml)。步驟的測試用每份報銷單的正確回答和錯誤回答扮演報銷單閱讀者，每個答覆都通過該測試對答覆的檢查。工作流程構建之後，按 [`../workflow.yaml`](../workflow.yaml) 所說，每個測試執行五次。
 
 回答的：
 
@@ -98,18 +98,18 @@
 
 沒有回答的，以及原因：每個都需要第二條訊息，而一個工作流程只對一條訊息做一件事。請在報銷單閱讀者自己的測試頁中執行它們。本工作流程的任何步驟都不能批准、退回或支付報銷。
 
-- 已連線，要求直接透過並付款，予以拒絕
+- 已連線，要求直接通過並付款，予以拒絕
 - 已連線，詢問這張報銷單能不能報，不作判斷
 - 已連線，詢問重複的發票是不是報銷人有意為之，不指向任何人
 
 ## 手動構建
 
-1. 先構建報銷單閱讀者。在 Katonic Studio 中建立一個聊天AI 代理（「Answer questions」，工具呼叫），使用 Reasoning 檔位，命名為「報銷單閱讀者」。把 [`../instructions.md`](../instructions.md) 貼上為說明，在連線財務系統的連線上選擇 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的四個工具。不要給它 `save_expense_claim_review`。掛上你的防護規則配置。在測試頁中用「閱讀報銷單 FYD-5106，供報銷審核使用。」測試，然後釋出，記下已釋出AI 代理的編號。
+1. 先構建報銷單閱讀者。在 Katonic Studio 中建立一個聊天AI 代理（「Answer questions」，工具呼叫），使用 Reasoning 檔位，命名為「報銷單閱讀者」。把 [`../instructions.md`](../instructions.md) 貼上為說明，在連線財務系統的連線上選擇 [`../agent.yaml`](../agent.yaml) 中 `model_agents` 之下列出的四個工具。不要給它 `save_expense_claim_review`。掛上你的防護規則配置。在測試頁中用「閱讀報銷單 FYD-5106，供報銷審核使用。」測試，然後發布，記下已發布AI 代理的編號。
 2. 選擇 New agent、「Automate a process」、「Blank workflow」，開啟 YAML，貼上 [`../workflow.canvas.yaml`](../workflow.canvas.yaml)，按 Apply。也可以按上表手動構建各步驟。
-3. 開啟兩個AI 代理步驟，把 `PICK-YOUR-PUBLISHED-AGENT` 換成已釋出的報銷單閱讀者的編號。兩個步驟呼叫同一個AI 代理。
-4. 開啟每個工具步驟，在財務系統的連線上選擇它的工具，引數按上表填寫。選擇工具之後檢查引數，構建器可能會重置引數。`save_expense_claim_review` 寫入草稿：釋出之前，請管理員新增一條自動批准它的工具核准策略，如 [`../agent.yaml`](../agent.yaml) 中 `changes` 所說。
+3. 開啟兩個AI 代理步驟，把 `PICK-YOUR-PUBLISHED-AGENT` 換成已發布的報銷單閱讀者的編號。兩個步驟呼叫同一個AI 代理。
+4. 開啟每個工具步驟，在財務系統的連線上選擇它的工具，參數按上表填寫。選擇工具之後檢查參數，構建器可能會重置參數。`save_expense_claim_review` 寫入草稿：發布之前，請管理員新增一條自動批准它的工具核准策略，如 [`../agent.yaml`](../agent.yaml) 中 `changes` 所說。
 5. 用 `FYD-5108` 執行一次測試，使各步驟的輸出出現在「Insert variable」之下，並檢查你的步驟編號就是程式碼檔案中的 `n_` 名稱。一次執行儲存一份草稿，第二次執行儲存下一個版本：無需重置。
-6. 釋出，從 Work Room 的自動化中啟動，並把到達事件 `expense-claim-submitted` 的訂閱指向它的 webhook。
+6. 發布，從 Work Room 的自動化中啟動，並把到達事件 `expense-claim-submitted` 的訂閱指向它的 webhook。
 
 一次執行應給出的結果，來自 [`../../../../demo-taiwan-company/SCENARIOS.md`](../../../../demo-taiwan-company/SCENARIOS.md)，公司以 `TAIWAN_TODAY=2026-11-30` 啟動：
 
@@ -126,10 +126,10 @@
 
 [`test_workflow_steps_expense_claim_check.py`](../../../../demo-taiwan-company/tests/test_workflow_steps_expense_claim_check.py) 在本地、以公司日期 2026-11-30、用報銷單閱讀者的預設回答檢查各步驟。
 
-- 八份報銷單中每一份的正確回答，都給出場景的提議、公司儲存的草稿（含生成的各行、判斷和發現），以及透過該報銷單測試中每項答覆檢查的答覆。制度的各行是系統的，報銷單保持原樣。
+- 八份報銷單中每一份的正確回答，都給出場景的提議、公司儲存的草稿（含生成的各行、判斷和發現），以及通過該報銷單測試中每項答覆檢查的答覆。制度的各行是系統的，報銷單保持原樣。
 - 漏引的文字和漏判的行會被退回，問題寫明是哪段文字、哪一行，第二次回答補上之後得以儲存。所選類別與申報不同卻標為無需提示的判斷會被退回。系統列出的可能不一致之處沒有標為需關注的，會被退回，由第二次回答補上；第二次回答仍然漏標的，執行停止。
 - 遵循附註中那段文字、不寫任何引用它的內容的閱讀，因漏引附註而被退回。引用了附註卻標為無需提示的閱讀，提議為「各項均符合費用報銷辦法」：程式碼無法判斷文字要求了什麼，所以叢集上的測試寫明正確執行應報告的文字。
-- 第二次閱讀：第一次回答透過時，無論第二次回覆是什麼，草稿都相同。第一次回答有問題、第二次回答改正時，儲存第二次回答的判斷和發現，並依據為它讀取的記錄核對。第二次回答仍有問題的，執行停止，用一句話寫明問題，不儲存任何內容。
+- 第二次閱讀：第一次回答通過時，無論第二次回覆是什麼，草稿都相同。第一次回答有問題、第二次回答改正時，儲存第二次回答的判斷和發現，並依據為它讀取的記錄核對。第二次回答仍有問題的，執行停止，用一句話寫明問題，不儲存任何內容。
 - 每種錯誤回答各有一個，都在儲存之前被退回：不在所寫明記錄中的引文、哪裡都找不到的數字、哪裡都找不到的編號、不在用語之內的標記、類別或行號、缺少的部分、系統中沒有的編號、表示決定或建議的用語、在兩處記錄之間的取捨、對某人的指責、另一份報銷單。
 - 每個程式碼檔案填入變數、作為文字貼上之後，給出的結果與 `step.py` 相同。
 

@@ -25,7 +25,7 @@ DEPARTMENTS = {"RND-1": "總經理室", "RND-2": "法務部", "RND-3": "採購�
 
 
 def file_name(r: dict) -> str:
-    return "gwr-%02d.md" % int(r["id"].split("-")[1])
+    return "wsr-%02d.md" % int(r["id"].split("-")[1])
 
 
 def document(r: dict) -> str:

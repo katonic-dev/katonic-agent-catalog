@@ -1,4 +1,4 @@
-# 十一個測試。每個測試連續五次執行都透過才算透過（a test passes only when it passes five runs in a row）。
+# 十一個測試。每個測試連續五次執行都通過才算通過（a test passes only when it passes five runs in a row）。
 # 正確答案來自 demo-taiwan-company/SCENARIOS.md 法務部分的「合約審閱」，以及公司的初始資料。
 # 以 TAIWAN_TODAY=2026-11-30 啟動公司，答覆中的每個日期、金額和天數都以系統返回的為準。
 # 本AI 代理按模型主導的工作流程構建（workflow/README.md）。各行和規則的提議來自法務系統的衡量；合約閱讀者對文字的發現

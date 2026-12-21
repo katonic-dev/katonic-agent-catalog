@@ -113,7 +113,7 @@ def test_a_check_is_saved_as_a_draft_and_changes_nothing_else(client):
 @pytest.mark.parametrize("change", [
     {"proposal": "可以決行"},
     {"rows": []},
-    {"rows": [{"check": "WSR-1", "what_the_records_show": "x", "source": "-", "mark": "透過"}]},
+    {"rows": [{"check": "WSR-1", "what_the_records_show": "x", "source": "-", "mark": "通過"}]},
     {"findings": [{"record": "WSD-4101", "quote": "x", "mark": "重要", "finding": "x"}]},
 ])
 def test_a_save_off_the_list_is_refused_and_nothing_is_saved(client, change):

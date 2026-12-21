@@ -142,7 +142,7 @@ def install_mcp(app: FastAPI, ctx: Ctx) -> None:
         path = spec["path"]
         for p in spec["path_params"]:
             if p not in args:
-                return {"isError": True, "content": [{"type": "text", "text": f"缺少引數 {p}，未讀取、儲存或變更任何內容。"}]}
+                return {"isError": True, "content": [{"type": "text", "text": f"缺少參數 {p}，未讀取、儲存或變更任何內容。"}]}
             path = path.replace("{" + p + "}", quote(str(args[p]), safe=""))
         query = urlencode([(k, args[k]) for k in spec["query_params"] if args.get(k) is not None])
         body_args = {k: args[k] for k in spec["body_props"] if k in args}
@@ -201,7 +201,7 @@ def install_mcp(app: FastAPI, ctx: Ctx) -> None:
 
             if allowed is not None and tool_effect(spec["tool"]) not in allowed:
                 listed = " or ".join(e for e in ("read", "draft", "change") if e in allowed)
-                text = (f"{name} 不在此地址上：此地址只列出 {listed} 類的工具。未讀取、儲存或變更任何內容。"
+                text = (f"{name} 不在此網址上：此網址只列出 {listed} 類的工具。未讀取、儲存或變更任何內容。"
                         f" ({name} is not on this address, which lists only the tools that {listed}.)")
                 refused_here(text)
                 return ok({"isError": True, "content": [{"type": "text", "text": text}]})

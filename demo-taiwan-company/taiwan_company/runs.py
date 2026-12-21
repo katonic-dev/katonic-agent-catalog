@@ -254,9 +254,9 @@ def unknown_names_text(operation: str, unknown: list, known: list) -> str:
     named = []
     for k in unknown:
         near = _closest(k, known)
-        named.append(f"{k}（引數名應為 {near}）" if near else k)
-    takes = "、".join(known) if known else "無引數"
-    return (f"{operation} 沒有名為 {'; '.join(named)} 的引數。它的引數是：{takes}。未讀取、儲存或變更任何內容。")
+        named.append(f"{k}（參數名應為 {near}）" if near else k)
+    takes = "、".join(known) if known else "無參數"
+    return (f"{operation} 沒有名為 {'; '.join(named)} 的參數。它的參數是：{takes}。未讀取、儲存或變更任何內容。")
 
 
 async def refuse_unknown_names(request: Request) -> None:

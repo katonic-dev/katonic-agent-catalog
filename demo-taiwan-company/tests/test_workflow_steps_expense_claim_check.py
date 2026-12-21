@@ -277,7 +277,7 @@ def test_an_invoice_number_claimed_twice_is_a_control_point_of_its_own(client):
                    "rule": read(client, "/finance/expense-rules")["items"][5]["says"],
                    "what_the_records_show": "發票號碼 SM00500101 在本單第1行報銷，同一號碼也在FYD-5001 第1行（已報銷，"
                                             "提交於2026年10月21日）報銷過。此為控制點，不指向任何人。"}
-    assert got["body"]["summary"].splitlines()[-1] == "財務部經理決定如何核對重複的發票號碼；財務專員決定是否透過報銷。"
+    assert got["body"]["summary"].splitlines()[-1] == "財務部經理決定如何核對重複的發票號碼；財務專員決定是否通過報銷。"
 
 
 def test_a_pick_that_differs_from_the_claimed_category_makes_the_proposal_stricter(client):

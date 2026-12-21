@@ -22,7 +22,7 @@ NOTICE = ("> 榕汐集團是模擬的公司，本檔案也是模擬的，僅供�
 
 
 def file_name(p: dict) -> str:
-    return "htc-%02d.md" % int(p["id"].split("-")[1])
+    return "hyr-%02d.md" % int(p["id"].split("-")[1])
 
 
 def document(p: dict) -> str:
@@ -34,7 +34,7 @@ def document(p: dict) -> str:
     if p.get("bands"):
         unit = p["unit"]
         lines += ["", "法務登記本主題的數字之後，系統按下表判斷立場。區間兩端都計入；不在兩個區間之內的，即超出底線。", "",
-                  "| 合約型別 | 標準立場 | 可接受立場 |", "|---|---|---|"]
+                  "| 合約類型 | 標準立場 | 可接受立場 |", "|---|---|---|"]
         for kind in (PURCHASE, SALE):
             cells = []
             for name in (STANDARD, ACCEPTABLE):
