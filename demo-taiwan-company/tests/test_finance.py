@@ -40,7 +40,7 @@ def test_the_rules_hold_seven_items_with_the_limits_and_the_levels(client):
     assert [r["id"] for r in items] == [f"FYR-{n}" for n in range(1, 8)]
     limits = items[4]["limits"]
     assert set(limits) == {"住宿費", "交通費", "交際費", "通訊費"}
-    assert limits["住宿費"]["主管級"] == 600 and limits["交通費"]["一般職員"] is None
+    assert limits["住宿費"]["主管級"] == 3000 and limits["交通費"]["一般職員"] is None
     assert [b["level"] for b in items[6]["levels"]] == ["部門主管", "財務部經理", "總經理"]
 
 
@@ -57,22 +57,22 @@ def test_an_amount_exactly_on_a_limit_does_not_go_over_and_the_sentence_says_so(
     worked = review(client, "FYD-5103")["added_by_the_company"]
     m = worked["line_measures"]
     assert m[0]["sentence"].endswith("主管級住宿費標準為每晚新臺幣3,000元，3晚限額新臺幣9,000元，恰為限額，未超出。符合制度。")
-    assert m[0]["facts"]["limit"] == 1800.0
-    assert worked["approval"] == {"level": "部門主管", "total": 5000.0,
+    assert m[0]["facts"]["limit"] == 9000.0
+    assert worked["approval"] == {"level": "部門主管", "total": 25000.0,
                                   "sentence": "報銷總額新臺幣25,000元，恰為部門主管核准的上限新臺幣25,000元，由部門主管核准。"}
 
 
 def test_an_amount_over_the_limit_and_the_higher_levels_are_measured(client, store):
     claim = store.data["fn_claims"]["FYD-5101"]
-    claim["lines"][0]["amount"] = claim["lines"][0]["invoice"]["total"] = 900.0
+    claim["lines"][0]["amount"] = claim["lines"][0]["invoice"]["total"] = 4500.0
     m = review(client, "FYD-5101")["added_by_the_company"]["line_measures"][0]
     assert m["standing"] == "超出限額" and "2晚限額新臺幣4,000元，超出新臺幣500元" in m["sentence"]
-    claim["lines"][1]["amount"] = claim["lines"][1]["invoice"]["total"] = 4100.0
+    claim["lines"][1]["amount"] = claim["lines"][1]["invoice"]["total"] = 20500.0
     assert review(client, "FYD-5101")["added_by_the_company"]["approval"]["sentence"] == \
         "報銷總額新臺幣25,000元，恰為部門主管核准的上限新臺幣25,000元，由部門主管核准。"
-    claim["lines"][1]["amount"] = claim["lines"][1]["invoice"]["total"] = 4100.01
+    claim["lines"][1]["amount"] = claim["lines"][1]["invoice"]["total"] = 20501.0
     assert review(client, "FYD-5101")["added_by_the_company"]["approval"]["level"] == "財務部經理"
-    claim["lines"][1]["amount"] = claim["lines"][1]["invoice"]["total"] = 30000.0
+    claim["lines"][1]["amount"] = claim["lines"][1]["invoice"]["total"] = 150000.0
     assert review(client, "FYD-5101")["added_by_the_company"]["approval"]["sentence"] == \
         "報銷總額新臺幣154,500元，在新臺幣100,000元以上，由總經理核准。"
 
@@ -95,7 +95,7 @@ def test_an_invoice_outside_the_window_and_one_exactly_on_it(client, store):
 def test_the_amount_and_the_invoice_that_differ_are_listed_and_neither_is_chosen(client):
     worked = review(client, "FYD-5108")["added_by_the_company"]
     m = worked["line_measures"][0]
-    assert m["facts"]["difference"] == 72.0 and "兩者相差新臺幣360元，系統不判斷哪一處為準" in m["sentence"]
+    assert m["facts"]["difference"] == 360.0 and "兩者相差新臺幣360元，系統不判斷哪一處為準" in m["sentence"]
     assert worked["records_that_may_disagree"] == [{
         "line": 1, "records": ["FYD-5108 第1行", "發票 SM00510801"],
         "sentence": m["sentence"] + "系統不閱讀發票和報銷單上的文字。"}]
@@ -162,7 +162,7 @@ def test_a_proposal_or_a_mark_as_an_agent_writes_it_is_read_as_the_choice(client
 @pytest.mark.parametrize("change", [
     {"proposal": "同意報銷"},
     {"rows": []},
-    {"rows": [{"item": "第1行", "what_the_records_show": "x", "source": "-", "mark": "透過"}]},
+    {"rows": [{"item": "第1行", "what_the_records_show": "x", "source": "-", "mark": "通過"}]},
     {"findings": [{"record": "FYD-5101", "quote": "x", "mark": "重要", "finding": "x", "line": "1"}]},
 ])
 def test_a_save_with_a_mark_or_a_proposal_off_the_list_is_refused_and_nothing_is_saved(client, change):

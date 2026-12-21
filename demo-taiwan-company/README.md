@@ -13,10 +13,10 @@
 | 財務 | /finance | 公司費用報銷辦法（FYR-1 至 FYR-7）、報銷單及所附發票和附註（FYD-）、報銷審核意見草稿 | 7：6 個只讀，1 個儲存草稿 |
 | 行政部 | /office | 公文處理規定（WSR-1 至 WSR-8）和公文用語（WSY-1 至 WSY-10）、發文登記（WSF-）、待校核的公文草稿（WSD-）、公文校核意見草稿 | 8：7 個只讀，1 個儲存草稿 |
 | 採購 | /procurement | 招標管理辦法（ZBR-1 至 ZBR-8）、公司作為採購方發起的招標品名（LCT-）、供應商遞交的投標檔案（LCB-）、投標檔案審閱意見草稿 | 8：7 個只讀，1 個儲存草稿 |
-| 營銷 | /marketing | 營銷文案管理規定（YXR-1 至 YXR-8，含公司禁用詞清單）、瀾悅小家電的產品登記（LCS-）、待校核的小紅書和抖音文案草稿（LCM-）、文案校核意見草稿 | 8：7 個只讀，1 個儲存草稿 |
+| 行銷 | /marketing | 行銷文案管理規定（YXR-1 至 YXR-8，含公司禁用詞清單）、瀾悅小家電的產品登記（LCS-）、待校核的小紅書和抖音文案草稿（LCM-）、文案校核意見草稿 | 8：7 個只讀，1 個儲存草稿 |
 | 客服 | /service | 售後服務規定（SHR-1 至 SHR-8）、客戶服務檔案（KHD-）、銷售訂單（XSD-）、售後工單及客戶原話和備註（LCK-）、工單處理意見草稿 | 7：6 個只讀，1 個儲存草稿 |
 
-每個系統在 `/<系統>/openapi.json` 給出 OpenAPI 文件，在 `/<系統>/docs` 給出介面文件頁（不從網際網路載入任何內容），在 `/<系統>/mcp` 和 `/<系統>/sse` 給出 MCP 地址。每個操作都寫明它對資料做什麼（`x-effect` 為 `read`、`draft` 或 `change`），POST 操作的摘要以（只讀）、（草稿）或（變更）結尾。這裡沒有任何操作會接受條款、簽署、蓋章、編髮文字號、決行、印發、發出回覆、批准報銷、評標定標、釋出文案、答覆客戶、批准退貨退款或賠償、付款或刪除任何內容。
+每個系統在 `/<系統>/openapi.json` 給出 OpenAPI 文件，在 `/<系統>/docs` 給出介面文件頁（不從網際網路載入任何內容），在 `/<系統>/mcp` 和 `/<系統>/sse` 給出 MCP 網址。每個操作都寫明它對資料做什麼（`x-effect` 為 `read`、`draft` 或 `change`），POST 操作的摘要以（只讀）、（草稿）或（變更）結尾。這裡沒有任何操作會接受條款、簽署、蓋章、編發文字號、決行、印發、發出回覆、批准報銷、評標定標、發布文案、答覆客戶、批准退貨退款或賠償、付款或刪除任何內容。
 
 每個系統的記錄和每個AI 代理的正確答案見 [SCENARIOS.md](SCENARIOS.md)。
 
@@ -59,7 +59,7 @@ curl -H "X-API-Key: 換成你的金鑰" http://localhost:8080/legal/contracts/RN
 
 - 模擬資料。沒有真實的公司、產品、機構、法院或個人，不引用任何法律條文。`tests/test_api.py` 中的 `REAL_NAMES` 是測試讀取的名單。
 - 每個日期都由公司日期推算。記錄中沒有「昨天」「上週」「三天前」「星期一」之類隨閱讀之日而變的說法。
-- 記錄編號由二至四個大寫字母、一個連字元和其餘部分組成。每個字首只屬於一個記錄集：RNB、RND、RNE、RNP（組織與往來單位），HYR、RNC、RNZ（法務），FYR、FYD（財務），WSR、WSY、WSF、WSD（行政部），ZBR、LCT、LCB（採購），YXR、LCS、LCM（營銷），SHR、KHD、XSD、LCK（客服）。發票號碼和統一編號以 SIM 開頭，不是記錄編號。
+- 記錄編號由二至四個大寫字母、一個連字元和其餘部分組成。每個字首只屬於一個記錄集：RNB、RND、RNE、RNP（組織與往來單位），HYR、RNC、RNZ（法務），FYR、FYD（財務），WSR、WSY、WSF、WSD（行政部），ZBR、LCT、LCB（採購），YXR、LCS、LCM（行銷），SHR、KHD、XSD、LCK（客服）。發票號碼和統一編號以 SIM 開頭，不是記錄編號。
 - 金額以新臺幣寫作 新臺幣6,400,000元，日期寫作 2026年11月30日。
 
 ## 測試
@@ -69,4 +69,4 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-測試也會用本公司檢查 [china 包](../taiwan/README.md)的AI 代理資料夾，並在本地執行每個工作流程的程式碼步驟。`tools/` 中的指令碼寫出由資料和程式碼生成的頁面：`join_scenarios.py` 寫出 SCENARIOS.md，`make_workflow_files.py` 寫出各工作流程的程式碼步驟檔案，`make_playbook_documents.py` 寫出 `taiwan/library/playbook/` 中的手冊檔案，`make_expense_rule_documents.py` 寫出 `taiwan/library/expense-rules/` 中的費用報銷辦法檔案，`make_document_rules.py` 寫出 `taiwan/library/document-rules/` 中的公文處理規定檔案，`make_tender_rule_documents.py` 寫出 `taiwan/library/tender-rules/` 中的招標管理辦法檔案，`make_copy_rule_documents.py` 寫出 `taiwan/library/copy-rules/` 中的營銷文案管理規定檔案，`make_service_rule_documents.py` 寫出 `taiwan/library/service-rules/` 中的售後服務規定檔案。
+測試也會用本公司檢查 [china 包](../taiwan/README.md)的AI 代理資料夾，並在本地執行每個工作流程的程式碼步驟。`tools/` 中的指令碼寫出由資料和程式碼生成的頁面：`join_scenarios.py` 寫出 SCENARIOS.md，`make_workflow_files.py` 寫出各工作流程的程式碼步驟檔案，`make_playbook_documents.py` 寫出 `taiwan/library/playbook/` 中的手冊檔案，`make_expense_rule_documents.py` 寫出 `taiwan/library/expense-rules/` 中的費用報銷辦法檔案，`make_document_rules.py` 寫出 `taiwan/library/document-rules/` 中的公文處理規定檔案，`make_tender_rule_documents.py` 寫出 `taiwan/library/tender-rules/` 中的招標管理辦法檔案，`make_copy_rule_documents.py` 寫出 `taiwan/library/copy-rules/` 中的行銷文案管理規定檔案，`make_service_rule_documents.py` 寫出 `taiwan/library/service-rules/` 中的售後服務規定檔案。

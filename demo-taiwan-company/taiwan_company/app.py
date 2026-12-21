@@ -267,7 +267,7 @@ def create_app(env: dict | None = None) -> FastAPI:
         warn = ""
         if not settings.auth_enabled:
             warn = ('<p style="background:#fde8e8;border:2px solid #b00;padding:10px"><b>警告：金鑰校驗已關閉'
-                    "（TAIWAN_AUTH=off）。Warning: sign-in is OFF (TAIWAN_AUTH=off).</b> 能訪問此地址的任何人都可以讀取和修改資料。"
+                    "（TAIWAN_AUTH=off）。Warning: sign-in is OFF (TAIWAN_AUTH=off).</b> 能訪問此網址的任何人都可以讀取和修改資料。"
                     "只在自己的電腦上這樣使用。</p>")
         count_rows = "".join(f"<tr><td>{html.escape(k.replace('_', ' '))}</td><td>{v}</td></tr>" for k, v in counts.items())
         page = f"""<!doctype html><html lang="zh-TW"><head><meta charset="utf-8">
@@ -280,17 +280,17 @@ th{{background:#eef2f7}}code{{background:#eef2f7;padding:1px 4px}}</style></head
 <p lang="en">{html.escape(SIMULATED_NOTICE_EN)}</p>
 {warn}
 <p>本服務模擬一家制造與貿易集團的業務系統，供 AI AI 代理讀取和儲存草稿。每個 JSON 應答都帶有 <code>"demo_data": true</code>
-和響應頭 <code>X-Demo-Data: simulated</code>。</p>
-<p>公司日期：<b>{settings.company_today.isoformat()}</b>。資料操作需要在 <code>X-API-Key</code> 響應頭中提供金鑰
+和回應標頭 <code>X-Demo-Data: simulated</code>。</p>
+<p>公司日期：<b>{settings.company_today.isoformat()}</b>。資料操作需要在 <code>X-API-Key</code> 回應標頭中提供金鑰
 （或 <code>Authorization: Bearer ...</code>）。此頁不顯示金鑰。</p>
 <h2>系統</h2>
-<table><tr><th>系統</th><th>介面文件</th><th>OpenAPI 文件</th><th>MCP 地址</th></tr>{''.join(rows)}</table>
+<table><tr><th>系統</th><th>介面文件</th><th>OpenAPI 文件</th><th>MCP 網址</th></tr>{''.join(rows)}</table>
 <h2>待辦數量</h2><table>{count_rows}</table>
 <h2>恢復初始資料</h2>
 <p>使用金鑰傳送 <code>POST {html.escape(root)}/admin/reset</code>，全部資料恢復到初始狀態。
 <code>POST {html.escape(root)}/admin/reset/&lt;system&gt;</code> 只恢復該系統改動過的資料，便於多人同時測試。
 <code>POST {html.escape(root)}/admin/simulate/&lt;kind&gt;</code> 模擬一條新記錄到達
-（型別：{', '.join(events.KINDS) or '無'}）。</p>
+（類型：{', '.join(events.KINDS) or '無'}）。</p>
 </body></html>"""
         return HTMLResponse(page)
 

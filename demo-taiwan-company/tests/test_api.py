@@ -23,17 +23,18 @@ TIME_WORDS = ("yesterday", "last week", "last night", "days ago", "hours ago", "
               "over the weekend", "earlier today")
 TIME_WORDS_ZH = ("昨天", "昨日", "今天", "今日", "明天", "明日", "前天", "後天", "大前天", "上週", "下週", "本週", "這周",
                  "上個月", "下個月", "本月", "上月", "下月", "去年", "今年", "明年", "天前", "小時前", "分鐘前", "週末",
-                 "禮拜", "今早", "今晨", "今晚", "昨晚", "剛才", "最近", "近日", "日前", "上星期", "下星期")
-WEEKDAY_ZH = r"(?:星期|周)[一二三四五六日天]"
+                 "禮拜", "今早", "今晨", "今晚", "昨晚", "剛才", "最近", "近日", "日前", "上星期", "下星期", "這週", "這禮拜", "前幾天", "這幾天")
+WEEKDAY_ZH = r"(?:星期|週|周|禮拜)[一二三四五六日天]"
 
 # Names of real companies, brands, bodies, places and laws that a Chinese record could slip into. Nothing real may be
 # named: the company is simulated, and so is everything it deals with. The positions the agents check against are the
 # company's own rules, not a law cited by name.
-REAL_NAMES = ("阿里巴巴", "阿里雲", "騰訊", "華為", "中興", "百度", "京東", "海爾", "美的", "格力", "比亞迪", "聯想", "小米",
-              "中國石化", "中國石油", "國家電網", "工商銀行", "建設銀行", "農業銀行", "中國銀行", "招商銀行", "順豐",
-              "上海", "北京", "深圳", "廣州", "杭州", "蘇州", "南京", "寧波", "無錫", "合肥", "天津", "重慶",
-              "國家稅務總局", "稅務局", "市場監督管理", "最高法院", "中級法院", "仲裁單位", "人民政府",
-              "中華人民共和國", "民法典", "合約法", "公司法", "稅法", "發票管理辦法", "國務院", "財政部")
+REAL_NAMES = ("台積電", "臺積電", "鴻海", "聯發科", "台塑", "臺塑", "中華電信", "台灣大哥大", "遠傳", "統一企業", "華碩",
+              "宏碁", "廣達", "國泰", "富邦", "玉山", "中信", "長榮", "華航", "全家", "momo", "蝦皮", "LINE Pay",
+              "台北", "臺北", "新北", "桃園", "台中", "臺中", "台南", "臺南", "高雄", "新竹", "基隆", "彰化",
+              "財政部", "經濟部", "行政院", "立法院", "國稅局", "國稅", "最高法院", "高等法院", "地方法院檢察署",
+              "中華民國", "民法", "公司法", "營業稅法", "統一發票使用辦法", "公文程式條例", "文書處理手冊", "勞基法",
+              "勞動基準法", "政府採購法", "中華人民共和國", "人民政府", "國務院")
 REAL_NAMES_EN = ("alibaba", "tencent", "huawei", "zte", "baidu", "haier", "byd", "lenovo", "xiaomi", "shanghai", "beijing",
                  "shenzhen", "sinopec", "petrochina")
 LAW_CITED = r"《[^》]*(?:法|條例|辦法|規定|準則)》|第[一二三四五六七八九十百]+條第"
@@ -110,9 +111,9 @@ def test_the_same_date_gives_the_same_data():
 
 
 def dates_in(value) -> set:
-    """Every date the data holds, as YYYY-MM-DD or written out as 2026年11月27日."""
+    """Every date the data holds, as YYYY-MM-DD or written out as 2026年11月27日 or, in the 民國 years, 115年11月27日."""
     text = json.dumps(value, ensure_ascii=False)
-    return set(re.findall(r"\d{4}-\d{2}-\d{2}", text)) | set(re.findall(r"\d{4}年\d{1,2}月\d{1,2}日", text))
+    return set(re.findall(r"\d{4}-\d{2}-\d{2}", text)) | set(re.findall(r"\d{3,4}年\d{1,2}月\d{1,2}日", text))
 
 
 def test_another_date_moves_every_date_with_it():

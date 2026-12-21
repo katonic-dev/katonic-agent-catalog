@@ -19,11 +19,11 @@ from taiwan_company.seed_finance import CATEGORIES, GRADES, RULES  # noqa: E402
 
 OUT = SERVICE.parent / "taiwan" / "library" / "expense-rules"
 NOTICE = ("> 榕汐集團是模擬的公司，本檔案也是模擬的，僅供展示。這裡不描述任何真實的公司、規定、法律或機構。"
-          "費用報銷辦法是公司自己的制度，不引用任何法律條文。發票號碼和統一編號以 SIM 開頭，都是模擬的。")
+          "費用報銷辦法是公司自己的制度，不引用任何法律條文。發票號碼和統一編號都是模擬的：每個統一編號都不符合檢查碼，發票號碼也不對應任何真實的配號。")
 
 
 def file_name(r: dict) -> str:
-    return "bxz-%02d.md" % int(r["id"].split("-")[1])
+    return "fyr-%02d.md" % int(r["id"].split("-")[1])
 
 
 def document(r: dict) -> str:
@@ -44,10 +44,10 @@ def document(r: dict) -> str:
         for band in r["levels"]:
             top = band["up_to"]
             span = (f"{twd(top)}及以下" if low is None else
-                    f"{twd(low + 0.01)}至{twd(top)}" if top is not None else f"{twd(low)}以上")
+                    f"{twd(low + 1)}至{twd(top)}" if top is not None else f"{twd(low)}以上")
             lines.append(f"| {span} | {band['level']} |")
             low = top
-    lines += ["", "財務系統按本制度衡量每一份報銷單，審核意見只是草稿，由財務專員決定是否透過報銷。", ""]
+    lines += ["", "財務系統按本制度衡量每一份報銷單，審核意見只是草稿，由財務專員決定是否通過報銷。", ""]
     return "\n".join(lines)
 
 
