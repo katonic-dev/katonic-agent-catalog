@@ -11,11 +11,11 @@ def get(client, path, status=200):
 
 def test_one_record_for_each_holder(client, store):
     holders = {p["holder"] for p in store.data["policies"].values()}
-    assert len(store.data["cu_customers"]) == len(holders) == 39
+    assert len(store.data["cu_customers"]) == len(holders) == 49
     assert {c["name"] for c in store.data["cu_customers"].values()} == holders
     first = get(client, "/customers?limit=10")
-    assert (first["count"], first["total"], first["next_offset"]) == (10, 39, 10)
-    assert get(client, "/customers?limit=10&offset=30")["next_offset"] is None
+    assert (first["count"], first["total"], first["next_offset"]) == (10, 49, 10)
+    assert get(client, "/customers?limit=10&offset=40")["next_offset"] is None
 
 
 def test_a_person_is_found_by_name_address_or_policy(client):

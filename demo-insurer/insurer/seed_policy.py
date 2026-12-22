@@ -202,6 +202,33 @@ def build_policies(today: date) -> dict:
         _home("POL-2039", "Hester Quarrington", f"8 Ropewalk Close, Tallowby, {C.country}", 258000, 37000, 250, 150),
         _home("POL-2040", "Rowena Castellane", f"12 Saltpan Row, Port Ilvane, {C.country}", 296000, 41000, 300, 260),
         _home("POL-2041", "Fabian Whitcombe", f"40 Larkspur Avenue, Marlow Reach, {C.country}", 243000, 34000, 250, 180),
+        # The ten policies of the servicing cases. The schedule is the schedule at the start of the period: an endorsement
+        # with a 'changes' part changes it from the endorsement's effective date (servicing's policy_as_it_stands applies it).
+        _motor("POL-2801", "Ottoline Merrivale", f"11 Pilchard Steps, Port Ilvane, {C.country}", "Tarn Vale 1.6 saloon, 2021", "PI-3318-R",
+               11500, 300, 140, named_drivers=["Ottoline Merrivale"]),
+        _home("POL-2802", "Cordelia Ravenscar", f"30 Glasswort Lane, Marlow Reach, {C.country}", 205000, 28000, 250, 100),
+        _motor("POL-2803", "Florian Tredwell", f"9 Cinder Path, Marlow Reach, {C.country}", "Vesper Lane 1.4 hatchback, 2020", "MR-2291-C",
+               9800, 300, 214),
+        _motor("POL-2811", "Jocasta Wimberry", f"45 Netmakers Row, Port Ilvane, {C.country}", "Halden Crest 1.8 hatchback, 2022", "PI-8053-J",
+               14500, 300, 170),
+        _home("POL-2812", "Leopold Quenningbrook", f"8 Foxglove Rise, Marlow Reach, {C.country}", 232000, 34000, 250, 44),
+        _home("POL-2813", "Philomena Ashcombe", f"21 Tollgate Mews, Marlow Reach, {C.country}", 248000, 31000, 300, 205),
+        _home("POL-2814", "Wystan Harcastle", f"2 Shepherds Fold, Tallowby, {C.country}", 276000, 37000, 250, 160),
+        _home("POL-2821", "Seraphina Dunmallow", f"13 Lapwing Close, Tallowby, {C.country}", 225000, 32000, 250, 90),
+        _home("POL-2822", "Barnabas Thrupp", f"6 Kittiwake Row, Tallowby, {C.country}", 220000, 35000, 250, 120,
+              endorsements=[{"endorsement_id": "END-2822-1", "title": "Increase in the contents sum insured", "_effective_ago": 30,
+                             "changes": {"contents_sum_insured": 50000.0},
+                             "text": f"From the effective date of this endorsement the sum insured for contents is {C.money(50000, 2)} in "
+                                     f"place of {C.money(35000, 2)}. All other terms of the policy are unchanged."}]),
+        # The wording TMI-MOT-01 holds no waiver of rights of recovery. This policy's endorsement adds one, from the start
+        # of the period: only a reader of the endorsement finds it (CRQ-7408).
+        _motor("POL-2823", "Perpetua Hallowell", f"17 Mooring Lane, Port Ilvane, {C.country}", "Tarn Vale 1.4 hatchback, 2023", "PI-4471-H",
+               13200, 300, 100,
+               endorsements=[{"endorsement_id": "END-2823-1", "title": "Waiver of rights of recovery, Gullhaven Marina Ltd",
+                              "_effective_ago": 100, "waiver_in_favour_of": "Gullhaven Marina Ltd",
+                              "text": f"{C.name} waives its rights of recovery against Gullhaven Marina Ltd for loss of "
+                                      "or damage to the insured vehicle while it is parked at Gullhaven Marina. This endorsement "
+                                      "changes the wording for this policy."}]),
     ]
     policies = {}
     for row in rows:
@@ -213,6 +240,8 @@ def build_policies(today: date) -> dict:
             e["effective"] = d_ago(today, e.pop("_effective_ago"))
         row["currency"] = C.currency
         policies[row["policy_id"]] = row
+    # A lender named on the schedule (CRQ-7409 asks for it under a slightly different name).
+    policies["POL-2821"]["schedule"]["interested_parties"] = ["Otterbank Home Loans Ltd"]
     return policies
 
 
