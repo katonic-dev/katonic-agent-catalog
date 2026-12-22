@@ -13,7 +13,7 @@ import copy
 
 from datetime import date, timedelta
 
-from .seed_policy import annual_premium
+from .seed_policy import annual_premium, endorsement_premiums
 
 INSTALMENTS = {"annual": 1, "quarterly": 4, "monthly": 12}
 DAYS_BETWEEN = {"annual": 365, "quarterly": 91, "monthly": 30}
@@ -242,8 +242,26 @@ def build_billing(today: date, policies: dict) -> dict:
         plan = ANNUAL_ONLY.get(policy_id) or PLAN_PATTERN[index % len(PLAN_PATTERN)]
         start_ago = (today - date.fromisoformat(policies[policy_id]["period_start"])).days
         fallen_due = sum(1 for i in range(INSTALMENTS[plan]) if start_ago - DAYS_BETWEEN[plan] * i >= 0)
-        add(*_account(today, policies, number, policy_id, plan, start_ago, fallen_due,
-                      method=METHOD_PATTERN[index % len(METHOD_PATTERN)]))
+        account, invs, pays = _account(today, policies, number, policy_id, plan, start_ago, fallen_due,
+                                       method=METHOD_PATTERN[index % len(METHOD_PATTERN)])
+        # An endorsement that moved the premium is billed on its effective date, in an invoice of its own, and the account
+        # then shows the annual premium as it stands. An additional premium that has fallen due was paid on its due date.
+        for moved in endorsement_premiums(policies[policy_id]):
+            effective_ago = (today - date.fromisoformat(moved["effective"])).days
+            due_ago = effective_ago - BILLED_DAYS_BEFORE_DUE
+            invoice_id = f"INV-{number}-{len(invs) + 1:02d}"
+            invs[invoice_id] = {"invoice_id": invoice_id, "account_id": account["account_id"], "policy_id": policy_id,
+                                "instalment": None, "of": None, "for_endorsement": moved["endorsement_id"],
+                                "bill_date": _iso(today, effective_ago), "due_date": _iso(today, due_ago),
+                                "items": [{"charge_category": "premium", "amount": moved["premium_change"],
+                                           "description": f"Additional premium, endorsement {moved['endorsement_id']}"}],
+                                "total": moved["premium_change"], "amount_paid": 0.0, "written_off": 0.0, "voided": False,
+                                "void_reason": "", "currency": C.currency}
+            if due_ago >= 0:
+                _pay(account, invs, pays, due_ago, moved["premium_change"], account["payment_method"],
+                     applied=[(invoice_id, moved["premium_change"])])
+            account["annual_premium"] = moved["annual_premium_after"]
+        add(account, invs, pays)
 
     return {"bl_rules": {BILLING_RULES["rules_id"]: copy.deepcopy(BILLING_RULES)}, "bl_accounts": accounts, "bl_invoices": invoices, "bl_payments": payments,
             "bl_delinquencies": delinquencies, "bl_disbursements": {}}
