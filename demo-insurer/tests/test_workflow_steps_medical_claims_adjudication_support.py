@@ -369,6 +369,8 @@ def _wrong_answers(right: dict) -> dict:
         "a hold mark off the list": (held(mark="unclear"), 'hold MC-9109-H1, held for duplicate, has the mark "unclear"'),
         "a hold with no finding": (held(finding=""), "hold MC-9109-H1 has no finding"),
         "a hold of the system with no quote": (held(quotes=[]), "hold MC-9109-H1 quotes no record"),
+        "a quote with its record under another key": (held(quotes=[{"id": x["source"], "words": x["words"]} for x in right["holds"][0]["quotes"]]),
+                                                      'quote 1 of hold MC-9109-H1 names no record: the id of the record goes under the key "source"'),
         "a medical necessity hold the criteria do not give": (held(1, mark="met"), "hold MC-9109-H2 is marked met, and the criteria give not met"),
         "a figure found nowhere on a hold": (held(finding="MC-9015 was the first consultation, 12 days earlier."), "the finding on hold MC-9109-H1 gives the figure 12"),
         "no list of criteria": ({k: v for k, v in right.items() if k != "criteria"}, "the answer gives no list of criteria"),
@@ -408,7 +410,7 @@ def test_a_wrong_answer_goes_back_once_and_is_refused_with_nothing_saved(client)
     right = answer_for(got, CASES["MC-9109"])
     want = s.check_answer(as_text(right), got)
     cases = _wrong_answers(right)
-    assert len(cases) == 34
+    assert len(cases) == 35
     for name, (answer, words) in cases.items():
         first = s.first_check(as_text(answer), got, "MC-9109")
         assert first["passed"] is False and any(words.lower() in f.lower() for f in first["faults"]), (name, first["faults"])
@@ -563,6 +565,20 @@ def test_the_agent_names_its_model_agent_with_the_plain_reads_and_never_the_answ
     text = (FOLDER / "instructions.md").read_text(encoding="utf-8")
     assert not [op for op in needed | {"decide_medical_claim"} if re.search(r"\b%s\b" % op, text)], "the instructions name a tool"
     assert chr(0x2014) not in text
+
+
+def test_the_instructions_give_the_answer_in_the_keys_the_check_reads(client):
+    """The shape the instructions give has the keys of a right answer and no other, so the claim reader is told every
+    key the check reads: a quote names its record under "source" and gives its words under "words"."""
+    text = (FOLDER / "instructions.md").read_text(encoding="utf-8")
+    (line,) = [x for x in text.splitlines() if x.startswith('{"claim"')]
+    shape = json.loads(line)
+    right = answer_for(read(client, "/health/medical-claims/MC-9109"), CASES["MC-9109"])
+    assert set(shape) == set(right) | {"instructions"}
+    assert set(shape["holds"][0]) == set(right["holds"][0]) and set(shape["criteria"][0]) == set(right["criteria"][0])
+    quotes = shape["holds"][0]["quotes"] + shape["criteria"][0]["quotes"]
+    assert quotes and all(set(x) == {"source", "words"} for x in quotes)
+    assert set(shape["instructions"][0]) == {"source", "words", "finding"}
 
 
 def test_the_workflow_file_names_the_folder_and_the_message_the_tests_send():
