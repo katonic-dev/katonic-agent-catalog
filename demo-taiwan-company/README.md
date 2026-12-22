@@ -39,6 +39,12 @@ curl -H "X-API-Key: 換成你的金鑰" http://localhost:8080/legal/contracts/RN
 | `TAIWAN_WEBHOOKS`、`TAIWAN_WEBHOOK_HOSTS` | 到達事件的訂閱（JSON 列表）和允許傳送到的主機 |
 | `DATA_DIR` | 把狀態寫入這個目錄下的一個 JSON 檔案；不設定時只儲存在記憶體中 |
 
+## 連接 AI 代理
+
+在執行中的服務上開啟 `/connect`，首頁有連結。選擇系統以及 AI 代理可以做什麼，頁面就會寫出已填好本服務網址的內容：檢查網址和金鑰的一行指令、供 MCP 用戶端使用的 `.mcp.json` 專案檔案、供其他用戶端使用的連線資訊，以及標記一次執行並查看 AI 代理做了什麼的三個請求。頁面不顯示金鑰，檔案和指令中以 `YOUR_KEY` 代替。頁面預設提供只讀取和儲存草稿的網址，所以在選擇完整網址之前，由此連接的 AI 代理無法修改任何資料。
+
+每個工具定義都是標準的 JSON Schema。OpenAPI 文件是 3.0 版，它用自己的方式寫「大於」（`"exclusiveMinimum": true`），模型服務商會拒絕這樣寫的工具清單。所以 MCP 工具清單用標準方式寫同一個限制，`tests/test_tool_definitions_are_standard.py` 會檢查每個工具。
+
 ## 測試人員的操作
 
 | 操作 | 作用 |
