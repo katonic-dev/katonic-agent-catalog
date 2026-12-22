@@ -18,6 +18,7 @@ from .company import C
 import copy
 from datetime import date, timedelta
 
+from .seed_producers import BROKERS, book_of_producer, broker_of
 from .seed_policy import annual_premium, cover_on, d_ago, d_ahead, long_date
 
 BACKDATING_DAYS = 14
@@ -109,29 +110,21 @@ TEAM_LEADER_RULES = ("SR-1", "SR-4", "SR-8")
 SERVICED = ("POL-2001", "POL-2002", "POL-2003", "POL-2004", "POL-2005", "POL-2006", "POL-2007", "POL-2008", "POL-2009", "POL-2010",
             "POL-2011", "POL-2012", "POL-2013", "POL-2014", "POL-2018", "POL-2801", "POL-2802", "POL-2803", "POL-2811", "POL-2812",
             "POL-2813", "POL-2814", "POL-2821", "POL-2822", "POL-2823")
-# POL-2018 is billed through Pennywhistle & Crane (BA-9113), so it is in that broker's book here too.
-PLACED_BY = {"POL-2009": "BRK-7501", "POL-2010": "BRK-7501", "POL-2018": "BRK-7501", "POL-2811": "BRK-7501", "POL-2812": "BRK-7502", "POL-2813": "BRK-7502",
-             "POL-2814": "BRK-7503", "POL-2822": "BRK-7503"}
-
-
-def build_policy_terms() -> list:
-    """What servicing holds for a policy and the policy system does not: the broker who places it.
-    A list of rows, not a second set of records keyed by policy id: the policy itself is held once."""
-    return [{"policy_id": pid, "placed_by_broker": PLACED_BY.get(pid)} for pid in SERVICED]
-
-
-def terms_of(data: dict, policy_id: str) -> dict:
-    return next((t for t in data["sv_policy_terms"] if t["policy_id"] == policy_id), {})
 
 
 def build_brokers() -> dict:
-    def broker(bid, name, address, contact):
-        return {"broker_id": bid, "name": name, "address": address, "contact": contact, "call_back_requests": []}
+    """What servicing holds for a broker: the call-back requests saved for it. The broker itself, its name, address and
+    contact and the policies it places, is on the one register of agencies and brokers (seed_producers), read by broker_record."""
+    return {bid: {"broker_id": bid, "call_back_requests": []} for bid, *_rest in BROKERS}
 
-    rows = [broker("BRK-7501", "Pennywhistle & Crane Insurance Brokers", f"2 Chandlers Quay, Port Ilvane, {C.country}", "Aurelia Crane"),
-            broker("BRK-7502", "Marlow Lantern Brokers Ltd", f"17 Lamplighter Street, Marlow Reach, {C.country}", "Ignace Bellwether"),
-            broker("BRK-7503", "Thistle & Wren Broking", f"4 Drovers Cross, Tallowby, {C.country}", "Rosamund Wren")]
-    return {b["broker_id"]: b for b in rows}
+
+def broker_record(data: dict, broker_id: str) -> dict | None:
+    """One broker as servicing gives it: the register's record with the call-back requests servicing holds."""
+    held, on_register = data["sv_brokers"].get(broker_id), data["pd_producers"].get(broker_id)
+    if not held or not on_register:
+        return None
+    return {"broker_id": broker_id, "name": on_register["name"], "address": on_register["address"], "contact": on_register["contact"],
+            "call_back_requests": held["call_back_requests"]}
 
 
 # ---------------------------------------------------------------- reading a policy
@@ -188,7 +181,6 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
             waivers.append(e["waiver_in_favour_of"])
     not_yet = [f"{e['endorsement_id']} takes effect on {long_date(e['effective'])}, after {long_date(on_iso)}: it is not applied."
                for e in later]
-    terms = terms_of(data, policy_id)
     area = rating_area_of(p["address"])
     start, end = p["period_start"], p["period_end"]
     return {
@@ -205,7 +197,7 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
             "sentence": (f"An endorsement in effect waives rights of recovery against {', '.join(waivers)}." if waivers else
                          f"The wording {p['wording_id']} holds no waiver of rights of recovery, and no endorsement in effect on "
                          f"{long_date(on_iso)} adds one.")},
-        "annual_premium": annual_premium(p), "placed_by_broker": terms.get("placed_by_broker"), "currency": C.currency,
+        "annual_premium": annual_premium(p), "placed_by_broker": broker_of(data, policy_id), "currency": C.currency,
     }
 
 
@@ -869,7 +861,7 @@ STAGE_WORDS = {"reported": "The claim is reported and not yet assessed.",
 
 
 def book_of(data: dict, broker_id: str) -> list:
-    return [t["policy_id"] for t in data["sv_policy_terms"] if t["placed_by_broker"] == broker_id]
+    return book_of_producer(data, broker_id)
 
 
 def find_claim(data: dict, claim_id: str):
@@ -927,7 +919,6 @@ def claim_for_broker(data: dict, claim_id: str) -> dict:
 def build_servicing(today: date) -> dict:
     return {
         "sv_rules": copy.deepcopy(SERVICING_RULES),
-        "sv_policy_terms": build_policy_terms(),
         "sv_change_requests": build_change_requests(today),
         "sv_certificate_requests": build_certificate_requests(today),
         "sv_certificate_templates": {CERTIFICATE_TEMPLATE["template_id"]: copy.deepcopy(CERTIFICATE_TEMPLATE)},

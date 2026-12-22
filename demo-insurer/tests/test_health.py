@@ -74,7 +74,8 @@ def test_health_ids_do_not_collide_with_the_other_systems():
     data = build_all(TODAY_D)
     seen = {}
     for name, records in data.items():
-        if isinstance(records, dict):
+        # sv_brokers is not a second broker record: it keeps the call-back requests saved for a broker under the broker's id.
+        if isinstance(records, dict) and name != "sv_brokers":
             for key in records:
                 assert key not in seen, (key, name, seen.get(key))
                 seen[key] = name
