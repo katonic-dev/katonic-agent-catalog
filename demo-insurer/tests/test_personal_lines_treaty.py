@@ -35,8 +35,8 @@ def test_the_share_of_one_claim(client):
 
 def test_the_account_adds_up(client):
     a = get(client, "/account")
-    assert a["count"] == 34 and a["claims_with_nothing_ceded"] == 1
-    assert a["totals"]["reinsurers_share_of_paid"] == 837.5 == a["totals"]["of_which_in_the_quarterly_account"]
+    assert a["count"] == 38 and a["claims_with_nothing_ceded"] == 1
+    assert a["totals"]["reinsurers_share_of_paid"] == 1287.5 == a["totals"]["of_which_in_the_quarterly_account"]
     assert a["totals"]["of_which_cash_losses_that_may_be_called"] == 0
     assert a["totals"]["reinsurers_share_of_outstanding"] == round(sum(r["reinsurers_share_of_outstanding"] for r in a["items"]), 2)
 
@@ -54,4 +54,4 @@ def test_from_a_payment_to_a_cash_loss_and_a_recovery(client):
     c = get(client, "/claims/CLM-4011")
     assert (c["net_paid"], c["reinsurers_share_of_paid"], c["collection"]) == (7600.0, 1900.0, "in_the_quarterly_account")
     totals = get(client, "/account")["totals"]
-    assert totals["reinsurers_share_of_paid"] == 2737.5 and totals["of_which_cash_losses_that_may_be_called"] == 0
+    assert totals["reinsurers_share_of_paid"] == 3187.5 and totals["of_which_cash_losses_that_may_be_called"] == 0

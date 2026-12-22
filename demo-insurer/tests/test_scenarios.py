@@ -194,7 +194,7 @@ def test_the_loss_reports(client):
 def test_a_claim_file_is_a_draft_and_registers_nothing(client, store):
     r = post(client, "/claims/loss-reports/LR-3001/claim-file", FILE)
     assert r["kind"] == "draft" and r["draft"]["version"] == 1
-    assert store.data["loss_reports"]["LR-3001"]["status"] == "new" and len(store.data["claims"]) == 35
+    assert store.data["loss_reports"]["LR-3001"]["status"] == "new" and len(store.data["claims"]) == 39
 
 
 def test_a_claim_file_with_a_policy_the_insurer_does_not_hold_is_refused(client):

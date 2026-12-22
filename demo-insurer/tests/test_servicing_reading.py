@@ -97,7 +97,7 @@ def right_draft(cid, **change):
 # ---------------------------------------------------------------- the new reads
 def test_the_claims_on_a_policy_say_which_are_open_and_give_no_amount(client):
     x = get(client, "/policies/POL-2813/claims")
-    assert x["items"] == [{"claim_id": "SCL-7803", "date_of_loss": "2026-11-17", "open": True, "held_in": "this system"}]
+    assert x["items"] == [{"claim_id": "SCL-7803", "date_of_loss": "2026-11-17", "open": True, "held_in": "the claims system"}]
     assert (x["open_claims"], x["sentence"]) == (1, "POL-2813 has 1 claim on record, 1 of them open: SCL-7803.")
     assert "6200" not in str(x) and "reserve" not in str(x)
     none = get(client, "/policies/POL-2823/claims")
