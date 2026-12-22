@@ -75,6 +75,12 @@ These routes need the key.
 {events}
 - `GET /admin/events` shows what was sent and the outcome.
 
+## Connecting an agent directly
+
+Open `/connect` on the running service; the landing page links to it. Pick the systems and what the agent may do, and the page writes, with the service's own address filled in: a line that checks the address and the key, the servers as a `.mcp.json` project file for an MCP client, the plain facts for any other client, and the three calls that mark a run and show what the agent did. The key is never shown: the file and the lines carry `YOUR_KEY`. The page offers the read-and-draft address first, so an agent joined from it cannot change anything until the full address is picked.
+
+Each tool definition is standard JSON Schema. The OpenAPI document is version 3.0, which writes "more than" its own way (`"exclusiveMinimum": true`), and a model provider refuses a tool list written like that. So the MCP tool list writes the same limit the standard way, and `tests/test_tool_definitions_are_standard.py` checks every tool.
+
 ## Connecting it to a platform
 
 The steps are the same as for the simulated bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-airline/main.py` and the settings `AIRLINE_API_KEY` and `AIRLINE_TODAY`. [The build guide](../aviation/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.
