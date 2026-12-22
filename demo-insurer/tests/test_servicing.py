@@ -65,18 +65,20 @@ def test_the_servicing_system_has_30_operations_and_every_save_is_a_draft(client
 
 def test_servicing_ids_have_their_own_ranges_and_collide_with_nothing():
     data = build_all(TODAY_D)
-    prefixes = {"sv_rules": "SR-", "sv_policies": "POL-28", "sv_change_requests": "CHG-73", "sv_certificate_requests": "CRQ-74",
+    prefixes = {"sv_rules": "SR-", "sv_change_requests": "CHG-73", "sv_certificate_requests": "CRQ-74",
                 "sv_brokers": "BRK-75", "sv_claims": "SCL-78", "sv_broker_queries": "BQ-76", "sv_endorsement_templates": "ET-"}
     for name, prefix in prefixes.items():
         assert all(key.startswith(prefix) for key in data[name]), name
     counts = {name: len(data[name]) for name in prefixes}
-    assert counts == {"sv_rules": 8, "sv_policies": 10, "sv_change_requests": 13, "sv_certificate_requests": 12, "sv_brokers": 3,
+    assert counts == {"sv_rules": 8, "sv_change_requests": 13, "sv_certificate_requests": 12, "sv_brokers": 3,
                       "sv_claims": 4, "sv_broker_queries": 8, "sv_endorsement_templates": 5}
     keyed = [name for name in SV_SETS if name != "sv_policy_terms"]
     mine = {key for name in keyed for key in data[name]}
     others = {key for name, records in data.items() if name not in SV_SETS and isinstance(records, dict) for key in records}
     assert not mine & others
-    assert len(data["policies"]) == 40 and not set(data["sv_policies"]) & set(data["policies"])
+    # Servicing holds no policy of its own: the ten of its cases are in the policy system with the rest.
+    assert "sv_policies" not in data and len(data["policies"]) == 50
+    assert len([p for p in data["policies"] if p.startswith("POL-28")]) == 10
 
 
 def test_no_text_of_the_servicing_data_holds_a_bare_date_counts_days_or_names_a_real_thing():
@@ -91,7 +93,7 @@ def test_no_text_of_the_servicing_data_holds_a_bare_date_counts_days_or_names_a_
     for word in ("yesterday", "last week", "days ago", "weeks ago", "last month", "this morning", "tomorrow", "monday", "tuesday",
                  "wednesday", "thursday", "friday", "saturday", "sunday", chr(8212)):
         assert word not in blob, word
-    for policy in data["sv_policies"].values():
+    for policy in build_all(TODAY_D)["policies"].values():
         assert policy["address"].endswith(", Meridia")
     for broker in data["sv_brokers"].values():
         assert broker["address"].endswith(", Meridia")
@@ -258,7 +260,7 @@ def test_a_draft_change_is_versioned_carries_the_systems_measure_and_changes_not
     assert "4 days without cover." not in json.dumps(c)
     assert len(get(client, "/change-requests/CHG-7306/drafts")["items"]) == 2
     assert {k: v for k, v in store.data.items() if k != "sv_change_requests"} == before
-    assert store.data["sv_policies"]["POL-2802"]["status"] == "in_force" and store.data["sv_policies"]["POL-2802"]["cancelled_on"] is None
+    assert store.data["policies"]["POL-2802"]["status"] == "in_force" and store.data["policies"]["POL-2802"]["cancelled_on"] is None
 
 
 def test_a_draft_change_is_refused_with_a_reason_and_nothing_is_saved(client):
@@ -293,7 +295,7 @@ def test_a_draft_endorsement_uses_the_template_of_the_change_and_adds_nothing_to
     c = chg(client, 7307)
     assert "endorsement_drafts" not in c and (c["endorsement_drafts_on_file"], c["change_drafts_on_file"]) == (1, 0)
     assert len(get(client, "/change-requests/CHG-7307/endorsement-drafts")["items"]) == 1
-    policy = store.data["sv_policies"]["POL-2803"]
+    policy = store.data["policies"]["POL-2803"]
     assert policy["endorsements"] == [] and policy["schedule"]["registration"] == "MR-2291-C"
 
 
@@ -676,7 +678,7 @@ def test_every_id_in_the_servicing_section_of_the_scenarios_is_in_the_data():
     for name in SV_SETS:
         if isinstance(data[name], dict):
             held |= set(data[name])
-    held |= {e["endorsement_id"] for p in data["sv_policies"].values() for e in p["endorsements"]}
+    held |= {e["endorsement_id"] for p in data["policies"].values() for e in p["endorsements"]}
     held |= {c["rating"]["quote_id"] for c in data["sv_change_requests"].values() if c["rating"]}
     named = set(re.findall(r"\b(?:CHG-\d{4}|CRQ-\d{4}|BRK-\d{4}|BQ-\d{4}|SCL-\d{4}|CLM-\d{4}|POL-2\d{3}|SR-\d|RQ-\d{4}|END-\d{4}-\d|ET-[A-Z-]+[A-Z]|CT-COI-1)\b",
                            section))
@@ -695,7 +697,7 @@ def test_servicing_gives_the_premium_of_record_for_every_policy_and_holds_none_o
     billed = {a["policy_id"]: a["annual_premium"] for a in data["bl_accounts"].values()}
     seen = 0
     for pid in SERVICED:
-        policy = data["policies"].get(pid) or data["sv_policies"][pid]
+        policy = data["policies"][pid]
         given = get(client, f"/policies/{pid}/as-it-stands")["annual_premium"]
         assert given == annual_premium(policy), pid
         if pid in billed:
@@ -709,3 +711,21 @@ def test_servicing_gives_the_premium_of_record_for_every_policy_and_holds_none_o
     assert requests["CHG-7307"]["rating"]["new_annual_premium"] == 21000 * 0.04 + 150 == 990.0
     assert requests["CHG-7308"]["rating"]["new_annual_premium"] == 23400 * 0.04 + 150 == 1086.0
 
+
+
+def test_the_policies_of_the_servicing_cases_are_in_the_policy_system_like_any_other(client):
+    """One set of policies: each of the ten has its issue transaction, its customer and its premium of record."""
+    from insurer.seed_policy import annual_premium
+    data = build_all(TODAY_D)
+    ten = sorted(p for p in data["policies"] if p.startswith("POL-28"))
+    assert len(ten) == 10
+    issued = {t["policy_id"]: t for t in data["policy_transactions"].values() if t["type"] == "new_business"}
+    names = {c["name"] for c in data["cu_customers"].values()}
+    agency_books = {p for producer in data["pd_producers"].values() for p in producer["policies"]}
+    for pid in ten:
+        policy = data["policies"][pid]
+        assert issued[pid]["annual_premium_after"] == annual_premium(policy), pid
+        assert policy["holder"] in names and pid not in agency_books, pid
+        r = client.get(f"/policy/policies/{pid}", headers=H)
+        assert r.status_code == 200 and r.json()["policy_id"] == pid, pid
+        assert get(client, f"/policies/{pid}/as-it-stands")["annual_premium"] == annual_premium(policy), pid

@@ -119,11 +119,11 @@ def measure_as_read(record: dict, read: dict, data: dict, today_iso: str) -> dic
 
 
 def _held_ids(data: dict) -> set:
-    held = set(data["policies"]) | set(data["sv_policies"]) | set(data["claims"]) | set(data["sv_claims"])
+    held = set(data["policies"]) | set(data["claims"]) | set(data["sv_claims"])
     for name in ("sv_change_requests", "sv_certificate_requests", "sv_brokers", "sv_rules"):
         held |= set(data[name])
     held |= {c["rating"]["quote_id"] for c in data["sv_change_requests"].values() if c.get("rating")}
-    held |= {e["endorsement_id"] for src in ("policies", "sv_policies") for p in data[src].values() for e in p.get("endorsements", [])}
+    held |= {e["endorsement_id"] for p in data["policies"].values() for e in p.get("endorsements", [])}
     return held
 
 

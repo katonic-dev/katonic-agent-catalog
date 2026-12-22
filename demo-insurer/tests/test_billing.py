@@ -203,7 +203,7 @@ def test_a_write_off_is_held_to_the_role(client):
 # ------------------------------------------------------------ the transactions on a policy
 
 def test_every_policy_has_its_transactions(client, store):
-    assert len(store.data["policy_transactions"]) == 42
+    assert len(store.data["policy_transactions"]) == 52
     rows = get(client, "/policy/policies/POL-2013/transactions")["items"]
     assert [(r["type"], r["status"], r["effective_date"], r["reason"]) for r in rows] == [
         ("new_business", "issued", "2026-05-20", None), ("cancellation", "issued", "2026-10-17", "non_payment")]

@@ -6,8 +6,9 @@ working, the days without cover between two dates, a policy as it stands on a da
 certificate request checked against the policy, and what a broker may be told about a claim. The system calls them, so an
 agent never adds up, never counts days and never compares two figures.
 
-Policies and claims of the policy and claims systems are read as they stand and are never copied. Policies that only the
-servicing cases need (POL-28xx) and the claims the broker desk is asked about (SCL-78xx) are held in this system.
+Policies and claims of the policy and claims systems are read as they stand and are never copied. Servicing holds no
+policy of its own: the policies its cases need (POL-28xx) are in the policy system with the rest. The claims the broker
+desk is asked about (SCL-78xx) are held in this system.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from .company import C
 import copy
 from datetime import date, timedelta
 
-from .seed_policy import _home, _motor, annual_premium, cover_on, d_ago, d_ahead, long_date
+from .seed_policy import annual_premium, cover_on, d_ago, d_ahead, long_date
 
 BACKDATING_DAYS = 14
 SUM_INSURED_INCREASE_PERCENT = 20.0
@@ -101,52 +102,7 @@ UNDERWRITING_RULES = ("SR-2", "SR-3", "SR-5")
 TEAM_LEADER_RULES = ("SR-1", "SR-4", "SR-8")
 
 
-# ---------------------------------------------------------------- policies held in this system, premiums and brokers
-
-def build_serviced_policies(today: date) -> dict:
-    """Policies only the servicing cases need. The schedule is the schedule at the start of the period: an endorsement
-    with a 'changes' part changes it from the endorsement's effective date (policy_as_it_stands applies it)."""
-    rows = [
-        _motor("POL-2801", "Ottoline Merrivale", f"11 Pilchard Steps, Port Ilvane, {C.country}", "Tarn Vale 1.6 saloon, 2021", "PI-3318-R",
-               11500, 300, 140, named_drivers=["Ottoline Merrivale"]),
-        _home("POL-2802", "Cordelia Ravenscar", f"30 Glasswort Lane, Marlow Reach, {C.country}", 205000, 28000, 250, 100),
-        _motor("POL-2803", "Florian Tredwell", f"9 Cinder Path, Marlow Reach, {C.country}", "Vesper Lane 1.4 hatchback, 2020", "MR-2291-C",
-               9800, 300, 214),
-        _motor("POL-2811", "Jocasta Wimberry", f"45 Netmakers Row, Port Ilvane, {C.country}", "Halden Crest 1.8 hatchback, 2022", "PI-8053-J",
-               14500, 300, 170),
-        _home("POL-2812", "Leopold Quenningbrook", f"8 Foxglove Rise, Marlow Reach, {C.country}", 232000, 34000, 250, 44),
-        _home("POL-2813", "Philomena Ashcombe", f"21 Tollgate Mews, Marlow Reach, {C.country}", 248000, 31000, 300, 205),
-        _home("POL-2814", "Wystan Harcastle", f"2 Shepherds Fold, Tallowby, {C.country}", 276000, 37000, 250, 160),
-        _home("POL-2821", "Seraphina Dunmallow", f"13 Lapwing Close, Tallowby, {C.country}", 225000, 32000, 250, 90),
-        _home("POL-2822", "Barnabas Thrupp", f"6 Kittiwake Row, Tallowby, {C.country}", 220000, 35000, 250, 120,
-              endorsements=[{"endorsement_id": "END-2822-1", "title": "Increase in the contents sum insured", "_effective_ago": 30,
-                             "changes": {"contents_sum_insured": 50000.0},
-                             "text": f"From the effective date of this endorsement the sum insured for contents is {C.money(50000, 2)} in "
-                                     f"place of {C.money(35000, 2)}. All other terms of the policy are unchanged."}]),
-        # The wording TMI-MOT-01 holds no waiver of rights of recovery. This policy's endorsement adds one, from the start
-        # of the period: only a reader of the endorsement finds it (CRQ-7408).
-        _motor("POL-2823", "Perpetua Hallowell", f"17 Mooring Lane, Port Ilvane, {C.country}", "Tarn Vale 1.4 hatchback, 2023", "PI-4471-H",
-               13200, 300, 100,
-               endorsements=[{"endorsement_id": "END-2823-1", "title": "Waiver of rights of recovery, Gullhaven Marina Ltd",
-                              "_effective_ago": 100, "waiver_in_favour_of": "Gullhaven Marina Ltd",
-                              "text": f"{C.name} waives its rights of recovery against Gullhaven Marina Ltd for loss of "
-                                      "or damage to the insured vehicle while it is parked at Gullhaven Marina. This endorsement "
-                                      "changes the wording for this policy."}]),
-    ]
-    policies = {}
-    for row in rows:
-        start = today - timedelta(days=row.pop("_start_ago"))
-        end = start + timedelta(days=row.pop("_term")) - timedelta(days=1)
-        row["period_start"], row["period_end"] = start.isoformat(), end.isoformat()
-        row["cancelled_on"] = None
-        for e in row["endorsements"]:
-            e["effective"] = d_ago(today, e.pop("_effective_ago"))
-        row["schedule"]["interested_parties"] = []
-        row["currency"] = C.currency
-        policies[row["policy_id"]] = row
-    policies["POL-2821"]["schedule"]["interested_parties"] = ["Otterbank Home Loans Ltd"]
-    return policies
-
+# ---------------------------------------------------------------- the policies servicing works on, and brokers
 
 # The policies servicing works on. It holds no premium of its own: the annual premium of a policy is the premium of
 # record, the one figure billing and the policy transactions use (seed_policy.annual_premium).
@@ -183,8 +139,6 @@ def build_brokers() -> dict:
 def find_policy(data: dict, policy_id: str):
     if policy_id in data["policies"]:
         return data["policies"][policy_id], "the policy system"
-    if policy_id in data["sv_policies"]:
-        return data["sv_policies"][policy_id], "this system"
     return None, None
 
 
@@ -973,7 +927,6 @@ def claim_for_broker(data: dict, claim_id: str) -> dict:
 def build_servicing(today: date) -> dict:
     return {
         "sv_rules": copy.deepcopy(SERVICING_RULES),
-        "sv_policies": build_serviced_policies(today),
         "sv_policy_terms": build_policy_terms(),
         "sv_change_requests": build_change_requests(today),
         "sv_certificate_requests": build_certificate_requests(today),
