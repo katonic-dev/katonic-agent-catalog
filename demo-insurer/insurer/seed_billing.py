@@ -237,7 +237,7 @@ def build_billing(today: date, policies: dict) -> dict:
     # so the book is a mix of annual, quarterly and monthly payers.
     billed = {a["policy_id"] for a in accounts.values()}
     number = 9113
-    for index, policy_id in enumerate(p for p in sorted(policies) if p not in billed):
+    for index, policy_id in enumerate(p for p in policies if p not in billed):   # in the order the policy system lists them
         number += 1
         plan = ANNUAL_ONLY.get(policy_id) or PLAN_PATTERN[index % len(PLAN_PATTERN)]
         start_ago = (today - date.fromisoformat(policies[policy_id]["period_start"])).days

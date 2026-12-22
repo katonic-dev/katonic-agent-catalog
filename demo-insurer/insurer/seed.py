@@ -9,7 +9,7 @@ from .seed_claim_money import build_claim_money
 from .seed_claims import CHECKLISTS, HANDLING_GUIDE, LETTER_TEMPLATES, build_claims, build_loss_reports
 from .seed_conduct import build_conduct
 from .seed_health import build_health
-from .seed_investigations import build_investigations
+from .seed_investigations import build_investigations, people_on_record
 from .seed_billing import build_billing
 from .seed_customers import build_customers
 from .seed_data_services import build_data_services
@@ -29,7 +29,10 @@ from .seed_underwriting import build_underwriting
 def build_all(today: date) -> dict:
     policies = build_policies(today)
     claims = build_claims(today)
-    customers = build_customers(today, policies)
+    investigations = build_investigations(today, policies)
+    # A party of the investigations desk who holds a policy is a customer: the customer record takes the year of birth and
+    # the telephone number the desk holds, so the two never differ.
+    customers = build_customers(today, policies, people_on_record(investigations, policies))
     billing = build_billing(today, policies)
     money = build_claim_money(today, claims)
     transactions = build_policy_transactions(today, policies)
@@ -44,7 +47,8 @@ def build_all(today: date) -> dict:
         "policies": policies,
         "policy_transactions": transactions,
         **billing,
-        **build_data_services(today, policies, claims),
+        # The registers outside the insurer hold what happened whichever desk has the claim: a stolen car carries its marker.
+        **build_data_services(today, policies, {**claims, **investigations["investigation_claims"]}),
         "cu_customers": customers,
         "claims": claims,
         "claim_money": money,
@@ -54,7 +58,7 @@ def build_all(today: date) -> dict:
         "letter_templates": copy.deepcopy(LETTER_TEMPLATES),
         **build_health(today),
         **build_underwriting(today),
-        **build_investigations(today),
+        **investigations,
         **build_servicing(today),
         **build_conduct(today),
         **build_reinsurance(today),

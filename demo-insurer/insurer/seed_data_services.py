@@ -44,22 +44,24 @@ def _vehicle(policy: dict, n: int, today: date) -> dict:
     text, year = sched["insured_vehicle"].rsplit(",", 1)
     words = text.split()
     make, model = " ".join(words[:2]), " ".join(words[2:])
+    # The holder had the car before the policy on it started: the keeper date is never after the start of the period.
+    insured_from = (date.fromisoformat(policy["period_start"]) - timedelta(days=9 + n % 20)).isoformat()
     return {"registration": sched["registration"], "make": make, "model": model, "year_of_manufacture": int(year),
             "colour": COLOURS[n % len(COLOURS)], "fuel": "petrol" if n % 3 else "diesel",
-            "keeper_since": d_ago(today, 200 + 37 * (n % 9)), "keepers_before": n % 3,
+            "keeper_since": min(d_ago(today, 200 + 37 * (n % 9)), insured_from), "keepers_before": n % 3,
             "stolen_marker": None, "write_off_marker": None, "roadworthiness_test_valid_until": d_ago(today, -(40 + 23 * (n % 11)))}
 
 
 def build_vehicles(today: date, policies: dict, claims: dict) -> dict:
     out = {}
     motor = [p for p in policies.values() if p["product"] == "private_motor"]
-    for n, policy in enumerate(sorted(motor, key=lambda p: p["policy_id"])):
+    for n, policy in enumerate(motor):   # in the order the policy system lists them
         v = _vehicle(policy, n, today)
         out[v["registration"]] = v
     by_policy = {p["policy_id"]: out[p["schedule"]["registration"]] for p in motor}
     # A theft reported to the police carries a stolen marker from the day after the loss. One theft has none.
     for claim in claims.values():
-        if claim["claim_type"] == "motor_theft" and claim["claim_id"] != "CLM-4032":
+        if claim["claim_type"] == "motor_theft" and claim["claim_id"] != "CLM-4032" and claim["policy_id"] in by_policy:
             marked = (date.fromisoformat(claim["loss_date"]) + timedelta(days=1)).isoformat()
             by_policy[claim["policy_id"]]["stolen_marker"] = {"recorded_on": marked, "recorded_by": f"{C.country} police",
                                                                "status": "not recovered"}
@@ -69,6 +71,11 @@ def build_vehicles(today: date, policies: dict, claims: dict) -> dict:
     by_policy["POL-2022"]["write_off_marker"] = {"category": "repairable_structural_damage", "recorded_on": d_ago(today, 420),
                                                  "recorded_by": "another insurer"}
     by_policy["POL-2022"]["keepers_before"] = 3
+    # POL-2728: bought new on the day the policy started (the bill of sale of CLM-6209), so the holder is the first keeper
+    # and the first roadworthiness test falls due three years on.
+    bought = date.fromisoformat(policies["POL-2728"]["period_start"])
+    by_policy["POL-2728"].update(keeper_since=bought.isoformat(), keepers_before=0,
+                                 roadworthiness_test_valid_until=bought.replace(year=bought.year + 3).isoformat())
     # A vehicle the insurer does not insure: the other car of CLM-4005 and the van of LR-3004.
     out["PI-4471-V"] = {"registration": "PI-4471-V", "make": "Harrow Dale", "model": "panel van", "year_of_manufacture": 2017,
                         "colour": "white", "fuel": "diesel", "keeper_since": d_ago(today, 800), "keepers_before": 1,
@@ -114,7 +121,7 @@ def build_weather(today: date, policies: dict, claims: dict) -> dict:
 def build_properties(today: date, policies: dict) -> dict:
     out = {}
     homes = [p for p in policies.values() if p["product"] == "home"]
-    for n, policy in enumerate(sorted(homes, key=lambda p: p["policy_id"])):
+    for n, policy in enumerate(homes):   # in the order the policy system lists them
         address = policy["schedule"]["insured_home"]
         street, town = [part.strip() for part in address.split(",")[:2]]
         pid = f"PRP-{9801 + n}"

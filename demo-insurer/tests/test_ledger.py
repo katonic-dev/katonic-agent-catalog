@@ -17,20 +17,24 @@ def post(client, path, body, status=200):
 
 def test_the_ledger_adds_up(client, store):
     tb = get(client, "/trial-balance")
-    assert tb["in_balance"] is True and tb["total_debit_balances"] == tb["total_credit_balances"] == 26231.58
+    assert tb["in_balance"] is True and tb["total_debit_balances"] == tb["total_credit_balances"] == 43529.97
     for e in store.data["gl_entries"].values():
         assert round(sum(l["debit"] for l in e["lines"]), 2) == round(sum(l["credit"] for l in e["lines"]), 2)
     accounts = {a["account"]: a["balance"] for a in get(client, "/accounts")["items"]}
-    assert accounts == {"1000": 19881.58, "2100": 25819.58, "2900": 412.0, "5000": 6000.0, "5100": 350.0}
+    assert accounts == {"1000": 37179.97, "2100": 43117.97, "2900": 412.0, "5000": 6000.0, "5100": 350.0}
+    # the journal is numbered in the order of the posting dates
+    posted = [e["posted_on"] for e in store.data["gl_entries"].values()]
+    assert posted == sorted(posted) and list(store.data["gl_entries"]) == [f"GL-{30001 + n}" for n in range(len(posted))]
 
 
 def test_the_entries_are_paged_and_filtered(client):
     first = get(client, "/entries")
-    assert (first["count"], first["total"], first["next_offset"]) == (50, 139, 50)
-    last = get(client, "/entries?offset=100")
-    assert (last["count"], last["next_offset"], last["items"][-1]["entry_id"]) == (39, None, "GL-30139")
-    assert [e["entry_id"] for e in get(client, "/entries?source=PAY-9105-02")["items"]] == ["GL-30098", "GL-30099"]
-    assert get(client, "/entries?account=2900")["total"] == 1 and get(client, "/entries/GL-30139")["source"] is None
+    assert (first["count"], first["total"], first["next_offset"]) == (50, 218, 50)
+    last = get(client, "/entries?offset=200")
+    assert (last["count"], last["next_offset"], last["items"][-1]["entry_id"]) == (18, None, "GL-30218")
+    assert [e["entry_id"] for e in get(client, "/entries?source=PAY-9105-02")["items"]] == ["GL-30150", "GL-30151"]
+    assert [e["entry_id"] for e in get(client, "/entries?account=2900")["items"]] == ["GL-30208"]
+    assert get(client, "/entries/GL-30208")["source"] is None
     get(client, "/entries/GL-0", 404)
 
 
@@ -38,7 +42,9 @@ def test_the_reconciliation_finds_three_breaks_and_one_suspense_item(client):
     r = get(client, "/reconciliation")
     assert [(b["source"], b["kind"], b["difference"]) for b in r["breaks"]] == [
         ("CP-4014-1", "reversal_not_posted", -1200.0), ("PAY-9105-02", "posted_twice", 61.5), ("PAY-9108-04", "reversal_not_posted", 233.0)]
-    assert (r["cash_in_the_ledger"], r["cash_by_billing_and_claims"], r["difference"]) == (19881.58, 20375.08, -493.5)
+    assert (r["cash_in_the_ledger"], r["cash_by_billing_and_claims"], r["difference"]) == (37179.97, 37673.47, -493.5)
+    assert [b["entries"] for b in r["breaks"]] == [["GL-30212"], ["GL-30150", "GL-30151"], ["GL-30206"]]
+    assert r["suspense_items"][0]["entry_id"] == "GL-30208"
     assert r["suspense_items"][0]["amount"] == 412.0 and r["breaks_total"] == -905.5 and r["explained"] is True and r["saved"] is False
 
 
@@ -67,7 +73,7 @@ def test_the_reconciliation_follows_billing_and_claims(client):
 
 def test_a_note_is_a_draft(client, store):
     before = len(store.data["gl_entries"])
-    saved = post(client, "/ledger/reconciliation/notes", {"finding": "PAY-9105-02 is posted twice: GL-30098 and GL-30099.",
+    saved = post(client, "/ledger/reconciliation/notes", {"finding": "PAY-9105-02 is posted twice: GL-30150 and GL-30151.",
                                                           "proposed_entry": "Debit 2100, credit 1000, 61.50."})
     assert saved["kind"] == "draft" and saved["draft"]["version"] == 1 and len(store.data["gl_entries"]) == before
     assert get(client, "/reconciliation/notes")["count"] == 1

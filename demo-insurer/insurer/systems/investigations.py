@@ -214,16 +214,15 @@ def build(ctx: Ctx):
     pty_p = Path(..., description="Party id, for example PTY-3021.")
 
     def policy_of(policy_id):
-        """The policy from the policy system, or from this system's own set. None for an earlier policy that has ended."""
-        return d()["policies"].get(policy_id) or d()["investigation_policies"].get(policy_id)
+        """The policy from the policy system. None for an earlier policy that has ended."""
+        return d()["policies"].get(policy_id)
 
     def policy_brief(policy_id):
         p = policy_of(policy_id)
         if not p:
             return None
         keys = ("policy_id", "product", "wording_id", "wording_version", "holder", "address", "status", "period_start", "period_end", "schedule")
-        return {**{k: p[k] for k in keys},
-                "held_in": "the policy system" if policy_id in d()["policies"] else "the investigations system only"}
+        return {**{k: p[k] for k in keys}, "held_in": "the policy system"}
 
     def closed_or_404(i):
         c = d()["leakage_claims"].get(i)

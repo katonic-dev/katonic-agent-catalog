@@ -56,7 +56,7 @@ def test_cover_for_the_four_loss_reports(client):
 
 def test_a_search_finds_a_holder_with_one_word_misspelt_and_lists_all_with_no_text(client):
     assert [p["policy_id"] for p in get(client, "/policy/policies?text=Elrick Stannaway")["items"]] == ["POL-2012"]
-    assert get(client, "/policy/policies")["count"] == 50
+    assert get(client, "/policy/policies")["count"] == 80
 
 
 def test_the_wordings_and_the_one_endorsement(client):

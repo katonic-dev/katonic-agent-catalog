@@ -77,7 +77,7 @@ def test_servicing_ids_have_their_own_ranges_and_collide_with_nothing():
     # a broker is one record on the register of agencies and brokers; servicing keeps only its call-back requests
     assert mine & others == set(data["sv_brokers"]) and set(data["sv_brokers"]) <= set(data["pd_producers"])
     # Servicing holds no policy of its own: the ten of its cases are in the policy system with the rest.
-    assert "sv_policies" not in data and len(data["policies"]) == 50
+    assert "sv_policies" not in data and len(data["policies"]) == 80
     assert len([p for p in data["policies"] if p.startswith("POL-28")]) == 10
 
 
