@@ -41,20 +41,70 @@ _caller: ContextVar[dict] = ContextVar("mcp_caller", default={})
 _effects: ContextVar = ContextVar("mcp_effects", default=None)
 
 
-def _resolve(doc: dict, node: Any, depth: int = 0) -> Any:
-    if depth > 8 or not isinstance(node, (dict, list)):
-        return node
+def _resolve(doc: dict, node: Any, chain: tuple = ()) -> Any:
+    """The node with every reference replaced by what it points to, however deep it sits.
+
+    There used to be a limit of eight levels. A list of items that each hold a list went past it, and the tool
+    was sent with the reference still in it: the model saw no shape for that argument, and one model provider
+    refused the whole request. A reference that leads back to itself is cut to a plain object, so the walk
+    always ends.
+    """
     if isinstance(node, list):
-        return [_resolve(doc, x, depth + 1) for x in node]
+        return [_resolve(doc, x, chain) for x in node]
+    if not isinstance(node, dict):
+        return node
     if "$ref" in node:
+        ref = node["$ref"]
+        if ref in chain:
+            return {"type": "object"}
         target: Any = doc
-        for part in node["$ref"].lstrip("#/").split("/"):
+        for part in ref.lstrip("#/").split("/"):
             target = target[part]
-        return _resolve(doc, target, depth + 1)
+        return _resolve(doc, target, chain + (ref,))
     if "allOf" in node and len(node["allOf"]) == 1:
-        rest = {k: v for k, v in node.items() if k != "allOf"}
-        return {**_resolve(doc, node["allOf"][0], depth + 1), **rest}
-    return {k: _resolve(doc, v, depth + 1) for k, v in node.items()}
+        rest = {k: _resolve(doc, v, chain) for k, v in node.items() if k != "allOf"}
+        return {**_resolve(doc, node["allOf"][0], chain), **rest}
+    return {k: _resolve(doc, v, chain) for k, v in node.items()}
+
+
+# Where a schema holds other schemas: by argument name, as one schema, or as a list of them. Anything else in a
+# schema is a value (a default, the allowed values), and a value is never rewritten.
+_BY_NAME = ("properties", "patternProperties", "$defs", "definitions")
+_ONE = ("items", "additionalProperties", "not", "contains", "propertyNames", "if", "then", "else")
+_LIST = ("allOf", "anyOf", "oneOf", "prefixItems")
+
+
+def _standard(schema: Any) -> Any:
+    """The schema as standard JSON Schema, which is what a tool definition has to be.
+
+    The OpenAPI document is version 3.0, and that version writes two things its own way: "more than 0" is
+    "minimum": 0 with "exclusiveMinimum": true, and "may be empty" is "nullable": true. A model provider checks
+    each tool definition as JSON Schema and refuses the whole request when one tool fails: one provider
+    answered "Invalid request parameters" and another "True is not of type 'number'". So the tool list says the
+    same limit the standard way, "exclusiveMinimum": 0, and leaves "nullable" out, as it already did for the
+    arguments in the address. The OpenAPI document itself is not changed.
+    """
+    if not isinstance(schema, dict):
+        return schema
+    out: dict = {}
+    for k, v in schema.items():
+        if k == "nullable":
+            continue
+        if k in _BY_NAME and isinstance(v, dict):
+            out[k] = {name: _standard(sub) for name, sub in v.items()}
+        elif k in _ONE:
+            out[k] = _standard(v)
+        elif k in _LIST and isinstance(v, list):
+            out[k] = [_standard(x) for x in v]
+        else:
+            out[k] = v
+    for bound, limit in (("exclusiveMinimum", "minimum"), ("exclusiveMaximum", "maximum")):
+        flag = out.get(bound)
+        if isinstance(flag, bool):
+            del out[bound]
+            if flag and limit in out:
+                out[bound] = out.pop(limit)
+    return out
 
 
 def build_tools(doc: dict) -> dict[str, dict]:
@@ -70,7 +120,7 @@ def build_tools(doc: dict) -> dict[str, dict]:
             pp, qp = [], []
             for p in op.get("parameters", []):
                 p = _resolve(doc, p)
-                sch = {k: v for k, v in _resolve(doc, p.get("schema", {})).items() if k != "nullable"}
+                sch = _standard(_resolve(doc, p.get("schema", {})))
                 sch["description"] = p.get("description", "")
                 props[p["name"]] = sch
                 (pp if p["in"] == "path" else qp).append(p["name"])
@@ -81,7 +131,7 @@ def build_tools(doc: dict) -> dict[str, dict]:
             if body:
                 schema = _resolve(doc, body["content"]["application/json"]["schema"])
                 for k, v in schema.get("properties", {}).items():
-                    props[k] = v
+                    props[k] = _standard(v)
                     body_props.append(k)
                 required += [k for k in schema.get("required", []) if k not in required]
             input_schema = {"type": "object", "properties": props}

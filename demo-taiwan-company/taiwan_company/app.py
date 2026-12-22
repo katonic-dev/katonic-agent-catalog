@@ -15,6 +15,7 @@ from . import events
 from .common import Ctx, public_scheme, DemoJSONResponse, FastAPIOffline, make_auth, not_found
 from .config import COMPANY_NAME, COMPANY_NAME_EN, SIMULATED_NOTICE, SIMULATED_NOTICE_EN, load_settings
 from .webhook_check import refuse_reason
+from .connect import install_connect
 from .mcp_doors import install_mcp
 from .store import Store
 from .systems import discovered
@@ -251,6 +252,11 @@ def create_app(env: dict | None = None) -> FastAPI:
     async def _err(_: Request, exc: HTTPException):
         return DemoJSONResponse({"detail": exc.detail, "applied": False}, status_code=exc.status_code)
 
+    # ------------------------------------------------------------ connect page
+    install_connect(app, name=COMPANY_NAME, notice=SIMULATED_NOTICE, slug="taiwan-company",
+                    key_setting="TAIWAN_API_KEY", systems=[(mod.KEY, mod.TITLE) for mod, _ in subs],
+                    auth_enabled=settings.auth_enabled, lang="zh-TW")
+
     # ------------------------------------------------------------ landing
     @app.get("/", include_in_schema=False)
     async def landing(request: Request):
@@ -285,6 +291,9 @@ th{{background:#eef2f7}}code{{background:#eef2f7;padding:1px 4px}}</style></head
 （或 <code>Authorization: Bearer ...</code>）。此頁不顯示金鑰。</p>
 <h2>系統</h2>
 <table><tr><th>系統</th><th>介面文件</th><th>OpenAPI 文件</th><th>MCP 網址</th></tr>{''.join(rows)}</table>
+<h2>連接 AI 代理</h2>
+<p><a href="{root}/connect">連接頁</a>會寫出 MCP 用戶端可直接使用的專案檔案，
+已填好本服務的網址，並可選擇 AI 代理可以做什麼。</p>
 <h2>待辦數量</h2><table>{count_rows}</table>
 <h2>恢復初始資料</h2>
 <p>使用金鑰傳送 <code>POST {html.escape(root)}/admin/reset</code>，全部資料恢復到初始狀態。
