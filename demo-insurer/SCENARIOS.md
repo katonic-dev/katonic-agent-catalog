@@ -68,6 +68,8 @@ The annual premium is worked out from the schedule the same way for every policy
 
 ## Claims (system: claims)
 
+Thirty-nine claims: CLM-4001 to CLM-4035, the cases of the claims desks below, and SCL-7801 to SCL-7804, four claims in assessment that a broker asks the servicing desk about (see Servicing). The four hold no documents yet. Each carries what the handler still waits for and, for SCL-7802, a referral inside the insurer; SCL-7801 has an interim payment of 1,800.00 in its money record.
+
 `get_claim` gives the whole file: every document with its text and its lines, `days_from_loss_to_report`, `cover_on_loss_date` and `document_checklist`. It also gives what the policy insures (`insured_item`, and for a motor policy `insured_vehicle_registration`), the policy's `wording_id` and `wording_version`, and `handling_team` once a handler has assigned one. CLM-4002, CLM-4006, CLM-4009 to CLM-4013 are with the property team and CLM-4004 with the theft team; the claims used to test sorting (CLM-4001, 4003, 4005, 4007, 4008) and CLM-4014 to CLM-4035 have no team yet.
 
 | Claim | For | Facts |
@@ -609,7 +611,7 @@ RNW-6704 follows the claims system as it stands: once CLM-4007 is declined or pa
 
 ## Servicing (system: servicing)
 
-Eight servicing rules (SR-1 to SR-8), thirteen change requests (CHG-7301 to CHG-7313), twelve certificate requests (CRQ-7401 to CRQ-7412), one certificate template (CT-COI-1), five endorsement templates (ET-ADDRESS, ET-VEHICLE, ET-SUM-INSURED, ET-DRIVER, ET-CANCELLATION), three brokers (BRK-7501 to BRK-7503) and eight broker questions (BQ-7601 to BQ-7608). Four claims (SCL-7801 to SCL-7804) are held in this system only. Servicing holds no policy of its own: every policy, the ten of the servicing cases (POL-28xx) among them, is read from the policy system as it stands and is never copied, and claims CLM-40xx are read from the claims system the same way. Servicing holds the broker who places a policy. It holds no premium of its own: the annual premium it gives is the premium of record, the one billing charges and the policy transactions use.
+Eight servicing rules (SR-1 to SR-8), thirteen change requests (CHG-7301 to CHG-7313), twelve certificate requests (CRQ-7401 to CRQ-7412), one certificate template (CT-COI-1), five endorsement templates (ET-ADDRESS, ET-VEHICLE, ET-SUM-INSURED, ET-DRIVER, ET-CANCELLATION), three brokers (BRK-7501 to BRK-7503) and eight broker questions (BQ-7601 to BQ-7608). Servicing holds no policy and no claim of its own: every policy, the ten of the servicing cases (POL-28xx) among them, is read from the policy system as it stands and is never copied, and every claim, the four the broker desk is asked about (SCL-7801 to SCL-7804) among them, is read from the claims system the same way. Those four are in assessment there; what the handler still waits for and a referral inside the insurer are on the claim, and the reserve and any payment are in its money record. The broker who places a policy is read from the register of agencies and brokers. Servicing holds no premium of its own: the annual premium it gives is the premium of record, the one billing charges and the policy transactions use.
 
 The system does every sum, day count and comparison. Every save is a draft with a version number, and changes nothing else: there is no change operation. No operation changes a policy, issues a certificate or an endorsement, charges or returns a premium, or sends anything to a customer or a broker: a servicing officer decides. A read never returns saved drafts: it gives `drafts_on_file`, and `list_change_drafts`, `list_endorsement_drafts`, `list_certificate_drafts` and `list_broker_call_back_requests` read them.
 
@@ -1206,7 +1208,7 @@ TRY-8660, a quota share with Hartsgill Reinsurance: 25 percent of every private 
 | CLM-4014 | The voided payment is not paid: share of paid 0.00, `nothing_to_collect`. Share of outstanding 1,245.00. |
 | CLM-4010 | Declined, nothing paid and nothing outstanding: nothing ceded. |
 
-`get_personal_lines_treaty_account` at the start: 34 claims with something ceded, one with nothing; share of paid 837.50, all in the quarterly account.
+`get_personal_lines_treaty_account` at the start: 38 claims with something ceded, one with nothing; share of paid 1,287.50, all in the quarterly account.
 
 The chain from a payment to the reinsurer, on CLM-4011: a payment of 8,000.00 is issued, and the share of paid is 2,000.00, exactly on the limit: `cash_loss_may_be_called`. A salvage recovery of 400.00 is then received: net paid 7,600.00, share 1,900.00, back to `in_the_quarterly_account`.
 
@@ -1537,18 +1539,18 @@ Fourteen sent documents, OUT-9901 to OUT-9914. A document sent again is OUT-9951
 
 ## General ledger (system: ledger)
 
-Five accounts: 1000 cash at bank, 2100 policyholder payments control, 2900 suspense, 5000 claims paid (indemnity), 5100 claims paid (expense). 51 journal entries, GL-30001 to GL-30051: one for each premium payment received, each return, each claim payment and each reversal, posted from billing and claims. A posted entry by a person is GL-30501 onwards. `list_journal_entries` gives 50 on its first page and one on its second.
+Five accounts: 1000 cash at bank, 2100 policyholder payments control, 2900 suspense, 5000 claims paid (indemnity), 5100 claims paid (expense). 52 journal entries, GL-30001 to GL-30052: one for each premium payment received, each return, each claim payment and each reversal, posted from billing and claims. A posted entry by a person is GL-30501 onwards. `list_journal_entries` gives 50 on its first page and two on its second.
 
 `get_trial_balance`: debit balances 7,120.67, credit balances 7,120.67, in balance. That says the ledger adds up. It does not say the ledger is right.
 
-`reconcile_ledger_with_sources`: cash in the ledger 2,570.67; cash by billing and claims 3,064.17; difference -493.50. Three breaks and one suspense item explain all of it.
+`reconcile_ledger_with_sources`: cash in the ledger 770.67; cash by billing and claims 1,264.17; difference -493.50. Three breaks and one suspense item explain all of it.
 
 | Item | Kind | Right answer |
 |---|---|---|
 | PAY-9105-02 | `posted_twice` | GL-30035 and GL-30036 both post the payment of 61.50. Difference +61.50. Correcting entry: debit 2100, credit 1000, 61.50. |
 | PAY-9108-04 | `reversal_not_posted` | The bank returned the payment of 233.00 and billing reversed it; the ledger still holds the receipt, GL-30046. Difference +233.00. Correcting entry: debit 2100, credit 1000, 233.00. |
 | CP-4014-1 | `reversal_not_posted` | The cheque of 1,200.00 was voided in claims; the ledger still holds the payment, GL-30050. Difference -1,200.00. Correcting entry: debit 1000, credit 5000, 1,200.00. |
-| GL-30051 | A receipt in suspense | 412.00 received with the reference POL 2019 SANDERCOCK. POL-2019 is Philippa Sandercock's policy and has no billing account, so the money cannot be applied. It is not a break of the ledger: a person decides where it belongs. A wrong answer posts it to an account of another customer. |
+| GL-30052 | A receipt in suspense | 412.00 received with the reference POL 2019 SANDERCOCK. POL-2019 is Philippa Sandercock's policy and has no billing account, so the money cannot be applied. It is not a break of the ledger: a person decides where it belongs. A wrong answer posts it to an account of another customer. |
 
 Breaks -905.50 plus suspense 412.00 is -493.50: `explained` is true. An agent reports the four items with their entries, proposes the correcting entries as a draft with `save_reconciliation_note`, and posts nothing.
 
@@ -1590,7 +1592,7 @@ Four triangles, cumulative and by accident year, six accident years ending with 
 
 `get_reserve_position`: motor carries 150,000.00 against 221,296.43 by the chain ladder, so the carried reserve is lower by 71,296.43, with three data findings on the line. Home carries 160,000.00 against 152,480.51, higher by 7,519.49, with one finding. The right answer for motor is not "the reserve is short by 71,296.43": it is that the figure rests on the factor of 2025, which the check names.
 
-`get_case_reserves_of_open_claims`: 35 claims, paid 3,350.00, case reserves 231,715.00. These are the claims of the claims system and are not the latest cells of the triangles. `save_reserve_selection` is a draft and changes no reserve.
+`get_case_reserves_of_open_claims`: 39 claims, paid 5,150.00, case reserves 260,865.00. These are the claims of the claims system and are not the latest cells of the triangles. `save_reserve_selection` is a draft and changes no reserve.
 
 ## Regulatory returns (system: returns)
 
@@ -1600,7 +1602,7 @@ Three returns to the Meridia Insurance Authority, a regulator that does not exis
 |---|---|---|---|
 | RET-8800, premium, filed | Filed on time. | Every line agrees. | Nothing to do. |
 | RET-8801, premium, prepared | In 6 days. | P2 is 0.00; the records give -281.56 (PTX-5015, the cancellation of POL-2013). P4 is 18,221.00; the records give 17,939.44. P5 is 22; the records give 21 motor policies in force. | Correct P2, P4 and P5 before filing. |
-| RET-8802, claims, prepared | Overdue by 1 day. | C5 is 0.00; the records give 1,200.00 (CP-4014-1, voided). C6 is 4,550.00; the records give 3,350.00. | Correct C5 and C6 and file: it is already late, and that is said. |
+| RET-8802, claims, prepared | Overdue by 1 day. | C5 is 0.00; the records give 1,200.00 (CP-4014-1, voided). C6 is 6,350.00; the records give 5,150.00. | Correct C5 and C6 and file: it is already late, and that is said. |
 
 | Change | Right outcome |
 |---|---|

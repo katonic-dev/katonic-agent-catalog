@@ -17,7 +17,7 @@ def post(client, path, body, status=200):
 
 def test_every_claim_with_an_estimate_starts_with_one_indemnity_reserve(client, store):
     for claim in store.data["claims"].values():
-        ledger = store.data["claim_money"].get(claim["claim_id"].replace("CLM", "CMN"))
+        ledger = store.data["claim_money"].get("CMN-" + claim["claim_id"].split("-", 1)[1])
         assert (ledger is not None) == (claim["estimate"] is not None)
         if ledger:
             first = ledger["transactions"][0]

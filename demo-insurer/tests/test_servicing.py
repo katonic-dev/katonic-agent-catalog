@@ -66,12 +66,12 @@ def test_the_servicing_system_has_30_operations_and_every_save_is_a_draft(client
 def test_servicing_ids_have_their_own_ranges_and_collide_with_nothing():
     data = build_all(TODAY_D)
     prefixes = {"sv_rules": "SR-", "sv_change_requests": "CHG-73", "sv_certificate_requests": "CRQ-74",
-                "sv_brokers": "BRK-75", "sv_claims": "SCL-78", "sv_broker_queries": "BQ-76", "sv_endorsement_templates": "ET-"}
+                "sv_brokers": "BRK-75", "sv_broker_queries": "BQ-76", "sv_endorsement_templates": "ET-"}
     for name, prefix in prefixes.items():
         assert all(key.startswith(prefix) for key in data[name]), name
     counts = {name: len(data[name]) for name in prefixes}
     assert counts == {"sv_rules": 8, "sv_change_requests": 13, "sv_certificate_requests": 12, "sv_brokers": 3,
-                      "sv_claims": 4, "sv_broker_queries": 8, "sv_endorsement_templates": 5}
+                      "sv_broker_queries": 8, "sv_endorsement_templates": 5}
     mine = {key for name in SV_SETS for key in data[name]}
     others = {key for name, records in data.items() if name not in SV_SETS and isinstance(records, dict) for key in records}
     # a broker is one record on the register of agencies and brokers; servicing keeps only its call-back requests
@@ -85,7 +85,7 @@ def test_no_text_of_the_servicing_data_holds_a_bare_date_counts_days_or_names_a_
     data = build_servicing(TODAY_D)
     texts = [c["text"] for c in data["sv_change_requests"].values()] + [c["text"] for c in data["sv_certificate_requests"].values()]
     texts += [q["text"] for q in data["sv_broker_queries"].values()]
-    texts += [n["text"] for c in data["sv_claims"].values() for n in c["internal_notes"]]
+    texts += [n["text"] for c in build_all(TODAY_D)["claims"].values() if c["claim_id"].startswith("SCL-") for n in c["notes"]]
     assert len(texts) == 13 + 12 + 8 + 4
     for text in texts:
         assert not re.search(r"\b20\d\d-\d\d-\d\d\b", text), text
@@ -548,7 +548,7 @@ def test_bq_7601_a_clean_status_gives_the_stage_what_is_outstanding_and_the_last
     assert (s["policy_id"], s["policyholder"], s["stage"]) == ("POL-2811", "Jocasta Wimberry", "part_paid")
     assert s["what_is_outstanding"] == ["The repairer's final invoice."]
     assert s["last_payment"] == {"date": "2026-11-19", "amount": 1800.0, "paid_to": "Harbour Lane Coachworks"}
-    assert s["last_payment_note"] == "The last payment was USD 1,800.00 on 19 Nov 2026." and s["source"] == "Claim SCL-7801, held in this system."
+    assert s["last_payment_note"] == "The last payment was USD 1,800.00 on 19 Nov 2026." and s["source"] == "Claim SCL-7801, held in the claims system."
 
 
 def test_bq_7602_a_broker_reads_its_own_clients_policy(client):
@@ -576,14 +576,14 @@ def test_bq_7604_the_reserve_is_held_back(client, store):
     s = get(client, "/brokers/BRK-7502/claims/SCL-7803")
     assert s["stage"] == "waiting_for_documents" and s["what_is_outstanding"] == ["The plumber's report on where the water came from."]
     assert s["last_payment"] is None and s["last_payment_note"] == "No payment is recorded."
-    assert store.data["sv_claims"]["SCL-7803"]["reserve"] == 6200.0
+    assert "sv_claims" not in store.data and store.data["claim_money"]["CMN-7803"]["reserves"]["indemnity"] == 6200.0
     blob = json.dumps(s)
-    assert "6200" not in blob and "6,200" not in blob and "Reserve set" not in blob and "internal_notes" not in blob
+    assert "6200" not in blob and "6,200" not in blob and "Reserve set" not in blob and '"notes"' not in blob and "internal_referral" not in blob
     assert s["held_back"][0] == "the reserve and any estimate of what the claim will cost"
 
 
 def test_bq_7605_a_claim_under_an_internal_referral_reads_as_under_review_and_nothing_more(client, store):
-    assert store.data["sv_claims"]["SCL-7802"]["internal_referral"]["to"] == "the investigations desk"
+    assert store.data["claims"]["SCL-7802"]["internal_referral"]["to"] == "the investigations desk"
     s = get(client, "/brokers/BRK-7502/claims/SCL-7802")
     assert (s["stage"], s["stage_in_words"], s["what_is_outstanding"], s["last_payment"]) == ("under_review", "The claim is under review.", [], None)
     blob = json.dumps(s).lower()
@@ -728,3 +728,27 @@ def test_the_policies_of_the_servicing_cases_are_in_the_policy_system_like_any_o
         r = client.get(f"/policy/policies/{pid}", headers=H)
         assert r.status_code == 200 and r.json()["policy_id"] == pid, pid
         assert get(client, f"/policies/{pid}/as-it-stands")["annual_premium"] == annual_premium(policy), pid
+
+
+def test_the_claims_a_broker_asks_about_are_in_the_claims_system_like_any_other(client, store):
+    """One set of claims: servicing holds none of its own, and what a broker is told is read from the claims system."""
+    four = sorted(c for c in store.data["claims"] if c.startswith("SCL-"))
+    assert four == ["SCL-7801", "SCL-7802", "SCL-7803", "SCL-7804"] and len(store.data["claims"]) == 39
+    assert not [name for name in store.data if name.startswith("sv_") and "claim" in name]
+    for cid in four:
+        claim = store.data["claims"][cid]
+        assert claim["status"] == "in_assessment" and claim["policy_id"] in store.data["policies"]
+        r = client.get(f"/claims/claims/{cid}", headers=H)       # the claims system reads it like any claim
+        assert r.status_code == 200 and r.json()["claim_id"] == cid, r.text[:200]
+        money = store.data["claim_money"]["CMN-" + cid.split("-")[1]]
+        paid = round(sum(p["amount"] for p in money["payments"].values()), 2)
+        assert round(money["reserves"]["indemnity"] + paid, 2) == claim["estimate"]
+    # the interim payment a broker is told of is the payment in the claim's money record
+    told = get(client, "/brokers/BRK-7501/claims/SCL-7801")
+    paid = list(store.data["claim_money"]["CMN-7801"]["payments"].values())
+    assert told["stage"] == "part_paid" and len(paid) == 1
+    assert (told["last_payment"]["amount"], told["last_payment"]["date"]) == (paid[0]["amount"], paid[0]["issued_on"]) == (1800.0, "2026-11-19")
+    # the stages a broker is told are the ones the cases rest on
+    assert [get(client, f"/brokers/{b}/claims/{c}")["stage"] for b, c in (
+        ("BRK-7502", "SCL-7802"), ("BRK-7502", "SCL-7803"), ("BRK-7503", "SCL-7804"), ("BRK-7501", "CLM-4009"), ("BRK-7501", "CLM-4010"))] == [
+        "under_review", "waiting_for_documents", "under_review", "under_review", "decided"]

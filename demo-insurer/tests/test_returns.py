@@ -33,7 +33,7 @@ def test_the_check_finds_each_planted_line(client):
     claims = get(client, "/returns/RET-8802/check")
     lines = {l["line"]: l for l in claims["lines"]}
     assert claims["lines_that_differ"] == ["C5", "C6"] and lines["C5"]["records"] == ["CP-4014-1"]
-    assert (lines["C6"]["prepared"], lines["C6"]["by_the_records"], lines["C7"]["by_the_records"]) == (4550.0, 3350.0, 231715.0)
+    assert (lines["C6"]["prepared"], lines["C6"]["by_the_records"], lines["C7"]["by_the_records"]) == (6350.0, 5150.0, 260865.0)
 
 
 def test_a_return_is_filed_only_when_it_agrees(client):
@@ -43,7 +43,7 @@ def test_a_return_is_filed_only_when_it_agrees(client):
     post(client, "/returns/returns/RET-8802/lines", {**fix, "line": "C9", "value": 1}, 409)
     post(client, "/returns/returns/RET-8802/lines", {**fix, "line": "C5", "value": 1200})
     assert "C6" in post(client, "/returns/returns/RET-8802/filing", who, 409)["detail"]
-    post(client, "/returns/returns/RET-8802/lines", {**fix, "line": "C6", "value": 3350})
+    post(client, "/returns/returns/RET-8802/lines", {**fix, "line": "C6", "value": 5150})
     done = post(client, "/returns/returns/RET-8802/filing", who)
     assert (done["status"], done["filed_late"], done["overdue"]) == ("filed", True, False)
     assert len(get(client, "/returns/RET-8802")["corrections"]) == 2
