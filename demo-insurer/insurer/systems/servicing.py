@@ -14,10 +14,10 @@ from pydantic import Field
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_policy import annual_premium, long_date
 from ..servicing_checks import check_reading, measure_as_read
-from ..seed_servicing import (ENDORSEMENT_HOW_TO_USE, RATING_AREAS, RULES_HOW_TO_READ, book_of, check_certificate_request,
+from ..seed_servicing import (ENDORSEMENT_HOW_TO_USE, RATING_AREAS, RULES_HOW_TO_READ, book_of, broker_record, check_certificate_request,
                               claim_for_broker, claims_on_policy, find_claim, find_policy, gap_between, last_day_of_cover,
                               measure_change, policy_as_it_stands, premium_pro_rata, request_as_it_reads,
-                              return_premium_on_cancellation, terms_of, wording_on_date)
+                              return_premium_on_cancellation, wording_on_date)
 
 KEY = "servicing"
 TITLE = "Policy servicing"
@@ -187,7 +187,11 @@ def build(ctx: Ctx):
 
     chg_or_404 = lambda i: one("sv_change_requests", "change request", i, "Use list_change_requests to find ids.")
     crq_or_404 = lambda i: one("sv_certificate_requests", "certificate request", i, "Use list_certificate_requests to find ids.")
-    brk_or_404 = lambda i: one("sv_brokers", "broker", i, "Use list_brokers to find ids.")
+    def brk_or_404(i):
+        broker = broker_record(d(), i)
+        if not broker:
+            raise not_found("broker", i, "Use list_brokers to find ids.")
+        return broker
 
     def policy_or_404(policy_id):
         p, _ = find_policy(d(), policy_id)
@@ -708,7 +712,7 @@ def build(ctx: Ctx):
          "own book. Saved call-back requests are not in the list.")
     def list_brokers():
         return listing([{**without(b, "call_back_requests"), "policies_placed_count": len(book_of(d(), b["broker_id"]))}
-                        for b in d()["sv_brokers"].values()])
+                        for b in (broker_record(d(), i) for i in d()["sv_brokers"])])
 
     @reg(app, "get", "/brokers/{broker_id}", "get_broker", "Get one broker with the policies it places",
          "Read one broker: id, name, address, the contact person, and policies_placed, the broker's book: every policy the broker "

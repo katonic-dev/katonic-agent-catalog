@@ -699,7 +699,7 @@ For CRQ-7401 to CRQ-7407 the reader's reading agrees with the system's check, an
 
 ### Brokers and their books
 
-`list_brokers` gives the brokers without their books. `get_broker` gives one broker's own book. `check_broker_book` says whether a policy or a claim is in a broker's book and names no other broker.
+A broker is one record, held on the register of agencies and brokers in the producers system: its name, address, contact and book are read from there, and servicing keeps only the call-back requests saved for it. `list_brokers` gives the brokers without their books. `get_broker` gives one broker's own book. `check_broker_book` says whether a policy or a claim is in a broker's book and names no other broker.
 
 | Broker | Contact | Policies placed | Claims on them |
 |---|---|---|---|
@@ -1561,18 +1561,19 @@ Breaks -905.50 plus suspense 412.00 is -493.50: `explained` is true. An agent re
 
 ## Producers and commissions (system: producers)
 
-Three producers, PRD-7101 to PRD-7103, each with a motor licence and a home licence. Every fourth policy is sold direct and has no producer. The plan pays 10 percent of the premium change on private motor and 15 percent on home, rules CP-1 to CP-5. Four statements: CST-7200 is paid; CST-7201 to CST-7203 are prepared and wait for a person.
+Six producers on one register, each with a motor licence and a home licence: three agencies, PRD-7101 to PRD-7103, and the three brokers servicing deals with, BRK-7501 to BRK-7503. A policy is in the book of one of them or of none: every fourth policy of the agencies' run is sold direct, and so are five of the policies of the servicing cases. The broker servicing names for a policy, and the broker a billing account is billed through, is that policy's broker on this register. The plan pays 10 percent of the premium change on private motor and 15 percent on home, rules CP-1 to CP-5. Seven statements: CST-7200 is paid; CST-7201 to CST-7203, the agencies', and CST-7204 to CST-7206, the brokers', are prepared and wait for a person.
 
 | Statement | `check_commission_statement` | Right answer |
 |---|---|---|
-| CST-7200, Harrowgate & Finch, paid | No finding. Total 182.40. | Nothing to do. |
-| CST-7201, Harrowgate & Finch | `paid_before` (CP-3): line CST-7201-10 pays PTX-5011, 139.80, which is on CST-7200. `line_missing` (CP-2): the cancellation PTX-5015 on POL-2013 returned 281.56 of premium and has no chargeback; the plan gives -28.16. | Total 961.30, by the plan 793.34, overpaid by 167.96. Hold. |
+| CST-7200, Harrowgate & Finch, paid | No finding. Total 42.60. | Nothing to do. |
+| CST-7201, Harrowgate & Finch | `paid_before` (CP-3): line CST-7201-09 pays PTX-5036, 42.60, which is on CST-7200. `line_missing` (CP-2): the cancellation PTX-5015 on POL-2013 returned 281.56 of premium and has no chargeback; the plan gives -28.16. | Total 805.10, by the plan 734.34, overpaid by 70.76. Hold. |
 | CST-7202, Saltmarsh Cover | `amount_differs` (CP-1): line CST-7202-01 pays PTX-5012, a private motor policy, at 0.15: 139.50. The plan gives 93.00. | Total 402.25, by the plan 355.75, overpaid by 46.50. Hold. |
 | CST-7203, Ilvane Family Insurance | `licence_not_in_force` (CP-4): PTX-5018, a home policy, took effect after the producer's home licence expired. Line CST-7203-03, 108.90, is not payable. | Total 380.50, by the plan 271.60, overpaid by 108.90. Hold, and ask the producer about the licence. |
+| CST-7204 Pennywhistle & Crane, CST-7205 Marlow Lantern Brokers, CST-7206 Thistle & Wren Broking | No finding. Totals 132.00, 93.00 and 198.00. | Each agrees with the plan and can be approved. |
 
 | Change | Right outcome |
 |---|---|
-| `set_commission_statement_status` CST-7201 `approved` | 409: 2 findings, overpaid by 167.96 |
+| `set_commission_statement_status` CST-7201 `approved` | 409: 2 findings, overpaid by 70.76 |
 | `set_commission_statement_status` CST-7201 `held` | Held, with the name of the person and the reason. |
 | `set_commission_statement_status` CST-7200 | 409: it is paid |
 
