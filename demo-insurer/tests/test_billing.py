@@ -3,7 +3,7 @@ and the flow from an unpaid invoice to a cancellation for non-payment and a rein
 
 import pytest
 
-from conftest import H
+from conftest import H, TODAY
 
 
 def get(client, path):
@@ -27,7 +27,7 @@ def test_the_billing_rules_are_ten_numbered_rules(client):
 
 def test_every_account_bills_a_policy_of_the_policy_system_at_its_premium(client, store):
     from insurer.seed_policy import annual_premium
-    assert len(store.data["bl_accounts"]) == 13
+    assert len(store.data["bl_accounts"]) == 50
     for a in store.data["bl_accounts"].values():
         policy = store.data["policies"][a["policy_id"]]
         assert a["holder"] == policy["holder"] and a["annual_premium"] == annual_premium(policy)
@@ -40,11 +40,11 @@ def test_an_account_is_found_by_name_or_policy_and_the_list_is_paged(client):
     assert [r["account_id"] for r in get(client, "/billing/accounts?text=Quillby")["items"]] == ["BA-9105"]
     assert [r["account_id"] for r in get(client, "/billing/accounts?text=POL-2013")["items"]] == ["BA-9112"]
     first = get(client, "/billing/accounts?limit=5")
-    assert (first["count"], first["total"], first["next_offset"]) == (5, 13, 5)
-    last = get(client, "/billing/accounts?limit=5&offset=10")
-    assert (last["count"], last["next_offset"]) == (3, None)
-    seen = [r["account_id"] for off in (0, 5, 10) for r in get(client, f"/billing/accounts?limit=5&offset={off}")["items"]]
-    assert len(seen) == len(set(seen)) == 13
+    assert (first["count"], first["total"], first["next_offset"]) == (5, 50, 5)
+    last = get(client, "/billing/accounts?limit=5&offset=45")
+    assert (last["count"], last["next_offset"]) == (5, None)
+    seen = [r["account_id"] for off in range(0, 50, 5) for r in get(client, f"/billing/accounts?limit=5&offset={off}")["items"]]
+    assert len(seen) == len(set(seen)) == 50
     assert len(get(client, "/billing/accounts?past_due_only=true")["items"]) == 10
     assert client.get("/billing/accounts?limit=500", headers=H).status_code == 422
     assert client.get("/billing/accounts/BA-0000", headers=H).status_code == 404
@@ -305,3 +305,26 @@ def test_a_returned_payment_arrives_and_goes_back_with_the_billing_system(client
     assert client.get("/admin/state", headers=H).json()["changed_by"]["billing"]
     post(client, "/admin/reset/billing", {})
     assert store.data == build_all(date(2026, 11, 26))
+
+
+def test_every_policy_has_one_billing_account_and_only_the_first_thirteen_are_cases(client, store):
+    """One book: billing bills every policy of the policy system, once. The accounts after BA-9113 are up to date."""
+    accounts = store.data["bl_accounts"]
+    assert sorted(a["policy_id"] for a in accounts.values()) == sorted(store.data["policies"])
+    plain = [a for a in accounts.values() if a["account_id"] > "BA-9113"]
+    assert len(plain) == 37 and sorted(a["account_id"] for a in plain)[-1] == "BA-9150"
+    assert sorted(a["payment_plan"] for a in plain).count("annual") == 20
+    for a in plain:
+        mine = lambda rows: [r for r in rows.values() if r["account_id"] == a["account_id"]]
+        assert a["unapplied_amount"] == 0 and a["billing_method"] == "direct_bill"
+        assert all(p["status"] == "posted" and p["unapplied_amount"] == 0 for p in mine(store.data["bl_payments"]))
+        for inv in mine(store.data["bl_invoices"]):   # every instalment that has fallen due is paid in full, and no other
+            assert (inv["amount_paid"] == inv["total"]) == (inv["due_date"] <= TODAY), inv["invoice_id"]
+        assert not [q for q in store.data["bl_delinquencies"].values() if q["account_id"] == a["account_id"]]
+    position = get(client, "/billing/accounts/BA-9119")["position"]
+    assert (position["past_due_amount"], position["paid_amount"], position["sentence"]) == (0, 530.0, "Nothing is past due.")
+    assert len(get(client, "/billing/accounts?past_due_only=true")["items"]) == 10      # the cases, as before
+    # the receipt in suspense names a holder only, and its amount matches no invoice of any account
+    suspense = [e for e in store.data["gl_entries"].values() if e["source"] is None]
+    assert len(suspense) == 1 and "SANDERCOCK" in suspense[0]["text"] and "POL" not in suspense[0]["text"]
+    assert not [i for i in store.data["bl_invoices"].values() if i["total"] == 412.0]
