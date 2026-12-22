@@ -72,10 +72,10 @@ def test_servicing_ids_have_their_own_ranges_and_collide_with_nothing():
     counts = {name: len(data[name]) for name in prefixes}
     assert counts == {"sv_rules": 8, "sv_change_requests": 13, "sv_certificate_requests": 12, "sv_brokers": 3,
                       "sv_claims": 4, "sv_broker_queries": 8, "sv_endorsement_templates": 5}
-    keyed = [name for name in SV_SETS if name != "sv_policy_terms"]
-    mine = {key for name in keyed for key in data[name]}
+    mine = {key for name in SV_SETS for key in data[name]}
     others = {key for name, records in data.items() if name not in SV_SETS and isinstance(records, dict) for key in records}
-    assert not mine & others
+    # a broker is one record on the register of agencies and brokers; servicing keeps only its call-back requests
+    assert mine & others == set(data["sv_brokers"]) and set(data["sv_brokers"]) <= set(data["pd_producers"])
     # Servicing holds no policy of its own: the ten of its cases are in the policy system with the rest.
     assert "sv_policies" not in data and len(data["policies"]) == 50
     assert len([p for p in data["policies"] if p.startswith("POL-28")]) == 10
@@ -95,8 +95,8 @@ def test_no_text_of_the_servicing_data_holds_a_bare_date_counts_days_or_names_a_
         assert word not in blob, word
     for policy in build_all(TODAY_D)["policies"].values():
         assert policy["address"].endswith(", Meridia")
-    for broker in data["sv_brokers"].values():
-        assert broker["address"].endswith(", Meridia")
+    for broker in build_all(TODAY_D)["pd_producers"].values():
+        assert broker["kind"] == "agency" or broker["address"].endswith(", Meridia")
 
 
 def test_the_servicing_rules_are_eight_numbered_rules_with_their_limits(client):
@@ -692,8 +692,7 @@ def test_servicing_gives_the_premium_of_record_for_every_policy_and_holds_none_o
     from insurer.seed_policy import annual_premium
     from insurer.seed_servicing import SERVICED
     data = build_all(date.fromisoformat(TODAY))
-    assert all(set(row) == {"policy_id", "placed_by_broker"} for row in data["sv_policy_terms"])
-    assert [row["policy_id"] for row in data["sv_policy_terms"]] == list(SERVICED) and len(SERVICED) == 25
+    assert "sv_policy_terms" not in data and len(SERVICED) == 25 and set(SERVICED) <= set(data["policies"])
     billed = {a["policy_id"]: a["annual_premium"] for a in data["bl_accounts"].values()}
     seen = 0
     for pid in SERVICED:
@@ -721,7 +720,7 @@ def test_the_policies_of_the_servicing_cases_are_in_the_policy_system_like_any_o
     assert len(ten) == 10
     issued = {t["policy_id"]: t for t in data["policy_transactions"].values() if t["type"] == "new_business"}
     names = {c["name"] for c in data["cu_customers"].values()}
-    agency_books = {p for producer in data["pd_producers"].values() for p in producer["policies"]}
+    agency_books = {p for producer in data["pd_producers"].values() if producer["kind"] == "agency" for p in producer["policies"]}
     for pid in ten:
         policy = data["policies"][pid]
         assert issued[pid]["annual_premium_after"] == annual_premium(policy), pid

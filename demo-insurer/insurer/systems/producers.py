@@ -1,4 +1,4 @@
-"""Producers and commissions: the agencies that sell, their licences, the commission plan, and statements checked against it."""
+"""Producers and commissions: the agencies and brokers that bring the business in, their licences, the commission plan, and statements checked against it."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from ..seed_producers import LINE_OF, commission, licence_in_force
 
 KEY = "producers"
 TITLE = "Producers and commissions"
-LINE = ("The agencies that sell the insurer's policies, their licences and appointments, the commission plan, and the "
+LINE = ("The agencies and brokers that bring in the insurer's policies, their licences and appointments, the commission plan, and the "
         "commission statements, each checked line by line against the policy transactions.")
 
 STATEMENT = Path(..., description="Statement id, for example CST-7201.")
@@ -83,7 +83,7 @@ def check(data: dict, st: dict) -> dict:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description=f"Simulated. The agencies that sell the personal lines policies of {C.name}: "
+                      description=f"Simulated. The agencies and brokers that bring in the personal lines policies of {C.name}, on one register: "
                                   "who they are, the licences they hold, the policies assigned to them, the commission plan, and "
                                   "the commission statements. The system checks a statement line by line against the policy "
                                   "transactions and does every sum. A review is a draft; approving or holding a statement is a "
@@ -109,7 +109,8 @@ def build(ctx: Ctx):
         return d()["pd_plan"]["TMI-COM-CP-1"]
 
     @reg(app, "get", "/producers", "list_producers", "List the producers",
-         "List the agencies that sell the insurer's policies: the id, the name, the producer code, the appointment, each licence "
+         "List the agencies and the brokers that bring in the insurer's policies, on one register: the id, the kind (agency or broker), "
+         "the name, the producer code, the appointment, each licence "
          "with its line and dates and whether it is in force on the insurer date, and how many policies are assigned.")
     def list_producers():
         return listing([{k: v for k, v in with_licences(p).items() if k != "policies"} for p in d()["pd_producers"].values()])
