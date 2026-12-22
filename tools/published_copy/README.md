@@ -25,7 +25,39 @@ python tools/published_copy/write_copy.py <folder>
 
 The folder must be outside this repository. If it holds an earlier copy, that copy is replaced, and a `.git` folder in it is kept, so the folder can be a clone of the copy's repository. A folder that holds anything else is refused. The script builds each company once to count what it serves, and stops if an operation does not say what it does to the data.
 
-To publish, write the copy into a clone of the copy's repository and commit what changed there.
+The copy reaches its repository as a pull request, which the workflow sends: see [the pull request in the copy's repository](#the-pull-request-in-the-copys-repository).
+
+## The pull request in the copy's repository
+
+A copy that passed its tests is sent to the copy's repository as a pull request. A person reads it there and merges it. Nothing is merged by itself, and nothing is pushed to the main branch of that repository.
+
+The workflow sends the copy on each push to `main` here that changes a company or this folder, once every other job of the run has passed. `send_copy.py` sets the written copy on the main branch of the copy's repository as one commit, pushes that commit to the branch `copy-from-the-catalogue` there, and opens a pull request from the branch. The words of the pull request give the counts, and each company, before and after.
+
+There is one pull request at a time. If it is still open when the next copy is sent, the branch is written again and the same pull request shows the later copy, with a new title and new words. Nothing is sent when the main branch there already holds the copy, or holds the copy of a later commit.
+
+On a pull request here, and on any branch but `main`, nothing is sent. The job `the pull request for the copy` shows, on the page of the run, the pull request it would send. On a laptop this prints the same and sends nothing:
+
+```
+python tools/published_copy/send_copy.py <folder of a written copy>
+```
+
+To send the copy of `main` as it is now, start the workflow by hand: `gh workflow run published-copy.yml --ref main`.
+
+### The token
+
+The workflow pushes to another repository, so it needs a token for it. It reads the secret `SIMULATED_COMPANIES_TOKEN` of the environment `published-copy`. That environment allows the branch `main` and no other, so a workflow on another branch cannot read the token. With no token the job fails and says so, and nothing is sent.
+
+The token is a fine-grained personal access token. Its resource owner is `katonic-dev`, it has access to the repository `katonic-simulated-companies` alone, and it has three repository permissions, each read and write: Contents, Pull requests and Workflows. It needs Workflows because the copy carries its own workflow file. [This link](https://github.com/settings/personal-access-tokens/new?name=simulated-companies-copy&description=Sends+the+copy+of+the+simulated+companies+as+a+pull+request&target_name=katonic-dev&expires_in=366&contents=write&pull_requests=write&workflows=write) opens the form with the owner, the permissions and a life of 366 days filled in. The repository is chosen by hand in the form. The pull request is opened in the name of the person the token belongs to.
+
+When the token ends, the job fails and says the token was refused. Make a new one and save it under the same name:
+
+```
+gh secret set SIMULATED_COMPANIES_TOKEN --env published-copy --repo katonic-dev/katonic-agent-catalog
+```
+
+### By hand
+
+`python tools/published_copy/send_copy.py --send <folder of a written copy>` does on a laptop what the workflow does, with the token in the setting `COPY_TOKEN`. Or write the copy into a clone of the copy's repository on a branch, commit what changed and open the pull request there.
 
 ## A new company
 
@@ -57,4 +89,4 @@ python tools/published_copy/needs_packs.py demo-bank
 
 prints what it finds for one company and changes nothing.
 
-The workflow [`published-copy.yml`](../../.github/workflows/published-copy.yml) writes the copy for each pull request that touches a company or this folder, runs each company's tests from the copy, starts all the companies from the copy with `python start_all.py --check`, runs the example from the copy, and checks that the picture shows what the example printed. A test that reads a pack in a way the script does not see fails there, before anything is published.
+The workflow [`published-copy.yml`](../../.github/workflows/published-copy.yml) writes the copy for each pull request that touches a company or this folder, runs each company's tests from the copy, starts all the companies from the copy with `python start_all.py --check`, runs the example from the copy, and checks that the picture shows what the example printed. A test that reads a pack in a way the script does not see fails there, before anything is published. On `main`, when all of that has passed, the workflow sends the copy to its repository as a pull request.
