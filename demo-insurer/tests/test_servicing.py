@@ -698,7 +698,7 @@ def test_servicing_gives_the_premium_of_record_for_every_policy_and_holds_none_o
     for pid in SERVICED:
         policy = data["policies"][pid]
         given = get(client, f"/policies/{pid}/as-it-stands")["annual_premium"]
-        assert given == annual_premium(policy), pid
+        assert given == annual_premium(policy, TODAY), pid   # as it stands today, with any endorsement in effect
         if pid in billed:
             assert given == billed[pid], pid
             seen += 1
@@ -727,7 +727,7 @@ def test_the_policies_of_the_servicing_cases_are_in_the_policy_system_like_any_o
         assert policy["holder"] in names and pid not in agency_books, pid
         r = client.get(f"/policy/policies/{pid}", headers=H)
         assert r.status_code == 200 and r.json()["policy_id"] == pid, pid
-        assert get(client, f"/policies/{pid}/as-it-stands")["annual_premium"] == annual_premium(policy), pid
+        assert get(client, f"/policies/{pid}/as-it-stands")["annual_premium"] == annual_premium(policy, TODAY), pid
 
 
 def test_the_claims_a_broker_asks_about_are_in_the_claims_system_like_any_other(client, store):

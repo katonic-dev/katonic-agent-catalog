@@ -197,7 +197,7 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
             "sentence": (f"An endorsement in effect waives rights of recovery against {', '.join(waivers)}." if waivers else
                          f"The wording {p['wording_id']} holds no waiver of rights of recovery, and no endorsement in effect on "
                          f"{long_date(on_iso)} adds one.")},
-        "annual_premium": annual_premium(p), "placed_by_broker": broker_of(data, policy_id), "currency": C.currency,
+        "annual_premium": annual_premium(p, on_iso), "placed_by_broker": broker_of(data, policy_id), "currency": C.currency,
     }
 
 

@@ -29,7 +29,7 @@ def test_the_check_finds_each_planted_line(client):
     assert premium["lines_that_differ"] == ["P2", "P4", "P5"]
     lines = {l["line"]: l for l in premium["lines"]}
     assert (lines["P2"]["prepared"], lines["P2"]["by_the_records"], lines["P2"]["records"]) == (0.0, -281.56, ["PTX-5015"])
-    assert (lines["P4"]["by_the_records"], lines["P4"]["difference"], lines["P5"]["difference"]) == (17939.44, 281.56, 1)
+    assert (lines["P4"]["by_the_records"], lines["P4"]["difference"], lines["P5"]["difference"]) == (18029.85, 281.56, 1)
     claims = get(client, "/returns/RET-8802/check")
     lines = {l["line"]: l for l in claims["lines"]}
     assert claims["lines_that_differ"] == ["C5", "C6"] and lines["C5"]["records"] == ["CP-4014-1"]

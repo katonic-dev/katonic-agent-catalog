@@ -26,14 +26,15 @@ def test_the_billing_rules_are_ten_numbered_rules(client):
 
 
 def test_every_account_bills_a_policy_of_the_policy_system_at_its_premium(client, store):
-    from insurer.seed_policy import annual_premium
+    from insurer.seed_policy import annual_premium, endorsement_premiums
     assert len(store.data["bl_accounts"]) == 50
     for a in store.data["bl_accounts"].values():
         policy = store.data["policies"][a["policy_id"]]
-        assert a["holder"] == policy["holder"] and a["annual_premium"] == annual_premium(policy)
+        assert a["holder"] == policy["holder"] and a["annual_premium"] == annual_premium(policy, TODAY)
         premium = sum(item["amount"] for i in store.data["bl_invoices"].values() if i["account_id"] == a["account_id"]
                       for item in i["items"] if item["charge_category"] == "premium")
-        assert round(premium, 2) == a["annual_premium"], a["account_id"]
+        for_the_period = annual_premium(policy) + sum(m["premium_change"] for m in endorsement_premiums(policy))
+        assert round(premium, 2) == round(for_the_period, 2), a["account_id"]
 
 
 def test_an_account_is_found_by_name_or_policy_and_the_list_is_paged(client):
@@ -203,7 +204,7 @@ def test_a_write_off_is_held_to_the_role(client):
 # ------------------------------------------------------------ the transactions on a policy
 
 def test_every_policy_has_its_transactions(client, store):
-    assert len(store.data["policy_transactions"]) == 52
+    assert len(store.data["policy_transactions"]) == 53
     rows = get(client, "/policy/policies/POL-2013/transactions")["items"]
     assert [(r["type"], r["status"], r["effective_date"], r["reason"]) for r in rows] == [
         ("new_business", "issued", "2026-05-20", None), ("cancellation", "issued", "2026-10-17", "non_payment")]
@@ -328,3 +329,37 @@ def test_every_policy_has_one_billing_account_and_only_the_first_thirteen_are_ca
     suspense = [e for e in store.data["gl_entries"].values() if e["source"] is None]
     assert len(suspense) == 1 and "SANDERCOCK" in suspense[0]["text"] and "POL" not in suspense[0]["text"]
     assert not [i for i in store.data["bl_invoices"].values() if i["total"] == 412.0]
+
+
+def test_an_endorsement_that_changes_a_sum_insured_moves_the_premium_everywhere_once(client, store):
+    """END-2822-1 raised the contents sum insured of POL-2822. The policy system, billing, servicing, the commission
+    statement, the ledger and the premium return all hold the same additional premium."""
+    from insurer.seed_policy import annual_premium, endorsement_premiums
+    from insurer.seed_servicing import premium_pro_rata
+    policy = store.data["policies"]["POL-2822"]
+    moved = endorsement_premiums(policy)
+    assert [(m["endorsement_id"], m["effective"], m["annual_premium_before"], m["annual_premium_after"], m["days_remaining"],
+             m["days_in_the_period"], m["premium_change"]) for m in moved] == [("END-2822-1", "2026-10-27", 610.0, 730.0, 275, 365, 90.41)]
+    assert premium_pro_rata(policy, 610.0, 730.0, "2026-10-27")["amount"] == 90.41        # the rule servicing uses for a change
+    assert (annual_premium(policy), annual_premium(policy, "2026-10-26"), annual_premium(policy, TODAY)) == (610.0, 610.0, 730.0)
+    # the policy system: one endorsement transaction, and no other policy has one
+    endorsed = [t for t in store.data["policy_transactions"].values() if t["type"] == "endorsement"]
+    assert [(t["transaction_id"], t["policy_id"], t["status"], t["effective_date"], t["premium_change"], t["annual_premium_after"])
+            for t in endorsed] == [("PTX-5053", "POL-2822", "issued", "2026-10-27", 90.41, 730.0)]
+    assert [p["policy_id"] for p in store.data["policies"].values() if endorsement_premiums(p)] == ["POL-2822"]
+    # billing: an invoice of its own, paid, and the account shows the annual premium as it stands
+    account = get(client, "/billing/accounts/BA-9149")
+    assert (account["policy_id"], account["annual_premium"], account["position"]["sentence"]) == ("POL-2822", 730.0, "Nothing is past due.")
+    invoice = store.data["bl_invoices"]["INV-9149-13"]
+    assert (invoice["for_endorsement"], invoice["bill_date"], invoice["due_date"], invoice["total"], invoice["amount_paid"]) == (
+        "END-2822-1", "2026-10-27", "2026-11-16", 90.41, 90.41)
+    # servicing: the annual premium on a date
+    stands = lambda on: get(client, f"/servicing/policies/POL-2822/as-it-stands?on={on}")["annual_premium"]
+    assert (stands("2026-10-26"), stands("2026-10-27"), stands(TODAY)) == (610.0, 730.0, 730.0)
+    # commission, the ledger and the premium return
+    line = [l for l in store.data["pd_statements"]["CST-7206"]["lines"] if l["transaction_id"] == "PTX-5053"]
+    assert [(l["commissionable_premium"], l["rate"], l["amount"]) for l in line] == [(90.41, 0.15, 13.56)]
+    assert store.data["pd_statements"]["CST-7206"]["total"] == 211.56
+    assert [e["lines"][0]["debit"] for e in store.data["gl_entries"].values() if e["source"] == "PAY-9149-06"] == [90.41]
+    p3 = {l["line"]: l for l in get(client, "/returns/returns/RET-8801/check")["lines"]}["P3"]
+    assert (p3["prepared"], p3["by_the_records"], p3["difference"]) == (90.41, 90.41, 0.0)
