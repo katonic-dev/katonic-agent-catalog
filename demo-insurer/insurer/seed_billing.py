@@ -1,7 +1,8 @@
 """Seed data, billing: the billing rules, billing accounts, invoices, payments and delinquencies.
 
 Every account bills one policy of the policy system. The dates are counted from the insurer date, so the same date gives
-the same data. Each account is planted for one case of SCENARIOS.md; the comment above it says which.
+the same data. The first thirteen accounts are each planted for one case of SCENARIOS.md; the comment above it says which. Every other
+policy has a plain account that is up to date, built at the end of build_billing.
 """
 
 from __future__ import annotations
@@ -68,6 +69,12 @@ BILLING_RULES = {
                  "cancellation is sent to the policyholder: a past due amount is referred to the broker accounts team."},
     ],
 }
+
+
+# The accounts that are no case of the billing desk (see the end of build_billing).
+PLAN_PATTERN = ("annual", "quarterly", "annual", "monthly")
+METHOD_PATTERN = ("bank_debit", "card", "bank_transfer")
+ANNUAL_ONLY = {"POL-2019": "annual"}   # paid for the year: the receipt in suspense (seed_ledger) matches nothing on it
 
 
 def _iso(today: date, days_ago: int) -> str:
@@ -223,6 +230,20 @@ def build_billing(today: date, policies: dict) -> dict:
     a, i, p = _account(today, policies, 9113, "POL-2018", "quarterly", 111, 1, method="broker_statement",
                        billing_method="agency_bill", broker="Pennywhistle & Crane Insurance Brokers")
     add(a, i, p, _delinquency(today, 9310, a, i["INV-9113-02"]))
+
+    # Every other policy has an account too: BA-9114 onwards, in the order of the policy numbers. These are the accounts
+    # nobody has to look at. Each is up to date: every instalment that has fallen due was paid on its due date, and none
+    # holds unapplied money, a returned payment or a delinquency. The plan and the way of paying follow a fixed pattern,
+    # so the book is a mix of annual, quarterly and monthly payers.
+    billed = {a["policy_id"] for a in accounts.values()}
+    number = 9113
+    for index, policy_id in enumerate(p for p in sorted(policies) if p not in billed):
+        number += 1
+        plan = ANNUAL_ONLY.get(policy_id) or PLAN_PATTERN[index % len(PLAN_PATTERN)]
+        start_ago = (today - date.fromisoformat(policies[policy_id]["period_start"])).days
+        fallen_due = sum(1 for i in range(INSTALMENTS[plan]) if start_ago - DAYS_BETWEEN[plan] * i >= 0)
+        add(*_account(today, policies, number, policy_id, plan, start_ago, fallen_due,
+                      method=METHOD_PATTERN[index % len(METHOD_PATTERN)]))
 
     return {"bl_rules": {BILLING_RULES["rules_id"]: copy.deepcopy(BILLING_RULES)}, "bl_accounts": accounts, "bl_invoices": invoices, "bl_payments": payments,
             "bl_delinquencies": delinquencies, "bl_disbursements": {}}
