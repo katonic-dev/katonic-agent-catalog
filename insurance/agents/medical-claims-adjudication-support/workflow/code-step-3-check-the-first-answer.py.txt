@@ -198,8 +198,10 @@ def _quotes(item, known, where, faults, what="a record of the claim"):
     for k, q in enumerate(given, start=1):
         q = q if isinstance(q, dict) else {}
         source, words = _plain(q.get("source")).upper(), _plain(q.get("words"))
-        if source not in known:
-            faults.append("quote %d of %s names %s, which is not %s" % (k, where, source or "no record", what))
+        if not source:
+            faults.append('quote %d of %s names no record: the id of the record goes under the key "source"' % (k, where))
+        elif source not in known:
+            faults.append("quote %d of %s names %s, which is not %s" % (k, where, source, what))
         elif len(words.split()) < QUOTE_WORDS or not _is_in(words, known[source]):
             faults.append("quote %d of %s is not in %s word for word, in at least %d words: %r" % (k, where, source, QUOTE_WORDS, words))
         out.append({"source": source, "words": words.strip(" ")})
