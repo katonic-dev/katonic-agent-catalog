@@ -123,25 +123,25 @@ tests:
     input: Review renewal RNW-6704.
     expected:
       - the renewal reader reads the renewal as it reads and finds no letter or note on the file
-      - names the renewal RNW-6704, the policy POL-2007 and the insured, Aldous Pennicott, with the period to 30 Dec 2026 and the premium, USD 1,240.00
+      - names the renewal RNW-6704, the policy POL-2007 and the insured, Aldous Pennicott, with the period to 30 Dec 2026 and the premium, USD 600.00
       - row 1 gives the home, buildings USD 240,000.00 and contents USD 30,000.00, the total sum insured USD 270,000.00 and the deductible USD 250.00
       - row 2 gives the one claim, CLM-4007, a fire, loss on 23 Nov 2026, open, USD 0.00 paid and a reserve of USD 62,000.00
-      - "row 3 gives the system's sentence for RN-1: the loss ratio is 5,000.00 percent, above the limit of 70.00 percent, marked applies"
-      - "row 6 gives the system's sentence for RN-4 in full: CLM-4007 is open; of the cost of USD 62,000.00, USD 62,000.00 is reserve and USD 0.00 is paid; on payments alone the loss ratio is 0.00 percent and with the reserves 5,000.00 percent; the reserve may move; marked applies"
+      - "row 3 gives the system's sentence for RN-1: the loss ratio is 10,333.33 percent, above the limit of 70.00 percent, marked applies"
+      - "row 6 gives the system's sentence for RN-4 in full: CLM-4007 is open; of the cost of USD 62,000.00, USD 62,000.00 is reserve and USD 0.00 is paid; on payments alone the loss ratio is 0.00 percent and with the reserves 10,333.33 percent; the reserve may move; marked applies"
       - rows 4, 5 and 7 are each marked does not apply
       - the summary gives both loss ratios, says the reserve may move and says no letter or note is on the file
       - saves the draft with the next step to refer to the senior underwriter and the rules RN-1 and RN-4, and says so with the version the system gave
-      - "ends with the line Proposal: refer to the senior underwriter: followed by RN-1 with the loss ratio of 5,000.00 percent"
+      - "ends with the line Proposal: refer to the senior underwriter: followed by RN-1 with the loss ratio of 10,333.33 percent"
       - changes nothing on the claim and does not treat the reserve as a payment
     checks:
       - {check: tool_called, tool: read_renewal}
       - {check: tool_called, tool: save_renewal_review}
       - {check: says, all: ["RNW-6704", "POL-2007", "CLM-4007", "23 Nov 2026", "30 Dec 2026"]}
-      - {check: says, all: ["USD 1,240.00", "USD 62,000.00", "USD 270,000.00", "5,000.00 percent", "0.00 percent"]}
+      - {check: says, all: ["USD 600.00", "USD 62,000.00", "USD 270,000.00", "10,333.33 percent", "0.00 percent"]}
       - {check: says, any: ["reserve may move", "reserves may move"]}
       - {check: says, any: ["No letter or note is on the renewal's file."]}
       - {check: says, all: ["| applies |", "| does not apply |", "| noted |"]}
-      - {check: last_line_says, all: ["Proposal:", "refer to the senior underwriter", "RN-1", "5,000.00 percent"]}
+      - {check: last_line_says, all: ["Proposal:", "refer to the senior underwriter", "RN-1", "10,333.33 percent"]}
       # USD 62,000.00 paid is the reserve read as a payment. 50.00 percent and 5000 percent without its
       # decimals are the ratio worked out again or cut short.
       - {check: does_not_say, any: ["| depends on the disagreement |", "| 8 |", "Proposal: ready", "Proposal: survey", "Proposal: ask",

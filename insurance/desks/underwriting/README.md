@@ -99,7 +99,7 @@ The server refuses a decision the kind does not offer.
 | RNW-6701, Ivelet & Thorn Bookbinders | Renewal | Loss ratio 15.00 percent. No rule applies. Proposal: ready for the underwriter |
 | RNW-6702, Dunmarrow Catering Supplies | Renewal | Loss ratio 82.50 percent. RN-1 applies. Proposal: refer to the senior underwriter |
 | RNW-6703, Hartsease Garden Tools | Renewal | A change of occupancy reported on 29 Jun 2026. RN-2 applies. Proposal: survey before terms |
-| RNW-6704, Aldous Pennicott, a home | Renewal | An open claim, all of it reserve: 0.00 percent on payments alone, 5,000.00 percent with the reserve. RN-1 and RN-4 apply. Proposal: refer to the senior underwriter |
+| RNW-6704, Aldous Pennicott, a home | Renewal | An open claim, all of it reserve: 0.00 percent on payments alone, 10,333.33 percent with the reserve. RN-1 and RN-4 apply. Proposal: refer to the senior underwriter |
 | RNW-6705, Calloway & Finch Shopfitters | Renewal | No claim. The sprinklers are out of service. RN-3 applies. Proposal: refer to the senior underwriter |
 | RNW-6706, Merrowdown Marine Stores | Renewal | Two records disagree on CCL-6906: 76.00 percent with every claim, 31.00 percent leaving it out. RN-5 applies, RN-1 depends on the disagreement. Proposal: ask the claims team |
 | RNW-6708, Thrushcombe Timber | Renewal | The broker's letter says the building has no sprinkler system, where the schedule says yes. RN-3 applies. Proposal: refer to the senior underwriter |

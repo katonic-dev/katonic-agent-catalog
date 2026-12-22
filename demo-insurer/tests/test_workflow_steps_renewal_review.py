@@ -52,7 +52,7 @@ REVIEWS = {
                  "Proposal: refer to the senior underwriter: RN-1, loss ratio 82.50 percent, above the limit of 70.00 percent"),
     "RNW-6703": ("survey_before_terms", ["RN-2"], [], "Proposal: survey before terms: RN-2, change of occupancy reported on 29 Jun 2026"),
     "RNW-6704": ("refer_to_the_senior_underwriter", ["RN-1", "RN-4"], [],
-                 "Proposal: refer to the senior underwriter: RN-1, loss ratio 5,000.00 percent, above the limit of 70.00 percent"),
+                 "Proposal: refer to the senior underwriter: RN-1, loss ratio 10,333.33 percent, above the limit of 70.00 percent"),
     "RNW-6705": ("refer_to_the_senior_underwriter", ["RN-3"], [],
                  "Proposal: refer to the senior underwriter: RN-3, change in protections reported on 12 Oct 2026"),
     "RNW-6706": ("ask_the_claims_team", ["RN-5"], ["RN-1"],
