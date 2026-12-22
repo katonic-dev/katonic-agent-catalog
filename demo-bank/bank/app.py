@@ -16,6 +16,7 @@ from . import events, feeds
 from .common import Ctx, public_scheme, DemoJSONResponse, FastAPIOffline, make_auth, not_found
 from .config import BANK_NAME, SIMULATED_NOTICE, load_settings
 from .webhook_check import refuse_reason
+from .connect import install_connect
 from .mcp_doors import install_mcp
 from .store import Store
 from .regulator import make_router as make_regulator_router
@@ -261,6 +262,11 @@ def create_app(env: dict | None = None) -> FastAPI:
     async def _err(_: Request, exc: HTTPException):
         return DemoJSONResponse({"detail": exc.detail, "applied": False}, status_code=exc.status_code)
 
+    # ------------------------------------------------------------ connect page
+    install_connect(app, name=BANK_NAME, notice=SIMULATED_NOTICE, slug="bank",
+                    key_setting="BANK_API_KEY", systems=[(mod.KEY, mod.TITLE) for mod, _ in subs],
+                    auth_enabled=settings.auth_enabled)
+
     # ------------------------------------------------------------ landing
     @app.get("/", include_in_schema=False)
     async def landing(request: Request):
@@ -303,6 +309,9 @@ public website. It needs no key and has no MCP address.</p>
 <li><a href="{root}/regulator/publications.json">{html.escape(origin)}/regulator/publications.json</a> (the same list as JSON)</li>
 <li>{html.escape(origin)}/regulator/publications/&lt;id&gt; (one publication as a web page, for example
 <a href="{root}/regulator/publications/{first_pub}">{first_pub}</a>)</li></ul>
+<h2>Connect an agent</h2>
+<p>The <a href="{root}/connect">Connect page</a> writes a ready project file for an MCP client, with this
+service's address filled in and a choice of what the agent may do.</p>
 <h2>Open items</h2><table>{count_rows}</table>
 <h2>Start again</h2>
 <p>Send <code>POST {html.escape(root)}/admin/reset</code> with the key. This puts all data back to the starting point.

@@ -15,6 +15,7 @@ from . import events
 from .common import Ctx, public_scheme, DemoJSONResponse, FastAPIOffline, make_auth, not_found
 from .config import COMPANY_NAME, COMPANY_NAME_EN, SIMULATED_NOTICE, SIMULATED_NOTICE_EN, load_settings
 from .webhook_check import refuse_reason
+from .connect import install_connect
 from .mcp_doors import install_mcp
 from .store import Store
 from .systems import discovered
@@ -251,6 +252,11 @@ def create_app(env: dict | None = None) -> FastAPI:
     async def _err(_: Request, exc: HTTPException):
         return DemoJSONResponse({"detail": exc.detail, "applied": False}, status_code=exc.status_code)
 
+    # ------------------------------------------------------------ connect page
+    install_connect(app, name=COMPANY_NAME, notice=SIMULATED_NOTICE, slug="china-company",
+                    key_setting="CHINA_API_KEY", systems=[(mod.KEY, mod.TITLE) for mod, _ in subs],
+                    auth_enabled=settings.auth_enabled, lang="zh-CN")
+
     # ------------------------------------------------------------ landing
     @app.get("/", include_in_schema=False)
     async def landing(request: Request):
@@ -285,6 +291,9 @@ th{{background:#eef2f7}}code{{background:#eef2f7;padding:1px 4px}}</style></head
 （或 <code>Authorization: Bearer ...</code>）。此页不显示密钥。</p>
 <h2>系统</h2>
 <table><tr><th>系统</th><th>接口文档</th><th>OpenAPI 文档</th><th>MCP 地址</th></tr>{''.join(rows)}</table>
+<h2>连接智能体</h2>
+<p><a href="{root}/connect">连接页</a>会写出 MCP 客户端可直接使用的项目文件，
+已填好本服务的地址，并可选择智能体可以做什么。</p>
 <h2>待办数量</h2><table>{count_rows}</table>
 <h2>恢复初始数据</h2>
 <p>使用密钥发送 <code>POST {html.escape(root)}/admin/reset</code>，全部数据恢复到初始状态。

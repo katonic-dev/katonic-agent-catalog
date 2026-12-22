@@ -41,6 +41,12 @@ curl -H "X-API-Key: 换成你的密钥" http://localhost:8080/legal/contracts/LC
 | `CHINA_WEBHOOKS`、`CHINA_WEBHOOK_HOSTS` | 到达事件的订阅（JSON 列表）和允许发送到的主机 |
 | `DATA_DIR` | 把状态写入这个目录下的一个 JSON 文件；不设置时只保存在内存中 |
 
+## 连接智能体
+
+在运行中的服务上打开 `/connect`，首页有链接。选择系统以及智能体可以做什么，页面就会写出已填好本服务地址的内容：检查地址和密钥的一行命令、供 MCP 客户端使用的 `.mcp.json` 项目文件、供其他客户端使用的连接信息，以及标记一次运行并查看智能体做了什么的三个请求。页面不显示密钥，文件和命令中用 `YOUR_KEY` 代替。页面默认给出只读取和保存草稿的地址，所以在选择完整地址之前，由此连接的智能体无法修改任何数据。
+
+每个工具定义都是标准的 JSON Schema。OpenAPI 文档是 3.0 版，它用自己的方式写“大于”（`"exclusiveMinimum": true`），模型服务商会拒绝这样写的工具列表。所以 MCP 工具列表用标准方式写同一个限制，`tests/test_tool_definitions_are_standard.py` 会检查每个工具。
+
 ## 测试人员的操作
 
 | 操作 | 作用 |

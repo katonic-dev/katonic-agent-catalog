@@ -1,0 +1,7 @@
+## Things to know
+
+- `find_contact_resident` finds a resident by the words of the name and the address, a date of birth or the reference of a request, with the registry's flag and the people on file as allowed to speak for the resident (SPK-). Where more than one resident matches it gives their ids and names and no address. `list_contact_requests` gives the resident's open and recent requests with every update, only for the resident or a person on file: any other caller answers 403 and nothing is read. `search_contact_guide` and `get_contact_section` give the service guide SG-1 to SG-40 and the contact centre's handbook CCH-1 to CCH-8, each section whole. None of them measures anything.
+- `work_out_contact_figures` gives each request's day the clock counts from, routing rule, due date, working days left or past it, whether it is overdue and whether it is inside its service level. It reads only.
+- The save is a draft contact note against the resident, for the adviser to confirm; it refuses a section or a request not held, a request of another resident, words not in the section or update cited, a figure found nowhere and any request named for a caller who is not on file. No request is logged or changed.
+- The right answers of the ten conversations are kept with the seed (`seed_cases_contact.right_answers`) and served by no operation.
+- No arrival: the adviser starts the conversation while a caller is on the line.
