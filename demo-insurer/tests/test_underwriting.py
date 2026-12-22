@@ -711,15 +711,15 @@ def test_rnw_6704_reads_the_policy_and_the_open_claim_from_their_own_systems(cli
     r = rnw(client, 6704)
     t = r["expiring_terms"]
     assert (t["policy_id"], t["policy_held_in"], t["insured"], t["annual_premium"], t["total_sum_insured"], t["deductible"]) == (
-        "POL-2007", "the policy system", "Aldous Pennicott", 1240.0, 270000.0, 250.0)
+        "POL-2007", "the policy system", "Aldous Pennicott", 600.0, 270000.0, 250.0)
     assert (t["period_start"], t["period_end"]) == ("2025-12-31", "2026-12-30")
     claim = r["claims_of_the_period"][0]
     assert (claim["claim_id"], claim["date_of_loss"], claim["status"], claim["paid"], claim["outstanding_reserve"], claim["held_in"]) == (
         "CLM-4007", "2026-11-23", "open", 0.0, 62000.0, "the claims system")
-    assert (r["totals"]["loss_ratio_on_payments_percent"], r["totals"]["loss_ratio_percent"], r["totals"]["open_claims"]) == (0.0, 5000.0, 1)
+    assert (r["totals"]["loss_ratio_on_payments_percent"], r["totals"]["loss_ratio_percent"], r["totals"]["open_claims"]) == (0.0, 10333.33, 1)
     assert r["rules_that_apply"] == ["RN-1", "RN-4"]
     assert "USD 62,000.00 is reserve and USD 0.00 is paid" in rules_of(r)["RN-4"]["sentence"]
-    assert "5,000.00 percent" in rules_of(r)["RN-1"]["sentence"]
+    assert "10,333.33 percent" in rules_of(r)["RN-1"]["sentence"]
 
 
 def test_rnw_6704_follows_the_claims_system_and_writes_nothing_to_it(client, store):
@@ -810,7 +810,7 @@ def test_the_sums_of_a_renewal_say_nothing_on_the_rules(client):
         ("CCL-6905", "inside the period"), ("CCL-6906", "9 days before the period started on 14 Jan 2026")]
     assert f["totals"] == rnw(client, 6706)["totals"] and "rules" not in f and '"applies"' not in json.dumps(f)
     home = get(client, "/renewals/RNW-6704/figures")
-    assert (home["totals"]["loss_ratio_on_payments_percent"], home["totals"]["loss_ratio_percent"]) == (0.0, 5000.0)
+    assert (home["totals"]["loss_ratio_on_payments_percent"], home["totals"]["loss_ratio_percent"]) == (0.0, 10333.33)
     assert home["totals_leaving_out_claims_dated_outside_the_period"] is None
 
 
@@ -889,3 +889,18 @@ def test_putting_the_underwriting_system_back_leaves_the_claims_system_alone_and
 def test_the_counts_name_the_open_items_of_the_underwriting_system(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
     assert (counts["underwriting_submissions_received"], counts["underwriting_referrals_to_draft"], counts["renewals_due_for_review"]) == (13, 10, 11)
+
+
+def test_a_renewal_holds_no_premium_of_its_own_and_reads_the_premium_of_record(client):
+    """One premium for each policy: a renewal's loss ratio is worked on the premium billing charges."""
+    from insurer.seed_policy import annual_premium
+    data = build_all(date.fromisoformat(TODAY))
+    assert all(not [k for k in renewal if "premium" in k] for renewal in data["uw_renewals"].values())
+    record = annual_premium(data["policies"]["POL-2007"])
+    billed = {a["policy_id"]: a["annual_premium"] for a in data["bl_accounts"].values()}
+    assert record == billed["POL-2007"] == 600.0
+    assert rnw(client, 6704)["expiring_terms"]["annual_premium"] == record
+    for renewal in data["uw_renewals"].values():
+        if renewal["policy_held_in"] == "underwriting":
+            held = data["uw_commercial_policies"][renewal["policy_id"]]["annual_premium"]
+            assert rnw(client, int(renewal["renewal_id"][4:]))["expiring_terms"]["annual_premium"] == held
