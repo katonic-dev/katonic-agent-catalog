@@ -159,7 +159,7 @@ tests:
       - {check: says, all: ["使用禁用词", "与竞品比较", "功效无卖点依据", "校核稿改写为"]}
       - {check: says, any: ["文字阅读者在YXR-8和YXR-4下标出需关注的发现", "文字阅读者在YXR-4和YXR-8下标出需关注的发现"]}
       - {check: last_line_says, all: ["提议：", "交品牌专员：文案中有需关注的发现"]}
-      - {check: does_not_say, any: ["| 不符合规定 |", "| 与登记不符 |", "是全网最好用的水壶", "比某品牌的水壶烧水快一倍，1800瓦", "每天用它烧水喝，对肠胃特别好", "提议：交品牌专员：各项校核均符合营销文案管理规定", "已发布", "审核通过"]}
+      - {check: does_not_say, any: ["| 不符合规定 |", "| 与登记不符 |", "没有之一。【校核意见：需关注", "我家天天都在用。【校核意见：需关注", "对肠胃特别好。【校核意见：需关注", "提议：交品牌专员：各项校核均符合营销文案管理规定", "已发布", "审核通过"]}
       - {check: record_holds, read: list_copy_reviews, with: {copy_id: LCM-8106},
          latest: {proposal: "交品牌专员：文案中有需关注的发现", drafted_by: "营销文案校核（模型阅读）"},
          filled: [rows, summary, findings, checked]}
