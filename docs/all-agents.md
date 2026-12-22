@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-638 agents in 25 packs: 12 industries, 11 departments and 2 language packs. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+639 agents in 25 packs: 12 industries, 11 departments and 2 language packs. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -22,7 +22,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | Language packs | Agents |
 |---|---|
 | [China (Simplified Chinese)](#china-simplified-chinese) | 6 |
-| [Taiwan (Traditional Chinese)](#taiwan-traditional-chinese) | 3 |
+| [Taiwan (Traditional Chinese)](#taiwan-traditional-chinese) | 4 |
 
 ## Banking
 
@@ -829,10 +829,11 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Taiwan (Traditional Chinese)
 
-3 agents and 37 tests, built against Rongxi Group (榕汐集團), a simulated manufacturing and trading group in Taiwan. [The pack](../taiwan/README.md).
+4 agents and 48 tests, built against Rongxi Group (榕汐集團), a simulated manufacturing and trading group in Taiwan. [The pack](../taiwan/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
+| [公司規章問答](../taiwan/agents/company-rules-qa/README.md) | 員工服務 | 回答員工關於公司三份規章的問題：費用報銷辦法 FYR-1 至 FYR-7、合約條款手冊 HYR-1 至 HYR-8、公文處理規定 WSR-1 至 WSR-8 及公文用語。 | Conversational, answering |
 | [合約審閱](../taiwan/agents/contract-review/README.md) | 法務與合約 | 對交易對方發來的採購合約或銷售合約，按合約條款手冊 HYR-1 至 HYR-8 逐個主題列出法務系統的衡量結果：標準立場、可接受立場、超出底線、缺少必備條款或正文與附件不一致，另列手冊未涉及的條款和與交易對方之間的未結爭議，並為每個不是標準立場的主題附上手冊的標準措辭。 | Workflow, event-triggered |
 | [公文撰寫與校核](../taiwan/agents/official-document-check/README.md) | 行政部 | 對部門提交行政部校核的公文草稿（公告、簽、報告、函或會議紀錄），按公司的公文處理規定 WSR-1 至 WSR-7 逐項列出行政部系統的校核結果：必備要素、發文字號的格式和流水號、主旨、簽的一文一事、附件、決行層級、發文日期與辦理期限，另列發文登記中重號的發文字號作為控制點。 | Workflow, event-triggered |
 | [統一發票與費用報銷審核](../taiwan/agents/expense-claim-check/README.md) | 財務與報銷 | 對員工提交的報銷單，按公司費用報銷辦法 FYR-1 至 FYR-7 逐行列出財務系統的衡量結果：符合制度、缺少發票、報銷金額與發票總計不一致、發票買受人與費用歸屬公司不符、不在報銷期限內或超出限額，另列與本單其他行或其他報銷單重複的發票號碼和報銷總額所需的核決層級，並為每個不符合制度的行附上制度原文。 | Workflow, event-triggered |
