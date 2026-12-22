@@ -29,6 +29,12 @@ Where a public standard has words for the records, the systems use them: Open311
 
 {things}
 
+### Records: legacy records
+
+- `get_legacy_record` gives an old planning decision or licence (LGR-) as catalogued, with every page as read off its scan and the bureau's note on how the text was read; `get_legacy_record_page` gives one page; `get_legacy_data_standards` gives the data standards LDS-1 (planning decisions) and LDS-2 (licences), field by field, with each field's format, pattern and code list. None of them reads a value or marks anything.
+- `work_out_legacy_figures` takes the value a reader reads for each field with the words of the scan, and gives each date, amount, number, reference and parcel well formed, what a plain reading of the words gives, whether each is possible (a date or a reference year before the authority was constituted, a parcel whose check figure fails, a decision before its application, a licence that ends before it starts), whether the reference is already in the modern register with each field it differs on, and every field not held. It reads only and enters nothing in the register.
+- The save of a data record is a draft with the questions for the records officer; it refuses a page not of the record and a quote not on the page the row cites. Nothing is entered in the modern register. The right answers of the nine records are kept with the seed (`seed_records_legacy.right_answers`) and served by no operation.
+
 ## Quick start
 
 ```
@@ -75,6 +81,16 @@ These routes need the key.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 {events}
 - `GET /admin/events` shows what was sent and the outcome.
+
+## Marking a run
+
+- Every operation says what it does to the data. In each system's OpenAPI document an operation carries `x-effect`: `read`, `draft` or `change`. A `GET` reads. Any other operation says which it is in the last words of its summary: `(reads only)`, `(draft)` or `(change)`. The MCP tool list says the same in the protocol's hints: `readOnlyHint` is true for a read, a draft has `destructiveHint` false because it only adds a draft, and a change has `destructiveHint` true. So a client can hold a change for a person, and a tester can tell a run that only drafted from a run that changed a record.
+- `GET /admin/changes` lists every record that differs from the starting data: for each record set, the records added, removed and changed, and for a changed record the fields that differ. `?values=true` adds what each field held and holds. Read it after a run to mark the run by the records and not by the reply, and to see that nothing else changed.
+
+- An address can list fewer tools. Add `?effects=` with one or more of `read`, `draft` and `change` to a system's OpenAPI document or MCP address: `/<system>/openapi.json?effects=read,draft` and `/<system>/mcp?effects=read,draft` list only the operations that read or save a draft. Give a drafting agent that address and it has no change tool to call. Through MCP, a call to a tool the address does not list is refused. The key still opens every operation through the API, so this narrows what an agent is shown, not what the key allows.
+- `GET /admin/calls` lists every operation called since the start or the last full reset, through the API or through MCP: the system, the operation, its effect, the door, the answer's status and what came of it (`answered`, `applied`, `not applied` or `refused`). A call the MCP door refused before the operation ran is listed with the reason. `?system=<system>` lists one system. So "was this tool called" is answered by the company, not by the agent's own log. The newest 5,000 calls are kept.
+- `POST /admin/mark` sets a point to compare from. After it, `GET /admin/changes?since=mark` lists only what changed since the mark, and `GET /admin/calls?since=mark` only the calls made since. Set the mark after your own set-up, such as an arrival, so the changes show only what the agent did. A full reset clears the mark.
+- An argument an operation does not have is refused, on both doors, and nothing is read, saved or changed: a query argument or a body field through the API (status 422), an argument through MCP. The answer names the argument the guess most likely meant and lists the arguments the operation takes. Dropped, a guessed name did harm without a word: an optional date sent under another name saved a draft with no date. An empty `arguments` object, which some platforms wrap around every call, is let through.
 
 ## Connecting an agent directly
 
