@@ -21,15 +21,15 @@ def test_the_ledger_adds_up(client, store):
     for e in store.data["gl_entries"].values():
         assert round(sum(l["debit"] for l in e["lines"]), 2) == round(sum(l["credit"] for l in e["lines"]), 2)
     accounts = {a["account"]: a["balance"] for a in get(client, "/accounts")["items"]}
-    assert accounts == {"1000": 2570.67, "2100": 6708.67, "2900": 412.0, "5000": 4200.0, "5100": 350.0}
+    assert accounts == {"1000": 770.67, "2100": 6708.67, "2900": 412.0, "5000": 6000.0, "5100": 350.0}
 
 
 def test_the_entries_are_paged_and_filtered(client):
     first = get(client, "/entries")
-    assert (first["count"], first["total"], first["next_offset"]) == (50, 51, 50)
-    assert get(client, "/entries?offset=50")["items"][0]["entry_id"] == "GL-30051"
+    assert (first["count"], first["total"], first["next_offset"]) == (50, 52, 50)
+    assert [e["entry_id"] for e in get(client, "/entries?offset=50")["items"]] == ["GL-30051", "GL-30052"]
     assert [e["entry_id"] for e in get(client, "/entries?source=PAY-9105-02")["items"]] == ["GL-30035", "GL-30036"]
-    assert get(client, "/entries?account=2900")["total"] == 1 and get(client, "/entries/GL-30051")["source"] is None
+    assert get(client, "/entries?account=2900")["total"] == 1 and get(client, "/entries/GL-30052")["source"] is None
     get(client, "/entries/GL-0", 404)
 
 
@@ -37,7 +37,7 @@ def test_the_reconciliation_finds_three_breaks_and_one_suspense_item(client):
     r = get(client, "/reconciliation")
     assert [(b["source"], b["kind"], b["difference"]) for b in r["breaks"]] == [
         ("CP-4014-1", "reversal_not_posted", -1200.0), ("PAY-9105-02", "posted_twice", 61.5), ("PAY-9108-04", "reversal_not_posted", 233.0)]
-    assert (r["cash_in_the_ledger"], r["cash_by_billing_and_claims"], r["difference"]) == (2570.67, 3064.17, -493.5)
+    assert (r["cash_in_the_ledger"], r["cash_by_billing_and_claims"], r["difference"]) == (770.67, 1264.17, -493.5)
     assert r["suspense_items"][0]["amount"] == 412.0 and r["breaks_total"] == -905.5 and r["explained"] is True and r["saved"] is False
 
 

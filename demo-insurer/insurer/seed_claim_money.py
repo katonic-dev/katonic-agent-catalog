@@ -98,4 +98,9 @@ def build_claim_money(today: date, claims: dict) -> dict:
     # CLM-4011, fire, cover accepted: the reserve was raised after the builder's second estimate.
     m = money["CMN-4011"]
     set_reserve(m, "indemnity", 12400.0, d_ago(today, 5), senior, "Raised after the builder's second estimate.")
+
+    # SCL-7801, motor: the interim payment to the repairer the claim record shows. The rest of the repair stays in the reserve.
+    for pay in claims["SCL-7801"]["payments"]:
+        add_payment(money["CMN-7801"], "indemnity", pay["amount"], "partial", "vendor", pay["paid_to"], "bank_transfer", pay["date"],
+                    senior, pay["paid_for"])
     return money

@@ -447,7 +447,7 @@ def build(ctx: Ctx):
                 **gap_between(ends, iso(new_cover_starts_on, "new_cover_starts_on")), "saved": False}
 
     @reg(app, "get", "/policies/{policy_id}/claims", "list_claims_on_policy", "List the claims on a policy, with whether each is open",
-         "Read every claim on one policy, from the claims system as it stands and from the claims this system holds: the claim "
+         "Read every claim on one policy, from the claims system as it stands: the claim "
          "id, the date of the loss, whether the claim is open and where it is held, then the count of open claims and a "
          "sentence. It gives no amount, no reserve and no note. It changes nothing.")
     def list_claims_on_policy(policy_id: str = pol_p):
@@ -693,8 +693,7 @@ def build(ctx: Ctx):
 
     def claims_in_book(broker_id):
         book = book_of(d(), broker_id)
-        ids = [c["claim_id"] for c in d()["claims"].values() if c["policy_id"] in book]
-        return ids + [c["claim_id"] for c in d()["sv_claims"].values() if c["policy_id"] in book]
+        return [c["claim_id"] for c in d()["claims"].values() if c["policy_id"] in book]
 
     def broker_view(b):
         rows = []

@@ -7,8 +7,8 @@ certificate request checked against the policy, and what a broker may be told ab
 agent never adds up, never counts days and never compares two figures.
 
 Policies and claims of the policy and claims systems are read as they stand and are never copied. Servicing holds no
-policy of its own: the policies its cases need (POL-28xx) are in the policy system with the rest. The claims the broker
-desk is asked about (SCL-78xx) are held in this system.
+policy of its own: the policies its cases need (POL-28xx) are in the policy system with the rest. The same holds for claims: the ones the
+broker desk is asked about (SCL-78xx) are in the claims system with the rest.
 """
 
 from __future__ import annotations
@@ -240,10 +240,6 @@ def claims_on_policy(data: dict, policy_id: str) -> list:
         declined = (c.get("decision") or {}).get("decision") == "declined"
         is_open = c["status"] != "closed" and not declined
         rows.append({"claim_id": c["claim_id"], "date_of_loss": c["loss_date"], "open": is_open, "held_in": "the claims system"})
-    for c in data["sv_claims"].values():
-        if c["policy_id"] == policy_id:
-            rows.append({"claim_id": c["claim_id"], "date_of_loss": c["loss_date"], "open": c["stage"] not in ("closed", "declined"),
-                         "held_in": "this system"})
     return rows
 
 
@@ -798,39 +794,6 @@ def check_certificate_request(req: dict, data: dict, today_iso: str) -> dict:
 
 # ---------------------------------------------------------------- the broker desk
 
-def build_servicing_claims(today: date) -> dict:
-    """Claims the broker desk is asked about. The whole record is internal; claim_for_broker gives what a broker may be told."""
-    def claim(cid, policy_id, claimant, label, loss_ago, reported_ago, stage, outstanding, reserve, payments=None, referral=None,
-              notes=None):
-        return {"claim_id": cid, "policy_id": policy_id, "claimant": claimant, "claim_type_label": label,
-                "loss_date": d_ago(today, loss_ago), "reported_date": d_ago(today, reported_ago), "stage": stage,
-                "outstanding_items": outstanding, "reserve": reserve, "payments": payments or [], "internal_referral": referral,
-                "internal_notes": notes or [], "decision": None, "currency": C.currency}
-
-    rows = [
-        claim("SCL-7801", "POL-2811", "Jocasta Wimberry", "Motor: damage to the insured vehicle", 20, 19, "part_paid",
-              ["The repairer's final invoice."], 1450.0,
-              payments=[{"date": d_ago(today, 7), "amount": 1800.0, "paid_to": "Harbour Lane Coachworks",
-                         "paid_for": "Interim payment on the repair."}],
-              notes=[{"date": d_ago(today, 8), "by": "Ottilie Marsh", "text": "Interim payment agreed with the repairer. Reserve "
-                                                                             "kept for the rest of the repair."}]),
-        claim("SCL-7802", "POL-2812", "Leopold Quenningbrook", "Home: theft", 12, 11, "referred_to_investigations",
-              ["Receipts for the jewellery."], 9500.0,
-              referral={"referred_on": d_ago(today, 5), "referred_by": "Lucan Thirlby, claims handler",
-                        "to": "the investigations desk", "reason": "Fraud indicator FI-1: an early loss."},
-              notes=[{"date": d_ago(today, 5), "by": "Lucan Thirlby", "text": "Referred to the investigations desk. Nothing is "
-                                                                             "paid and nothing is said outside the claims team."}]),
-        claim("SCL-7803", "POL-2813", "Philomena Ashcombe", "Home: escape of water", 9, 8, "waiting_for_documents",
-              ["The plumber's report on where the water came from."], 6200.0,
-              notes=[{"date": d_ago(today, 6), "by": "Ottilie Marsh", "text": "Plumber's report asked for. Reserve set from the "
-                                                                             "repair estimate."}]),
-        claim("SCL-7804", "POL-2814", "Wystan Harcastle", "Home: storm", 6, 5, "in_assessment", [], 12000.0,
-              notes=[{"date": d_ago(today, 3), "by": "Ottilie Marsh", "text": "A loss adjuster is appointed. No date for the "
-                                                                             "visit is set yet."}]),
-    ]
-    return {c["claim_id"]: c for c in rows}
-
-
 def build_broker_queries(today: date) -> dict:
     def q(qid, broker_id, asked_by, received_ago, text):
         return {"query_id": qid, "broker_id": broker_id, "asked_by": asked_by, "received": d_ago(today, received_ago), "text": text}
@@ -865,8 +828,6 @@ def book_of(data: dict, broker_id: str) -> list:
 
 
 def find_claim(data: dict, claim_id: str):
-    if claim_id in data["sv_claims"]:
-        return data["sv_claims"][claim_id], "this system"
     if claim_id in data["claims"]:
         return data["claims"][claim_id], "the claims system"
     return None, None
@@ -878,20 +839,18 @@ def claim_for_broker(data: dict, claim_id: str) -> dict:
     any other claim under review."""
     c, held = find_claim(data, claim_id)
     decision = None
-    if held == "this system":
-        stage = {"waiting_for_documents": "waiting_for_documents", "in_assessment": "under_review",
-                 "referred_to_investigations": "under_review", "part_paid": "part_paid", "closed": "paid",
-                 "declined": "decided"}[c["stage"]]
-        outstanding = list(c["outstanding_items"]) if stage in ("waiting_for_documents", "part_paid") else []
-    else:
-        recorded = c.get("decision") or {}
-        declined = recorded.get("decision") == "declined"
-        stage = ("paid" if c["status"] == "closed" else "decided" if declined else
-                 "under_review" if c["status"] == "in_assessment" else "reported")
-        outstanding = []
-        if declined:
-            decision = {"decision": "declined", "decided_on": recorded["decided_on"], "clause": recorded["clause"],
-                        "reason": recorded["reason"]}
+    recorded = c.get("decision") or {}
+    declined = recorded.get("decision") == "declined"
+    waited_for = [] if c.get("internal_referral") else list(c.get("outstanding_items") or [])   # a referral reads as under review
+    in_assessment = c["status"] == "in_assessment"
+    stage = ("paid" if c["status"] == "closed" else "decided" if declined else
+             "part_paid" if in_assessment and c.get("payments") else
+             "waiting_for_documents" if in_assessment and waited_for else
+             "under_review" if in_assessment else "reported")
+    outstanding = waited_for if stage in ("waiting_for_documents", "part_paid") else []
+    if declined:
+        decision = {"decision": "declined", "decided_on": recorded["decided_on"], "clause": recorded["clause"],
+                    "reason": recorded["reason"]}
     payments = sorted(c.get("payments", []), key=lambda x: x.get("date") or x.get("paid_on") or "")
     last = None
     if payments:
@@ -924,6 +883,5 @@ def build_servicing(today: date) -> dict:
         "sv_certificate_templates": {CERTIFICATE_TEMPLATE["template_id"]: copy.deepcopy(CERTIFICATE_TEMPLATE)},
         "sv_endorsement_templates": copy.deepcopy(ENDORSEMENT_TEMPLATES),
         "sv_brokers": build_brokers(),
-        "sv_claims": build_servicing_claims(today),
         "sv_broker_queries": build_broker_queries(today),
     }
