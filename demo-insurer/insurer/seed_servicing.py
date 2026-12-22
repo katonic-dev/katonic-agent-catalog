@@ -19,7 +19,7 @@ import copy
 from datetime import date, timedelta
 
 from .seed_producers import BROKERS, book_of_producer, broker_of
-from .seed_policy import annual_premium, cover_on, d_ago, d_ahead, long_date
+from .seed_policy import annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, long_date, return_premium
 
 BACKDATING_DAYS = 14
 SUM_INSURED_INCREASE_PERCENT = 20.0
@@ -273,7 +273,8 @@ def premium_pro_rata(policy: dict, present_annual: float | None, new_annual: flo
 def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on_iso: str, open_claims: list) -> dict:
     """A customer asks to cancel "on" a day and keeps cover to the end of it. The policy system records a cancellation by
     its first day without cover, so the same cancellation is the next day there: policy_system_cancellation_date. Counted
-    that way the two systems return the premium of the same days."""
+    that way the two systems return the premium of the same days. Where an endorsement moved the premium in the period the
+    sum is the policy system's own: the premium charged for the period less what is earned day by day."""
     start, end = policy["period_start"], policy["period_end"]
     base = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual, "new_annual_premium": None,
             "currency": C.currency}
@@ -288,9 +289,15 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
                                                f"{long_date(end)}. Nothing was worked out."}
     in_period = _days(start, end) + 1
     after = _days(cancel_on_iso, end)
-    amount = money(annual * after / in_period)
-    working = (f"Cover ends at the end of {long_date(cancel_on_iso)}. {after} of {in_period} days are left after that date, up to "
-               f"{long_date(end)}. {C.n(annual, 2)} x {after} / {in_period} = {C.n(amount, 2)}.")
+    days_left = (f"Cover ends at the end of {long_date(cancel_on_iso)}. {after} of {in_period} days are left after that date, up to "
+                 f"{long_date(end)}. ")
+    if endorsement_premiums(policy):
+        figures = return_premium(policy, _shift(cancel_on_iso, 1), "pro_rata")
+        amount = figures["return_premium"]
+        working = days_left + " ".join(f"{line}." for line in figures["working"][1:-1])
+    else:
+        amount = money(annual * after / in_period)
+        working = days_left + f"{C.n(annual, 2)} x {after} / {in_period} = {C.n(amount, 2)}."
     return {**base, "worked_out": True, "kind": "return_premium", "amount": amount, "days_in_the_period": in_period,
             "days_remaining": after, "counted_from": _shift(cancel_on_iso, 1) if after else None, "counted_to": end,
             "policy_system_cancellation_date": _shift(cancel_on_iso, 1),
