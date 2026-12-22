@@ -112,7 +112,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/policies/{policy_id}/transactions", "list_policy_transactions", "List the transactions on a policy",
          "List the transactions on one policy, oldest first: how the policy came to be as it is. Each row gives the transaction "
-         "id, the type (new_business, renewal, cancellation or reinstatement), the status (issued, or not_taken for a renewal "
+         "id, the type (new_business, endorsement, renewal, cancellation or reinstatement), the status (issued, or not_taken for a renewal "
          "that was offered and not taken up), the effective date, the date it was created, the premium change it made and the "
          "reason. A policy's status is the result of its transactions: read them to say when and why a policy was cancelled, "
          "lapsed or reinstated. The list is paged: the answer gives count, total, limit, offset and next_offset, which is empty "
