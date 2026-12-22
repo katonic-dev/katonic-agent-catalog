@@ -442,7 +442,9 @@ def test_an_endorsement_premium_keeps_to_the_period_and_a_lower_premium_is_money
     assert account["annual_premium"] == 490.0 and account["unapplied_amount"] == 90.41
     assert not [i for i in billing["bl_invoices"].values() if i.get("for_endorsement") or i["total"] < 0]
     assert not [p for p in billing["bl_payments"].values() if p["amount"] < 0]
-    assert "90.41 returned for the rest of the period" in build_policy_transactions(today, policies)["PTX-5053"]["note"]
+    note = next(t["note"] for t in build_policy_transactions(today, policies).values()
+                if t["policy_id"] == "POL-2822" and t["type"] == "endorsement")
+    assert "90.41 returned for the rest of the period" in note
     assert return_premium(lowered, TODAY, "pro_rata")["return_premium"] == round(610.0 - 90.41 - round((610.0 * 90 + 490.0 * 30) / 365, 2), 2)
     # an endorsement dated outside the period moves nothing
     outside = copy.deepcopy(store.data["policies"]["POL-2822"])
