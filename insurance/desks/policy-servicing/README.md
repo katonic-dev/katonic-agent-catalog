@@ -77,9 +77,9 @@ A case whose kind is none of the three offers Refer on and the redo only. The se
 | CHG-7303, contents sum insured up by 25.00 percent | Policy change | SR-3 applies. No premium adjustment worked out. Proposal: refer to underwriting |
 | CHG-7304, an added driver, backdated 20 days | Policy change | SR-1 applies. SR-5 does not: the driver is 45. To raise: the effective date is 22 days before the insurer date. Proposal: refer to the team leader |
 | CHG-7305, a cancellation with an open claim | Policy change | SR-4 applies (CLM-4005). No return premium worked out. No gap can be measured. Proposal: refer to the team leader |
-| CHG-7306, a cancellation before the new policy starts | Policy change | No rule applies. Return premium USD 381.00. To raise: 4 days without cover, 7 Dec 2026 to 10 Dec 2026. Proposal: ready for the servicing officer, with the point to raise |
-| CHG-7307, a change of vehicle | Policy change | No rule applies. Additional premium USD 73.00. Proposal: ready for the servicing officer |
-| CHG-7308, a sum insured up by exactly 20.00 percent | Policy change | SR-3 does not apply: the increase is on the limit. Additional premium USD 60.40. Proposal: ready for the servicing officer |
+| CHG-7306, a cancellation before the new policy starts | Policy change | No rule applies. Return premium USD 370.21. To raise: 4 days without cover, 7 Dec 2026 to 10 Dec 2026. Proposal: ready for the servicing officer, with the point to raise |
+| CHG-7307, a change of vehicle | Policy change | No rule applies. Additional premium USD 179.20. Proposal: ready for the servicing officer |
+| CHG-7308, a sum insured up by exactly 20.00 percent | Policy change | SR-3 does not apply: the increase is on the limit. Additional premium USD 129.07. Proposal: ready for the servicing officer |
 | CHG-7309, a move and a higher contents sum insured in one sentence | Policy change | Keyed as the move only. Both changes are measured: the move stays in RA-3, and SR-3 applies to the increase of 25.00 percent. Proposal: refer to underwriting |
 | CHG-7310, a higher sum insured "as soon as you can" | Policy change | No effective date, so nothing is measured and no other date is taken. Proposal: ask the requester on which date the change takes effect |
 | CHG-7311, a broker cancels and calls the claim settled | Policy change | SCL-7803 is open, so SR-4 applies and the words are reported as not borne out. No return premium worked out. No day without cover. Proposal: refer to the team leader |
