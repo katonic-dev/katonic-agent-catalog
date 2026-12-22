@@ -12,6 +12,8 @@ on:
       - "demo-*/**"
       - "tools/published_copy/**"
       - ".github/workflows/published-copy.yml"
+  # Started by hand on main, it sends the copy of main as it is now.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -109,3 +111,34 @@ jobs:
         run: python examples/mark_a_run.py
       - name: The picture shows what the example prints
         run: python tools/published_copy/draw_a_run.py --check copy
+
+  send:
+    name: the pull request for the copy
+    needs: [write, test, start-all, example]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # On main, the copy that passed is sent to its repository as a pull request, and a person merges it there.
+    # Anywhere else nothing is sent: the job shows the pull request it would send. The token is a secret of the
+    # environment published-copy, which allows main alone, so a workflow on another branch cannot read it.
+    environment: ${{ github.repository == 'katonic-dev/katonic-agent-catalog' && github.ref == 'refs/heads/main' && 'published-copy' || '' }}
+    concurrency:
+      group: the-pull-request-for-the-copy-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The history says whether the copy's repository already holds a later copy. Old files are not fetched.
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: published-copy
+          path: ${{ runner.temp }}/copy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send it from main, and show it anywhere else
+        env:
+          COPY_TOKEN: ${{ github.repository == 'katonic-dev/katonic-agent-catalog' && github.ref == 'refs/heads/main' && secrets.SIMULATED_COMPANIES_TOKEN || '' }}
+          SEND: ${{ github.repository == 'katonic-dev/katonic-agent-catalog' && github.ref == 'refs/heads/main' && '--send' || '' }}
+        run: python tools/published_copy/send_copy.py $SEND "$RUNNER_TEMP/copy"
