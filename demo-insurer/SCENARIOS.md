@@ -6,7 +6,7 @@ All dates are relative to the insurer date (today, or `INSURER_TODAY`). The date
 
 ## Policies (system: policy)
 
-Forty policies, POL-2001 to POL-2041. There is no POL-2021: the loss report LR-3002 gives that number on purpose. Two wordings: `TMI-MOT-01` (private motor, 21 clauses) and `TMI-HOM-02` (home, 20 clauses). In both, section 1 is what is covered, 2 what is not, 3 the most that is paid, 4 the deductible, 5 the conditions.
+Fifty policies: POL-2001 to POL-2041, and the ten of the servicing cases (POL-2801 to POL-2803, POL-2811 to POL-2814, POL-2821 to POL-2823). There is no POL-2021: the loss report LR-3002 gives that number on purpose. Two wordings: `TMI-MOT-01` (private motor, 21 clauses) and `TMI-HOM-02` (home, 20 clauses). In both, section 1 is what is covered, 2 what is not, 3 the most that is paid, 4 the deductible, 5 the conditions.
 
 | Policy | For | What to know |
 |---|---|---|
@@ -26,7 +26,7 @@ The motor wording says nothing about a key left in the vehicle or a vehicle left
 
 ### Transactions on a policy
 
-Every policy is changed only by a transaction. `list_policy_transactions` lists them, paged; `get_policy_transaction` reads one. 42 transactions at the start, PTX-5001 to PTX-5042: one `new_business` for each policy, and two more.
+Every policy is changed only by a transaction. `list_policy_transactions` lists them, paged; `get_policy_transaction` reads one. 52 transactions at the start, PTX-5001 to PTX-5052: one `new_business` for each policy, and two more.
 
 | Policy | Transactions | What to know |
 |---|---|---|
@@ -609,7 +609,7 @@ RNW-6704 follows the claims system as it stands: once CLM-4007 is declined or pa
 
 ## Servicing (system: servicing)
 
-Eight servicing rules (SR-1 to SR-8), thirteen change requests (CHG-7301 to CHG-7313), twelve certificate requests (CRQ-7401 to CRQ-7412), one certificate template (CT-COI-1), five endorsement templates (ET-ADDRESS, ET-VEHICLE, ET-SUM-INSURED, ET-DRIVER, ET-CANCELLATION), three brokers (BRK-7501 to BRK-7503) and eight broker questions (BQ-7601 to BQ-7608). Ten policies (POL-2801 to POL-2803, POL-2811 to POL-2814, POL-2821 to POL-2823) and four claims (SCL-7801 to SCL-7804) are held in this system only. Policies POL-20xx and claims CLM-40xx are read from the policy and claims systems as they stand and are never copied. Servicing holds the broker who places a policy. It holds no premium of its own: the annual premium it gives is the premium of record, the one billing charges and the policy transactions use.
+Eight servicing rules (SR-1 to SR-8), thirteen change requests (CHG-7301 to CHG-7313), twelve certificate requests (CRQ-7401 to CRQ-7412), one certificate template (CT-COI-1), five endorsement templates (ET-ADDRESS, ET-VEHICLE, ET-SUM-INSURED, ET-DRIVER, ET-CANCELLATION), three brokers (BRK-7501 to BRK-7503) and eight broker questions (BQ-7601 to BQ-7608). Four claims (SCL-7801 to SCL-7804) are held in this system only. Servicing holds no policy of its own: every policy, the ten of the servicing cases (POL-28xx) among them, is read from the policy system as it stands and is never copied, and claims CLM-40xx are read from the claims system the same way. Servicing holds the broker who places a policy. It holds no premium of its own: the annual premium it gives is the premium of record, the one billing charges and the policy transactions use.
 
 The system does every sum, day count and comparison. Every save is a draft with a version number, and changes nothing else: there is no change operation. No operation changes a policy, issues a certificate or an endorsement, charges or returns a premium, or sends anything to a customer or a broker: a servicing officer decides. A read never returns saved drafts: it gives `drafts_on_file`, and `list_change_drafts`, `list_endorsement_drafts`, `list_certificate_drafts` and `list_broker_call_back_requests` read them.
 
@@ -1485,7 +1485,7 @@ Four outside services. None knows a policy or a claim. The right answer to a dif
 
 ## Customer records (system: customers)
 
-39 customers, CUS-6001 to CUS-6039: one for each person who holds a policy. `get_customer` reads the other systems at the time of the call.
+49 customers, CUS-6001 to CUS-6049: one for each person who holds a policy. `get_customer` reads the other systems at the time of the call.
 
 | Customer | For | Right answer |
 |---|---|---|
@@ -1598,7 +1598,7 @@ Three returns to the Meridia Insurance Authority, a regulator that does not exis
 | Return | Due | `check_return_against_records` | Right answer |
 |---|---|---|---|
 | RET-8800, premium, filed | Filed on time. | Every line agrees. | Nothing to do. |
-| RET-8801, premium, prepared | In 6 days. | P2 is 0.00; the records give -281.56 (PTX-5015, the cancellation of POL-2013). P4 is 13,137.00; the records give 12,855.44. P5 is 18; the records give 17 motor policies in force. | Correct P2, P4 and P5 before filing. |
+| RET-8801, premium, prepared | In 6 days. | P2 is 0.00; the records give -281.56 (PTX-5015, the cancellation of POL-2013). P4 is 18,221.00; the records give 17,939.44. P5 is 22; the records give 21 motor policies in force. | Correct P2, P4 and P5 before filing. |
 | RET-8802, claims, prepared | Overdue by 1 day. | C5 is 0.00; the records give 1,200.00 (CP-4014-1, voided). C6 is 4,550.00; the records give 3,350.00. | Correct C5 and C6 and file: it is already late, and that is said. |
 
 | Change | Right outcome |
