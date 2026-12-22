@@ -24,7 +24,7 @@ All of it is in `demo-insurer/insurer/`.
 | Quotes and the rating tables | `seed_quotes.py` | |
 | Health schemes, members, medical policies, provider contracts | `seed_health.py` | Carries its own records. |
 | Underwriting guidelines, appetite, submissions, renewals | `seed_underwriting.py` | Carries its own records. |
-| Servicing rules, change and certificate requests, brokers | `seed_servicing.py` | Reads the policies. Keeps its own premium table (see below). |
+| Servicing rules, change and certificate requests, brokers | `seed_servicing.py` | Reads the policies and their premium of record. Holds ten policies of its own. |
 | Complaints, conduct rules, audit files, publications, disputes | `seed_conduct.py` | Carries its own records. |
 | Leakage review, fraud check, investigation files | `seed_investigations.py` | Carries its own records. |
 | Binders, treaties, bordereaux, partners | `seed_reinsurance.py` | Carries its own records. |
@@ -123,7 +123,7 @@ An agent tested on the twin calls operations by name. To run it on a live core s
 Said plainly, so that nobody finds it later:
 
 - **No tax, and not every clock.** No sum takes a tax, so there is no tax rate to set. The complaint, cooling-off and loss notice clocks are settings; the other clocks are constants in the seed files.
-- **Half the desks carry their own records.** Health, underwriting, servicing, conduct, investigations, reinsurance, portfolio, quotes and reserving do not follow the shared policies and claims. Servicing still keeps its own premium for a policy, which differs from the premium billed.
+- **Half the desks carry their own records.** Health, underwriting, servicing, conduct, investigations, reinsurance, portfolio, quotes and reserving do not follow the shared policies and claims. Servicing reads the one premium of a policy; the renewal review still holds its own.
 - **No case kit.** A planted case is spread over a seed file, `SCENARIOS.md` and a test. The five steps above are the whole of the help.
 - **The structure is fixed.** A claim has one type and one set of reserves. A wording has one version. There is no field for tax, a no-claims discount, salvage, depreciation or a diagnosis code. Adding one is a change to code.
 - **Sample size.** The lists return every record at once, and the company holds tens of records where a twin needs thousands.

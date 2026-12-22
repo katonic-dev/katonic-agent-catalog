@@ -169,7 +169,7 @@ def test_chg_7305_a_cancellation_with_an_open_claim_goes_to_the_team_leader_and_
     assert c["gap_in_cover"]["checked"] is False and c["gap_in_cover"]["gap_in_cover"] is None
     store.data["claims"]["CLM-4005"]["status"] = "closed"  # the claims system as it stands is what counts
     after = chg(client, 7305)
-    assert after["rules_that_apply"] == [] and after["premium_adjustment"]["amount"] == 189.04
+    assert after["rules_that_apply"] == [] and after["premium_adjustment"]["amount"] == 172.60
     # the customer's last day of cover is 30 Nov 2026: the policy system's cancellation date is the next day, and counted
     # from there it leaves the same days unearned as servicing counts
     adj = after["premium_adjustment"]
@@ -188,23 +188,23 @@ def test_chg_7306_a_cancellation_leaves_4_days_without_cover_before_the_new_poli
         (True, 4, "2026-12-07", "2026-12-10")
     assert "4 days without cover: 7 Dec 2026 to 10 Dec 2026" in gap["sentence"]
     prem = c["premium_adjustment"]
-    assert (prem["kind"], prem["amount"], prem["days_remaining"], prem["days_in_the_period"]) == ("return_premium", 381.0, 254, 365)
-    assert "547.50 x 254 / 365 = 381.00" in prem["working"]
+    assert (prem["kind"], prem["amount"], prem["days_remaining"], prem["days_in_the_period"]) == ("return_premium", 370.21, 254, 365)
+    assert "532.00 x 254 / 365 = 370.21" in prem["working"]
     assert c["rules_that_apply"] == [] and c["next_step_by_the_rules"] == "ready_for_the_servicing_officer"
     assert c["points_to_raise_by_rule_sr_7"] == [gap["sentence"]]
 
 
 def test_chg_7307_a_vehicle_change_has_its_additional_premium_worked_out_pro_rata(client):
     c = chg(client, 7307)
-    assert (c["policy_id"], c["effective_date"], c["rating"]["new_annual_premium"]) == ("POL-2803", "2026-12-01", 912.5)
+    assert (c["policy_id"], c["effective_date"], c["rating"]["new_annual_premium"]) == ("POL-2803", "2026-12-01", 990.0)
     prem = c["premium_adjustment"]
     assert (prem["kind"], prem["amount"], prem["difference_a_year"], prem["days_remaining"], prem["days_in_the_period"]) == \
-        ("additional_premium", 73.0, 182.5, 146, 365)
-    assert prem["working"] == ("912.50 - 730.00 = 182.50 a year. 146 of 365 days remain, from 1 Dec 2026 to 25 Apr 2027, both included. "
-                               "182.50 x 146 / 365 = 73.00.")
+        ("additional_premium", 179.2, 448.0, 146, 365)
+    assert prem["working"] == ("990.00 - 542.00 = 448.00 a year. 146 of 365 days remain, from 1 Dec 2026 to 25 Apr 2027, both included. "
+                               "448.00 x 146 / 365 = 179.20.")
     assert c["rules_that_apply"] == [] and c["what_changes"]["new_registration"] == "MR-5068-N"
-    same = get(client, "/policies/POL-2803/premium-adjustment?effective_on=2026-12-01&new_annual_premium=912.5")
-    assert same["amount"] == 73.0 and same["saved"] is False
+    same = get(client, "/policies/POL-2803/premium-adjustment?effective_on=2026-12-01&new_annual_premium=990.0")
+    assert same["amount"] == 179.2 and same["saved"] is False
 
 
 def test_chg_7308_an_increase_of_exactly_20_percent_does_not_fire_the_rule(client):
@@ -215,15 +215,15 @@ def test_chg_7308_an_increase_of_exactly_20_percent_does_not_fire_the_rule(clien
     assert sr3["applies"] is False and "exactly on the limit" in sr3["sentence"]
     assert c["rules_that_apply"] == [] and c["referral_needed"] is False and c["next_step_by_the_rules"] == "ready_for_the_servicing_officer"
     prem = c["premium_adjustment"]
-    assert (prem["kind"], prem["amount"], prem["days_remaining"]) == ("additional_premium", 60.4, 302)
-    assert "73.00 x 302 / 365 = 60.40" in prem["working"]
+    assert (prem["kind"], prem["amount"], prem["days_remaining"]) == ("additional_premium", 129.07, 302)
+    assert "156.00 x 302 / 365 = 129.07" in prem["working"]
 
 
 def test_the_premium_sum_refuses_what_it_cannot_work_out(client):
     outside = get(client, "/policies/POL-2803/premium-adjustment?effective_on=2027-06-01&new_annual_premium=900")
     assert outside["worked_out"] is False and "outside the policy period" in outside["note"]
-    lower = get(client, "/policies/POL-2803/premium-adjustment?effective_on=2026-12-01&new_annual_premium=547.5")
-    assert (lower["kind"], lower["amount"]) == ("return_premium", 73.0)
+    lower = get(client, "/policies/POL-2803/premium-adjustment?effective_on=2026-12-01&new_annual_premium=94.0")
+    assert (lower["kind"], lower["amount"]) == ("return_premium", 179.2)
     assert "Nothing was worked out" in get(client, "/policies/POL-2803/premium-adjustment?effective_on=2026-12-01", 409)["detail"]
     assert get(client, "/policies/POL-2803/premium-adjustment?effective_on=1-Dec&new_annual_premium=1", 422)["applied"] is False
     assert "No policy with id POL-9999" in get(client, "/policies/POL-9999/premium-adjustment?effective_on=2026-12-01&cancellation=true", 404)["detail"]
@@ -246,13 +246,13 @@ def test_the_gap_check_counts_the_days_between_an_expiry_and_a_renewal(client):
 def test_a_draft_change_is_versioned_carries_the_systems_measure_and_changes_nothing_else(client, store):
     before = copy.deepcopy({k: v for k, v in store.data.items() if k != "sv_change_requests"})
     body = {"next_step": "ready for the servicing officer", "gap_in_cover": "yes", "points_to_raise": ["4 days without cover."],
-            "summary": "Cancellation on 6 Dec 2026; return premium 381.00."}
+            "summary": "Cancellation on 6 Dec 2026; return premium 370.21."}
     first = post(client, "/change-requests/CHG-7306/draft", body)
     second = post(client, "/change-requests/CHG-7306/draft", {**body, "drafted_by": "Policy Servicing agent"})
     assert first["kind"] == "draft" and (first["draft"]["version"], second["draft"]["version"]) == (1, 2)
     assert first["draft"]["next_step"] == "ready_for_the_servicing_officer"
     measured = first["draft"]["measured_by_the_system"]
-    assert measured["premium_adjustment"]["amount"] == 381.0 and measured["gap_in_cover"]["days_without_cover"] == 4
+    assert measured["premium_adjustment"]["amount"] == 370.21 and measured["gap_in_cover"]["days_without_cover"] == 4
     c = chg(client, 7306)
     assert "change_drafts" not in c and (c["change_drafts_on_file"], c["drafts_on_file"], c["status"]) == (2, 2, "received")
     assert "4 days without cover." not in json.dumps(c)
@@ -284,7 +284,7 @@ def test_a_draft_endorsement_uses_the_template_of_the_change_and_adds_nothing_to
     body = {"template_id": "ET-VEHICLE", "endorsement_text": "ENDORSEMENT to policy POL-2803."}
     saved = post(client, "/change-requests/CHG-7307/endorsement", body)
     assert saved["draft"]["version"] == 1 and saved["draft"]["effective_date"] == "2026-12-01"
-    assert saved["draft"]["premium_adjustment_by_the_system"]["amount"] == 73.0
+    assert saved["draft"]["premium_adjustment_by_the_system"]["amount"] == 179.2
     wrong = post(client, "/change-requests/CHG-7307/endorsement", {**body, "template_id": "ET-ADDRESS"}, 409)
     assert "use ET-VEHICLE" in wrong["detail"] and "Nothing was saved" in wrong["detail"]
     assert "not an endorsement template" in post(client, "/change-requests/CHG-7307/endorsement", {**body, "template_id": "ET-NONE"}, 409)["detail"]
@@ -312,7 +312,7 @@ def test_a_policy_as_it_stands_shows_the_limit_that_held_on_the_date(client):
         ("contents_sum_insured", 35000.0, 50000.0, "END-2822-1", "2026-10-27")
     held = get(client, "/policies/POL-2008/as-it-stands")
     assert held["held_in"] == "the policy system" and [e["endorsement_id"] for e in held["endorsements_in_effect"]] == ["END-2008-1"]
-    assert held["annual_premium"] == 610.0 and held["waiver_of_rights_of_recovery"]["held"] is False
+    assert held["annual_premium"] == 510.0 and held["waiver_of_rights_of_recovery"]["held"] is False
     assert get(client, "/policies/POL-2821/as-it-stands")["interested_parties"] == ["Otterbank Home Loans Ltd"]
     assert "No policy with id POL-9999" in get(client, "/policies/POL-9999/as-it-stands", 404)["detail"]
     assert get(client, "/policies/POL-2822/as-it-stands?on=12-10-2026", 422)["applied"] is False
@@ -504,7 +504,7 @@ def test_a_prepared_draft_is_saved_as_the_draft_of_its_kind_with_its_findings_an
     ending = {"template_id": "ET-SUM-INSURED", "endorsement_text": "1. ENDORSEMENT.", "next_step": "ready_for_the_servicing_officer"}
     saved = post(client, "/requests/CHG-7308/draft", ending)
     assert saved["draft"]["next_step"] == "ready_for_the_servicing_officer" and saved["draft"]["effective_date"] == "2026-11-29"
-    assert saved["draft"]["premium_adjustment_by_the_system"]["amount"] == 60.4
+    assert saved["draft"]["premium_adjustment_by_the_system"]["amount"] == 129.07
     assert get(client, "/change-requests/CHG-7308/endorsement-drafts")["items"][0]["findings"] == []
     assert "SR-3 applies" in post(client, "/requests/CHG-7303/draft", dict(ending, template_id="ET-SUM-INSURED"), 409)["detail"]
     assert "use ET-ADDRESS" in post(client, "/requests/CHG-7301/draft", ending, 409)["detail"]
@@ -682,3 +682,30 @@ def test_every_id_in_the_servicing_section_of_the_scenarios_is_in_the_data():
                            section))
     assert len(named) > 60 and named <= held, sorted(named - held)
     assert chr(8212) not in section
+
+
+def test_servicing_gives_the_premium_of_record_for_every_policy_and_holds_none_of_its_own(client):
+    """One premium for each policy: what servicing gives is what billing charges and what the policy system records."""
+    from insurer.seed import build_all
+    from insurer.seed_policy import annual_premium
+    from insurer.seed_servicing import SERVICED
+    data = build_all(date.fromisoformat(TODAY))
+    assert all(set(row) == {"policy_id", "placed_by_broker"} for row in data["sv_policy_terms"])
+    assert [row["policy_id"] for row in data["sv_policy_terms"]] == list(SERVICED) and len(SERVICED) == 25
+    billed = {a["policy_id"]: a["annual_premium"] for a in data["bl_accounts"].values()}
+    seen = 0
+    for pid in SERVICED:
+        policy = data["policies"].get(pid) or data["sv_policies"][pid]
+        given = get(client, f"/policies/{pid}/as-it-stands")["annual_premium"]
+        assert given == annual_premium(policy), pid
+        if pid in billed:
+            assert given == billed[pid], pid
+            seen += 1
+    assert seen >= 5
+    # POL-2011 was 840.00 here and 930.00 in billing; the new premium of a 20 percent rise is now above the present one
+    assert get(client, "/policies/POL-2011/as-it-stands")["annual_premium"] == 930.0
+    # the rating quotes of the changes follow the one rating formula of a motor policy: 4 percent of the sum insured and 150.00
+    requests = {c["change_request_id"]: c for c in get(client, "/change-requests")["items"]}
+    assert requests["CHG-7307"]["rating"]["new_annual_premium"] == 21000 * 0.04 + 150 == 990.0
+    assert requests["CHG-7308"]["rating"]["new_annual_premium"] == 23400 * 0.04 + 150 == 1086.0
+
