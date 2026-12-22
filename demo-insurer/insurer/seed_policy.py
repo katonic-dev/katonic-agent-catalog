@@ -207,7 +207,7 @@ def build_policies(today: date) -> dict:
         _motor("POL-2801", "Ottoline Merrivale", f"11 Pilchard Steps, Port Ilvane, {C.country}", "Tarn Vale 1.6 saloon, 2021", "PI-3318-R",
                11500, 300, 140, named_drivers=["Ottoline Merrivale"]),
         _home("POL-2802", "Cordelia Ravenscar", f"30 Glasswort Lane, Marlow Reach, {C.country}", 205000, 28000, 250, 100),
-        _motor("POL-2803", "Florian Tredwell", f"9 Cinder Path, Marlow Reach, {C.country}", "Vesper Lane 1.4 hatchback, 2020", "MR-2291-C",
+        _motor("POL-2803", "Florian Tredwell", f"27 Bellfounders Lane, Marlow Reach, {C.country}", "Vesper Lane 1.4 hatchback, 2020", "MR-2291-C",
                9800, 300, 214),
         _motor("POL-2811", "Jocasta Wimberry", f"45 Netmakers Row, Port Ilvane, {C.country}", "Halden Crest 1.8 hatchback, 2022", "PI-8053-J",
                14500, 300, 170),
@@ -229,6 +229,43 @@ def build_policies(today: date) -> dict:
                               "text": f"{C.name} waives its rights of recovery against Gullhaven Marina Ltd for loss of "
                                       "or damage to the insured vehicle while it is parked at Gullhaven Marina. This endorsement "
                                       "changes the wording for this policy."}]),
+        # The thirty policies of the investigations cases: the closed claims of the leakage review, the new claims of the
+        # fraud check and the claims referred to the investigations desk are on them.
+        # Leakage review.
+        _motor("POL-2701", "Fenwick Aldergrove", f"6 Tidewater Lane, Port Ilvane, {C.country}", "Orrin Bay 2.0 estate, 2023", "PI-6120-A", 21000, 350, 200),
+        _home("POL-2702", "Ignatius Corbrook", f"15 Saddlers Court, Marlow Reach, {C.country}", 270000, 36000, 250, 180),
+        _motor("POL-2703", "Sunniva Marchbank", f"22 Lantern Hill, Tallowby, {C.country}", "Halden Crest 1.6 saloon, 2022", "TB-3307-L", 14000, 300, 250),
+        _motor("POL-2704", "Rosamund Kettleby", f"17 Mill Lane, Tallowby, {C.country}", "Orrin Bay 1.6 saloon, 2021", "TB-5512-R", 14500, 300, 250),
+        _home("POL-2705", "Ottoline Brackenbury", f"8 Mallow Court, Port Ilvane, {C.country}", 340000, 60000, 250, 220,
+              listed_items=[f"Gold wristwatch, Halvard Marine automatic, valued at {C.money(3800, 2)}"]),
+        _home("POL-2706", "Winifred Ashcombe", f"21 Copperbeech Road, Tallowby, {C.country}", 260000, 35000, 250, 230),
+        _motor("POL-2707", "Leopold Varnham", f"40 Ringway Close, Port Ilvane, {C.country}", "Halden Crest 2.0 estate, 2023", "PI-6631-V", 18500, 300, 240),
+        _home("POL-2708", "Cressida Fairweather", f"6 Linnet Row, Marlow Reach, {C.country}", 290000, 38000, 250, 210),
+        # New claims for the fraud check.
+        _motor("POL-2711", "Perpetua Hollowell", f"3 Gullwing Terrace, Tallowby, {C.country}", "Tarn Vale 1.4 hatchback, 2021", "TB-1184-G", 13000, 300, 300),
+        _motor("POL-2712", "Lorcan Whitmarsh", f"18 Ferry Road, Port Ilvane, {C.country}", "Vesper Lane 1.6 saloon, 2020", "PI-7302-W", 12000, 300, 41),
+        _motor("POL-2713", "Benedikt Farrowdale", f"9 Cinder Path, Marlow Reach, {C.country}", "Halden Crest 2.0 estate, 2022", "MR-5519-F", 16000, 350, 20),
+        _home("POL-2714", "Clementine Durrow", f"41 Orchard Rise, Tallowby, {C.country}", 280000, 35000, 250, 320),
+        _motor("POL-2715", "Rafferty Coombe", f"2 Netmakers Row, Port Ilvane, {C.country}", "Orrin Bay 1.6 saloon, 2021", "PI-4460-R", 14500, 300, 205),
+        _home("POL-2716", "Marguerite Ashdown", f"5 Swallowfield, Tallowby, {C.country}", 300000, 40000, 250, 265),
+        _motor("POL-2717", "Thaddeus Wren", f"30 Quayside Steps, Port Ilvane, {C.country}", "Vesper Lane 2.0 estate, 2024", "PI-8077-T", 18000, 400, 14),
+        _motor("POL-2718", "Gideon Marlowe", f"12 Hazel Bank, Marlow Reach, {C.country}", "Tarn Vale 1.6 saloon, 2023", "MR-2291-G", 15500, 300, 150),
+        # New claims whose documents say more than any indicator measures.
+        _motor("POL-2728", "Rowena Castellan", f"22 Gannet Rise, Port Ilvane, {C.country}", "Halden Crest 1.6 saloon, 2026", "PI-9120-R", 24000, 300, 17),
+        _motor("POL-2729", "Barnaby Thistlewood", f"7 Wheelwright Lane, Marlow Reach, {C.country}", "Tarn Vale 1.6 saloon, 2020", "MR-6604-B", 11000, 300, 200),
+        _home("POL-2730", "Imogen Brackley", f"15 Ropemakers Close, Tallowby, {C.country}", 240000, 30000, 250, 150),
+        _motor("POL-2731", "Tobiah Wenlock", f"4 Fennel Court, Tallowby, {C.country}", "Orrin Bay 1.4 hatchback, 2022", "TB-3391-W", 12500, 300, 240),
+        _motor("POL-2732", "Cordelia Ashbury", f"9 Brine Wharf, Port Ilvane, {C.country}", "Vesper Lane 1.4 hatchback, 2017", "PI-1175-C", 6000, 300, 310),
+        # Claims referred to the investigations desk.
+        _motor("POL-2721", "Osric Fenn", f"8 Tannery Close, Port Ilvane, {C.country}", "Orrin Bay 1.6 saloon, 2020", "PI-3345-O", 14000, 300, 30),
+        _motor("POL-2722", "Dagny Rookhope", f"53 Milldam Street, Marlow Reach, {C.country}", "Halden Crest 1.8 hatchback, 2021", "MR-9016-D", 15000, 300, 220),
+        _motor("POL-2723", "Ulric Staveley", f"19 Barley Mow Lane, Tallowby, {C.country}", "Vesper Lane 1.4 hatchback, 2022", "TB-6621-U", 17000, 350, 31),
+        _motor("POL-2724", "Evander Pryce", f"4 Rope Walk, Port Ilvane, {C.country}", "Tarn Vale 1.2 hatchback, 2019", "PI-1408-E", 12500, 300, 280),
+        _motor("POL-2725", "Leofric Tansley", f"27 Mariners Row, Port Ilvane, {C.country}", "Orrin Bay 1.6 saloon, 2019", "PI-5593-L", 13000, 300, 25),
+        _motor("POL-2726", "Wilhelmina Orrell", f"11 Foxglove Court, Tallowby, {C.country}", "Halden Crest 1.6 saloon, 2023", "TB-7740-W", 16500, 300, 190),
+        _motor("POL-2727", "Cuthbert Lyle", f"36 Lower Wharf, Port Ilvane, {C.country}", "Vesper Lane 1.4 hatchback, 2018", "PI-2256-C", 11000, 300, 140),
+        _motor("POL-2733", "Ferdinand Hollis", f"12 Saltings Way, Tallowby, {C.country}", "Orrin Bay 1.4 hatchback, 2021", "TB-5807-F", 13500, 300, 30),
+        _motor("POL-2734", "Marisol Penwarden", f"5 Kittiwake Row, Port Ilvane, {C.country}", "Tarn Vale 1.4 hatchback, 2020", "PI-4418-M", 12000, 300, 25),
     ]
     policies = {}
     for row in rows:
