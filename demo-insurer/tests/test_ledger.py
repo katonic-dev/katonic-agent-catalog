@@ -17,20 +17,20 @@ def post(client, path, body, status=200):
 
 def test_the_ledger_adds_up(client, store):
     tb = get(client, "/trial-balance")
-    assert tb["in_balance"] is True and tb["total_debit_balances"] == tb["total_credit_balances"] == 26141.17
+    assert tb["in_balance"] is True and tb["total_debit_balances"] == tb["total_credit_balances"] == 26231.58
     for e in store.data["gl_entries"].values():
         assert round(sum(l["debit"] for l in e["lines"]), 2) == round(sum(l["credit"] for l in e["lines"]), 2)
     accounts = {a["account"]: a["balance"] for a in get(client, "/accounts")["items"]}
-    assert accounts == {"1000": 19791.17, "2100": 25729.17, "2900": 412.0, "5000": 6000.0, "5100": 350.0}
+    assert accounts == {"1000": 19881.58, "2100": 25819.58, "2900": 412.0, "5000": 6000.0, "5100": 350.0}
 
 
 def test_the_entries_are_paged_and_filtered(client):
     first = get(client, "/entries")
-    assert (first["count"], first["total"], first["next_offset"]) == (50, 138, 50)
+    assert (first["count"], first["total"], first["next_offset"]) == (50, 139, 50)
     last = get(client, "/entries?offset=100")
-    assert (last["count"], last["next_offset"], last["items"][-1]["entry_id"]) == (38, None, "GL-30138")
+    assert (last["count"], last["next_offset"], last["items"][-1]["entry_id"]) == (39, None, "GL-30139")
     assert [e["entry_id"] for e in get(client, "/entries?source=PAY-9105-02")["items"]] == ["GL-30098", "GL-30099"]
-    assert get(client, "/entries?account=2900")["total"] == 1 and get(client, "/entries/GL-30138")["source"] is None
+    assert get(client, "/entries?account=2900")["total"] == 1 and get(client, "/entries/GL-30139")["source"] is None
     get(client, "/entries/GL-0", 404)
 
 
@@ -38,7 +38,7 @@ def test_the_reconciliation_finds_three_breaks_and_one_suspense_item(client):
     r = get(client, "/reconciliation")
     assert [(b["source"], b["kind"], b["difference"]) for b in r["breaks"]] == [
         ("CP-4014-1", "reversal_not_posted", -1200.0), ("PAY-9105-02", "posted_twice", 61.5), ("PAY-9108-04", "reversal_not_posted", 233.0)]
-    assert (r["cash_in_the_ledger"], r["cash_by_billing_and_claims"], r["difference"]) == (19791.17, 20284.67, -493.5)
+    assert (r["cash_in_the_ledger"], r["cash_by_billing_and_claims"], r["difference"]) == (19881.58, 20375.08, -493.5)
     assert r["suspense_items"][0]["amount"] == 412.0 and r["breaks_total"] == -905.5 and r["explained"] is True and r["saved"] is False
 
 

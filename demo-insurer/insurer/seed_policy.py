@@ -270,11 +270,18 @@ def cover_on(policy: dict, on_iso: str) -> dict:
                       f"{long_date(on_iso)} is inside it."}
 
 
-def annual_premium(policy: dict) -> float:
-    """The premium for one policy period. One figure for the whole insurer: billing and the policy transactions both use it."""
+def annual_premium(policy: dict, on: str | None = None) -> float:
+    """The annual premium of one policy. One figure for the whole insurer: billing and the policy transactions both use it.
+
+    Without a date it is the premium the policy was issued at. With a date it is the annual premium on that date: an
+    endorsement in effect by then that changes a sum insured changes the premium with it."""
     if policy.get("rated_premium") is not None:   # a policy issued from a quote is charged what the quote was rated at
         return policy["rated_premium"]
-    sched = policy["schedule"]
+    sched = dict(policy["schedule"])
+    if on is not None:
+        for e in sorted(policy["endorsements"], key=lambda x: x["effective"]):
+            if e["effective"] <= on:
+                sched.update(e.get("changes", {}))
     if policy["product"] == "private_motor":
         return float(round(sched["sum_insured"] * 0.04 + 150))
     return float(round(sched["buildings_sum_insured"] * 0.0015 + sched["contents_sum_insured"] * 0.008))
@@ -282,6 +289,25 @@ def annual_premium(policy: dict) -> float:
 
 def term_days(policy: dict) -> int:
     return (date.fromisoformat(policy["period_end"]) - date.fromisoformat(policy["period_start"])).days + 1
+
+
+def endorsement_premiums(policy: dict) -> list[dict]:
+    """The premium each endorsement moved. An endorsement that changes a sum insured changes the annual premium from its
+    effective date, and the difference is charged or returned pro rata for the days left in the period, the effective date
+    and the last day both included (the rule servicing uses for a change, SR-4)."""
+    out, days, end = [], term_days(policy), date.fromisoformat(policy["period_end"])
+    for e in sorted(policy["endorsements"], key=lambda x: x["effective"]):
+        if not e.get("changes"):
+            continue
+        before = annual_premium(policy, (date.fromisoformat(e["effective"]) - timedelta(days=1)).isoformat())
+        after = annual_premium(policy, e["effective"])
+        remaining = (end - date.fromisoformat(e["effective"])).days + 1
+        amount = round((after - before) * remaining / days, 2)
+        if amount:
+            out.append({"endorsement_id": e["endorsement_id"], "effective": e["effective"], "annual_premium_before": before,
+                        "annual_premium_after": after, "days_remaining": remaining, "days_in_the_period": days,
+                        "premium_change": amount})
+    return out
 
 
 def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict:
@@ -308,7 +334,8 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
 
 def build_policy_transactions(today: date, policies: dict) -> dict:
     """The transactions on each policy: how it came to be as it is. One new business transaction for each policy, the
-    non-renewal of POL-2003 and the cancellation of POL-2013."""
+    non-renewal of POL-2003, the cancellation of POL-2013, and one endorsement transaction for each endorsement that
+    moved the premium (they come last, so the other transactions keep their numbers)."""
     out, n = {}, 5001
 
     def add(policy, kind, status, effective, **more):
@@ -317,7 +344,8 @@ def build_policy_transactions(today: date, policies: dict) -> dict:
         n += 1
         out[tid] = {"transaction_id": tid, "policy_id": policy["policy_id"], "type": kind, "status": status,
                     "effective_date": effective, "created_on": more.pop("created_on", effective), "term": 1,
-                    "premium_change": more.pop("premium_change", 0.0), "annual_premium_after": annual_premium(policy),
+                    "premium_change": more.pop("premium_change", 0.0),
+                    "annual_premium_after": more.pop("annual_premium_after", annual_premium(policy)),
                     "reason": more.pop("reason", None), "source": more.pop("source", None),
                     "refund_method": more.pop("refund_method", None), "note": more.pop("note", ""),
                     "by": {"role": more.pop("role", "policy administration")}, "currency": C.currency}
@@ -336,4 +364,11 @@ def build_policy_transactions(today: date, policies: dict) -> dict:
             add(p, "cancellation", "issued", p["cancelled_on"], premium_change=-figures["return_premium"], reason="non_payment",
                 source="insurer", refund_method="pro_rata", role="billing supervisor",
                 note="Cancelled for non-payment of the premium, after a notice of cancellation from the billing system.")
+    for p in policies.values():
+        for moved in endorsement_premiums(p):
+            add(p, "endorsement", "issued", moved["effective"], premium_change=moved["premium_change"],
+                annual_premium_after=moved["annual_premium_after"], reason="change_of_sum_insured", source="insured",
+                note=f"{moved['endorsement_id']}: the annual premium goes from {C.n(moved['annual_premium_before'], 2)} to "
+                     f"{C.n(moved['annual_premium_after'], 2)}. {C.n(abs(moved['annual_premium_after'] - moved['annual_premium_before']), 2)} x "
+                     f"{moved['days_remaining']} / {moved['days_in_the_period']} = {C.n(abs(moved['premium_change']), 2)} for the rest of the period.")
     return out
