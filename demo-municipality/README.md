@@ -70,11 +70,11 @@ Where a public standard has words for the records, the systems use them: Open311
 
 ### Cases: information requests
 
-- `get_information_request_review` gives one whole information request in one call; what the system worked out sits under `added_by_the_authority`. `get_information_request` gives the request as received.
+- `get_information_request_review` gives one whole information request in one call; what the system worked out sits under `added_by_the_authority`. `get_information_request` gives the request as received. For a model-led review: `get_information_request_as_received`, `search_records_held` (no bodies), `get_record_text`, `read_record_texts`, `get_resident_as_recorded` and `work_out_information_figures`, which works out sums and dates only.
 - The deadline uses the clock of the service requests: after 17:00, a weekend day or a holiday of Meridia moves the day the request counts as received; 17:00 exactly does not. Charter Day, 16 Nov 2026, falls inside the counts of FOI-6303 and FOI-6305.
 - On a limit: a request due on the day of the review has 0 days left and is not overdue; exactly 18 hours is within the cost limit; a publication date on the 84th day is within EX-5.
 - Not held is never a refusal: no exemption is applied, and the reply names another body where a search note names one.
-- The save is a draft; nothing releases or refuses a record.
+- The save is a draft; nothing releases or refuses a record. The save refuses a record id not held and a quote not in a record the row cites.
 - Arrival: `information-request` (FOI-6370 onwards, records from DOC-6480, three rotating templates).
 - The redaction part (`cases_redaction`) starts from the latest review saved on a request: `read_record_pages` gives the records page by page, `get_exemption_sections` the exemptions section by section with their public interest tests, `get_redaction_guidance` the guidance, `work_out_redaction_figures` where each passage stands, the names the system lists as disclosed, what is already published and the counts, and `save_redaction_draft` saves a draft that refuses words off their page, a section not held and a record outside the review's scope. FOI-6321 to FOI-6323 have a review saved; FOI-6324 has none.
 
@@ -121,6 +121,7 @@ Where a public standard has words for the records, the systems use them: Open311
 - The save is a draft; it refuses a turn the visit does not hold and a quote that is not in the turn the row cites. Nothing is filed.
 - The right answers of the eleven visits are kept with the seed (`seed_cases_visits.right_answers`) and served by no operation.
 - Arrival: `visit-transcript` (VIS-7370 onwards, three rotating templates).
+
 ### Cases: member enquiries
 
 - `get_member_enquiry` gives an enquiry as the councillor wrote it, with the member's ward and declared interests (DIN-) and the consents of constituents on file for that member (MCN-); with `with_earlier` and `with_protocol` it adds the earlier enquiries with their replies and the protocol MEP-1 to MEP-8. `list_earlier_member_enquiries` and `get_member_enquiry_protocol` give those on their own. The requests and the service guide are read with the existing operations.
@@ -128,6 +129,7 @@ Where a public standard has words for the records, the systems use them: Open311
 - The save is a draft of the briefing and the reply together; it refuses an id not held, a quote not in a record the row names, and a reply paragraph resting on a request of a constituent with no consent for this member on file. Nothing is sent.
 - The right answers of the eleven enquiries are kept with the seed (`seed_cases_member_enquiries.right_answers`) and served by no operation.
 - Arrival: `member-enquiry` (MEQ-8670 onwards, three rotating templates).
+
 ### Cases: notices
 
 - `get_outgoing_notice` gives a notice the authority is about to send, with every paragraph as written and the heading it sits under; `get_resident_language` gives the language a resident reads as the contact team recorded it, or none; `get_plain_language_standard` gives the plain-language standard PLS-1 to PLS-8 with the headings that hold legal duties and rights and the targets. None of them rewrites or marks anything.
@@ -135,6 +137,7 @@ Where a public standard has words for the records, the systems use them: Open311
 - The save is a draft of the plain version, the translation and the table of facts; it refuses a paragraph the notice does not hold, a quote not in the paragraph a row cites, words of a row not in the version sent, and a language that is not the one on record. Nothing is sent.
 - The right answers of the nine notices are kept with the seed (`seed_cases_notices.right_answers`) and served by no operation.
 - No arrival: an officer names the notice by hand before it is sent.
+
 ### Cases: the contact centre
 
 - `find_contact_resident` finds a resident by the words of the name and the address, a date of birth or the reference of a request, with the registry's flag and the people on file as allowed to speak for the resident (SPK-). Where more than one resident matches it gives their ids and names and no address. `list_contact_requests` gives the resident's open and recent requests with every update, only for the resident or a person on file: any other caller answers 403 and nothing is read. `search_contact_guide` and `get_contact_section` give the service guide SG-1 to SG-40 and the contact centre's handbook CCH-1 to CCH-8, each section whole. None of them measures anything.
@@ -283,12 +286,12 @@ These routes need the key.
 - `POST /admin/simulate/building-permit-application` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "building-permit-application", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `POST /admin/simulate/case-ready-for-reply` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "case-ready-for-reply", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/evaluation-marks-in` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "evaluation-marks-in", "item_id": "...", "system": "procurement", "demo_data": true}`.
-- `POST /admin/simulate/inbound-message` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "inbound-message", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/grant-claim` makes one new item arrive in the grants system and tells every subscriber: `{"message": "...", "event_type": "grant-claim", "item_id": "...", "system": "grants", "demo_data": true}`.
-- `POST /admin/simulate/member-enquiry` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "member-enquiry", "item_id": "...", "system": "cases", "demo_data": true}`.
+- `POST /admin/simulate/inbound-message` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "inbound-message", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/information-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "information-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/inspection-booked` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "inspection-booked", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `POST /admin/simulate/licence-application` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "licence-application", "item_id": "...", "system": "licensing", "demo_data": true}`.
+- `POST /admin/simulate/member-enquiry` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "member-enquiry", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/post-item` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "post-item", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/review-file-ready` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "review-file-ready", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/service-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "service-request", "item_id": "...", "system": "cases", "demo_data": true}`.

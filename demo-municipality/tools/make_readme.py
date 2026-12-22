@@ -19,14 +19,19 @@ from municipality_demo.seed import event_makers  # noqa: E402
 PARTS = [("registry", "Registry"), ("licensing", "Licensing: licence applications"),
          ("licensing-permits", "Licensing: building permits"), ("licensing-inspections", "Licensing: inspection reports"),
          ("licensing-renewals", "Licensing: renewals"), ("cases", "Cases: service requests"),
-         ("cases-replies", "Cases: replies"), ("cases-guide", "Cases: the service guide"), ("cases-information", "Cases: information requests"), ("cases-inbox", "Cases: the inbox"), ("cases-post", "Cases: the post"),
+         ("cases-replies", "Cases: replies"), ("cases-guide", "Cases: the service guide"), ("cases-information", "Cases: information requests"),
+         ("cases-rulings", "Cases: legislation, policies and rulings"),
+         ("cases-inbox", "Cases: the inbox"), ("cases-post", "Cases: the post"),
+         ("cases-review", "Cases: review files"), ("cases-visits", "Cases: visits"),
+         ("cases-member-enquiries", "Cases: member enquiries"), ("cases-notices", "Cases: notices"),
+         ("cases-contact", "Cases: the contact centre"),
          ("benefits", "Benefits"),
          ("grants", "Grants"), ("procurement", "Procurement"), ("procurement-suppliers", "Procurement: suppliers"),
          ("council", "Council: agenda items and papers"),
          ("parking", "Parking: notices and appeals"),
          ("housing", "Housing: register applications"),
          ("finance", "Finance: budget bids"),
-         ("records", "Records: retention")]
+         ("records", "Records: retention"), ("records-legacy", "Records: legacy records")]
 EXTRA: list[str] = []
 
 STATUS = ("The agents of [the government pack](../government/README.md) are built against these systems.")
