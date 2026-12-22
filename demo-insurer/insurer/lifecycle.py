@@ -225,7 +225,7 @@ def cancel_policy(data: dict, policy: dict, *, effective: str, reason: str, sour
     policy.update(status="cancelled", cancelled_on=effective, status_note=CANCELLATION_REASONS[reason])
     tx = {"transaction_id": transaction_id, "policy_id": policy["policy_id"], "type": "cancellation", "status": "issued",
           "effective_date": effective, "created_on": today.isoformat(), "term": 1,
-          "premium_change": -figures["return_premium"], "annual_premium_after": annual_premium(policy), "reason": reason,
+          "premium_change": -figures["return_premium"], "annual_premium_after": figures["annual_premium"], "reason": reason,
           "source": source, "refund_method": refund_method, "note": CANCELLATION_REASONS[reason],
           "by": {"name": by, "role": role}, "currency": C.currency}
     data["policy_transactions"][transaction_id] = tx
@@ -299,7 +299,7 @@ def reinstate_policy(data: dict, policy: dict, *, reason: str, by: str, role: st
     tx = {"transaction_id": transaction_id, "policy_id": policy["policy_id"], "type": "reinstatement", "status": "issued",
           "effective_date": effective, "created_on": today.isoformat(), "term": 1,
           "premium_change": -cancellation["premium_change"] if cancellation else 0.0,
-          "annual_premium_after": annual_premium(policy), "reason": reason, "source": "insurer", "refund_method": None,
+          "annual_premium_after": annual_premium(policy, today.isoformat()), "reason": reason, "source": "insurer", "refund_method": None,
           "note": f"Reinstated with effect from {long_date(effective)}, the cancellation date, so there is no gap in cover.",
           "by": {"name": by, "role": role}, "currency": C.currency}
     data["policy_transactions"][transaction_id] = tx

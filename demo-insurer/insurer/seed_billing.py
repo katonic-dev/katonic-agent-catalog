@@ -34,7 +34,9 @@ BILLING_RULES = {
     "rules": [
         {"rule_id": "BR-1", "name": "Payment plans",
          "text": "A policy is paid on one of three plans. Annual: one invoice. Quarterly: four invoices, 91 days apart. Monthly: "
-                 f"twelve invoices, 30 days apart, each with an instalment fee of {C.money(3, 2)}."},
+                 f"twelve invoices, 30 days apart, each with an instalment fee of {C.money(3, 2)}. An endorsement that raises "
+                 "the premium in the middle of the period is billed in one more invoice, on its effective date, with no "
+                 "instalment fee."},
         {"rule_id": "BR-2", "name": "Billing and due dates",
          "text": "An invoice is billed 20 days before its due date. It is past due from the day after its due date while any "
                  "of it is unpaid."},
@@ -246,8 +248,14 @@ def build_billing(today: date, policies: dict) -> dict:
                                        method=METHOD_PATTERN[index % len(METHOD_PATTERN)])
         # An endorsement that moved the premium is billed on its effective date, in an invoice of its own, and the account
         # then shows the annual premium as it stands. An additional premium that has fallen due was paid on its due date.
+        # A premium that goes down is no invoice: the return premium is money held for the payer on the account (BR-9).
         for moved in endorsement_premiums(policies[policy_id]):
             effective_ago = (today - date.fromisoformat(moved["effective"])).days
+            account["annual_premium"] = annual_premium(policies[policy_id], today.isoformat())
+            if moved["premium_change"] < 0:
+                if effective_ago >= 0:   # nothing is returned before the day the change takes effect
+                    account["unapplied_amount"] = round(account["unapplied_amount"] - moved["premium_change"], 2)
+                continue
             due_ago = effective_ago - BILLED_DAYS_BEFORE_DUE
             invoice_id = f"INV-{number}-{len(invs) + 1:02d}"
             invs[invoice_id] = {"invoice_id": invoice_id, "account_id": account["account_id"], "policy_id": policy_id,
@@ -260,7 +268,6 @@ def build_billing(today: date, policies: dict) -> dict:
             if due_ago >= 0:
                 _pay(account, invs, pays, due_ago, moved["premium_change"], account["payment_method"],
                      applied=[(invoice_id, moved["premium_change"])])
-            account["annual_premium"] = moved["annual_premium_after"]
         add(account, invs, pays)
 
     return {"bl_rules": {BILLING_RULES["rules_id"]: copy.deepcopy(BILLING_RULES)}, "bl_accounts": accounts, "bl_invoices": invoices, "bl_payments": payments,

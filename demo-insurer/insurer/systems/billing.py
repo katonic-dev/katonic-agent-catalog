@@ -206,7 +206,8 @@ def build(ctx: Ctx):
                 "read_on": today().isoformat()}
 
     @reg(app, "get", "/accounts/{account_id}/invoices", "list_invoices", "List the invoices of a billing account",
-         "List the invoices of one account, oldest due date first: the invoice id, the instalment, the bill date and the due date, "
+         "List the invoices of one account, oldest due date first: the invoice id, the instalment (or for_endorsement, the "
+         "endorsement an invoice bills when it is not an instalment), the bill date and the due date, "
          "the total, the amount paid, the amount due, and the status on the insurer date: planned (not billed yet), billed (billed "
          "and not yet past due), past_due (with the days past due), paid, written_off or void (cancelled with the policy)." + PAGED)
     def list_invoices(account_id: str = acc_p,
@@ -214,9 +215,9 @@ def build(ctx: Ctx):
                                                                    "paid, written_off or void."),
                       limit: int = LIMIT, offset: int = OFFSET):
         account_or_404(account_id)
-        keys = ("invoice_id", "instalment", "of", "bill_date", "due_date", "total", "amount_paid", "amount_due", "status",
-                "days_past_due", "currency")
-        rows = [{k: v[k] for k in keys} for v in (invoice_view(i, today()) for i in invoices_of(d(), account_id))
+        keys = ("invoice_id", "instalment", "of", "for_endorsement", "bill_date", "due_date", "total", "amount_paid", "amount_due",
+                "status", "days_past_due", "currency")
+        rows = [{k: v[k] for k in keys if k in v} for v in (invoice_view(i, today()) for i in invoices_of(d(), account_id))
                 if not status or v["status"] == status]
         return paged(rows, limit, offset, account_id=account_id)
 
