@@ -417,7 +417,7 @@ def build(ctx: Ctx):
             cancellation: bool = Query(False, description="true to work out the return premium on a cancellation.")):
         p = policy_or_404(policy_id)
         eff = iso(effective_on, "effective_on")
-        annual = annual_premium(p)
+        annual = annual_premium(p, eff)   # the annual premium on that date, with any endorsement in effect by then
         if cancellation:
             answer = return_premium_on_cancellation(p, annual, eff, [c for c in claims_on_policy(d(), policy_id) if c["open"]])
         elif new_annual_premium is None:
