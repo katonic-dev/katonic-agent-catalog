@@ -250,7 +250,7 @@ def main() -> None:
     for example in sorted(p for p in (FRONT / "examples").iterdir() if p.is_file()):
         write(target / "examples" / example.name, front(f"examples/{example.name}"))
     write(target / "companies.json", json.dumps(listed, indent=2) + "\n")
-    shutil.copyfile(REPO / "LICENSE", target / "LICENSE")
+    write(target / "LICENSE", (REPO / "LICENSE").read_text(encoding="utf-8"))  # with the line ends git holds, on any machine
     write(target / ".gitignore", (REPO / ".gitignore").read_text(encoding="utf-8"))
     write(target / MARK, f"{SOURCE}\n{git('rev-parse', 'HEAD')}\n")
 
