@@ -363,3 +363,20 @@ def test_an_endorsement_that_changes_a_sum_insured_moves_the_premium_everywhere_
     assert [e["lines"][0]["debit"] for e in store.data["gl_entries"].values() if e["source"] == "PAY-9149-06"] == [90.41]
     p3 = {l["line"]: l for l in get(client, "/returns/returns/RET-8801/check")["lines"]}["P3"]
     assert (p3["prepared"], p3["by_the_records"], p3["difference"]) == (90.41, 90.41, 0.0)
+
+
+def test_a_cancellation_after_an_endorsement_returns_the_unearned_part_of_the_new_premium(store):
+    from insurer.seed_policy import return_premium
+    from insurer.seed_servicing import return_premium_on_cancellation
+    endorsed, plain = store.data["policies"]["POL-2822"], store.data["policies"]["POL-2821"]
+    r = return_premium(endorsed, TODAY, "pro_rata")
+    assert (r["annual_premium"], r["days_on_risk"], r["earned_premium"], r["return_premium"]) == (730.0, 120, 210.41, 490.0)
+    assert r["earned_premium"] == round(610.0 * 90 / 365 + 730.0 * 30 / 365, 2)      # 90 days at the old premium, 30 at the new
+    assert return_premium(endorsed, TODAY, "short_rate")["return_premium"] == 441.0
+    assert return_premium(endorsed, TODAY, "flat")["return_premium"] == 700.41
+    # servicing counts a cancellation "on" a day, the day before the policy system's date: the same days, the same sum
+    assert return_premium_on_cancellation(endorsed, 730.0, "2026-11-25", [])["amount"] == 490.0
+    # before the endorsement took effect it moves nothing, and a policy without one is worked out as it always was
+    before = return_premium(endorsed, "2026-10-27", "pro_rata")
+    assert (before["annual_premium"], before["return_premium"]) == (610.0, round(610.0 - round(610.0 * 90 / 365, 2), 2))
+    assert len(return_premium(plain, TODAY, "pro_rata")["working"]) == 4

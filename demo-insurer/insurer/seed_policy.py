@@ -312,9 +312,32 @@ def endorsement_premiums(policy: dict) -> list[dict]:
 
 def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict:
     """The premium earned up to a cancellation date and the premium returned, with the working. Cover ends at the start
-    of the cancellation date, so that day is not a day on risk."""
+    of the cancellation date, so that day is not a day on risk.
+
+    An endorsement that moved the premium before the cancellation date counts: what is unearned is the annual premium on
+    the cancellation date for the days left, and what is earned is the premium charged for the period less that."""
     premium, days = annual_premium(policy), term_days(policy)
     on_risk = (date.fromisoformat(effective_iso) - date.fromisoformat(policy["period_start"])).days
+    moved = [m for m in endorsement_premiums(policy) if m["effective"] < effective_iso]
+    if moved:
+        charged = round(premium + sum(m["premium_change"] for m in moved), 2)
+        rate, ids = moved[-1]["annual_premium_after"], ", ".join(m["endorsement_id"] for m in moved)
+        if refund_method == "flat":
+            earned, returned = 0.0, charged
+            working = ["Flat cancellation: the policy is cancelled from its first day, so no premium is earned.",
+                       f"Premium charged for the period, with {ids}: {C.n(charged, 2)}", f"Return premium: {C.money(charged, 2)}"]
+        else:
+            unearned = round(rate * (days - on_risk) / days, 2)
+            earned = round(charged - unearned, 2)
+            returned = unearned if refund_method == "pro_rata" else round(unearned * 0.9, 2)
+            working = [f"Days on risk: {on_risk} of {days}",
+                       f"Premium charged for the period, with {ids}: {C.n(charged, 2)}",
+                       f"Unearned premium, at the annual premium on the cancellation date: {C.n(rate, 2)} x {days - on_risk} / {days} = {C.n(unearned, 2)}",
+                       f"Earned premium: {C.n(charged, 2)} - {C.n(unearned, 2)} = {C.n(earned, 2)}"]
+            working.append(f"Pro rata: the whole unearned premium is returned: {C.money(returned, 2)}" if refund_method == "pro_rata" else
+                           f"Short rate: 90 percent of the unearned premium is returned: {C.n(unearned, 2)} x 0.90 = {C.n(returned, 2)}")
+        return {"annual_premium": rate, "days_in_the_period": days, "days_on_risk": 0 if refund_method == "flat" else on_risk,
+                "earned_premium": earned, "return_premium": returned, "refund_method": refund_method, "working": working}
     if refund_method == "flat":
         earned, returned = 0.0, premium
         working = ["Flat cancellation: the policy is cancelled from its first day, so no premium is earned.",
