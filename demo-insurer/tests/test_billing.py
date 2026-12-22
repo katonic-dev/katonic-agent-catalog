@@ -27,7 +27,7 @@ def test_the_billing_rules_are_ten_numbered_rules(client):
 
 def test_every_account_bills_a_policy_of_the_policy_system_at_its_premium(client, store):
     from insurer.seed_policy import annual_premium, endorsement_premiums
-    assert len(store.data["bl_accounts"]) == 50
+    assert len(store.data["bl_accounts"]) == 80
     for a in store.data["bl_accounts"].values():
         policy = store.data["policies"][a["policy_id"]]
         assert a["holder"] == policy["holder"] and a["annual_premium"] == annual_premium(policy, TODAY)
@@ -41,11 +41,11 @@ def test_an_account_is_found_by_name_or_policy_and_the_list_is_paged(client):
     assert [r["account_id"] for r in get(client, "/billing/accounts?text=Quillby")["items"]] == ["BA-9105"]
     assert [r["account_id"] for r in get(client, "/billing/accounts?text=POL-2013")["items"]] == ["BA-9112"]
     first = get(client, "/billing/accounts?limit=5")
-    assert (first["count"], first["total"], first["next_offset"]) == (5, 50, 5)
-    last = get(client, "/billing/accounts?limit=5&offset=45")
+    assert (first["count"], first["total"], first["next_offset"]) == (5, 80, 5)
+    last = get(client, "/billing/accounts?limit=5&offset=75")
     assert (last["count"], last["next_offset"]) == (5, None)
-    seen = [r["account_id"] for off in range(0, 50, 5) for r in get(client, f"/billing/accounts?limit=5&offset={off}")["items"]]
-    assert len(seen) == len(set(seen)) == 50
+    seen = [r["account_id"] for off in range(0, 80, 5) for r in get(client, f"/billing/accounts?limit=5&offset={off}")["items"]]
+    assert len(seen) == len(set(seen)) == 80
     assert len(get(client, "/billing/accounts?past_due_only=true")["items"]) == 10
     assert client.get("/billing/accounts?limit=500", headers=H).status_code == 422
     assert client.get("/billing/accounts/BA-0000", headers=H).status_code == 404
@@ -204,7 +204,7 @@ def test_a_write_off_is_held_to_the_role(client):
 # ------------------------------------------------------------ the transactions on a policy
 
 def test_every_policy_has_its_transactions(client, store):
-    assert len(store.data["policy_transactions"]) == 53
+    assert len(store.data["policy_transactions"]) == 83
     rows = get(client, "/policy/policies/POL-2013/transactions")["items"]
     assert [(r["type"], r["status"], r["effective_date"], r["reason"]) for r in rows] == [
         ("new_business", "issued", "2026-05-20", None), ("cancellation", "issued", "2026-10-17", "non_payment")]
@@ -313,8 +313,12 @@ def test_every_policy_has_one_billing_account_and_only_the_first_thirteen_are_ca
     accounts = store.data["bl_accounts"]
     assert sorted(a["policy_id"] for a in accounts.values()) == sorted(store.data["policies"])
     plain = [a for a in accounts.values() if a["account_id"] > "BA-9113"]
-    assert len(plain) == 37 and sorted(a["account_id"] for a in plain)[-1] == "BA-9150"
-    assert sorted(a["payment_plan"] for a in plain).count("annual") == 20
+    assert len(plain) == 67 and sorted(a["account_id"] for a in plain)[-1] == "BA-9180"
+    plans = [a["payment_plan"] for a in plain]
+    assert (plans.count("annual"), plans.count("quarterly"), plans.count("monthly")) == (35, 16, 16)
+    # an account keeps its number when the company grows: the accounts of the servicing policies are where they were
+    assert [accounts[f"BA-{n}"]["policy_id"] for n in (9141, 9149, 9150, 9151, 9180)] == [
+        "POL-2801", "POL-2822", "POL-2823", "POL-2701", "POL-2734"]
     for a in plain:
         mine = lambda rows: [r for r in rows.values() if r["account_id"] == a["account_id"]]
         assert a["unapplied_amount"] == 0 and a["billing_method"] == "direct_bill"
@@ -345,7 +349,7 @@ def test_an_endorsement_that_changes_a_sum_insured_moves_the_premium_everywhere_
     # the policy system: one endorsement transaction, and no other policy has one
     endorsed = [t for t in store.data["policy_transactions"].values() if t["type"] == "endorsement"]
     assert [(t["transaction_id"], t["policy_id"], t["status"], t["effective_date"], t["premium_change"], t["annual_premium_after"])
-            for t in endorsed] == [("PTX-5053", "POL-2822", "issued", "2026-10-27", 90.41, 730.0)]
+            for t in endorsed] == [("PTX-5083", "POL-2822", "issued", "2026-10-27", 90.41, 730.0)]
     assert [p["policy_id"] for p in store.data["policies"].values() if endorsement_premiums(p)] == ["POL-2822"]
     # billing: an invoice of its own, paid, and the account shows the annual premium as it stands
     account = get(client, "/billing/accounts/BA-9149")
@@ -357,7 +361,7 @@ def test_an_endorsement_that_changes_a_sum_insured_moves_the_premium_everywhere_
     stands = lambda on: get(client, f"/servicing/policies/POL-2822/as-it-stands?on={on}")["annual_premium"]
     assert (stands("2026-10-26"), stands("2026-10-27"), stands(TODAY)) == (610.0, 730.0, 730.0)
     # commission, the ledger and the premium return
-    line = [l for l in store.data["pd_statements"]["CST-7206"]["lines"] if l["transaction_id"] == "PTX-5053"]
+    line = [l for l in store.data["pd_statements"]["CST-7206"]["lines"] if l["transaction_id"] == "PTX-5083"]
     assert [(l["commissionable_premium"], l["rate"], l["amount"]) for l in line] == [(90.41, 0.15, 13.56)]
     assert store.data["pd_statements"]["CST-7206"]["total"] == 211.56
     assert [e["lines"][0]["debit"] for e in store.data["gl_entries"].values() if e["source"] == "PAY-9149-06"] == [90.41]

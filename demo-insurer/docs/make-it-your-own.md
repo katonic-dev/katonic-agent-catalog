@@ -26,7 +26,7 @@ All of it is in `demo-insurer/insurer/`.
 | Underwriting guidelines, appetite, submissions, renewals | `seed_underwriting.py` | Carries its own records. |
 | Servicing rules, change and certificate requests, brokers | `seed_servicing.py` | Reads the policies and their premium of record, and its brokers from the register in `seed_producers.py`. Holds no policy of its own. |
 | Complaints, conduct rules, audit files, publications, disputes | `seed_conduct.py` | Carries its own records. |
-| Leakage review, fraud check, investigation files | `seed_investigations.py` | Carries its own records. |
+| Leakage review, fraud check, investigation files | `seed_investigations.py` | Reads its policies from `seed_policy.py`. Carries its own claims, parties and notices. |
 | Binders, treaties, bordereaux, partners | `seed_reinsurance.py` | Carries its own records. |
 | Product catalogue, pricing segments, exposure warehouse | `seed_portfolio.py` | Carries its own records. |
 | Reserving triangles | `seed_reserving.py` | Carries its own figures. |
@@ -123,7 +123,7 @@ An agent tested on the twin calls operations by name. To run it on a live core s
 Said plainly, so that nobody finds it later:
 
 - **No tax, and not every clock.** No sum takes a tax, so there is no tax rate to set. The complaint, cooling-off and loss notice clocks are settings; the other clocks are constants in the seed files.
-- **Half the desks carry their own records.** Health, underwriting, servicing, conduct, investigations, reinsurance, portfolio, quotes and reserving do not follow the shared policies and claims. Servicing reads the one premium of a policy; the renewal review still holds its own.
+- **Some desks still carry their own records.** Health, conduct, reinsurance, portfolio, quotes and reserving do not follow the shared policies and claims, and the commercial policies of underwriting, with their brokers, are its own. Servicing reads the policies, the premium of record, the claims and the brokers of the shared systems. The renewal review reads the premium of record of a policy in the policy system. Investigations reads its policies from the policy system and still holds its own claims.
 - **No case kit.** A planted case is spread over a seed file, `SCENARIOS.md` and a test. The five steps above are the whole of the help.
 - **The structure is fixed.** A claim has one type and one set of reserves. A wording has one version. There is no field for tax, a no-claims discount, salvage, depreciation or a diagnosis code. Adding one is a change to code.
 - **Sample size.** The lists return every record at once, and the company holds tens of records where a twin needs thousands.
