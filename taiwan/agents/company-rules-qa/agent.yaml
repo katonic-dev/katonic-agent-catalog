@@ -1,0 +1,57 @@
+id: company-rules-qa
+name: 公司規章問答
+pack: taiwan
+area: 員工服務
+summary: >
+  回答員工關於公司三份規章的問題：費用報銷辦法 FYR-1 至 FYR-7、合約條款手冊 HYR-1 至 HYR-8、公文處理規定 WSR-1 至 WSR-8 及公文用語。每個答覆只依據讀到的條文，每句話後面附上條文編號，每個金額、天數和層級都是條文自己的。答覆的第一行是三種狀態之一：依公司規章回答、公司規章只回答了一部分，或公司規章沒有規定。它不查閱任何一份報銷單、合約或公文，不計算，不核准、不退回、不修改任何內容。
+
+type: conversational
+form: answering
+started_by: 員工提出的一個問題
+
+meets_people_through: chat
+application: Work Room
+
+platform:
+  kind: chat
+  tier: balanced
+
+# A company keeps its rules as documents in a knowledge source. Here the simulated company's three systems each serve
+# their own rule set as numbered records, so that the agent can be tried before any document store is connected. The
+# same texts are kept as documents in taiwan/library/. The agent holds the three reads of the rules and no read of a
+# claim, a contract or a document: that, and not its instructions, is what keeps it from discussing one person's case.
+needs:
+  - id: finance-system
+    kind: api
+    required: true
+    label: 公司的財務系統：讀取公司費用報銷辦法
+    operations:
+      - get_expense_rules
+  - id: legal-system
+    kind: api
+    required: true
+    label: 公司的法務系統：讀取合約條款手冊
+    operations:
+      - get_contract_playbook
+  - id: office-system
+    kind: api
+    required: true
+    label: 公司的行政部系統：讀取公文處理規定及公文用語
+    operations:
+      - get_document_rules
+  - id: document-store-server
+    kind: server
+    required: false
+    label: 可選。公司把規章存放在文件系統中的情況下，Catalog 中讀取該系統的 MCP 伺服器
+    met_by: [Atlassian, Notion, Box]
+
+demo_taiwan_company_systems: [finance, legal, office]
+
+stops_for_a_person:
+  - 它不查閱任何一份報銷單、合約或公文。報銷單由財務專員答覆，合約由法務專員答覆，公文由行政部文書專員答覆。
+  - 規章沒有規定的事項，AI 代理如實說明，不以一般常識補充。由主管該規章的部門決定。
+  - 它不計算。限額、天數和層級都是條文自己的數字，合計和差額由員工或負責的專員計算。
+  - 它不核准、不退回、不修改任何報銷單、合約或公文，也不解釋法律。
+
+# It saves nothing and changes nothing. All three operations read.
+changes: []
