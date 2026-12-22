@@ -386,8 +386,8 @@ def build(ctx: Ctx):
          "endorsements_not_yet_in_effect list the endorsements on each side of the date; changed_by_endorsement says which figure "
          "an endorsement changed, from what to what and from which date. interested_parties lists the parties named in the "
          "schedule. waiver_of_rights_of_recovery says whether the wording or an endorsement holds a waiver. annual_premium is "
-         "the premium for the period. With no date the insurer date is used. It reads policies of the policy system and the "
-         "policies held in this system (POL-28..). Use this answer and do not work out days or pick a limit yourself. It "
+         "the premium for the period. With no date the insurer date is used. It reads the policy from the policy system, "
+         "as it stands. Use this answer and do not work out days or pick a limit yourself. It "
          "changes nothing.")
     def get_policy_as_it_stands_on_date(policy_id: str = pol_p,
                                         on: str | None = Query(None, description="The date, as YYYY-MM-DD, for example 2026-10-12. "

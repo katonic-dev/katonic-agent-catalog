@@ -24,7 +24,7 @@ All of it is in `demo-insurer/insurer/`.
 | Quotes and the rating tables | `seed_quotes.py` | |
 | Health schemes, members, medical policies, provider contracts | `seed_health.py` | Carries its own records. |
 | Underwriting guidelines, appetite, submissions, renewals | `seed_underwriting.py` | Carries its own records. |
-| Servicing rules, change and certificate requests, brokers | `seed_servicing.py` | Reads the policies and their premium of record. Holds ten policies of its own. |
+| Servicing rules, change and certificate requests, brokers | `seed_servicing.py` | Reads the policies and their premium of record. Holds no policy of its own. |
 | Complaints, conduct rules, audit files, publications, disputes | `seed_conduct.py` | Carries its own records. |
 | Leakage review, fraud check, investigation files | `seed_investigations.py` | Carries its own records. |
 | Binders, treaties, bordereaux, partners | `seed_reinsurance.py` | Carries its own records. |

@@ -38,6 +38,12 @@ def commission(tx: dict, product: str) -> float:
     return round(tx["premium_change"] * RATES[product], 2)
 
 
+# The ten policies of the servicing cases. Five are placed by the brokers servicing deals with (BRK-75..) and five were
+# sold direct, so no agency is paid commission on them.
+NOT_SOLD_BY_AN_AGENCY = frozenset({"POL-2801", "POL-2802", "POL-2803", "POL-2811", "POL-2812", "POL-2813", "POL-2814", "POL-2821",
+                                   "POL-2822", "POL-2823"})
+
+
 def build_producers(today: date, policies: dict, transactions: dict) -> dict:
     producers = {}
     for pid, name, code, contact, appointed_ago, licences in PRODUCERS:
@@ -49,6 +55,8 @@ def build_producers(today: date, policies: dict, transactions: dict) -> dict:
                           "policies": [], "currency": C.currency}
     ids = list(producers)
     for n, policy_id in enumerate(sorted(policies)):
+        if policy_id in NOT_SOLD_BY_AN_AGENCY:
+            continue
         if policy_id == "POL-2013":
             producers["PRD-7101"]["policies"].append(policy_id)
         elif n % 4:
