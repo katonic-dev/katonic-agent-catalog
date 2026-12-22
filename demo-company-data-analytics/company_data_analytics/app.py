@@ -15,6 +15,7 @@ from . import events
 from .common import Ctx, public_scheme, DemoJSONResponse, FastAPIOffline, make_auth, not_found
 from .config import COMPANY_NAME, SERVICE_NAME, SIMULATED_NOTICE, load_settings
 from .webhook_check import refuse_reason
+from .connect import install_connect
 from .mcp_doors import install_mcp
 from .store import Store
 from .systems import catalogue, masterdata, models, pipelines, reporting, warehouse
@@ -251,6 +252,11 @@ def create_app(env: dict | None = None) -> FastAPI:
     async def _err(_: Request, exc: HTTPException):
         return DemoJSONResponse({"detail": exc.detail, "applied": False}, status_code=exc.status_code)
 
+    # ------------------------------------------------------------ connect page
+    install_connect(app, name=SERVICE_NAME, notice=SIMULATED_NOTICE, slug="company-data-analytics",
+                    key_setting="COMPANY_API_KEY", systems=[(mod.KEY, mod.TITLE) for mod, _ in subs],
+                    auth_enabled=settings.auth_enabled)
+
     # ------------------------------------------------------------ landing
     @app.get("/", include_in_schema=False)
     async def landing(request: Request):
@@ -284,6 +290,9 @@ Every JSON answer carries <code>"demo_data": true</code> and the header <code>X-
 (or <code>Authorization: Bearer ...</code>). The key is not shown here.</p>
 <h2>The systems</h2>
 <table><tr><th>System</th><th>API docs</th><th>OpenAPI document</th><th>MCP addresses</th></tr>{''.join(rows)}</table>
+<h2>Connect an agent</h2>
+<p>The <a href="{root}/connect">Connect page</a> writes a ready project file for an MCP client, with this
+service's address filled in and a choice of what the agent may do.</p>
 <h2>Open items</h2><table>{count_rows}</table>
 <h2>Start again</h2>
 <p>Send <code>POST {html.escape(root)}/admin/reset</code> with the key. This puts all data back to the starting point.
