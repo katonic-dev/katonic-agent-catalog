@@ -931,7 +931,7 @@ This part sets the research beside the simulated insurer, system by system. A ga
 - **Covered for personal lines: quote, bind and issue.** The `quotes` system takes a quote from draft through rating, referral and binding to an issued policy. The underwriting system, for commercial submissions, still reads submissions and saves drafts.
 - **Differs: status values.** The simulator has `in_force`, `lapsed` and `cancelled`. Real systems also show a policy that is scheduled to cancel, one that is delinquent, and one that is not being renewed.
 - **Differs: identifiers.** Real systems keep an internal id and a separate policy number, and a new number for each term or a term number. The simulator uses one id, `POL-2001`, and one period.
-- **Covered in part: premium on the policy.** The policy record holds no premium. The transactions on a policy and the billing account give the annual premium, and servicing and the renewal review read that one figure.
+- **Covered in part: premium on the policy.** The policy record holds no premium, except `rated_premium` on a policy issued from a quote. The transactions on a policy and the billing account give the annual premium, and servicing reads that one figure; the renewal review reads it for a policy held in the policy system and holds its own for the commercial policies.
 
 ### Billing and collections
 
