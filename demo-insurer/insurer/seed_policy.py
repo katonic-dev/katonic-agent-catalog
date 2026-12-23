@@ -477,7 +477,9 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
     is the premium charged less what is unearned: each day on risk at the annual premium in force on that day, to within
     a cent for each amount charged. A short rate keeps 10 percent of the unearned premium of the cover that ran. The
     premium of an endorsement that had not started, added or returned, is left out of that 10 percent, so such an
-    endorsement leaves what is kept as it was. No less than nothing and no more than the premium charged is unearned, and
+    endorsement leaves what is kept as it was, unless a limit below binds: a reduction that had not started and returns more
+    than that 90 percent leaves a return of 0.00, so the insurer keeps less than 10 percent, and the outer limits on what
+    is unearned can move what is kept by a cent. No less than nothing and no more than the premium charged is unearned, and
     nothing below zero and nothing above the unearned premium is returned. The limits apply to the cover that ran, and the
     premium of an endorsement that had not started is added after them. They are guards for a premium of a few dollars:
     where the premium charged is itself a cent below zero, nothing is unearned and nothing is returned.
@@ -495,9 +497,10 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
     charged_line = ([f"Premium charged for the period, with {', '.join(m['endorsement_id'] for m in moved)}: {C.n(charged, 2)}"]
                     if moved else [])
     if refund_method == "flat":
-        earned, unearned, returned = 0.0, charged, charged
+        unearned = returned = max(0.0, charged) + 0.0        # nothing below zero, even by the cents of rounded endorsements
+        earned = round(charged - unearned, 2) + 0.0
         working = ["Flat cancellation: the policy is cancelled from its first day, so no premium is earned.", *charged_line,
-                   f"Return premium: {C.money(charged, 2)}"]
+                   f"Return premium: {C.money(returned, 2)}"]
     elif not moved:
         # No endorsement moved the premium: one annual premium for every day. What is returned is rounded, a half cent up,
         # and what is earned is the rest.
@@ -526,7 +529,7 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
         in_all = round(sum(parts), 2) + 0.0         # outside the limits only by the cents the parts were rounded by
         not_started = round(sum(m["premium_change"] for m in never_started), 2) + 0.0
         # The limits hold the unearned premium of the cover that ran between nothing and what that cover was charged; the
-        # premium of an endorsement that had not started is added after them, so it leaves what is kept as it was.
+        # premium of an endorsement that had not started is added after them, so, short of the zero floor, it leaves what is kept as it was.
         ran = round(in_all - not_started, 2) + 0.0
         on_cover = max(0.0, min(round(charged - not_started, 2), ran)) + 0.0
         unearned = max(0.0, min(charged, round(on_cover + not_started, 2))) + 0.0

@@ -62,7 +62,8 @@ BILLING_RULES = {
          "text": "On or after the cancellation date in the notice, when any past due amount is still unpaid, the policy is "
                  "cancelled for non-payment with effect from that cancellation date. Payment of everything past due before the "
                  "policy is cancelled ends the delinquency and the policy stays in force. A credit for a lower premium that "
-                 "leaves nothing past due ends it in the same way, on the day the lower premium takes effect."},
+                 "leaves nothing past due ends it in the same way, on the day the lower premium takes effect, and no earlier "
+                 "than the day of a reminder or a notice already sent on it."},
         {"rule_id": "BR-8", "name": "Reinstatement",
          "text": "A policy cancelled for non-payment is reinstated without a gap in cover when three things hold: the money "
                  "held on the account covers everything that was past due, fees included; it is 30 days or less since the "

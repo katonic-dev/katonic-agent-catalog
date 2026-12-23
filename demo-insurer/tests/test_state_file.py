@@ -28,7 +28,7 @@ def test_a_change_is_there_at_the_next_start(tmp_path):
 
 
 def test_a_file_saved_from_other_starting_records_is_not_read(tmp_path, caplog, monkeypatch):
-    """A file an earlier build left, or one saved before a seed file was changed, holds another company: fewer policies,
+    """A file an earlier build left, or one saved before a starting record was changed, holds another company: fewer policies,
     other figures. Reading it would give a company that is half one and half the other, so the service starts from its
     own starting records."""
     client, store = start(tmp_path)
