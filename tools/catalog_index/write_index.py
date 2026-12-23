@@ -63,7 +63,7 @@ def load(path: Path):
     return yaml.load(read(path), Loader=LOADER) or {}
 
 
-CJK = re.compile(r"[\u4e00-\u9fff]")
+CJK = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
 
 
 def first_sentence(summary: str) -> str:
@@ -152,7 +152,7 @@ def gather(packs: list) -> tuple:
             waiting = [c for c in changes if c.get("waits_for_approval")]
             figures["tests"] += len(tests)
             figures["nothing_connected_first"] += bool(tests) and any(
-                words in str(tests[0].get("name", "")) for words in ("othing connected", "未连接任何系统", "未連線任何系統"))
+                words in str(tests[0].get("name", "")) for words in ("othing connected", "未连接任何系统", "未連線任何系統", "システム未接続"))
             figures["type:" + str(agent.get("type"))] += 1
             figures["writing_tools"] += len(changes)
             figures["waiting_tools"] += len(waiting)
@@ -266,6 +266,7 @@ def front_page(block: str) -> str:
 OPENINGS = {
     "zh-CN": ("个带测试的示例", "个 AI 智能体示例"),  # Simplified Chinese, as written in mainland China
     "zh-TW": ("個附測試的範例", "個 AI 代理範例"),  # Traditional Chinese, as written in Taiwan
+    "ja": ("件のテスト付きサンプル", "件の AI エージェントのサンプル"),  # Japanese
 }
 
 
