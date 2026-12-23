@@ -215,7 +215,7 @@ def test_a_policy_built_as_cancelled_stops_on_a_day_inside_its_period():
     A day outside the period stops the build with the policy named: no return premium can be worked out for it."""
     import pytest
     from datetime import date
-    from insurer.seed_policy import _dated, _motor, build_policies
+    from insurer.seed_policy import _dated, _home, _motor, build_policies
     today = date.fromisoformat(TODAY)
 
     def row(**fields):       # a policy that started 20 days before the insurer date
@@ -229,6 +229,17 @@ def test_a_policy_built_as_cancelled_stops_on_a_day_inside_its_period():
         _dated(row(status="cancelled"), today)                                                        # 40 days back, before it started
     with pytest.raises(ValueError, match="outside its period"):
         _dated(row(status="cancelled", cancelled_ago=-400), today)                                    # after the period ended
+    with pytest.raises(ValueError, match="outside its period"):
+        _dated(row(status="cancelled", cancelled_ago=21), today)                                      # the day before it started
+    # a cancellation still to come is not built as one: the policy is in force until then
+    assert _dated(row(status="cancelled", cancelled_ago=0), today)["cancelled_on"] == TODAY
+    with pytest.raises(ValueError, match="POL-9999 is built as cancelled with effect from 2026-11-27, after the insurer date"):
+        _dated(row(status="cancelled", cancelled_ago=-1), today)
+    # a home row is held to the same days
+    home = _home("POL-9998", "Test Holder", "2 Test Street, Tallowby, Meridia", 200000, 30000, 250, 20, status="cancelled", cancelled_ago=5)
+    assert _dated(home, today)["cancelled_on"] == "2026-11-21"
+    with pytest.raises(ValueError, match="POL-9998 is built as cancelled with effect from 2026-10-17, which is outside its period"):
+        _dated(_home("POL-9998", "Test Holder", "2 Test Street, Tallowby, Meridia", 200000, 30000, 250, 20, status="cancelled"), today)
     # a period has at least one day: the sums divide by the days of the period
     assert (_dated(row(term=1), today)["period_start"], _dated(row(term=1), today)["period_end"]) == ("2026-11-06", "2026-11-06")
     for term in (0, -5):
@@ -238,7 +249,6 @@ def test_a_policy_built_as_cancelled_stops_on_a_day_inside_its_period():
     policies = build_policies(today)
     stopped = [p for p in policies.values() if p["status"] == "cancelled"]
     assert [(p["policy_id"], p["cancelled_on"]) for p in stopped] == [("POL-2013", "2026-10-17")]
-    assert all(p["period_start"] <= p["cancelled_on"] <= p["period_end"] for p in stopped)
     assert not [key for p in policies.values() for key in p if key.startswith("_")]
 
 
@@ -302,6 +312,8 @@ def test_from_the_end_of_the_notice_to_cancellation_payment_and_reinstatement(cl
     client.post("/admin/mark", headers=H)
     done = post(client, "/billing/delinquencies/DLQ-9304/cancel-policy", {"requested_by": "Ines Calloway"})
     assert done["cancelled_with_effect_from"] == "2026-11-20" and done["invoices_voided"][0] == "INV-9105-04"
+    assert done["interested_parties_to_notify"] == [] and done["message"] == (
+        "POL-2006 is cancelled for non-payment with effect from 20 Nov 2026.")
     policy = get(client, "/policy/policies/POL-2006")
     assert (policy["status"], policy["cancelled_on"], policy["status_note"]) == ("cancelled", "2026-11-20", "Cancelled for non-payment of the premium.")
     assert get(client, "/policy/policies/POL-2006/cover?on=2026-11-21")["in_force"] is False
@@ -1288,6 +1300,69 @@ def test_one_schedule_on_a_date_for_the_policy_system_servicing_a_renewal_and_a_
     assert (worked()["deductible"], worked()["amount_payable"]) == (400.0, 1830.0)
 
 
+def test_the_accommodation_limit_follows_the_latest_endorsement_and_every_reader_says_where_it_came_from(client, store):
+    """Clause 3.3: the alternative accommodation limit is 10 percent of the buildings sum insured unless the latest endorsement
+    that changes either names it. Servicing, the policy system and a settlement read it alike and say where it came from."""
+    from insurer.seed_policy import accommodation_limit_set_by, schedule_on
+    policy = store.data["policies"]["POL-2822"]          # buildings 220,000.00, limit 22,000.00
+    names = {"endorsement_id": "END-A", "title": "Accommodation", "text": "", "changes": {"alternative_accommodation_limit": 40000.0}}
+    raises = {"endorsement_id": "END-B", "title": "Buildings", "text": "", "changes": {"buildings_sum_insured": 300000.0}}
+    first_names = {**policy, "endorsements": [{**names, "effective": "2026-11-01"}, {**raises, "effective": "2026-11-10"}]}
+    assert (schedule_on(first_names, "2026-11-05")["alternative_accommodation_limit"], accommodation_limit_set_by(first_names, "2026-11-05")) == (40000.0, "END-A")
+    assert (schedule_on(first_names, "2026-11-10")["alternative_accommodation_limit"], accommodation_limit_set_by(first_names, "2026-11-10")) == (30000.0, None)
+    first_raises = {**policy, "endorsements": [{**raises, "effective": "2026-11-01"}, {**names, "effective": "2026-11-10"}]}
+    assert schedule_on(first_raises, "2026-11-05")["alternative_accommodation_limit"] == 30000.0
+    assert (schedule_on(first_raises, "2026-11-10")["alternative_accommodation_limit"], accommodation_limit_set_by(first_raises, "2026-11-10")) == (40000.0, "END-A")
+    # through the operations: a buildings change moves the limit, servicing says so in a row, the policy system agrees
+    policy["endorsements"].append({**raises, "effective": "2026-11-01"})
+    policy["endorsements"].append({"endorsement_id": "END-C", "title": "Lender", "text": "", "effective": "2026-11-05",
+                                   "changes": {"interested_parties": ["Harrowgate Lending Ltd"]}})
+    policy["endorsements"].append({"endorsement_id": "END-D", "title": "Contents", "text": "", "effective": "2026-12-10",
+                                   "changes": {"contents_sum_insured": 60000.0}})
+    stands = get(client, f"/servicing/policies/POL-2822/as-it-stands?on={TODAY}")
+    assert stands["schedule_on_the_date"]["alternative_accommodation_limit"] == 30000.0
+    assert stands["schedule_on_the_date"]["contents_sum_insured"] == 50000.0                # END-D is not yet in effect
+    assert stands["interested_parties"] == ["Harrowgate Lending Ltd"]
+    rows = {(r["endorsement_id"], r["field"]): r for r in stands["changed_by_endorsement"]}
+    limit = rows[("END-B", "alternative_accommodation_limit")]
+    assert (limit["from"], limit["to"]) == (22000.0, 30000.0) and limit["sentence"] == (
+        "With it, the alternative accommodation limit, 10 percent of the buildings sum insured by clause 3.3, went from "
+        "USD 22,000.00 to USD 30,000.00.")
+    assert rows[("END-C", "interested_parties")]["sentence"] == (
+        "END-C, effective 5 Nov 2026, changed the interested parties from none to Harrowgate Lending Ltd.")
+    read = get(client, "/policy/policies/POL-2822")["schedule_as_it_stands"]
+    assert (read["alternative_accommodation_limit"], read["contents_sum_insured"]) == (30000.0, 50000.0)
+    assert read["interested_parties"] == ["Harrowgate Lending Ltd"]
+    assert get(client, "/policy/policies/POL-2013")["schedule_as_it_stands"] == store.data["policies"]["POL-2013"]["schedule"]
+    # a settlement note names where the limit came from: clause 3.3's share, or the endorsement that sets it
+    claim = store.data["claims"]["CLM-4011"]                 # POL-2015, buildings 330,000.00, loss on 14 Nov 2026
+    assert claim["loss_date"] == "2026-11-14"
+    next(iter(claim["documents"].values())).setdefault("lines", []).append(
+        {"line_id": "LX", "description": "Hotel while the kitchen is repaired", "category": "alternative_accommodation", "amount": 40000.0})
+    row = lambda: next(r for r in post(client, "/claims/claims/CLM-4011/settlement/calculate", {"excluded_lines": []})["lines"]
+                       if r["line_id"] == "LX")
+    assert (row()["allowed"], row()["note"]) == (33000.0, "Limited to USD 33,000.00, 10 percent of the buildings sum insured, by clause 3.3.")
+    store.data["policies"]["POL-2015"]["endorsements"].append(
+        {"endorsement_id": "END-E", "title": "Accommodation", "text": "", "effective": "2026-11-01",
+         "changes": {"alternative_accommodation_limit": 20000.0}})
+    assert (row()["allowed"], row()["note"]) == (
+        20000.0, "Limited to USD 20,000.00, the alternative accommodation limit that endorsement END-E sets, by clause 3.3.")
+    # an endorsement's limit applies only when it was in effect on the date of the loss
+    store.data["policies"]["POL-2015"]["endorsements"][0]["effective"] = "2026-11-20"
+    late = client.post("/claims/claims/CLM-4011/settlement/calculate", headers=H, json={
+        "excluded_lines": [], "endorsement_limits": [{"line_id": "DOC-4011-3-L3", "endorsement_id": "END-2015-1"}]})
+    assert late.status_code == 409 and late.json()["detail"] == (
+        "END-2015-1 takes effect on 20 Nov 2026. It was not in effect on 14 Nov 2026, the date of the loss of CLM-4011, so its "
+        "limit does not apply. Nothing was worked out.")
+    # get_claim gives the insured item as the schedule on the date of the loss gives it
+    motor = store.data["policies"]["POL-2001"]
+    motor["endorsements"].append({"endorsement_id": "END-F", "title": "Registration", "text": "", "effective": "2026-11-18",
+                                  "changes": {"registration": "MR-0001-Z"}})
+    assert "MR-0001-Z" not in get(client, "/claims/claims/CLM-4001")["insured_item"]      # loss on 17 Nov 2026
+    motor["endorsements"][-1]["effective"] = "2026-11-17"
+    assert get(client, "/claims/claims/CLM-4001")["insured_item"].endswith("registration MR-0001-Z")
+
+
 def test_a_cancellation_names_the_lender_on_the_schedule(client, store):
     """POL-2821 names a lender. A cancellation says who must be told. A policy with no such party names nobody."""
     lender = ["Otterbank Home Loans Ltd"]
@@ -1302,6 +1377,25 @@ def test_a_cancellation_names_the_lender_on_the_schedule(client, store):
         "POL-2821 is cancelled with effect from 26 Nov 2026. Otterbank Home Loans Ltd is named on the schedule as an "
         "interested party and must be told of the cancellation.")
     assert store.data["policy_transactions"][done["transaction"]["transaction_id"]]["interested_parties_to_notify"] == lender
+    assert done["figures"]["return_premium"] == 447.53
     plain = post(client, "/policy/policies/POL-2001/cancel", body)
     assert plain["interested_parties_to_notify"] == [] and plain["message"] == "POL-2001 is cancelled with effect from 26 Nov 2026."
     assert "interested_parties_to_notify" not in store.data["policy_transactions"][plain["transaction"]["transaction_id"]]
+
+
+def test_a_lender_is_named_by_billing_and_servicing_as_by_the_policy_system(client, store):
+    """A cancellation for non-payment and servicing's cancellation sum name the party the schedule names, like cancel_policy."""
+    lender = ["Otterbank Home Loans Ltd"]
+    sums = get(client, "/servicing/policies/POL-2821/premium-adjustment?effective_on=2026-11-25&cancellation=true")
+    assert sums["interested_parties_to_notify"] == lender and sums["note"].endswith(
+        "Otterbank Home Loans Ltd is named on the schedule as an interested party and must be told of the cancellation.")
+    plain = get(client, "/servicing/policies/POL-2012/premium-adjustment?effective_on=2026-11-25&cancellation=true")
+    assert plain["interested_parties_to_notify"] == [] and plain["note"] == "A return premium of USD 346.73 for the days after the cancellation date."
+    # a lender on the schedule of POL-2006, whose delinquency DLQ-9304 has reached cancellation
+    store.data["policies"]["POL-2006"]["schedule"]["interested_parties"] = ["Saltcombe Building Society"]
+    done = post(client, "/billing/delinquencies/DLQ-9304/cancel-policy", {"requested_by": "Ines Calloway"})
+    assert done["interested_parties_to_notify"] == ["Saltcombe Building Society"] and done["message"] == (
+        "POL-2006 is cancelled for non-payment with effect from 20 Nov 2026. Saltcombe Building Society is named on the "
+        "schedule as an interested party and must be told of the cancellation.")
+    tx = store.data["policy_transactions"][done["policy_transaction_id"]]
+    assert tx["interested_parties_to_notify"] == ["Saltcombe Building Society"]

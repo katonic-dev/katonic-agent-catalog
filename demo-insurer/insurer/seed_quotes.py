@@ -10,7 +10,7 @@ from .company import C
 
 from datetime import date, timedelta
 
-from .seed_policy import d_ago, d_ahead
+from .seed_policy import accommodation_limit, d_ago, d_ahead
 
 VALID_DAYS, START_WITHIN_DAYS, MINIMUM_PREMIUM = 30, 30, 200.0
 PRODUCTS = {
@@ -157,7 +157,7 @@ def policy_from(quote: dict, policy_id: str) -> dict:
     else:
         schedule = {"insured_home": quote["applicant"]["address"], "buildings_sum_insured": float(risk["buildings_sum_insured"]),
                     "contents_sum_insured": float(risk["contents_sum_insured"]), "deductible": float(risk["deductible"]),
-                    "alternative_accommodation_limit": round(risk["buildings_sum_insured"] * 0.10, 2), "listed_items": [], "currency": C.currency}
+                    "alternative_accommodation_limit": accommodation_limit(risk["buildings_sum_insured"]), "listed_items": [], "currency": C.currency}
     return {"policy_id": policy_id, "product": quote["product"], "wording_id": product["wording_id"], "wording_version": product["wording_version"],
             "holder": quote["applicant"]["name"], "address": quote["applicant"]["address"], "status": "in_force",
             "status_note": f"Issued from quote {quote['quote_id']}.", "schedule": schedule, "endorsements": [],
