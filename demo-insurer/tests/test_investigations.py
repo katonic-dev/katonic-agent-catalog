@@ -170,6 +170,10 @@ def test_a_claim_on_a_policy_no_system_holds_stops_the_build():
     without = {k: v for k, v in policies.items() if k != "POL-2011"}      # a closed claim of the leakage review
     with pytest.raises(ValueError, match="CLM-6101 is on POL-2011"):
         build_investigations(TODAY_D, without)
+    for claim_id, policy_id in (("CLM-6301", "POL-2721"), ("CLM-6309", "POL-2734")):   # referred claims, read against their policy
+        without = {k: v for k, v in policies.items() if k != policy_id}
+        with pytest.raises(ValueError, match=f"{claim_id} is on {policy_id}, which the policy system does not hold"):
+            build_investigations(TODAY_D, without)
 
 
 def test_the_policies_of_the_investigations_cases_are_policies_of_the_one_company(client, store):

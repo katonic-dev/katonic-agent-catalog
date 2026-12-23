@@ -27,7 +27,7 @@ def test_a_change_is_there_at_the_next_start(tmp_path):
     assert client.get("/investigations/claims/CLM-6203", headers=H).json()["policy"]["status"] == "cancelled"
 
 
-def test_a_file_saved_from_other_starting_records_is_not_read(tmp_path, caplog):
+def test_a_file_saved_from_other_starting_records_is_not_read(tmp_path, caplog, monkeypatch):
     """A file an earlier build left, or one saved before a seed file was changed, holds another company: fewer policies,
     other figures. Reading it would give a company that is half one and half the other, so the service starts from its
     own starting records."""
@@ -52,6 +52,16 @@ def test_a_file_saved_from_other_starting_records_is_not_read(tmp_path, caplog):
         assert client.get("/investigations/claims/CLM-6203", headers=H).status_code == 200
         assert client.get("/investigations/claims/CLM-6203/indicators", headers=H).status_code == 200
         assert "State file ignored" in caplog.text and "other starting records" in caplog.text
+
+    # a starting record changed between two starts: another figure, so the saved file is not read
+    path.write_text(json.dumps(saved), encoding="utf-8")
+    import insurer.seed_billing as seed_billing
+    monkeypatch.setattr(seed_billing, "INSTALMENT_FEE", seed_billing.INSTALMENT_FEE + 1.0)
+    caplog.clear()
+    client, changed = start(tmp_path)
+    assert changed.built != store.built and changed.data["policies"]["POL-2713"]["status"] == "in_force"
+    assert "State file ignored" in caplog.text and "other starting records" in caplog.text
+    monkeypatch.undo()
 
     # another insurer date is another company too
     path.write_text(json.dumps(saved), encoding="utf-8")
