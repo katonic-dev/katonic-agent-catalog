@@ -33,6 +33,7 @@ Builds the case file for a transaction monitoring alert and drafts the narrative
 - Fill a gap: a contract, an invoice or a reason that is not on record is missing.
 - Tell the customer or anyone outside the investigation that an alert exists.
 - Guarantee the same marks on every run. The draft is for the investigator. Run the tests on your own model before you rely on it.
+- Prove its own save. The "Saved:" line of a reply is the model's words. Take the saved version from the alert's record in the monitoring system: on a development cluster in December 2026, some replies said a draft was saved when no save had been sent.
 
 ## What you set up
 
@@ -43,12 +44,22 @@ Builds the case file for a transaction monitoring alert and drafts the narrative
 
 ## Build it
 
-The steps will be written here once they have been run on a cluster. Until then:
+1. In Control Room, Tools, import the bank's monitoring system from its OpenAPI address (From URL), with the sign-in the bank asks for. The simulated bank, when it runs with a key, takes it in the `X-API-Key` header. Ten tools appear.
+2. Import the bank's core system and its press archive the same way.
+3. In Studio, start a new agent of the kind that answers questions, from the "Blank chat agent" starter. Set the name, the description and the owner team.
+4. In **Behavior**, paste [`instructions.md`](instructions.md) word for word. Set the model tier to **Reasoning**.
+5. Run test 1 on this draft before any tool is attached.
+6. In **Tools**, attach the seven monitoring tools, the three core tools and the two press archive tools that [`agent.yaml`](agent.yaml) lists: twelve in all. Attach nothing else. The agent holds no tool that opens a case.
+7. Leave Skills and Knowledge empty. Keep the memory of the conversation on: two tests send a second message in the same conversation.
+8. Publish, and open the agent in the Work Room.
+9. Check the approval rule for `save_alert_investigation`. [`agent.yaml`](agent.yaml) gives it as a change that does not wait for a person: it stores a draft the system has checked, and decides nothing. On the cluster this was built on, the tool had to be set by hand to run without approval.
+10. Run the tests of [`tests.yaml`](tests.yaml), each run in a new conversation. Put the monitoring system back before every run that saves (`POST /admin/reset/aml` on the bank, with the bank's key): each save makes a new version, and an alert that already holds a draft is not at its starting data. After each run, read the alert back from the bank and see that the draft is there.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the tools above and no others.
-3. The reply must keep the shape the desk reads: a "Summary" heading, the heading "Draft case file. For the investigator. Not decided.", a seven-column table, the heading "Investigation narrative. Draft. Not decided." with the narrative under it, and a last line that starts "Recommendation:". Change the instructions and the desk's `routing` setting for "Alert investigation" together.
-4. The tests are in [`tests.yaml`](tests.yaml).
+Know before you rely on it:
+
+- The reply must keep the shape the desk reads: a "Summary" heading, the heading "Draft case file. For the investigator. Not decided.", a seven-column table, the heading "Investigation narrative. Draft. Not decided." with the narrative under it, and a last line that starts "Recommendation:". Change the instructions and the desk's `routing` setting for "Alert investigation" together.
+- The desk's message ends with its own rules on saving, and the model reads them last. They must say what the instructions say.
+- A save is refused when the narrative gives an amount or a share that was not sent as a figure. The refusal names each one. See on your own model that a refused draft is corrected and saved again, and not reported as saved.
 
 ## Try it
 
