@@ -60,7 +60,8 @@ BILLING_RULES = {
         {"rule_id": "BR-7", "name": "Cancellation for non-payment",
          "text": "On or after the cancellation date in the notice, when any past due amount is still unpaid, the policy is "
                  "cancelled for non-payment with effect from that cancellation date. Payment of everything past due before the "
-                 "policy is cancelled ends the delinquency and the policy stays in force."},
+                 "policy is cancelled ends the delinquency and the policy stays in force. A credit for a lower premium that "
+                 "leaves nothing past due ends it in the same way, on the day the lower premium takes effect."},
         {"rule_id": "BR-8", "name": "Reinstatement",
          "text": "A policy cancelled for non-payment is reinstated without a gap in cover when three things hold: the money "
                  "held on the account covers everything that was past due, fees included; it is 30 days or less since the "
@@ -268,14 +269,16 @@ def build_billing(today: date, policies: dict) -> dict:
                     and round(i["total"] - i["amount_paid"] - i["written_off"], 2) > 0 for i in invs.values()):
                 # A lower premium took away what was past due. The delinquency ends on the day the last such credit took
                 # effect (BR-7). Where that is before the day it would have opened, nothing was ever past due: none is held,
-                # unless a notice has gone on it. That one is kept, because the notice names it, and ends the day it opened.
+                # unless a step (a reminder or a notice of cancellation) has gone on it. That one is kept, because the
+                # document of the step names it, and ends no earlier than its last step. A credit is the only thing the
+                # build lets take away what was past due; with none to name, the delinquency ends the day it opened.
                 credits = {x["description"] for i in invs.values() if not i["voided"] and i["due_date"] < today.isoformat()
                            for x in i["items"] if x["amount"] < 0}
                 took_effect = max((m["effective"] for m in endorsement_premiums(policies[account["policy_id"]])
-                                   if f"Return premium, endorsement {m['endorsement_id']}" in credits), default=today.isoformat())
+                                   if f"Return premium, endorsement {m['endorsement_id']}" in credits), default=q["opened_on"])
                 if took_effect < q["opened_on"] and not q["steps"]:
                     continue
-                q.update(status="settled", settled_on=max(took_effect, q["opened_on"]))
+                q.update(status="settled", settled_on=max(took_effect, q["opened_on"], *(s["done_on"] for s in q["steps"])))
             delinquencies[q["delinquency_id"]] = q
 
     # BA-9101, POL-2001: monthly and up to date. The next invoice is billed and not yet due.
