@@ -145,13 +145,15 @@ def _credit(invoice: dict, amount: float, what: str) -> None:
     invoice["total"] = round(invoice["total"] - amount, 2)
 
 
-def credit_a_lower_premium(moved: dict, in_effect: bool, account: dict, invoices: list, payments: list) -> None:
+def credit_a_lower_premium(moved: dict, in_effect: bool, account: dict, invoices: list, payments: list,
+                           marked: dict | None = None) -> None:
     """Credit on the invoices of one account the premium one endorsement took off. The build and a reinstatement both use
     it. An account that carries the credit of that endorsement already is left as it is.
 
     The credit is spread evenly over the invoices not yet paid; before the effective date only over those that fall due on
     or after that date. What they cannot take was paid too much: once the endorsement is in effect that part comes off the
-    invoices paid last, and the same part of their payments is money held unapplied on the account."""
+    invoices paid last, and the same part of their payments is money held unapplied on the account. `marked`, when given,
+    collects for each invoice the endorsements whose credit took away an amount not yet paid on it."""
     left, what = round(-moved["premium_change"], 2), f"Return premium, endorsement {moved['endorsement_id']}"
     if any(x["description"] == what for i in invoices for x in i["items"]):
         return
@@ -167,6 +169,8 @@ def credit_a_lower_premium(moved: dict, in_effect: bool, account: dict, invoices
             if part > 0:
                 _credit(invoice, part, what)
                 left = round(left - part, 2)
+                if marked is not None:
+                    marked.setdefault(invoice["invoice_id"], set()).add(moved["endorsement_id"])
     if not in_effect:
         return
     for invoice in reversed(by_due):
@@ -184,7 +188,7 @@ def credit_a_lower_premium(moved: dict, in_effect: bool, account: dict, invoices
             payment["applied_to"] = [a for a in payment["applied_to"] if a["amount"] > 0]
 
 
-def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict, payments: dict) -> None:
+def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict, payments: dict) -> dict:
     """Bill what the endorsements of one policy moved (BR-1), on the account as built so far, and show the annual premium
     as it stands on the insurer date.
 
@@ -201,7 +205,9 @@ def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict,
     due. So the money held on an account is always money that came in, and once every endorsement is in effect the
     premium on the invoices is the premium charged for the period. A reduction that a cancellation overtook is no credit:
     it never took effect, and the invoices it would have lowered fall due after the policy stopped. A reinstatement puts
-    it in effect again and credits it then (lifecycle.reinstate_policy)."""
+    it in effect again and credits it then (lifecycle.reinstate_policy). Gives for each invoice the endorsements whose
+    credit took away an amount not yet paid on it."""
+    marked = {}
     number = account["account_id"][3:]
     account["annual_premium"] = annual_premium(policy, today.isoformat())
     stopped = policy.get("cancelled_on") if policy["status"] == "cancelled" else None
@@ -210,7 +216,7 @@ def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict,
         if moved["premium_change"] < 0:
             if stopped and moved["effective"] >= stopped:   # the cancellation overtook it: it never took effect
                 continue
-            credit_a_lower_premium(moved, effective_ago >= 0, account, list(invoices.values()), list(payments.values()))
+            credit_a_lower_premium(moved, effective_ago >= 0, account, list(invoices.values()), list(payments.values()), marked)
             continue
         due_ago = effective_ago - BILLED_DAYS_BEFORE_DUE
         invoice_id = f"INV-{number}-{len(invoices) + 1:02d}"
@@ -232,6 +238,7 @@ def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict,
                 for i in invoices.values() if i["invoice_id"] != invoice_id and i["due_date"] <= due):
             _pay(account, invoices, payments, due_ago, moved["premium_change"], account["payment_method"],
                  applied=[(invoice_id, moved["premium_change"])])
+    return marked
 
 
 def _delinquency(today, number, account, invoice, steps=(), *, status="open", opened_ago=None):
@@ -253,7 +260,7 @@ def build_billing(today: date, policies: dict) -> dict:
     accounts, invoices, payments, delinquencies = {}, {}, {}, {}
 
     def add(account, invs, pays, *dlqs):
-        _bill_endorsements(today, policies[account["policy_id"]], account, invs, pays)
+        marked = _bill_endorsements(today, policies[account["policy_id"]], account, invs, pays)
         for p in pays.values():  # a payment made on a due date carries the days, turned into a date here
             p["received_date"] = _iso(today, p.pop("_received_ago"))
             p.pop("_had_paid", None)
@@ -268,11 +275,12 @@ def build_billing(today: date, policies: dict) -> dict:
                 # effect (BR-7). Where that is before the day it would have opened, nothing was ever past due: none is held,
                 # unless a step (a reminder or a notice of cancellation) has gone on it. That one is kept, because the
                 # document of the step names it, and ends no earlier than its last step. A credit is the only thing the
-                # build lets take away what was past due; with none to name, the delinquency ends the day it opened.
-                credits = {x["description"] for i in invs.values() if not i["voided"] and i["due_date"] < today.isoformat()
-                           for x in i["items"] if x["amount"] < 0}
+                # build lets take away what was past due; with none to name, the delinquency ends the day it opened. Only a
+                # credit on an amount not yet paid counts, not the part of a credit that came off an invoice paid long ago.
+                credits = {e for i in invs.values() if not i["voided"] and i["due_date"] < today.isoformat()
+                           for e in marked.get(i["invoice_id"], ())}
                 took_effect = max((m["effective"] for m in endorsement_premiums(policies[account["policy_id"]])
-                                   if f"Return premium, endorsement {m['endorsement_id']}" in credits), default=q["opened_on"])
+                                   if m["endorsement_id"] in credits), default=q["opened_on"])
                 if took_effect < q["opened_on"] and not q["steps"]:
                     continue
                 q.update(status="settled", settled_on=max(took_effect, q["opened_on"], *(s["done_on"] for s in q["steps"])))
