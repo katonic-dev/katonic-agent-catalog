@@ -6,8 +6,7 @@ and its threshold, the earlier claims of the parties, and the links between part
 agent never adds up, counts or compares dates.
 
 The policies and the claims handling guide of the policy and claims systems are read where a case uses them. They
-are not copied. Policies that only this system needs are in a set of their own, so the policy system's list stays
-as it was.
+are not copied. The policies of these cases are policies of the policy system like any other (seed_policy.build_policies).
 """
 
 from __future__ import annotations
@@ -19,7 +18,7 @@ from datetime import date, timedelta
 
 from .seed_claims import CLAIM_TYPES
 from .seed_health import money, plural, usd
-from .seed_policy import _home, _motor, build_policies, cover_on, d_ago, long_date
+from .seed_policy import build_policies, cover_on, d_ago, long_date
 
 
 # ---------------------------------------------------------------- the handling standards (leakage review)
@@ -83,57 +82,6 @@ INDICATORS = {
              "test": "The estimate is 95 percent or more of the sum insured that applies: the vehicle's sum insured for a motor "
                      "claim, the contents sum insured for a home theft claim, the buildings sum insured for any other home claim."},
 }
-
-
-# ---------------------------------------------------------------- policies that only this system needs
-
-def build_investigation_policies(today: date) -> dict:
-    rows = [
-        # Leakage review.
-        _motor("POL-2701", "Fenwick Aldergrove", f"6 Tidewater Lane, Port Ilvane, {C.country}", "Orrin Bay 2.0 estate, 2023", "PI-6120-A", 21000, 350, 200),
-        _home("POL-2702", "Ignatius Corbrook", f"15 Saddlers Court, Marlow Reach, {C.country}", 270000, 36000, 250, 180),
-        _motor("POL-2703", "Sunniva Marchbank", f"22 Lantern Hill, Tallowby, {C.country}", "Halden Crest 1.6 saloon, 2022", "TB-3307-L", 14000, 300, 250),
-        _motor("POL-2704", "Rosamund Kettleby", f"17 Mill Lane, Tallowby, {C.country}", "Orrin Bay 1.6 saloon, 2021", "TB-5512-R", 14500, 300, 250),
-        _home("POL-2705", "Ottoline Brackenbury", f"8 Mallow Court, Port Ilvane, {C.country}", 340000, 60000, 250, 220,
-              listed_items=[f"Gold wristwatch, Halvard Marine automatic, valued at {C.money(3800, 2)}"]),
-        _home("POL-2706", "Winifred Ashcombe", f"21 Copperbeech Road, Tallowby, {C.country}", 260000, 35000, 250, 230),
-        _motor("POL-2707", "Leopold Varnham", f"40 Ringway Close, Port Ilvane, {C.country}", "Halden Crest 2.0 estate, 2023", "PI-6631-V", 18500, 300, 240),
-        _home("POL-2708", "Cressida Fairweather", f"6 Linnet Row, Marlow Reach, {C.country}", 290000, 38000, 250, 210),
-        # New claims for the fraud check.
-        _motor("POL-2711", "Perpetua Hollowell", f"3 Gullwing Terrace, Tallowby, {C.country}", "Tarn Vale 1.4 hatchback, 2021", "TB-1184-G", 13000, 300, 300),
-        _motor("POL-2712", "Lorcan Whitmarsh", f"18 Ferry Road, Port Ilvane, {C.country}", "Vesper Lane 1.6 saloon, 2020", "PI-7302-W", 12000, 300, 41),
-        _motor("POL-2713", "Benedikt Farrowdale", f"9 Cinder Path, Marlow Reach, {C.country}", "Halden Crest 2.0 estate, 2022", "MR-5519-F", 16000, 350, 20),
-        _home("POL-2714", "Clementine Durrow", f"41 Orchard Rise, Tallowby, {C.country}", 280000, 35000, 250, 320),
-        _motor("POL-2715", "Rafferty Coombe", f"2 Netmakers Row, Port Ilvane, {C.country}", "Orrin Bay 1.6 saloon, 2021", "PI-4460-R", 14500, 300, 205),
-        _home("POL-2716", "Marguerite Ashdown", f"5 Swallowfield, Tallowby, {C.country}", 300000, 40000, 250, 265),
-        _motor("POL-2717", "Thaddeus Wren", f"30 Quayside Steps, Port Ilvane, {C.country}", "Vesper Lane 2.0 estate, 2024", "PI-8077-T", 18000, 400, 14),
-        _motor("POL-2718", "Gideon Marlowe", f"12 Hazel Bank, Marlow Reach, {C.country}", "Tarn Vale 1.6 saloon, 2023", "MR-2291-G", 15500, 300, 150),
-        # New claims whose documents say more than any indicator measures.
-        _motor("POL-2728", "Rowena Castellan", f"22 Gannet Rise, Port Ilvane, {C.country}", "Halden Crest 1.6 saloon, 2026", "PI-9120-R", 24000, 300, 17),
-        _motor("POL-2729", "Barnaby Thistlewood", f"7 Wheelwright Lane, Marlow Reach, {C.country}", "Tarn Vale 1.6 saloon, 2020", "MR-6604-B", 11000, 300, 200),
-        _home("POL-2730", "Imogen Brackley", f"15 Ropemakers Close, Tallowby, {C.country}", 240000, 30000, 250, 150),
-        _motor("POL-2731", "Tobiah Wenlock", f"4 Fennel Court, Tallowby, {C.country}", "Orrin Bay 1.4 hatchback, 2022", "TB-3391-W", 12500, 300, 240),
-        _motor("POL-2732", "Cordelia Ashbury", f"9 Brine Wharf, Port Ilvane, {C.country}", "Vesper Lane 1.4 hatchback, 2017", "PI-1175-C", 6000, 300, 310),
-        # Claims referred to the investigations desk.
-        _motor("POL-2721", "Osric Fenn", f"8 Tannery Close, Port Ilvane, {C.country}", "Orrin Bay 1.6 saloon, 2020", "PI-3345-O", 14000, 300, 30),
-        _motor("POL-2722", "Dagny Rookhope", f"53 Milldam Street, Marlow Reach, {C.country}", "Halden Crest 1.8 hatchback, 2021", "MR-9016-D", 15000, 300, 220),
-        _motor("POL-2723", "Ulric Staveley", f"19 Barley Mow Lane, Tallowby, {C.country}", "Vesper Lane 1.4 hatchback, 2022", "TB-6621-U", 17000, 350, 31),
-        _motor("POL-2724", "Evander Pryce", f"4 Rope Walk, Port Ilvane, {C.country}", "Tarn Vale 1.2 hatchback, 2019", "PI-1408-E", 12500, 300, 280),
-        _motor("POL-2725", "Leofric Tansley", f"27 Mariners Row, Port Ilvane, {C.country}", "Orrin Bay 1.6 saloon, 2019", "PI-5593-L", 13000, 300, 25),
-        _motor("POL-2726", "Wilhelmina Orrell", f"11 Foxglove Court, Tallowby, {C.country}", "Halden Crest 1.6 saloon, 2023", "TB-7740-W", 16500, 300, 190),
-        _motor("POL-2727", "Cuthbert Lyle", f"36 Lower Wharf, Port Ilvane, {C.country}", "Vesper Lane 1.4 hatchback, 2018", "PI-2256-C", 11000, 300, 140),
-        _motor("POL-2733", "Ferdinand Hollis", f"12 Saltings Way, Tallowby, {C.country}", "Orrin Bay 1.4 hatchback, 2021", "TB-5807-F", 13500, 300, 30),
-        _motor("POL-2734", "Marisol Penwarden", f"5 Kittiwake Row, Port Ilvane, {C.country}", "Tarn Vale 1.4 hatchback, 2020", "PI-4418-M", 12000, 300, 25),
-    ]
-    policies = {}
-    for row in rows:
-        start = today - timedelta(days=row.pop("_start_ago"))
-        end = start + timedelta(days=row.pop("_term")) - timedelta(days=1)
-        row["period_start"], row["period_end"] = start.isoformat(), end.isoformat()
-        row["cancelled_on"] = None
-        row["currency"] = C.currency
-        policies[row["policy_id"]] = row
-    return policies
 
 
 # ---------------------------------------------------------------- closed claims for the leakage review
@@ -699,6 +647,21 @@ def build_parties() -> dict:
     return {r["party_id"]: r for r in rows}
 
 
+def people_on_record(investigations: dict, policies: dict) -> dict:
+    """What this system holds about each person, by (name, address): the year of birth, the telephone number and, where
+    the person has a claim on an earlier policy that has ended, the date of the first such loss (insured_by). A party who
+    holds a policy is a customer too, and the customer record is given these, so the two records never differ."""
+    parties = investigations["investigation_parties"]
+    first_loss = {}
+    for claim in investigations["investigation_claims"].values():
+        if claim["policy_id"] not in policies:   # an earlier policy of the claimant, which the policy system no longer holds
+            who = claim["claimant_party_id"]
+            first_loss[who] = min(first_loss.get(who, claim["loss_date"]), claim["loss_date"])
+    return {(p["name"], p["address"]): {"year_of_birth": int(p["date_of_birth"][:4]), "telephone": p["phone"],
+                                        **({"insured_by": first_loss[pid]} if pid in first_loss else {})}
+            for pid, p in parties.items() if p["kind"] == "person"}
+
+
 # ---------------------------------------------------------------- claims this system holds for checking
 
 def _claim(claim_id, policy_id, claimant_id, claim_type, status, today, loss_ago, reported_ago, parties, *, what, place="",
@@ -741,7 +704,10 @@ def _claim(claim_id, policy_id, claimant_id, claim_type, status, today, loss_ago
             "fraud_referral_drafts": [], "case_file_drafts": []}
 
 
-EARLIER = "An earlier policy of the same holder, now ended. It is not held in this system."
+EARLIER = "An earlier policy of the same holder, now ended. The policy system does not hold it."
+# The policies of the earlier closed claims that have ended: no system holds them. Every other policy a claim of this desk
+# is on is one the policy system holds, and build_investigations stops with the claim and the policy when one is not.
+EARLIER_POLICIES = frozenset({"POL-2612", "POL-2613", "POL-2614", "POL-2621", "POL-2622", "POL-2631", "POL-2641", "POL-2642"})
 
 
 def build_investigation_claims(today: date, parties: dict, policies: dict) -> dict:
@@ -911,6 +877,7 @@ def build_investigation_claims(today: date, parties: dict, policies: dict) -> di
                      f"claim is genuine and should be paid.")]),
     ]
     claims = {r["claim_id"]: r for r in rows}
+    check_policies_held(claims.values(), policies, claims)    # before any claim is read against its policy
     for claim in claims.values():
         if claim["status"] == "flagged":
             met = run_indicators(claim, policies[claim["policy_id"]], claims, parties)["indicators_met"]
@@ -1256,15 +1223,29 @@ def notices_for_party(party: dict, notices: dict) -> list[dict]:
 
 # ---------------------------------------------------------------- the whole system
 
-def build_investigations(today: date) -> dict:
-    own_policies = build_investigation_policies(today)
+def check_policies_held(claims, policies: dict, investigation_claims: dict) -> None:
+    """Stop the build, naming the claim and the policy, when a claim is on a policy the policy system does not hold. Only an
+    earlier closed claim of the desk may be on a policy that has ended (EARLIER_POLICIES)."""
+    for claim in claims:
+        ended = claim.get("status") == "closed" and claim["policy_id"] in EARLIER_POLICIES and claim["claim_id"] in investigation_claims
+        if claim["policy_id"] not in policies and not ended:
+            raise ValueError(f"{claim['claim_id']} is on {claim['policy_id']}, which the policy system does not hold. Add the "
+                             "policy to build_policies in seed_policy.py. Only an earlier closed claim may be on a policy that "
+                             "has ended, and that policy is named in EARLIER_POLICIES in seed_investigations.py.")
+
+
+def build_investigations(today: date, policies: dict | None = None) -> dict:
+    """The investigations desk's own records. The policies its claims are on are the policy system's: pass them in, or
+    they are built here for the same date."""
+    policies = policies if policies is not None else build_policies(today)
     parties = build_parties()
+    leakage, claims = build_leakage_claims(today), build_investigation_claims(today, parties, policies)
+    check_policies_held((*leakage.values(), *claims.values()), policies, claims)
     return {
         "leakage_standards": copy.deepcopy(STANDARDS),
-        "leakage_claims": build_leakage_claims(today),
+        "leakage_claims": leakage,
         "fraud_indicators": copy.deepcopy(INDICATORS),
-        "investigation_policies": own_policies,
         "investigation_parties": parties,
-        "investigation_claims": build_investigation_claims(today, parties, {**build_policies(today), **own_policies}),
+        "investigation_claims": claims,
         "public_notices": build_public_notices(today),
     }

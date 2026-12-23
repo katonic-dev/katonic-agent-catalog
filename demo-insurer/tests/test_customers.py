@@ -1,6 +1,6 @@
 """Customer records: one view of a person across the systems."""
 
-from conftest import H
+from conftest import H, TODAY
 
 
 def get(client, path, status=200):
@@ -11,11 +11,20 @@ def get(client, path, status=200):
 
 def test_one_record_for_each_holder(client, store):
     holders = {p["holder"] for p in store.data["policies"].values()}
-    assert len(store.data["cu_customers"]) == len(holders) == 49
+    assert len(store.data["cu_customers"]) == len(holders) == 79
     assert {c["name"] for c in store.data["cu_customers"].values()} == holders
     first = get(client, "/customers?limit=10")
-    assert (first["count"], first["total"], first["next_offset"]) == (10, 49, 10)
-    assert get(client, "/customers?limit=10&offset=40")["next_offset"] is None
+    assert (first["count"], first["total"], first["next_offset"]) == (10, 79, 10)
+    assert get(client, "/customers?limit=10&offset=70")["next_offset"] is None
+    # nobody agreed to anything before becoming a customer, and nobody became one after the first policy started
+    starts = {}
+    for p in store.data["policies"].values():
+        starts[p["holder"]] = min(starts.get(p["holder"], p["period_start"]), p["period_start"])
+    # four holders had a claim on an earlier policy that has ended: each has been a customer since before that loss
+    long_standing = {"CUS-6059": "2025-10-16", "CUS-6061": "2024-01-10", "CUS-6068": "2025-06-29", "CUS-6074": "2025-02-19"}
+    for c in store.data["cu_customers"].values():
+        assert c["customer_since"] == long_standing.get(c["customer_id"], starts[c["name"]]), c["customer_id"]
+        assert c["customer_since"] <= c["consents"]["recorded_on"] <= TODAY, c["customer_id"]
 
 
 def test_a_person_is_found_by_name_address_or_policy(client):

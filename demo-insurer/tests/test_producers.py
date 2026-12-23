@@ -71,6 +71,13 @@ def test_one_register_holds_the_agencies_and_the_brokers_and_a_policy_has_one_of
     books = [pid for p in producers.values() for pid in p["policies"]]
     assert len(books) == len(set(books)) and set(books) <= set(store.data["policies"])
     assert producers["BRK-7501"]["policies"] == ["POL-2009", "POL-2010", "POL-2018", "POL-2811"]
+    # sold direct, in the book of nobody: eight of the first policies, five of the servicing cases, the thirty of investigations
+    direct = set(store.data["policies"]) - set(books)
+    assert direct == {"POL-2001", "POL-2005", "POL-2017", "POL-2022", "POL-2026", "POL-2030", "POL-2034", "POL-2038", "POL-2801",
+                      "POL-2802", "POL-2803", "POL-2821", "POL-2823"} | {p for p in store.data["policies"] if p.startswith("POL-27")}
+    assert (len(direct), len(books)) == (43, 37)
+    from insurer.seed_producers import SOLD_DIRECT
+    assert SOLD_DIRECT <= set(store.data["policies"]) and SOLD_DIRECT <= direct      # it names no policy that is not there
     # what servicing gives for a broker is the register's record
     r = client.get("/servicing/brokers/BRK-7501", headers=H)
     assert r.status_code == 200, r.text

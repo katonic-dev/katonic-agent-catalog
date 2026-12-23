@@ -23,15 +23,10 @@ CLAIM_ACCOUNT = {"indemnity": "5000", "expense": "5100"}
 
 
 def build_ledger(today: date, payments: dict, claim_money: dict) -> dict:
-    entries = {}
+    entries, moves = {}, []
 
-    def post(on: str, text: str, source: str | None, kind: str, debit: str, credit: str, amount: float) -> dict:
-        entry_id = f"GL-{30001 + len(entries)}"
-        entries[entry_id] = {"entry_id": entry_id, "posted_on": on, "text": text, "source": source, "kind": kind,
-                             "lines": [{"account": debit, "debit": amount, "credit": 0.0},
-                                       {"account": credit, "debit": 0.0, "credit": amount}],
-                             "posted_by": {"role": "posting run"}, "currency": C.currency}
-        return entries[entry_id]
+    def post(on: str, text: str, source: str | None, kind: str, debit: str, credit: str, amount: float) -> None:
+        moves.append((on, text, source, kind, debit, credit, amount))
 
     for p in sorted(payments.values(), key=lambda p: (p["received_date"], p["payment_id"])):
         post(p["received_date"], f"Premium payment {p['payment_id']} received.", p["payment_id"], "premium_receipt", "1000", "2100", p["amount"])
@@ -48,6 +43,14 @@ def build_ledger(today: date, payments: dict, claim_money: dict) -> dict:
                      "1000", CLAIM_ACCOUNT[cp["cost_type"]], cp["amount"])
     # Money in the bank that nobody has matched to a billing account.
     post(d_ago(today, 8), "Bank receipt, reference SANDERCOCK, no policy or account number. Not matched to a billing account.", None, "unidentified_receipt", "1000", "2900", 412.0)
+    # The journal is numbered in the order of the posting dates. Movements of one day keep the order they were gathered
+    # in: premium receipts, then claim payments, then the receipt nobody has matched.
+    for on, text, source, kind, debit, credit, amount in sorted(moves, key=lambda m: m[0]):
+        entry_id = f"GL-{30001 + len(entries)}"
+        entries[entry_id] = {"entry_id": entry_id, "posted_on": on, "text": text, "source": source, "kind": kind,
+                             "lines": [{"account": debit, "debit": amount, "credit": 0.0},
+                                       {"account": credit, "debit": 0.0, "credit": amount}],
+                             "posted_by": {"role": "posting run"}, "currency": C.currency}
     accounts = {f"ACC-{n}": {"account": n, "name": name, "type": kind, "normal_balance": side} for n, name, kind, side in ACCOUNTS}
     return {"gl_accounts": accounts, "gl_entries": entries,
             "gl_reconciliations": {"REC-3900": {"reconciliation_id": "REC-3900", "what": "Draft notes on the reconciliation of the ledger with billing and claims.", "note_drafts": []}}}

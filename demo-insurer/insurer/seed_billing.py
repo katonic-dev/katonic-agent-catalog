@@ -42,8 +42,8 @@ BILLING_RULES = {
                  "that fall due on or after its effective date are credited, and what they cannot take is not returned until "
                  "that date."},
         {"rule_id": "BR-2", "name": "Billing and due dates",
-         "text": "An invoice is billed 20 days before its due date. It is past due from the day after its due date while any "
-                 "of it is unpaid."},
+         "text": "An invoice is billed 20 days before its due date, and no earlier than the first day of the policy period. "
+                 "It is past due from the day after its due date while any of it is unpaid."},
         {"rule_id": "BR-3", "name": "Applying a payment",
          "text": "A payment is applied to the oldest invoice that is billed and not paid in full, then to the next. Money that "
                  "is more than the billed invoices need, or that arrives on an account whose policy is cancelled, is held on "
@@ -91,7 +91,9 @@ def _iso(today: date, days_ago: int) -> str:
 
 def _account(today, policies, number, policy_id, plan, first_due_ago, paid, *, method="bank_debit", billing_method="direct_bill",
              broker=None):
-    """One account with its invoices, and a payment for each of the first `paid` instalments, received on the due date."""
+    """One account with its invoices, and a payment for each of the first `paid` instalments, received on the due date.
+    An invoice is billed 20 days before it falls due and never before the first day of the period, the day the policy
+    system wrote the policy (BR-2)."""
     policy = policies[policy_id]
     premium = annual_premium(policy)
     count = INSTALMENTS[plan]
@@ -111,7 +113,8 @@ def _account(today, policies, number, policy_id, plan, first_due_ago, paid, *, m
         total = round(sum(x["amount"] for x in items), 2)
         invoice_id = f"INV-{number}-{i + 1:02d}"
         invoices[invoice_id] = {"invoice_id": invoice_id, "account_id": account_id, "policy_id": policy_id, "instalment": i + 1,
-                                "of": count, "for_endorsement": None, "bill_date": _iso(today, due_ago + BILLED_DAYS_BEFORE_DUE),
+                                "of": count, "for_endorsement": None,
+                                "bill_date": max(_iso(today, due_ago + BILLED_DAYS_BEFORE_DUE), policy["period_start"]),
                                 "due_date": _iso(today, due_ago), "items": items, "total": total, "amount_paid": 0.0,
                                 "written_off": 0.0, "voided": False, "void_reason": "", "currency": C.currency}
         if i < paid:
@@ -363,14 +366,15 @@ def build_billing(today: date, policies: dict) -> dict:
                        billing_method="agency_bill", broker="Pennywhistle & Crane Insurance Brokers")
     add(a, i, p, _delinquency(today, 9310, a, i["INV-9113-02"]))
 
-    # Every other policy has an account too: BA-9114 onwards, in the order of the policy numbers. These are the accounts
+    # Every other policy has an account too: BA-9114 onwards, in the order the policy system lists them (BA-9151 to BA-9180
+    # are the thirty of the investigations cases). These are the accounts
     # nobody has to look at. Each is up to date: every instalment that has fallen due was paid on its due date, and none
     # holds unapplied money, a returned payment or a delinquency. The plan and the way of paying follow a fixed pattern,
     # so the book is a mix of annual, quarterly and monthly payers. What an endorsement moved is billed on every account,
     # these and the thirteen above, when the account is added (see _bill_endorsements).
     billed = {a["policy_id"] for a in accounts.values()}
     number = 9113
-    for index, policy_id in enumerate(p for p in sorted(policies) if p not in billed):
+    for index, policy_id in enumerate(p for p in policies if p not in billed):   # in the order the policy system lists them
         number += 1
         plan = ANNUAL_ONLY.get(policy_id) or PLAN_PATTERN[index % len(PLAN_PATTERN)]
         start_ago = (today - date.fromisoformat(policies[policy_id]["period_start"])).days
