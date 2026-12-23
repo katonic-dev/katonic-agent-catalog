@@ -18,10 +18,11 @@ from .company import C
 
 import copy
 from datetime import date, timedelta
+from decimal import Decimal
 
 from .seed_claim_money import money_id
 from .seed_producers import BROKERS, book_of_producer, broker_of
-from .seed_policy import (ACCOMMODATION_SHARE, accommodation_limit, annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, endorsements_that_change,
+from .seed_policy import (accommodation_limit, accommodation_share_in_words, annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, endorsements_that_change,
                           long_date, overtaken, return_premium, schedule_on)
 
 BACKDATING_DAYS = 14
@@ -166,7 +167,8 @@ def cover_on_date(policy: dict, on_iso: str, today_iso: str) -> dict:
 
 def shown(value, field: str = "") -> str:
     """A field of a schedule in words: a money field in the currency, any other number with every digit, a list by its
-    items (a record by its name, with its value when it has one), nothing as 'none'. The money fields are MONEY_FIELDS."""
+    items (a record, such as a named driver, by its name), nothing as 'none'. The money fields are MONEY_FIELDS. A listed
+    item is text, with its value in the text, as the settlement matches it."""
     if value is None or value == [] or value == "":
         return "none"
     if isinstance(value, bool):
@@ -174,14 +176,14 @@ def shown(value, field: str = "") -> str:
     if isinstance(value, (int, float)):
         if field in MONEY_FIELDS:
             return usd(value)
-        return format(value, "f").rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
+        if isinstance(value, float):
+            text = format(Decimal(repr(value)), "f")        # the shortest exact text of the figure, every digit kept
+            return text[:-2] if text.endswith(".0") else text
+        return str(value)
     if isinstance(value, (list, tuple)):
         return ", ".join(shown(v) for v in value)
     if isinstance(value, dict):
-        named = value.get("name") or value.get("description")
-        if not named:
-            return ", ".join(f"{k} {v}" for k, v in value.items())
-        return f"{named} ({usd(value['value'])})" if isinstance(value.get("value"), (int, float)) else str(named)
+        return str(value.get("name") or value.get("description") or ", ".join(f"{k} {v}" for k, v in value.items()))
     return str(value)
 
 
@@ -231,7 +233,7 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
                 changed.append({"field": "alternative_accommodation_limit", "label": FIELD_LABELS["alternative_accommodation_limit"],
                                 "from": before["alternative_accommodation_limit"], "to": limit,
                                 "endorsement_id": e["endorsement_id"], "effective": e["effective"],
-                                "sentence": f"With it, the alternative accommodation limit, {ACCOMMODATION_SHARE * 100:g} percent of the buildings sum insured "
+                                "sentence": f"With it, the alternative accommodation limit, {accommodation_share_in_words()} of the buildings sum insured "
                                             f"by clause 3.3, went from {usd(before['alternative_accommodation_limit'])} to "
                                             f"{usd(limit)}."})
                 before["alternative_accommodation_limit"] = limit

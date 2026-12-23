@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, model_validator
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
 from ..letter_checks import check_letter
 from ..seed_claims import CLAIM_TYPES
-from ..seed_policy import ACCOMMODATION_SHARE, accommodation_limit_set_by, cover_on, in_effect, long_date, overtaken, schedule_on
+from ..seed_policy import accommodation_limit_set_by, accommodation_share_in_words, cover_on, in_effect, long_date, overtaken, schedule_on
 from .claim_money import add_operations as add_money_operations, authority, ORDER, post_settlement_payment, ROLE, ROLE_FIELD
 
 KEY = "claims"
@@ -770,7 +770,7 @@ def build(ctx: Ctx):
                     set_by = accommodation_limit_set_by(policy, c["loss_date"])
                     note = (f"Limited to {usd(sched['alternative_accommodation_limit'])}, the alternative accommodation limit that "
                             f"endorsement {set_by} sets, by clause 3.3." if set_by else
-                            f"Limited to {usd(sched['alternative_accommodation_limit'])}, {ACCOMMODATION_SHARE * 100:g} percent of the buildings sum "
+                            f"Limited to {usd(sched['alternative_accommodation_limit'])}, {accommodation_share_in_words()} of the buildings sum "
                             "insured, by clause 3.3.")
                     limit_clause = "3.3"
             rows.append({**line, "allowed": round(allowed, 2), "excluded": False, "limited": limit_clause is not None,
