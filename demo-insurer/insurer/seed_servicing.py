@@ -19,7 +19,8 @@ import copy
 from datetime import date, timedelta
 
 from .seed_producers import BROKERS, book_of_producer, broker_of
-from .seed_policy import annual_premium, cover_on, d_ago, d_ahead, long_date
+from .seed_policy import (annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, endorsements_that_change, long_date,
+                          overtaken, return_premium)
 
 BACKDATING_DAYS = 14
 SUM_INSURED_INCREASE_PERCENT = 20.0
@@ -88,8 +89,11 @@ SERVICING_RULES = {r["rule_id"]: r for r in [
     _rule("SR-6", "Premium adjustment pro rata", "calculation", "",
           "A change of premium mid-term is charged or returned pro rata: the difference between the new and the present annual "
           "premium, times the days that remain in the policy period counted from the effective date to the last day of the "
-          "period, both included, divided by the days in the period. On a cancellation the premium for the days after the "
-          "cancellation date is returned in the same way. The system does this sum and shows its working."),
+          "period, both included, divided by the days in the period. For a policy cancelled from a later day the days are "
+          "counted to the last day of cover, the day before the cancellation date. On a cancellation the premium for the days after the "
+          "cancellation date is returned in the same way. Where an endorsement has moved the premium in the period, that is "
+          "done for each amount charged: of the premium at issue and of each endorsement premium, the part for the days after "
+          "the cancellation date. The system does this sum and shows its working."),
     _rule("SR-7", "Gap in cover", "point_to_raise", "",
           "Cover runs to the end of its last day, and new cover starts at the start of its first day. There is no gap when new "
           "cover starts on the day after the last day of cover. Any day without cover is pointed out to the servicing officer, "
@@ -164,14 +168,25 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
     p, held = find_policy(data, policy_id)
     schedule = copy.deepcopy(p["schedule"])
     parties = schedule.pop("interested_parties", [])
-    in_effect, later, changed, waivers = [], [], [], []
+    in_effect, later, never, outside, changed, waivers = [], [], [], [], [], []
+    changing = {e["endorsement_id"] for e in endorsements_that_change(p)}   # one dated outside the period changes nothing
     for e in sorted(p["endorsements"], key=lambda x: x["effective"]):
         row = {k: e[k] for k in ("endorsement_id", "title", "effective", "text")}
+        after_the_period = e["effective"] > p["period_end"]
+        # dated after the period, or a change dated before it starts
+        beyond = after_the_period or (bool(e.get("changes")) and e["endorsement_id"] not in changing)
+        if beyond:
+            outside.append(row)
+        if after_the_period:   # with a change or not: on neither side of a date in the period
+            continue
+        if overtaken(p, e):
+            never.append(row)
+            continue
         if e["effective"] > on_iso:
             later.append(row)
             continue
         in_effect.append(row)
-        for field, value in e.get("changes", {}).items():
+        for field, value in (e["changes"] if e["endorsement_id"] in changing else {}).items():
             changed.append({"field": field, "label": FIELD_LABELS.get(field, field), "from": schedule[field], "to": value,
                             "endorsement_id": e["endorsement_id"], "effective": e["effective"],
                             "sentence": f"{e['endorsement_id']}, effective {long_date(e['effective'])}, changed the "
@@ -180,7 +195,11 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
         if e.get("waiver_in_favour_of"):
             waivers.append(e["waiver_in_favour_of"])
     not_yet = [f"{e['endorsement_id']} takes effect on {long_date(e['effective'])}, after {long_date(on_iso)}: it is not applied."
-               for e in later]
+               for e in later if e not in outside]
+    not_yet += [f"{e['endorsement_id']} was to take effect on {long_date(e['effective'])}. The policy was cancelled with effect "
+                f"from {long_date(p['cancelled_on'])}, so it never took effect: it is not applied." for e in never]
+    not_yet += [f"{e['endorsement_id']} is dated {long_date(e['effective'])}, outside the policy period, "
+                f"{long_date(p['period_start'])} to {long_date(p['period_end'])}: it changes nothing in this period." for e in outside]
     area = rating_area_of(p["address"])
     start, end = p["period_start"], p["period_end"]
     return {
@@ -191,6 +210,7 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
         "cover_on_the_date": {k: v for k, v in cover_on_date(p, on_iso, today_iso).items() if k in ("in_force", "reason")},
         "schedule_on_the_date": schedule, "interested_parties": parties,
         "endorsements_in_effect": in_effect, "endorsements_not_yet_in_effect": later,
+        "endorsements_that_never_took_effect": never, "endorsements_outside_the_period": outside,
         "changed_by_endorsement": changed, "not_yet_applied": not_yet,
         "waiver_of_rights_of_recovery": {
             "held": bool(waivers), "in_favour_of": waivers,
@@ -208,8 +228,9 @@ def wording_on_date(data: dict, policy_id: str, on_iso: str, today_iso: str) -> 
     stands = policy_as_it_stands(data, policy_id, on_iso, today_iso)
     p, _ = find_policy(data, policy_id)
     wording = data["wordings"].get(p["wording_id"]) or {}
+    in_effect = {e["endorsement_id"] for e in stands["endorsements_in_effect"]}   # one reading of the endorsements
     endorsements = [{"endorsement_id": e["endorsement_id"], "title": e["title"], "effective": e["effective"],
-                     "in_effect_on_the_date": e["effective"] <= on_iso, "text": e["text"]}
+                     "in_effect_on_the_date": e["endorsement_id"] in in_effect, "text": e["text"]}
                     for e in sorted(p["endorsements"], key=lambda x: x["effective"])]
     return {"policy_id": policy_id, "on": on_iso, "held_in": stands["held_in"], "product": stands["product"],
             "holder": stands["holder"], "address": stands["address"], "period_start": stands["period_start"],
@@ -254,29 +275,55 @@ def premium_pro_rata(policy: dict, present_annual: float | None, new_annual: flo
     if not start <= effective_iso <= end:
         return {**base, "working": "", "note": f"{long_date(effective_iso)} is outside the policy period, {long_date(start)} to "
                                                f"{long_date(end)}. Nothing was worked out."}
+    if policy.get("status") == "cancelled" and policy.get("cancelled_on") and effective_iso >= policy["cancelled_on"]:
+        return {**base, "working": "", "note": f"{policy['policy_id']} is cancelled with effect from "
+                                               f"{long_date(policy['cancelled_on'])}, so it is not in force on "
+                                               f"{long_date(effective_iso)} and no change takes effect on that date (rule SR-8). "
+                                               "Nothing was worked out."}
     in_period = _days(start, end) + 1
-    remaining = _days(effective_iso, end) + 1
+    # A policy cancelled from a later day was on cover to the day before it stopped: the days are counted to that day.
+    stopped = policy["cancelled_on"] if policy.get("status") == "cancelled" and policy.get("cancelled_on") else None
+    last = _shift(stopped, -1) if stopped else end
+    remaining = _days(effective_iso, last) + 1
     difference = money(new_annual - present_annual)
     amount = money(abs(difference) * remaining / in_period)
     kind = "additional_premium" if difference > 0 else ("return_premium" if difference < 0 else "no_change")
+    to_when = (f"{long_date(last)}, the last day of cover before the cancellation from {long_date(stopped)}," if stopped else
+               f"{long_date(end)},")
     working = (f"{C.n(new_annual, 2)} - {C.n(present_annual, 2)} = {C.n(difference, 2)} a year. {remaining} of {in_period} days remain, from "
-               f"{long_date(effective_iso)} to {long_date(end)}, both included. {C.n(abs(difference), 2)} x {remaining} / {in_period} = "
+               f"{long_date(effective_iso)} to {to_when} both included. {C.n(abs(difference), 2)} x {remaining} / {in_period} = "
                f"{C.n(amount, 2)}.")
-    note = {"additional_premium": f"An additional premium of {usd(amount)} for the rest of the period.",
-            "return_premium": f"A return premium of {usd(amount)} for the rest of the period.",
+    rest = "for the days up to the last day of cover" if stopped else "for the rest of the period"
+    note = {"additional_premium": f"An additional premium of {usd(amount)} {rest}.",
+            "return_premium": f"A return premium of {usd(amount)} {rest}.",
             "no_change": "The annual premium does not change, so nothing is charged or returned."}[kind]
     return {**base, "worked_out": True, "kind": kind, "amount": amount, "difference_a_year": difference,
-            "days_in_the_period": in_period, "days_remaining": remaining, "counted_from": effective_iso, "counted_to": end,
+            "days_in_the_period": in_period, "days_remaining": remaining, "counted_from": effective_iso, "counted_to": last,
             "working": working, "note": note}
 
 
 def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on_iso: str, open_claims: list) -> dict:
     """A customer asks to cancel "on" a day and keeps cover to the end of it. The policy system records a cancellation by
     its first day without cover, so the same cancellation is the next day there: policy_system_cancellation_date. Counted
-    that way the two systems return the premium of the same days."""
+    that way the two systems return the premium of the same days. Where an endorsement moved the premium in the period the
+    sum is the policy system's own: of each amount charged, the part for the days after the cancellation.
+
+    Nothing is worked out for a policy that is not in force: one cancelled already, or one that lapsed at the end of its
+    period. The last day of the period is the expiry of the policy, not a cancellation: nothing is returned and the policy
+    system has no date for it."""
     start, end = policy["period_start"], policy["period_end"]
     base = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual, "new_annual_premium": None,
             "currency": C.currency}
+    if policy["status"] == "cancelled":
+        return {**base, "working": "", "note": f"{policy['policy_id']} is cancelled already, with effect from "
+                                               f"{long_date(policy['cancelled_on'])}. The return premium of that cancellation is on its "
+                                               "transaction in the policy system. Nothing was worked out."}
+    if policy["status"] != "in_force":
+        return {**base, "working": "", "note": f"{policy['policy_id']} is {policy['status']}, not in force: it ran to the end of "
+                                               "its period on record, so there is no cancellation to work out. Whether a lapsed "
+                                               "policy can be cancelled back into its period is for a person to decide: no rule measures the lapse. "
+                                               "The servicing rules still apply to the request (SR-1 for its date, SR-4 for "
+                                               "an open claim). Nothing was worked out."}
     if open_claims:
         ids = ", ".join(c["claim_id"] for c in open_claims)
         return {**base, "working": "", "note": f"The policy has an open claim ({ids}). Under rule SR-4 no return premium is worked "
@@ -288,11 +335,23 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
                                                f"{long_date(end)}. Nothing was worked out."}
     in_period = _days(start, end) + 1
     after = _days(cancel_on_iso, end)
-    amount = money(annual * after / in_period)
-    working = (f"Cover ends at the end of {long_date(cancel_on_iso)}. {after} of {in_period} days are left after that date, up to "
-               f"{long_date(end)}. {C.n(annual, 2)} x {after} / {in_period} = {C.n(amount, 2)}.")
+    if after == 0:
+        return {**base, "worked_out": True, "kind": "no_change", "amount": 0.0, "days_in_the_period": in_period, "days_remaining": 0,
+                "counted_from": None, "counted_to": end, "policy_system_cancellation_date": None,
+                "working": f"Cover ends at the end of {long_date(cancel_on_iso)}, the last day of the policy period. No day is left "
+                           "after that date.",
+                "note": "The date is the last day of the policy period. Cover runs to the end of it, which is the expiry of the "
+                        "policy and not a cancellation: nothing is returned, and the policy system records no cancellation."}
+    days_left = (f"Cover ends at the end of {long_date(cancel_on_iso)}. {after} of {in_period} days are left after that date, up to "
+                 f"{long_date(end)}. ")
+    figures = return_premium(policy, _shift(cancel_on_iso, 1), "pro_rata")   # one sum: the policy system's own
+    amount = figures["return_premium"]
+    if endorsement_premiums(policy):
+        working = days_left + " ".join(f"{line}." for line in figures["working"][1:-2])   # the lines of the unearned premium
+    else:
+        working = days_left + f"{C.n(annual, 2)} x {after} / {in_period} = {C.n(amount, 2)}."
     return {**base, "worked_out": True, "kind": "return_premium", "amount": amount, "days_in_the_period": in_period,
-            "days_remaining": after, "counted_from": _shift(cancel_on_iso, 1) if after else None, "counted_to": end,
+            "days_remaining": after, "counted_from": _shift(cancel_on_iso, 1), "counted_to": end,
             "policy_system_cancellation_date": _shift(cancel_on_iso, 1),
             "working": working, "note": f"A return premium of {usd(amount)} for the days after the cancellation date."}
 
@@ -538,8 +597,10 @@ def measure_change(change: dict, data: dict, today_iso: str) -> dict:
     if kind == "cancellation":
         premium = return_premium_on_cancellation(p, annual, det["cancel_on"], open_claims)
     elif kind == "address" and same_area:
-        premium = {**premium_pro_rata(p, annual, annual, eff), "note": "The new address is in the same rating area, so the annual "
-                                                                        "premium does not change: nothing is charged or returned."}
+        premium = premium_pro_rata(p, annual, annual, eff)
+        if premium["worked_out"]:   # otherwise its note says why nothing was worked out
+            premium = {**premium, "note": "The new address is in the same rating area, so the annual premium does not change: "
+                                          "nothing is charged or returned."}
     elif kind == "address":
         premium = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual,
                    "new_annual_premium": None, "currency": C.currency, "working": "",

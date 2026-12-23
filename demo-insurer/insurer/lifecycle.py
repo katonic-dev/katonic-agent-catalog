@@ -11,8 +11,8 @@ from .company import C
 from datetime import date, timedelta
 
 from .seed_billing import (NOTICE_AFTER_DAYS, NOTICE_PERIOD_DAYS, REINSTATEMENT_WINDOW_DAYS, REMINDER_AFTER_DAYS,
-                           RETURNED_PAYMENT_FEE)
-from .seed_policy import annual_premium, long_date, return_premium
+                           RETURNED_PAYMENT_FEE, credit_a_lower_premium)
+from .seed_policy import annual_premium, endorsement_premiums, long_date, return_premium
 
 
 def usd(amount: float) -> str:
@@ -32,7 +32,8 @@ def amount_due(invoice: dict) -> float:
 
 
 def invoice_status(invoice: dict, today: date) -> str:
-    """planned (not billed yet), billed (billed and not yet past due), past_due, paid, written_off or void."""
+    """planned (not billed yet), billed (billed and not yet past due), past_due, paid, written_off or void. An invoice
+    that a return premium took to 0.00 has nothing due and reads paid."""
     if invoice["voided"]:
         return "void"
     if amount_due(invoice) <= 0:
@@ -103,7 +104,8 @@ def measure_delinquency(data: dict, dlq: dict, today: date) -> dict:
            "cancellation_date_in_the_notice": dlq["cancellation_date"]}
     if dlq["status"] != "open":
         step, rule = "none", None
-        why = {"settled": "The delinquency is settled: everything past due was paid.",
+        why = {"settled": f"The delinquency was settled on {long_date(dlq['settled_on'])}: nothing past due was left unpaid "
+                          "then." if dlq.get("settled_on") else "The delinquency is settled.",
                "policy_cancelled": "The delinquency ended with the cancellation of the policy for non-payment."}[dlq["status"]]
     elif account["billing_method"] == "agency_bill":
         step, rule = "refer_to_the_broker_accounts_team", "BR-10"
@@ -225,10 +227,13 @@ def cancel_policy(data: dict, policy: dict, *, effective: str, reason: str, sour
     policy.update(status="cancelled", cancelled_on=effective, status_note=CANCELLATION_REASONS[reason])
     tx = {"transaction_id": transaction_id, "policy_id": policy["policy_id"], "type": "cancellation", "status": "issued",
           "effective_date": effective, "created_on": today.isoformat(), "term": 1,
-          "premium_change": -figures["return_premium"], "annual_premium_after": annual_premium(policy), "reason": reason,
+          "premium_change": -figures["return_premium"] + 0.0, "annual_premium_after": figures["annual_premium"], "reason": reason,
           "source": source, "refund_method": refund_method, "note": CANCELLATION_REASONS[reason],
           "by": {"name": by, "role": role}, "currency": C.currency}
     data["policy_transactions"][transaction_id] = tx
+    account = account_of_policy(data, policy["policy_id"])
+    if account:   # an endorsement the cancellation overtook never took effect, so the account shows the premium without it
+        account["annual_premium"] = annual_premium(policy, today.isoformat())
     voided = []
     for invoice in data["bl_invoices"].values():
         if invoice["policy_id"] == policy["policy_id"] and not invoice["voided"] and invoice["due_date"] >= effective \
@@ -291,25 +296,33 @@ def reinstatement_position(data: dict, policy: dict, today: date) -> dict:
 
 def reinstate_policy(data: dict, policy: dict, *, reason: str, by: str, role: str, today: date, transaction_id: str) -> dict:
     """Reinstate a cancelled policy from its cancellation date, so there is no gap: the policy record, the transaction, the
-    invoices the cancellation voided, and the money held on the account."""
+    invoices the cancellation voided, a lower premium the cancellation had overtaken, and the money held on the account.
+
+    An endorsement dated on or after the cancellation date is in effect again. One that lowers the premium was no credit
+    while the policy was cancelled, so it is credited now, on the invoices as they stand, unless they carry it already."""
     effective = policy["cancelled_on"]
     cancellation = next((t for t in sorted(data["policy_transactions"].values(), key=lambda t: t["transaction_id"], reverse=True)
                          if t["policy_id"] == policy["policy_id"] and t["type"] == "cancellation"), None)
     policy.update(status="in_force", cancelled_on=None, status_note="")
     tx = {"transaction_id": transaction_id, "policy_id": policy["policy_id"], "type": "reinstatement", "status": "issued",
           "effective_date": effective, "created_on": today.isoformat(), "term": 1,
-          "premium_change": -cancellation["premium_change"] if cancellation else 0.0,
-          "annual_premium_after": annual_premium(policy), "reason": reason, "source": "insurer", "refund_method": None,
+          "premium_change": -cancellation["premium_change"] + 0.0 if cancellation else 0.0,
+          "annual_premium_after": annual_premium(policy, today.isoformat()), "reason": reason, "source": "insurer", "refund_method": None,
           "note": f"Reinstated with effect from {long_date(effective)}, the cancellation date, so there is no gap in cover.",
           "by": {"name": by, "role": role}, "currency": C.currency}
     data["policy_transactions"][transaction_id] = tx
     restored, applied = [], []
     account = account_of_policy(data, policy["policy_id"])
     if account:
+        account["annual_premium"] = annual_premium(policy, today.isoformat())   # in force again, with every endorsement in effect
         for invoice in invoices_of(data, account["account_id"]):
             if invoice["voided"]:
                 invoice.update(voided=False, void_reason="")
                 restored.append(invoice["invoice_id"])
+        for moved in endorsement_premiums(policy):
+            if moved["premium_change"] < 0 and moved["effective"] >= effective:
+                credit_a_lower_premium(moved, moved["effective"] <= today.isoformat(), account, invoices_of(data, account["account_id"]),
+                                       [p for p in data["bl_payments"].values() if p["account_id"] == account["account_id"]])
         if account["unapplied_amount"] > 0:
             applied = apply_money(data, account, account["unapplied_amount"], today)
             account["unapplied_amount"] = round(account["unapplied_amount"] - sum(a["amount"] for a in applied), 2)
