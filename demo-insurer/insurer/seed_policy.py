@@ -425,6 +425,25 @@ def schedule_on(policy: dict, on: str) -> dict:
     return sched
 
 
+def interested_parties(policy: dict, effective: str) -> list[str]:
+    """A lender or another party who must be told of a cancellation that takes effect on a date: the parties the schedule
+    names on the last day of cover, the day before that date. An endorsement dated on the cancellation date or later never
+    takes effect, so it neither adds nor removes a party. The company holds no notice period for such a party and records no
+    notice to it: a cancellation takes effect on its date, and the answer names the party so that a person tells it."""
+    last_day_of_cover = (date.fromisoformat(effective) - timedelta(days=1)).isoformat()
+    return list(schedule_on(policy, last_day_of_cover).get("interested_parties", []))
+
+
+def told_to(parties: list[str]) -> str:
+    """The sentence a cancellation adds when the schedule names a party who must be told of it; empty when none."""
+    if not parties:
+        return ""
+    if len(parties) == 1:
+        return f" {parties[0]} is named on the schedule as an interested party and must be told of the cancellation."
+    return (f" {', '.join(parties[:-1])} and {parties[-1]} are named on the schedule as interested parties and must be told of "
+            "the cancellation.")
+
+
 def term_days(policy: dict) -> int:
     return (date.fromisoformat(policy["period_end"]) - date.fromisoformat(policy["period_start"])).days + 1
 
@@ -631,6 +650,9 @@ def build_policy_transactions(today: date, policies: dict) -> dict:
                 annual_premium_after=figures["annual_premium"], reason="non_payment",
                 source="insurer", refund_method="pro_rata", role="billing supervisor",
                 note="Cancelled for non-payment of the premium, after a notice of cancellation from the billing system.")
+            parties = interested_parties(p, p["cancelled_on"])
+            if parties:   # as the operation writes it: only the cancellation of a policy with a named party says so
+                out[f"PTX-{n - 1}"]["interested_parties_to_notify"] = parties
     for p in policies.values():
         if p["status"] != "cancelled":
             for moved in endorsement_premiums(p):

@@ -186,7 +186,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/accounts/{account_id}", "get_billing_account", "Get one billing account with where it stands",
          "Read one billing account: the holder, the policy it bills with that policy's status and period, the billing method (on "
-         "an agency bill account the broker collects; broker and broker_id are given only on such an account, and the producer "
+         "an agency bill account the broker collects; broker and broker_id are empty on every other account, and the producer "
          "of record of a direct bill policy is in the producers register), the payment plan and method, the annual premium, and where the account "
          "stands on the insurer date, worked out by the system: the amount past due with the invoices it is on and the days past "
          "due, the amount billed and not yet due with the next due date, the amount paid, the money held unapplied, and the same "
@@ -462,7 +462,7 @@ def build(ctx: Ctx):
          "Cancel the policy of an open delinquency for non-payment. This is a change and needs the name of the billing "
          "supervisor. The policy is cancelled in the policy system with effect from the cancellation date in the notice, pro "
          "rata, a cancellation transaction is added to the policy, the invoices that fall due on or after that date are void, "
-         "and the delinquency ends as policy_cancelled (BR-7). When the schedule names an interested party, such as a lender, "
+         "and the delinquency ends as policy_cancelled (BR-7). When the schedule on the last day of cover names an interested party, such as a lender, "
          "the answer and the transaction list it in `interested_parties_to_notify`: that party must be told of the "
          "cancellation. The company holds no notice period for such a party and records no notice to it, in the notice of "
          "cancellation or after. Refused with 409, with the measure in a sentence, when the rules "
