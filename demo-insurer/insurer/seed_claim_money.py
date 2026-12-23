@@ -103,4 +103,7 @@ def build_claim_money(today: date, claims: dict) -> dict:
     for pay in claims["SCL-7801"]["payments"]:
         add_payment(money["CMN-7801"], "indemnity", pay["amount"], "partial", "vendor", pay["paid_to"], "bank_transfer", pay["date"],
                     senior, pay["paid_for"])
+
+    # SCL-7804, fire: a loss adjuster was appointed three days ago, so the fee is reserved like the one on CLM-4009.
+    set_reserve(money["CMN-7804"], "expense", 600.0, d_ago(today, 3), handler, "Loss adjuster's fee expected.")
     return money

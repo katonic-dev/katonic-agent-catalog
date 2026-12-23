@@ -14,6 +14,7 @@ import copy
 from datetime import date, timedelta
 
 from .seed_policy import annual_premium, endorsement_premiums
+from .seed_producers import BROKERS, PLACED_BY
 
 INSTALMENTS = {"annual": 1, "quarterly": 4, "monthly": 12}
 DAYS_BETWEEN = {"annual": 365, "quarterly": 91, "monthly": 30}
@@ -84,15 +85,16 @@ def _iso(today: date, days_ago: int) -> str:
 
 
 def _account(today, policies, number, policy_id, plan, first_due_ago, paid, *, method="bank_debit", billing_method="direct_bill",
-             broker=None):
+             broker_id=None):
     """One account with its invoices, and a payment for each of the first `paid` instalments, received on the due date."""
     policy = policies[policy_id]
+    broker = next(name for bid, name, *_ in BROKERS if bid == broker_id) if broker_id else None   # the name on the register
     premium = annual_premium(policy)
     count = INSTALMENTS[plan]
     each = round(premium / count, 2)
     account_id = f"BA-{number}"
     account = {"account_id": account_id, "account_number": f"TMI-{number}-{policy_id[-4:]}", "holder": policy["holder"],
-               "policy_id": policy_id, "billing_method": billing_method, "broker": broker, "payment_plan": plan,
+               "policy_id": policy_id, "billing_method": billing_method, "broker": broker, "broker_id": broker_id, "payment_plan": plan,
                "payment_method": method, "annual_premium": premium, "unapplied_amount": 0.0, "currency": C.currency,
                "notes": [], "review_drafts": [], "refund_request_drafts": []}
     invoices, payments = {}, {}
@@ -230,7 +232,7 @@ def build_billing(today: date, policies: dict) -> dict:
     # BA-9113, POL-2018: agency bill. The broker collects. An instalment is 20 days past due on the broker's statement.
     # No reminder and no notice go to the policyholder (BR-10).
     a, i, p = _account(today, policies, 9113, "POL-2018", "quarterly", 111, 1, method="broker_statement",
-                       billing_method="agency_bill", broker="Pennywhistle & Crane Insurance Brokers")
+                       billing_method="agency_bill", broker_id=PLACED_BY["POL-2018"])   # the policy's broker on the register
     add(a, i, p, _delinquency(today, 9310, a, i["INV-9113-02"]))
 
     # Every other policy has an account too: BA-9114 onwards, in the order of the policy numbers. These are the accounts

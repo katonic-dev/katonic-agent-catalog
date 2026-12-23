@@ -35,7 +35,7 @@ def test_the_check_finds_each_planted_line(client):
     claims = get(client, "/returns/RET-8802/check")
     lines = {l["line"]: l for l in claims["lines"]}
     assert claims["lines_that_differ"] == ["C5", "C6"] and lines["C5"]["records"] == ["CP-4014-1"]
-    assert (lines["C6"]["prepared"], lines["C6"]["by_the_records"], lines["C7"]["by_the_records"]) == (6350.0, 5150.0, 260865.0)
+    assert (lines["C6"]["prepared"], lines["C6"]["by_the_records"], lines["C7"]["by_the_records"]) == (6350.0, 5150.0, 261465.0)
 
 
 def test_a_return_is_filed_only_when_it_agrees(client):

@@ -43,7 +43,7 @@ def test_the_position_and_the_open_claims(client):
     assert (rows["home"]["carried_less_indicated"], rows["home"]["carried_is_lower"], rows["home"]["data_findings_on_the_line"]) == (7519.49, False, 1)
     open_claims = {r["line"]: r for r in get(client, "/open-claims")["items"]}
     assert open_claims["motor"]["claims"] + open_claims["home"]["claims"] == 39
-    assert round(open_claims["motor"]["case_reserves"] + open_claims["home"]["case_reserves"], 2) == 260865.0
+    assert round(open_claims["motor"]["case_reserves"] + open_claims["home"]["case_reserves"], 2) == 261465.0
     assert round(open_claims["motor"]["paid"] + open_claims["home"]["paid"], 2) == 5150.0
 
 
