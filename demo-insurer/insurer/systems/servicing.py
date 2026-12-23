@@ -389,7 +389,9 @@ def build(ctx: Ctx):
          "changed mid-term shows the figure that held on the date asked. endorsements_in_effect and "
          "endorsements_not_yet_in_effect list the endorsements on each side of the date; endorsements_that_never_took_effect "
          "lists those a cancellation overtook, dated on or after the day a cancelled policy stopped; changed_by_endorsement says "
-         "which figure an endorsement changed, from what to what and from which date. interested_parties lists the parties named in the "
+         "which figure an endorsement changed, from what to what and from which date; not_yet_applied says in a sentence each "
+         "endorsement whose change is not applied and why (dated after the date asked, overtaken by a cancellation, or dated "
+         "outside the policy period). interested_parties lists the parties named in the "
          "schedule. waiver_of_rights_of_recovery says whether the wording or an endorsement holds a waiver. annual_premium is "
          "the annual premium on the date asked, with every endorsement in effect by then: an annual rate, not the premium "
          "charged for the period. With no date the insurer date is used. It reads the policy from the policy system, "
@@ -413,7 +415,9 @@ def build(ctx: Ctx):
          "cancellation on the last day of the period is the expiry of the policy: the amount is 0.00 and "
          "policy_system_cancellation_date is empty. When the date is outside the policy period nothing is worked out and the note "
          "says why. The present annual premium is the annual premium on the effective date, with every endorsement in effect by "
-         "then: the premium of record, the one the billing account shows. Use the amount given and do not do the sum yourself. "
+         "then; the billing account shows the same figure for the insurer date. Nothing is worked out for a change dated on or "
+         "after the day a cancelled policy stopped: the policy is not in force then (rule SR-8). Use the amount given and do not "
+         "do the sum yourself. "
          "It saves nothing and changes nothing.")
     def calculate_premium_adjustment(
             policy_id: str = pol_p,
