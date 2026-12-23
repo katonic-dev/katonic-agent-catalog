@@ -176,9 +176,10 @@ def build(ctx: Ctx):
          "gives the working, line by line. It is the premium for the period, not what the policyholder has paid: the billing "
          "system holds that. It saves nothing and changes nothing. `interested_parties_to_notify` lists a lender or another "
          "party the schedule names, who must be told before the cancellation: it is empty for most policies. Refused with 409 "
-         "when the policy is cancelled already (the return premium of that cancellation is on its transaction), when the date "
-         "is outside the policy period, when flat is asked for any day but the first, or when short_rate is asked for the "
-         "first day, on which nothing is earned and flat applies.")
+         "when the policy is not in force (cancelled already: the return premium of that cancellation is on its transaction; "
+         "or lapsed: its period ran to its end, so there is no cancellation), when the date is outside the policy period, when "
+         "flat is asked for any day but the first, or when short_rate is asked for the first day, on which nothing is earned "
+         "and flat applies.")
     def calculate_cancellation_figures(policy_id: str = pol_p,
                                        effective_date: str = Query(..., description="The cancellation date, as YYYY-MM-DD."),
                                        refund_method: REFUND_METHOD = Query("pro_rata", description="pro_rata, short_rate or flat.")):
@@ -186,6 +187,9 @@ def build(ctx: Ctx):
         if p["status"] == "cancelled":
             raise conflict(f"{policy_id} is cancelled already, with effect from {long_date(p['cancelled_on'])}. The return premium "
                            "of that cancellation is on its transaction. Nothing was worked out.")
+        if p["status"] != "in_force":
+            raise conflict(f"{policy_id} is {p['status']}, not in force, so there is no cancellation and nothing is returned. "
+                           "Nothing was worked out.")
         effective_or_422(p, effective_date, refund_method)
         return {"policy_id": policy_id, "effective_date": effective_date, "currency": C.currency,
                 **return_premium(p, effective_date, refund_method),
@@ -246,8 +250,9 @@ def build(ctx: Ctx):
     @reg(app, "post", "/policies/{policy_id}/reinstate", "reinstate_policy", "Reinstate a cancelled policy (change)",
          "Reinstate a cancelled policy. This is a change and needs the name of the person who reinstates it. The policy is in "
          "force again from its cancellation date, so there is no gap in cover; a reinstatement transaction is added; the "
-         "invoices the cancellation made void are billed again; and the money held unapplied on the billing account is applied "
-         "to them, oldest first. Refused with 409 when the policy is not cancelled, or when the reason is payment_received and "
+         "invoices the cancellation made void are billed again; an endorsement dated on or after the cancellation date is in "
+         "effect again, and a lower premium it brings is credited on the invoices unless they carry it already; and the money "
+         "held unapplied on the billing account is applied to the invoices, oldest first. Refused with 409 when the policy is not cancelled, or when the reason is payment_received and "
          "rule BR-8 of the billing rules is not met: the answer then gives each condition as measured. With the reason "
          "underwriter_decision or cancelled_in_error the rule is not tested: the named person takes the decision.")
     def reinstate_policy(body: ReinstatePolicy, policy_id: str = pol_p):
