@@ -386,6 +386,11 @@ def annual_premium(policy: dict, on: str | None = None) -> float:
 ACCOMMODATION_SHARE = 0.10   # clause 3.3: the most paid for alternative accommodation, as a share of the buildings sum insured
 
 
+def accommodation_share_in_words() -> str:
+    """The clause 3.3 share as the sentences give it, read from ACCOMMODATION_SHARE each time."""
+    return f"{ACCOMMODATION_SHARE * 100:g} percent"
+
+
 def accommodation_limit(buildings_sum_insured: float) -> float:
     """The alternative accommodation limit that clause 3.3 works out from a buildings sum insured."""
     return round(float(buildings_sum_insured) * ACCOMMODATION_SHARE, 2)

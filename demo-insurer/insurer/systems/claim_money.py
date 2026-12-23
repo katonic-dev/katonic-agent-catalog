@@ -326,8 +326,10 @@ def add_operations(app, ctx, claim_or_404):
         if t["paid_and_not_yet_cleared"] > 0:
             raise conflict(f"{usd(t['paid_and_not_yet_cleared'])} is issued on {claim_id} and has not cleared. Nothing was changed.")
         if body.outcome == "paid_in_full" and t["paid_indemnity"] <= 0:
-            raise conflict(f"No indemnity was paid on {claim_id}, so it cannot close as paid_in_full: an expense payment, such as "
-                           "a loss adjuster's fee, does not pay the claim. Nothing was changed.")
+            if t["paid_expense"] > 0:
+                raise conflict(f"No indemnity was paid on {claim_id}, so it cannot close as paid_in_full: an expense payment, such "
+                               "as a loss adjuster's fee, does not pay the claim. Nothing was changed.")
+            raise conflict(f"Nothing was paid on {claim_id}, so it cannot close as paid_in_full. Nothing was changed.")
         with st.lock:
             ledger = ledger_of(claim_id, create=True)
             claim["status"] = "closed"

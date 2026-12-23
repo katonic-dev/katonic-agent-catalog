@@ -684,6 +684,9 @@ def test_a_closed_claim_is_told_from_its_money_whichever_way_it_was_paid(client)
                                                                     "recorded_by": "Ottilie Marsh"})
     ok("/claims/claims/SCL-7801/money/reserves", {"cost_type": "indemnity", "outstanding": 0, "reason": "The claim is withdrawn.",
                                                   "set_by": "Fenella Arkwright", "role": "senior adjuster"})
+    nothing = client.post("/claims/claims/SCL-7801/close", headers=H, json={"outcome": "paid_in_full", "closed_by": "Ottilie Marsh"})
+    assert nothing.status_code == 409 and nothing.json()["detail"] == (
+        "Nothing was paid on SCL-7801, so it cannot close as paid_in_full. Nothing was changed.")    # its only payment was voided
     ok("/claims/claims/SCL-7801/close", {"outcome": "withdrawn", "closed_by": "Ottilie Marsh"})
     told = get(client, "/brokers/BRK-7501/claims/SCL-7801")
     assert (told["stage"], told["last_payment"], told["last_payment_note"]) == ("closed", None, "No payment is recorded.")

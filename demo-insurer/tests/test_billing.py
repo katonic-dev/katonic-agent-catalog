@@ -1348,14 +1348,17 @@ def test_the_accommodation_limit_follows_the_latest_endorsement_and_every_reader
     assert (limit["from"], limit["to"]) == (22000.0, 30000.0) and limit["sentence"] == (
         "With it, the alternative accommodation limit, 10 percent of the buildings sum insured by clause 3.3, went from "
         "USD 22,000.00 to USD 30,000.00.")
-    # a field that is not money is written with every digit, a record by its name and value, an empty text as none
+    # a field that is not money is written with every digit, a listed item as its text, an empty text as none
     policy["endorsements"].append({"endorsement_id": "END-G", "title": "Items", "text": "", "effective": "2026-11-06",
-                                   "changes": {"listed_items": [{"description": "Ring", "value": 2500.0}], "year_built": 1998,
-                                               "legal_expenses_limit": 1234567.0, "insured_home": ""}})
+                                   "changes": {"listed_items": ["Ring, valued at 2,500.00"], "year_built": 1998,
+                                               "legal_expenses_limit": 1234567.0, "share": 0.5, "rate": 1234567.89,
+                                               "insured_home": ""}})
     rows = {(r["endorsement_id"], r["field"]): r for r in get(client, f"/servicing/policies/POL-2822/as-it-stands?on={TODAY}")["changed_by_endorsement"]}
     assert rows[("END-G", "listed_items")]["sentence"] == (
-        "END-G, effective 6 Nov 2026, changed the listed items from none to Ring (USD 2,500.00).")
+        "END-G, effective 6 Nov 2026, changed the listed items from none to Ring, valued at 2,500.00.")
     assert rows[("END-G", "legal_expenses_limit")]["sentence"].endswith("from none to 1234567.")
+    assert rows[("END-G", "share")]["sentence"].endswith("from none to 0.5.")
+    assert rows[("END-G", "rate")]["sentence"].endswith("from none to 1234567.89.")
     assert rows[("END-G", "insured_home")]["sentence"].endswith("changed the insured home from "
                                                               f"{policy['schedule']['insured_home']} to none.")
     assert rows[("END-G", "year_built")]["sentence"] == "END-G, effective 6 Nov 2026, changed the year built from none to 1998."
@@ -1490,21 +1493,26 @@ def test_an_account_names_its_broker_only_when_the_broker_collects_it():
         _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill")
 
 
-def test_the_clause_3_3_share_is_read_from_one_place(client, store, monkeypatch):
-    """With another share the limits, the servicing sentence and the settlement note all say it."""
+def test_the_clause_3_3_share_is_read_from_one_place(monkeypatch):
+    """ACCOMMODATION_SHARE is held once. A company built with another share gives it in every limit and every sentence."""
     import insurer.seed_policy as seed_policy
-    import insurer.seed_servicing as seed_servicing
-    import insurer.systems.claims as claims
-    for module in (seed_policy, seed_servicing, claims):
-        monkeypatch.setattr(module, "ACCOMMODATION_SHARE", 0.15)
+    from conftest import create_app, make_env
+    from fastapi.testclient import TestClient
+    monkeypatch.setattr(seed_policy, "ACCOMMODATION_SHARE", 0.15)
+    app = create_app(make_env())
+    client, store = TestClient(app), app.state.ctx.store
+    assert get(client, "/policy/policies/POL-2822")["schedule_as_it_stands"]["alternative_accommodation_limit"] == 33000.0
+    crq = get(client, "/servicing/certificate-requests/CRQ-7411")
+    limit = next(r for r in crq["checked_against_the_policy"]["rows"] if r["item_id"] == "CRQ-7411-B")
+    assert "accommodation limit of 42,750.00" in crq["text"] and (limit["asked"], limit["result"]) == (42750.0, "matches_the_policy")
     store.data["policies"]["POL-2822"]["endorsements"].append(
         {"endorsement_id": "END-B", "title": "Buildings", "text": "", "effective": "2026-11-01", "changes": {"buildings_sum_insured": 300000.0}})
     rows = {(r["endorsement_id"], r["field"]): r for r in get(client, f"/servicing/policies/POL-2822/as-it-stands?on={TODAY}")["changed_by_endorsement"]}
     assert rows[("END-B", "alternative_accommodation_limit")]["sentence"] == (
         "With it, the alternative accommodation limit, 15 percent of the buildings sum insured by clause 3.3, went from "
-        "USD 22,000.00 to USD 45,000.00.")
-    claim = store.data["claims"]["CLM-4011"]
+        "USD 33,000.00 to USD 45,000.00.")
+    claim = store.data["claims"]["CLM-4011"]                 # POL-2015, buildings 330,000.00: limit 49,500.00
     next(iter(claim["documents"].values())).setdefault("lines", []).append(
         {"line_id": "LX", "description": "Hotel while the kitchen is repaired", "category": "alternative_accommodation", "amount": 60000.0})
     line = next(r for r in post(client, "/claims/claims/CLM-4011/settlement/calculate", {"excluded_lines": []})["lines"] if r["line_id"] == "LX")
-    assert "15 percent of the buildings sum insured, by clause 3.3." in line["note"]
+    assert (line["allowed"], line["note"]) == (49500.0, "Limited to USD 49,500.00, 15 percent of the buildings sum insured, by clause 3.3.")
