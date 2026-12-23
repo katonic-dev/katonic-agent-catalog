@@ -169,7 +169,7 @@ def shown(value, field: str = "") -> str:
     """A field of a schedule in words: a money field in the currency, any other number with every digit, a list by its
     items, nothing (an empty record too) as 'none', a flag as yes or no. The money fields are MONEY_FIELDS. A listed item is
     text, with its value in the text, as the settlement matches it. A record that is not empty is written by its name, or by
-    its description when it has no name."""
+    its description when it has no name, or else by its fields, each as its key and its value."""
     if value is None or value == [] or value == "" or value == {}:
         return "none"
     if isinstance(value, bool):
@@ -356,8 +356,12 @@ def return_premium_on_cancellation(policy: dict, annual: float, cancel_on_iso: s
     period. The last day of the period is the expiry of the policy, not a cancellation: nothing is returned and the policy
     system has no date for it."""
     start, end = policy["period_start"], policy["period_end"]
-    # a lender or another party the schedule names, as the policy system's cancellation names it, on every answer
-    parties = interested_parties(policy, _shift(cancel_on_iso, 1))
+    # A lender or another party the schedule names, as the policy system's cancellation names it, on every answer. The day
+    # asked for is the last day of cover. A policy cancelled already gives the list of the cancellation that was made.
+    if policy["status"] == "cancelled":
+        parties = interested_parties(policy, policy["cancelled_on"])
+    else:
+        parties = list(schedule_on(policy, cancel_on_iso).get("interested_parties", []))
     base = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual, "new_annual_premium": None,
             "currency": C.currency, "interested_parties_to_notify": parties}
     if policy["status"] == "cancelled":

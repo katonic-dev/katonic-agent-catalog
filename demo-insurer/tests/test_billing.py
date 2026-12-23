@@ -1356,7 +1356,8 @@ def test_the_accommodation_limit_follows_the_latest_endorsement_and_every_reader
                                                "legal_expenses_limit": 1234567.0, "share": 0.5, "rate": 1234567.89,
                                                "tiny": 1e-07, "long": 1234567.1234567,
                                                "insured_home": "", "empty_record": {}, "main_driver": {"name": "Ada Fenn"},
-                                               "alarm_fitted": True, "garaged": False}})
+                                               "alarm_fitted": True, "garaged": False,
+                                               "second_driver": {"description": "A named driver"}, "trailer": {"length": 4}}})
     rows = {(r["endorsement_id"], r["field"]): r for r in get(client, f"/servicing/policies/POL-2822/as-it-stands?on={TODAY}")["changed_by_endorsement"]}
     assert rows[("END-G", "listed_items")]["sentence"] == (
         "END-G, effective 6 Nov 2026, changed the listed items from none to Ring, valued at 2,500.00.")
@@ -1371,6 +1372,8 @@ def test_the_accommodation_limit_follows_the_latest_endorsement_and_every_reader
     assert rows[("END-G", "main_driver")]["sentence"].endswith("changed the main driver from none to Ada Fenn.")
     assert rows[("END-G", "alarm_fitted")]["sentence"].endswith("changed the alarm fitted from none to yes.")
     assert rows[("END-G", "garaged")]["sentence"].endswith("changed the garaged from none to no.")
+    assert rows[("END-G", "second_driver")]["sentence"].endswith("changed the second driver from none to A named driver.")
+    assert rows[("END-G", "trailer")]["sentence"].endswith("changed the trailer from none to length 4.")
     assert rows[("END-G", "year_built")]["sentence"] == "END-G, effective 6 Nov 2026, changed the year built from none to 1998."
     assert rows[("END-C", "interested_parties")]["sentence"] == (
         "END-C, effective 5 Nov 2026, changed the interested parties from none to Harrowgate Lending Ltd.")
@@ -1505,21 +1508,44 @@ def test_a_cancellation_reads_the_parties_on_the_last_day_of_cover(client, store
     both = ("Otterbank Home Loans Ltd and Second Charge Finance Ltd are named on the schedule as interested parties and must "
             "be told of the cancellation.")
     assert figures() == sums()["interested_parties_to_notify"] == [lender, second] and sums()["note"].endswith(" " + both)
+    assert told_to(["A Ltd", "B Ltd", "C Ltd"]) == (" A Ltd, B Ltd and C Ltd are named on the schedule as interested parties and "
+                                                    "must be told of the cancellation.")
+    # a cancellation from the first day of the period reads the schedule at the start, without an endorsement of that day
+    first_day = policy["period_start"]
+    change.update(effective=first_day, changes={"interested_parties": []})
+    flat = get(client, f"/policy/policies/POL-2821/cancellation-figures?effective_date={first_day}&refund_method=flat")
+    assert flat["interested_parties_to_notify"] == [lender]
+    # a date far outside the period is answered like any other date outside it
+    far = get(client, "/servicing/policies/POL-2821/premium-adjustment?effective_on=9999-12-31&cancellation=true")
+    assert far["kind"] == "not_worked_out" and "is outside the policy period" in far["note"]
+    # the cancellation itself, with an endorsement of its own date that would add a second party: the lender alone is told
+    change.update(effective="2026-11-26", changes={"interested_parties": [lender, second]})
     done = post(client, "/policy/policies/POL-2821/cancel", {"reason": "insured_request", "source": "insured",
                                                              "effective_date": "2026-11-26", "refund_method": "pro_rata",
                                                              "cancelled_by": "Maren Oakhill"})
-    assert done["interested_parties_to_notify"] == [lender, second]
-    assert done["message"] == "POL-2821 is cancelled with effect from 26 Nov 2026. " + both
-    assert store.data["policy_transactions"][done["transaction"]["transaction_id"]]["interested_parties_to_notify"] == [lender, second]
-    assert get(client, "/policy/policies/POL-2821")["schedule_as_it_stands"]["interested_parties"] == [lender, second]
-    assert told_to(["A Ltd", "B Ltd", "C Ltd"]) == (" A Ltd, B Ltd and C Ltd are named on the schedule as interested parties and "
-                                                    "must be told of the cancellation.")
-    # billing's cancellation for non-payment writes the same sentence
-    store.data["policies"]["POL-2006"]["schedule"]["interested_parties"] = ["Saltcombe Building Society", second]
+    assert done["interested_parties_to_notify"] == [lender]
+    assert done["message"] == ("POL-2821 is cancelled with effect from 26 Nov 2026. Otterbank Home Loans Ltd is named on the "
+                               "schedule as an interested party and must be told of the cancellation.")
+    assert store.data["policy_transactions"][done["transaction"]["transaction_id"]]["interested_parties_to_notify"] == [lender]
+    assert get(client, "/policy/policies/POL-2821")["schedule_as_it_stands"]["interested_parties"] == [lender]
+    # billing's cancellation for non-payment reads the same day and writes the same sentence: DLQ-9304 cancels POL-2006
+    # with effect from 20 Nov 2026, and an endorsement of that day removes nobody
+    unpaid_policy = store.data["policies"]["POL-2006"]
+    unpaid_policy["schedule"]["interested_parties"] = ["Saltcombe Building Society", second]
+    unpaid_policy["endorsements"].append({"endorsement_id": "END-P", "title": "Lender", "text": "", "effective": "2026-11-20",
+                                          "changes": {"interested_parties": []}})
     unpaid = post(client, "/billing/delinquencies/DLQ-9304/cancel-policy", {"requested_by": "Ines Calloway"})
+    assert unpaid["interested_parties_to_notify"] == ["Saltcombe Building Society", second]
     assert unpaid["message"] == ("POL-2006 is cancelled for non-payment with effect from 20 Nov 2026. Saltcombe Building Society and "
                                  "Second Charge Finance Ltd are named on the schedule as interested parties and must be told of the "
                                  "cancellation.")
+    # for a policy cancelled already servicing gives the parties of that cancellation, whatever date is asked
+    for on in ("2026-10-01", "2026-11-19", "2026-11-25"):
+        again = get(client, f"/servicing/policies/POL-2006/premium-adjustment?effective_on={on}&cancellation=true")
+        assert (again["kind"], again["interested_parties_to_notify"]) == ("not_worked_out", ["Saltcombe Building Society", second])
+    unpaid_policy["endorsements"][-1]["effective"] = "2026-11-10"       # had it been in effect, nobody would be listed
+    assert get(client, "/servicing/policies/POL-2006/premium-adjustment?effective_on=2026-10-01&cancellation=true")[
+        "interested_parties_to_notify"] == []
 
 
 def test_a_policy_built_as_cancelled_names_its_party_on_the_cancellation_transaction(store):
@@ -1532,7 +1558,7 @@ def test_a_policy_built_as_cancelled_names_its_party_on_the_cancellation_transac
     assert "interested_parties_to_notify" not in built
     policies = copy.deepcopy(store.data["policies"])
     policies["POL-2013"]["schedule"]["interested_parties"] = ["Otterbank Home Loans Ltd"]
-    # an endorsement dated on the cancellation date never took effect, so the party it names is not listed
+    # an endorsement dated on the cancellation date is one the cancellation overtook, so the party it names is not listed
     policies["POL-2013"]["endorsements"].append({"endorsement_id": "END-K", "title": "Lender", "text": "", "effective": "2026-10-17",
                                                  "changes": {"interested_parties": ["Second Charge Finance Ltd"]}})
     again = build_policy_transactions(date.fromisoformat(TODAY), policies)
@@ -1540,6 +1566,10 @@ def test_a_policy_built_as_cancelled_names_its_party_on_the_cancellation_transac
     assert with_party["interested_parties_to_notify"] == ["Otterbank Home Loans Ltd"]
     assert {k: v for k, v in with_party.items() if k != "interested_parties_to_notify"} == built
     assert [t for t in again.values() if "interested_parties_to_notify" in t] == [with_party]
+    policies["POL-2013"]["endorsements"][-1]["effective"] = "2026-10-16"       # in effect on the last day of cover
+    day_before = build_policy_transactions(date.fromisoformat(TODAY), policies)
+    assert next(t for t in day_before.values() if t["policy_id"] == "POL-2013" and t["type"] == "cancellation")[
+        "interested_parties_to_notify"] == ["Second Charge Finance Ltd"]
 
 
 def test_servicing_writes_each_change_from_the_figure_the_earlier_changes_left(client, store):

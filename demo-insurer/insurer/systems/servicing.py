@@ -422,7 +422,7 @@ def build(ctx: Ctx):
          "open claim (rule SR-4) or is not in force (cancelled already, or lapsed). Where an endorsement has moved the premium in the period, the return "
          "premium is, of each amount charged, the part for the days after that date, as the policy system works it out. "
          "interested_parties_to_notify lists a lender or another party the schedule names on the last day of cover, as the policy system's cancellation "
-         "lists it, on every answer, worked out or not, and the note of a return premium says that party must be told; it is "
+         "lists it, on every answer, worked out or not (for a policy cancelled already, the parties of that cancellation), and the note of a return premium says that party must be told; it is "
          "empty for every policy whose schedule names no such party. A "
          "cancellation on the last day of the period is the expiry of the policy: the amount is 0.00 and "
          "policy_system_cancellation_date is empty. When the date is outside the policy period nothing is worked out and the note "

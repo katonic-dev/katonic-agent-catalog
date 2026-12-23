@@ -428,7 +428,8 @@ def schedule_on(policy: dict, on: str) -> dict:
 def interested_parties(policy: dict, effective: str) -> list[str]:
     """A lender or another party who must be told of a cancellation that takes effect on a date: the parties the schedule
     names on the last day of cover, the day before that date. An endorsement dated on the cancellation date or later never
-    takes effect, so it neither adds nor removes a party. The company holds no notice period for such a party and records no
+    takes effect, so it neither adds nor removes a party. A cancellation from the first day of the period has no day of cover:
+    it reads the schedule at the start of the period, without an endorsement dated on that day. The company holds no notice period for such a party and records no
     notice to it: a cancellation takes effect on its date, and the answer names the party so that a person tells it."""
     last_day_of_cover = (date.fromisoformat(effective) - timedelta(days=1)).isoformat()
     return list(schedule_on(policy, last_day_of_cover).get("interested_parties", []))
