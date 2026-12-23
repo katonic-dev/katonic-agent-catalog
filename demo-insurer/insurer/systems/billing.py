@@ -206,8 +206,9 @@ def build(ctx: Ctx):
                 "read_on": today().isoformat()}
 
     @reg(app, "get", "/accounts/{account_id}/invoices", "list_invoices", "List the invoices of a billing account",
-         "List the invoices of one account, oldest due date first: the invoice id, the instalment (or for_endorsement, the "
-         "endorsement an invoice bills when it is not an instalment), the bill date and the due date, "
+         "List the invoices of one account, oldest due date first: the invoice id, the instalment and how many there are (both "
+         "empty on an invoice that bills an endorsement), for_endorsement (the endorsement the invoice bills, empty on an "
+         "instalment), the bill date and the due date, "
          "the total, the amount paid, the amount due, and the status on the insurer date: planned (not billed yet), billed (billed "
          "and not yet past due), past_due (with the days past due), paid, written_off or void (cancelled with the policy)." + PAGED)
     def list_invoices(account_id: str = acc_p,
@@ -217,13 +218,15 @@ def build(ctx: Ctx):
         account_or_404(account_id)
         keys = ("invoice_id", "instalment", "of", "for_endorsement", "bill_date", "due_date", "total", "amount_paid", "amount_due",
                 "status", "days_past_due", "currency")
-        rows = [{k: v[k] for k in keys if k in v} for v in (invoice_view(i, today()) for i in invoices_of(d(), account_id))
+        rows = [{k: v.get(k) for k in keys} for v in (invoice_view(i, today()) for i in invoices_of(d(), account_id))
                 if not status or v["status"] == status]
         return paged(rows, limit, offset, account_id=account_id)
 
     @reg(app, "get", "/invoices/{invoice_id}", "get_invoice", "Get one invoice",
-         "Read one invoice in full: the account and the policy, the instalment, the bill date and the due date, every item with its "
-         "charge category (premium or fee), description and amount, the total, the amount paid, any amount written off, the amount "
+         "Read one invoice in full: the account and the policy, the instalment, or for_endorsement when the invoice bills the "
+         "additional premium of an endorsement, the bill date and the due date, every item with its charge category (premium or "
+         "fee), description and amount (a return premium credited on the invoice is an item with an amount below zero), the "
+         "total, the amount paid, any amount written off, the amount "
          "due and the status on the insurer date with the days past due, and the payments applied to it, each with its id, date and "
          "amount. A returned payment is not among them: it no longer pays the invoice.")
     def get_invoice(invoice_id: str = inv_p):

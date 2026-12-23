@@ -229,6 +229,9 @@ def cancel_policy(data: dict, policy: dict, *, effective: str, reason: str, sour
           "source": source, "refund_method": refund_method, "note": CANCELLATION_REASONS[reason],
           "by": {"name": by, "role": role}, "currency": C.currency}
     data["policy_transactions"][transaction_id] = tx
+    account = account_of_policy(data, policy["policy_id"])
+    if account:   # an endorsement the cancellation overtook never took effect, so the account shows the premium without it
+        account["annual_premium"] = annual_premium(policy, today.isoformat())
     voided = []
     for invoice in data["bl_invoices"].values():
         if invoice["policy_id"] == policy["policy_id"] and not invoice["voided"] and invoice["due_date"] >= effective \
@@ -306,6 +309,7 @@ def reinstate_policy(data: dict, policy: dict, *, reason: str, by: str, role: st
     restored, applied = [], []
     account = account_of_policy(data, policy["policy_id"])
     if account:
+        account["annual_premium"] = annual_premium(policy, today.isoformat())   # in force again, with every endorsement in effect
         for invoice in invoices_of(data, account["account_id"]):
             if invoice["voided"]:
                 invoice.update(voided=False, void_reason="")

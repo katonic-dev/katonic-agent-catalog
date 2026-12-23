@@ -36,7 +36,9 @@ BILLING_RULES = {
          "text": "A policy is paid on one of three plans. Annual: one invoice. Quarterly: four invoices, 91 days apart. Monthly: "
                  f"twelve invoices, 30 days apart, each with an instalment fee of {C.money(3, 2)}. An endorsement that raises "
                  "the premium in the middle of the period is billed in one more invoice, on its effective date, with no "
-                 "instalment fee."},
+                 "instalment fee. An endorsement that lowers the premium is no invoice: the return premium is spread evenly "
+                 "over the invoices not yet paid, as a credit on each. Only what they cannot take was paid too much, and that "
+                 "part is held on the account as unapplied money."},
         {"rule_id": "BR-2", "name": "Billing and due dates",
          "text": "An invoice is billed 20 days before its due date. It is past due from the day after its due date while any "
                  "of it is unpaid."},
@@ -105,7 +107,7 @@ def _account(today, policies, number, policy_id, plan, first_due_ago, paid, *, m
         total = round(sum(x["amount"] for x in items), 2)
         invoice_id = f"INV-{number}-{i + 1:02d}"
         invoices[invoice_id] = {"invoice_id": invoice_id, "account_id": account_id, "policy_id": policy_id, "instalment": i + 1,
-                                "of": count, "bill_date": _iso(today, due_ago + BILLED_DAYS_BEFORE_DUE),
+                                "of": count, "for_endorsement": None, "bill_date": _iso(today, due_ago + BILLED_DAYS_BEFORE_DUE),
                                 "due_date": _iso(today, due_ago), "items": items, "total": total, "amount_paid": 0.0,
                                 "written_off": 0.0, "voided": False, "void_reason": "", "currency": C.currency}
         if i < paid:
@@ -131,6 +133,80 @@ def _pay(account, invoices, payments, received_ago, amount, method, *, applied=(
     return payments[payment_id]
 
 
+def _premium_on(invoice: dict) -> float:
+    return round(sum(x["amount"] for x in invoice["items"] if x["charge_category"] == "premium"), 2)
+
+
+def _credit(invoice: dict, amount: float, what: str) -> None:
+    invoice["items"].append({"charge_category": "premium", "description": what, "amount": -amount})
+    invoice["total"] = round(invoice["total"] - amount, 2)
+
+
+def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict, payments: dict) -> None:
+    """Bill what the endorsements of one policy moved (BR-1), on the account as built so far, and show the annual premium
+    as it stands on the insurer date.
+
+    An additional premium is one more invoice, billed on the effective date. One that has fallen due was paid on its due
+    date. On a cancelled policy one that falls due on or after the cancellation date is void, like the instalments.
+
+    A premium that goes down is no invoice and no money. It is spread evenly over the invoices not yet paid, as a credit
+    on the premium of each; before its effective date only over those that fall due on or after that date. What they
+    cannot take was paid too much: once the endorsement is in effect that part comes off the invoices paid last, and the
+    same part of their payments is money held unapplied on the account (BR-9). So the money held on an account is always
+    money that came in, and once every endorsement is in effect the premium on the invoices is the premium charged for
+    the period."""
+    number = account["account_id"][3:]
+    account["annual_premium"] = annual_premium(policy, today.isoformat())
+    stopped = policy.get("cancelled_on") if policy["status"] == "cancelled" else None
+    for moved in endorsement_premiums(policy):
+        effective_ago = (today - date.fromisoformat(moved["effective"])).days
+        if moved["premium_change"] < 0:
+            left, what = round(-moved["premium_change"], 2), f"Return premium, endorsement {moved['endorsement_id']}"
+            by_due = sorted(invoices.values(), key=lambda i: (i["due_date"], i["invoice_id"]))
+
+            def room(invoice):   # the premium on an invoice that is not paid yet
+                return round(min(invoice["total"] - invoice["amount_paid"] - invoice["written_off"], _premium_on(invoice)), 2)
+
+            unpaid = [i for i in by_due if not i["voided"] and room(i) > 0
+                      and not (effective_ago < 0 and i["due_date"] < moved["effective"])]
+            for evenly in (True, False):   # an even share each, then what a smaller invoice could not take, the earliest first
+                for at, invoice in enumerate(unpaid):
+                    part = round(min(room(invoice), left / (len(unpaid) - at) if evenly else left), 2)
+                    if part > 0:
+                        _credit(invoice, part, what)
+                        left = round(left - part, 2)
+            if effective_ago < 0:
+                continue
+            for invoice in reversed(by_due):
+                for payment in reversed(list(payments.values())):
+                    for applied in payment["applied_to"]:
+                        part = round(min(left, applied["amount"], _premium_on(invoice)), 2)
+                        if payment["status"] != "posted" or applied["invoice_id"] != invoice["invoice_id"] or part <= 0:
+                            continue
+                        _credit(invoice, part, what)
+                        invoice["amount_paid"] = round(invoice["amount_paid"] - part, 2)
+                        applied["amount"] = round(applied["amount"] - part, 2)
+                        payment["unapplied_amount"] = round(payment["unapplied_amount"] + part, 2)
+                        account["unapplied_amount"] = round(account["unapplied_amount"] + part, 2)
+                        left = round(left - part, 2)
+                    payment["applied_to"] = [a for a in payment["applied_to"] if a["amount"] > 0]
+            continue
+        due_ago = effective_ago - BILLED_DAYS_BEFORE_DUE
+        invoice_id = f"INV-{number}-{len(invoices) + 1:02d}"
+        invoices[invoice_id] = {"invoice_id": invoice_id, "account_id": account["account_id"], "policy_id": policy["policy_id"],
+                                "instalment": None, "of": None, "for_endorsement": moved["endorsement_id"],
+                                "bill_date": _iso(today, effective_ago), "due_date": _iso(today, due_ago),
+                                "items": [{"charge_category": "premium", "amount": moved["premium_change"],
+                                           "description": f"Additional premium, endorsement {moved['endorsement_id']}"}],
+                                "total": moved["premium_change"], "amount_paid": 0.0, "written_off": 0.0, "voided": False,
+                                "void_reason": "", "currency": C.currency}
+        if stopped and invoices[invoice_id]["due_date"] >= stopped:
+            invoices[invoice_id].update(voided=True, void_reason=policy.get("status_note") or "The policy was cancelled.")
+        elif due_ago >= 0:
+            _pay(account, invoices, payments, due_ago, moved["premium_change"], account["payment_method"],
+                 applied=[(invoice_id, moved["premium_change"])])
+
+
 def _delinquency(today, number, account, invoice, steps=(), *, status="open", opened_ago=None):
     """A delinquency on an account: opened the day after the oldest unpaid invoice fell due, with the notices sent so far."""
     due = date.fromisoformat(invoice["due_date"])
@@ -150,6 +226,7 @@ def build_billing(today: date, policies: dict) -> dict:
     accounts, invoices, payments, delinquencies = {}, {}, {}, {}
 
     def add(account, invs, pays, *dlqs):
+        _bill_endorsements(today, policies[account["policy_id"]], account, invs, pays)
         for p in pays.values():  # a payment made on a due date carries the days, turned into a date here
             p["received_date"] = _iso(today, p.pop("_received_ago"))
         accounts[account["account_id"]] = account
@@ -236,7 +313,8 @@ def build_billing(today: date, policies: dict) -> dict:
     # Every other policy has an account too: BA-9114 onwards, in the order of the policy numbers. These are the accounts
     # nobody has to look at. Each is up to date: every instalment that has fallen due was paid on its due date, and none
     # holds unapplied money, a returned payment or a delinquency. The plan and the way of paying follow a fixed pattern,
-    # so the book is a mix of annual, quarterly and monthly payers.
+    # so the book is a mix of annual, quarterly and monthly payers. What an endorsement moved is billed on every account,
+    # these and the thirteen above, when the account is added (see _bill_endorsements).
     billed = {a["policy_id"] for a in accounts.values()}
     number = 9113
     for index, policy_id in enumerate(p for p in sorted(policies) if p not in billed):
@@ -246,28 +324,6 @@ def build_billing(today: date, policies: dict) -> dict:
         fallen_due = sum(1 for i in range(INSTALMENTS[plan]) if start_ago - DAYS_BETWEEN[plan] * i >= 0)
         account, invs, pays = _account(today, policies, number, policy_id, plan, start_ago, fallen_due,
                                        method=METHOD_PATTERN[index % len(METHOD_PATTERN)])
-        # An endorsement that moved the premium is billed on its effective date, in an invoice of its own, and the account
-        # then shows the annual premium as it stands. An additional premium that has fallen due was paid on its due date.
-        # A premium that goes down is no invoice: the return premium is money held for the payer on the account (BR-9).
-        for moved in endorsement_premiums(policies[policy_id]):
-            effective_ago = (today - date.fromisoformat(moved["effective"])).days
-            account["annual_premium"] = annual_premium(policies[policy_id], today.isoformat())
-            if moved["premium_change"] < 0:
-                if effective_ago >= 0:   # nothing is returned before the day the change takes effect
-                    account["unapplied_amount"] = round(account["unapplied_amount"] - moved["premium_change"], 2)
-                continue
-            due_ago = effective_ago - BILLED_DAYS_BEFORE_DUE
-            invoice_id = f"INV-{number}-{len(invs) + 1:02d}"
-            invs[invoice_id] = {"invoice_id": invoice_id, "account_id": account["account_id"], "policy_id": policy_id,
-                                "instalment": None, "of": None, "for_endorsement": moved["endorsement_id"],
-                                "bill_date": _iso(today, effective_ago), "due_date": _iso(today, due_ago),
-                                "items": [{"charge_category": "premium", "amount": moved["premium_change"],
-                                           "description": f"Additional premium, endorsement {moved['endorsement_id']}"}],
-                                "total": moved["premium_change"], "amount_paid": 0.0, "written_off": 0.0, "voided": False,
-                                "void_reason": "", "currency": C.currency}
-            if due_ago >= 0:
-                _pay(account, invs, pays, due_ago, moved["premium_change"], account["payment_method"],
-                     applied=[(invoice_id, moved["premium_change"])])
         add(account, invs, pays)
 
     return {"bl_rules": {BILLING_RULES["rules_id"]: copy.deepcopy(BILLING_RULES)}, "bl_accounts": accounts, "bl_invoices": invoices, "bl_payments": payments,
