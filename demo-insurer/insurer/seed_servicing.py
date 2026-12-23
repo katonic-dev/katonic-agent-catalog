@@ -90,7 +90,8 @@ SERVICING_RULES = {r["rule_id"]: r for r in [
     _rule("SR-6", "Premium adjustment pro rata", "calculation", "",
           "A change of premium mid-term is charged or returned pro rata: the difference between the new and the present annual "
           "premium, times the days that remain in the policy period counted from the effective date to the last day of the "
-          "period, both included, divided by the days in the period. On a cancellation the premium for the days after the "
+          "period, both included, divided by the days in the period. For a policy cancelled from a later day the days are "
+          "counted to the last day of cover, the day before the cancellation date. On a cancellation the premium for the days after the "
           "cancellation date is returned in the same way. Where an endorsement has moved the premium in the period, that is "
           "done for each amount charged: of the premium at issue and of each endorsement premium, the part for the days after "
           "the cancellation date. The system does this sum and shows its working."),
