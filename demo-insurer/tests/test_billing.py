@@ -391,9 +391,12 @@ def test_a_cancellation_of_an_endorsed_policy_earns_each_day_at_the_premium_in_f
     # 700.41 was charged for the period: 610.00 at issue and 90.41 for END-2822-1 from 27 Oct 2026
     after = get(client, "/policy/policies/POL-2822/cancellation-figures?effective_date=2026-11-26&refund_method=pro_rata")
     assert figures("2026-11-26") == (730.0, 120, round((610.0 * 90 + 730.0 * 30) / 365, 2), 490.0)   # 90 days at 610, 30 at 730
-    assert after["working"][1:4] == ["Premium charged for the period, with END-2822-1: 700.41",
-                                     "Earned premium: (610.00 x 90 + 730.00 x 30) / 365 = 210.41",
-                                     "Unearned premium: 700.41 - 210.41 = 490.00"]
+    assert after["working"] == ["Days on risk: 120 of 365", "Premium charged for the period, with END-2822-1: 700.41",
+                                "Unearned of the premium at issue: 610.00 x 245 / 365 = 409.45",
+                                "Unearned of END-2822-1: 120.00 x 245 / 365 = 80.55",
+                                "Unearned premium: 409.45 + 80.55 = 490.00", "Earned premium: 700.41 - 490.00 = 210.41",
+                                "Pro rata: the whole unearned premium is returned: USD 490.00"]
+    assert (after["premium_charged"], after["unearned_premium"], after["earned_premium"]) == (700.41, 490.0, 210.41)
     assert figures("2026-11-26", "short_rate") == (730.0, 120, 210.41, 441.0)
     # cancelled from the day the endorsement would have started, or before it: its premium comes back whole
     assert figures("2026-10-27") == (610.0, 90, 150.41, 550.0) and figures("2026-10-28") == (730.0, 91, 152.41, 548.0)
@@ -401,14 +404,39 @@ def test_a_cancellation_of_an_endorsed_policy_earns_each_day_at_the_premium_in_f
     # a short rate keeps 10 percent of the unearned premium, but none of a premium for cover that never started
     assert figures("2026-10-27", "short_rate") == (610.0, 90, 150.41, round(459.59 * 0.9 + 90.41, 2)) == (610.0, 90, 150.41, 504.04)
     assert figures("2026-10-28", "short_rate") == (730.0, 91, 152.41, 493.2)
+    not_started = get(client, "/policy/policies/POL-2822/cancellation-figures?effective_date=2026-10-27&refund_method=short_rate")
+    assert not_started["working"][2:5] == ["Unearned of the premium at issue: 610.00 x 275 / 365 = 459.59",
+                                           "Unearned of END-2822-1, which had not started: the whole 90.41",
+                                           "Unearned premium: 459.59 + 90.41 = 550.00"]
+    assert "left out of the 10 percent that is kept: 459.59 x 0.90 + 90.41 = 504.04" in not_started["working"][-1]
+    # an amount that ends on a half cent is rounded up: 566.55 x 0.90 + 90.41 = 600.305, and 792.25 x 0.90 = 713.025
+    assert figures("2026-08-24", "short_rate")[3] == 600.31
+    assert get(client, "/policy/policies/POL-2001/cancellation-figures?effective_date=2026-05-08&refund_method=short_rate")["return_premium"] == 713.03
     # a flat cancellation is from the first day and returns everything charged; any other day refuses it
     assert figures("2026-07-29", "flat") == (610.0, 0, 0.0, 700.41)
     flat_later = client.get("/policy/policies/POL-2822/cancellation-figures?effective_date=2026-11-26&refund_method=flat", headers=H)
     assert flat_later.status_code == 409
+    # a short rate keeps something only of a premium that was earned in part: the first day is flat, and the insurer returns pro rata
+    first_day = client.get("/policy/policies/POL-2822/cancellation-figures?effective_date=2026-07-29&refund_method=short_rate", headers=H)
+    assert first_day.status_code == 409 and "use flat" in first_day.json()["detail"]
+    by_the_insurer = post(client, "/policy/policies/POL-2822/cancel", {"reason": "underwriting_reasons", "source": "insurer",
+                                                                     "effective_date": "2026-11-26", "refund_method": "short_rate",
+                                                                     "cancelled_by": "Maren Oakhill"}, 409)
+    assert "only when the policyholder cancels" in by_the_insurer["detail"] and store.data["policies"]["POL-2822"]["status"] == "in_force"
     # servicing counts a cancellation "on" a day, the day before the policy system's date: the same days, the same sum
     for on, day in (("2026-11-25", "2026-11-26"), ("2026-10-26", "2026-10-27"), ("2026-09-30", "2026-10-01")):
         adj = get(client, f"/servicing/policies/POL-2822/premium-adjustment?effective_on={on}&cancellation=true")
         assert adj["policy_system_cancellation_date"] == day and adj["amount"] == figures(day)[3], on
+    said = get(client, "/servicing/policies/POL-2822/premium-adjustment?effective_on=2026-11-25&cancellation=true")["working"]
+    assert said == ("Cover ends at the end of 25 Nov 2026. 245 of 365 days are left after that date, up to 28 Jul 2027. Premium charged "
+                    "for the period, with END-2822-1: 700.41. Unearned of the premium at issue: 610.00 x 245 / 365 = 409.45. Unearned of "
+                    "END-2822-1: 120.00 x 245 / 365 = 80.55. Unearned premium: 409.45 + 80.55 = 490.00.")
+    # the last day of the period is the expiry, not a cancellation, and a policy cancelled already has no second return premium
+    last = get(client, "/servicing/policies/POL-2822/premium-adjustment?effective_on=2027-07-28&cancellation=true")
+    assert (last["worked_out"], last["kind"], last["amount"], last["days_remaining"], last["policy_system_cancellation_date"]) == (
+        True, "no_change", 0.0, 0, None) and "the expiry of the policy and not a cancellation" in last["note"]
+    again = get(client, "/servicing/policies/POL-2013/premium-adjustment?effective_on=2026-11-30&cancellation=true")
+    assert (again["worked_out"], again["amount"]) == (False, None) and "is cancelled already, with effect from 17 Oct 2026" in again["note"]
     # a policy with no such endorsement is worked out as it always was
     plain = get(client, "/policy/policies/POL-2821/cancellation-figures?effective_date=2026-11-26&refund_method=pro_rata")
     assert len(plain["working"]) == 4 and "charged" not in " ".join(plain["working"])
@@ -434,44 +462,222 @@ def test_the_sum_for_a_cancellation_is_one_sum_in_the_policy_system_and_in_servi
     checked = 0
     for policy in store.data["policies"].values():
         start, end = date.fromisoformat(policy["period_start"]), date.fromisoformat(policy["period_end"])
-        for k in range(0, (end - start).days, 7):
+        if policy["status"] == "cancelled":   # no second return premium: see the test above
+            assert not return_premium_on_cancellation(policy, annual_premium(policy), policy["period_start"], [])["worked_out"]
+            continue
+        last = (end - start).days - 1         # the day before the last day of the period: the last a cancellation can take
+        for k in sorted({*range(0, last, 7), last}):
             on = (start + timedelta(days=k)).isoformat()
             ours = return_premium_on_cancellation(policy, annual_premium(policy, on), on, [])
             theirs = return_premium(policy, ours["policy_system_cancellation_date"], "pro_rata")
-            assert ours["amount"] == theirs["return_premium"], (policy["policy_id"], on)
+            assert ours["amount"] == theirs["return_premium"] >= 0, (policy["policy_id"], on)
             assert round(theirs["earned_premium"] + theirs["return_premium"], 2) == round(
                 annual_premium(policy) + sum(t["premium_change"] for t in store.data["policy_transactions"].values()
                                              if t["policy_id"] == policy["policy_id"] and t["type"] == "endorsement"), 2)
+            # counted another way: each day on risk at the annual premium in force on that day
+            day_by_day = sum(annual_premium(policy, (start + timedelta(days=i)).isoformat()) for i in range(k + 1)) / (last + 2)
+            assert abs(theirs["earned_premium"] - day_by_day) < 0.011, (policy["policy_id"], on)
             checked += 1
+        expiry = return_premium_on_cancellation(policy, annual_premium(policy, end.isoformat()), end.isoformat(), [])
+        assert (expiry["amount"], expiry["policy_system_cancellation_date"]) == (0.0, None)
     assert checked > 2000
 
 
-def test_an_endorsement_premium_keeps_to_the_period_and_a_lower_premium_is_money_held_not_an_invoice(store):
+def _with(store, policy_id, *endorsements, **fields):
+    """The policies of the store with one policy changed: its endorsements that change a sum insured replaced by these."""
     import copy
+    policies = copy.deepcopy(store.data["policies"])
+    policy = policies[policy_id]
+    policy["endorsements"] = [e for e in policy["endorsements"] if not e.get("changes")]
+    for n, (effective, changes) in enumerate(endorsements, 1):
+        policy["endorsements"].append({"endorsement_id": f"END-{policy_id[-4:]}-{n}", "title": "Change of sum insured",
+                                       "effective": effective, "text": "The sum insured is changed.", "changes": changes})
+    policy.update(fields)
+    return policies, policy
+
+
+def _every_day(policy):
+    from datetime import date, timedelta
+    start, end = date.fromisoformat(policy["period_start"]), date.fromisoformat(policy["period_end"])
+    return [(start + timedelta(days=k)).isoformat() for k in range((end - start).days + 1)]
+
+
+def test_an_endorsement_dated_outside_the_period_moves_no_premium(store):
+    from insurer.seed_policy import annual_premium, endorsement_premiums, premium_charged, return_premium
+    # dated before the period starts: the schedule is the schedule on the first day, so nothing is charged and nothing changes
+    _, early = _with(store, "POL-2822", ("2026-07-01", {"contents_sum_insured": 50000.0}))
+    assert endorsement_premiums(early) == [] and premium_charged(early) == 610.0
+    assert (annual_premium(early), annual_premium(early, "2026-07-29"), annual_premium(early, TODAY)) == (610.0, 610.0, 610.0)
+    assert return_premium(early, "2026-07-30", "pro_rata")["return_premium"] == round(610.0 * 364 / 365, 2) == 608.33
+    assert min(return_premium(early, day, "pro_rata")["return_premium"] for day in _every_day(early)) == round(610.0 / 365, 2)
+    # dated after the period ends
+    _, late = _with(store, "POL-2822", ("2027-08-15", {"contents_sum_insured": 50000.0}))
+    assert endorsement_premiums(late) == [] and annual_premium(late, "2027-08-20") == 610.0
+    assert return_premium(late, TODAY, "pro_rata")["return_premium"] == round(610.0 - round(610.0 * 120 / 365, 2), 2)
+
+
+def test_no_return_premium_is_below_zero_or_above_the_unearned_premium(store):
+    from insurer.seed_policy import endorsement_premiums, premium_charged, return_premium
+    # a large reduction: 610.00 down to 8.00 a year from 27 Oct 2026, so 453.56 is returned by the endorsement itself
+    _, lowered = _with(store, "POL-2822", ("2026-10-27", {"buildings_sum_insured": 5000.0, "contents_sum_insured": 0.0}))
+    assert [m["premium_change"] for m in endorsement_premiums(lowered)] == [-453.56] and premium_charged(lowered) == 156.44
+    # cancelled before it started: 459.59 of the premium at issue is unearned, less the 453.56 that never came off
+    short = return_premium(lowered, "2026-10-27", "short_rate")
+    assert (short["unearned_premium"], short["return_premium"]) == (6.03, 5.43)
+    assert return_premium(lowered, "2026-10-20", "short_rate")["return_premium"] == 15.96
+    for policy in (lowered, store.data["policies"]["POL-2822"],
+                   _with(store, "POL-2822", ("2026-09-01", {"contents_sum_insured": 5000.0}), ("2027-01-01", {"contents_sum_insured": 90000.0}))[1]):
+        for day in _every_day(policy):
+            for method in ("pro_rata", "short_rate") if day != policy["period_start"] else ("pro_rata", "flat"):
+                f = return_premium(policy, day, method)
+                assert 0 <= f["return_premium"] <= f["unearned_premium"] <= f["premium_charged"], (day, method)
+                assert round(f["earned_premium"] + f["unearned_premium"], 2) == f["premium_charged"] and f["earned_premium"] >= 0
+
+
+def test_two_endorsements_in_one_period_are_each_charged_once(store):
+    from insurer.seed_policy import endorsement_premiums, premium_charged, return_premium
+    # 35,000.00 to 45,000.00 contents from 15 Sep 2026 (610.00 to 690.00), then 220,000.00 to 250,000.00 buildings from 1 Feb 2027
+    _, twice = _with(store, "POL-2822", ("2026-09-15", {"contents_sum_insured": 45000.0}), ("2027-02-01", {"buildings_sum_insured": 250000.0}))
+    assert [(m["annual_premium_before"], m["annual_premium_after"], m["days_remaining"], m["premium_change"])
+            for m in endorsement_premiums(twice)] == [(610.0, 690.0, 317, 69.48), (690.0, 735.0, 178, 21.95)]
+    assert premium_charged(twice) == round(610.0 + 69.48 + 21.95, 2) == 701.43
+    last_day = return_premium(twice, "2027-07-28", "pro_rata")      # one day left, at 735.00 a year
+    assert (last_day["annual_premium"], last_day["return_premium"]) == (
+        735.0, round(round(610.0 / 365, 2) + round(80.0 / 365, 2) + round(45.0 / 365, 2), 2)) == (735.0, 2.01)
+    assert (last_day["earned_premium"], last_day["unearned_premium"]) == (699.42, 2.01)       # to the cent: 701.43 in all
+    assert last_day["working"][2:6] == ["Unearned of the premium at issue: 610.00 x 1 / 365 = 1.67", "Unearned of END-2822-1: 80.00 x 1 / 365 = 0.22",
+                                        "Unearned of END-2822-2: 45.00 x 1 / 365 = 0.12", "Unearned premium: 1.67 + 0.22 + 0.12 = 2.01"]
+    # two on one day: the second is measured against the schedule the first left, not against the schedule at issue
+    _, same_day = _with(store, "POL-2822", ("2026-10-27", {"contents_sum_insured": 50000.0}), ("2026-10-27", {"buildings_sum_insured": 250000.0}))
+    assert [(m["annual_premium_before"], m["annual_premium_after"], m["premium_change"]) for m in endorsement_premiums(same_day)] == [
+        (610.0, 730.0, 90.41), (730.0, 775.0, 33.9)]
+    assert premium_charged(same_day) == round(610.0 + 90.41 + 33.9, 2)
+    assert return_premium(same_day, "2027-07-28", "pro_rata")["return_premium"] == round(1.67 + 0.33 + 0.12, 2) == 2.12
+
+
+def test_an_endorsement_on_the_first_day_that_moves_the_premium_has_its_own_transaction(store):
+    from datetime import date
+    from insurer.seed_policy import build_policy_transactions, return_premium
+    policies, at_start = _with(store, "POL-2822", ("2026-07-29", {"contents_sum_insured": 50000.0}))
+    mine = [t for t in build_policy_transactions(date.fromisoformat(TODAY), policies).values() if t["policy_id"] == "POL-2822"]
+    assert [(t["type"], t["premium_change"], t["annual_premium_after"]) for t in mine] == [("new_business", 610.0, 610.0),
+                                                                                         ("endorsement", 120.0, 730.0)]
+    assert mine[0]["note"] == "Issued with no endorsement."
+    flat = return_premium(at_start, "2026-07-29", "flat")
+    assert (flat["annual_premium"], flat["return_premium"]) == (730.0, 730.0)
+    # an endorsement dated ahead of the insurer date is written today, with its own effective date
+    ahead_policies, _ = _with(store, "POL-2822", ("2027-01-15", {"contents_sum_insured": 50000.0}))
+    ahead = [t for t in build_policy_transactions(date.fromisoformat(TODAY), ahead_policies).values()
+             if t["policy_id"] == "POL-2822" and t["type"] == "endorsement"]
+    assert [(t["created_on"], t["effective_date"]) for t in ahead] == [(TODAY, "2027-01-15")]
+
+
+def test_a_lower_premium_is_a_credit_on_the_invoices_not_yet_paid_and_no_money_that_never_came_in(store):
     from datetime import date
     from insurer.seed_billing import build_billing
-    from insurer.seed_policy import annual_premium, build_policy_transactions, endorsement_premiums, return_premium
-    today, policies = date.fromisoformat(TODAY), copy.deepcopy(store.data["policies"])
-    lowered = policies["POL-2822"]
-    lowered["endorsements"][0]["changes"] = {"contents_sum_insured": 20000.0}       # 35,000.00 down to 20,000.00: 610.00 to 490.00
+    from insurer.seed_policy import annual_premium, build_policy_transactions, endorsement_premiums, premium_charged, return_premium
+    today = date.fromisoformat(TODAY)
+
+    def account_of(policies, policy_id, waiting=0.0):
+        billing = build_billing(today, policies)
+        account = next(a for a in billing["bl_accounts"].values() if a["policy_id"] == policy_id)
+        invoices = sorted((i for i in billing["bl_invoices"].values() if i["account_id"] == account["account_id"]),
+                          key=lambda i: (i["due_date"], i["invoice_id"]))
+        payments = [p for p in billing["bl_payments"].values() if p["account_id"] == account["account_id"]]
+        # what always holds: an invoice is the sum of its items, a payment is what it paid and what is held, the money held
+        # on the account is the money held on its payments, and the premium on the invoices is the premium charged, but
+        # for a return premium that waits for its effective date because no invoice is left to take it
+        assert all(round(sum(x["amount"] for x in i["items"]), 2) == i["total"] >= 0 for i in invoices)
+        assert all(round(sum(a["amount"] for a in p["applied_to"]) + p["unapplied_amount"], 2) == p["amount"] > 0 for p in payments)
+        assert all(i["amount_paid"] == round(sum(a["amount"] for p in payments for a in p["applied_to"]
+                                                 if a["invoice_id"] == i["invoice_id"]), 2) for i in invoices)
+        assert account["unapplied_amount"] == round(sum(p["unapplied_amount"] for p in payments), 2)
+        assert round(sum(x["amount"] for i in invoices for x in i["items"] if x["charge_category"] == "premium"), 2) == round(
+            premium_charged(policies[policy_id]) + waiting, 2)
+        return account, invoices, payments
+
+    def credits(invoices):
+        return [(i["invoice_id"], x["amount"]) for i in invoices for x in i["items"] if x["amount"] < 0]
+
+    # a monthly payer with seven instalments still to pay: 35,000.00 contents down to 20,000.00, 610.00 to 490.00 a year
+    policies, lowered = _with(store, "POL-2822", ("2026-10-27", {"contents_sum_insured": 20000.0}))
     assert [m["premium_change"] for m in endorsement_premiums(lowered)] == [-90.41]
-    billing = build_billing(today, policies)
-    account = next(a for a in billing["bl_accounts"].values() if a["policy_id"] == "POL-2822")
-    assert account["annual_premium"] == 490.0 and account["unapplied_amount"] == 90.41
-    assert not [i for i in billing["bl_invoices"].values() if i.get("for_endorsement") or i["total"] < 0]
-    assert not [p for p in billing["bl_payments"].values() if p["amount"] < 0]
+    account, invoices, payments = account_of(policies, "POL-2822")
+    assert (account["annual_premium"], account["unapplied_amount"]) == (490.0, 0.0) and not [i for i in invoices if i["for_endorsement"]]
+    assert credits(invoices) == [("INV-9149-06", -12.92), ("INV-9149-07", -12.91), ("INV-9149-08", -12.92), ("INV-9149-09", -12.91),
+                                 ("INV-9149-10", -12.92), ("INV-9149-11", -12.91), ("INV-9149-12", -12.92)]
+    assert [i["total"] for i in invoices[:5]] == [53.83] * 5 and invoices[5]["total"] == 40.91      # 50.83 - 12.92, and the fee of 3.00
     note = next(t["note"] for t in build_policy_transactions(today, policies).values()
                 if t["policy_id"] == "POL-2822" and t["type"] == "endorsement")
     assert "90.41 returned for the rest of the period" in note
-    assert return_premium(lowered, TODAY, "pro_rata")["return_premium"] == round(610.0 - 90.41 - round((610.0 * 90 + 490.0 * 30) / 365, 2), 2)
-    # an endorsement dated outside the period moves nothing
-    outside = copy.deepcopy(store.data["policies"]["POL-2822"])
-    outside["endorsements"][0]["effective"] = "2027-08-15"
-    assert endorsement_premiums(outside) == [] and return_premium(outside, TODAY, "pro_rata")["return_premium"] == round(610.0 - round(610.0 * 120 / 365, 2), 2)
-    # a policy issued from a quote keeps its rated premium, and an endorsement moves it by what the change is worth
-    rated = copy.deepcopy(store.data["policies"]["POL-2822"])
-    rated["rated_premium"] = 655.0
-    assert (annual_premium(rated), annual_premium(rated, "2026-10-26"), annual_premium(rated, "2026-10-27")) == (655.0, 655.0, 775.0)
+    assert return_premium(lowered, TODAY, "pro_rata")["return_premium"] == round(490.0 * 245 / 365, 2) == 328.9
+    # dated ahead of the insurer date: only the invoices that fall due on or after its date are credited
+    policies, _ = _with(store, "POL-2822", ("2027-01-15", {"contents_sum_insured": 20000.0}))
+    account, invoices, payments = account_of(policies, "POL-2822")
+    assert account["annual_premium"] == 610.0 and [c[0] for c in credits(invoices)] == [f"INV-9149-{n:02d}" for n in range(7, 13)]
+    assert round(sum(c[1] for c in credits(invoices)), 2) == -64.11 and invoices[5]["total"] == 53.83
+    # an annual payer has paid for the whole period: what the lower premium returns was paid too much, and is held on the payment
+    policies, paid_up = _with(store, "POL-2012", ("2026-10-01", {"contents_sum_insured": 10000.0}))
+    change = endorsement_premiums(paid_up)[0]["premium_change"]
+    account, invoices, payments = account_of(policies, "POL-2012")
+    assert change < 0 and account["unapplied_amount"] == -change and credits(invoices) == [("INV-9110-01", change)]
+    assert [(p["payment_id"], p["unapplied_amount"], p["applied_to"][0]["amount"]) for p in payments] == [
+        ("PAY-9110-01", -change, invoices[0]["total"])] and invoices[0]["amount_paid"] == invoices[0]["total"]
+    # the same before the endorsement takes effect: nothing is returned before that day, so nothing is held yet
+    policies, ahead = _with(store, "POL-2012", ("2027-03-01", {"contents_sum_insured": 10000.0}))
+    account, invoices, payments = account_of(policies, "POL-2012", waiting=-endorsement_premiums(ahead)[0]["premium_change"])
+    assert account["unapplied_amount"] == 0.0 and credits(invoices) == [] and account["annual_premium"] == annual_premium(ahead)
+    # every account bills what its endorsements moved, the cases of the billing desk too
+    policies, _ = _with(store, "POL-2001", ("2026-10-01", {"sum_insured": 20000.0}))
+    account, invoices, payments = account_of(policies, "POL-2001")
+    assert account["account_id"] == "BA-9101" and [i["for_endorsement"] for i in invoices if i["for_endorsement"]] == ["END-2001-1"]
+
+
+def test_a_policy_issued_from_a_quote_keeps_its_rating_factors_when_an_endorsement_moves_the_premium(store):
+    from insurer.seed_policy import annual_premium, endorsement_premiums
+    # rated at 655.00 where the plain rate gives 610.00: the same factors on the new sums insured, 655.00 x 730 / 610
+    _, rated = _with(store, "POL-2822", ("2026-10-27", {"contents_sum_insured": 50000.0}), rated_premium=655.0)
+    assert (annual_premium(rated), annual_premium(rated, "2026-10-26"), annual_premium(rated, "2026-10-27")) == (655.0, 655.0, 784.0)
+    assert [(m["annual_premium_before"], m["annual_premium_after"]) for m in endorsement_premiums(rated)] == [(655.0, 784.0)]
+
+
+def test_a_cancellation_that_overtakes_an_endorsement_leaves_one_premium_in_every_system(client, store):
+    """POL-2822 cancelled from 27 Oct 2026, the day END-2822-1 would have started: the endorsement never took effect."""
+    done = post(client, "/policy/policies/POL-2822/cancel", {"reason": "insured_request", "source": "insured", "effective_date": "2026-10-27",
+                                                           "refund_method": "pro_rata", "cancelled_by": "Maren Oakhill"})
+    assert (done["transaction"]["premium_change"], done["transaction"]["annual_premium_after"]) == (-550.0, 610.0)
+    assert get(client, "/billing/accounts/BA-9149")["annual_premium"] == 610.0
+    stands = get(client, f"/servicing/policies/POL-2822/as-it-stands?on={TODAY}")
+    assert (stands["annual_premium"], stands["schedule_on_the_date"]["contents_sum_insured"], stands["endorsements_in_effect"]) == (
+        610.0, 35000.0, [])
+    assert [e["endorsement_id"] for e in stands["endorsements_that_never_took_effect"]] == ["END-2822-1"]
+    assert stands["not_yet_applied"] == ["END-2822-1 was to take effect on 27 Oct 2026. The policy was cancelled with effect from "
+                                         "27 Oct 2026, so it never took effect: it is not applied."]
+    wording = get(client, f"/servicing/policies/POL-2822/wording-on-date?on={TODAY}")
+    assert [(e["endorsement_id"], e["in_effect_on_the_date"]) for e in wording["endorsements"]] == [("END-2822-1", False)]
+    # reinstated, the endorsement is in effect again and every system shows 730.00
+    back = post(client, "/policy/policies/POL-2822/reinstate", {"reason": "cancelled_in_error", "reinstated_by": "Maren Oakhill"})
+    assert (back["transaction"]["premium_change"], back["transaction"]["annual_premium_after"]) == (550.0, 730.0)
+    assert get(client, "/billing/accounts/BA-9149")["annual_premium"] == 730.0
+    assert get(client, f"/servicing/policies/POL-2822/as-it-stands?on={TODAY}")["annual_premium"] == 730.0
+
+
+def test_a_flat_cancellation_of_an_endorsed_policy_returns_everything_charged(client, store):
+    done = post(client, "/policy/policies/POL-2822/cancel", {"reason": "insured_request", "source": "insured", "effective_date": "2026-07-29",
+                                                           "refund_method": "flat", "cancelled_by": "Maren Oakhill"})
+    assert (done["transaction"]["premium_change"], done["transaction"]["annual_premium_after"]) == (-700.41, 610.0)
+    assert (done["figures"]["earned_premium"], done["figures"]["days_on_risk"]) == (0.0, 0)
+    assert get(client, "/billing/accounts/BA-9149")["annual_premium"] == 610.0
+
+
+def test_every_invoice_row_says_whether_it_bills_an_endorsement(client):
+    rows = get(client, "/billing/accounts/BA-9149/invoices?limit=50")["items"]
+    assert len(rows) == 13 and all("for_endorsement" in r and "instalment" in r for r in rows)
+    assert [(r["invoice_id"], r["instalment"], r["for_endorsement"]) for r in rows if r["for_endorsement"]] == [("INV-9149-13", None, "END-2822-1")]
+    assert get(client, "/billing/invoices/INV-9149-13")["for_endorsement"] == "END-2822-1"
+    assert get(client, "/billing/invoices/INV-9149-01")["for_endorsement"] is None
+    new_business = get(client, "/policy/transactions/PTX-5051")
+    assert (new_business["type"], new_business["policy_id"], new_business["note"]) == ("new_business", "POL-2822", "Issued with no endorsement.")
 
 
 def test_one_schedule_on_a_date_for_the_policy_system_servicing_a_renewal_and_a_settlement(client, store):

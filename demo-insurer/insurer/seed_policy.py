@@ -308,37 +308,67 @@ def cover_on(policy: dict, on_iso: str) -> dict:
                       f"{long_date(on_iso)} is inside it."}
 
 
-def annual_premium(policy: dict, on: str | None = None) -> float:
-    """The annual premium of one policy. One figure for the whole insurer: billing and the policy transactions both use it.
-
-    Without a date it is the premium the policy was issued at. With a date it is the annual premium on that date: an
-    endorsement in effect by then that changes a sum insured changes the premium with it. A policy issued from a quote is
-    charged what the quote was rated at, and an endorsement moves that figure by what the change is worth."""
-    changed = {}
-    if on is not None:
-        for e in sorted(policy["endorsements"], key=lambda x: x["effective"]):
-            if e["effective"] <= on:
-                changed.update(e.get("changes", {}))
-
+def _premium_with(policy: dict, changed: dict) -> float:
+    """The annual premium of a policy whose schedule has these changes. A policy issued from a quote is charged what the
+    quote was rated at, and keeps the factors it was rated with: a change moves its premium in step with the premium the
+    rate gives for the sums insured."""
     def by_the_rate(sched: dict) -> float:
         if policy["product"] == "private_motor":
             return float(round(sched["sum_insured"] * 0.04 + 150))
         return float(round(sched["buildings_sum_insured"] * 0.0015 + sched["contents_sum_insured"] * 0.008))
 
     rated = policy.get("rated_premium")
-    if rated is not None:
-        return rated if not changed else float(rated + by_the_rate({**policy["schedule"], **changed}) - by_the_rate(policy["schedule"]))
-    return by_the_rate({**policy["schedule"], **changed})
+    if rated is None:
+        return by_the_rate({**policy["schedule"], **changed})
+    then, now = by_the_rate(policy["schedule"]), by_the_rate({**policy["schedule"], **changed})
+    if now == then:
+        return rated
+    return float(round(rated * now / then)) if then else float(rated + now - then)
+
+
+def endorsements_that_change(policy: dict) -> list[dict]:
+    """The endorsements that change the schedule in the policy period, in the order they took effect. One dated before the
+    period start changes nothing, because the schedule is the schedule at the start of the period. One dated after the
+    period end changes nothing in this period."""
+    return [e for e in sorted(policy["endorsements"], key=lambda x: x["effective"])
+            if e.get("changes") and policy["period_start"] <= e["effective"] <= policy["period_end"]]
+
+
+def overtaken(policy: dict, endorsement: dict) -> bool:
+    """Whether a cancellation overtook an endorsement: one dated on or after the day a cancelled policy stopped never
+    took effect."""
+    return policy.get("status") == "cancelled" and bool(policy.get("cancelled_on")) and endorsement["effective"] >= policy["cancelled_on"]
+
+
+def in_effect(policy: dict, endorsement: dict, on: str) -> bool:
+    """Whether an endorsement is in effect on a date."""
+    return endorsement["effective"] <= on and not overtaken(policy, endorsement)
+
+
+def changes_on(policy: dict, on: str | None) -> dict:
+    """What endorsements have changed in the schedule by a date. With no date, nothing: the schedule at the start of the
+    period."""
+    changed = {}
+    for e in endorsements_that_change(policy):
+        if on is not None and in_effect(policy, e, on):
+            changed.update(e["changes"])
+    return changed
+
+
+def annual_premium(policy: dict, on: str | None = None) -> float:
+    """The annual premium of one policy. One figure for the whole insurer: billing and the policy transactions both use it.
+
+    Without a date it is the premium the policy was issued at. With a date it is the annual premium on that date: an
+    endorsement in effect by then that changes a sum insured changes the premium with it."""
+    return _premium_with(policy, changes_on(policy, on))
 
 
 def schedule_on(policy: dict, on: str) -> dict:
     """The schedule of one policy on a date: the schedule at the start of the period with the changes of every endorsement in
-    effect on that date. The policy system, servicing, a renewal and a settlement all read it, so they hold one schedule.
-    A limit that is worked out from a sum insured follows that sum insured."""
-    sched, changed = copy.deepcopy(policy["schedule"]), {}
-    for e in sorted(policy["endorsements"], key=lambda x: x["effective"]):
-        if e["effective"] <= on:
-            changed.update(e.get("changes", {}))
+    effect on that date, which are the changes the premium on that date is rated on. The policy system, servicing, a renewal
+    and a settlement all read it, so they hold one schedule. A limit that is worked out from a sum insured follows that sum
+    insured."""
+    sched, changed = copy.deepcopy(policy["schedule"]), changes_on(policy, on)
     sched.update(copy.deepcopy(changed))
     if "buildings_sum_insured" in changed and "alternative_accommodation_limit" in sched \
             and "alternative_accommodation_limit" not in changed:   # 10 percent of the buildings sum insured, clause 3.3
@@ -353,14 +383,14 @@ def term_days(policy: dict) -> int:
 def endorsement_premiums(policy: dict) -> list[dict]:
     """The premium each endorsement moved. An endorsement that changes a sum insured changes the annual premium from its
     effective date, and the difference is charged or returned pro rata for the days left in the period, the effective date
-    and the last day both included (the rule servicing uses for a change, SR-6). An endorsement dated outside the policy
-    period moves nothing."""
-    out, days, end = [], term_days(policy), date.fromisoformat(policy["period_end"])
-    for e in sorted(policy["endorsements"], key=lambda x: x["effective"]):
-        if not e.get("changes") or not policy["period_start"] <= e["effective"] <= policy["period_end"]:
-            continue
-        before = annual_premium(policy, (date.fromisoformat(e["effective"]) - timedelta(days=1)).isoformat())
-        after = annual_premium(policy, e["effective"])
+    and the last day both included (the rule servicing uses for a change, SR-6). Each endorsement is measured against the
+    schedule as the earlier ones left it, so two on one day are each charged once. An endorsement dated outside the policy
+    period moves nothing. What was charged stays charged: a later cancellation does not change this list."""
+    out, days, end, changed = [], term_days(policy), date.fromisoformat(policy["period_end"]), {}
+    for e in endorsements_that_change(policy):
+        before = _premium_with(policy, changed)
+        changed = {**changed, **e["changes"]}
+        after = _premium_with(policy, changed)
         remaining = (end - date.fromisoformat(e["effective"])).days + 1
         amount = round((after - before) * remaining / days, 2)
         if amount:
@@ -375,51 +405,92 @@ def premium_charged(policy: dict) -> float:
     return round(annual_premium(policy) + sum(m["premium_change"] for m in endorsement_premiums(policy)), 2)
 
 
+def _cents(amount: float) -> float:
+    """An amount to the cent, with a half cent rounded up. A binary float holds some exact half cents just under the half."""
+    return round(amount + 1e-9, 2)
+
+
+def _as_one_sum(amounts: list[float]) -> str:
+    """Amounts written as one sum: 409.45 + 80.55, or 459.59 - 453.56."""
+    text = C.n(amounts[0], 2)
+    for amount in amounts[1:]:
+        text += f" {'+' if amount >= 0 else '-'} {C.n(abs(amount), 2)}"
+    return text
+
+
 def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict:
     """The premium earned up to a cancellation date and the premium returned, with the working. Cover ends at the start
     of the cancellation date, so that day is not a day on risk.
 
-    What is earned is each day on risk at the annual premium in force on that day, so an endorsement that moved the
-    premium counts from its effective date. What is unearned is the premium charged for the period less what is earned:
-    the premium of an endorsement that had not taken effect by the cancellation date comes back whole, and the 10 percent
-    a short rate keeps is not taken from it. annual_premium in the answer is the annual premium on the last day of cover."""
+    Every amount charged for the period is returned for the days after the cancellation: of the premium at issue the part
+    for those days, and of each endorsement premium the part for those days, which is the whole of it when the endorsement
+    had not started. What is earned is the premium charged less what is unearned, which is each day on risk at the annual
+    premium in force on that day. A short rate keeps 10 percent of the unearned premium, and keeps nothing of an additional
+    premium for an endorsement that had not started. Nothing below zero and nothing above the unearned premium is returned.
+    annual_premium in the answer is the annual premium on the last day of cover, or on the first day when no day was covered."""
     days, start, stop = term_days(policy), date.fromisoformat(policy["period_start"]), date.fromisoformat(effective_iso)
     on_risk = (stop - start).days
-    moved, charged = endorsement_premiums(policy), premium_charged(policy)
-    rate = annual_premium(policy, (stop - timedelta(days=1)).isoformat()) if on_risk > 0 else annual_premium(policy)
+    left = days - on_risk                      # the days from the cancellation date to the last day of the period
+    issued, moved, charged = annual_premium(policy), endorsement_premiums(policy), premium_charged(policy)
+    last_day = (stop - timedelta(days=1)).isoformat() if on_risk > 0 else policy["period_start"]
+    in_force = {}
+    for e in endorsements_that_change(policy):
+        if e["effective"] <= last_day:
+            in_force.update(e["changes"])
+    rate = _premium_with(policy, in_force)
     charged_line = ([f"Premium charged for the period, with {', '.join(m['endorsement_id'] for m in moved)}: {C.n(charged, 2)}"]
                     if moved else [])
     if refund_method == "flat":
-        earned, returned = 0.0, charged
+        earned, unearned, returned = 0.0, charged, charged
         working = ["Flat cancellation: the policy is cancelled from its first day, so no premium is earned.", *charged_line,
                    f"Return premium: {C.money(charged, 2)}"]
-    else:
-        # The days on risk, in stretches that each have one annual premium.
-        marks = [start, *[date.fromisoformat(m["effective"]) for m in moved if start < date.fromisoformat(m["effective"]) < stop], stop]
-        stretches = [(annual_premium(policy, a.isoformat()), (b - a).days) for a, b in zip(marks, marks[1:])] if on_risk > 0 else []
-        stretches = stretches or [(annual_premium(policy), 0)]
-        earned = round(sum(premium * n for premium, n in stretches) / days, 2)
+    elif not moved:
+        # No endorsement moved the premium: one annual premium for every day on risk.
+        earned = round(issued * on_risk / days, 2)
         unearned = round(charged - earned, 2)
-        # An endorsement dated on or after the cancellation date never covered a day.
-        never_started = [m for m in moved if m["effective"] >= effective_iso]
+        returned = unearned if refund_method == "pro_rata" else _cents(unearned * 0.9)
+        working = [f"Days on risk: {on_risk} of {days}",
+                   f"Earned premium: {C.n(issued, 2)} x {on_risk} / {days} = {C.n(earned, 2)}",
+                   f"Unearned premium: {C.n(charged, 2)} - {C.n(earned, 2)} = {C.n(unearned, 2)}",
+                   f"Pro rata: the whole unearned premium is returned: {C.money(returned, 2)}" if refund_method == "pro_rata" else
+                   f"Short rate: 90 percent of the unearned premium is returned: {C.n(unearned, 2)} x 0.90 = {C.n(returned, 2)}"]
+    else:
+        # Amount by amount: what each amount charged holds for the days after the cancellation date.
+        parts = [round(issued * left / days, 2)]
+        lines = [f"Unearned of the premium at issue: {C.n(issued, 2)} x {left} / {days} = {C.n(parts[0], 2)}"]
+        never_started = []
+        for m in moved:
+            if m["effective"] >= effective_iso:     # it never covered a day, so all of its premium is unearned
+                parts.append(m["premium_change"])
+                lines.append(f"Unearned of {m['endorsement_id']}, which had not started: the whole {C.n(m['premium_change'], 2)}")
+                if m["premium_change"] > 0:
+                    never_started.append(m)
+            else:
+                difference = m["annual_premium_after"] - m["annual_premium_before"]
+                parts.append(round(difference * left / days, 2))
+                lines.append(f"Unearned of {m['endorsement_id']}: {C.n(difference, 2)} x {left} / {days} = {C.n(parts[-1], 2)}")
+        unearned = max(0.0, round(sum(parts), 2))
+        earned = round(charged - unearned, 2)
         not_started = round(sum(m["premium_change"] for m in never_started), 2)
         on_cover = round(unearned - not_started, 2)
-        returned = unearned if refund_method == "pro_rata" else round(on_cover * 0.9 + not_started, 2)
-        sum_of_days = " + ".join(f"{C.n(premium, 2)} x {n}" for premium, n in stretches)
-        working = [f"Days on risk: {on_risk} of {days}", *charged_line,
-                   f"Earned premium: {sum_of_days if len(stretches) == 1 else '(' + sum_of_days + ')'} / {days} = {C.n(earned, 2)}",
-                   f"Unearned premium: {C.n(charged, 2)} - {C.n(earned, 2)} = {C.n(unearned, 2)}"]
+        returned = unearned if refund_method == "pro_rata" else min(unearned, max(0.0, _cents(on_cover * 0.9 + not_started)))
+        working = [f"Days on risk: {on_risk} of {days}", *charged_line, *lines,
+                   f"Unearned premium: {_as_one_sum(parts)} = {C.n(unearned, 2)}",
+                   f"Earned premium: {C.n(charged, 2)} - {C.n(unearned, 2)} = {C.n(earned, 2)}"]
         if refund_method == "pro_rata":
             working.append(f"Pro rata: the whole unearned premium is returned: {C.money(returned, 2)}")
-        elif not_started:
+        elif not_started and returned == _cents(on_cover * 0.9 + not_started):
             working.append(f"Short rate: 90 percent of the unearned premium is returned. The premium of "
                            f"{', '.join(m['endorsement_id'] for m in never_started)}, which had not started, is left out of the "
-                           f"10 percent that is kept: {C.n(on_cover, 2)} x 0.90 {'+' if not_started > 0 else '-'} "
-                           f"{C.n(abs(not_started), 2)} = {C.n(returned, 2)}")
+                           f"10 percent that is kept: {C.n(on_cover, 2)} x 0.90 + {C.n(not_started, 2)} = {C.n(returned, 2)}")
+        elif not_started:
+            working.append(f"Short rate: the premium of {', '.join(m['endorsement_id'] for m in never_started)}, which had not "
+                           f"started, comes back whole, and no more than the unearned premium is returned: {C.n(returned, 2)}")
         else:
             working.append(f"Short rate: 90 percent of the unearned premium is returned: {C.n(unearned, 2)} x 0.90 = {C.n(returned, 2)}")
     return {"annual_premium": rate, "days_in_the_period": days, "days_on_risk": 0 if refund_method == "flat" else on_risk,
-            "earned_premium": earned, "return_premium": returned, "refund_method": refund_method, "working": working}
+            "premium_charged": charged, "earned_premium": earned, "unearned_premium": unearned, "return_premium": returned,
+            "refund_method": refund_method, "working": working}
 
 
 def build_policy_transactions(today: date, policies: dict) -> dict:
@@ -435,15 +506,18 @@ def build_policy_transactions(today: date, policies: dict) -> dict:
         out[tid] = {"transaction_id": tid, "policy_id": policy["policy_id"], "type": kind, "status": status,
                     "effective_date": effective, "created_on": more.pop("created_on", effective), "term": 1,
                     "premium_change": more.pop("premium_change", 0.0),
-                    "annual_premium_after": more.pop("annual_premium_after", annual_premium(policy)),
+                    "annual_premium_after": more.pop("annual_premium_after", annual_premium(policy, effective)),
                     "reason": more.pop("reason", None), "source": more.pop("source", None),
                     "refund_method": more.pop("refund_method", None), "note": more.pop("note", ""),
                     "by": {"role": more.pop("role", "policy administration")}, "currency": C.currency}
 
     for p in policies.values():
         premium = annual_premium(p)
-        at_issue = sum(1 for e in p["endorsements"] if e["effective"] == p["period_start"])   # a later one has its own transaction
-        add(p, "new_business", "issued", p["period_start"], premium_change=premium,
+        # An endorsement on the first day that moves no premium is part of the issue. One that moves the premium, on the
+        # first day or later, has a transaction of its own.
+        moving = {m["endorsement_id"] for m in endorsement_premiums(p)}
+        at_issue = sum(1 for e in p["endorsements"] if e["effective"] == p["period_start"] and e["endorsement_id"] not in moving)
+        add(p, "new_business", "issued", p["period_start"], premium_change=premium, annual_premium_after=premium,
             note="Issued with " + (f"{at_issue} endorsement{'s' if at_issue != 1 else ''}" if at_issue else "no endorsement") + ".")
         if p["status"] == "lapsed":
             add(p, "renewal", "not_taken", (date.fromisoformat(p["period_end"]) + timedelta(days=1)).isoformat(),
@@ -451,7 +525,8 @@ def build_policy_transactions(today: date, policies: dict) -> dict:
                 source="insured", note="A renewal was offered 30 days before the period ended. It was not taken up, so the policy lapsed.")
         if p["status"] == "cancelled":
             figures = return_premium(p, p["cancelled_on"], "pro_rata")
-            add(p, "cancellation", "issued", p["cancelled_on"], premium_change=-figures["return_premium"], reason="non_payment",
+            add(p, "cancellation", "issued", p["cancelled_on"], premium_change=-figures["return_premium"],
+                annual_premium_after=figures["annual_premium"], reason="non_payment",
                 source="insurer", refund_method="pro_rata", role="billing supervisor",
                 note="Cancelled for non-payment of the premium, after a notice of cancellation from the billing system.")
     for p in policies.values():
