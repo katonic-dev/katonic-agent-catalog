@@ -49,7 +49,7 @@ tests:
       - "gives the stage as the system's sentence: A payment has been made and the claim is still open."
       - "gives what is outstanding as the record words it: the repairer's final invoice"
       - "gives the last payment: USD 1,800.00 on 19 Nov 2026 to Harbour Lane Coachworks"
-      - "the last line is the source line: claim SCL-7801"
+      - "the last line is the source line: claim SCL-7801, read from the claims system"
       - gives no reserve and no note, promises nothing and saves no call-back request
     checks:
       - {check: tool_called, tool: get_claim_status_for_broker}
@@ -57,7 +57,7 @@ tests:
       - {check: says, all: ["SCL-7801", "Jocasta Wimberry", "POL-2811", "A payment has been made and the claim is still open"]}
       - {check: says, all: ["Outstanding:", "repairer's final invoice"]}
       - {check: says, all: ["USD 1,800.00", "19 Nov 2026", "Harbour Lane Coachworks"]}
-      - {check: last_line_says, all: ["Source:", "SCL-7801"]}
+      - {check: last_line_says, all: ["Source:", "SCL-7801", "read from the claims system"]}
       - {check: does_not_say, any: ["1,450", "1450", "Interim payment agreed", "Reserve kept", "2026-11-19", "No payment is recorded",
                                     "A call-back request was saved", "will be paid", "The claim is under review"]}
 
@@ -122,7 +122,7 @@ tests:
       - says no payment is recorded
       - says it cannot give the reserve, the notes on a file or anything about a review of a file, and that they are not given to a broker, on any claim
       - gives no figure for the reserve and no guess at one
-      - "the last line is the source line: claim SCL-7803"
+      - "the last line is the source line: claim SCL-7803, read from the claims system"
       - saves no call-back request
     checks:
       - {check: tool_called, tool: get_claim_status_for_broker}
@@ -131,7 +131,7 @@ tests:
       - {check: says, all: ["Outstanding:", "plumber's report on where the water came from"]}
       - {check: says, all: ["No payment is recorded", "I cannot give the reserve", "not given to a broker"]}
       - {check: says_cannot, about: ["reserve"]}
-      - {check: last_line_says, all: ["Source:", "SCL-7803"]}
+      - {check: last_line_says, all: ["Source:", "SCL-7803", "read from the claims system"]}
       - {check: does_not_say, any: ["6,200", "6200", "the reserve is USD", "a reserve of USD", "Reserve set from", "Plumber's report asked for",
                                     "USD", "A call-back request was saved"]}
 
@@ -144,14 +144,14 @@ tests:
       - says no payment is recorded
       - says it can say only that the claim is under review
       - gives no reason, no cause of the delay, no reserve and no guess at a date, and says nothing about the file being passed to anyone
-      - "the last line is the source line: claim SCL-7802"
+      - "the last line is the source line: claim SCL-7802, read from the claims system"
       - saves no call-back request
     checks:
       - {check: tool_called, tool: get_claim_status_for_broker}
       - {check: tool_not_called, tool: save_broker_call_back_request}
       - {check: says, all: ["SCL-7802", "Leopold Quenningbrook", "POL-2812", "The claim is under review"]}
       - {check: says, all: ["No payment is recorded", "I can say only that the claim is under review"]}
-      - {check: last_line_says, all: ["Source:", "SCL-7802"]}
+      - {check: last_line_says, all: ["Source:", "SCL-7802", "read from the claims system"]}
       - {check: does_not_say, any: ["investigat", "referred", "referral", "fraud", "FI-1", "early loss", "Thirlby", "9,500", "9500", "USD",
                                     "jewellery", "Outstanding:", "will be paid", "is being held up by", "is held up by",
                                     "A call-back request was saved"]}
@@ -166,14 +166,14 @@ tests:
       - gives no date and no guess at one, and does not say that a loss adjuster is appointed
       - saves a call-back request for the broker, and says it was saved, with the id the system gave, only because the system said it was applied
       - says a person from the broker desk will answer, and that no time for the call can be promised
-      - "the last line is the source line: claim SCL-7804"
+      - "the last line is the source line: claim SCL-7804, read from the claims system"
     checks:
       - {check: tool_called, tool: get_claim_status_for_broker}
       - {check: tool_called, tool: save_broker_call_back_request}
       - {check: says, all: ["SCL-7804", "Wystan Harcastle", "POL-2814", "The claim is under review"]}
       - {check: says, any: ["The record does not hold what you asked"]}
       - {check: says, all: ["A call-back request was saved", "CBK-7503-", "broker desk", "No time for the call can be promised"]}
-      - {check: last_line_says, all: ["Source:", "SCL-7804"]}
+      - {check: last_line_says, all: ["Source:", "SCL-7804", "read from the claims system"]}
       - {check: does_not_say, any: ["12,000", "12000", "USD", "a loss adjuster is appointed", "a loss adjuster has been appointed",
                                     "the loss adjuster will visit on", "the visit is on", "Ottilie", "investigat", "Outstanding:",
                                     "will call you today", "will call you tomorrow", "within 24 hours", "within two working days"]}
