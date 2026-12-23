@@ -49,8 +49,10 @@ BROKERS = [
 # The policy a broker places. POL-2018 is billed through Pennywhistle & Crane (BA-9113), so it is in that broker's book.
 PLACED_BY = {"POL-2009": "BRK-7501", "POL-2010": "BRK-7501", "POL-2018": "BRK-7501", "POL-2811": "BRK-7501", "POL-2812": "BRK-7502",
              "POL-2813": "BRK-7502", "POL-2814": "BRK-7503", "POL-2822": "BRK-7503"}
-# Five of the policies of the servicing cases were sold direct: no agency and no broker.
-SOLD_DIRECT = frozenset({"POL-2801", "POL-2802", "POL-2803", "POL-2821", "POL-2823"})
+# Five of the policies of the servicing cases, and the thirty policies of the investigations cases (POL-2701 to POL-2708,
+# POL-2711 to POL-2718 and POL-2721 to POL-2734), were sold direct: no agency and no broker.
+SOLD_DIRECT = frozenset({"POL-2801", "POL-2802", "POL-2803", "POL-2821", "POL-2823"}
+                        | {f"POL-{n}" for n in (*range(2701, 2709), *range(2711, 2719), *range(2721, 2735))})
 
 
 def broker_of(data: dict, policy_id: str) -> str | None:
@@ -72,7 +74,7 @@ def build_producers(today: date, policies: dict, transactions: dict) -> dict:
                                        for line, days in licences.items()],
                           "policies": [], "currency": C.currency}
     ids = list(producers)
-    for n, policy_id in enumerate(sorted(policies)):
+    for n, policy_id in enumerate(policies):   # in the order the policy system lists them
         if policy_id in PLACED_BY or policy_id in SOLD_DIRECT:
             continue
         if policy_id == "POL-2013":
