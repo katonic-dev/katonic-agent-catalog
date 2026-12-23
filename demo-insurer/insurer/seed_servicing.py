@@ -167,9 +167,9 @@ def cover_on_date(policy: dict, on_iso: str, today_iso: str) -> dict:
 
 def shown(value, field: str = "") -> str:
     """A field of a schedule in words: a money field in the currency, any other number with every digit, a list by its
-    items (a record, such as a named driver, by its name), nothing as 'none'. The money fields are MONEY_FIELDS. A listed
-    item is text, with its value in the text, as the settlement matches it."""
-    if value is None or value == [] or value == "":
+    items, nothing (an empty record too) as 'none'. The money fields are MONEY_FIELDS. A listed item is text, with its
+    value in the text, as the settlement matches it."""
+    if value is None or value == [] or value == "" or value == {}:
         return "none"
     if isinstance(value, bool):
         return "yes" if value else "no"
