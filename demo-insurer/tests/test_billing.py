@@ -1352,6 +1352,7 @@ def test_the_accommodation_limit_follows_the_latest_endorsement_and_every_reader
     policy["endorsements"].append({"endorsement_id": "END-G", "title": "Items", "text": "", "effective": "2026-11-06",
                                    "changes": {"listed_items": ["Ring, valued at 2,500.00"], "year_built": 1998,
                                                "legal_expenses_limit": 1234567.0, "share": 0.5, "rate": 1234567.89,
+                                               "tiny": 1e-07, "long": 1234567.1234567,
                                                "insured_home": ""}})
     rows = {(r["endorsement_id"], r["field"]): r for r in get(client, f"/servicing/policies/POL-2822/as-it-stands?on={TODAY}")["changed_by_endorsement"]}
     assert rows[("END-G", "listed_items")]["sentence"] == (
@@ -1359,6 +1360,8 @@ def test_the_accommodation_limit_follows_the_latest_endorsement_and_every_reader
     assert rows[("END-G", "legal_expenses_limit")]["sentence"].endswith("from none to 1234567.")
     assert rows[("END-G", "share")]["sentence"].endswith("from none to 0.5.")
     assert rows[("END-G", "rate")]["sentence"].endswith("from none to 1234567.89.")
+    assert rows[("END-G", "tiny")]["sentence"].endswith("from none to 0.0000001.")
+    assert rows[("END-G", "long")]["sentence"].endswith("from none to 1234567.1234567.")
     assert rows[("END-G", "insured_home")]["sentence"].endswith("changed the insured home from "
                                                               f"{policy['schedule']['insured_home']} to none.")
     assert rows[("END-G", "year_built")]["sentence"] == "END-G, effective 6 Nov 2026, changed the year built from none to 1998."
@@ -1494,7 +1497,8 @@ def test_an_account_names_its_broker_only_when_the_broker_collects_it():
 
 
 def test_the_clause_3_3_share_is_read_from_one_place(monkeypatch):
-    """ACCOMMODATION_SHARE is held once. A company built with another share gives it in every limit and every sentence."""
+    """ACCOMMODATION_SHARE is held once. A company built with another share gives it in every limit, CRQ-7411, the servicing
+    sentence and the settlement note. The text of clause 3.3 is changed by hand."""
     import insurer.seed_policy as seed_policy
     from conftest import create_app, make_env
     from fastapi.testclient import TestClient
