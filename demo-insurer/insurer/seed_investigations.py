@@ -877,6 +877,7 @@ def build_investigation_claims(today: date, parties: dict, policies: dict) -> di
                      f"claim is genuine and should be paid.")]),
     ]
     claims = {r["claim_id"]: r for r in rows}
+    check_policies_held(claims.values(), policies, claims)    # before any claim is read against its policy
     for claim in claims.values():
         if claim["status"] == "flagged":
             met = run_indicators(claim, policies[claim["policy_id"]], claims, parties)["indicators_met"]
@@ -1222,18 +1223,24 @@ def notices_for_party(party: dict, notices: dict) -> list[dict]:
 
 # ---------------------------------------------------------------- the whole system
 
+def check_policies_held(claims, policies: dict, investigation_claims: dict) -> None:
+    """Stop the build, naming the claim and the policy, when a claim is on a policy the policy system does not hold. Only an
+    earlier closed claim of the desk may be on a policy that has ended (EARLIER_POLICIES)."""
+    for claim in claims:
+        ended = claim.get("status") == "closed" and claim["policy_id"] in EARLIER_POLICIES and claim["claim_id"] in investigation_claims
+        if claim["policy_id"] not in policies and not ended:
+            raise ValueError(f"{claim['claim_id']} is on {claim['policy_id']}, which the policy system does not hold. Add the "
+                             "policy to build_policies in seed_policy.py. Only an earlier closed claim may be on a policy that "
+                             "has ended, and that policy is named in EARLIER_POLICIES in seed_investigations.py.")
+
+
 def build_investigations(today: date, policies: dict | None = None) -> dict:
     """The investigations desk's own records. The policies its claims are on are the policy system's: pass them in, or
     they are built here for the same date."""
     policies = policies if policies is not None else build_policies(today)
     parties = build_parties()
     leakage, claims = build_leakage_claims(today), build_investigation_claims(today, parties, policies)
-    for claim in (*leakage.values(), *claims.values()):
-        ended = claim.get("status") == "closed" and claim["policy_id"] in EARLIER_POLICIES and claim["claim_id"] in claims
-        if claim["policy_id"] not in policies and not ended:
-            raise ValueError(f"{claim['claim_id']} is on {claim['policy_id']}, which the policy system does not hold. Add the "
-                             "policy to build_policies in seed_policy.py. Only an earlier closed claim may be on a policy that "
-                             "has ended, and that policy is named in EARLIER_POLICIES in seed_investigations.py.")
+    check_policies_held((*leakage.values(), *claims.values()), policies, claims)
     return {
         "leakage_standards": copy.deepcopy(STANDARDS),
         "leakage_claims": leakage,
