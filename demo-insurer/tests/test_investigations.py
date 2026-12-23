@@ -135,6 +135,43 @@ def test_a_payment_file_reads_the_policy_from_where_it_is_held(client):
     assert in_the_policy_system.status_code == 200 and in_the_policy_system.json()["schedule"] == other["policy"]["schedule"]
 
 
+def test_the_desk_reads_a_policy_as_the_policy_system_holds_it_at_that_moment(client, store):
+    """The desk keeps no copy of a policy: a change the policy system makes is what the desk reads next."""
+    before = get(client, "/claims/CLM-6203")
+    assert before["policy"]["status"] == "in_force" and before["policy"]["held_in"] == "the policy system"
+    r = client.post("/policy/policies/POL-2713/cancel", headers=H, json={
+        "reason": "insured_request", "source": "insured", "effective_date": "2026-11-15", "refund_method": "pro_rata",
+        "cancelled_by": "Test Clerk"})
+    assert r.status_code == 200, r.text
+    after = get(client, "/claims/CLM-6203")          # the loss was on 18 Nov 2026, after cover ended
+    assert after["policy"]["status"] == "cancelled"
+    assert client.get("/policy/policies/POL-2713", headers=H).json()["status"] == "cancelled"
+    # nothing the desk holds carries a schedule or a period of its own
+    for name in OWN_SETS:
+        for record in store.data[name].values() if isinstance(store.data[name], dict) else store.data[name]:
+            if isinstance(record, dict):
+                assert "schedule" not in record and "period_start" not in record, (name, record.get("claim_id"))
+
+
+def test_a_claim_on_a_policy_no_system_holds_stops_the_build():
+    """A company reshaped by hand: take one of the thirty policies out and the build says which claim is left without one.
+    Only an earlier closed claim may be on a policy that has ended."""
+    import pytest
+    from insurer.seed_investigations import EARLIER_POLICIES
+    from insurer.seed_policy import build_policies
+    policies = build_policies(TODAY_D)
+    built = build_investigations(TODAY_D, policies)
+    on_ended = {c["claim_id"] for c in built["investigation_claims"].values() if c["policy_id"] in EARLIER_POLICIES}
+    assert len(on_ended) == 13 and all(built["investigation_claims"][c]["status"] == "closed" for c in on_ended)
+    assert not EARLIER_POLICIES & set(policies)
+    without = {k: v for k, v in policies.items() if k != "POL-2713"}
+    with pytest.raises(ValueError, match="CLM-6203 is on POL-2713, which the policy system does not hold"):
+        build_investigations(TODAY_D, without)
+    without = {k: v for k, v in policies.items() if k != "POL-2011"}      # a closed claim of the leakage review
+    with pytest.raises(ValueError, match="CLM-6101 is on POL-2011"):
+        build_investigations(TODAY_D, without)
+
+
 def test_the_policies_of_the_investigations_cases_are_policies_of_the_one_company(client, store):
     """The thirty policies the desk's claims are on are in the policy system, and every other system holds what it holds
     for any policy: a customer, a billing account, a transaction, a car or a home in the registers. Where the desk already
@@ -199,7 +236,6 @@ def test_the_policies_of_the_investigations_cases_are_policies_of_the_one_compan
     stolen = data["xd_vehicles"]["MR-5519-F"]          # CLM-6203: taken on 18 Nov 2026, reported the same day
     assert stolen["stolen_marker"] == {"recorded_on": "2026-11-19", "recorded_by": "Meridia police", "status": "not recovered"}
     # no two holders at one address, and no two cars with one registration
-    addresses = [p["address"] for p in data["policies"].values()]
     by_holder = {}
     for p in data["policies"].values():
         by_holder.setdefault(p["address"], set()).add(p["holder"])

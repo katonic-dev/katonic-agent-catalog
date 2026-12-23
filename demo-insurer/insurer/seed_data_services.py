@@ -76,6 +76,10 @@ def build_vehicles(today: date, policies: dict, claims: dict) -> dict:
     bought = date.fromisoformat(policies["POL-2728"]["period_start"])
     by_policy["POL-2728"].update(keeper_since=bought.isoformat(), keepers_before=0,
                                  roadworthiness_test_valid_until=bought.replace(year=bought.year + 3).isoformat())
+    # A car first kept more than a year after it was made had a keeper before.
+    for v in out.values():
+        if v["keepers_before"] == 0 and int(v["keeper_since"][:4]) > v["year_of_manufacture"] + 1:
+            v["keepers_before"] = 1
     # A vehicle the insurer does not insure: the other car of CLM-4005 and the van of LR-3004.
     out["PI-4471-V"] = {"registration": "PI-4471-V", "make": "Harrow Dale", "model": "panel van", "year_of_manufacture": 2017,
                         "colour": "white", "fuel": "diesel", "keeper_since": d_ago(today, 800), "keepers_before": 1,
@@ -115,6 +119,13 @@ def build_weather(today: date, policies: dict, claims: dict) -> dict:
     for shift, low in ((0, -4.5), (1, -6.0), (2, -3.0)):
         at("CLM-4010", shift).update(lowest_temperature_c=low, highest_temperature_c=round(low + 4.5, 1), rain_mm=0.0,
                                      warning={"kind": "frost", "level": "yellow", "text": "Hard frost overnight."})
+    # The claims of the investigations desk that name the weather: the record holds what each says.
+    at("CLM-6202").update(rain_mm=28.5)   # the car left the road in heavy rain
+    at("CLM-6106").update(rain_mm=26.5)   # the road was wet after heavy rain
+    at("CLM-6213").update(strongest_gust_kmh=82.0, rain_mm=18.0,   # the harbour wall was overtopped in the storm
+                          warning={"kind": "storm", "level": "yellow", "text": "Gales and high water on the Port Ilvane waterfront."})
+    at("CLM-6101").update(strongest_gust_kmh=80.0,   # a branch fell on the parked car in a storm
+                          warning={"kind": "storm", "level": "yellow", "text": "Gusts of 75 to 85 km/h across Marlow Reach."})
     return out
 
 

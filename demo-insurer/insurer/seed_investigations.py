@@ -705,6 +705,9 @@ def _claim(claim_id, policy_id, claimant_id, claim_type, status, today, loss_ago
 
 
 EARLIER = "An earlier policy of the same holder, now ended. The policy system does not hold it."
+# The policies of the earlier closed claims that have ended: no system holds them. Every other policy a claim of this desk
+# is on is one the policy system holds, and build_investigations stops with the claim and the policy when one is not.
+EARLIER_POLICIES = frozenset({"POL-2612", "POL-2613", "POL-2614", "POL-2621", "POL-2622", "POL-2631", "POL-2641", "POL-2642"})
 
 
 def build_investigation_claims(today: date, parties: dict, policies: dict) -> dict:
@@ -1224,11 +1227,18 @@ def build_investigations(today: date, policies: dict | None = None) -> dict:
     they are built here for the same date."""
     policies = policies if policies is not None else build_policies(today)
     parties = build_parties()
+    leakage, claims = build_leakage_claims(today), build_investigation_claims(today, parties, policies)
+    for claim in (*leakage.values(), *claims.values()):
+        ended = claim.get("status") == "closed" and claim["policy_id"] in EARLIER_POLICIES and claim["claim_id"] in claims
+        if claim["policy_id"] not in policies and not ended:
+            raise ValueError(f"{claim['claim_id']} is on {claim['policy_id']}, which the policy system does not hold. Add the "
+                             "policy to build_policies in seed_policy.py. Only an earlier closed claim may be on a policy that "
+                             "has ended, and that policy is named in EARLIER_POLICIES in seed_investigations.py.")
     return {
         "leakage_standards": copy.deepcopy(STANDARDS),
-        "leakage_claims": build_leakage_claims(today),
+        "leakage_claims": leakage,
         "fraud_indicators": copy.deepcopy(INDICATORS),
         "investigation_parties": parties,
-        "investigation_claims": build_investigation_claims(today, parties, policies),
+        "investigation_claims": claims,
         "public_notices": build_public_notices(today),
     }
