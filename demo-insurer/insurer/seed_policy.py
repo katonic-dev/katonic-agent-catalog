@@ -421,7 +421,8 @@ def premium_charged(policy: dict) -> float:
 
 
 def _cents(amount: float) -> float:
-    """An amount to the cent by its size, with a half cent rounded up: the rounding servicing uses. A binary float holds
+    """An amount to the cent by its size: a half cent goes away from zero, and no amount is a negative zero. Servicing
+    rounds the size of an amount with a half cent up, so the two agree on every figure each gives. A binary float holds
     some exact half cents just under the half."""
     cents = round(abs(amount) + 1e-9, 2)
     return -cents if amount < 0 and cents else cents
@@ -445,7 +446,8 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
     is the premium charged less what is unearned: each day on risk at the annual premium in force on that day, to within
     a cent for each amount charged. A short rate keeps 10 percent of the unearned premium of the cover that ran. The
     premium of an endorsement that had not started, added or returned, is left out of that 10 percent, so such an
-    endorsement leaves what is kept as it was. Nothing below zero and nothing above the unearned premium is returned.
+    endorsement leaves what is kept as it was. No less than nothing and no more than the premium charged is unearned, and
+    nothing below zero and nothing above the unearned premium is returned.
     annual_premium in the answer is the annual premium on the last day of cover, or the premium at issue when no day was
     covered."""
     days, start, stop = term_days(policy), date.fromisoformat(policy["period_start"]), date.fromisoformat(effective_iso)
@@ -470,8 +472,8 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
         earned = round(charged - unearned, 2)
         returned = unearned if refund_method == "pro_rata" else _cents(unearned * 0.9)
         working = [f"Days on risk: {on_risk} of {days}",
-                   f"Earned premium: {C.n(issued, 2)} x {on_risk} / {days} = {C.n(earned, 2)}",
-                   f"Unearned premium: {C.n(charged, 2)} - {C.n(earned, 2)} = {C.n(unearned, 2)}",
+                   f"Unearned premium: {C.n(issued, 2)} x {left} / {days} = {C.n(unearned, 2)}",
+                   f"Earned premium: {C.n(charged, 2)} - {C.n(unearned, 2)} = {C.n(earned, 2)}",
                    f"Pro rata: the whole unearned premium is returned: {C.money(returned, 2)}" if refund_method == "pro_rata" else
                    f"Short rate: 90 percent of the unearned premium is returned: {C.n(unearned, 2)} x 0.90 = {C.n(returned, 2)}"]
     else:
@@ -488,8 +490,8 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
                 difference = m["annual_premium_after"] - m["annual_premium_before"]
                 parts.append(_cents(difference * left / days))
                 lines.append(f"Unearned of {m['endorsement_id']}: {C.n(difference, 2)} x {left} / {days} = {C.n(parts[-1], 2)}")
-        in_all = round(sum(parts), 2) + 0.0         # below zero only by the cents the parts were rounded by
-        unearned = max(0.0, in_all)
+        in_all = round(sum(parts), 2) + 0.0         # outside the limits only by the cents the parts were rounded by
+        unearned = max(0.0, min(charged, in_all))   # no less than nothing, and no more than was charged
         earned = round(charged - unearned, 2)
         not_started = round(sum(m["premium_change"] for m in never_started), 2) + 0.0
         on_cover = round(in_all - not_started, 2) + 0.0     # the unearned premium of the cover that ran
@@ -497,7 +499,8 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
         returned = unearned if refund_method == "pro_rata" else min(unearned, max(0.0, short))
         working = [f"Days on risk: {on_risk} of {days}", *charged_line, *lines,
                    f"Unearned premium: {_as_one_sum(parts)} = {C.n(in_all, 2)}"
-                   + ("" if in_all >= 0 else ". No premium below zero is unearned: 0.00"),
+                   + (". No premium below zero is unearned: 0.00" if in_all < 0 else
+                      f". No more than the premium charged is unearned: {C.n(unearned, 2)}" if in_all > unearned else ""),
                    f"Earned premium: {C.n(charged, 2)} - {C.n(unearned, 2)} = {C.n(earned, 2)}"]
         if refund_method == "pro_rata":
             working.append(f"Pro rata: the whole unearned premium is returned: {C.money(returned, 2)}")
@@ -519,9 +522,11 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
 def build_policy_transactions(today: date, policies: dict) -> dict:
     """The transactions on each policy: how it came to be as it is. One new business transaction for each policy, the
     non-renewal of POL-2003, the cancellation of POL-2013, and one endorsement transaction for each endorsement that
-    moved the premium. They come last, so the other transactions keep their numbers; those of a cancelled policy come
-    before its cancellation, because they were written before it. An endorsement a cancellation overtook was charged when
-    it was written and comes back whole in the return premium."""
+    moved the premium. Those of a policy that is not cancelled come last, so the other transactions keep their numbers.
+    Those of a policy built as cancelled come just before its cancellation, because they were written before it: one
+    added there moves the number of that cancellation and of every later transaction up by one. An endorsement a
+    cancellation overtook was charged when it was written and comes back whole in the return premium. The renewal that was
+    not taken up carries the annual premium on the day it was offered."""
     out, n = {}, 5001
 
     def add(policy, kind, status, effective, **more):
@@ -553,14 +558,15 @@ def build_policy_transactions(today: date, policies: dict) -> dict:
         add(p, "new_business", "issued", p["period_start"], premium_change=premium, annual_premium_after=premium,
             note="Issued with " + (f"{at_issue} endorsement{'s' if at_issue != 1 else ''}" if at_issue else "no endorsement") + ".")
         if p["status"] == "lapsed":
+            offered = (date.fromisoformat(p["period_end"]) - timedelta(days=30)).isoformat()
             add(p, "renewal", "not_taken", (date.fromisoformat(p["period_end"]) + timedelta(days=1)).isoformat(),
-                created_on=(date.fromisoformat(p["period_end"]) - timedelta(days=30)).isoformat(), reason="no_reply_to_the_renewal_offer",
+                created_on=offered, annual_premium_after=annual_premium(p, offered), reason="no_reply_to_the_renewal_offer",
                 source="insured", note="A renewal was offered 30 days before the period ended. It was not taken up, so the policy lapsed.")
         if p["status"] == "cancelled":
             for moved in endorsement_premiums(p):   # written before the cancellation, also one the cancellation overtook
                 endorse(p, moved, min(moved["effective"], p["cancelled_on"], today.isoformat()))
             figures = return_premium(p, p["cancelled_on"], "pro_rata")
-            add(p, "cancellation", "issued", p["cancelled_on"], premium_change=-figures["return_premium"],
+            add(p, "cancellation", "issued", p["cancelled_on"], premium_change=-figures["return_premium"] + 0.0,
                 created_on=min(p["cancelled_on"], today.isoformat()),
                 annual_premium_after=figures["annual_premium"], reason="non_payment",
                 source="insurer", refund_method="pro_rata", role="billing supervisor",
