@@ -391,9 +391,9 @@ def build(ctx: Ctx):
          "lists those a cancellation overtook, dated on or after the day a cancelled policy stopped; changed_by_endorsement says "
          "which figure an endorsement changed, from what to what and from which date; not_yet_applied says in a sentence each "
          "endorsement whose change is not applied and why (dated after the date asked, overtaken by a cancellation, or dated "
-         "outside the policy period). endorsements_outside_the_period lists an endorsement with a change dated before the "
-         "period starts or after it ends, whose change is not applied: one dated after the period is in none of the other lists, "
-         "and one dated before it is also in the list for its side of the date asked. interested_parties lists the parties named in the "
+         "outside the policy period). endorsements_outside_the_period lists an endorsement dated after the period ends, with a "
+         "change or not, and one with a change dated before the period starts, whose change is not applied: one dated after the "
+         "period is in none of the other lists, and one dated before it is also in the list for its side of the date asked. interested_parties lists the parties named in the "
          "schedule. waiver_of_rights_of_recovery says whether the wording or an endorsement holds a waiver. annual_premium is "
          "the annual premium on the date asked, with every endorsement in effect by then: an annual rate, not the premium "
          "charged for the period. With no date the insurer date is used. It reads the policy from the policy system, "
@@ -420,7 +420,9 @@ def build(ctx: Ctx):
          "says why. The present annual premium is the annual premium on the effective date, with every endorsement in effect by "
          "then; the billing account shows the same figure for the insurer date. Nothing is worked out for a change dated on or "
          "after the day a cancelled policy stopped: the policy is not in force then (rule SR-8). For a change dated before that "
-         "day, the days are counted to the last day of cover and not to the end of the period. Use the amount given and do not "
+         "day, the days are counted to the last day of cover and not to the end of the period: the amount is the whole charge "
+         "for the change, for the days on cover, it is not reduced by the refund method of the cancellation, and the return "
+         "premium of the cancellation is not worked out again. Use the amount given and do not "
          "do the sum yourself. "
          "It saves nothing and changes nothing.")
     def calculate_premium_adjustment(

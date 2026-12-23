@@ -21,7 +21,6 @@ from datetime import date, timedelta
 from .seed_producers import BROKERS, book_of_producer, broker_of
 from .seed_policy import (annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, endorsements_that_change, long_date,
                           overtaken, return_premium)
-from .seed_policy import in_effect as endorsement_in_effect
 
 BACKDATING_DAYS = 14
 SUM_INSURED_INCREASE_PERCENT = 20.0
@@ -173,10 +172,12 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
     changing = {e["endorsement_id"] for e in endorsements_that_change(p)}   # one dated outside the period changes nothing
     for e in sorted(p["endorsements"], key=lambda x: x["effective"]):
         row = {k: e[k] for k in ("endorsement_id", "title", "effective", "text")}
-        beyond = bool(e.get("changes")) and e["endorsement_id"] not in changing   # dated outside the period
+        after_the_period = e["effective"] > p["period_end"]
+        # dated after the period, or a change dated before it starts
+        beyond = after_the_period or (bool(e.get("changes")) and e["endorsement_id"] not in changing)
         if beyond:
             outside.append(row)
-        if beyond and e["effective"] > p["period_end"]:   # after the period: on neither side of a date in it
+        if after_the_period:   # with a change or not: on neither side of a date in the period
             continue
         if overtaken(p, e):
             never.append(row)
@@ -227,8 +228,9 @@ def wording_on_date(data: dict, policy_id: str, on_iso: str, today_iso: str) -> 
     stands = policy_as_it_stands(data, policy_id, on_iso, today_iso)
     p, _ = find_policy(data, policy_id)
     wording = data["wordings"].get(p["wording_id"]) or {}
+    in_effect = {e["endorsement_id"] for e in stands["endorsements_in_effect"]}   # one reading of the endorsements
     endorsements = [{"endorsement_id": e["endorsement_id"], "title": e["title"], "effective": e["effective"],
-                     "in_effect_on_the_date": endorsement_in_effect(p, e, on_iso), "text": e["text"]}
+                     "in_effect_on_the_date": e["endorsement_id"] in in_effect, "text": e["text"]}
                     for e in sorted(p["endorsements"], key=lambda x: x["effective"])]
     return {"policy_id": policy_id, "on": on_iso, "held_in": stands["held_in"], "product": stands["product"],
             "holder": stands["holder"], "address": stands["address"], "period_start": stands["period_start"],
@@ -317,8 +319,10 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
                                                f"{long_date(policy['cancelled_on'])}. The return premium of that cancellation is on its "
                                                "transaction in the policy system. Nothing was worked out."}
     if policy["status"] != "in_force":
-        return {**base, "working": "", "note": f"{policy['policy_id']} is {policy['status']}, not in force, so there is no "
-                                               "cancellation to work out. Nothing was worked out."}
+        return {**base, "working": "", "note": f"{policy['policy_id']} is {policy['status']}, not in force: it ran to the end of "
+                                               "its period on record, so there is no cancellation to work out. A request to cancel "
+                                               "back to a date inside the period goes to the servicing team leader. Nothing was "
+                                               "worked out."}
     if open_claims:
         ids = ", ".join(c["claim_id"] for c in open_claims)
         return {**base, "working": "", "note": f"The policy has an open claim ({ids}). Under rule SR-4 no return premium is worked "
@@ -592,8 +596,10 @@ def measure_change(change: dict, data: dict, today_iso: str) -> dict:
     if kind == "cancellation":
         premium = return_premium_on_cancellation(p, annual, det["cancel_on"], open_claims)
     elif kind == "address" and same_area:
-        premium = {**premium_pro_rata(p, annual, annual, eff), "note": "The new address is in the same rating area, so the annual "
-                                                                        "premium does not change: nothing is charged or returned."}
+        premium = premium_pro_rata(p, annual, annual, eff)
+        if premium["worked_out"]:   # otherwise its note says why nothing was worked out
+            premium = {**premium, "note": "The new address is in the same rating area, so the annual premium does not change: "
+                                          "nothing is charged or returned."}
     elif kind == "address":
         premium = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual,
                    "new_annual_premium": None, "currency": C.currency, "working": "",
