@@ -441,7 +441,9 @@ def return_premium(policy: dict, effective_iso: str, refund_method: str) -> dict
     if refund_method == "flat":
         unearned = returned = max(0.0, charged) + 0.0        # nothing below zero, even by the cents of rounded endorsements
         earned = round(charged - unearned, 2) + 0.0
-        working = ["Flat cancellation: the policy is cancelled from its first day, so no premium is earned.", *charged_line,
+        below = (["The premium charged is below zero by the cents each endorsement premium was rounded to, so nothing is "
+                  "returned: 0.00"] if charged < 0 else [])
+        working = ["Flat cancellation: the policy is cancelled from its first day, so no day is on risk.", *charged_line, *below,
                    f"Return premium: {C.money(returned, 2)}"]
     elif not moved:
         # No endorsement moved the premium: one annual premium for every day. What is returned is rounded, a half cent up,
