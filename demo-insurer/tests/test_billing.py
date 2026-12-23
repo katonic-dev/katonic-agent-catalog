@@ -231,10 +231,17 @@ def test_a_policy_built_as_cancelled_stops_on_a_day_inside_its_period():
         _dated(row(status="cancelled", cancelled_ago=-400), today)                                    # after the period ended
     with pytest.raises(ValueError, match="outside its period"):
         _dated(row(status="cancelled", cancelled_ago=21), today)                                      # the day before it started
-    # a cancellation still to come is not built as one: the policy is in force until then
+    # the build writes a cancellation for non-payment, which takes effect only on a date that has come
     assert _dated(row(status="cancelled", cancelled_ago=0), today)["cancelled_on"] == TODAY
     with pytest.raises(ValueError, match="POL-9999 is built as cancelled with effect from 2026-11-27, after the insurer date"):
         _dated(row(status="cancelled", cancelled_ago=-1), today)
+    # a period that has ended: its last day builds, the day after stops
+    def ended(ago):          # started 400 days back, 365 days long, so its last day is 36 days back
+        return _motor("POL-9997", "Test Holder", "1 Test Street, Tallowby, Meridia", "Halden Crest 1.6 saloon, 2022", "TB-0000-Y",
+                      12000, 300, 400, term=365, status="cancelled", cancelled_ago=ago)
+    assert _dated(ended(36), today)["cancelled_on"] == "2026-10-21"
+    with pytest.raises(ValueError, match="POL-9997 is built as cancelled with effect from 2026-10-22, which is outside its period"):
+        _dated(ended(35), today)
     # a home row is held to the same days
     home = _home("POL-9998", "Test Holder", "2 Test Street, Tallowby, Meridia", 200000, 30000, 250, 20, status="cancelled", cancelled_ago=5)
     assert _dated(home, today)["cancelled_on"] == "2026-11-21"
@@ -1339,12 +1346,27 @@ def test_the_accommodation_limit_follows_the_latest_endorsement_and_every_reader
     assert (limit["from"], limit["to"]) == (22000.0, 30000.0) and limit["sentence"] == (
         "With it, the alternative accommodation limit, 10 percent of the buildings sum insured by clause 3.3, went from "
         "USD 22,000.00 to USD 30,000.00.")
+    # G2-06: a field that is not money is written as it is, a list of records by their names
+    policy["endorsements"].append({"endorsement_id": "END-G", "title": "Items", "text": "", "effective": "2026-11-06",
+                                   "changes": {"listed_items": ["Gold watch"], "year_built": 1998}})
+    rows = {(r["endorsement_id"], r["field"]): r for r in get(client, f"/servicing/policies/POL-2822/as-it-stands?on={TODAY}")["changed_by_endorsement"]}
+    assert rows[("END-G", "listed_items")]["sentence"] == "END-G, effective 6 Nov 2026, changed the listed items from none to Gold watch."
+    assert rows[("END-G", "year_built")]["sentence"] == "END-G, effective 6 Nov 2026, changed the year built from none to 1998."
     assert rows[("END-C", "interested_parties")]["sentence"] == (
         "END-C, effective 5 Nov 2026, changed the interested parties from none to Harrowgate Lending Ltd.")
     read = get(client, "/policy/policies/POL-2822")["schedule_as_it_stands"]
     assert (read["alternative_accommodation_limit"], read["contents_sum_insured"]) == (30000.0, 50000.0)
     assert read["interested_parties"] == ["Harrowgate Lending Ltd"]
-    assert get(client, "/policy/policies/POL-2013")["schedule_as_it_stands"] == store.data["policies"]["POL-2013"]["schedule"]
+    cancelled = store.data["policies"]["POL-2013"]                 # motor, cancelled with effect from 17 Oct 2026
+    assert cancelled["cancelled_on"] == "2026-10-17"
+    cancelled["endorsements"] += [
+        {"endorsement_id": "END-H", "title": "Registration", "text": "", "effective": "2026-10-01", "changes": {"registration": "PI-0001-A"}},
+        {"endorsement_id": "END-I", "title": "Registration", "text": "", "effective": "2026-10-20", "changes": {"registration": "PI-0002-B"}}]
+    assert get(client, "/policy/policies/POL-2013")["schedule_as_it_stands"]["registration"] == "PI-0001-A"   # END-I never took effect
+    told = get(client, f"/servicing/policies/POL-2013/as-it-stands?on={TODAY}")
+    assert told["schedule_on_the_date"]["registration"] == "PI-0001-A"
+    assert [r["sentence"] for r in told["changed_by_endorsement"]] == [
+        "END-H, effective 1 Oct 2026, changed the registration from PI-5570-M to PI-0001-A."]
     # a settlement note names where the limit came from: clause 3.3's share, or the endorsement that sets it
     claim = store.data["claims"]["CLM-4011"]                 # POL-2015, buildings 330,000.00, loss on 14 Nov 2026
     assert claim["loss_date"] == "2026-11-14"
@@ -1363,8 +1385,26 @@ def test_the_accommodation_limit_follows_the_latest_endorsement_and_every_reader
     late = client.post("/claims/claims/CLM-4011/settlement/calculate", headers=H, json={
         "excluded_lines": [], "endorsement_limits": [{"line_id": "DOC-4011-3-L3", "endorsement_id": "END-2015-1"}]})
     assert late.status_code == 409 and late.json()["detail"] == (
-        "END-2015-1 takes effect on 20 Nov 2026. It was not in effect on 14 Nov 2026, the date of the loss of CLM-4011, so its "
-        "limit does not apply. Nothing was worked out.")
+        "END-2015-1 takes effect on 20 Nov 2026, after 14 Nov 2026. It was not in effect on 14 Nov 2026, the date of the loss of "
+        "CLM-4011, so its limit does not apply. Nothing was worked out.")
+    home = store.data["policies"]["POL-2015"]
+    second = {**home["endorsements"][0], "endorsement_id": "END-2015-9", "effective": "2026-11-21"}
+    home["endorsements"].append(second)
+    both = client.post("/claims/claims/CLM-4011/settlement/calculate", headers=H, json={"excluded_lines": [], "endorsement_limits": [
+        {"line_id": "DOC-4011-3-L3", "endorsement_id": "END-2015-1"}, {"line_id": "LX", "endorsement_id": "END-2015-9"}]})
+    assert both.status_code == 409 and both.json()["detail"] == (
+        "END-2015-1 takes effect on 20 Nov 2026, after 14 Nov 2026; END-2015-9 takes effect on 21 Nov 2026, after 14 Nov 2026. "
+        "They were not in effect on 14 Nov 2026, the date of the loss of CLM-4011, so their limits do not apply. Nothing was worked out.")
+    home["endorsements"].remove(second)
+    home["endorsements"][0]["effective"] = "2026-11-10"
+    home.update(status="cancelled", cancelled_on="2026-11-08")
+    gone = client.post("/claims/claims/CLM-4011/settlement/calculate", headers=H, json={
+        "excluded_lines": [], "endorsement_limits": [{"line_id": "DOC-4011-3-L3", "endorsement_id": "END-2015-1"}]})
+    assert gone.status_code == 409 and gone.json()["detail"] == (
+        "END-2015-1 was to take effect on 10 Nov 2026 and never took effect: the policy was cancelled with effect from "
+        "8 Nov 2026. It was not in effect on 14 Nov 2026, the date of the loss of CLM-4011, so its limit does not apply. "
+        "Nothing was worked out.")
+    home.update(status="in_force", cancelled_on=None)
     # get_claim gives the insured item as the schedule on the date of the loss gives it
     motor = store.data["policies"]["POL-2001"]
     motor["endorsements"].append({"endorsement_id": "END-F", "title": "Registration", "text": "", "effective": "2026-11-18",
@@ -1400,6 +1440,16 @@ def test_a_lender_is_named_by_billing_and_servicing_as_by_the_policy_system(clie
     sums = get(client, "/servicing/policies/POL-2821/premium-adjustment?effective_on=2026-11-25&cancellation=true")
     assert sums["interested_parties_to_notify"] == lender and sums["note"].endswith(
         "Otterbank Home Loans Ltd is named on the schedule as an interested party and must be told of the cancellation.")
+    outside = get(client, "/servicing/policies/POL-2821/premium-adjustment?effective_on=2030-01-01&cancellation=true")
+    assert (outside["kind"], outside["interested_parties_to_notify"]) == ("not_worked_out", lender)
+    lent = store.data["policies"]["POL-2821"]
+    lent["endorsements"].append({"endorsement_id": "END-J", "title": "Lender", "text": "", "effective": "2026-11-20",
+                                 "changes": {"interested_parties": []}})
+    figures = get(client, "/policy/policies/POL-2821/cancellation-figures?effective_date=2026-11-26")
+    assert figures["interested_parties_to_notify"] == []
+    assert get(client, "/servicing/policies/POL-2821/premium-adjustment?effective_on=2026-11-25&cancellation=true")[
+        "interested_parties_to_notify"] == []
+    lent["endorsements"].pop()
     plain = get(client, "/servicing/policies/POL-2012/premium-adjustment?effective_on=2026-11-25&cancellation=true")
     assert plain["interested_parties_to_notify"] == [] and plain["note"] == "A return premium of USD 346.73 for the days after the cancellation date."
     # a lender on the schedule of POL-2006, whose delinquency DLQ-9304 has reached cancellation
@@ -1410,3 +1460,20 @@ def test_a_lender_is_named_by_billing_and_servicing_as_by_the_policy_system(clie
         "schedule as an interested party and must be told of the cancellation.")
     tx = store.data["policy_transactions"][done["policy_transaction_id"]]
     assert tx["interested_parties_to_notify"] == ["Saltcombe Building Society"]
+
+
+def test_an_account_names_its_broker_only_when_the_broker_collects_it():
+    """An agency bill account names one of the brokers, and a direct bill account names none: the build stops otherwise."""
+    from insurer.seed_billing import _account
+    from insurer.seed_policy import build_policies
+    today = date.fromisoformat(TODAY)
+    policies = build_policies(today)
+    a, *_ = _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill", broker_id="BRK-7501")
+    assert (a["broker_id"], a["broker"]) == ("BRK-7501", "Pennywhistle & Crane Insurance Brokers")
+    for broker_id in ("BRK-9999", "PRD-7101"):
+        with pytest.raises(ValueError, match=f"billed through {broker_id}, which is not one of the brokers"):
+            _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill", broker_id=broker_id)
+    with pytest.raises(ValueError, match="Account 9199 for POL-2018 is direct_bill with broker BRK-7501"):
+        _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, broker_id="BRK-7501")
+    with pytest.raises(ValueError, match="Account 9199 for POL-2018 is agency_bill with no broker"):
+        _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill")

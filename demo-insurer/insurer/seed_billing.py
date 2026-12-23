@@ -98,8 +98,12 @@ def _account(today, policies, number, policy_id, plan, first_due_ago, paid, *, m
     policy = policies[policy_id]
     names = {bid: name for bid, name, *_ in BROKERS}
     if broker_id and broker_id not in names:
-        raise ValueError(f"Account {number} for {policy_id} is billed through {broker_id}, which is not a broker on the register "
-                         f"({', '.join(names)}). An agency bill account is collected by one of those brokers.")
+        raise ValueError(f"Account {number} for {policy_id} is billed through {broker_id}, which is not one of the brokers "
+                         f"({', '.join(names)}). In this book an agency bill account is collected by a broker.")
+    if (billing_method == "agency_bill") != bool(broker_id):
+        raise ValueError(f"Account {number} for {policy_id} is {billing_method} with "
+                         f"{'broker ' + broker_id if broker_id else 'no broker'}. An agency bill account names the broker who "
+                         "collects it, and a direct bill account names none.")
     broker = names[broker_id] if broker_id else None   # the name on the register
     premium = annual_premium(policy)
     count = INSTALMENTS[plan]

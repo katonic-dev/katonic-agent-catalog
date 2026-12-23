@@ -107,7 +107,7 @@ def _dated(row: dict, today: date) -> dict:
     """A row of build_policies with its dates worked out from the insurer date: the period, the effective date of each
     endorsement and, for a policy built as cancelled, the first day without cover (cancelled_ago days before the insurer
     date, 40 when the row does not say). That day is inside the period and not after the insurer date, or the build stops:
-    a cancellation still to come is a pending one, on a policy in force. A period has at least one
+    the build writes the cancellation as one for non-payment, which takes effect only on a date that has come. A period has at least one
     day, or the build stops: no premium can be worked out for the days of a period that has none."""
     term = row.pop("_term")
     if term < 1:
@@ -122,8 +122,8 @@ def _dated(row: dict, today: date) -> dict:
                          f"period, {row['period_start']} to {row['period_end']}. Give the row a cancelled_ago inside the period.")
     if row["cancelled_on"] and cancelled_ago < 0:
         raise ValueError(f"{row['policy_id']} is built as cancelled with effect from {row['cancelled_on']}, after the insurer "
-                         f"date. A cancellation still to come is a pending one on a policy in force: give the row a "
-                         f"cancelled_ago of 0 or more.")
+                         f"date. The build writes the cancellation as one for non-payment, which takes effect only on a "
+                         f"date that has come: give the row a cancelled_ago of 0 or more.")
     for e in row["endorsements"]:
         e["effective"] = d_ago(today, e.pop("_effective_ago"))
     row["currency"] = C.currency

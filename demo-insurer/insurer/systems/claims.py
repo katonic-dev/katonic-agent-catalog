@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, model_validator
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
 from ..letter_checks import check_letter
 from ..seed_claims import CLAIM_TYPES
-from ..seed_policy import accommodation_limit_set_by, cover_on, in_effect, long_date, schedule_on
+from ..seed_policy import ACCOMMODATION_SHARE, accommodation_limit_set_by, cover_on, in_effect, long_date, overtaken, schedule_on
 from .claim_money import add_operations as add_money_operations, authority, ORDER, post_settlement_payment, ROLE, ROLE_FIELD
 
 KEY = "claims"
@@ -695,9 +695,16 @@ def build(ctx: Ctx):
         # an endorsement's limit applies to a loss only when the endorsement was in effect on the date of the loss
         not_then = sorted({x.endorsement_id for x in by_endorsement if not in_effect(policy, every[x.endorsement_id], c["loss_date"])})
         if not_then:
-            raise conflict("; ".join(f"{eid} takes effect on {long_date(every[eid]['effective'])}" for eid in not_then)
-                           + f". It was not in effect on {long_date(c['loss_date'])}, the date of the loss of {c['claim_id']}, so its "
-                           "limit does not apply. Nothing was worked out.")
+            def why(eid):
+                e = every[eid]
+                if overtaken(policy, e):
+                    return (f"{eid} was to take effect on {long_date(e['effective'])} and never took effect: the policy was cancelled "
+                            f"with effect from {long_date(policy['cancelled_on'])}")
+                return f"{eid} takes effect on {long_date(e['effective'])}, after {long_date(c['loss_date'])}"
+            one = len(not_then) == 1
+            raise conflict("; ".join(why(eid) for eid in not_then)
+                           + f". {'It was' if one else 'They were'} not in effect on {long_date(c['loss_date'])}, the date of the loss "
+                           f"of {c['claim_id']}, so {'its limit does' if one else 'their limits do'} not apply. Nothing was worked out.")
         limits = {eid: e.get("limit_amount") for eid, e in every.items() if in_effect(policy, e, c["loss_date"])}
         out, kept, under = {x.line_id: x for x in excluded}, {x.line_id: x for x in held}, {x.line_id: x for x in by_endorsement}
         left = {eid: float(amount) for eid, amount in limits.items() if amount}
@@ -763,7 +770,8 @@ def build(ctx: Ctx):
                     set_by = accommodation_limit_set_by(policy, c["loss_date"])
                     note = (f"Limited to {usd(sched['alternative_accommodation_limit'])}, the alternative accommodation limit that "
                             f"endorsement {set_by} sets, by clause 3.3." if set_by else
-                            f"Limited to {usd(sched['alternative_accommodation_limit'])}, 10 percent of the buildings sum insured, by clause 3.3.")
+                            f"Limited to {usd(sched['alternative_accommodation_limit'])}, {ACCOMMODATION_SHARE * 100:g} percent of the buildings sum "
+                            "insured, by clause 3.3.")
                     limit_clause = "3.3"
             rows.append({**line, "allowed": round(allowed, 2), "excluded": False, "limited": limit_clause is not None,
                          "clause": limit_clause, "note": note})
@@ -901,7 +909,7 @@ def build(ctx: Ctx):
         with st.lock:
             draft = c["settlement_drafts"][body.draft_version - 1]
             paid = {"settlement_version": body.draft_version, "amount": draft["amount_payable"], "currency": C.currency,
-                    "approved_by": body.approved_by, "role": body.role, "paid_on": today().isoformat()}
+                    "approved_by": body.approved_by, "role": body.role, "paid_on": today().isoformat(), "paid_to": c["claimant"]}
             c["payments"].append(paid)
             post_settlement_payment(d(), c, paid["amount"], paid["paid_on"], body.approved_by)
             c["status"] = "closed"
