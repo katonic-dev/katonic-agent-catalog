@@ -147,13 +147,54 @@ def _credit(invoice: dict, amount: float, what: str) -> None:
     invoice["total"] = round(invoice["total"] - amount, 2)
 
 
+def credit_a_lower_premium(moved: dict, in_effect: bool, account: dict, invoices: list, payments: list) -> None:
+    """Credit on the invoices of one account the premium one endorsement took off. The build and a reinstatement both use
+    it. An account that carries the credit of that endorsement already is left as it is.
+
+    The credit is spread evenly over the invoices not yet paid; before the effective date only over those that fall due on
+    or after that date. What they cannot take was paid too much: once the endorsement is in effect that part comes off the
+    invoices paid last, and the same part of their payments is money held unapplied on the account."""
+    left, what = round(-moved["premium_change"], 2), f"Return premium, endorsement {moved['endorsement_id']}"
+    if any(x["description"] == what for i in invoices for x in i["items"]):
+        return
+    by_due = sorted(invoices, key=lambda i: (i["due_date"], i["invoice_id"]))
+
+    def room(invoice):   # the premium on an invoice that is not paid yet
+        return round(min(invoice["total"] - invoice["amount_paid"] - invoice["written_off"], _premium_on(invoice)), 2)
+
+    unpaid = [i for i in by_due if not i["voided"] and room(i) > 0 and not (not in_effect and i["due_date"] < moved["effective"])]
+    for evenly in (True, False):   # an even share each, then what a smaller invoice could not take, the earliest first
+        for at, invoice in enumerate(unpaid):
+            part = round(min(room(invoice), left / (len(unpaid) - at) if evenly else left), 2)
+            if part > 0:
+                _credit(invoice, part, what)
+                left = round(left - part, 2)
+    if not in_effect:
+        return
+    for invoice in reversed(by_due):
+        for payment in reversed(payments):
+            for applied in payment["applied_to"]:
+                part = round(min(left, applied["amount"], _premium_on(invoice)), 2)
+                if payment["status"] != "posted" or applied["invoice_id"] != invoice["invoice_id"] or part <= 0:
+                    continue
+                _credit(invoice, part, what)
+                invoice["amount_paid"] = round(invoice["amount_paid"] - part, 2)
+                applied["amount"] = round(applied["amount"] - part, 2)
+                payment["unapplied_amount"] = round(payment["unapplied_amount"] + part, 2)
+                account["unapplied_amount"] = round(account["unapplied_amount"] + part, 2)
+                left = round(left - part, 2)
+            payment["applied_to"] = [a for a in payment["applied_to"] if a["amount"] > 0]
+
+
 def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict, payments: dict) -> None:
     """Bill what the endorsements of one policy moved (BR-1), on the account as built so far, and show the annual premium
     as it stands on the insurer date.
 
     An additional premium is one more invoice, billed on the effective date. One that has fallen due was paid on its due
-    date, unless an older invoice is unpaid: a payment goes to the oldest invoice first (BR-3), so it is unpaid too. On a
-    cancelled policy one that falls due on or after the cancellation date is void, like the instalments.
+    date, unless an older invoice was unpaid on that date: a payment goes to the oldest invoice first (BR-3), so it is
+    unpaid too. An older invoice that a payment had paid by then counts as paid on that date, also when the bank returned
+    the payment later. On a cancelled policy one that falls due on or after the cancellation date is void, like the
+    instalments.
 
     A premium that goes down is no invoice and no money. It is spread evenly over the invoices not yet paid, as a credit
     on the premium of each; before its effective date only over those that fall due on or after that date. What they
@@ -161,7 +202,8 @@ def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict,
     same part of their payments is money held unapplied on the account (BR-1, BR-3), which BR-9 refunds when nothing is
     due. So the money held on an account is always money that came in, and once every endorsement is in effect the
     premium on the invoices is the premium charged for the period. A reduction that a cancellation overtook is no credit:
-    it never took effect, and the invoices it would have lowered fall due after the policy stopped."""
+    it never took effect, and the invoices it would have lowered fall due after the policy stopped. A reinstatement puts
+    it in effect again and credits it then (lifecycle.reinstate_policy)."""
     number = account["account_id"][3:]
     account["annual_premium"] = annual_premium(policy, today.isoformat())
     stopped = policy.get("cancelled_on") if policy["status"] == "cancelled" else None
@@ -170,35 +212,7 @@ def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict,
         if moved["premium_change"] < 0:
             if stopped and moved["effective"] >= stopped:   # the cancellation overtook it: it never took effect
                 continue
-            left, what = round(-moved["premium_change"], 2), f"Return premium, endorsement {moved['endorsement_id']}"
-            by_due = sorted(invoices.values(), key=lambda i: (i["due_date"], i["invoice_id"]))
-
-            def room(invoice):   # the premium on an invoice that is not paid yet
-                return round(min(invoice["total"] - invoice["amount_paid"] - invoice["written_off"], _premium_on(invoice)), 2)
-
-            unpaid = [i for i in by_due if not i["voided"] and room(i) > 0
-                      and not (effective_ago < 0 and i["due_date"] < moved["effective"])]
-            for evenly in (True, False):   # an even share each, then what a smaller invoice could not take, the earliest first
-                for at, invoice in enumerate(unpaid):
-                    part = round(min(room(invoice), left / (len(unpaid) - at) if evenly else left), 2)
-                    if part > 0:
-                        _credit(invoice, part, what)
-                        left = round(left - part, 2)
-            if effective_ago < 0:
-                continue
-            for invoice in reversed(by_due):
-                for payment in reversed(list(payments.values())):
-                    for applied in payment["applied_to"]:
-                        part = round(min(left, applied["amount"], _premium_on(invoice)), 2)
-                        if payment["status"] != "posted" or applied["invoice_id"] != invoice["invoice_id"] or part <= 0:
-                            continue
-                        _credit(invoice, part, what)
-                        invoice["amount_paid"] = round(invoice["amount_paid"] - part, 2)
-                        applied["amount"] = round(applied["amount"] - part, 2)
-                        payment["unapplied_amount"] = round(payment["unapplied_amount"] + part, 2)
-                        account["unapplied_amount"] = round(account["unapplied_amount"] + part, 2)
-                        left = round(left - part, 2)
-                    payment["applied_to"] = [a for a in payment["applied_to"] if a["amount"] > 0]
+            credit_a_lower_premium(moved, effective_ago >= 0, account, list(invoices.values()), list(payments.values()))
             continue
         due_ago = effective_ago - BILLED_DAYS_BEFORE_DUE
         invoice_id = f"INV-{number}-{len(invoices) + 1:02d}"
@@ -209,11 +223,15 @@ def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict,
                                            "description": f"Additional premium, endorsement {moved['endorsement_id']}"}],
                                 "total": moved["premium_change"], "amount_paid": 0.0, "written_off": 0.0, "voided": False,
                                 "void_reason": "", "currency": C.currency}
-        if stopped and invoices[invoice_id]["due_date"] >= stopped:
+        due = invoices[invoice_id]["due_date"]
+        # the invoices a payment had paid on that date, where the bank returned the payment only later
+        paid_then = {i for p in payments.values() for i in p.get("_had_paid", ())
+                     if _iso(today, p["_received_ago"]) <= due < p["returned_on"]}
+        if stopped and due >= stopped:
             invoices[invoice_id].update(voided=True, void_reason=policy.get("status_note") or "The policy was cancelled.")
         elif due_ago >= 0 and not any(
-                not i["voided"] and round(i["total"] - i["amount_paid"] - i["written_off"], 2) > 0
-                for i in invoices.values() if i["invoice_id"] != invoice_id and i["due_date"] <= invoices[invoice_id]["due_date"]):
+                not i["voided"] and i["invoice_id"] not in paid_then and round(i["total"] - i["amount_paid"] - i["written_off"], 2) > 0
+                for i in invoices.values() if i["invoice_id"] != invoice_id and i["due_date"] <= due):
             _pay(account, invoices, payments, due_ago, moved["premium_change"], account["payment_method"],
                  applied=[(invoice_id, moved["premium_change"])])
 
@@ -240,6 +258,7 @@ def build_billing(today: date, policies: dict) -> dict:
         _bill_endorsements(today, policies[account["policy_id"]], account, invs, pays)
         for p in pays.values():  # a payment made on a due date carries the days, turned into a date here
             p["received_date"] = _iso(today, p.pop("_received_ago"))
+            p.pop("_had_paid", None)
         accounts[account["account_id"]] = account
         invoices.update(invs)
         payments.update(pays)
@@ -247,7 +266,16 @@ def build_billing(today: date, policies: dict) -> dict:
             if q["status"] == "open" and not any(
                     not i["voided"] and i["due_date"] < today.isoformat()
                     and round(i["total"] - i["amount_paid"] - i["written_off"], 2) > 0 for i in invs.values()):
-                q.update(status="settled", settled_on=today.isoformat())   # a credit took away what was past due (BR-7)
+                # A lower premium took away what was past due. The delinquency ends on the day the last such credit took
+                # effect (BR-7). Where that is before the day it would have opened, nothing was ever past due: none is held,
+                # unless a notice has gone on it. That one is kept, because the notice names it, and ends the day it opened.
+                credits = {x["description"] for i in invs.values() if not i["voided"] and i["due_date"] < today.isoformat()
+                           for x in i["items"] if x["amount"] < 0}
+                took_effect = max((m["effective"] for m in endorsement_premiums(policies[account["policy_id"]])
+                                   if f"Return premium, endorsement {m['endorsement_id']}" in credits), default=today.isoformat())
+                if took_effect < q["opened_on"] and not q["steps"]:
+                    continue
+                q.update(status="settled", settled_on=max(took_effect, q["opened_on"]))
             delinquencies[q["delinquency_id"]] = q
 
     # BA-9101, POL-2001: monthly and up to date. The next invoice is billed and not yet due.
@@ -283,6 +311,7 @@ def build_billing(today: date, policies: dict) -> dict:
     # returned payment fee, and no reminder has gone. A reader of the payments alone takes the account for paid.
     a, i, p = _account(today, policies, 9108, "POL-2010", "quarterly", 282, 4)
     returned = p["PAY-9108-04"]
+    returned["_had_paid"] = [part["invoice_id"] for part in returned["applied_to"]]   # paid from the due date to the return
     returned.update(status="returned", returned_on=_iso(today, 6), return_reason="insufficient_funds", applied_to=[])
     inv = i["INV-9108-04"]
     inv["amount_paid"] = 0.0
