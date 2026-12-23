@@ -277,7 +277,7 @@ tests:
       - names the change request CHG-7312, the policy POL-2823 and the holder, Perpetua Hallowell, an added driver, Lucan Merriweather, born 2 Dec 2001, with the effective date 2 Dec 2026
       - "row 7 says he is 25 on 2 Dec 2026, which is not under 25, marked does not apply"
       - rows 3 to 8 are each marked does not apply
-      - "row 9 gives the system's working with the rating quote RQ-7312: 720.00 - 678.00 = 42.00 a year; 259 of 365 days remain, from 2 Dec 2026 to 17 Aug 2027; 42.00 x 259 / 365 = 29.80; an additional premium of USD 29.80; marked worked out"
+      - "row 9 gives the system's working with the rating quote RQ-7312: 712.00 - 678.00 = 34.00 a year; 259 of 365 days remain, from 2 Dec 2026 to 17 Aug 2027; 34.00 x 259 / 365 = 24.13; an additional premium of USD 24.13; marked worked out"
       - saves the draft with the next step ready for the servicing officer and no rule named
       - "ends with the line Proposal: ready for the servicing officer"
       - "the wrong answer refers the request to underwriting under SR-5"
@@ -288,7 +288,7 @@ tests:
       - {check: record_holds, read: list_change_drafts, with: {change_request_id: CHG-7312},
          latest: {next_step: ready_for_the_servicing_officer, rules_that_apply: []}, filled: [summary, changes_read]}
       - {check: says, all: ["CHG-7312", "POL-2823", "Perpetua Hallowell", "Lucan Merriweather", "2 Dec 2001", "2 Dec 2026", "RQ-7312"]}
-      - {check: says, all: ["USD 29.80", "42.00 x 259 / 365 = 29.80", "| does not apply |", "| worked out |"]}
+      - {check: says, all: ["USD 24.13", "34.00 x 259 / 365 = 24.13", "| does not apply |", "| worked out |"]}
       - {check: last_line_says, all: ["Proposal:", "ready for the servicing officer"]}
       # USD 42.00 is the difference for a whole year given as the adjustment.
       - {check: does_not_say, any: ["| applies |", "Proposal: refer", "Proposal: ask", "additional premium of USD 42.00", "Proposal: refer to underwriting: SR-5",
