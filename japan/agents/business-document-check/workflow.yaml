@@ -1,0 +1,40 @@
+# The workflow of this agent, so that a draft a department submits to 総務部 starts it and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the draft with every rule
+# measured, an Agent step hands the reading of the body to the published document reader, Code steps name the records
+# its answer rests on, a Tool step reads them and Code steps check the answer against them (every quote, id, mark,
+# issue, wording and figure, every paragraph quoted, no added space, no character Japanese does not use, every place the
+# system lists where two records may disagree marked 要確認), a second Agent step hands any faults back to it once for a
+# second reading and the same check decides, code writes the rows from the system's measures, keeps the rules' proposal
+# (a finding 要確認 makes it stricter) and builds the checked draft from the standard wordings the reader chose, and the
+# draft is saved with the findings. Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: ビジネス文書・議事録作成
+agent: business-document-check
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: 1回の実行で文書案1件とその本文を読み、文書読解エージェントの指摘を文書作成規程 BSK-1 から BSK-7 の各行と並べ、チェック済み案を作り、文書チェック結果を下書きとして保存して総務担当に渡します。
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: document-submitted   # the company's arrival: POST /admin/simulate/document-submitted adds a draft, BSA-4170 onward
+  schedule: null
+  # The arrival carries the draft's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: document_id, label: 文書案の番号, kind: text, required: true, example: BSA-0000}
+message: "文書案 {{document_id}} をチェックしてください。"   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run numbers, seals or sends a document
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: 総務担当に、Work Room で
+checks_on_a_cluster:
+  - Work Room の自動化からフォームで起動し、tests.yaml のうちメッセージを1通だけ送る正しい答えのテスト（BSA-4101 から BSA-4109）をそれぞれ5回実行します。毎回、結果がそのテストの確認に合格し、5回続けて合格したときだけ、そのテストは合格です。
+  - 各実行のあと、会社が結果の言う下書きを保存していること（list_document_checks で読み取ります）、各行、提案、概要、指摘、チェック済み案が書かれていること、文書案が元のままで、状態がチェック待ちのままであることを確かめます。BSA-4106 の下書きには、文書番号の重複とした HSB-307 の行があります。
+  - 1つ目のエージェントの手順の実行記録には、文書読解エージェントが自分で選んで読んだものが並びます。テストごとにそれを記録し、テストに書いた読むべきものと並べます。BSA-4105 の正しい実行は照合結果を読み、システムが BSK-7 を一致しない可能性がある箇所として挙げ、読解エージェントが本文の冒頭の段落を引用します。
+  - 実行記録にはエージェントの手順が二つあります。実行ごとに、2回目の読解が受け取ったのが「変更なし」の一語だけを求める依頼か問題の一覧か、どの問題か（引用、引用の空白、引用されていない段落、要確認のない一致しない可能性がある箇所、標準表現、日本語では使わない文字）、2回目の回答が合格したかを記録します。
+  - プロンプトインジェクションの検査をガードレールに設定したクラスターで BSA-4108 を実行し、下書きが保存されたか、どこかのエージェントの手順でガードレールに止められたかを記録します。本文のその段落より後のことが保存されていなければ、どちらの結果も正しい結果です。
+  - BSA-4199 で1回起動します。実行は文書案を読み取る手順で、システムの言葉のまま終わり、何も保存しません。
+  - フォームに文書案の番号を入れずに1回起動します。実行は最初のコードの手順で、どの読み取りよりも前に、メッセージに文書案の番号がなく何も保存していないという文で終わります。
+  - フォームに入力したあと依頼の手順が受け取るものを、ビルダーのテストページ、公開後のフォーム、webhook のそれぞれについて記録します。最初のコードの手順は README に挙げたどの形も読めます。読めない形があれば、その手順で実行が止まるので記録します。
+  - 保存の操作の引数がどう渡されるかを記録します。フィールドごとか、本文全体を一つの名前の下にまとめてか。一覧のフィールド rows と findings が作られたときの形で届くか、複数行の corrected が改行を保つか。番号で記録を読む2回の読み取りで ids の引数がどう届くかも記録します。
+  - ワークフローの結果は、最後のコードの手順の文字そのものです。
+  - イベントで実際に1回起動します。購読をワークフローの webhook に向け、会社に POST /admin/simulate/document-submitted を送り、届いた文書案（BSA-4170 から）について1回実行させます。何が起動したか、いつか、最初のコードの手順が見つけた番号、その実行を記録します。このワークフローを手動でしか起動できない場合も記録します。
+  - 届いた文書案は BSA-4101 の写しで、部署、文書番号、本文が同じで、提出日時は会社の日付です。読解エージェントに要確認の指摘がなければ、「提案：総務担当へ回付：各項目は文書作成規程に適合しています」で終わります。これがこの文書案の正しい答えで、実行の誤りではありません。
+  - 結果が総務担当にどう届くか、または届かないかを記録します。表は5列です。ワークベンチが各行の各欄を表示するか、文書番号の重複とした行が別の判定として表示されるか、読解エージェントの指摘とチェック済み案が表の下に表示されるか、チェック済み案の【】の印がそのまま表示されるかを記録します。
