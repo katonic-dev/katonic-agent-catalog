@@ -321,8 +321,8 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
     if policy["status"] != "in_force":
         return {**base, "working": "", "note": f"{policy['policy_id']} is {policy['status']}, not in force: it ran to the end of "
                                                "its period on record, so there is no cancellation to work out. A request to cancel "
-                                               "back to a date inside the period goes to the servicing team leader. Nothing was "
-                                               "worked out."}
+                                               "back to a date inside the period is for a person to decide: no rule of the "
+                                               "policy system or of servicing measures it. Nothing was worked out."}
     if open_claims:
         ids = ", ".join(c["claim_id"] for c in open_claims)
         return {**base, "working": "", "note": f"The policy has an open claim ({ids}). Under rule SR-4 no return premium is worked "
