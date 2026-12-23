@@ -1,0 +1,163 @@
+# 経費精算・適格請求書チェック, Code step 2: hold the read to the claim asked for, and print the ids of the claim, the records it names and every record the first answer names. The same text as answer_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "何も保存していません。"
+MOST_IDS = 40
+ID = r"(?<![A-Za-z0-9])(?:SSN|SSK|KBR|MNE|MNG|MND)-\d+(?![0-9])"
+NO_RECEIPT = "証憑なし"
+PARTICULARS = "記載事項の不備"
+APART = "金額不一致"
+ADVANCE = "仮払金の精算"
+SETTLE_LATE = "精算期限超過"
+DAILY = "日当"
+LINE_MARKS = ("証憑なし", "記載事項の不備", "金額不一致", "税額不一致", "申請期限超過", "事前承認なし", "理由なし", "上限超過", "規程内")
+LEVELS = ("所属課長", "所属部長", "担当役員")
+NEITHER = "どちらが正しいかは判断していません"
+NO_ONE = "統制上の確認事項であり、特定の個人の責任を示すものではありません。"
+READ_KEYS = ("id", "entity_id", "claimant", "department_id", "submitted_at", "status", "purpose", "advance_id", "business_ended_on", "lines", "notes", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_review", "claimant", "grade", "entity", "department", "submitted_written_out", "claim_total", "categories", "taxi_reasons", "line_measures", "standing_by_line", "duplicate_receipts", "advance", "records_that_may_disagree", "approval", "rule_text")
+MEASURE_KEYS = ("line", "category", "standing", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _yen(amount):
+    """A whole amount of yen as the company writes it: 1,280,000円."""
+    return "{:,}円".format(int(amount))
+
+
+def _measures(case):
+    return _worked(case)["line_measures"]
+
+
+def _line_numbers(case):
+    return [x["line"] for x in case["lines"]]
+
+
+def _measure_faults(case):
+    """Each line's mark held to the line beside it, where the read gives the line."""
+    faults, worked = [], _worked(case)
+    lines = {x["line"]: x for x in case["lines"]}
+    total = sum(int(x["amount"]) for x in case["lines"])
+    if total != int(worked["claim_total"]):
+        faults.append("申請総額は%sですが、各明細の申請額の合計は%sです" % (_yen(worked["claim_total"]), _yen(total)))
+    apart_lines = []
+    for m in _measures(case):
+        x = lines.get(m["line"])
+        if x is None:
+            faults.append("第%s行の照合がありますが、申請にこの行はありません" % m["line"])
+            continue
+        if m["category"] != x["category"]:
+            faults.append("第%s行の照合の費目は%sですが、申請の費目は%sです" % (m["line"], m["category"], x["category"]))
+        receipt = x.get("receipt")
+        missing = receipt is None and x["category"] != DAILY
+        if (m["standing"] == NO_RECEIPT) is not missing:
+            faults.append("第%s行の判定は%sですが、この行に証憑は%s" % (m["line"], m["standing"], "ありません" if receipt is None else "あります"))
+        if receipt is not None:
+            apart = int(receipt["total"]) != int(x["amount"])
+            if apart:
+                apart_lines.append(x["line"])
+            if (m["standing"] == APART and not apart) or (apart and m["standing"] not in (PARTICULARS, APART)):
+                faults.append("第%s行の判定は%sですが、申請額は%s、証憑の合計は%sです" % (m["line"], m["standing"], _yen(x["amount"]), _yen(receipt["total"])))
+            if apart and NEITHER not in m["sentence"]:
+                faults.append("第%s行は申請額と証憑の合計が異なりますが、説明に%sと書かれていません" % (m["line"], NEITHER))
+    listed = [x.get("line") if isinstance(x, dict) else None for x in worked["records_that_may_disagree"]]
+    if listed != apart_lines:
+        faults.append("不一致の可能性がある箇所が、申請額と証憑の合計が異なる行と合いません")
+    for x in worked["records_that_may_disagree"]:
+        if not isinstance(x, dict) or not _plain(x.get("sentence")):
+            faults.append("不一致の可能性がある箇所に説明がありません")
+    for x in worked["duplicate_receipts"]:
+        if not isinstance(x, dict) or NO_ONE not in _plain(x.get("sentence")) or not x.get("number"):
+            faults.append("重複した証憑に証憑番号がないか、統制上の確認事項であることが説明に書かれていません")
+    approval = worked["approval"] if isinstance(worked["approval"], dict) else {}
+    if approval.get("level") not in LEVELS or not _plain(approval.get("sentence")):
+        faults.append("承認区分が%sのいずれでもないか、説明がありません" % "、".join(LEVELS))
+    advance = worked["advance"]
+    if case.get("advance_id"):
+        if not isinstance(advance, dict) or advance.get("id") != case["advance_id"] or \
+                advance.get("standing") not in (ADVANCE, SETTLE_LATE) or not _plain(advance.get("sentence")):
+            faults.append("申請は仮払金 %s を精算しますが、その精算の照合がありません" % case["advance_id"])
+    elif advance is not None:
+        faults.append("申請は仮払金を精算しませんが、仮払金の照合があります")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the claim, held to the claim asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("経費精算申請の読み取り結果が、照合結果付きの読み取りではありません。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("メッセージの番号は %s ですが、読み取った経費精算申請は %s です。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s の読み取り結果に、チェック結果の根拠となる%sがありません。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["line_measures"] or not case["lines"] or not worked["categories"]:
+        raise SystemExit("経理システムが %s の明細、照合結果または費目の一覧を示していないため、チェックできません。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["line_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("照合の一つに%sがありません" % "、".join(lacks))
+        elif m["standing"] not in LINE_MARKS:
+            faults.append("第%s行の判定「%s」は、次の語のいずれでもありません：%s" % (m["line"], m["standing"], "、".join(LINE_MARKS)))
+        elif not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("第%s行の照合に説明または出典がありません" % m["line"])
+    if not faults and [m["line"] for m in worked["line_measures"]] != _line_numbers(case):
+        faults.append("照合した行は%sですが、申請の行は%sです" % ("、".join(str(m["line"]) for m in worked["line_measures"]), "、".join(str(n) for n in _line_numbers(case))))
+    if not faults and worked["standing_by_line"] != {str(m["line"]): m["standing"] for m in worked["line_measures"]}:
+        faults.append("行ごとの判定が、照合の判定と一致しません")
+    for k in ("records_that_may_disagree", "duplicate_receipts", "rule_text"):
+        if not faults and not isinstance(worked[k], list):
+            faults.append("%s が一覧ではありません" % k)
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s の読み取り結果が矛盾しています：%s。%s" % (case["id"], "。".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the claim names: the claimant, the entity that bears the cost, the department and any advance."""
+    return _once([case["claimant"], case["entity_id"], case["department_id"]] + ([case["advance_id"]] if case.get("advance_id") else []))
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the claim, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_expense_claim_review}}
+answer = r'''$n_claim_reader.text'''
+print(json.dumps(answer_ids(answer, case, "$n_find_the_claim.result")), end="")

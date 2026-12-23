@@ -1,0 +1,34 @@
+# 経費精算・適格請求書チェック, Code step 1: the one claim id the message names. The same text as find_claim in step.py.
+import re
+
+NOTHING = "何も保存していません。"
+PATTERN = r"(?i)(?<![A-Za-z0-9])SSN-\d+(?![0-9-])"
+NAMED = "経費精算申請"
+EXAMPLE = "SSN-0000"
+
+
+def _and(items):
+    """A list written out: 甲、乙および丙."""
+    items = list(items)
+    return items[0] if len(items) == 1 else "、".join(items[:-1]) + "および" + items[-1]
+
+
+def find_claim(message):
+    """The one claim id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (claim_id: SSN-0000), in the form as JSON ({"claim_id": "SSN-0000"}), or with the field again after it. An id given
+    twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("メッセージに%sの番号が書かれていません。%s のように番号を書いてください。%s" % (NAMED, EXAMPLE, NOTHING))
+    if len(found) > 1:
+        raise SystemExit("メッセージに書ける%sは一件だけですが、%sが書かれています。%s" % (NAMED, _and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_claim(message), end="")
