@@ -17,7 +17,7 @@ All of it is in `demo-insurer/insurer/`.
 | What | File | Notes |
 |---|---|---|
 | The whole company, assembled | `seed.py` | One function, `build_all`, builds every table from the files below. This is the one place where your own records would enter. |
-| Policy wordings, policies, schedules, endorsements | `seed_policy.py` | The wordings are numbered clauses, held as text. The premium of record is `annual_premium`. |
+| Policy wordings, policies, schedules, endorsements | `seed_policy.py` | The wordings are numbered clauses, held as text. The premium of record is `annual_premium`. An endorsement with `changes` to a sum insured, dated inside the policy period, moves the premium from its effective date. Its transaction, its invoice or credit in billing and the cancellation figures all follow from it, so add the endorsement and nothing else. |
 | Loss reports, claims and their documents, the handling guide, letter templates | `seed_claims.py` | The settlement authority by grade is a table here (`HANDLING_GUIDE`, rule HG-5). |
 | The money of each claim | `seed_claim_money.py` | Built from the claims. |
 | Billing, customers, documents sent, ledger, producers, returns | `seed_billing.py`, `seed_customers.py`, `seed_documents.py`, `seed_ledger.py`, `seed_producers.py`, `seed_returns.py` | Built from the policies and claims above, so they follow a change to a schedule or a figure. Their planted cases name some policies by id. |
