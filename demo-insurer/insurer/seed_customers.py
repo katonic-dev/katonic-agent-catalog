@@ -37,7 +37,8 @@ def build_customers(today: date, policies: dict, known: dict | None = None) -> d
     number and insured_by, the date of a loss on an earlier policy. A holder found there gets those in the customer
     record, so the two records never differ."""
     customers, by_name, known = {}, {}, known or {}
-    for policy in policies.values():   # in the order the policy system lists them, so a new policy never renumbers a customer
+    # In the order the policy system lists them, so a policy added at the end of the list never renumbers a customer.
+    for policy in policies.values():
         name = policy["holder"]
         if name in by_name:
             continue

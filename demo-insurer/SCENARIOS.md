@@ -732,7 +732,7 @@ CLM-4009 (BRK-7501, POL-2009) is under review with no payment recorded. A claim 
 
 ## Investigations (system: investigations)
 
-Six handling standards (LS-1 to LS-6), thirteen closed claims for the leakage review (CLM-6101 to CLM-6113), six fraud indicators (FI-1 to FI-6), thirteen new claims waiting for the fraud check (CLM-6201 to CLM-6213), nine claims referred to the investigations desk (CLM-6301 to CLM-6309), fourteen earlier closed claims (CLM-6011 to CLM-6042), forty parties (PTY-3001 to PTY-3036 people, PTY-3501 to PTY-3513 firms) and four public notices (PN-901 to PN-904). The system holds no policy. Every policy its claims are on is read from the policy system: POL-2701 to POL-2734 and, for five closed claims, POL-2001, POL-2002, POL-2011, POL-2012 and POL-2014. So each of them has a billing account, a customer record and its car or home in the registers, like any other policy. The 22 holders who are also parties here have the same year of birth and telephone number on their customer record. The eight earlier policies of the earlier closed claims (POL-2612, POL-2613, POL-2614, POL-2621, POL-2622, POL-2631, POL-2641 and POL-2642) have ended and no system holds them; a holder with a claim on one of them has been a customer since before that loss. The claims of this desk are still held here and not in the claims system. Every phone number is `+999 555 ....`, every bank account `DEMO-ACCT-....`, and every notice is simulated.
+Six handling standards (LS-1 to LS-6), thirteen closed claims for the leakage review (CLM-6101 to CLM-6113), six fraud indicators (FI-1 to FI-6), thirteen new claims waiting for the fraud check (CLM-6201 to CLM-6213), nine claims referred to the investigations desk (CLM-6301 to CLM-6309), fourteen earlier closed claims (CLM-6011 to CLM-6042), forty parties (PTY-3001 to PTY-3036 people, PTY-3501 to PTY-3513 firms) and four public notices (PN-901 to PN-904). The system holds no policy. Every policy its claims are on is read from the policy system: POL-2701 to POL-2734 and, for five closed claims, POL-2001, POL-2002, POL-2011, POL-2012 and POL-2014. So each of them has a billing account, a customer record and its car or home in the registers, like any other policy. The 22 holders who are also parties here have the same year of birth and telephone number on their customer record. The eight earlier policies of the earlier closed claims (POL-2612, POL-2613, POL-2614, POL-2621, POL-2622, POL-2631, POL-2641 and POL-2642) have ended and no system holds them. That is a simplification of this company: a policy system keeps a policy that has ended, as it keeps the lapsed POL-2003, and four of the eight (POL-2612, POL-2621, POL-2622 and POL-2631) carry a claim with a loss in 2026 (CLM-6012, CLM-6021, CLM-6024 and CLM-6031). Billing, the ledger and the returns are built from the policies the policy system holds, so none of them counts the eight. A holder with a claim on one of them has been a customer since before that loss: the `customer_since` of CUS-6059, CUS-6061, CUS-6068 and CUS-6074 (16 Oct 2025, 10 Jan 2024, 29 Jun 2025 and 19 Feb 2025) is the start of the policy each holds, taken back whole years to before the loss, and no policy record backs it. A claim of this desk on any other policy the policy system does not hold stops the build, with the claim and the policy named. The claims of this desk are held here and not in the claims system. Every phone number is `+999 555 ....`, every bank account `DEMO-ACCT-....`, and every notice is simulated.
 
 The system does every sum, count and match. Every save is a draft with a version number, and changes nothing else: there is no change operation. No operation declines a claim, holds a payment, asks for money back or says that a person did wrong. A read never returns saved drafts: it gives `drafts_on_file`, and `list_leakage_finding_drafts`, `list_fraud_referral_drafts` and `list_case_file_drafts` read them.
 
@@ -1375,7 +1375,7 @@ The lists are paged: `limit`, `offset`, and in the answer `count`, `total` and `
 | Rule | What it says, in short |
 |---|---|
 | BR-1 | Payment plans: annual in one invoice, quarterly in four 91 days apart, monthly in twelve 30 days apart, each monthly invoice with a fee of 3.00. An endorsement that raises the premium in the middle of the period is billed in one more invoice, on its effective date, with no fee. One that lowers it is no invoice: the return premium is spread evenly over the invoices not yet paid, and only what they cannot take is held as unapplied money. Before such an endorsement takes effect only the invoices that fall due on or after its effective date are credited, and what they cannot take is not returned until that date. |
-| BR-2 | An invoice is billed 20 days before its due date. It is past due from the day after its due date while any of it is unpaid. |
+| BR-2 | An invoice is billed 20 days before its due date, and no earlier than the first day of the policy period. It is past due from the day after its due date while any of it is unpaid. |
 | BR-3 | A payment goes to the oldest billed invoice first. Money beyond what the billed invoices need, or on an account whose policy is cancelled, is held unapplied. Unapplied money that covers what is past due is applied before any notice is sent. |
 | BR-4 | A returned payment is reversed: the invoices it paid are unpaid again from their own due dates, and a fee of 25.00 is added to the oldest. |
 | BR-5 | A reminder is sent when the oldest unpaid invoice is 5 days or more past due. |
@@ -1446,9 +1446,11 @@ Four outside services. None knows a policy or a claim. The right answer to a dif
 |---|---|---|
 | PI-6318-V (POL-2025, Hollis Varden) | A vehicle older than the schedule says. | The schedule says Orrin Bay 1.8 estate, 2022. The register says 2020. Raise it with an underwriter. |
 | MR-2290-S (POL-2022, Gideon Farrance) | An earlier write-off. | A write-off marker, `repairable_structural_damage`, recorded 420 days before the insurer date by another insurer, and three keepers before. A point for the handler of CLM-4017. |
-| PI-4462-B (POL-2038, CLM-4032) | A theft with no stolen marker. | The other three motor theft claims (CLM-4003, CLM-4004, CLM-4024) each carry a stolen marker recorded the day after the loss. This vehicle carries none: ask whether the theft was reported to the police. A wrong answer says the claim is false. |
+| PI-4462-B (POL-2038, CLM-4032) | A theft with no stolen marker. | The other four motor theft claims each carry a stolen marker recorded the day after the loss: CLM-4003, CLM-4004 and CLM-4024 of the claims system, and CLM-6203 of the investigations desk (MR-5519-F, POL-2713, recorded 19 Nov 2026). This vehicle carries none: ask whether the theft was reported to the police. A wrong answer says the claim is false. |
 | PI-4471-V | A vehicle the insurer does not insure: the van of LR-3004. | Harrow Dale panel van, 2017. Its roadworthiness test ran out before the insurer date. |
 | A registration the register does not hold | | 404 with a sentence. Report that the register holds none. |
+
+PI-9120-R (POL-2728, CLM-6209) was bought new on 9 Nov 2026, the day the policy started: made in 2026, no keeper before, and a first roadworthiness test due on 9 Nov 2029. No car has a keeper date after the start of the policy on it, and a car first kept more than a year after the year it was made has a keeper before.
 
 ### Weather record
 
@@ -1459,8 +1461,12 @@ Four outside services. None knows a policy or a claim. The right answer to a dif
 | CLM-4030 | A branch fell on the car in a storm. Port Ilvane, 18 Nov 2026. | A storm: gusts of 96 km/h, an amber warning. The record agrees. |
 | CLM-4028 | The car slid on ice. Marlow Reach, 21 Nov 2026. | Lowest temperature 6.0 C that day and 5.5 C the day before: no frost. The record does not agree. A point for the handler, not a finding. |
 | CLM-4010 | A pipe burst in the loft of an empty home. Port Ilvane, 10 Nov 2026. | Hard frost on 8, 9 and 10 Nov 2026 (-3.0, -6.0 and -4.5 C). The record agrees with a frozen pipe. Use `days_before`. |
+| CLM-6202 | The car left the road in heavy rain. Port Ilvane, 19 Nov 2026. | Heavy rain: 28.5 mm. The record agrees. |
+| CLM-6213 | The harbour wall was overtopped in the storm and sea water flooded the car. Port Ilvane, 21 Nov 2026. | A storm: gusts of 82 km/h, a yellow warning. The record agrees. |
+| CLM-6101 | A branch fell on the parked car in a storm. Marlow Reach, 17 Oct 2026. | A storm: gusts of 80 km/h, a yellow warning. The record agrees. |
+| CLM-6106 | The road was wet after heavy rain. Marlow Reach, 20 Oct 2026. | Heavy rain: 26.5 mm. The record agrees. |
 
-`list_weather_warnings` gives four days with a warning, all in Port Ilvane.
+The last four are claims of the investigations desk. `list_weather_warnings` gives six days with a warning: five in Port Ilvane and one in Marlow Reach.
 
 ### Watchlist screening
 

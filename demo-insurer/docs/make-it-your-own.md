@@ -26,7 +26,7 @@ All of it is in `demo-insurer/insurer/`.
 | Underwriting guidelines, appetite, submissions, renewals | `seed_underwriting.py` | Carries its own records. |
 | Servicing rules, change and certificate requests, brokers | `seed_servicing.py` | Reads the policies and their premium of record, and its brokers from the register in `seed_producers.py`. Holds no policy of its own. |
 | Complaints, conduct rules, audit files, publications, disputes | `seed_conduct.py` | Carries its own records. |
-| Leakage review, fraud check, investigation files | `seed_investigations.py` | Reads its policies from `seed_policy.py`. Carries its own claims, parties and notices. |
+| Leakage review, fraud check, investigation files | `seed_investigations.py` | Reads its policies from `seed_policy.py`. Carries its own claims, parties and notices. Every claim is on a policy of the policy system: the build stops and names the claim when its policy is not there. Only an earlier closed claim may be on a policy that has ended, named in `EARLIER_POLICIES`. |
 | Binders, treaties, bordereaux, partners | `seed_reinsurance.py` | Carries its own records. |
 | Product catalogue, pricing segments, exposure warehouse | `seed_portfolio.py` | Carries its own records. |
 | Reserving triangles | `seed_reserving.py` | Carries its own figures. |
@@ -34,7 +34,7 @@ All of it is in `demo-insurer/insurer/`.
 | Who the insurer is | `company.py` | The name, the short name, the country, the currency, the regulator and the ombudsman, how an amount is grouped, and five counts of days. Every system and every seed file takes these from here. |
 | Settings | `config.py` | The insurer date (`INSURER_TODAY`) and the key. |
 
-The service keeps the company in memory. With `DATA_DIR` set it also writes it as one JSON file.
+The service keeps the company in memory. With `DATA_DIR` set it also writes it as one JSON file. The file is read at the next start only when it was saved for the same insurer date and from the same starting records. After you change a seed file the service starts from your records, and what a run had changed in the old company is not carried over.
 
 ## What you change, and what follows
 
@@ -44,7 +44,7 @@ The service keeps the company in memory. With `DATA_DIR` set it also writes it a
 | The text of a wording clause | `WORDINGS` in `seed_policy.py` | The policy system serves the new text. The agents quote it as they read it. The wording documents are made again with `python tools/make_wording_documents.py`. | The limits and deductibles named in a clause are also written as numbers in the settlement sum (`systems/claims.py`, function `settle`). Change both. |
 | Who may approve how much | `settlement_authority` in `seed_claims.py` | Every reserve and payment is held to the new table, and so is the grade the settlement sum names. | Nothing else. |
 | A rating area factor | `TABLES` in `seed_quotes.py` | A quote that names a rating area is rated with the new factor. | The other rating factors are written in the function `rate` as well as in the table. Change both. |
-| A policy or a claim | `seed_policy.py`, `seed_claims.py` | Billing, the customer record, the claim's money, the ledger, commissions and the returns are built from them. | The desks marked "carries its own records" above do not read them. Their cases still show Thornmere's. |
+| A policy or a claim | `seed_policy.py`, `seed_claims.py` | Billing, the customer record, the claim's money, the ledger, commissions and the returns are built from them. | The desks marked "carries its own records" above do not read them. Their cases still show Thornmere's. Add a new policy at the end of the rows in `build_policies`: one put in earlier renumbers the billing accounts, customers, transactions and register records after it, and any new payment moves the journal entry numbers that SCENARIOS.md names. |
 | A rule that is text for an agent to read | The seed file of its desk | The agent reads the new text. | If the system also measures the rule, the measure is code in the same file or in `systems/`. |
 | The insurer's name, country, currency, regulator or ombudsman | A JSON file named in `INSURER_COMPANY_FILE` (see below) | Every record, letter, wording, rule, sentence and docs page the service gives carries the new words. Public bodies are named for the country, such as the police and the trades register. | The amounts stay as they are: 500 in one currency is 500 in the other. Ids keep their letters (`TMI-MOT-01`, `MIA-C-2026-09`). Towns and addresses are records. The right answers, the tests and the agents' own tests are written for the company as shipped. |
 
@@ -126,7 +126,7 @@ Said plainly, so that nobody finds it later:
 - **Some desks carry their own records.** Health, conduct, reinsurance, portfolio, quotes and reserving do not follow the shared policies and claims, and the commercial policies of underwriting, with their brokers, are its own. Servicing reads the policies, the premium of record, the claims and the brokers of the shared systems. The renewal review reads the premium of record of a personal policy from the policy system and holds its own for the commercial policies. Investigations reads its policies from the policy system and holds its own claims.
 - **No case kit.** A planted case is spread over a seed file, `SCENARIOS.md` and a test. The five steps above are the whole of the help.
 - **The structure is fixed.** A claim has one type and one set of reserves. A wording has one version. There is no field for tax, a no-claims discount, salvage, depreciation or a diagnosis code. Adding one is a change to code.
-- **Sample size.** The lists return every record at once, and the company holds tens of records where a twin needs thousands.
+- **Sample size.** The paged lists give 50 records a page unless asked for more, the other lists return every record at once, and the company holds tens of records where a twin needs thousands.
 - **Clean text only.** Wordings and claim documents are text with numbered clauses. Scans, photographs and forms are not in it.
 
 The research page, [real-insurer-systems-research.md](real-insurer-systems-research.md), sets the simulator beside real core systems and ranks the same gaps.

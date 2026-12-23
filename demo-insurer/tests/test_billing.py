@@ -312,6 +312,27 @@ def test_a_returned_payment_arrives_and_goes_back_with_the_billing_system(client
     assert store.data == build_all(date(2026, 11, 26))
 
 
+def test_no_invoice_is_billed_before_the_policy_was_written(client, store):
+    """BR-2: an invoice is billed 20 days before its due date, and no earlier than the first day of the policy period,
+    which is the day the policy system wrote the policy."""
+    from datetime import date, timedelta
+    written = {t["policy_id"]: t["created_on"] for t in store.data["policy_transactions"].values() if t["type"] == "new_business"}
+    on_the_first_day = 0
+    for inv in store.data["bl_invoices"].values():
+        if inv["for_endorsement"]:
+            continue
+        start = store.data["policies"][inv["policy_id"]]["period_start"]
+        ahead = (date.fromisoformat(inv["due_date"]) - timedelta(days=20)).isoformat()
+        assert inv["bill_date"] == max(ahead, start) and inv["bill_date"] >= written[inv["policy_id"]], inv["invoice_id"]
+        on_the_first_day += inv["bill_date"] == start and ahead < start
+    assert on_the_first_day == 73
+    # POL-2728: the car was bought and insured on 9 Nov 2026 (CLM-6209), and that is the day of its first invoice
+    first = get(client, "/billing/invoices/INV-9167-01")
+    assert (first["policy_id"], first["bill_date"], first["due_date"], first["status"]) == ("POL-2728", "2026-11-09", "2026-11-09", "paid")
+    assert "no earlier than the first day of the policy period" in next(
+        r["text"] for r in store.data["bl_rules"]["TMI-BIL-BR-1"]["rules"] if r["rule_id"] == "BR-2")
+
+
 def test_every_policy_has_one_billing_account_and_only_the_first_thirteen_are_cases(client, store):
     """One book: billing bills every policy of the policy system, once. The accounts after BA-9113 are up to date."""
     accounts = store.data["bl_accounts"]
@@ -320,7 +341,7 @@ def test_every_policy_has_one_billing_account_and_only_the_first_thirteen_are_ca
     assert len(plain) == 67 and sorted(a["account_id"] for a in plain)[-1] == "BA-9180"
     plans = [a["payment_plan"] for a in plain]
     assert (plans.count("annual"), plans.count("quarterly"), plans.count("monthly")) == (35, 16, 16)
-    # an account keeps its number when the company grows: the accounts of the servicing policies are where they were
+    # an account keeps its number when a policy is added at the end of the list
     assert [accounts[f"BA-{n}"]["policy_id"] for n in (9141, 9149, 9150, 9151, 9180)] == [
         "POL-2801", "POL-2822", "POL-2823", "POL-2701", "POL-2734"]
     for a in plain:
