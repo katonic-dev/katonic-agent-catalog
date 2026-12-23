@@ -106,9 +106,13 @@ WORDINGS = {
 def _dated(row: dict, today: date) -> dict:
     """A row of build_policies with its dates worked out from the insurer date: the period, the effective date of each
     endorsement and, for a policy built as cancelled, the first day without cover (cancelled_ago days before the insurer
-    date, 40 when the row does not say). That day is inside the period, or the build stops."""
+    date, 40 when the row does not say). That day is inside the period, or the build stops. A period has at least one
+    day, or the build stops: no premium can be worked out for the days of a period that has none."""
+    term = row.pop("_term")
+    if term < 1:
+        raise ValueError(f"{row['policy_id']} is built with a period of {term} days. Give the row a term of at least one day.")
     start = today - timedelta(days=row.pop("_start_ago"))
-    end = start + timedelta(days=row.pop("_term")) - timedelta(days=1)
+    end = start + timedelta(days=term) - timedelta(days=1)
     row["period_start"], row["period_end"] = start.isoformat(), end.isoformat()
     cancelled_ago = row.pop("_cancelled_ago")
     row["cancelled_on"] = d_ago(today, cancelled_ago) if row["status"] == "cancelled" else None
