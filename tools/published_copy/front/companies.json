@@ -10,7 +10,7 @@
   "demo-energy": {"name": "Varrowby Energy", "plays": "an oil, gas and energy company"},
   "demo-health": {"name": "Halverne Health", "plays": "a hospital and clinic network"},
   "demo-insurer": {"name": "Thornmere Mutual Insurance", "plays": "an insurer"},
-  "demo-japan-company": {"name": "Minatoba Group (湊葉グループ)", "plays": "a manufacturing and trading group in Japan, in Japanese: the register of its group companies, departments, staff and counterparties"},
+  "demo-japan-company": {"name": "Minatoba Group (湊葉グループ)", "plays": "a manufacturing and trading group in Japan, in Japanese: contracts, expense claims with 適格請求書, ringi requests (稟議書), business documents and customer enquiries, with its legal, finance, approval, office and service systems"},
   "demo-manufacturer": {"name": "Tessmoor Components", "plays": "a maker of pumps and valves"},
   "demo-municipality": {"name": "Port Ilvane Municipality", "plays": "a city authority"},
   "demo-operator": {"name": "Larkstone Telecom", "plays": "a telecom operator"},
