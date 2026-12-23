@@ -1,9 +1,12 @@
 """The billing system, and the transactions on a policy: the right answers of SCENARIOS.md, each change and each refusal,
 and the flow from an unpaid invoice to a cancellation for non-payment and a reinstatement."""
 
+from datetime import date
+
 import pytest
 
 from conftest import H, TODAY
+from insurer.seed_billing import BILLED_DAYS_BEFORE_DUE, DAYS_BETWEEN
 
 
 def get(client, path):
@@ -326,6 +329,16 @@ def test_every_policy_has_one_billing_account_and_only_the_first_thirteen_are_ca
         for inv in mine(store.data["bl_invoices"]):   # every instalment that has fallen due is paid in full, and no other
             assert (inv["amount_paid"] == inv["total"]) == (inv["due_date"] <= TODAY), inv["invoice_id"]
         assert not [q for q in store.data["bl_delinquencies"].values() if q["account_id"] == a["account_id"]]
+        # the instalments start with the policy, run at the gap of the plan, and each is billed 20 days before it is due
+        policy = store.data["policies"][a["policy_id"]]
+        own = sorted((i for i in mine(store.data["bl_invoices"]) if "for_endorsement" not in i), key=lambda i: i["due_date"])
+        days = lambda earlier, later: (date.fromisoformat(later) - date.fromisoformat(earlier)).days
+        assert own[0]["due_date"] == policy["period_start"] and own[-1]["due_date"] <= policy["period_end"], a["account_id"]
+        assert {days(x["due_date"], y["due_date"]) for x, y in zip(own, own[1:])} <= {DAYS_BETWEEN[a["payment_plan"]]}, a["account_id"]
+        assert all(days(i["bill_date"], i["due_date"]) == BILLED_DAYS_BEFORE_DUE == 20 for i in own), a["account_id"]
+        due = {i["invoice_id"]: i["due_date"] for i in mine(store.data["bl_invoices"])}
+        for pay in mine(store.data["bl_payments"]):      # each payment came in on the due date, and none is in the future
+            assert pay["received_date"] <= TODAY and all(due[x["invoice_id"]] == pay["received_date"] for x in pay["applied_to"])
     position = get(client, "/billing/accounts/BA-9119")["position"]
     assert (position["past_due_amount"], position["paid_amount"], position["sentence"]) == (0, 530.0, "Nothing is past due.")
     assert len(get(client, "/billing/accounts?past_due_only=true")["items"]) == 10      # the cases, as before
@@ -333,6 +346,7 @@ def test_every_policy_has_one_billing_account_and_only_the_first_thirteen_are_ca
     suspense = [e for e in store.data["gl_entries"].values() if e["source"] is None]
     assert len(suspense) == 1 and "SANDERCOCK" in suspense[0]["text"] and "POL" not in suspense[0]["text"]
     assert not [i for i in store.data["bl_invoices"].values() if i["total"] == 412.0]
+    assert not [p for p in store.data["bl_payments"].values() if p["amount"] == 412.0]
 
 
 def test_an_endorsement_that_changes_a_sum_insured_moves_the_premium_everywhere_once(client, store):
@@ -459,3 +473,61 @@ def test_an_endorsement_premium_keeps_to_the_period_and_a_lower_premium_is_money
     rated["rated_premium"] = 655.0
     assert (annual_premium(rated), annual_premium(rated, "2026-10-26"), annual_premium(rated, "2026-10-27")) == (655.0, 655.0, 775.0)
 
+
+def test_one_schedule_on_a_date_for_the_policy_system_servicing_a_renewal_and_a_settlement(client, store):
+    """An endorsement with a changes part changes the schedule from its effective date. Every reader takes the schedule on
+    its own date from the one function, so no two of them disagree."""
+    from insurer.seed_policy import schedule_on
+    from insurer.seed_underwriting import renewal_pack
+    policy = store.data["policies"]["POL-2822"]
+    read = get(client, "/policy/policies/POL-2822")
+    assert read["schedule"]["contents_sum_insured"] == 35000.0                       # at the start of the period
+    assert read["schedule_as_it_stands"]["contents_sum_insured"] == 50000.0 and read["read_on"] == TODAY
+    assert read["schedule_as_it_stands"] == schedule_on(policy, TODAY) and policy["schedule"]["contents_sum_insured"] == 35000.0
+    for on, contents in (("2026-10-26", 35000.0), ("2026-10-27", 50000.0), (TODAY, 50000.0)):
+        stands = get(client, f"/servicing/policies/POL-2822/as-it-stands?on={on}")["schedule_on_the_date"]
+        assert stands["contents_sum_insured"] == schedule_on(policy, on)["contents_sum_insured"] == contents, on
+    for pid, p in store.data["policies"].items():      # no other policy has such an endorsement: both readings are one
+        if pid != "POL-2822":
+            assert schedule_on(p, TODAY) == p["schedule"], pid
+            assert get(client, f"/policy/policies/{pid}")["schedule_as_it_stands"] == p["schedule"], pid
+    # a renewal of the endorsed policy reads the premium and the sums insured as they stand, the ones billing holds
+    terms = renewal_pack({**store.data["uw_renewals"]["RNW-6704"], "policy_id": "POL-2822"}, store.data, TODAY)["expiring_terms"]
+    billed = next(a["annual_premium"] for a in store.data["bl_accounts"].values() if a["policy_id"] == "POL-2822")
+    assert terms["annual_premium"] == billed == 730.0 and terms["total_sum_insured"] == 270000.0
+    assert "contents USD 50,000.00" in terms["insured_item"]
+    # a limit worked out from a sum insured follows it
+    raised = {**policy, "endorsements": policy["endorsements"] + [{"endorsement_id": "END-T", "effective": "2026-11-01",
+                                                                 "changes": {"buildings_sum_insured": 300000.0}}]}
+    assert schedule_on(raised, "2026-10-31")["alternative_accommodation_limit"] == 22000.0
+    assert schedule_on(raised, "2026-11-01")["alternative_accommodation_limit"] == 30000.0
+    assert policy["schedule"]["buildings_sum_insured"] == 220000.0    # reading a schedule on a date changes no record
+    # a settlement takes the deductible and the limits of the schedule on the date of the loss
+    claim, motor = store.data["claims"]["CLM-4001"], store.data["policies"]["POL-2001"]
+    assert (claim["policy_id"], claim["loss_date"]) == ("POL-2001", "2026-11-17")
+    worked = lambda: post(client, "/claims/claims/CLM-4001/settlement/calculate", {"excluded_lines": []})
+    assert (worked()["deductible"], worked()["amount_payable"]) == (250.0, 1980.0)
+    motor["endorsements"].append({"endorsement_id": "END-T", "title": "Deductible", "effective": "2026-11-18", "text": "",
+                                  "changes": {"deductible": 400.0}})
+    assert worked()["deductible"] == 250.0             # the change took effect the day after the loss
+    motor["endorsements"][-1]["effective"] = "2026-11-17"
+    assert (worked()["deductible"], worked()["amount_payable"]) == (400.0, 1830.0)
+
+
+def test_a_cancellation_names_the_lender_on_the_schedule(client, store):
+    """POL-2821 names a lender. A cancellation says who must be told. A policy with no such party names nobody."""
+    lender = ["Otterbank Home Loans Ltd"]
+    assert [pid for pid, p in store.data["policies"].items() if p["schedule"].get("interested_parties")] == ["POL-2821"]
+    figures = "/policy/policies/{}/cancellation-figures?effective_date=2026-11-26"
+    assert get(client, figures.format("POL-2821"))["interested_parties_to_notify"] == lender
+    assert get(client, figures.format("POL-2001"))["interested_parties_to_notify"] == []
+    body = {"reason": "insured_request", "source": "insured", "effective_date": "2026-11-26", "refund_method": "pro_rata",
+            "cancelled_by": "Maren Oakhill"}
+    done = post(client, "/policy/policies/POL-2821/cancel", body)
+    assert done["interested_parties_to_notify"] == lender and done["message"] == (
+        "POL-2821 is cancelled with effect from 26 Nov 2026. Otterbank Home Loans Ltd is named on the schedule as an "
+        "interested party and must be told of the cancellation.")
+    assert store.data["policy_transactions"][done["transaction"]["transaction_id"]]["interested_parties_to_notify"] == lender
+    plain = post(client, "/policy/policies/POL-2001/cancel", body)
+    assert plain["interested_parties_to_notify"] == [] and plain["message"] == "POL-2001 is cancelled with effect from 26 Nov 2026."
+    assert "interested_parties_to_notify" not in store.data["policy_transactions"][plain["transaction"]["transaction_id"]]

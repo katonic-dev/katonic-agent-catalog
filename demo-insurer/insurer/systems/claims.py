@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, model_validator
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
 from ..letter_checks import check_letter
 from ..seed_claims import CLAIM_TYPES
-from ..seed_policy import cover_on, long_date
+from ..seed_policy import cover_on, long_date, schedule_on
 from .claim_money import add_operations as add_money_operations, authority, ORDER, post_settlement_payment, ROLE, ROLE_FIELD
 
 KEY = "claims"
@@ -326,7 +326,7 @@ def build(ctx: Ctx):
         days = (date.fromisoformat(c["reported_date"]) - date.fromisoformat(c["loss_date"])).days
         about = {}
         if policy:
-            sched = policy["schedule"]
+            sched = schedule_on(policy, c["loss_date"])   # what the policy insured on the date of the loss
             about = {"wording_id": policy["wording_id"], "wording_version": policy["wording_version"],
                      "insured_item": (f"{sched['insured_vehicle']}, registration {sched['registration']}"
                                       if policy["product"] == "private_motor" else sched["insured_home"])}
@@ -672,7 +672,8 @@ def build(ctx: Ctx):
 
     def settle(c, excluded, held=(), by_endorsement=()):
         policy = d()["policies"][c["policy_id"]]
-        sched, motor = policy["schedule"], policy["product"] == "private_motor"
+        # the limits and the deductible are those of the schedule on the date of the loss, with the endorsements in effect then
+        sched, motor = schedule_on(policy, c["loss_date"]), policy["product"] == "private_motor"
         lines = all_lines(c)
         if not lines:
             raise conflict(f"{c['claim_id']} has no invoice or estimate line to work from. Nothing was worked out.")

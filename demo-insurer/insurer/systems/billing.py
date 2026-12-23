@@ -457,7 +457,8 @@ def build(ctx: Ctx):
          "Cancel the policy of an open delinquency for non-payment. This is a change and needs the name of the billing "
          "supervisor. The policy is cancelled in the policy system with effect from the cancellation date in the notice, pro "
          "rata, a cancellation transaction is added to the policy, the invoices that fall due on or after that date are void, "
-         "and the delinquency ends as policy_cancelled (BR-7). Refused with 409, with the measure in a sentence, when the rules "
+         "and the delinquency ends as policy_cancelled (BR-7). When the schedule names an interested party, such as a lender, "
+         "the answer lists it in `interested_parties_to_notify`: that party must be told of the cancellation. Refused with 409, with the measure in a sentence, when the rules "
          "do not give cancellation as the next step: no notice of cancellation, a cancellation date still to come, nothing past "
          "due any more, or money held unapplied that covers what is past due.")
     def cancel_policy_for_non_payment(body: CancelForNonPayment, delinquency_id: str = dlq_p):
@@ -481,6 +482,7 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "change", "delinquency_id": delinquency_id, "policy_id": q["policy_id"],
                 "cancelled_with_effect_from": q["cancellation_date"], "policy_transaction_id": tid,
                 "invoices_voided": done["invoices_voided"],
+                "interested_parties_to_notify": done["interested_parties_to_notify"],
                 "message": f"{q['policy_id']} is cancelled for non-payment with effect from {long_date(q['cancellation_date'])}."}
 
     @reg(app, "post", "/accounts/{account_id}/refunds", "approve_refund", "Approve a saved refund request (change)",

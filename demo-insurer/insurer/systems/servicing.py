@@ -166,8 +166,10 @@ class CallBack(ForgivingModel):
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
                       description="This system holds the servicing rules as numbered rules, change requests, certificate requests, "
-                                  "the certificate template and the endorsement templates, and the broker desk: brokers, the "
-                                  "policies each one places and what a broker may be told about a policy or a claim. The system "
+                                  "the certificate template and the endorsement templates, and the broker desk's questions and "
+                                  "call-back requests. It reads the policies from the policy system, the claims from the claims "
+                                  "system, and the brokers with the policies each one places from the register of agencies and "
+                                  "brokers, and it says what a broker may be told about a policy or a claim. The system "
                                   "does every sum, day count and comparison. Every save is a draft with who wrote it, a time and a "
                                   "version number. Nothing here changes a policy, issues a document or sends anything to a "
                                   "customer or a broker: a servicing officer decides.")
@@ -761,7 +763,7 @@ def build(ctx: Ctx):
          "Read the status of one claim for a broker. The read is refused with 403 and a plain sentence when the claim is not on a "
          "policy in the broker's book, and the same refusal is given for a claim id that does not exist. For a claim in the book "
          "the answer gives only what a broker may be told: the policy, the policyholder, the kind of claim, the dates of the loss "
-         "and the report, the stage (reported, waiting_for_documents, under_review, part_paid, decided or paid) with "
+         "and the report, the stage (reported, waiting_for_documents, under_review, part_paid, decided, paid, or closed for a claim closed with no payment) with "
          "stage_in_words, what_is_outstanding (what the client or broker is asked for), last_payment (date, amount and who was "
          "paid) with a sentence, and a recorded decision to decline with its clause and reason. held_back names what is never "
          "given to a broker: the reserve, internal notes, and anything about an internal review of the file. This list is the "

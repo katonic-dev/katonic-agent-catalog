@@ -23,14 +23,14 @@ All of it is in `demo-insurer/insurer/`.
 | Billing, customers, documents sent, ledger, producers, returns | `seed_billing.py`, `seed_customers.py`, `seed_documents.py`, `seed_ledger.py`, `seed_producers.py`, `seed_returns.py` | Built from the policies and claims above, so they follow a change to a schedule or a figure. Their planted cases name some policies by id. |
 | Quotes and the rating tables | `seed_quotes.py` | |
 | Health schemes, members, medical policies, provider contracts | `seed_health.py` | Carries its own records. |
-| Underwriting guidelines, appetite, submissions, renewals | `seed_underwriting.py` | Carries its own records. |
+| Underwriting guidelines, appetite, submissions, renewals | `seed_underwriting.py` | Carries its own records: the commercial policies and their brokers. The renewal of a policy in the policy system reads that policy, its premium of record and its claims. |
 | Servicing rules, change and certificate requests, brokers | `seed_servicing.py` | Reads the policies and their premium of record, and its brokers from the register in `seed_producers.py`. Holds no policy of its own. |
-| Complaints, conduct rules, audit files, publications, disputes | `seed_conduct.py` | Carries its own records. |
+| Complaints, conduct rules, audit files, publications, disputes | `seed_conduct.py` | Carries its own records. A complaint reads the policy and the claims it is about from the policy and claims systems. |
 | Leakage review, fraud check, investigation files | `seed_investigations.py` | Reads its policies from `seed_policy.py`. Carries its own claims, parties and notices. |
-| Binders, treaties, bordereaux, partners | `seed_reinsurance.py` | Carries its own records. |
+| Binders, treaties, bordereaux, partners | `seed_reinsurance.py` | Carries its own records. The personal lines quota share is worked out from the money of the claims system. |
 | Product catalogue, pricing segments, exposure warehouse | `seed_portfolio.py` | Carries its own records. |
-| Reserving triangles | `seed_reserving.py` | Carries its own figures. |
-| The operations each system serves | `systems/*.py` | One file for each of the 18 systems. |
+| Reserving triangles | `seed_reserving.py` | Carries its own figures. The case reserves of the open claims are added up from the claims system. |
+| The operations each system serves | `systems/*.py` | One file for each of the 18 systems, and `claim_money.py` for the money of a claim, which the claims system serves. |
 | Who the insurer is | `company.py` | The name, the short name, the country, the currency, the regulator and the ombudsman, how an amount is grouped, and five counts of days. Every system and every seed file takes these from here. |
 | Settings | `config.py` | The insurer date (`INSURER_TODAY`) and the key. |
 
@@ -44,7 +44,7 @@ The service keeps the company in memory. With `DATA_DIR` set it also writes it a
 | The text of a wording clause | `WORDINGS` in `seed_policy.py` | The policy system serves the new text. The agents quote it as they read it. The wording documents are made again with `python tools/make_wording_documents.py`. | The limits and deductibles named in a clause are also written as numbers in the settlement sum (`systems/claims.py`, function `settle`). Change both. |
 | Who may approve how much | `settlement_authority` in `seed_claims.py` | Every reserve and payment is held to the new table, and so is the grade the settlement sum names. | Nothing else. |
 | A rating area factor | `TABLES` in `seed_quotes.py` | A quote that names a rating area is rated with the new factor. | The other rating factors are written in the function `rate` as well as in the table. Change both. |
-| A policy or a claim | `seed_policy.py`, `seed_claims.py` | Billing, the customer record, the claim's money, the ledger, commissions and the returns are built from them. | The desks marked "carries its own records" above do not read them. Their cases still show Thornmere's. |
+| A policy or a claim | `seed_policy.py`, `seed_claims.py` | Billing, the customer record, the claim's money, the ledger, commissions and the returns are built from them. | The desks marked "carries its own records" above keep records of their own beside these, and the notes say what each one reads from them. Their own cases still show Thornmere's. |
 | A rule that is text for an agent to read | The seed file of its desk | The agent reads the new text. | If the system also measures the rule, the measure is code in the same file or in `systems/`. |
 | The insurer's name, country, currency, regulator or ombudsman | A JSON file named in `INSURER_COMPANY_FILE` (see below) | Every record, letter, wording, rule, sentence and docs page the service gives carries the new words. Public bodies are named for the country, such as the police and the trades register. | The amounts stay as they are: 500 in one currency is 500 in the other. Ids keep their letters (`TMI-MOT-01`, `MIA-C-2026-09`). Towns and addresses are records. The right answers, the tests and the agents' own tests are written for the company as shipped. |
 
@@ -123,7 +123,7 @@ An agent tested on the twin calls operations by name. To run it on a live core s
 Said plainly, so that nobody finds it later:
 
 - **No tax, and not every clock.** No sum takes a tax, so there is no tax rate to set. The complaint, cooling-off and loss notice clocks are settings; the other clocks are constants in the seed files.
-- **Some desks still carry their own records.** Health, conduct, reinsurance, portfolio, quotes and reserving do not follow the shared policies and claims, and the commercial policies of underwriting, with their brokers, are its own. Servicing reads the policies, the premium of record, the claims and the brokers of the shared systems. The renewal review reads the premium of record of a policy in the policy system. Investigations reads its policies from the policy system and still holds its own claims.
+- **Some desks still carry their own records.** Health and portfolio read nothing from the shared policies and claims. Quotes holds its own rating tables and adds a policy to the policy system when a quote is issued. Conduct, reinsurance and reserving keep their own cases and read some figures from the shared systems: a complaint its policy and its claims, the personal lines quota share the money of the claims, and the case reserves the open claims. The commercial policies of underwriting, with their brokers, are its own; its renewal of a policy in the policy system reads that policy, its premium of record and its claims. Servicing reads the policies, the premium of record, the claims and the brokers of the shared systems. Investigations reads its policies from the policy system and still holds its own claims.
 - **No case kit.** A planted case is spread over a seed file, `SCENARIOS.md` and a test. The five steps above are the whole of the help.
 - **The structure is fixed.** A claim has one type and one set of reserves. A wording has one version. There is no field for tax, a no-claims discount, salvage, depreciation or a diagnosis code. Adding one is a change to code.
 - **Sample size.** The lists return every record at once, and the company holds tens of records where a twin needs thousands.

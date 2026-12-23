@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .company import C
 
+import copy
 from datetime import date, timedelta
 
 HOME_COUNTRY = C.country
@@ -328,6 +329,21 @@ def annual_premium(policy: dict, on: str | None = None) -> float:
     if rated is not None:
         return rated if not changed else float(rated + by_the_rate({**policy["schedule"], **changed}) - by_the_rate(policy["schedule"]))
     return by_the_rate({**policy["schedule"], **changed})
+
+
+def schedule_on(policy: dict, on: str) -> dict:
+    """The schedule of one policy on a date: the schedule at the start of the period with the changes of every endorsement in
+    effect on that date. The policy system, servicing, a renewal and a settlement all read it, so they hold one schedule.
+    A limit that is worked out from a sum insured follows that sum insured."""
+    sched, changed = copy.deepcopy(policy["schedule"]), {}
+    for e in sorted(policy["endorsements"], key=lambda x: x["effective"]):
+        if e["effective"] <= on:
+            changed.update(e.get("changes", {}))
+    sched.update(copy.deepcopy(changed))
+    if "buildings_sum_insured" in changed and "alternative_accommodation_limit" in sched \
+            and "alternative_accommodation_limit" not in changed:   # 10 percent of the buildings sum insured, clause 3.3
+        sched["alternative_accommodation_limit"] = round(sched["buildings_sum_insured"] * 0.10, 2)
+    return sched
 
 
 def term_days(policy: dict) -> int:

@@ -1,8 +1,8 @@
 """Seed data, producers and commissions: the one register of the agencies and the brokers that bring the business in, their
 licences, the policies each one holds, the commission plan and the statements. Servicing reads its brokers from here.
 
-The statements are prepared almost right: five lines differ from the plan, each for a case of SCENARIOS.md. Every record is
-simulated.
+The agencies' statements are prepared almost right: three lines differ from the plan and one line is missing, each for a
+case of SCENARIOS.md. The brokers' statements agree with the plan. Every record is simulated.
 """
 
 from __future__ import annotations

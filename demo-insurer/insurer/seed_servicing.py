@@ -1,5 +1,6 @@
 """Seed data, part 6: servicing. The servicing rules, change requests, certificate requests with the certificate and
-endorsement templates, brokers with the policies each one places, claims the broker desk is asked about, and broker queries.
+endorsement templates, the call-back requests held for each broker, and broker queries. The brokers and the policies each
+one places are read from the register in seed_producers.py.
 
 The sums are here as well: a change request measured against the servicing rules, the premium adjustment pro rata with its
 working, the days without cover between two dates, a policy as it stands on a date with the endorsements in effect, a
@@ -19,7 +20,7 @@ import copy
 from datetime import date, timedelta
 
 from .seed_producers import BROKERS, book_of_producer, broker_of
-from .seed_policy import annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, long_date, return_premium
+from .seed_policy import annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, long_date, return_premium, schedule_on
 
 BACKDATING_DAYS = 14
 SUM_INSURED_INCREASE_PERCENT = 20.0
@@ -162,7 +163,8 @@ def last_day_of_cover(policy: dict) -> str:
 def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str) -> dict:
     """The policy on one date: cover, the schedule with every endorsement in effect on that date applied, and the rest."""
     p, held = find_policy(data, policy_id)
-    schedule = copy.deepcopy(p["schedule"])
+    before = copy.deepcopy(p["schedule"])      # the schedule as each endorsement found it, for the sentences below
+    schedule = schedule_on(p, on_iso)          # the one schedule on the date, as the policy system gives it
     parties = schedule.pop("interested_parties", [])
     in_effect, later, changed, waivers = [], [], [], []
     for e in sorted(p["endorsements"], key=lambda x: x["effective"]):
@@ -172,11 +174,11 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
             continue
         in_effect.append(row)
         for field, value in e.get("changes", {}).items():
-            changed.append({"field": field, "label": FIELD_LABELS.get(field, field), "from": schedule[field], "to": value,
+            changed.append({"field": field, "label": FIELD_LABELS.get(field, field), "from": before[field], "to": value,
                             "endorsement_id": e["endorsement_id"], "effective": e["effective"],
                             "sentence": f"{e['endorsement_id']}, effective {long_date(e['effective'])}, changed the "
-                                        f"{FIELD_LABELS.get(field, field)} from {usd(schedule[field])} to {usd(value)}."})
-            schedule[field] = value
+                                        f"{FIELD_LABELS.get(field, field)} from {usd(before[field])} to {usd(value)}."})
+            before[field] = value
         if e.get("waiver_in_favour_of"):
             waivers.append(e["waiver_in_favour_of"])
     not_yet = [f"{e['endorsement_id']} takes effect on {long_date(e['effective'])}, after {long_date(on_iso)}: it is not applied."
@@ -245,12 +247,10 @@ def claims_on_policy(data: dict, policy_id: str) -> list:
 
 # ---------------------------------------------------------------- the sums: premium pro rata and gaps in cover
 
-def premium_pro_rata(policy: dict, present_annual: float | None, new_annual: float, effective_iso: str) -> dict:
+def premium_pro_rata(policy: dict, present_annual: float, new_annual: float, effective_iso: str) -> dict:
     start, end = policy["period_start"], policy["period_end"]
     base = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": present_annual,
             "new_annual_premium": new_annual, "currency": C.currency}
-    if present_annual is None:
-        return {**base, "working": "", "note": f"Servicing holds no annual premium for {policy['policy_id']}. Nothing was worked out."}
     if not start <= effective_iso <= end:
         return {**base, "working": "", "note": f"{long_date(effective_iso)} is outside the policy period, {long_date(start)} to "
                                                f"{long_date(end)}. Nothing was worked out."}
@@ -270,7 +270,7 @@ def premium_pro_rata(policy: dict, present_annual: float | None, new_annual: flo
             "working": working, "note": note}
 
 
-def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on_iso: str, open_claims: list) -> dict:
+def return_premium_on_cancellation(policy: dict, annual: float, cancel_on_iso: str, open_claims: list) -> dict:
     """A customer asks to cancel "on" a day and keeps cover to the end of it. The policy system records a cancellation by
     its first day without cover, so the same cancellation is the next day there: policy_system_cancellation_date. Counted
     that way the two systems return the premium of the same days. Where an endorsement moved the premium in the period the
@@ -282,8 +282,6 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
         ids = ", ".join(c["claim_id"] for c in open_claims)
         return {**base, "working": "", "note": f"The policy has an open claim ({ids}). Under rule SR-4 no return premium is worked "
                                                "out until the servicing team leader has decided."}
-    if annual is None:
-        return {**base, "working": "", "note": f"Servicing holds no annual premium for {policy['policy_id']}. Nothing was worked out."}
     if not start <= cancel_on_iso <= end:
         return {**base, "working": "", "note": f"{long_date(cancel_on_iso)} is outside the policy period, {long_date(start)} to "
                                                f"{long_date(end)}. Nothing was worked out."}
@@ -827,7 +825,8 @@ STAGE_WORDS = {"reported": "The claim is reported and not yet assessed.",
                "under_review": "The claim is under review.",
                "part_paid": "A payment has been made and the claim is still open.",
                "decided": "A decision is recorded on the claim.",
-               "paid": "The claim is paid and closed."}
+               "paid": "The claim is paid and closed.",
+               "closed": "The claim is closed with no payment."}
 
 
 def book_of(data: dict, broker_id: str) -> list:
@@ -850,7 +849,9 @@ def claim_for_broker(data: dict, claim_id: str) -> dict:
     declined = recorded.get("decision") == "declined"
     waited_for = [] if c.get("internal_referral") else list(c.get("outstanding_items") or [])   # a referral reads as under review
     in_assessment = c["status"] == "in_assessment"
-    stage = ("paid" if c["status"] == "closed" else "decided" if declined else
+    closed = c["status"] == "closed"
+    # A declined claim stays "decided" when it is closed, and a claim closed with nothing paid is not "paid".
+    stage = ("decided" if declined else "paid" if closed and c.get("payments") else "closed" if closed else
              "part_paid" if in_assessment and c.get("payments") else
              "waiting_for_documents" if in_assessment and waited_for else
              "under_review" if in_assessment else "reported")

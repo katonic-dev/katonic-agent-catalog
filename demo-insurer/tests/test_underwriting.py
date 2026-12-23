@@ -892,15 +892,17 @@ def test_the_counts_name_the_open_items_of_the_underwriting_system(client):
 
 
 def test_a_renewal_holds_no_premium_of_its_own_and_reads_the_premium_of_record(client):
-    """One premium for each policy: a renewal's loss ratio is worked on the premium billing charges."""
+    """One premium for each policy: a renewal on a policy of the policy system reads the premium of record as it stands, the
+    one billing charges. A commercial renewal reads the policy underwriting holds, which no other system bills."""
     from insurer.seed_policy import annual_premium
+    from insurer.seed_underwriting import renewal_pack
     data = build_all(date.fromisoformat(TODAY))
     assert all(not [k for k in renewal if "premium" in k] for renewal in data["uw_renewals"].values())
-    record = annual_premium(data["policies"]["POL-2007"])
+    record = annual_premium(data["policies"]["POL-2007"], TODAY)
     billed = {a["policy_id"]: a["annual_premium"] for a in data["bl_accounts"].values()}
     assert record == billed["POL-2007"] == 600.0
     assert rnw(client, 6704)["expiring_terms"]["annual_premium"] == record
-    for renewal in data["uw_renewals"].values():
-        if renewal["policy_held_in"] == "underwriting":
-            held = data["uw_commercial_policies"][renewal["policy_id"]]["annual_premium"]
-            assert rnw(client, int(renewal["renewal_id"][4:]))["expiring_terms"]["annual_premium"] == held
+    assert [r["renewal_id"] for r in data["uw_renewals"].values() if r["policy_held_in"] == "policy"] == ["RNW-6704"]
+    # an endorsed policy renews on the premium and the sums insured as they stand, not as they were at the start
+    endorsed = renewal_pack({**data["uw_renewals"]["RNW-6704"], "policy_id": "POL-2822"}, data, TODAY)["expiring_terms"]
+    assert endorsed["annual_premium"] == billed["POL-2822"] == 730.0 and "contents USD 50,000.00" in endorsed["insured_item"]
