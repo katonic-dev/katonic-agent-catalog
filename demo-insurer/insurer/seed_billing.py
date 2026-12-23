@@ -38,7 +38,9 @@ BILLING_RULES = {
                  "the premium in the middle of the period is billed in one more invoice, on its effective date, with no "
                  "instalment fee. An endorsement that lowers the premium is no invoice: the return premium is spread evenly "
                  "over the invoices not yet paid, as a credit on each. Only what they cannot take was paid too much, and that "
-                 "part is held on the account as unapplied money."},
+                 "part is held on the account as unapplied money. Before the endorsement takes effect, only the invoices "
+                 "that fall due on or after its effective date are credited, and what they cannot take is not returned until "
+                 "that date."},
         {"rule_id": "BR-2", "name": "Billing and due dates",
          "text": "An invoice is billed 20 days before its due date. It is past due from the day after its due date while any "
                  "of it is unpaid."},
@@ -147,20 +149,24 @@ def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict,
     as it stands on the insurer date.
 
     An additional premium is one more invoice, billed on the effective date. One that has fallen due was paid on its due
-    date. On a cancelled policy one that falls due on or after the cancellation date is void, like the instalments.
+    date, unless an older invoice is unpaid: a payment goes to the oldest invoice first (BR-3), so it is unpaid too. On a
+    cancelled policy one that falls due on or after the cancellation date is void, like the instalments.
 
     A premium that goes down is no invoice and no money. It is spread evenly over the invoices not yet paid, as a credit
     on the premium of each; before its effective date only over those that fall due on or after that date. What they
     cannot take was paid too much: once the endorsement is in effect that part comes off the invoices paid last, and the
-    same part of their payments is money held unapplied on the account (BR-9). So the money held on an account is always
-    money that came in, and once every endorsement is in effect the premium on the invoices is the premium charged for
-    the period."""
+    same part of their payments is money held unapplied on the account (BR-1, BR-3), which BR-9 refunds when nothing is
+    due. So the money held on an account is always money that came in, and once every endorsement is in effect the
+    premium on the invoices is the premium charged for the period. A reduction that a cancellation overtook is no credit:
+    it never took effect, and the invoices it would have lowered fall due after the policy stopped."""
     number = account["account_id"][3:]
     account["annual_premium"] = annual_premium(policy, today.isoformat())
     stopped = policy.get("cancelled_on") if policy["status"] == "cancelled" else None
     for moved in endorsement_premiums(policy):
         effective_ago = (today - date.fromisoformat(moved["effective"])).days
         if moved["premium_change"] < 0:
+            if stopped and moved["effective"] >= stopped:   # the cancellation overtook it: it never took effect
+                continue
             left, what = round(-moved["premium_change"], 2), f"Return premium, endorsement {moved['endorsement_id']}"
             by_due = sorted(invoices.values(), key=lambda i: (i["due_date"], i["invoice_id"]))
 
@@ -202,7 +208,9 @@ def _bill_endorsements(today: date, policy: dict, account: dict, invoices: dict,
                                 "void_reason": "", "currency": C.currency}
         if stopped and invoices[invoice_id]["due_date"] >= stopped:
             invoices[invoice_id].update(voided=True, void_reason=policy.get("status_note") or "The policy was cancelled.")
-        elif due_ago >= 0:
+        elif due_ago >= 0 and not any(
+                not i["voided"] and round(i["total"] - i["amount_paid"] - i["written_off"], 2) > 0
+                for i in invoices.values() if i["invoice_id"] != invoice_id and i["due_date"] <= invoices[invoice_id]["due_date"]):
             _pay(account, invoices, payments, due_ago, moved["premium_change"], account["payment_method"],
                  applied=[(invoice_id, moved["premium_change"])])
 
@@ -233,6 +241,10 @@ def build_billing(today: date, policies: dict) -> dict:
         invoices.update(invs)
         payments.update(pays)
         for q in dlqs:
+            if q["status"] == "open" and not any(
+                    not i["voided"] and i["due_date"] < today.isoformat()
+                    and round(i["total"] - i["amount_paid"] - i["written_off"], 2) > 0 for i in invs.values()):
+                q.update(status="settled", settled_on=today.isoformat())   # a credit took away what was past due (BR-7)
             delinquencies[q["delinquency_id"]] = q
 
     # BA-9101, POL-2001: monthly and up to date. The next invoice is billed and not yet due.
