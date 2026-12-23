@@ -905,6 +905,28 @@ def test_an_endorsement_on_an_account_in_arrears(store):
     assert billing["bl_invoices"]["INV-9111-02"]["total"] == 0.0 and [s["step"] for s in kept["steps"]] == ["reminder"]
     assert (kept["status"], kept["opened_on"], kept["settled_on"]) == ("settled", "2026-11-19", "2026-11-23")
     assert kept["steps"][-1]["done_on"] == "2026-11-23"
+    # only a credit on an amount not yet paid ends a delinquency, not the part of a later credit that came off an invoice
+    # paid long ago. POL-2007 at ten times its sums insured: a reduction from 30 Jan 2026 takes INV-9104-04 to 0.00 before
+    # it falls due, and one from 24 Nov 2026 comes off INV-9104-01, paid in February. Nothing was ever past due.
+    ten = {"buildings_sum_insured": 720000.0, "contents_sum_insured": 90000.0}
+    policies, big = _with(store, "POL-2007", ("2026-01-30", {"buildings_sum_insured": 72000.0, "contents_sum_insured": 9000.0}),
+                          ("2026-11-24", {"buildings_sum_insured": 48000.0, "contents_sum_insured": 6000.0}))
+    big["schedule"].update(ten)
+    assert "DLQ-9303" not in build_billing(today, policies)["bl_delinquencies"]
+    # a period from 1 May 2026: a reduction from 23 Nov 2026 takes INV-9104-04 to 0.00, and one from 25 Nov 2026 comes off
+    # INV-9104-03, paid in August. The delinquency ends on 23 Nov 2026.
+    policies, big = _with(store, "POL-2007", ("2026-11-23", {"buildings_sum_insured": 30000.0, "contents_sum_insured": 3000.0}),
+                          ("2026-11-25", {"buildings_sum_insured": 0.0, "contents_sum_insured": 0.0}),
+                          period_start="2026-05-01", period_end="2027-04-30")
+    big["schedule"].update(ten)
+    ended = build_billing(today, policies)["bl_delinquencies"]["DLQ-9303"]
+    assert (ended["status"], ended["opened_on"], ended["settled_on"]) == ("settled", "2026-11-22", "2026-11-23")
+    # the two edges of the returned payment of BA-9108: due on 17 Nov 2026, the day PAY-9108-04 was received, the
+    # additional premium is paid; due on 20 Nov 2026, the day the bank returned it, it is not
+    for effective, due, paid in (("2026-10-28", "2026-11-17", 104.85), ("2026-10-31", "2026-11-20", 0.0)):
+        policies, _ = _with(store, "POL-2010", (effective, {"buildings_sum_insured": 600000.0}))
+        raised = build_billing(today, policies)["bl_invoices"]["INV-9108-05"]
+        assert (raised["due_date"], raised["amount_paid"]) == (due, paid), effective
 
 
 def test_a_flat_cancellation_with_an_endorsement_on_the_first_day_leaves_one_premium_in_every_system(monkeypatch):
@@ -987,6 +1009,22 @@ def test_a_reinstatement_credits_a_lower_premium_the_cancellation_had_overtaken(
                                                       "refund_method": "pro_rata", "cancelled_by": "Maren Oakhill"})
     post(client, "/policy/policies/POL-2013/reinstate", {"reason": "cancelled_in_error", "reinstated_by": "Maren Oakhill"})
     assert premium_billed() == charged() == 382.72
+
+
+@pytest.mark.parametrize("endorsements, charged", [
+    ((("2026-10-17", {"sum_insured": 4000.0}),), 379.04),                                       # on the cancellation date
+    ((("2026-10-25", {"sum_insured": 6000.0}), ("2026-11-05", {"sum_insured": 4000.0})), 385.13),   # two reductions
+])
+def test_a_reinstatement_credits_each_reduction_the_cancellation_had_overtaken(monkeypatch, endorsements, charged):
+    """POL-2013 stopped on 17 Oct 2026. Reinstated, the premium on its invoices is the premium charged."""
+    from insurer.seed_policy import premium_charged
+    client, store = _company_with(monkeypatch, "POL-2013", *endorsements)
+    post(client, "/policy/policies/POL-2013/reinstate", {"reason": "underwriter decision", "reinstated_by": "Maren Oakhill"})
+    billed = round(sum(x["amount"] for i in store.data["bl_invoices"].values() if i["account_id"] == "BA-9112"
+                       for x in i["items"] if x["charge_category"] == "premium"), 2)
+    written = round(sum(t["premium_change"] for t in store.data["policy_transactions"].values() if t["policy_id"] == "POL-2013"), 2)
+    assert billed == written == premium_charged(store.data["policies"]["POL-2013"]) == charged
+    assert all(i["amount_paid"] <= i["total"] and i["total"] >= 0 for i in store.data["bl_invoices"].values() if i["account_id"] == "BA-9112")
 
 
 def test_a_reinstatement_credits_a_lower_premium_dated_ahead_only_on_the_invoices_due_from_its_date(monkeypatch):

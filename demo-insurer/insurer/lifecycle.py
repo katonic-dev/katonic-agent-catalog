@@ -104,7 +104,8 @@ def measure_delinquency(data: dict, dlq: dict, today: date) -> dict:
            "cancellation_date_in_the_notice": dlq["cancellation_date"]}
     if dlq["status"] != "open":
         step, rule = "none", None
-        why = {"settled": "The delinquency is settled: nothing past due is left unpaid.",
+        why = {"settled": f"The delinquency was settled on {long_date(dlq['settled_on'])}: nothing past due was left unpaid "
+                          "then." if dlq.get("settled_on") else "The delinquency is settled.",
                "policy_cancelled": "The delinquency ended with the cancellation of the policy for non-payment."}[dlq["status"]]
     elif account["billing_method"] == "agency_bill":
         step, rule = "refer_to_the_broker_accounts_team", "BR-10"
