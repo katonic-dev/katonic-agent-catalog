@@ -188,8 +188,9 @@ def build(ctx: Ctx):
             raise conflict(f"{policy_id} is cancelled already, with effect from {long_date(p['cancelled_on'])}. The return premium "
                            "of that cancellation is on its transaction. Nothing was worked out.")
         if p["status"] != "in_force":
-            raise conflict(f"{policy_id} is {p['status']}, not in force, so there is no cancellation and nothing is returned. "
-                           "Nothing was worked out.")
+            raise conflict(f"{policy_id} is {p['status']}, not in force: it ran to the end of its period on record, so no "
+                           "cancellation is worked out here. A request to cancel back to a date inside the period goes to the "
+                           "servicing team leader. Nothing was worked out.")
         effective_or_422(p, effective_date, refund_method)
         return {"policy_id": policy_id, "effective_date": effective_date, "currency": C.currency,
                 **return_premium(p, effective_date, refund_method),
