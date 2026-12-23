@@ -866,6 +866,10 @@ def test_every_id_in_the_investigations_section_of_the_scenarios_is_in_the_data(
         held |= {p["payment_id"] for p in claim["payment_file"]["payments"]}
         held |= {line["line_id"] for inv in claim["payment_file"]["invoices"] for line in inv["lines"]}
     held |= {doc["document_id"] for c in data["investigation_claims"].values() for doc in c["documents"]}
+    # an earlier policy that has ended is held nowhere but as the policy number on the earlier claim it was on
+    earlier = {c["policy_id"] for c in data["investigation_claims"].values()} - set(data["policies"])
+    assert sorted(earlier) == ["POL-2612", "POL-2613", "POL-2614", "POL-2621", "POL-2622", "POL-2631", "POL-2641", "POL-2642"]
+    held |= earlier
     named = set(re.findall(r"\b(?:CLM-6\d{3}(?:-[PL]\d)?|POL-2\d{3}|PTY-3\d{3}|PN-9\d{2}|DOC-6\d{3}-\d|LS-\d|FI-\d)\b", section))
     assert len(named) > 80 and named <= held, sorted(named - held)
     assert chr(8212) not in section
