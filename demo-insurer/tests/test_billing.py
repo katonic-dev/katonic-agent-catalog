@@ -229,6 +229,12 @@ def test_a_policy_built_as_cancelled_stops_on_a_day_inside_its_period():
         _dated(row(status="cancelled"), today)                                                        # 40 days back, before it started
     with pytest.raises(ValueError, match="outside its period"):
         _dated(row(status="cancelled", cancelled_ago=-400), today)                                    # after the period ended
+    # a period has at least one day: the sums divide by the days of the period
+    assert (_dated(row(term=1), today)["period_start"], _dated(row(term=1), today)["period_end"]) == ("2026-11-06", "2026-11-06")
+    for term in (0, -5):
+        with pytest.raises(ValueError, match=f"POL-9999 is built with a period of {term} days"):
+            _dated(row(term=term), today)
+    assert _dated(row(status="cancelled", cancelled_ago=20, term=1), today)["cancelled_on"] == "2026-11-06"
     policies = build_policies(today)
     stopped = [p for p in policies.values() if p["status"] == "cancelled"]
     assert [(p["policy_id"], p["cancelled_on"]) for p in stopped] == [("POL-2013", "2026-10-17")]
