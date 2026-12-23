@@ -104,6 +104,10 @@ def _account(today, policies, number, policy_id, plan, first_due_ago, paid, *, m
         raise ValueError(f"Account {number} for {policy_id} is {billing_method} with "
                          f"{'broker ' + broker_id if broker_id else 'no broker'}. An agency bill account names the broker who "
                          "collects it, and a direct bill account names none.")
+    if broker_id and broker_id != PLACED_BY.get(policy_id):
+        raise ValueError(f"Account {number} for {policy_id} is billed through {broker_id}, but the register gives "
+                         f"{PLACED_BY.get(policy_id) or 'no broker'} as the broker who placed it. An agency bill account is "
+                         "collected by the broker of record.")
     broker = names[broker_id] if broker_id else None   # the name on the register
     premium = annual_premium(policy)
     count = INSTALMENTS[plan]
