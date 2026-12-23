@@ -103,10 +103,29 @@ WORDINGS = {
 }
 
 
+def _dated(row: dict, today: date) -> dict:
+    """A row of build_policies with its dates worked out from the insurer date: the period, the effective date of each
+    endorsement and, for a policy built as cancelled, the first day without cover (cancelled_ago days before the insurer
+    date, 40 when the row does not say). That day is inside the period, or the build stops."""
+    start = today - timedelta(days=row.pop("_start_ago"))
+    end = start + timedelta(days=row.pop("_term")) - timedelta(days=1)
+    row["period_start"], row["period_end"] = start.isoformat(), end.isoformat()
+    cancelled_ago = row.pop("_cancelled_ago")
+    row["cancelled_on"] = d_ago(today, cancelled_ago) if row["status"] == "cancelled" else None
+    if row["cancelled_on"] and not row["period_start"] <= row["cancelled_on"] <= row["period_end"]:
+        raise ValueError(f"{row['policy_id']} is built as cancelled with effect from {row['cancelled_on']}, which is outside its "
+                         f"period, {row['period_start']} to {row['period_end']}. Give the row a cancelled_ago inside the period.")
+    for e in row["endorsements"]:
+        e["effective"] = d_ago(today, e.pop("_effective_ago"))
+    row["currency"] = C.currency
+    return row
+
+
 def _motor(pid, holder, address, vehicle, registration, sum_insured, deductible, start_ago, *, status="in_force", term=365,
-           named_drivers=None, endorsements=None, note=""):
+           named_drivers=None, endorsements=None, note="", cancelled_ago=40):
     return {"policy_id": pid, "product": "private_motor", "wording_id": "TMI-MOT-01", "wording_version": "3",
             "holder": holder, "address": address, "status": status, "_start_ago": start_ago, "_term": term, "status_note": note,
+            "_cancelled_ago": cancelled_ago,
             "schedule": {"insured_vehicle": vehicle, "registration": registration, "sum_insured": float(sum_insured),
                          "deductible": float(deductible), "third_party_property_limit": 1000000.0,
                          "named_drivers": named_drivers or [], "currency": C.currency},
@@ -114,9 +133,10 @@ def _motor(pid, holder, address, vehicle, registration, sum_insured, deductible,
 
 
 def _home(pid, holder, address, buildings, contents, deductible, start_ago, *, status="in_force", term=365, listed_items=None,
-          endorsements=None, note=""):
+          endorsements=None, note="", cancelled_ago=40):
     return {"policy_id": pid, "product": "home", "wording_id": "TMI-HOM-02", "wording_version": "2",
             "holder": holder, "address": address, "status": status, "_start_ago": start_ago, "_term": term, "status_note": note,
+            "_cancelled_ago": cancelled_ago,
             "schedule": {"insured_home": address, "buildings_sum_insured": float(buildings), "contents_sum_insured": float(contents),
                          "deductible": float(deductible), "alternative_accommodation_limit": round(buildings * 0.10, 2),
                          "listed_items": listed_items or [], "currency": C.currency},
@@ -268,16 +288,7 @@ def build_policies(today: date) -> dict:
         _motor("POL-2733", "Ferdinand Hollis", f"12 Saltings Way, Tallowby, {C.country}", "Orrin Bay 1.4 hatchback, 2021", "TB-5807-F", 13500, 300, 30),
         _motor("POL-2734", "Marisol Penwarden", f"5 Kittiwake Row, Port Ilvane, {C.country}", "Tarn Vale 1.4 hatchback, 2020", "PI-4418-M", 12000, 300, 25),
     ]
-    policies = {}
-    for row in rows:
-        start = today - timedelta(days=row.pop("_start_ago"))
-        end = start + timedelta(days=row.pop("_term")) - timedelta(days=1)
-        row["period_start"], row["period_end"] = start.isoformat(), end.isoformat()
-        row["cancelled_on"] = d_ago(today, 40) if row["status"] == "cancelled" else None
-        for e in row["endorsements"]:
-            e["effective"] = d_ago(today, e.pop("_effective_ago"))
-        row["currency"] = C.currency
-        policies[row["policy_id"]] = row
+    policies = {row["policy_id"]: _dated(row, today) for row in rows}
     # A lender named on the schedule (CRQ-7409 asks for it under a slightly different name).
     policies["POL-2821"]["schedule"]["interested_parties"] = ["Otterbank Home Loans Ltd"]
     return policies
