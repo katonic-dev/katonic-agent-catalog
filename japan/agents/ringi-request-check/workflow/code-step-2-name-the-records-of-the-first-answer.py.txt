@@ -1,0 +1,160 @@
+# 稟議書作成・チェック, Code step 2: hold the read to the request asked for, and print the ids of the request, the records it names and every record the first answer names. The same text as answer_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "何も保存していません。"
+MOST_IDS = 40
+ID = r"(?<![A-Za-z0-9])(?:RGS|RGK|TKB|YSN|MNE|MND|MNG|MNP)-\d+(?![0-9])"
+RULES = ("RGK-1", "RGK-2", "RGK-3", "RGK-4", "RGK-5", "RGK-6", "RGK-7", "RGK-8")
+KINDS = ("設備投資", "備品・消耗品の購入", "情報システム", "業務委託", "契約の締結・更新", "その他")
+LACKING = "記載不足"
+AMOUNT_APART = "金額不一致"
+WRONG_LEVEL = "決裁区分の誤り"
+STANDINGS = ("適合", "対象外", "記載不足", "金額不一致", "決裁区分の誤り", "相見積不足", "予算外", "記載と予算台帳の不一致", "事後稟議", "分割起案の疑い", "合議先の不足", "日数不足")
+CONTROL_KINDS = ("事後稟議", "分割起案の疑い")
+ITEM_FIELDS = {"件名": "title", "目的": "purpose", "内容": "content", "金額": "amount", "効果": "effect", "支払条件": "payment_terms", "添付資料": "attachments_listed"}
+NEITHER = "どちらが正しいかは判断していません。"
+CONTROL = "統制上の確認事項であり、特定の個人の責任を示すものではありません。"
+READ_KEYS = ("id", "entity_id", "drafted_by", "department_id", "drafted_on", "status", "kind", "title", "purpose", "content", "amount", "lines", "effect", "payment_terms", "supplier_id", "quotes", "sole_source_reason_on_file", "budget_id", "budget_said", "ordered_on", "order_planned_on", "wanted_by", "level_said", "consult_said", "attachments_listed", "attachments_on_file", "remarks", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_check", "department", "entity", "drafter", "supplier", "budget", "drafted_written_out", "wanted_written_out", "ordered_written_out", "planned_written_out", "amount_written_out", "lines_written_out", "quotes_written_out", "consult_written_out", "empty_items", "rule_measures", "standing_by_rule", "level", "consult_needed", "route", "route_sentence", "control_points", "control_sentence", "records_that_may_disagree", "phrases_that_fit")
+MEASURE_KEYS = ("rule", "title", "standing", "source", "sentence", "facts")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _and(items):
+    """A list written out: 甲、乙および丙."""
+    items = list(items)
+    return items[0] if len(items) == 1 else "、".join(items[:-1]) + "および" + items[-1]
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _measures(case):
+    return _worked(case)["rule_measures"]
+
+
+def _measure(case, rule):
+    return [m for m in _measures(case) if m["rule"] == rule][0]
+
+
+def _empty(value):
+    if isinstance(value, list):
+        return not [v for v in value if str(v).strip()]
+    return value is None or value == "" or value == 0
+
+
+def _measure_faults(case):
+    """Each standing held to the record beside it, where the read gives the record."""
+    faults, worked = [], _worked(case)
+    empty = [item for item, field in ITEM_FIELDS.items() if _empty(case.get(field))]
+    if sorted(empty) != sorted(worked["empty_items"]):
+        faults.append("空欄の記載事項が%sと示されていますが、稟議書では%sです" % (_and(worked["empty_items"]) if worked["empty_items"] else "なし",
+                                                                 _and(empty) if empty else "なし"))
+    if empty and _measure(case, "RGK-1")["standing"] != LACKING:
+        faults.append("RGK-1 の判定は%sですが、稟議書には%sの記載がありません" % (_measure(case, "RGK-1")["standing"], _and(empty)))
+    lines = sum(int(x.get("amount") or 0) for x in case.get("lines") or [])
+    adopted = [q for q in case.get("quotes") or [] if q.get("adopted")]
+    apart = lines != case["amount"] or bool([q for q in adopted if q.get("amount") != case["amount"]])
+    if (_measure(case, "RGK-2")["standing"] == AMOUNT_APART) is not apart:
+        faults.append("RGK-2 の判定は%sですが、稟議金額は%s、内訳の合計は%sです" % (_measure(case, "RGK-2")["standing"], case["amount"], lines))
+    wrong = case.get("level_said") != worked["level"]
+    if (_measure(case, "RGK-3")["standing"] == WRONG_LEVEL) is not wrong:
+        faults.append("RGK-3 の判定は%sですが、起案者の記載は%s、決裁権限表による区分は%sです" % (
+            _measure(case, "RGK-3")["standing"], case.get("level_said") or "記載なし", worked["level"]))
+    for item in worked["records_that_may_disagree"]:
+        if not isinstance(item, dict) or item.get("rule") not in RULES or NEITHER not in _plain(item.get("sentence")):
+            faults.append("一致しない可能性がある箇所に、RGK-1 から RGK-8 の条、または判断していない旨の説明がありません")
+    for x in worked["control_points"]:
+        if not isinstance(x, dict) or x.get("kind") not in CONTROL_KINDS or not _plain(x.get("sentence")) \
+                or x["sentence"] not in worked["control_sentence"] or not x["sentence"].endswith(CONTROL):
+            faults.append("統制上の確認事項 %s の区分または説明が、統制上の確認事項の文と一致しません" % (x.get("id") if isinstance(x, dict) else x))
+    if worked["control_points"] and _measure(case, "RGK-6")["standing"] not in CONTROL_KINDS:
+        faults.append("統制上の確認事項がありますが、RGK-6 の判定は%sです" % _measure(case, "RGK-6")["standing"])
+    route = worked["route"]
+    if not isinstance(route, list) or not route or not all(isinstance(s, dict) and s.get("id") for s in route):
+        faults.append("決裁ルートが示されていません")
+    elif route[0]["id"] != case["drafted_by"] or case["drafted_by"] in [s["id"] for s in route[1:]] or route[-1].get("step") != "決裁":
+        faults.append("決裁ルートが起案者から始まって決裁者で終わっていないか、起案者が自分の稟議書を承認または決裁しています")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The check read of the request, held to the request asked for and to the parts the check is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("稟議書の読み取り結果が、稟議書と照合結果の読み取りになっていません。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("メッセージにある番号は %s ですが、読み取った稟議書は %s です。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s の読み取り結果に%sがありません。チェック結果はこれをもとに書きます。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["rule_measures"] or not (worked["department"] or {}).get("id") or case["kind"] not in KINDS:
+        raise SystemExit("稟議システムが %s の照合結果、部署または種別を示していないため、チェックできません。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["rule_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("照合結果の一つに%sがありません" % "、".join(lacks))
+        elif m["standing"] not in STANDINGS:
+            faults.append("%s の判定「%s」は、次の語のいずれでもありません：%s" % (m["rule"], m["standing"], "、".join(STANDINGS)))
+        elif not _plain(m["title"]) or not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("%s の照合結果に名称、説明または出典がありません" % m["rule"])
+    if not faults and tuple(m["rule"] for m in worked["rule_measures"]) != RULES:
+        faults.append("照合した条は%sですが、チェック結果には%sが必要です" % ("、".join(m["rule"] for m in worked["rule_measures"]), "、".join(RULES)))
+    if not faults and worked["standing_by_rule"] != {m["rule"]: m["standing"] for m in worked["rule_measures"]}:
+        faults.append("条ごとの判定が、照合結果の判定と一致しません")
+    for k in ("control_points", "records_that_may_disagree", "phrases_that_fit", "route"):
+        if not faults and not isinstance(worked[k], list):
+            faults.append("%s が一覧になっていません" % k)
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s の読み取り結果が食い違っています：%s。%s" % (case["id"], "；".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the request names: its department, the drafter, the entity, the supplier, the budget line, the
+    departments the drafter wrote as consultations, everyone on the route and every request of a control point."""
+    worked = _worked(case)
+    ids = [case["department_id"], case["drafted_by"], case["entity_id"], case.get("supplier_id"), case.get("budget_id")]
+    ids += list(case.get("consult_said") or []) + [s["id"] for s in worked["route"]] + [x["id"] for x in worked["control_points"]]
+    return _once([i for i in ids if i])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the request, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_ringi_check}}
+answer = r'''$n_ringi_reader.text'''
+print(json.dumps(answer_ids(answer, case, "$n_find_the_request.result")), end="")
