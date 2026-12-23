@@ -168,7 +168,7 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
     p, held = find_policy(data, policy_id)
     schedule = copy.deepcopy(p["schedule"])
     parties = schedule.pop("interested_parties", [])
-    in_effect, later, never, changed, waivers = [], [], [], [], []
+    in_effect, later, never, outside, changed, waivers = [], [], [], [], [], []
     changing = {e["endorsement_id"] for e in endorsements_that_change(p)}   # one dated outside the period changes nothing
     for e in sorted(p["endorsements"], key=lambda x: x["effective"]):
         row = {k: e[k] for k in ("endorsement_id", "title", "effective", "text")}
@@ -179,6 +179,8 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
             later.append(row)
             continue
         in_effect.append(row)
+        if e.get("changes") and e["endorsement_id"] not in changing:
+            outside.append(row)
         for field, value in (e["changes"] if e["endorsement_id"] in changing else {}).items():
             changed.append({"field": field, "label": FIELD_LABELS.get(field, field), "from": schedule[field], "to": value,
                             "endorsement_id": e["endorsement_id"], "effective": e["effective"],
@@ -191,6 +193,8 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
                for e in later]
     not_yet += [f"{e['endorsement_id']} was to take effect on {long_date(e['effective'])}. The policy was cancelled with effect "
                 f"from {long_date(p['cancelled_on'])}, so it never took effect: it is not applied." for e in never]
+    not_yet += [f"{e['endorsement_id']} is dated {long_date(e['effective'])}, outside the policy period, "
+                f"{long_date(p['period_start'])} to {long_date(p['period_end'])}: it changes nothing in this period." for e in outside]
     area = rating_area_of(p["address"])
     start, end = p["period_start"], p["period_end"]
     return {
@@ -265,6 +269,11 @@ def premium_pro_rata(policy: dict, present_annual: float | None, new_annual: flo
     if not start <= effective_iso <= end:
         return {**base, "working": "", "note": f"{long_date(effective_iso)} is outside the policy period, {long_date(start)} to "
                                                f"{long_date(end)}. Nothing was worked out."}
+    if policy.get("status") == "cancelled" and policy.get("cancelled_on") and effective_iso >= policy["cancelled_on"]:
+        return {**base, "working": "", "note": f"{policy['policy_id']} is cancelled with effect from "
+                                               f"{long_date(policy['cancelled_on'])}, so it is not in force on "
+                                               f"{long_date(effective_iso)} and no change takes effect on that date (rule SR-8). "
+                                               "Nothing was worked out."}
     in_period = _days(start, end) + 1
     remaining = _days(effective_iso, end) + 1
     difference = money(new_annual - present_annual)
@@ -316,12 +325,11 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
                         "policy and not a cancellation: nothing is returned, and the policy system records no cancellation."}
     days_left = (f"Cover ends at the end of {long_date(cancel_on_iso)}. {after} of {in_period} days are left after that date, up to "
                  f"{long_date(end)}. ")
+    figures = return_premium(policy, _shift(cancel_on_iso, 1), "pro_rata")   # one sum: the policy system's own
+    amount = figures["return_premium"]
     if endorsement_premiums(policy):
-        figures = return_premium(policy, _shift(cancel_on_iso, 1), "pro_rata")
-        amount = figures["return_premium"]
         working = days_left + " ".join(f"{line}." for line in figures["working"][1:-2])   # the lines of the unearned premium
     else:
-        amount = money(annual * after / in_period)
         working = days_left + f"{C.n(annual, 2)} x {after} / {in_period} = {C.n(amount, 2)}."
     return {**base, "worked_out": True, "kind": "return_premium", "amount": amount, "days_in_the_period": in_period,
             "days_remaining": after, "counted_from": _shift(cancel_on_iso, 1), "counted_to": end,

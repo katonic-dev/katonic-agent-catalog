@@ -32,7 +32,8 @@ def amount_due(invoice: dict) -> float:
 
 
 def invoice_status(invoice: dict, today: date) -> str:
-    """planned (not billed yet), billed (billed and not yet past due), past_due, paid, written_off or void."""
+    """planned (not billed yet), billed (billed and not yet past due), past_due, paid, written_off or void. An invoice
+    that a return premium took to 0.00 has nothing due and reads paid."""
     if invoice["voided"]:
         return "void"
     if amount_due(invoice) <= 0:
