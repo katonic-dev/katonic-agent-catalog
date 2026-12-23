@@ -23,7 +23,7 @@ from decimal import Decimal
 from .seed_claim_money import money_id
 from .seed_producers import BROKERS, book_of_producer, broker_of
 from .seed_policy import (accommodation_limit, accommodation_share_in_words, annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, endorsements_that_change,
-                          long_date, overtaken, return_premium, schedule_on)
+                          interested_parties, long_date, overtaken, return_premium, schedule_on, told_to)
 
 BACKDATING_DAYS = 14
 SUM_INSURED_INCREASE_PERCENT = 20.0
@@ -167,8 +167,9 @@ def cover_on_date(policy: dict, on_iso: str, today_iso: str) -> dict:
 
 def shown(value, field: str = "") -> str:
     """A field of a schedule in words: a money field in the currency, any other number with every digit, a list by its
-    items, nothing (an empty record too) as 'none'. The money fields are MONEY_FIELDS. A listed item is text, with its
-    value in the text, as the settlement matches it."""
+    items, nothing (an empty record too) as 'none', a flag as yes or no. The money fields are MONEY_FIELDS. A listed item is
+    text, with its value in the text, as the settlement matches it. A record that is not empty is written by its name, or by
+    its description when it has no name."""
     if value is None or value == [] or value == "" or value == {}:
         return "none"
     if isinstance(value, bool):
@@ -356,7 +357,7 @@ def return_premium_on_cancellation(policy: dict, annual: float, cancel_on_iso: s
     system has no date for it."""
     start, end = policy["period_start"], policy["period_end"]
     # a lender or another party the schedule names, as the policy system's cancellation names it, on every answer
-    parties = list(schedule_on(policy, _shift(cancel_on_iso, 1)).get("interested_parties", []))
+    parties = interested_parties(policy, _shift(cancel_on_iso, 1))
     base = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual, "new_annual_premium": None,
             "currency": C.currency, "interested_parties_to_notify": parties}
     if policy["status"] == "cancelled":
@@ -393,12 +394,10 @@ def return_premium_on_cancellation(policy: dict, annual: float, cancel_on_iso: s
         working = days_left + " ".join(f"{line}." for line in figures["working"][1:-2])   # the lines of the unearned premium
     else:
         working = days_left + f"{C.n(annual, 2)} x {after} / {in_period} = {C.n(amount, 2)}."
-    told = (f" {' and '.join(parties)} {'is' if len(parties) == 1 else 'are'} named on the schedule as an interested party and "
-            "must be told of the cancellation." if parties else "")
     return {**base, "worked_out": True, "kind": "return_premium", "amount": amount, "days_in_the_period": in_period,
             "days_remaining": after, "counted_from": _shift(cancel_on_iso, 1), "counted_to": end,
             "policy_system_cancellation_date": _shift(cancel_on_iso, 1),
-            "working": working, "note": f"A return premium of {usd(amount)} for the days after the cancellation date.{told}"}
+            "working": working, "note": f"A return premium of {usd(amount)} for the days after the cancellation date.{told_to(parties)}"}
 
 
 def gap_between(cover_ends_iso: str, new_cover_starts_iso: str) -> dict:
@@ -953,7 +952,8 @@ def payments_of_a_closed_claim(data: dict, claim_id: str) -> list:
 
 
 def claim_for_broker(data: dict, claim_id: str) -> dict:
-    """What a broker may be told about a claim: the stage, what is outstanding, the last payment and a recorded decision.
+    """What a broker may be told about a claim: the stage, what is outstanding, the last payment and a recorded decision to
+    decline.
     Never the reserve, a note, or anything about an internal review. A claim under an internal referral reads exactly like
     any other claim under review."""
     c, held = find_claim(data, claim_id)

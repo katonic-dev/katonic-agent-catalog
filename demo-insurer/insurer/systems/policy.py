@@ -141,7 +141,9 @@ def build(ctx: Ctx):
     @reg(app, "get", "/transactions/{transaction_id}", "get_policy_transaction", "Get one transaction on a policy",
          "Read one transaction on a policy in full: the policy, the type, the status, the effective date, the date it was "
          "created, the premium change and the annual premium after it, the reason, who asked for it (the insured or the "
-         "insurer), for a cancellation the refund method (pro_rata, short_rate or flat), a note in a sentence, and who made it.")
+         "insurer), for a cancellation the refund method (pro_rata, short_rate or flat), a note in a sentence, and who made it. The "
+         "cancellation of a policy whose schedule names an interested party, such as a lender, also carries "
+         "`interested_parties_to_notify`, the parties who must be told of it; no other transaction has that key.")
     def get_policy_transaction(transaction_id: str = Path(..., description="Transaction id, for example PTX-5001.")):
         t = d()["policy_transactions"].get(transaction_id)
         if not t:
@@ -178,7 +180,8 @@ def build(ctx: Ctx):
          "and returns everything charged for the period. The answer "
          "gives the working, line by line. It is the premium for the period, not what the policyholder has paid: the billing "
          "system holds that. It saves nothing and changes nothing. `interested_parties_to_notify` lists a lender or another "
-         "party the schedule names, who must be told of the cancellation: it is empty for most policies. The company holds no "
+         "party the schedule names on the last day of cover, who must be told of the cancellation: it is empty for most "
+         "policies. An endorsement dated on the cancellation date never takes effect, so it changes nobody on the list. The company holds no "
          "notice period for such a party and records no notice to it. Refused with 409 "
          "when the policy is not in force (cancelled already: the return premium of that cancellation is on its transaction; "
          "or lapsed: its period ran to its end, so there is no cancellation), when the date is outside the policy period, when "
@@ -205,7 +208,7 @@ def build(ctx: Ctx):
          "Cancel a policy that is in force. This is a change and needs the name of the person who cancels it. It sets the policy "
          "to cancelled from the effective date, adds a cancellation transaction with the reason, who asked for it, the refund "
          "method and the return premium, and makes void the unpaid invoices of the billing system that fall due on or after that "
-         "date. When the schedule names an interested party, such as a lender, the answer and the transaction list it in "
+         "date. When the schedule on the last day of cover names an interested party, such as a lender, the answer and the transaction list it in "
          "`interested_parties_to_notify`: that party must be told of the cancellation. The company holds no notice period for "
          "such a party and records no notice to it: the cancellation takes effect on its date. Refused with 409 when the policy "
          "is not in force, when the date is outside the policy period, when flat is asked for any day but the first, when short_rate "
