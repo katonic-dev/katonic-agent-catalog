@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 
 from conftest import H, TODAY
-from insurer.seed_billing import BILLED_DAYS_BEFORE_DUE, DAYS_BETWEEN
+from insurer.seed_billing import BILLED_DAYS_BEFORE_DUE, DAYS_BETWEEN, INSTALMENTS
 
 
 def get(client, path):
@@ -210,6 +210,32 @@ def test_a_write_off_is_held_to_the_role(client):
 
 # ------------------------------------------------------------ the transactions on a policy
 
+def test_a_policy_built_as_cancelled_stops_on_a_day_inside_its_period():
+    """A row of build_policies that is built as cancelled says how many days before the insurer date its cover stopped.
+    A day outside the period stops the build with the policy named: no return premium can be worked out for it."""
+    import pytest
+    from datetime import date
+    from insurer.seed_policy import _dated, _motor, build_policies
+    today = date.fromisoformat(TODAY)
+
+    def row(**fields):       # a policy that started 20 days before the insurer date
+        return _motor("POL-9999", "Test Holder", "1 Test Street, Tallowby, Meridia", "Halden Crest 1.6 saloon, 2022", "TB-0000-X",
+                      12000, 300, 20, **fields)
+
+    assert _dated(row(), today)["cancelled_on"] is None
+    assert _dated(row(status="cancelled", cancelled_ago=10), today)["cancelled_on"] == "2026-11-16"
+    assert _dated(row(status="cancelled", cancelled_ago=20), today)["cancelled_on"] == "2026-11-06"   # the first day: no day covered
+    with pytest.raises(ValueError, match="POL-9999 is built as cancelled with effect from 2026-10-17, which is outside its period"):
+        _dated(row(status="cancelled"), today)                                                        # 40 days back, before it started
+    with pytest.raises(ValueError, match="outside its period"):
+        _dated(row(status="cancelled", cancelled_ago=-400), today)                                    # after the period ended
+    policies = build_policies(today)
+    stopped = [p for p in policies.values() if p["status"] == "cancelled"]
+    assert [(p["policy_id"], p["cancelled_on"]) for p in stopped] == [("POL-2013", "2026-10-17")]
+    assert all(p["period_start"] <= p["cancelled_on"] <= p["period_end"] for p in stopped)
+    assert not [key for p in policies.values() for key in p if key.startswith("_")]
+
+
 def test_every_policy_has_its_transactions(client, store):
     assert len(store.data["policy_transactions"]) == 83
     rows = get(client, "/policy/policies/POL-2013/transactions")["items"]
@@ -354,13 +380,15 @@ def test_every_policy_has_one_billing_account_and_only_the_first_thirteen_are_ca
         for inv in mine(store.data["bl_invoices"]):   # every instalment that has fallen due is paid in full, and no other
             assert (inv["amount_paid"] == inv["total"]) == (inv["due_date"] <= TODAY), inv["invoice_id"]
         assert not [q for q in store.data["bl_delinquencies"].values() if q["account_id"] == a["account_id"]]
-        # the instalments start with the policy, run at the gap of the plan, and each is billed 20 days before it is due
+        # the instalments start with the policy and run at the gap of the plan
         policy = store.data["policies"][a["policy_id"]]
-        own = sorted((i for i in mine(store.data["bl_invoices"]) if "for_endorsement" not in i), key=lambda i: i["due_date"])
+        own = sorted((i for i in mine(store.data["bl_invoices"]) if not i["for_endorsement"]), key=lambda i: i["due_date"])
         days = lambda earlier, later: (date.fromisoformat(later) - date.fromisoformat(earlier)).days
         assert own[0]["due_date"] == policy["period_start"] and own[-1]["due_date"] <= policy["period_end"], a["account_id"]
         assert {days(x["due_date"], y["due_date"]) for x, y in zip(own, own[1:])} <= {DAYS_BETWEEN[a["payment_plan"]]}, a["account_id"]
-        assert all(days(i["bill_date"], i["due_date"]) == BILLED_DAYS_BEFORE_DUE == 20 for i in own), a["account_id"]
+        # billed 20 days before the due date, and no earlier than the day the policy was written (BR-2)
+        assert BILLED_DAYS_BEFORE_DUE == 20 and len(own) == INSTALMENTS[a["payment_plan"]], a["account_id"]
+        assert [days(i["bill_date"], i["due_date"]) for i in own] == [0] + [20] * (len(own) - 1), a["account_id"]
         due = {i["invoice_id"]: i["due_date"] for i in mine(store.data["bl_invoices"])}
         for pay in mine(store.data["bl_payments"]):      # each payment came in on the due date, and none is in the future
             assert pay["received_date"] <= TODAY and all(due[x["invoice_id"]] == pay["received_date"] for x in pay["applied_to"])
