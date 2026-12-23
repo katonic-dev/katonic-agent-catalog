@@ -47,8 +47,10 @@ def build_all(today: date) -> dict:
         "policies": policies,
         "policy_transactions": transactions,
         **billing,
-        # The registers outside the insurer hold what happened whichever desk has the claim: a stolen car carries its marker.
-        **build_data_services(today, policies, {**claims, **investigations["investigation_claims"]}),
+        # The registers outside the insurer hold what happened whichever desk has the claim: a stolen car carries its marker,
+        # and the weather record holds the weather a claim names.
+        **build_data_services(today, policies, {**claims, **investigations["investigation_claims"],
+                                                **investigations["leakage_claims"]}),
         "cu_customers": customers,
         "claims": claims,
         "claim_money": money,

@@ -210,7 +210,8 @@ def build(ctx: Ctx):
          "empty on an invoice that bills an endorsement), for_endorsement (the endorsement the invoice bills, empty on an "
          "instalment), the bill date and the due date, "
          "the total, the amount paid, the amount due, and the status on the insurer date: planned (not billed yet), billed (billed "
-         "and not yet past due), past_due (with the days past due), paid, written_off or void (cancelled with the policy)." + PAGED)
+         "and not yet past due), past_due (with the days past due), paid, written_off or void (cancelled with the policy). An "
+         "invoice that a return premium took to 0.00 has nothing to pay and reads paid, with no payment on it." + PAGED)
     def list_invoices(account_id: str = acc_p,
                       status: str | None = Query(None, description="Only invoices with this status: planned, billed, past_due, "
                                                                    "paid, written_off or void."),
