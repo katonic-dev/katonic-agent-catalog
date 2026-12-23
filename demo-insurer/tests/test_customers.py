@@ -1,6 +1,6 @@
 """Customer records: one view of a person across the systems."""
 
-from conftest import H
+from conftest import H, TODAY
 
 
 def get(client, path, status=200):
@@ -20,8 +20,11 @@ def test_one_record_for_each_holder(client, store):
     starts = {}
     for p in store.data["policies"].values():
         starts[p["holder"]] = min(starts.get(p["holder"], p["period_start"]), p["period_start"])
+    # four holders had a claim on an earlier policy that has ended: each has been a customer since before that loss
+    long_standing = {"CUS-6059": "2025-10-16", "CUS-6061": "2024-01-10", "CUS-6068": "2025-06-29", "CUS-6074": "2025-02-19"}
     for c in store.data["cu_customers"].values():
-        assert c["customer_since"] <= starts[c["name"]] and c["consents"]["recorded_on"] >= c["customer_since"], c["customer_id"]
+        assert c["customer_since"] == long_standing.get(c["customer_id"], starts[c["name"]]), c["customer_id"]
+        assert c["customer_since"] <= c["consents"]["recorded_on"] <= TODAY, c["customer_id"]
 
 
 def test_a_person_is_found_by_name_address_or_policy(client):

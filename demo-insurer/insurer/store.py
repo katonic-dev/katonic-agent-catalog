@@ -117,6 +117,9 @@ class Store:
         self.calls_dropped = 0
         self.run_mark: dict | None = None  # the point a tester set to compare from
         self.reset(clear_files=False)
+        # The starting records of this build for this insurer date, as one figure. A state file is read only when it was
+        # saved from the same starting records: one saved from others would be half one company and half another.
+        self.built = digest(self._marks)
         self._load_file()
         self._mark()
         for hook in settings.webhooks:
@@ -135,7 +138,8 @@ class Store:
             return
         try:
             saved = json.loads(path.read_text(encoding="utf-8"))
-            if saved.get("insurer_today") == self.settings.insurer_today.isoformat() and saved.get("seed") == SEED:
+            if (saved.get("insurer_today") == self.settings.insurer_today.isoformat() and saved.get("seed") == SEED
+                    and saved.get("built") == self.built):
                 self.data, self.counters = saved["data"], saved["counters"]
                 self.simulated = saved.get("simulated", {})
                 self.changed = saved.get("changed", {})
@@ -143,8 +147,9 @@ class Store:
                 self.calls_made = saved.get("calls_made", len(self.calls))
                 self.calls_dropped = saved.get("calls_dropped", 0)
                 self.run_mark = saved.get("run_mark")
-                for key, value in build_all(self.settings.insurer_today).items():  # a file from an older version
-                    self.data.setdefault(key, value)
+            else:
+                log.warning("State file ignored: it was saved for another insurer date or from other starting records. "
+                            "The service starts from the starting records.")
         except Exception as exc:  # a damaged file never stops the service
             log.warning("State file ignored: %s", exc)
 
@@ -154,7 +159,8 @@ class Store:
             return
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            payload = {"insurer_today": self.settings.insurer_today.isoformat(), "seed": SEED, "data": self.data,
+            payload = {"insurer_today": self.settings.insurer_today.isoformat(), "seed": SEED, "built": self.built,
+                       "data": self.data,
                        "counters": self.counters, "simulated": self.simulated, "changed": self.changed,
                        "calls": self.calls, "calls_made": self.calls_made, "calls_dropped": self.calls_dropped,
                        "run_mark": self.run_mark}
