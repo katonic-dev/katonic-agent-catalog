@@ -167,8 +167,9 @@ def build(ctx: Ctx):
          "premium (of each amount charged, the part for the days after the cancellation), the earned premium (the premium charged "
          "less the unearned premium), and the return premium by the refund method: pro_rata returns the whole unearned premium; "
          "short_rate keeps 10 percent of the unearned premium of the cover that ran, and leaves out of that the premium, added "
-         "or returned, of an endorsement that had not started by the cancellation date; flat cancels from the first day and "
-         "returns everything charged for the period. The answer "
+         "or returned, of an endorsement that had not started by the cancellation date (no return premium is below zero, so "
+         "a reduction that had not started and returns more than that 90 percent gives 0.00); flat cancels from the first day "
+         "and returns everything charged for the period. The answer "
          "gives the working, line by line. It is the premium for the period, not what the policyholder has paid: the billing "
          "system holds that. It saves nothing and changes nothing. Refused with 409 when the policy is not in force (cancelled "
          "already: the return premium of that cancellation is on its transaction; or lapsed: its period ran to its end, so "
@@ -184,8 +185,8 @@ def build(ctx: Ctx):
                            "of that cancellation is on its transaction. Nothing was worked out.")
         if p["status"] != "in_force":
             raise conflict(f"{policy_id} is {p['status']}, not in force: it ran to the end of its period on record, so no "
-                           "cancellation is worked out here. A request to cancel back to a date inside the period goes to the "
-                           "servicing team leader. Nothing was worked out.")
+                           "cancellation is worked out here. A request to cancel back to a date inside the period is for a person to "
+                           "decide: no rule of the policy system or of servicing measures it. Nothing was worked out.")
         effective_or_422(p, effective_date, refund_method)
         return {"policy_id": policy_id, "effective_date": effective_date, "currency": C.currency,
                 **return_premium(p, effective_date, refund_method), "saved": False}
