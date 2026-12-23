@@ -173,7 +173,7 @@ Four of the fifteen tools change data: `open_card_dispute`, `block_card`, `reque
 
 ## Check it works
 
-1. Open the landing page. Open `<the app's address>` in a browser. It is titled "Meridian Trust Bank (simulated)" and lists the twenty-two systems with links to their OpenAPI documents and docs pages.
+1. Open the landing page. Open `<the app's address>` in a browser. It is titled "Meridian Trust Bank (simulated)" and lists the twenty-three systems with links to their OpenAPI documents and docs pages.
 
    ![The bank's landing page: the systems](images/23-bank-landing-page.png)
 

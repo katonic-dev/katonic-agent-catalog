@@ -15,6 +15,7 @@ from .seed_deposits import build_deposits
 from .seed_finance import build_finance
 from .seed_funds import build_funds
 from .seed_itops import build_itops
+from .seed_ledger import build_ledger
 from .seed_legacy import build_legacy
 from .seed_rates import build_rates
 from .seed_research import build_research
@@ -66,6 +67,7 @@ def build_all(today: date) -> dict:
     finalise_balances(accounts, tb.rows, rng)
     add_fee_questions(today, accounts, tb)
     calls = build_calls(customers, today)
+    servicing = build_loan_servicing(today, loans, accounts, tb.rows)
     return {
         "banks": build_banks(), "customers": customers, "accounts": accounts, "transactions": tb.rows,
         "contacts": contacts, "loans": loans, "exposure": exposure, "cards": cards, "card_transactions": card_txns,
@@ -89,6 +91,7 @@ def build_all(today: date) -> dict:
         **build_audit(today), **build_suppliers(today),
         **build_itops(today), **build_legacy(today), **build_funds(today, customers, accounts, tb.rows),
         **build_crm(today), **build_finance(today), **build_research(today), **build_rates(today),
-        **build_deposits(today, accounts, tb.rows), **build_loan_servicing(today, loans, accounts, tb.rows),
+        **build_deposits(today, accounts, tb.rows), **servicing,
         **build_processing(today, cards, card_txns),
+        **build_ledger(today, accounts, tb.rows, loans, servicing["ln_servicing"], servicing["ln_receipts"]),
     }

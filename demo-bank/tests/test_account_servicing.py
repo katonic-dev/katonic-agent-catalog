@@ -48,7 +48,7 @@ def test_the_operations_of_the_system_and_the_total_across_the_bank(client):
     for name, (_, op) in ops.items():
         assert len(op["description"]) > 80, name
     seen = [op["operationId"] for s in ALL_SYSTEMS for item in client.get(f"/{s}/openapi.json").json()["paths"].values() for op in item.values()]
-    assert len(seen) == len(set(seen)) == 264 and len(ALL_SYSTEMS) == 22
+    assert len(seen) == len(set(seen)) == 282 and len(ALL_SYSTEMS) == 23
 
 
 def test_the_seed_adds_record_sets_and_changes_nothing_the_bank_held(store):
