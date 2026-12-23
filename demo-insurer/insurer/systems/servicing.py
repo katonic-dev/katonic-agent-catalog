@@ -387,10 +387,16 @@ def build(ctx: Ctx):
          "with the days in it, the wording id, and cover_on_the_date (in_force and a sentence with the days worked out). "
          "schedule_on_the_date is the schedule with every endorsement in effect on that date applied, so a limit an endorsement "
          "changed mid-term shows the figure that held on the date asked. endorsements_in_effect and "
-         "endorsements_not_yet_in_effect list the endorsements on each side of the date; changed_by_endorsement says which figure "
-         "an endorsement changed, from what to what and from which date. interested_parties lists the parties named in the "
+         "endorsements_not_yet_in_effect list the endorsements on each side of the date; endorsements_that_never_took_effect "
+         "lists those a cancellation overtook, dated on or after the day a cancelled policy stopped; changed_by_endorsement says "
+         "which figure an endorsement changed, from what to what and from which date; not_yet_applied says in a sentence each "
+         "endorsement whose change is not applied and why (dated after the date asked, overtaken by a cancellation, or dated "
+         "outside the policy period). endorsements_outside_the_period lists an endorsement dated after the period ends, with a "
+         "change or not, and one with a change dated before the period starts, whose change is not applied: one dated after the "
+         "period is in none of the other lists, and one dated before it is also in the list for its side of the date asked. interested_parties lists the parties named in the "
          "schedule. waiver_of_rights_of_recovery says whether the wording or an endorsement holds a waiver. annual_premium is "
-         "the premium for the period. With no date the insurer date is used. It reads the policy from the policy system, "
+         "the annual premium on the date asked, with every endorsement in effect by then: an annual rate, not the premium "
+         "charged for the period. With no date the insurer date is used. It reads the policy from the policy system, "
          "as it stands. Use this answer and do not work out days or pick a limit yourself. It "
          "changes nothing.")
     def get_policy_as_it_stands_on_date(policy_id: str = pol_p,
@@ -403,12 +409,22 @@ def build(ctx: Ctx):
          "Work out the premium adjustment pro rata for a change",
          "Work out, under rule SR-6, what a mid-term change costs or returns. For a change of premium send the effective date and "
          "the new annual premium: the answer gives the difference a year, the days in the period, the days that remain from the "
-         "effective date to the last day of the period, the amount, its kind (additional_premium, return_premium or no_change) "
+         "effective date to the last day of the period (to the last day of cover for a policy cancelled from a later day), the "
+         "amount, its kind (additional_premium, return_premium or no_change) "
          "and the working in a sentence. For a cancellation send the effective date as the cancellation date and cancellation as "
          "true: the answer gives the return premium for the days after that date, and works out nothing when the policy has an "
-         "open claim (rule SR-4). When the date is outside the policy period nothing is worked out and the note says why. The "
-         "present annual premium is the premium of record, the one billing charges. Use the amount given and do not do the sum yourself. It saves "
-         "nothing and changes nothing.")
+         "open claim (rule SR-4) or is not in force (cancelled already, or lapsed). Where an endorsement has moved the premium in the period, the return "
+         "premium is, of each amount charged, the part for the days after that date, as the policy system works it out. A "
+         "cancellation on the last day of the period is the expiry of the policy: the amount is 0.00 and "
+         "policy_system_cancellation_date is empty. When the date is outside the policy period nothing is worked out and the note "
+         "says why. The present annual premium is the annual premium on the effective date, with every endorsement in effect by "
+         "then; the billing account shows the same figure for the insurer date. Nothing is worked out for a change dated on or "
+         "after the day a cancelled policy stopped: the policy is not in force then (rule SR-8). For a change dated before that "
+         "day, the days are counted to the last day of cover and not to the end of the period: the amount is the whole charge "
+         "for the change, for the days on cover, it is not reduced by the refund method of the cancellation, and the return "
+         "premium of the cancellation is not worked out again. Use the amount given and do not "
+         "do the sum yourself. "
+         "It saves nothing and changes nothing.")
     def calculate_premium_adjustment(
             policy_id: str = pol_p,
             effective_on: str = Query(..., description="The effective date of the change, or the cancellation date, as YYYY-MM-DD."),
