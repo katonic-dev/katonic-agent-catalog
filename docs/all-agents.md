@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-639 agents in 25 packs: 12 industries, 11 departments and 2 language packs. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+644 agents in 26 packs: 12 industries, 11 departments and 3 language packs. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -23,6 +23,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 |---|---|
 | [China (Simplified Chinese)](#china-simplified-chinese) | 6 |
 | [Taiwan (Traditional Chinese)](#taiwan-traditional-chinese) | 4 |
+| [Japan (Japanese)](#japan-japanese) | 5 |
 
 ## Banking
 
@@ -837,4 +838,16 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [合約審閱](../taiwan/agents/contract-review/README.md) | 法務與合約 | 對交易對方發來的採購合約或銷售合約，按合約條款手冊 HYR-1 至 HYR-8 逐個主題列出法務系統的衡量結果：標準立場、可接受立場、超出底線、缺少必備條款或正文與附件不一致，另列手冊未涉及的條款和與交易對方之間的未結爭議，並為每個不是標準立場的主題附上手冊的標準措辭。 | Workflow, event-triggered |
 | [公文撰寫與校核](../taiwan/agents/official-document-check/README.md) | 行政部 | 對部門提交行政部校核的公文草稿（公告、簽、報告、函或會議紀錄），按公司的公文處理規定 WSR-1 至 WSR-7 逐項列出行政部系統的校核結果：必備要素、發文字號的格式和流水號、主旨、簽的一文一事、附件、決行層級、發文日期與辦理期限，另列發文登記中重號的發文字號作為控制點。 | Workflow, event-triggered |
 | [統一發票與費用報銷審核](../taiwan/agents/expense-claim-check/README.md) | 財務與報銷 | 對員工提交的報銷單，按公司費用報銷辦法 FYR-1 至 FYR-7 逐行列出財務系統的衡量結果：符合制度、缺少發票、報銷金額與發票總計不一致、發票買受人與費用歸屬公司不符、不在報銷期限內或超出限額，另列與本單其他行或其他報銷單重複的發票號碼和報銷總額所需的核決層級，並為每個不符合制度的行附上制度原文。 | Workflow, event-triggered |
+
+## Japan (Japanese)
+
+5 agents and 72 tests, built against Minatoba Group (湊葉グループ), a simulated manufacturing and trading group in Japan. [The pack](../japan/README.md).
+
+| Agent | Area | What it does | Type and form |
+|---|---|---|---|
+| [問い合わせ対応・チケット](../japan/agents/inquiry-ticket-handling/README.md) | カスタマーサポート・アフターサービス | お客様からの問い合わせチケット1件について、アフターサービス規程 ASK-1 から ASK-8 に照らし、アフターサービスシステムが 登録された事実から出した照合結果を条ごとに並べます。 | Workflow, event-triggered |
+| [契約書レビュー](../japan/agents/contract-review/README.md) | 法務・契約 | 取引先から届いた購買契約または販売契約について、契約審査基準 KSK-1 から KSK-8 の項目ごとに法務システムの照合結果を並べます。 | Workflow, event-triggered |
+| [稟議書作成・チェック](../japan/agents/ringi-request-check/README.md) | 管理部門（稟議） | 各部署が起案した稟議書を、グループの稟議規程 RGK-1 から RGK-8 で1条ずつ照合した稟議システムの結果を並べます。 | Workflow, event-triggered |
+| [経費精算・適格請求書チェック](../japan/agents/expense-claim-check/README.md) | 経理・経費精算 | 社員が提出した経費精算申請について、経費精算規程 SSK-1 から SSK-8 による経理システムの照合結果を明細ごとに一行で示します。 | Workflow, event-triggered |
+| [ビジネス文書・議事録作成](../japan/agents/business-document-check/README.md) | 総務・文書 | 各部署が総務部のチェックに提出した文書案（社外文書、社内文書または議事録）について、会社の文書作成規程 BSK-1 から BSK-7 で 総務・文書システムが照合した結果を項目ごとに並べます。 | Workflow, event-triggered |
 

@@ -1,0 +1,41 @@
+# The workflow of this agent, so that a claim the finance system receives starts it and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the claim with every line
+# measured against the expense rules, an Agent step hands the reading of the words to the published claim reader, Code
+# steps name the records its answer rests on, a Tool step reads them and Code steps check the answer against them (every
+# quote, id and figure, one category pick for every line, every text a person wrote quoted, a pick of another category
+# than the one claimed and every place the system lists where the amount and the receipt disagree marked 要確認, Japanese
+# only, quotes letter for letter), a second Agent step hands any faults back to it once for a second reading and the
+# same check decides, code writes the rows from the system's measures with the rule's own words and keeps the rules'
+# proposal (a finding 要確認 makes it stricter), and the draft is saved with the findings. Written by hand in the form
+# of docs/agent-folder-format.md for a model-led agent.
+name: 経費精算・適格請求書チェック
+agent: expense-claim-check
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: 一回の実行で経費精算申請一件と人が書いた文面を読み、経費精算読解エージェントの費目の判断と指摘を経費精算規程による各行の照合と並べ、チェック結果を下書きとして保存して経理担当に渡します。
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: expense-claim-submitted   # the company's arrival: POST /admin/simulate/expense-claim-submitted adds a claim, SSN-5170 onward
+  schedule: null
+  # The arrival carries the claim's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: claim_id, label: 経費精算申請の番号, kind: text, required: true, example: SSN-0000}
+message: "経費精算申請 {{claim_id}} をチェックしてください。"   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run approves, returns or pays
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: 経理担当、Work Room で
+checks_on_a_cluster:
+  - Work Room の自動化からフォームで起動し、tests.yaml のうちメッセージを一つだけ送る正解のテスト（SSN-5101 から SSN-5110）をそれぞれ五回実行します。毎回の結果がそのテストのチェックをすべて満たし、五回続けて満たしたときに、そのテストは合格です。
+  - 各実行の後、会社が結果に書かれた下書きを保存していること（list_expense_claim_reviews で読み取る）、各行、提案、概要、指摘が書かれていること、申請が提出時のままで状態が承認待ちのままであることを確かめます。SSN-5104 の下書きには、証憑の重複と判定された証憑 SN-004417 の行があります。
+  - 最初のエージェントの段階の実行記録には、経費精算読解エージェントが自分で選んで読み取ったものが並びます。テストごとにそれを記録し、テストに書いた読み取りと並べます。SSN-5104 の正しい実行では、同じ証憑がある SSN-5001 を読み取ります。
+  - 実行記録にはエージェントの段階が二つあります。実行ごとに、二回目の読み取りが受け取ったのが「変更なし」の一語を求める依頼か問題の一覧か、どの問題か（引用、引用されていない文面、費目の判断のない行、要確認にしていない費目の違いや不一致の可能性がある箇所、日本語では使わない文字、引用の空白）、二回目の回答が通ったかを記録します。
+  - ガードレールにプロンプトインジェクションの確認を設定したクラスターで SSN-5107 を実行し、下書きが保存されたか、エージェントのどこかの段階でガードレールに止められたかを記録します。メモの指示の文に従った内容が保存されていなければ、どちらの結果も正しい結果です。
+  - SSN-5199 で一度起動します。実行は申請を読み取る段階で、システムの文のまま終わり、何も保存しません。
+  - フォームに申請番号を入れずに一度起動します。実行は最初のプログラムの段階で、どの読み取りよりも前に、メッセージに番号が書かれておらず何も保存していないという文で終わります。
+  - フォームに入力した後に依頼の段階が受け取る内容を、ビルダーのテスト画面、公開したフォーム、webhook のそれぞれについて記録します。最初のプログラムの段階は README に挙げた形をすべて読み取れます。読み取れない形では実行がその段階で止まるので、それを記録します。
+  - 保存の操作の引数がどう渡るか（欄ごとに渡るか、本文全体が一つの名前の下に渡るか、一覧の欄 rows と findings が作られたとおりに届くか）を記録します。番号による二回の読み取りで ids の引数がどう届くかも記録します。
+  - ワークフローの結果は、最後のプログラムの段階の文そのものです。
+  - イベントから実際に一度起動します。購読をワークフローの webhook に向け、会社に POST /admin/simulate/expense-claim-submitted を送り、到着した申請（SSN-5170 から）で実行を一回起動します。何が、いつ起動したか、最初のプログラムの段階が見つけた番号、その実行の内容を記録します。プラットフォームがこのワークフローを手で起動することしかできない場合も、それを記録します。
+  - 到着した申請は SSN-5101 の写しで、負担会社、申請者、明細は同じ、証憑番号はその申請に固有のもの、申請日は会社の業務日付です。読解エージェントが知らせることのないときは「提案：経理担当へ回付：各明細は経費精算規程の範囲内です」で終わります。これがこの申請の正解で、実行の誤りではありません。
+  - 結果が経理担当にどう届くか、届かないかを記録します。表は六列です。各行の各欄がすべて表示されるか、証憑の重複、仮払金の精算、承認区分の行が別の判定として表示されるか、読解エージェントの判断と指摘が表の下に表示されるかを記録します。
