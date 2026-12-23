@@ -276,6 +276,26 @@ def test_the_shared_block_carries_the_service_set_of_what_is_not_japanese():
         sys.path.remove(str(TOOLS))
     assert step_shared.NOT_JAPANESE == NOT_JAPANESE
     assert step_shared._not_japanese("本次会议では未決定") == ["议"] and not step_shared._not_japanese("今回の会議では未決定。")
+    answer = {"findings": [{"finding": "今回の会議では未決定。"}, {"finding": "本次会议では未決定"}], "note": "なし"}
+    assert step_shared._language_faults(answer) == [step_shared.FOREIGN % ("findings[2].finding", "议")]
+    assert step_shared._language_faults({"findings": [{"finding": "今回の会議では未決定。"}]}) == []
+    with pytest.raises(SystemExit):
+        step_shared._japanese_only("返信案의", "返信案")
+    assert step_shared._japanese_only("返信案", "返信案") == "返信案"
+
+
+def test_a_quote_with_a_space_the_record_does_not_have_is_found_and_named_as_a_fault_of_its_own():
+    """An open-weight model writes 過去 6 か月間 for 過去6か月間: the quote is still found, so the reader is told the one
+    thing to correct, the spaces, and not that the words are missing."""
+    sys.path.insert(0, str(TOOLS))
+    try:
+        import step_shared
+    finally:
+        sys.path.remove(str(TOOLS))
+    record = ["過去6か月間の平均で算定する。", "法務部 主任"]
+    assert step_shared._is_in("過去 6 か月間", record) and step_shared._spaced("過去 6 か月間", record)
+    assert step_shared._is_in("過去6か月間", record) and not step_shared._spaced("過去6か月間", record)
+    assert not step_shared._spaced("法務部 主任", record) and not step_shared._spaced("見当たらない語", record)
     source = (TOOLS / "step_shared.py").read_text(encoding="utf-8")
     assert re.search(r"(?m)^NOT_JAPANESE = \"[^\n]+\"$", source), "NOT_JAPANESE is one constant on one line"
     text = re.sub(r"(?m)^NOT_JAPANESE = .*$", "", source)
