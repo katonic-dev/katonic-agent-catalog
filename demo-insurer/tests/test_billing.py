@@ -555,11 +555,9 @@ def test_the_sum_for_a_cancellation_is_one_sum_in_the_policy_system_and_in_servi
             parts = [_cents(annual_premium(policy) * left / days)] + [
                 m["premium_change"] if m["effective"] >= stops else _cents((m["annual_premium_after"] - m["annual_premium_before"]) * left / days)
                 for m in endorsement_premiums(policy)]
-            # the limits hold the cover that ran between nothing and what it was charged; a premium not started comes after
-            not_started = round(sum(m["premium_change"] for m in endorsement_premiums(policy) if m["effective"] >= stops), 2)
-            charged = premium_charged(policy)
-            on_cover = max(0.0, min(round(charged - not_started, 2), round(sum(parts) - not_started, 2)))
-            assert ours["amount"] == max(0.0, min(charged, round(on_cover + not_started, 2))), (policy["policy_id"], on)
+            # no limit binds on a premium of the starting company: the return is the plain sum of the parts. The limits are
+            # held by test_no_return_premium_is_below_zero_or_above_the_unearned_premium.
+            assert ours["amount"] == round(sum(parts), 2), (policy["policy_id"], on)
             if not endorsement_premiums(policy):
                 assert ours["amount"] == money(annual_premium(policy) * left / days)
             assert round(theirs["earned_premium"] + theirs["return_premium"], 2) == round(
@@ -733,7 +731,9 @@ def test_no_return_premium_is_below_zero_or_above_the_unearned_premium(store):
                                 "endorsement premium was rounded to, so nothing is unearned: 0.00")
     flat = return_premium(below, "2027-03-01", "flat")           # a flat cancellation returns nothing below zero either
     assert (flat["unearned_premium"], flat["return_premium"], flat["earned_premium"]) == (0.0, 0.0, -0.01)
-    assert flat["working"][-1] == "Return premium: USD 0.00"
+    assert flat["working"][-2:] == ["The premium charged is below zero by the cents each endorsement premium was rounded to, so "
+                                    "nothing is returned: 0.00", "Return premium: USD 0.00"]
+    assert flat["working"][0] == "Flat cancellation: the policy is cancelled from its first day, so no day is on risk."
     from insurer.seed_policy import _cents
     assert (_cents(-1.005), _cents(1.005), _cents(-0.004), str(_cents(-0.004))) == (-1.01, 1.01, 0.0, "0.0")
     for policy in (lowered, zero, store.data["policies"]["POL-2822"],
@@ -1230,8 +1230,9 @@ def test_a_short_rate_and_the_figures_are_refused_where_the_rules_give_none(clie
                                                       "refund_method": "pro_rata", "cancelled_by": "Maren Oakhill"}, 409)
     none = get(client, "/servicing/policies/POL-2003/premium-adjustment?effective_on=2026-04-30&cancellation=true")
     assert (none["worked_out"], none["amount"]) == (False, None) and "POL-2003 is lapsed, not in force" in none["note"]
-    # no rule measures a request to cancel a lapsed policy back into its period: both systems say a person decides it
-    said = "is for a person to decide: no rule of the policy system or of servicing measures it"
+    # no rule measures the lapse: both systems say a person decides it, and the servicing rules still apply to the request
+    said = ("Whether a lapsed policy can be cancelled back into its period is for a person to decide: no rule measures the "
+            "lapse. The servicing rules still apply to the request (SR-1 for its date, SR-4 for an open claim).")
     assert said in lapsed.json()["detail"] and said in none["note"]
     # a change request on a policy cancelled from a later day is counted to its last day of cover: CHG-7308 on POL-2011,
     # 156.00 x 11 / 365, and once the policy is reinstated a change is counted to the end of the period again
