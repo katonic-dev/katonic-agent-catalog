@@ -755,7 +755,7 @@ def test_the_openapi_documents_of_version_1_4(client):
     seen = {}
     for system in ("people", "franchise", "stores"):
         doc = client.get(f"/{system}/openapi.json").json()
-        assert doc["openapi"] == "3.0.3" and doc["info"]["version"] == "1.4.0" and "simulated" in doc["info"]["description"].split(".")[0].lower()
+        assert doc["openapi"] == "3.0.3" and doc["info"]["version"] == "1.5.0" and "simulated" in doc["info"]["description"].split(".")[0].lower()
         assert "anyOf" not in json.dumps(doc) and '"type": "null"' not in json.dumps(doc)
         for path, item in doc["paths"].items():
             for method, op in item.items():
@@ -867,13 +867,13 @@ def test_the_drafts_of_version_1_4_are_described_for_a_tool_and_write_through(cl
 
 def test_the_landing_page_and_the_readme_show_version_1_4(client):
     text = client.get("/").text
-    assert "The fourteen systems" in text
+    assert "The sixteen systems" in text
     for system in ("people", "franchise"):
         assert f"/{system}/openapi.json" in text and f"/{system}/mcp" in text and f"/{system}/sse" in text
     for label in ("draft rosters", "roster checks", "shift logs", "handover notes", "incident accounts", "franchisees",
                   "franchisee questions"):
         assert label in text, label
-    assert "## The fourteen systems" in README and "In all, 151 operations" in README and "holds fourteen systems" in README
+    assert "## The sixteen systems" in README and "In all, 178 operations" in README and "held fourteen systems" in README
     total = 0
     for system in ("stores", "people", "franchise"):
         doc = client.get(f"/{system}/openapi.json").json()
@@ -884,7 +884,7 @@ def test_the_landing_page_and_the_readme_show_version_1_4(client):
         total += len(ops)
     assert total == 20
     listed = [x for x in README.splitlines() if x.startswith("- ") and ": `" in x[:20]]
-    assert len(listed) == 14 and sum(x.count("`") // 2 for x in listed) == 151
+    assert len(listed) == 16 and sum(x.count("`") // 2 for x in listed) == 178
     for kind in ("shift-end", "incident-account"):
         assert f"`{kind}`" in README
     assert "tests/test_version_1_4.py" in README and "tests/test_version_1_4.py" in TEXT
