@@ -409,7 +409,8 @@ def build(ctx: Ctx):
          "Work out the premium adjustment pro rata for a change",
          "Work out, under rule SR-6, what a mid-term change costs or returns. For a change of premium send the effective date and "
          "the new annual premium: the answer gives the difference a year, the days in the period, the days that remain from the "
-         "effective date to the last day of the period, the amount, its kind (additional_premium, return_premium or no_change) "
+         "effective date to the last day of the period (to the last day of cover for a policy cancelled from a later day), the "
+         "amount, its kind (additional_premium, return_premium or no_change) "
          "and the working in a sentence. For a cancellation send the effective date as the cancellation date and cancellation as "
          "true: the answer gives the return premium for the days after that date, and works out nothing when the policy has an "
          "open claim (rule SR-4) or is not in force (cancelled already, or lapsed). Where an endorsement has moved the premium in the period, the return "
