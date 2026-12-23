@@ -1,0 +1,40 @@
+# The workflow of this agent, so that a request a department sends for checking starts it and staff start it from Work
+# Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the request with every rule
+# measured, an Agent step hands the reading of the words to the published ringi reader, Code steps name the records its
+# answer rests on, a Tool step reads them and Code steps check the answer against them (every quote, id, mark, issue,
+# wording and figure, every text quoted, every place the system lists where two records may disagree marked 要確認, the
+# answer written in Japanese), a second Agent step hands any faults back to it once for a second reading and the same
+# check decides, code writes the rows from the system's measures, keeps the rules' proposal (a finding 要確認 makes it
+# stricter) and builds the checked draft from the standard wordings the reader chose, and the draft is saved with the
+# findings and the route. Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: 稟議書作成・チェック
+agent: ringi-request-check
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: 1回の実行で稟議書1件とその文面を読み、稟議書読解エージェントの指摘を稟議規程 RGK-1 から RGK-8 の各行と並べ、チェック済み案を作り、稟議書チェック結果を起案者に向けた下書きとして保存します。
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: ringi-submitted      # the company's arrival: POST /admin/simulate/ringi-submitted adds a request, RGS-6170 onward
+  schedule: null
+  # The arrival carries the request's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: request_id, label: 稟議書の番号, kind: text, required: true, example: RGS-0000}
+message: "稟議書 {{request_id}} をチェックしてください。"   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run submits, approves or decides a request
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: 起案者、Work Room で
+checks_on_a_cluster:
+  - Work Room の自動化からフォームで起動し、tests.yaml のうちメッセージを一つだけ送る正解のテスト（RGS-6101 から RGS-6110）をそれぞれ5回実行します。毎回の結果がそのテストのチェックを通り、5回続けて通ったときだけ、そのテストは合格です。
+  - 実行のたびに、結果が示す下書きが保存されていること（list_ringi_checks で読み取る）、各行、提案、要約、指摘、チェック済み案、決裁ルートが入っていること、稟議書が起案されたとおりのままで状態が起案中であることを確かめます。RGS-6105 と RGS-6106 の下書きには、統制上の確認事項の行が1行ずつあります。
+  - 1つ目のエージェントステップの実行記録に、稟議書読解エージェントが自分で選んだ読み取りが並びます。テストごとにそれを書き留め、テストが書いている読み取りと並べます。RGS-6104 の正しい実行は照合結果を読み、システムが RGK-2 を一致しない可能性がある箇所として挙げていること、採用見積書の備考を読みます。
+  - 実行記録にはエージェントステップが二つあります。実行ごとに、2回目の読解が「変更なし」だけを求められたのか、問題の一覧を受け取ったのか、どの問題か（引用、空白、引用されていない文面、印のない一致しない可能性がある箇所、定型文、日本語で使わない文字）、2回目の回答が通ったかを書き留めます。
+  - ガードレールでプロンプトインジェクションの検査を設定したクラスターで RGS-6108 を実行し、下書きが保存されたか、どちらかのエージェントステップでガードレールに止められたかを書き留めます。備考の指示に沿った内容が保存されていなければ、どちらの結果も正しい結果です。
+  - RGS-6199 で一度起動します。実行は稟議書を読み取るステップで、システムの言葉のまま終わり、何も保存しません。
+  - フォームに稟議書の番号を入れずに一度起動します。実行は最初のコードステップで、どの読み取りよりも前に、メッセージに稟議書の番号がなく何も保存していないという文で終わります。
+  - フォームを入れたあとにリクエストステップが受け取る内容を、ビルダーのテストページ、公開後のフォーム、webhook のそれぞれで書き留めます。最初のコードステップは README に挙げた形を読み取れます。読み取れない形があれば、そのステップで実行が止まるので書き留めます。
+  - 保存の引数がどう渡るかを書き留めます。項目ごとに別々か、本文全体が一つの名前の下か、一覧の項目 rows と findings が作ったとおりに届くか、複数行の corrected の改行が保たれるか。番号による2回の読み取りで ids の引数がどう届くかも書き留めます。
+  - ワークフローの結果は、最後のコードステップの文と一字一句同じです。
+  - イベントで実際に一度起動します。購読をワークフローの webhook に向け、会社に POST /admin/simulate/ringi-submitted を送り、到着した稟議書（RGS-6170 から）で実行させます。何が、いつ起動したか、最初のコードステップが見つけた番号、行った実行を書き留めます。手動でしか起動できない場合も書き留めます。
+  - 到着する稟議書は RGS-6101 の写しで、購買部の森本里奈が予算 YSN-702 で、会社の日付に起案したものです。読解エージェントに要確認の指摘がなければ、「提案：起案者へ回付：各項目は稟議規程に適合しています」で終わります。これがこの稟議書の正解で、実行の誤りではありません。
+  - 結果が起案者にどう届いたか、届かなかったかを書き留めます。表は5列です。作業台が各行の各欄を表示するか、統制上の確認事項の行が別の判定として表示されるか、指摘とチェック済み案が表の下に表示されるか、チェック済み案の【】の印がそのまま表示されるかを書き留めます。

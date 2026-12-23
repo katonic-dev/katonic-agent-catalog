@@ -1,0 +1,189 @@
+# ビジネス文書・議事録作成, Code step 4: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second. The same text as chosen_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ISO_DAY = r"\d{4}-\d{2}-\d{2}"
+NOTHING = "何も保存していません。"
+MOST_IDS = 40
+ID = r"(?<![A-Za-z0-9])(?:BSA|HSB|BSK|HYG|MNE|MND|MNG)-\d+(?![0-9])"
+CHECKS = ("BSK-1", "BSK-2", "BSK-3", "BSK-4", "BSK-5", "BSK-6", "BSK-7")
+MINUTES = "議事録"
+KINDS = ("社外文書", "社内文書", "議事録")
+MEETS = "適合"
+MISSING = "項目不足"
+RANK_SHORT = "職位不足"
+DATES_APART = "日付の不一致"
+NOT_APPLICABLE = "対象外"
+STANDINGS = ("適合", "不適合", "項目不足", "職位不足", "日付の不一致", "対象外")
+NEITHER = "どちらが正しいかは判断していません。"
+READ_KEYS = ("id", "kind", "department_id", "prepared_by", "submitted_at", "number", "dated_as_written", "dated", "addressee", "sender", "sender_line", "confirmer", "subject", "opening", "greeting", "paragraphs", "closing", "items", "ends_with_ijou", "attachments_listed", "attachments_on_file", "sheet", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_check", "department", "entity", "prepared_by", "sender", "confirmer", "submitted_written_out", "dated_written_out", "required_parts", "check_measures", "standing_by_check", "duplicate_numbers", "control_sentence", "records_that_may_disagree", "phrases_for_this_kind")
+MEASURE_KEYS = ("check", "title", "standing", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _and(items):
+    """A list written out: 甲、乙および丙."""
+    items = list(items)
+    return items[0] if len(items) == 1 else "、".join(items[:-1]) + "および" + items[-1]
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _jp_day(iso):
+    """2026-11-28 as 2026年11月28日."""
+    iso = str(iso or "")
+    if not re.match(ISO_DAY, iso):
+        return iso
+    return "%s年%d月%d日" % (iso[:4], int(iso[5:7]), int(iso[8:10]))
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def chosen_ids(first, second, result, case, asked=""):
+    """The ids to read for the answer the rest of the graph uses: the first where the first check passed, else the second."""
+    passed = (_loaded(result) or {}).get("passed") is True
+    return answer_ids(first if passed else second, case, asked)
+
+
+def _measures(case):
+    return _worked(case)["check_measures"]
+
+
+def _measure(case, check):
+    return [m for m in _measures(case) if m["check"] == check][0]
+
+
+def _empty(value):
+    return not value if not isinstance(value, list) else not [v for v in value if str(v).strip()]
+
+
+def _meeting(case):
+    return (case.get("sheet") or {}).get("meeting") or {}
+
+
+def _part(case, part):
+    """The value of a part the rules name, as the draft holds it."""
+    m = _meeting(case)
+    return {
+        "文書番号": case.get("number"), "日付": case.get("dated_as_written"), "宛名": (case.get("addressee") or {}).get("text"),
+        "発信者": case.get("sender_line") if case.get("sender") else None, "作成者": case.get("sender"),
+        "件名": case.get("subject"), "会議名": case.get("subject"), "頭語": case.get("opening"), "時候の挨拶": case.get("greeting"),
+        "本文": case.get("paragraphs"), "結語": case.get("closing"), "以上": case.get("ends_with_ijou"),
+        "日時": m.get("held_on") and m.get("time"), "場所": m.get("place"), "出席者": m.get("attendees"),
+        "議題": m.get("agenda"), "決定事項": m.get("decisions"), "宿題事項": m.get("actions"),
+    }.get(part)
+
+
+def _measure_faults(case):
+    """Each standing held to the record beside it, where the read gives the record."""
+    faults, worked = [], _worked(case)
+    bsk1 = _measure(case, "BSK-1")
+    facts = bsk1.get("facts") or {}
+    missing = [p for p in worked["required_parts"] if _empty(_part(case, p))]
+    short = bool(missing or facts.get("missing") or facts.get("absent") or facts.get("unlisted"))
+    if (bsk1["standing"] == MISSING) is not short or not set(missing) <= set(facts.get("missing") or []):
+        faults.append("BSK-1 の判定は%sですが、文書案には%s" % (bsk1["standing"], "%sがありません" % _and(missing) if missing else "必要な項目がそろっています"))
+    bsk2 = _measure(case, "BSK-2")
+    if (bsk2["standing"] == NOT_APPLICABLE) is not (case["kind"] == MINUTES and not case.get("number")):
+        faults.append("BSK-2 の判定は%sですが、この文書は%sです" % (bsk2["standing"], case["kind"]))
+    person = case.get("confirmer") if case["kind"] == MINUTES else case.get("sender")
+    if _measure(case, "BSK-6")["standing"] == RANK_SHORT and not person:
+        faults.append("BSK-6 の判定は職位不足ですが、文書案に発信者または確認者が登録されていません")
+    bsk7 = _measure(case, "BSK-7")
+    held_on, dated = _meeting(case).get("held_on"), case.get("dated")
+    apart = bool(case["kind"] == MINUTES and held_on and dated and held_on > dated)
+    if (bsk7["standing"] == DATES_APART) is not apart:
+        faults.append("BSK-7 の判定は%sですが、作成日は%s、会議の開催日は%sです" % (bsk7["standing"], _jp_day(dated), _jp_day(held_on) or "なし"))
+    if bsk7["standing"] == DATES_APART and NEITHER not in bsk7["sentence"]:
+        faults.append("BSK-7 の判定は日付の不一致ですが、説明にどちらが正しいかは判断していないことが書かれていません")
+    for x in worked["duplicate_numbers"]:
+        if not isinstance(x, dict) or x.get("number") != case.get("number") or not _plain(x.get("sentence")) \
+                or x["sentence"] not in worked["control_sentence"]:
+            faults.append("文書番号の重複 %s が、この文書の文書番号または統制上の確認事項の説明と一致しません" % (x.get("id") if isinstance(x, dict) else x))
+    if worked["duplicate_numbers"] and bsk2["standing"] == MEETS:
+        faults.append("文書発信簿に同じ文書番号がありますが、BSK-2 の判定は適合です")
+    for item in worked["records_that_may_disagree"]:
+        if not isinstance(item, dict) or item.get("check") not in CHECKS or not _plain(item.get("sentence")):
+            faults.append("一致しない可能性がある箇所の一つに、BSK-1 から BSK-7 の項目または説明がありません")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The check read of the draft, held to the draft asked for and to the parts the check is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("文書案の読み取り結果が、文書チェックの読み取りではありません。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("メッセージの番号は %s ですが、読み取った文書案は %s です。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s の読み取り結果に%sがありません。文書チェック結果はこれらから書きます。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["check_measures"] or not (worked["department"] or {}).get("id") or case["kind"] not in KINDS:
+        raise SystemExit("総務・文書システムが %s の照合結果、部署または文書の種類を示していないため、チェックできません。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["check_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("照合の一つに%sがありません" % "、".join(lacks))
+        elif m["standing"] not in STANDINGS:
+            faults.append("%s の判定「%s」は、次のいずれでもありません：%s" % (m["check"], m["standing"], "、".join(STANDINGS)))
+        elif not _plain(m["title"]) or not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("%s の照合に名称、説明または出典がありません" % m["check"])
+    if not faults and tuple(m["check"] for m in worked["check_measures"]) != CHECKS:
+        faults.append("照合の項目は%sですが、文書チェック結果には%sが必要です" % ("、".join(m["check"] for m in worked["check_measures"]), "、".join(CHECKS)))
+    if not faults and worked["standing_by_check"] != {m["check"]: m["standing"] for m in worked["check_measures"]}:
+        faults.append("項目ごとの判定が、各照合の判定と一致しません")
+    for k in ("duplicate_numbers", "records_that_may_disagree", "phrases_for_this_kind", "required_parts"):
+        if not faults and not isinstance(worked[k], list):
+            faults.append("%s が一覧になっていません" % k)
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s の読み取り結果が食い違っています：%s。%s" % (case["id"], "。".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the draft names: its department, the drafter, the sender, the confirmer of minutes and any document
+    of the register with the same number."""
+    ids = [case["department_id"], case["prepared_by"]] + [case[k] for k in ("sender", "confirmer") if case.get(k)]
+    return _once(ids + [x["id"] for x in _worked(case)["duplicate_numbers"]])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the draft, the records it names and every id the answer names,
+    as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_document_check}}
+first = r'''$n_document_reader.text'''
+second = r'''$n_document_reader_second_reading.text'''
+result = r'''$n_check_the_first_answer.result'''
+print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_document.result")), end="")

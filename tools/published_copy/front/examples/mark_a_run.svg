@@ -10,7 +10,7 @@
 <text class="bar" x="410" y="21" text-anchor="middle">a simulated bank, on a laptop</text>
 <g clip-path="url(#screen)"><g class="scroll">
 <text class="l prompt m0" x="18" y="65" xml:space="preserve"><tspan class="dim">$ </tspan>python examples/mark_a_run.py</text>
-<text class="l head m1" x="18" y="84" xml:space="preserve">Meridian Trust Bank, a simulated bank, is up on http://127.0.0.1:51501, on its date 2026-11-24.</text>
+<text class="l head m1" x="18" y="84" xml:space="preserve">Meridian Trust Bank, a simulated bank, is up on http://127.0.0.1:59912, on its date 2026-11-24.</text>
 <text class="l text m2" x="18" y="103" xml:space="preserve"></text>
 <text class="l head m3" x="18" y="122" xml:space="preserve">The task: The customer&#x27;s card ending 4821 is lost. Block it.</text>
 <text class="l text m4" x="18" y="141" xml:space="preserve"></text>
@@ -42,7 +42,7 @@
 <text class="l text m28" x="18" y="635" xml:space="preserve">    cards  CRD-2001</text>
 <text class="l text m29" x="18" y="654" xml:space="preserve">      block_note: nothing -&gt; &quot;The customer reported it lost.&quot;</text>
 <text class="l text m30" x="18" y="673" xml:space="preserve">      block_reason: &quot;&quot; -&gt; &quot;lost&quot;</text>
-<text class="l text m31" x="18" y="692" xml:space="preserve">      blocked_at: nothing -&gt; &quot;2026-12-19T09:43:06+00:00&quot;</text>
+<text class="l text m31" x="18" y="692" xml:space="preserve">      blocked_at: nothing -&gt; &quot;2026-12-23T18:10:42+00:00&quot;</text>
 <text class="l text m32" x="18" y="711" xml:space="preserve">      blocked_by: nothing -&gt; &quot;mark_a_run.py&quot;</text>
 <text class="l text m33" x="18" y="730" xml:space="preserve">      status: &quot;active&quot; -&gt; &quot;blocked&quot;</text>
 <text class="l text m34" x="18" y="749" xml:space="preserve"></text>
@@ -53,7 +53,7 @@
 <text class="cap c1" x="410" y="545" text-anchor="middle">Every system is an MCP server and an API.</text>
 <text class="cap c2" x="410" y="545" text-anchor="middle">A script plays the agent. It blocks a lost card, and a guessed argument is refused.</text>
 <text class="cap c3" x="410" y="545" text-anchor="middle">Then the bank says what was called and what changed. One record.</text>
-<g class="card"><rect y="34" width="819" height="529" fill="#0d1117"/><text class="big" x="410" y="292" text-anchor="middle">19 simulated companies to test AI agents on</text><text class="small" x="410" y="324" text-anchor="middle">Apache-2.0 · github.com/katonic-dev/katonic-simulated-companies</text></g>
+<g class="card"><rect y="34" width="819" height="529" fill="#0d1117"/><text class="big" x="410" y="292" text-anchor="middle">20 simulated companies to test AI agents on</text><text class="small" x="410" y="324" text-anchor="middle">Apache-2.0 · github.com/katonic-dev/katonic-simulated-companies</text></g>
 </g>
 <rect x="0.5" y="0.5" width="818" height="562" rx="7.5" fill="none" stroke="#30363d"/>
 </svg>

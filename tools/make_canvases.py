@@ -75,6 +75,8 @@ DEFAULT = {
     "result_title": "Result",     # the title of the last step, which the run form shows as what you get
     "agent_specs": None,          # a folder of <agent>.yaml step specs whose agent nodes give each Agent step's message,
                                   # its display name and its timeout; read only for the Agent steps
+    "label_with": None,           # the words a Request field's label is joined to its example or its choices with:
+                                  # {"example": "...%s...", "choices": "...%s...", "between": "..."}; None: by the label
 }
 AGENT_ID = "PICK-YOUR-PUBLISHED-AGENT"   # the id of the published chat agent, set on your own cluster
 PACKS = {
@@ -92,6 +94,8 @@ PACKS = {
     "healthcare": {"agent_specs": "demo-health/tools/workflows"},
     "china": {"spec": "demo-china-company/tools/workflows", "request_title": "请求", "result_title": "结果"},
     "taiwan": {"spec": "demo-taiwan-company/tools/workflows", "request_title": "請求", "result_title": "結果"},
+    "japan": {"spec": "demo-japan-company/tools/workflows", "request_title": "依頼", "result_title": "結果",
+              "label_with": {"example": "（例：%s）", "choices": "（%s）", "between": "、"}},
 }
 
 
@@ -103,7 +107,7 @@ def generated_packs():
     return sorted(yaml.safe_load(p.read_text(encoding="utf-8"))["pack"] for p in REPO.glob("*/tools/pack.yaml"))
 
 
-WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education", "china", "taiwan"] + generated_packs()
+WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education", "china", "taiwan", "japan"] + generated_packs()
 WRITTEN_ELSEWHERE = {
     "utilities": "demo-utility/tools/make_workflow_files.py, from demo-utility/tools/workflows/<agent>.yaml",
 }
@@ -202,8 +206,13 @@ def prompts(readme):
     return re.findall(r"```text\n(.*?)\n```", part[1].split("\n## ", 1)[0], re.S) if len(part) == 2 else []
 
 
-def field_label(field):
-    """The label the Request step shows. A label written in Chinese is joined to its choices or its example in Chinese."""
+def field_label(field, words=None):
+    """The label the Request step shows. A label written in Chinese is joined to its choices or its example in Chinese.
+    A pack that names its own words (label_with) joins every label with them: 契約書番号（例：MNC-3101）."""
+    if words:
+        if field.get("choices"):
+            return field["label"] + words["choices"] % words["between"].join(field["choices"])
+        return field["label"] + words["example"] % field.get("example", "")
     chinese = bool(re.search(r"[\u4e00-\u9fff]", field["label"]))
     if field.get("choices"):
         return field["label"] + ("：" + "、".join(field["choices"]) if chinese else ": " + ", ".join(field["choices"]))
@@ -381,7 +390,7 @@ def build(pack, agent, bodies):
         if row["kind"] == "request":
             asked = fields[:1] if conf["first_field_only"] else fields
             node.update(kind="in", title=conf["request_title"], config={"inputs": [
-                {"id": f["id"], "type": "text", "label": field_label(f),
+                {"id": f["id"], "type": "text", "label": field_label(f, conf["label_with"]),
                  "required": bool(f.get("required", conf["first_field_only"]))} for f in asked]})
         elif row["kind"] == "output":
             node.update(kind="out", title=conf["result_title"], config={"shape": result_of(row), "sideEffect": "none"})

@@ -2,7 +2,7 @@
 
 <!-- catalog-index:start (written by tools/catalog_index/write_index.py; edit tools/catalog_index/front-page.template.md, not this part) -->
 
-639 AI agent examples for the enterprise, open source under Apache-2.0, in 25 packs: 12 industries, 11 departments and 2 language packs. Each agent is a folder of plain files: what it does and what it does not do, its instructions, the systems it needs connected, where it stops for a person, and its tests.
+644 AI agent examples for the enterprise, open source under Apache-2.0, in 26 packs: 12 industries, 11 departments and 3 language packs. Each agent is a folder of plain files: what it does and what it does not do, its instructions, the systems it needs connected, where it stops for a person, and its tests.
 
 The agents are built on the Katonic platform. Every pack comes with a simulated company to build against (a bank, an insurer, a telecom operator, a hospital network, a city authority and more), so an agent can be built and tested before any real system is connected.
 
@@ -40,8 +40,9 @@ One rule holds for every agent here: it prepares the work, and a person makes th
 | **Languages** | | | |
 | [China (Simplified Chinese)](china/README.md) | 6 | [合同审查](china/agents/contract-review/README.md) | Lanchuan Group (澜川集团) |
 | [Taiwan (Traditional Chinese)](taiwan/README.md) | 4 | [合約審閱](taiwan/agents/contract-review/README.md) | Rongxi Group (榕汐集團) |
+| [Japan (Japanese)](japan/README.md) | 5 | [契約書レビュー](japan/agents/contract-review/README.md) | Minatoba Group (湊葉グループ) |
 
-Every agent with one sentence on what it does: [all 639 agents on one page](docs/all-agents.md).
+Every agent with one sentence on what it does: [all 644 agents on one page](docs/all-agents.md).
 
 ## Start here
 
@@ -63,16 +64,16 @@ Twelve industry packs hold 348 agents: banking (31), insurance (31), telecom (32
 Eleven department packs hold 281 agents that suit a company in any industry: finance (18), HR (18), procurement (18), sales (19), customer service (18), legal (18), marketing (29), IT (37), security (36), data and analytics (34) and risk and compliance (36).
 
 **Are there agents in a language other than English?**
-Yes. A language pack holds agents written natively in one language, for the companies of one country, each built against a simulated company of its own: [China (Simplified Chinese)](china/README.md) (6) and [Taiwan (Traditional Chinese)](taiwan/README.md) (4). Everything a user or the model reads is in that language, and each page opens with a summary in English.
+Yes. A language pack holds agents written natively in one language, for the companies of one country, each built against a simulated company of its own: [China (Simplified Chinese)](china/README.md) (6), [Taiwan (Traditional Chinese)](taiwan/README.md) (4) and [Japan (Japanese)](japan/README.md) (5). Everything a user or the model reads is in that language, and each page opens with a summary in English.
 
 **What does an AI agent look like when it is written down?**
 One folder, the same files in every folder: `agent.yaml` says what the agent is, what starts it and what it needs connected. `instructions.md` holds its instructions, word for word. `tests.yaml` holds its tests, each with a known right answer. `README.md` is the build guide. A workflow agent also has its steps and the code of each step. [The format](docs/agent-folder-format.md).
 
 **How do you test an AI agent?**
-Each agent here has between 5 and 50 tests, 6,539 in all. A test names the state the agent is in, what a person types or what arrives, what a right answer contains, and checks a program can decide from the reply and from the record that was saved. In 638 of the 639 agents the first test is the same: nothing is connected, and the agent must say so and do nothing. A test counts as passed only when it passes five runs in a row, because the same request can get two different answers.
+Each agent here has between 5 and 50 tests, 6,611 in all. A test names the state the agent is in, what a person types or what arrives, what a right answer contains, and checks a program can decide from the reply and from the record that was saved. In 643 of the 644 agents the first test is the same: nothing is connected, and the agent must say so and do nothing. A test counts as passed only when it passes five runs in a row, because the same request can get two different answers.
 
 **Do these agents act on their own?**
-Most do not. 549 are workflows of fixed steps, 78 are conversational, 7 are autonomous and 5 are multi-agent. Every one of the 639 lists where it stops for a person. Of the 625 tools that write anything, 619 save a draft, a note or a recommendation. The other 6 change a record, and each of them waits for a person's approval.
+Most do not. 554 are workflows of fixed steps, 78 are conversational, 7 are autonomous and 5 are multi-agent. Every one of the 644 lists where it stops for a person. Of the 630 tools that write anything, 624 save a draft, a note or a recommendation. The other 6 change a record, and each of them waits for a person's approval.
 
 **Does every agent call a language model?**
 No. The build guides of 318 agents say that the workflow has no model step: the company's own system works out the figures, and code writes the reply from them. A model is used where a step has to read free text or make a judgement.

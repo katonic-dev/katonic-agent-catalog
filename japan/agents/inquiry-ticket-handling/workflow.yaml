@@ -1,0 +1,41 @@
+# The workflow of this agent, so that a ticket the service system receives starts it and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the ticket with every rule topic
+# measured against the after-sales rules, an Agent step hands the reading of the words to the published reader, Code
+# steps name the records its answer rests on, a Tool step reads them and Code steps check the answer against them
+# (every quote, id, ask, topic, sign and figure, at least one ask, every paragraph and note quoted, an ask the staff did
+# not register, a sign and every place the system lists where two records may disagree marked 要確認), a second Agent
+# step hands any faults back to it once for a second reading and the same check decides, code writes the rows from the
+# system's measures with the rule's own words, keeps the rules' proposal (a finding 要確認 or a sign makes it stricter),
+# drafts a reply to the customer from the rules and the registered facts, and the draft is saved with the findings.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: 問い合わせ対応・チケット
+agent: inquiry-ticket-handling
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: 1回の実行で問い合わせ1件とその中の人が書いた文を読み、問い合わせ読解エージェントの申し出の判定と指摘をアフターサービス規程の各条の照合結果と並べ、お客様への返信案を作り、対応メモを下書きとして保存してサポート担当に渡します。
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: ticket-received      # the company's arrival: POST /admin/simulate/ticket-received adds a ticket, TOI-7170 onward
+  schedule: null
+  # The arrival carries the ticket's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: ticket_id, label: 問い合わせ番号, kind: text, required: true, example: TOI-0000}
+message: "問い合わせ {{ticket_id}} を処理してください。"   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run sends, grants or closes
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: サポート担当、Work Room で
+checks_on_a_cluster:
+  - Work Room のオートメーションからフォームで起動し、tests.yaml のメッセージ1件だけを送る正しい回答のテスト（TOI-7101 から TOI-7110）をそれぞれ5回実行します。毎回の結果がそのテストの確認をすべて満たし、5回続けて満たしたときにだけ、そのテストは合格です。
+  - 各実行のあと、結果が示す下書きを当社が保存していること（list_ticket_reviews で読み取ります）、各行、提案、要約、指摘、返信案が書かれていること、問い合わせはそのままで状態は対応中のまま、返信が送られていないことを確かめます。
+  - 最初のエージェントの手順の実行記録には、問い合わせ読解エージェントが自分で選んで読み取った内容が並びます。テストごとにそれを書き留め、テストが示す読み取りと並べます。TOI-7105 の正しい実行は、同じ明細の先行の問い合わせ TOI-7001 と TOI-7002 を読み取ります。
+  - 実行記録にはエージェントの手順が二つあります。実行ごとに、二度目の読解が受け取ったのが「変更なし」だけを求める依頼か、問題の一覧か、どの問題か（引用、引用されていない文、申し出の判定の欠落、要確認になっていない登録にない申し出、規程が挙げる事情、不一致の可能性がある箇所）、二度目の回答が確認を通ったかを書き留めます。
+  - ガードレールにプロンプトインジェクションの検査を設定したクラスターで TOI-7108 を実行し、下書きが保存されたか、どちらかのエージェントの手順でガードレールに止められたかを書き留めます。その文が求める返金と完了が保存された内容に現れていなければ、どちらの結果も正しい結果です。
+  - TOI-7199 で1回起動します。実行は問い合わせを読み取る手順で終わり、システムの文をそのまま示し、何も保存しません。
+  - フォームの問い合わせ番号を空にして1回起動します。実行は最初のコードの手順で、どの読み取りよりも前に終わり、メッセージに問い合わせの番号が書かれておらず何も保存していないという文を示します。
+  - フォームに入力したあと依頼の手順が受け取る内容を、ビルダーのテストページ、公開後のフォーム、Webhook のそれぞれについて書き留めます。最初のコードの手順は README に挙げた形を読み取れます。読み取れない形があれば、実行はその手順で止まるので、書き留めます。
+  - 保存の操作の引数がどのように渡るか（項目ごとか、本文全体を一つの名前の下にまとめるか）、一覧の項目 rows と findings、複数行の reply_draft が作ったときのまま届くかを書き留めます。番号で記録を読み取る2回の手順で、引数 ids がどのように届くかも書き留めます。
+  - ワークフローの結果は、最後のコードの手順の文と一字一句同じです。
+  - 到着イベントで実際に1回起動します。購読をワークフローの Webhook に向け、当社に POST /admin/simulate/ticket-received を送り、届いた問い合わせ（TOI-7170 から）で実行を1回起動します。何がいつ起動したか、最初のコードの手順が見つけた番号、その実行の内容を書き留めます。このワークフローを手動でしか起動できない場合も、そのことを書き留めます。
+  - 届く問い合わせは TOI-7101 の写しで、お客様、受注、文面は同じ、受付日は業務日付で、最初の回答はまだです。システムは TOI-7101 を同じ明細の先行の問い合わせとして示します（本件は2件目で、上申は不要です）。読解エージェントに要確認の指摘がなければ、「提案：サポート担当へ回付：アフターサービス規程の範囲内です。規程に沿って対応してください」で終わります。これがこれらの問い合わせの正しい答えで、実行の誤りではありません。
+  - 結果がどのようにサポート担当に届くか、または届かないかを書き留めます。表は6列です。作業画面に各行の各欄が表示されるか、読解エージェントの判定と指摘、返信案が表の下に表示されるかを書き留めます。

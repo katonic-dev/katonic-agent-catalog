@@ -1,0 +1,169 @@
+# 問い合わせ対応・チケット, Code step 4: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second. The same text as chosen_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "何も保存していません。"
+MOST_IDS = 40
+ID = r"(?<![A-Za-z0-9])(?:TOI|JCU|ASK|KKD|SHN|MNP|MNE|MNG|MND)-\d+(?![0-9])"
+TOPICS = ("ASK-1", "ASK-3", "ASK-4", "ASK-5", "ASK-6", "ASK-7", "ASK-8")
+UNMEASURED = "照合できません"
+IN_WARRANTY = "保証期間内"
+NO_RETURN_ASKED = "返品の申し出なし"
+COMPANY_PAYS = "当社負担"
+CUSTOMER_PAYS = "お客様負担"
+NO_VISIT = "訪問依頼なし"
+NO_SUM = "補償の申し出なし"
+OVER = "上限超過"
+TO_HEAD = "上申が必要"
+STANDINGS = {"ASK-1": ("保証期間内", "保証期間外", "保証対象外", "照合できません"), "ASK-3": ("返品の申し出なし", "返品期限内", "返品期限超過", "返品対象外", "照合できません"), "ASK-4": ("当社負担", "お客様負担", "照合できません"), "ASK-5": ("訪問依頼なし", "期限内", "期限超過"), "ASK-6": ("補償の申し出なし", "上限内", "上限超過", "照合できません"), "ASK-7": ("上申が必要", "上申は不要"), "ASK-8": ("期限内", "期限超過")}
+INSIDE = ("保証期間内", "返品の申し出なし", "返品期限内", "当社負担", "訪問依頼なし", "期限内", "補償の申し出なし", "上限内", "上申は不要")
+RETURN_ASKS = ("返品", "返金")
+REPAIR = "修理"
+RETURN = "返品"
+HEAD_COUNT = 3
+READ_KEYS = ("id", "customer_id", "account_id", "channel", "received_at", "order_id", "order_line", "registered_asks", "visit_requested", "amount_asked", "first_answer_at", "visit_arranged_at", "status", "handled_by", "message", "notes", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_review", "customer", "account", "seller", "handled_by", "received_written_out", "line", "asks", "signs", "topic_measures", "standing_by_topic", "earlier_tickets", "records_that_may_disagree", "rule_text")
+MEASURE_KEYS = ("topic", "title", "standing", "sentence", "source", "facts")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _and(items):
+    """A list written out: 甲、乙および丙."""
+    items = list(items)
+    return items[0] if len(items) == 1 else "、".join(items[:-1]) + "および" + items[-1]
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def chosen_ids(first, second, result, case, asked=""):
+    """The ids to read for the answer the rest of the graph uses: the first where the first check passed, else the second."""
+    passed = (_loaded(result) or {}).get("passed") is True
+    return answer_ids(first if passed else second, case, asked)
+
+
+def _measures(case):
+    return _worked(case)["topic_measures"]
+
+
+def _asks(case):
+    """The kinds of request the staff registered on the ticket."""
+    return list(case.get("registered_asks") or [])
+
+
+def _measure_faults(case):
+    """Each topic's mark held to the registered facts beside it, where the read gives them."""
+    faults, worked = [], _worked(case)
+    s, line, asks = worked["standing_by_topic"], worked["line"], _asks(case)
+    if (s["ASK-1"] == UNMEASURED) is not (line is None):
+        faults.append("保証期間の照合結果が%sですが、照合できる受注明細が%s" % (s["ASK-1"], "ありません" if line is None else "あります"))
+    if RETURN in asks and REPAIR not in asks:
+        want = CUSTOMER_PAYS
+    else:
+        want = {IN_WARRANTY: COMPANY_PAYS, UNMEASURED: UNMEASURED}.get(s["ASK-1"], CUSTOMER_PAYS)
+    if s["ASK-4"] != want:
+        faults.append("送料の負担の照合結果が%sですが、保証期間の照合結果は%sです" % (s["ASK-4"], s["ASK-1"]))
+    if line is not None and (s["ASK-3"] == NO_RETURN_ASKED) is bool([a for a in asks if a in RETURN_ASKS]):
+        faults.append("返品期限の照合結果が%sですが、登録された申し出の種類は%sです" % (s["ASK-3"], _and(asks) if asks else "なし"))
+    if (s["ASK-5"] == NO_VISIT) is bool(case["visit_requested"]):
+        faults.append("訪問の手配期限の照合結果が%sですが、訪問の依頼は%s" % (s["ASK-5"], "登録されています" if case["visit_requested"] else "登録されていません"))
+    if (s["ASK-6"] == NO_SUM) is not (case["amount_asked"] is None):
+        faults.append("補償の上限の照合結果が%sですが、申し出の額は%s" % (s["ASK-6"], "登録されていません" if case["amount_asked"] is None else "登録されています"))
+    earlier = worked["earlier_tickets"]
+    if not isinstance(earlier, list) or [x for x in earlier if not isinstance(x, dict) or x.get("ticket") in (None, case["id"])]:
+        faults.append("先行の問い合わせが一覧でないか、この問い合わせ自身を含んでいます")
+        earlier = []
+    should = len(earlier) + 1 >= HEAD_COUNT or s["ASK-6"] == OVER
+    if (s["ASK-7"] == TO_HEAD) is not should:
+        faults.append("上申の照合結果が%sですが、先行の問い合わせは%d件、補償の上限の照合結果は%sです" % (s["ASK-7"], len(earlier), s["ASK-6"]))
+    apart = line is not None and line.get("order_customer") != case["customer_id"]
+    if bool(worked["records_that_may_disagree"]) is not apart:
+        faults.append("不一致の可能性がある箇所が、問い合わせのお客様と受注のお客様が同じかどうかと合っていません")
+    for x in worked["records_that_may_disagree"]:
+        if not isinstance(x, dict) or not _plain(x.get("sentence")) or not isinstance(x.get("records"), list):
+            faults.append("不一致の可能性がある箇所に、説明または記録がありません")
+    told = [x.get("topic") for x in worked["rule_text"] if isinstance(x, dict)]
+    if told != [m["topic"] for m in _measures(case) if m["standing"] not in INSIDE]:
+        faults.append("規程の本文が、規程の範囲内でない条の本文になっていません")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the ticket, held to the ticket asked for and to the parts the handling note is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("問い合わせの読み取り結果が、対応用の読み取りになっていません。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("メッセージが示すのは %s ですが、読み取った問い合わせは %s です。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s の読み取り結果に、対応メモのもとになる%sがありません。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["topic_measures"] or not worked["asks"] or not worked["signs"]:
+        raise SystemExit("アフターサービスシステムが %s の照合結果、申し出の種類の一覧、または規程が挙げる事情の一覧を示していないため、対応できません。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["topic_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("照合の一つに%sがありません" % "、".join(lacks))
+        elif m["topic"] not in STANDINGS or m["standing"] not in STANDINGS[m["topic"]]:
+            faults.append("%sの照合結果「%s」は、その条の語句ではありません" % (m["topic"], m["standing"]))
+        elif not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("%sの照合に説明または出典がありません" % m["topic"])
+    if not faults and [m["topic"] for m in worked["topic_measures"]] != list(TOPICS):
+        faults.append("照合した条が%sですが、%sであるはずです" % ("、".join(str(m["topic"]) for m in worked["topic_measures"]), "、".join(TOPICS)))
+    if not faults and worked["standing_by_topic"] != {m["topic"]: m["standing"] for m in worked["topic_measures"]}:
+        faults.append("条ごとの照合結果が、各照合の結果と合っていません")
+    for k in ("records_that_may_disagree", "earlier_tickets", "rule_text"):
+        if not faults and not isinstance(worked[k], list):
+            faults.append("%s が一覧ではありません" % k)
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s の読み取り結果が食い違っています：%s。%s" % (case["id"], "。".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the ticket names: the customer, its account, the order, the staff member handling it and the
+    earlier tickets of the same customer on the same line."""
+    ids = [case["customer_id"], case["account_id"]] + ([case["order_id"]] if case.get("order_id") else [])
+    return _once(ids + [case["handled_by"]] + [x["ticket"] for x in _worked(case)["earlier_tickets"]])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the ticket, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_ticket_review}}
+first = r'''$n_ticket_reader.text'''
+second = r'''$n_ticket_reader_second_reading.text'''
+result = r'''$n_check_the_first_answer.result'''
+print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_ticket.result")), end="")

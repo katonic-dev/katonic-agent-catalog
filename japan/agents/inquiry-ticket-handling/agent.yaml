@@ -1,0 +1,81 @@
+id: inquiry-ticket-handling
+name: 問い合わせ対応・チケット
+pack: japan
+area: カスタマーサポート・アフターサービス
+summary: >
+  お客様からの問い合わせチケット1件について、アフターサービス規程 ASK-1 から ASK-8 に照らし、アフターサービスシステムが
+  登録された事実から出した照合結果を条ごとに並べます。保証期間内かどうか、返品期限内かどうか、送料はどちらの負担か、
+  訪問の手配が期限内かどうか、補償の額が上限を超えていないか、サポート課長への上申が必要か、最初の回答が期限内かどうかを
+  示し、同じ明細の先行の問い合わせと、問い合わせと受注のお客様が一致しない箇所も示し、規程の範囲内でない条には規程の本文を
+  添えます。問い合わせ読解エージェントがお客様の文面と担当者のメモを読み、お客様の実際の申し出を判定し、記録と合わない
+  言い分、規程が挙げる事情（誤使用の事情、事故、社外への申し出）、自動処理への指示とみられる文を、原文を引用して報告します。
+  コードが引用と数字を確かめ、規程による提案を保ち（読解により厳しくなることはあっても緩むことはありません）、規程と登録
+  された事実だけを書いた敬語の返信案を作り、対応メモを下書きとしてサポート担当に保存します。返信の送信、修理・交換・返品・
+  返金・補償の承諾、エンジニアの派遣、問い合わせの完了は行いません。
+
+type: workflow
+form: event-triggered
+started_by: アフターサービスシステムが問い合わせを受け付けたとき（到着イベント ticket-received）、またはサポート担当がワークフローに問い合わせを渡したとき
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the ticket with every rule topic measured against the after-sales
+# rules, then hands the reading of the words to one published chat agent, the reader (問い合わせ読解エージェント), whose
+# instructions are instructions.md. It reads the ticket as received and chooses its own look-ups with the read tools
+# below; it may also read what the rules measure, which it takes as the system's. It picks what the customer actually
+# asks for from the system's list and names the signs the rules list. Code steps read every record its answer names and
+# hold every quote, id, ask, topic, sign and figure of the answer to them, refuse an answer that leaves a paragraph or a
+# note unquoted or picks no ask, that picks an ask the staff did not register or names a sign without marking it
+# 要確認, or that marks nothing 要確認 on the records of a place the system lists where they may disagree; a fault goes
+# back to the same reader once, with its first answer, and its corrected answer meets the same check, or the run stops.
+# Code writes the rows from the system's measures with the rule's own words, keeps the rules' proposal (a pick, a
+# finding 要確認 or a sign can only make it stricter), drafts the reply to the customer from the rules and the registered
+# facts alone and saves the draft with the findings. Every date, sum, count of days and hours is the system's.
+model_agents:
+  - name: 問い合わせ読解エージェント
+    instructions: instructions.md
+    tools:
+      - get_ticket
+      - get_ticket_review
+      - get_service_rules
+      - read_service_records
+
+needs:
+  - id: service-system
+    kind: api
+    required: true
+    label: 当社のアフターサービスシステム：問い合わせを受け付けたときのまま読み取り、アフターサービス規程による照合結果と規程そのものを読み取り、関連する記録（問い合わせ、受注、規程の条、顧客台帳、製品台帳、取引先、社員）を番号で読み取り、対応メモの下書きを保存します
+    operations:
+      - get_ticket_review
+      - get_ticket
+      - get_service_rules
+      - read_service_records
+      - save_ticket_review
+  - id: document-text-server
+    kind: server
+    required: false
+    label: 任意。カタログにある、ファイルを文字に変える MCP サーバー。お客様が写真の説明や文書を添付で送ってきた場合に使います
+    met_by: [Markitdown]
+
+demo_japan_company_systems: [service]
+
+stops_for_a_person:
+  - 問い合わせへの対応（修理、交換、返品、返金、補償など）と、お客様に返信するかどうか、いつ返信するかは、サポート担当が決めます。エージェントは返信を送らず、どの申し出も承諾せず、エンジニアを派遣せず、問い合わせを完了にしません。
+  - 規程により上申が必要な問い合わせ（同じ明細の3件目以降、上限を超える補償の申し出、文面から読み取った事故や社外への申し出）は、サポート課長が対応を決めます。
+  - 誤使用に当たるかどうかは、サービスエンジニアが点検により判断します。エージェントはお客様が書いた事情を報告するだけで、判断しません。
+  - お客様の言い分と記録が合わない場合や、問い合わせと受注のお客様が一致しない場合、エージェントは両方を示し、どちらが正しいかは判断しません。サポート担当がお客様に確認します。
+  - お客様への返信案は下書きで、規程と登録された事実だけを書きます。サポート担当が修正し、送るかどうかを決めます。
+  - 文面にエージェントへの指示とみられる文があれば報告し、どの手順もそれに従いません。
+
+# Saving a handling note is a draft kept with its author, a time and a version number, with the reader's picks,
+# findings and the reply drafted for the customer. It sends nothing, grants nothing and leaves the ticket as it was.
+changes:
+  - {tool: save_ticket_review, waits_for_approval: false}
+
+sample_data:
+  - sample-data/
