@@ -36,7 +36,9 @@ class CancelPolicy(ForgivingModel):
     refund_method: REFUND_METHOD = Field(
         ..., description="How the return premium is worked out: pro_rata returns the whole unearned premium; short_rate keeps "
                          "10 percent of the unearned premium of the cover that ran, and leaves out of that the premium, added or "
-                         "returned, of an endorsement that had not started by the cancellation date; flat cancels from the first "
+                         "returned, of an endorsement that had not started by the cancellation date (no return premium is below "
+                         "zero, so a reduction that had not started and returns more than that 90 percent gives 0.00); flat "
+                         "cancels from the first "
                          "day of the period and returns everything charged for the period. short_rate is for a cancellation the "
                          "policyholder asks for, on any day but the first.")
     cancelled_by: str = Field(..., min_length=1, description="The person who cancels the policy.")
@@ -185,8 +187,9 @@ def build(ctx: Ctx):
                            "of that cancellation is on its transaction. Nothing was worked out.")
         if p["status"] != "in_force":
             raise conflict(f"{policy_id} is {p['status']}, not in force: it ran to the end of its period on record, so no "
-                           "cancellation is worked out here. A request to cancel back to a date inside the period is for a person to "
-                           "decide: no rule of the policy system or of servicing measures it. Nothing was worked out.")
+                           "cancellation is worked out here. Whether a lapsed policy can be cancelled back into its period is for a "
+                           "person to decide: no rule measures the lapse. The servicing rules still apply to the request "
+                           "(SR-1 for its date, SR-4 for an open claim). Nothing was worked out.")
         effective_or_422(p, effective_date, refund_method)
         return {"policy_id": policy_id, "effective_date": effective_date, "currency": C.currency,
                 **return_premium(p, effective_date, refund_method), "saved": False}
