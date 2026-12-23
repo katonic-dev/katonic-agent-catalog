@@ -106,7 +106,8 @@ WORDINGS = {
 def _dated(row: dict, today: date) -> dict:
     """A row of build_policies with its dates worked out from the insurer date: the period, the effective date of each
     endorsement and, for a policy built as cancelled, the first day without cover (cancelled_ago days before the insurer
-    date, 40 when the row does not say). That day is inside the period, or the build stops. A period has at least one
+    date, 40 when the row does not say). That day is inside the period and not after the insurer date, or the build stops:
+    a cancellation still to come is a pending one, on a policy in force. A period has at least one
     day, or the build stops: no premium can be worked out for the days of a period that has none."""
     term = row.pop("_term")
     if term < 1:
@@ -119,6 +120,10 @@ def _dated(row: dict, today: date) -> dict:
     if row["cancelled_on"] and not row["period_start"] <= row["cancelled_on"] <= row["period_end"]:
         raise ValueError(f"{row['policy_id']} is built as cancelled with effect from {row['cancelled_on']}, which is outside its "
                          f"period, {row['period_start']} to {row['period_end']}. Give the row a cancelled_ago inside the period.")
+    if row["cancelled_on"] and cancelled_ago < 0:
+        raise ValueError(f"{row['policy_id']} is built as cancelled with effect from {row['cancelled_on']}, after the insurer "
+                         f"date. A cancellation still to come is a pending one on a policy in force: give the row a "
+                         f"cancelled_ago of 0 or more.")
     for e in row["endorsements"]:
         e["effective"] = d_ago(today, e.pop("_effective_ago"))
     row["currency"] = C.currency
@@ -142,7 +147,7 @@ def _home(pid, holder, address, buildings, contents, deductible, start_ago, *, s
             "holder": holder, "address": address, "status": status, "_start_ago": start_ago, "_term": term, "status_note": note,
             "_cancelled_ago": cancelled_ago,
             "schedule": {"insured_home": address, "buildings_sum_insured": float(buildings), "contents_sum_insured": float(contents),
-                         "deductible": float(deductible), "alternative_accommodation_limit": round(buildings * 0.10, 2),
+                         "deductible": float(deductible), "alternative_accommodation_limit": accommodation_limit(buildings),
                          "listed_items": listed_items or [], "currency": C.currency},
             "endorsements": endorsements or []}
 
@@ -378,16 +383,40 @@ def annual_premium(policy: dict, on: str | None = None) -> float:
     return _premium_with(policy, changes_on(policy, on))
 
 
+ACCOMMODATION_SHARE = 0.10   # clause 3.3: the most paid for alternative accommodation, as a share of the buildings sum insured
+
+
+def accommodation_limit(buildings_sum_insured: float) -> float:
+    """The alternative accommodation limit that clause 3.3 works out from a buildings sum insured."""
+    return round(float(buildings_sum_insured) * ACCOMMODATION_SHARE, 2)
+
+
+def accommodation_limit_set_by(policy: dict, on: str | None) -> str | None:
+    """The endorsement whose own figure is the alternative accommodation limit on a date, or None when the limit follows
+    the buildings sum insured by clause 3.3. Of the endorsements in effect on the date, the latest that changes the
+    buildings sum insured or the limit decides: one that names the limit sets it; one that changes only the buildings sum
+    insured puts the limit back to the clause 3.3 share of the new figure."""
+    by = None
+    for e in endorsements_that_change(policy):
+        if on is not None and in_effect(policy, e, on):
+            if "alternative_accommodation_limit" in e["changes"]:
+                by = e["endorsement_id"]
+            elif "buildings_sum_insured" in e["changes"]:
+                by = None
+    return by
+
+
 def schedule_on(policy: dict, on: str) -> dict:
     """The schedule of one policy on a date: the schedule at the start of the period with the changes of every endorsement in
     effect on that date, which are the changes the premium on that date is rated on. The policy system, servicing, a renewal
     and a settlement all read it, so they hold one schedule. A limit that is worked out from a sum insured follows that sum
-    insured."""
+    insured: the alternative accommodation limit is the clause 3.3 share of the buildings sum insured unless the latest
+    endorsement that changes either names the limit (accommodation_limit_set_by)."""
     sched, changed = copy.deepcopy(policy["schedule"]), changes_on(policy, on)
     sched.update(copy.deepcopy(changed))
     if "buildings_sum_insured" in changed and "alternative_accommodation_limit" in sched \
-            and "alternative_accommodation_limit" not in changed:   # 10 percent of the buildings sum insured, clause 3.3
-        sched["alternative_accommodation_limit"] = round(sched["buildings_sum_insured"] * 0.10, 2)
+            and accommodation_limit_set_by(policy, on) is None:
+        sched["alternative_accommodation_limit"] = accommodation_limit(sched["buildings_sum_insured"])
     return sched
 
 

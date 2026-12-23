@@ -221,8 +221,18 @@ CANCELLATION_REASONS = {
 
 
 def interested_parties(policy: dict, on_iso: str) -> list[str]:
-    """A lender or another party the schedule names on a date. It must be told before the cover it relies on ends."""
+    """A lender or another party the schedule names on a date. It must be told of a cancellation. The company holds no notice
+    period for such a party and records no notice to it: a cancellation takes effect on its date, and the answer names the
+    party so that a person tells it."""
     return list(schedule_on(policy, on_iso).get("interested_parties", []))
+
+
+def told_to(parties: list[str]) -> str:
+    """The sentence a cancellation adds when the schedule names a party who must be told of it; empty when none."""
+    if not parties:
+        return ""
+    return (f" {' and '.join(parties)} {'is' if len(parties) == 1 else 'are'} named on the schedule as an interested party "
+            "and must be told of the cancellation.")
 
 
 def cancel_policy(data: dict, policy: dict, *, effective: str, reason: str, source: str, refund_method: str, by: str, role: str,

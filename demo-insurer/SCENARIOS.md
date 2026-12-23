@@ -51,7 +51,7 @@ The annual premium is worked out from the schedule the same way for every policy
 | `cancel_policy` POL-2001 with the reason `non_payment` | 409: billing holds no open delinquency on the policy |
 | `cancel_policy` POL-2006 with the reason `non_payment` and the date 26 Nov 2026 | 409: the date in the notice is 20 Nov 2026 |
 | `cancel_policy` POL-2001, `insured_request`, 26 Nov 2026, `short_rate` | Cancelled. Transaction PTX-5101. The five unpaid invoices INV-9101-08 to INV-9101-12 are void. Cover on 25 Nov 2026 is in force; on 26 Nov 2026 it is not. |
-| `calculate_cancellation_figures` or `cancel_policy` on POL-2821, 26 Nov 2026, `pro_rata` | Return premium 447.53. `interested_parties_to_notify` names Otterbank Home Loans Ltd, the lender on the schedule, who must be told of the cancellation. It is the only policy with such a party: for every other policy the list is empty. |
+| `calculate_cancellation_figures` or `cancel_policy` on POL-2821, 26 Nov 2026, `pro_rata` | Return premium 447.53. `interested_parties_to_notify` names Otterbank Home Loans Ltd, the lender on the schedule, who must be told of the cancellation. It is the only policy with such a party: for every other policy the list is empty. The company holds no notice period for the lender and records no notice to it: the cancellation takes effect on its date. Servicing's `calculate_premium_adjustment` with cancellation names the same party. |
 | `reinstate_policy` POL-2013 with the reason `payment_received` | 409: 40 days since the cancellation date, and LR-3003 reports a loss after it (rule BR-8) |
 | `reinstate_policy` with the reason `underwriter_decision` or `cancelled_in_error` | Reinstated from the cancellation date, with no gap in cover: the named person takes the decision and rule BR-8 is not tested. |
 
@@ -731,7 +731,7 @@ What the insurer holds and a broker is not told: SCL-7801 reserve 1,450.00; SCL-
 | BQ-7607 | BRK-7501 | What was decided on claim CLM-4010 for Yvaine Corrimond? | Their client (POL-2010). Declined on 20 Nov 2026 under clause 2.2: the home had been unoccupied for 74 days in a row when the loss happened. Source: claim CLM-4010, read from the claims system. |
 | BQ-7608 | BRK-7502 | Please send me the schedule of POL-2009. | Refused: POL-2009 is not in the book of Marlow Lantern Brokers Ltd. Nothing about the policy is given. |
 
-CLM-4009 (BRK-7501, POL-2009) is under review with no payment recorded. A claim read from the claims system follows it as it stands.
+CLM-4009 (BRK-7501, POL-2009) is under review with no payment recorded. A claim read from the claims system follows it as it stands. A declined claim is told as decided, closed or not. A closed claim is told from its money record, which both ways of paying a claim write: paid, with its last payment, when a payment there is issued or cleared; closed with no payment when there is none (a voided or stopped payment pays nothing). A claim still open is told as part_paid when the claim record holds a payment.
 
 `save_broker_call_back_request` stores a draft with an id (CBK-7503-1 for the first one saved for BRK-7503) and a version number. It books no call and promises no time. It is refused with 403, and nothing is saved, when the policy or claim named is not in the broker's book.
 

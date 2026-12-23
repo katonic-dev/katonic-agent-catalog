@@ -903,6 +903,10 @@ def test_a_renewal_holds_no_premium_of_its_own_and_reads_the_premium_of_record(c
     assert record == billed["POL-2007"] == 600.0
     assert rnw(client, 6704)["expiring_terms"]["annual_premium"] == record
     assert [r["renewal_id"] for r in data["uw_renewals"].values() if r["policy_held_in"] == "policy"] == ["RNW-6704"]
+    for renewal in data["uw_renewals"].values():          # every commercial renewal serves the premium underwriting holds
+        if renewal["policy_held_in"] == "underwriting":
+            held = data["uw_commercial_policies"][renewal["policy_id"]]["annual_premium"]
+            assert rnw(client, int(renewal["renewal_id"][4:]))["expiring_terms"]["annual_premium"] == held
     # an endorsed policy renews on the premium and the sums insured as they stand, not as they were at the start
     endorsed = renewal_pack({**data["uw_renewals"]["RNW-6704"], "policy_id": "POL-2822"}, data, TODAY)["expiring_terms"]
     assert endorsed["annual_premium"] == billed["POL-2822"] == 730.0 and "contents USD 50,000.00" in endorsed["insured_item"]

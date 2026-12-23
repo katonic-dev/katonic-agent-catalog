@@ -95,7 +95,11 @@ def _account(today, policies, number, policy_id, plan, first_due_ago, paid, *, m
     An invoice is billed 20 days before it falls due and never before the first day of the period, the day the policy
     system wrote the policy (BR-2)."""
     policy = policies[policy_id]
-    broker = next(name for bid, name, *_ in BROKERS if bid == broker_id) if broker_id else None   # the name on the register
+    names = {bid: name for bid, name, *_ in BROKERS}
+    if broker_id and broker_id not in names:
+        raise ValueError(f"Account {number} for {policy_id} is billed through {broker_id}, which is not a broker on the register "
+                         f"({', '.join(names)}). An agency bill account is collected by one of those brokers.")
+    broker = names[broker_id] if broker_id else None   # the name on the register
     premium = annual_premium(policy)
     count = INSTALMENTS[plan]
     each = round(premium / count, 2)

@@ -13,7 +13,7 @@ from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, paged, reg
 from ..lifecycle import (cancel_policy as apply_cancellation, interested_parties, measure_delinquency, open_delinquency, account_of_policy,
-                         reinstate_policy as apply_reinstatement, reinstatement_position)
+                         reinstate_policy as apply_reinstatement, reinstatement_position, told_to)
 from ..seed_policy import cover_on, long_date, return_premium, schedule_on
 
 KEY = "policy"
@@ -175,7 +175,8 @@ def build(ctx: Ctx):
          "returns everything charged for the period. The answer "
          "gives the working, line by line. It is the premium for the period, not what the policyholder has paid: the billing "
          "system holds that. It saves nothing and changes nothing. `interested_parties_to_notify` lists a lender or another "
-         "party the schedule names, who must be told before the cancellation: it is empty for most policies. Refused with 409 "
+         "party the schedule names, who must be told of the cancellation: it is empty for most policies. The company holds no "
+         "notice period for such a party and records no notice to it. Refused with 409 "
          "when the policy is not in force (cancelled already: the return premium of that cancellation is on its transaction; "
          "or lapsed: its period ran to its end, so there is no cancellation), when the date is outside the policy period, when "
          "flat is asked for any day but the first, or when short_rate is asked for the first day, on which nothing is earned "
@@ -201,8 +202,9 @@ def build(ctx: Ctx):
          "to cancelled from the effective date, adds a cancellation transaction with the reason, who asked for it, the refund "
          "method and the return premium, and makes void the unpaid invoices of the billing system that fall due on or after that "
          "date. When the schedule names an interested party, such as a lender, the answer and the transaction list it in "
-         "`interested_parties_to_notify`: that party must be told of the cancellation. Refused with 409 when the policy is not "
-         "in force, when the date is outside the policy period, when flat is asked for any day but the first, when short_rate "
+         "`interested_parties_to_notify`: that party must be told of the cancellation. The company holds no notice period for "
+         "such a party and records no notice to it: the cancellation takes effect on its date. Refused with 409 when the policy "
+         "is not in force, when the date is outside the policy period, when flat is asked for any day but the first, when short_rate "
          "is asked for the first day or for a cancellation the insurer makes (the source is insurer, or the reason is "
          "non_payment, underwriting_reasons or misrepresentation: a short rate is kept only when the policyholder cancels), "
          "or when the reason is non_payment and the billing system does not give cancellation as the next step of an open "
@@ -241,8 +243,7 @@ def build(ctx: Ctx):
                                      "by": {"name": body.cancelled_by, "role": "policy administration"}})
             st.save()
         parties = done["interested_parties_to_notify"]
-        told = (f" {' and '.join(parties)} {'is' if len(parties) == 1 else 'are'} named on the schedule as an interested party "
-                "and must be told of the cancellation." if parties else "")
+        told = told_to(parties)
         return {"applied": True, "kind": "change", "policy_id": policy_id, "status": "cancelled",
                 "transaction": done["transaction"], "figures": done["figures"], "invoices_voided": done["invoices_voided"],
                 "interested_parties_to_notify": parties,
