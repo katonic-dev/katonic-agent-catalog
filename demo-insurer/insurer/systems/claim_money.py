@@ -312,7 +312,8 @@ def add_operations(app, ctx, claim_or_404):
     @reg(app, "post", "/claims/{claim_id}/close", "close_claim", "Close a claim (change)",
          "Close a claim. This is a change and needs the name of the person who closes it. Refused with 409, with the figures, "
          "when the claim is already closed, when a reserve is still outstanding (a final payment or a reserve set to nothing "
-         "releases it), when a payment is issued and has not cleared, or when the outcome is paid_in_full and nothing was paid. "
+         "releases it), when a payment is issued and has not cleared, or when the outcome is paid_in_full and no indemnity was "
+         "paid (an expense payment, such as a loss adjuster's fee, does not pay the claim). "
          "An open recovery does not stop a claim from closing: money received later is recorded after the claim is reopened.")
     def close_claim(body: CloseClaim, claim_id: str = clm_p):
         claim = claim_or_404(claim_id)
@@ -324,8 +325,9 @@ def add_operations(app, ctx, claim_or_404):
                            "reserve set to nothing releases it. Nothing was changed.")
         if t["paid_and_not_yet_cleared"] > 0:
             raise conflict(f"{usd(t['paid_and_not_yet_cleared'])} is issued on {claim_id} and has not cleared. Nothing was changed.")
-        if body.outcome == "paid_in_full" and t["total_paid"] <= 0:
-            raise conflict(f"Nothing was paid on {claim_id}, so it cannot close as paid_in_full. Nothing was changed.")
+        if body.outcome == "paid_in_full" and t["paid_indemnity"] <= 0:
+            raise conflict(f"No indemnity was paid on {claim_id}, so it cannot close as paid_in_full: an expense payment, such as "
+                           "a loss adjuster's fee, does not pay the claim. Nothing was changed.")
         with st.lock:
             ledger = ledger_of(claim_id, create=True)
             claim["status"] = "closed"

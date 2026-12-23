@@ -233,7 +233,8 @@ def test_a_policy_built_as_cancelled_stops_on_a_day_inside_its_period():
         _dated(row(status="cancelled", cancelled_ago=21), today)                                      # the day before it started
     # the build writes a cancellation for non-payment, which takes effect only on a date that has come
     assert _dated(row(status="cancelled", cancelled_ago=0), today)["cancelled_on"] == TODAY
-    with pytest.raises(ValueError, match="POL-9999 is built as cancelled with effect from 2026-11-27, after the insurer date"):
+    with pytest.raises(ValueError, match="POL-9999 is built as cancelled with effect from 2026-11-27, after the insurer date. "
+                                         "The build writes the cancellation as one for non-payment"):
         _dated(row(status="cancelled", cancelled_ago=-1), today)
     # a period that has ended: its last day builds, the day after stops
     def ended(ago):          # started 400 days back, 365 days long, so its last day is 36 days back
@@ -1347,11 +1348,16 @@ def test_the_accommodation_limit_follows_the_latest_endorsement_and_every_reader
     assert (limit["from"], limit["to"]) == (22000.0, 30000.0) and limit["sentence"] == (
         "With it, the alternative accommodation limit, 10 percent of the buildings sum insured by clause 3.3, went from "
         "USD 22,000.00 to USD 30,000.00.")
-    # G2-06: a field that is not money is written as it is, a list of records by their names
+    # a field that is not money is written with every digit, a record by its name and value, an empty text as none
     policy["endorsements"].append({"endorsement_id": "END-G", "title": "Items", "text": "", "effective": "2026-11-06",
-                                   "changes": {"listed_items": ["Gold watch"], "year_built": 1998}})
+                                   "changes": {"listed_items": [{"description": "Ring", "value": 2500.0}], "year_built": 1998,
+                                               "legal_expenses_limit": 1234567.0, "insured_home": ""}})
     rows = {(r["endorsement_id"], r["field"]): r for r in get(client, f"/servicing/policies/POL-2822/as-it-stands?on={TODAY}")["changed_by_endorsement"]}
-    assert rows[("END-G", "listed_items")]["sentence"] == "END-G, effective 6 Nov 2026, changed the listed items from none to Gold watch."
+    assert rows[("END-G", "listed_items")]["sentence"] == (
+        "END-G, effective 6 Nov 2026, changed the listed items from none to Ring (USD 2,500.00).")
+    assert rows[("END-G", "legal_expenses_limit")]["sentence"].endswith("from none to 1234567.")
+    assert rows[("END-G", "insured_home")]["sentence"].endswith("changed the insured home from "
+                                                              f"{policy['schedule']['insured_home']} to none.")
     assert rows[("END-G", "year_built")]["sentence"] == "END-G, effective 6 Nov 2026, changed the year built from none to 1998."
     assert rows[("END-C", "interested_parties")]["sentence"] == (
         "END-C, effective 5 Nov 2026, changed the interested parties from none to Harrowgate Lending Ltd.")
@@ -1443,6 +1449,8 @@ def test_a_lender_is_named_by_billing_and_servicing_as_by_the_policy_system(clie
         "Otterbank Home Loans Ltd is named on the schedule as an interested party and must be told of the cancellation.")
     outside = get(client, "/servicing/policies/POL-2821/premium-adjustment?effective_on=2030-01-01&cancellation=true")
     assert (outside["kind"], outside["interested_parties_to_notify"]) == ("not_worked_out", lender)
+    undated = get(client, "/servicing/change-requests/CHG-7309/measure?change_type=cancellation")["premium_adjustment"]
+    assert (undated["kind"], undated["interested_parties_to_notify"]) == ("not_worked_out", lender)    # CHG-7309 is on POL-2821
     lent = store.data["policies"]["POL-2821"]
     lent["endorsements"].append({"endorsement_id": "END-J", "title": "Lender", "text": "", "effective": "2026-11-20",
                                  "changes": {"interested_parties": []}})
@@ -1471,6 +1479,8 @@ def test_an_account_names_its_broker_only_when_the_broker_collects_it():
     policies = build_policies(today)
     a, *_ = _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill", broker_id="BRK-7501")
     assert (a["broker_id"], a["broker"]) == ("BRK-7501", "Pennywhistle & Crane Insurance Brokers")
+    with pytest.raises(ValueError, match="billed through BRK-7502, but the register gives BRK-7501 as the broker who placed it"):
+        _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill", broker_id="BRK-7502")
     for broker_id in ("BRK-9999", "PRD-7101"):
         with pytest.raises(ValueError, match=f"billed through {broker_id}, which is not one of the brokers"):
             _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill", broker_id=broker_id)
@@ -1478,3 +1488,23 @@ def test_an_account_names_its_broker_only_when_the_broker_collects_it():
         _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, broker_id="BRK-7501")
     with pytest.raises(ValueError, match="Account 9199 for POL-2018 is agency_bill with no broker"):
         _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill")
+
+
+def test_the_clause_3_3_share_is_read_from_one_place(client, store, monkeypatch):
+    """With another share the limits, the servicing sentence and the settlement note all say it."""
+    import insurer.seed_policy as seed_policy
+    import insurer.seed_servicing as seed_servicing
+    import insurer.systems.claims as claims
+    for module in (seed_policy, seed_servicing, claims):
+        monkeypatch.setattr(module, "ACCOMMODATION_SHARE", 0.15)
+    store.data["policies"]["POL-2822"]["endorsements"].append(
+        {"endorsement_id": "END-B", "title": "Buildings", "text": "", "effective": "2026-11-01", "changes": {"buildings_sum_insured": 300000.0}})
+    rows = {(r["endorsement_id"], r["field"]): r for r in get(client, f"/servicing/policies/POL-2822/as-it-stands?on={TODAY}")["changed_by_endorsement"]}
+    assert rows[("END-B", "alternative_accommodation_limit")]["sentence"] == (
+        "With it, the alternative accommodation limit, 15 percent of the buildings sum insured by clause 3.3, went from "
+        "USD 22,000.00 to USD 45,000.00.")
+    claim = store.data["claims"]["CLM-4011"]
+    next(iter(claim["documents"].values())).setdefault("lines", []).append(
+        {"line_id": "LX", "description": "Hotel while the kitchen is repaired", "category": "alternative_accommodation", "amount": 60000.0})
+    line = next(r for r in post(client, "/claims/claims/CLM-4011/settlement/calculate", {"excluded_lines": []})["lines"] if r["line_id"] == "LX")
+    assert "15 percent of the buildings sum insured, by clause 3.3." in line["note"]

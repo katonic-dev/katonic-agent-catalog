@@ -165,18 +165,23 @@ def cover_on_date(policy: dict, on_iso: str, today_iso: str) -> dict:
 
 
 def shown(value, field: str = "") -> str:
-    """A field of a schedule in words: a money field in the currency, any other number as it is, a list by its items (a
-    record by its name), nothing as 'none'."""
+    """A field of a schedule in words: a money field in the currency, any other number with every digit, a list by its
+    items (a record by its name, with its value when it has one), nothing as 'none'. The money fields are MONEY_FIELDS."""
     if value is None or value == [] or value == "":
         return "none"
     if isinstance(value, bool):
         return "yes" if value else "no"
     if isinstance(value, (int, float)):
-        return usd(value) if field in MONEY_FIELDS else f"{value:g}" if isinstance(value, float) else str(value)
+        if field in MONEY_FIELDS:
+            return usd(value)
+        return format(value, "f").rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
     if isinstance(value, (list, tuple)):
         return ", ".join(shown(v) for v in value)
     if isinstance(value, dict):
-        return str(value.get("name") or value.get("description") or ", ".join(f"{k} {v}" for k, v in value.items()))
+        named = value.get("name") or value.get("description")
+        if not named:
+            return ", ".join(f"{k} {v}" for k, v in value.items())
+        return f"{named} ({usd(value['value'])})" if isinstance(value.get("value"), (int, float)) else str(named)
     return str(value)
 
 
@@ -529,7 +534,9 @@ def _not_measured(change: dict, data: dict, today_iso: str) -> dict:
             "refer_to": [], "next_step_by_the_rules": "ask_the_requester",
             "premium_adjustment": {"worked_out": False, "kind": "not_worked_out", "amount": None,
                                    "present_annual_premium": stands["annual_premium"], "new_annual_premium": None, "currency": C.currency,
-                                   "working": "", "note": "The request names no effective date, so no adjustment is worked out."},
+                                   "working": "", "note": "The request names no effective date, so no adjustment is worked out.",
+                                   **({"interested_parties_to_notify": list(stands.get("interested_parties") or [])}
+                                      if change["change_type"] == "cancellation" else {})},
             "gap_in_cover": {"checked": False, "gap_in_cover": None, "days_without_cover": None, "cover_ends_on": None,
                              "new_cover_starts_on": None, "sentence": "The request names no effective date, so no gap can be measured."},
             "points_to_raise_by_rule_sr_7": []}
@@ -808,10 +815,10 @@ def build_certificate_requests(today: date) -> dict:
         f"She says the yard will only let her in with a third party property limit of {C.n(1500000, 2)} on the certificate.")
     add("CRQ-7411", 1, "POL-2009", "Aurelia Crane, Pennywhistle & Crane Insurance Brokers, for the policyholder",
         "Millpond Court Residents Association", f"1 Millpond Court, Tallowby, {C.country}", iso_today,
-        [limit("buildings_sum_insured", 285000.0), limit("alternative_accommodation_limit", 28500.0)],
+        [limit("buildings_sum_insured", 285000.0), limit("alternative_accommodation_limit", accommodation_limit(285000))],
         f"For our client Teodor Brackwell, please prepare a certificate dated {long_date(iso_today)} for the Millpond Court Residents "
         f"Association, 1 Millpond Court, Tallowby. It should show a buildings sum insured of {C.n(285000, 2)}, the alternative "
-        "accommodation limit of 28,500.00 and the period of insurance. Aurelia Crane, Pennywhistle & Crane Insurance Brokers")
+        f"accommodation limit of {C.n(accommodation_limit(285000), 2)} and the period of insurance. Aurelia Crane, Pennywhistle & Crane Insurance Brokers")
     add("CRQ-7412", 1, "POL-2010", "Yvaine Corrimond, policyholder", "Heron Wharf Management Company Ltd",
         f"1 Heron Wharf, Port Ilvane, {C.country}", iso_today,
         [limit("contents_sum_insured"), {"kind": "interested_party", "party_name": "Heron Wharf Management Company Ltd"}],
