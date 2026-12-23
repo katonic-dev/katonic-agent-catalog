@@ -522,7 +522,7 @@ def _every_day(policy):
 
 def test_an_endorsement_dated_outside_the_period_moves_no_premium(store):
     from insurer.seed_policy import annual_premium, endorsement_premiums, premium_charged, return_premium
-    from insurer.seed_servicing import policy_as_it_stands
+    from insurer.seed_servicing import policy_as_it_stands, wording_on_date
     # dated before the period starts: the schedule is the schedule on the first day, so nothing is charged and nothing changes
     early_policies, early = _with(store, "POL-2822", ("2026-07-01", {"contents_sum_insured": 50000.0}))
     assert endorsement_premiums(early) == [] and premium_charged(early) == 610.0
@@ -548,6 +548,21 @@ def test_an_endorsement_dated_outside_the_period_moves_no_premium(store):
             "endorsements_in_effect", "endorsements_not_yet_in_effect", "endorsements_that_never_took_effect",
             "endorsements_outside_the_period")] == [[], [], [], ["END-2822-1"]]
         assert stands["annual_premium"] == 610.0
+        # the wording on the date reads the endorsements the same way
+        wording = wording_on_date({**store.data, "policies": late_policies}, "POL-2822", on, TODAY)
+        assert [e["in_effect_on_the_date"] for e in wording["endorsements"] if e["endorsement_id"] == "END-2822-1"] == [False], (on, fields)
+    # an endorsement with no change dated after the period ends is outside the period too: a waiver it adds is not held
+    text_policies, text_late = _with(store, "POL-2822")
+    text_late["endorsements"].append({"endorsement_id": "END-2822-9", "title": "Waiver of subrogation", "effective": "2027-08-15",
+                                      "text": "Rights of recovery are waived.", "waiver_in_favour_of": "Otterbank Home Loans Ltd"})
+    for on in (TODAY, "2027-08-20"):
+        stands = policy_as_it_stands({**store.data, "policies": text_policies}, "POL-2822", on, TODAY)
+        assert [e["endorsement_id"] for e in stands["endorsements_outside_the_period"]] == ["END-2822-9"], on
+        assert "END-2822-9" not in [e["endorsement_id"] for k in ("endorsements_in_effect", "endorsements_not_yet_in_effect",
+                                                                    "endorsements_that_never_took_effect") for e in stands[k]], on
+        assert stands["waiver_of_rights_of_recovery"]["held"] is False, on
+        wording = wording_on_date({**store.data, "policies": text_policies}, "POL-2822", on, TODAY)
+        assert [e["in_effect_on_the_date"] for e in wording["endorsements"] if e["endorsement_id"] == "END-2822-9"] == [False], on
     # one dated before the period is in the list for its side of the date as well, and says the same on either side
     for on, side in ((TODAY, "endorsements_in_effect"), ("2026-06-15", "endorsements_not_yet_in_effect")):
         early_lists = policy_as_it_stands({**store.data, "policies": early_policies}, "POL-2822", on, TODAY)
@@ -1075,6 +1090,22 @@ def test_a_short_rate_and_the_figures_are_refused_where_the_rules_give_none(clie
                                                       "refund_method": "pro_rata", "cancelled_by": "Maren Oakhill"}, 409)
     none = get(client, "/servicing/policies/POL-2003/premium-adjustment?effective_on=2026-04-30&cancellation=true")
     assert (none["worked_out"], none["amount"]) == (False, None) and "POL-2003 is lapsed, not in force" in none["note"]
+    # a request to cancel a lapsed policy back into its period is referred, in both systems
+    assert "goes to the servicing team leader" in lapsed.json()["detail"] and "goes to the servicing team leader" in none["note"]
+    # a change request on a policy cancelled from a later day is counted to its last day of cover: CHG-7308 on POL-2011,
+    # 156.00 x 11 / 365, and once the policy is reinstated a change is counted to the end of the period again
+    post(client, "/policy/policies/POL-2011/cancel", {"reason": "insured_request", "source": "insured", "effective_date": "2026-12-10",
+                                                      "refund_method": "pro_rata", "cancelled_by": "Maren Oakhill"})
+    measured = get(client, "/servicing/change-requests/CHG-7308")["premium_adjustment"]
+    assert (measured["amount"], measured["counted_to"]) == (4.7, "2026-12-09")
+    post(client, "/policy/policies/POL-2011/reinstate", {"reason": "cancelled_in_error", "reinstated_by": "Maren Oakhill"})
+    again = get(client, "/servicing/policies/POL-2011/premium-adjustment?effective_on=2026-11-01&new_annual_premium=1086")
+    assert (again["amount"], again["counted_to"]) == (141.04, "2027-09-26")
+    # an address change in the same rating area on a policy cancelled before its date keeps the reason nothing was worked out
+    post(client, "/policy/policies/POL-2001/cancel", {"reason": "insured_request", "source": "insured", "effective_date": "2026-11-20",
+                                                      "refund_method": "pro_rata", "cancelled_by": "Maren Oakhill"})
+    moved = get(client, "/servicing/change-requests/CHG-7301")["premium_adjustment"]
+    assert moved["worked_out"] is False and moved["note"].startswith("POL-2001 is cancelled with effect from 20 Nov 2026")
 
 
 def test_a_six_month_policy_has_one_return_premium_in_the_policy_system_and_in_servicing(store):
