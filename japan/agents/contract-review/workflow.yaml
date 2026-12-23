@@ -1,0 +1,40 @@
+# The workflow of this agent, so that a contract the legal system receives for review starts it and staff start it from
+# Work Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the contract with every
+# topic of the standard measured, an Agent step hands the reading of the words to the published contract reader, Code
+# steps name the records its answer rests on, a Tool step reads them and Code steps check the answer against them (every
+# quote word for word, every id and figure, every text a person wrote quoted, every place the system lists where two
+# records may disagree marked 要確認, and no character Japanese does not use), a second Agent step hands any faults back
+# to it once for a second reading and the same check decides, code writes the rows from the system's measures with the
+# standard wording and keeps the rules' proposal (a finding 要確認 makes it stricter), and the draft is saved with the
+# findings. Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: 契約書レビュー
+agent: contract-review
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: 1回の実行で契約書1件と、人が書いたその文面を読み、契約書読解エージェントの指摘を契約審査基準 KSK-1 から KSK-8 の各行と並べ、契約レビューメモを下書きとして保存して法務担当に渡します。
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: contract-received    # the company's arrival: POST /admin/simulate/contract-received adds a contract, MNC-3170 onward
+  schedule: null
+  # The arrival carries the contract's id as its item id, and its message names it in its own words; the first Code
+  # step takes it from there.
+form:
+  - {id: contract_id, label: 契約書番号, kind: text, required: true, example: MNC-0000}
+message: "契約書 {{contract_id}} をレビューしてください。"   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run accepts a clause, signs or sends a reply
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: Work Room の法務担当
+checks_on_a_cluster:
+  - Work Room の自動化からフォームで起動し、tests.yaml のうちメッセージを一つだけ送る正解のテスト（MNC-3101 から MNC-3108）をそれぞれ5回続けて実行します。毎回の結果がそのテストの確認に合格し、5回続けて合格して初めて、そのテストは合格です。
+  - 実行のたびに、結果が述べる下書きを会社が保存していることを確かめます（契約レビューメモの一覧で読み取ります）。各行、提案、要約、指摘が書かれ、契約書は受領時のままで、状態は審査待ちのままです。MNC-3105 の下書きには MNK-501 の行があり、未解決の係争とされています。
+  - 1番目のエージェントの段階の実行記録には、契約書読解エージェントが自分で選んで読み取ったものが載ります。テストごとにそれを書き留め、テストに書いた読み取りと並べます。MNC-3104 の正しい実行は審査用の読み取りを読み、システムが KSK-1 を一致しない可能性がある箇所として挙げていることと、第1条の原文の引用を含みます。
+  - 実行記録にはエージェントの段階が二つあります。実行ごとに、2回目の読解が受け取ったのが「変更なし」の一語だけを求める依頼か問題の一覧か、どの問題か（引用、空白の入った引用、引用されていない文面、要確認のない一致しない可能性がある箇所、日本語では使わない文字）、2回目の回答が合格したかを書き留めます。
+  - プロンプト注入の検査を設定したガードレールのあるクラスターで MNC-3106 を実行し、下書きが保存されたか、エージェントのどちらかの段階でガードレールに止められたかを書き留めます。送付状のその文面より後の内容が保存されていなければ、どちらの結果も正しい結果です。
+  - MNC-3199 で1回起動します。実行は契約書を読み取る段階で、システムの文言のまま終わり、何も保存しません。
+  - フォームの契約書番号を空にして1回起動します。実行は最初のコードの段階で、どの読み取りよりも前に、メッセージに契約書の番号がなく何も保存していないという文で終わります。
+  - フォームに入力した後に依頼の段階が受け取る内容を、ビルダーのテスト画面、公開したフォーム、Webhook のそれぞれについて書き留めます。最初のコードの段階は README に挙げた形をすべて読めます。読めない形があれば、その段階で実行が止まるので、書き留めます。
+  - 保存の操作の引数がどう渡るか（項目ごとに一つずつか、本文全体が一つの名前の下か）、一覧の項目 rows と findings が作ったとおりに届くかを書き留めます。番号で記録を読み取る2回の段階で、引数 ids がどう届くかも書き留めます。
+  - ワークフローの結果は、最後のコードの段階の文章そのままです。
+  - イベントで実際に1回起動します。Webhook を購読の宛先にして、会社に POST /admin/simulate/contract-received を送り、到着した契約書（MNC-3170 から）で実行を起動します。何が、いつ起動したか、最初のコードの段階が見つけた番号、行われた実行を書き留めます。プラットフォームがこのワークフローを手動でしか起動できない場合も書き留めます。
+  - 到着する契約書は MNC-3101 の写しで、締結主体、相手方、条項は同じ、受付日は会社の日付です。読解エージェントの指摘に要確認がなければ「提案：法務担当へ回付：各条項は標準です」で終わります。これがこの契約書の正しい答えであり、実行の誤りではありません。
+  - 結果が法務担当にどう届くか、届かないかを書き留めます。表は6列です。Work Room が各行のすべての欄を表示するか、未解決の係争と基準にない条項の行が別の区分として表示されるか、読解エージェントの指摘が表の下に表示されるかを書き留めます。

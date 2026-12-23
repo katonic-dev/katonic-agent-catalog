@@ -1,0 +1,154 @@
+# 契約書レビュー, Code step 4: print the ids to read for the answer the rest of the graph uses, the first where it passed, else the second. The same text as chosen_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "何も保存していません。"
+MOST_IDS = 40
+ID = r"(?<![A-Za-z0-9])(?:MNC|MNP|MNK|MNE|MNG|KSK)-\d+(?![0-9])"
+TOPICS = ("KSK-1", "KSK-2", "KSK-3", "KSK-4", "KSK-5", "KSK-6", "KSK-7", "KSK-8")
+MISSING = "必須条項なし"
+DISAGREE = "本文と別紙の不一致"
+NOT_AGREED = "定めなし"
+STANDINGS = ("標準", "許容", "基準外", "必須条項なし", "本文と別紙の不一致", "定めなし")
+NEITHER = "どちらが正しいかは判断していません。"
+READ_KEYS = ("id", "title", "kind", "entity_id", "counterparty_id", "requested_by", "received_at", "total_in_body",
+             "clauses", "annex", "cover_letter", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_review", "counterparty", "entity", "requested_by", "received_written_out", "our_side",
+               "annex_total", "topic_measures", "standing_by_topic", "topics_not_in_the_playbook", "open_disputes",
+               "dispute_sentence", "records_that_may_disagree", "playbook_wording")
+MEASURE_KEYS = ("topic", "title", "standing", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def chosen_ids(first, second, result, case, asked=""):
+    """The ids to read for the answer the rest of the graph uses: the first where the first check passed, else the second."""
+    passed = (_loaded(result) or {}).get("passed") is True
+    return answer_ids(first if passed else second, case, asked)
+
+
+def _yen(amount):
+    """1280000 as 1,280,000円."""
+    return "{:,}円".format(int(amount))
+
+
+def _measures(case):
+    return _worked(case)["topic_measures"]
+
+
+def _measure(case, topic):
+    return [m for m in _measures(case) if m["topic"] == topic][0]
+
+
+def _measure_faults(case):
+    """Each standing held to the record beside it, where the read gives the record."""
+    faults, worked = [], _worked(case)
+    held = {}
+    for cl in case["clauses"]:
+        if cl.get("topic"):
+            held.setdefault(cl["topic"], cl)
+    for m in _measures(case):
+        if (m["standing"] in (MISSING, NOT_AGREED)) is not (m["topic"] not in held):
+            faults.append("%s の区分は%sですが、契約書にはこの項目を定める条項が%s" % (
+                m["topic"], m["standing"], "ありません" if m["topic"] not in held else "あります"))
+    first = _measure(case, "KSK-1")
+    lines = (case["annex"] or {}).get("lines") or []
+    if "KSK-1" in held and lines:
+        body = int((held["KSK-1"].get("figures") or {}).get("amount", case["total_in_body"]))
+        apart = body != int(worked["annex_total"])
+        if (first["standing"] == DISAGREE) is not apart:
+            faults.append("KSK-1 の区分は%sですが、本文の契約金額は%s、別紙の明細の合計は%sです" % (
+                first["standing"], _yen(body), _yen(worked["annex_total"])))
+        if first["standing"] == DISAGREE and NEITHER not in first["sentence"]:
+            faults.append("KSK-1 の区分は本文と別紙の不一致ですが、説明にどちらが正しいかは判断していない旨がありません")
+    unheld = [cl["number"] for cl in case["clauses"] if not cl.get("topic")]
+    if [x.get("clause") for x in worked["topics_not_in_the_playbook"]] != unheld:
+        faults.append("基準にない条項が、契約書で項目の登録がない条項と一致しません")
+    for x in worked["open_disputes"]:
+        if not _plain(x.get("sentence")) or x["sentence"] not in worked["dispute_sentence"]:
+            faults.append("未解決の係争 %s の説明が係争の説明に含まれていません" % x.get("id"))
+    for item in worked["records_that_may_disagree"]:
+        if not isinstance(item, dict) or item.get("topic") not in TOPICS or not _plain(item.get("sentence")):
+            faults.append("一致しない可能性がある箇所に、KSK-1 から KSK-8 の項目または説明がないものがあります")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the contract, held to the contract asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("契約書の読み取り結果が、契約書の審査用の読み取りではありません。%s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("メッセージで指定されたのは %s ですが、読み取った契約書は %s です。%s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("%s の読み取り結果に、レビューの根拠となる %s がありません。%s" % (case["id"], "、".join(missing), NOTHING))
+    if not worked["topic_measures"] or not (worked["counterparty"] or {}).get("id"):
+        raise SystemExit("法務システムが %s の照合結果または相手方を示していないため、レビューできません。%s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["topic_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("照合結果の1件に %s がありません" % "、".join(lacks))
+        elif m["standing"] not in STANDINGS:
+            faults.append("%s の区分「%s」は、次のいずれでもありません：%s" % (m["topic"], m["standing"], "、".join(STANDINGS)))
+        elif not _plain(m["title"]) or not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("%s の照合結果に、名称、説明または出典がありません" % m["topic"])
+    if not faults and tuple(m["topic"] for m in worked["topic_measures"]) != TOPICS:
+        faults.append("照合結果の項目は%sですが、レビューには%sが必要です" % (
+            "、".join(m["topic"] for m in worked["topic_measures"]), "、".join(TOPICS)))
+    if not faults and worked["standing_by_topic"] != {m["topic"]: m["standing"] for m in worked["topic_measures"]}:
+        faults.append("項目ごとの区分が、照合結果の区分と一致しません")
+    if not faults and not isinstance(worked["records_that_may_disagree"], list):
+        faults.append("一致しない可能性がある箇所が一覧になっていません")
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("%s の読み取り結果に矛盾があります：%s。%s" % (case["id"], "。".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the contract names: its counterparty, the employee who asked for the review and the signing entity."""
+    return _once([case["counterparty_id"], case["requested_by"], case["entity_id"]])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the contract, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_contract_review}}
+first = r'''$n_contract_reader.text'''
+second = r'''$n_contract_reader_second_reading.text'''
+result = r'''$n_check_the_first_answer.result'''
+print(json.dumps(chosen_ids(first, second, result, case, "$n_find_the_contract.result")), end="")
