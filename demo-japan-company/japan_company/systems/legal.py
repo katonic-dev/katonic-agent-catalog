@@ -10,26 +10,38 @@ missing; a clause on a topic the standard does not hold is listed; an open dispu
 line. What the system can see from figures alone, a body amount that differs from the annex, it lists as a place where
 records may disagree. It reads no word a person wrote: the clauses, the annex note and the cover letter are given as
 received. The save keeps a draft review note with the rows, the proposal, the summary and any findings of a reader of
-the words. Nothing here accepts a clause, signs, seals, sends or changes a contract.
+the words.
+
+A reply to the counterparty is prepared and sent under the procedures (契約回答手続) KST-1 and KST-2. A legal officer or an
+agent saves it as a draft: the system measures the contract again and refuses a reply that leaves a point open, or that
+answers a mismatch between body and annex with anything but a question. A named member of the legal department, or its
+head where a clause is beyond the standard or a dispute is open, sends a saved reply once: that is a change, which marks the
+contract as answered. The message stays inside the simulation. Nothing here signs, seals or rewrites a contract.
 """
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import jp_date, jp_time, yen
-from ..seed_legal import ACCEPTABLE, BEYOND, DRAFTS_FIELD, PURCHASE, STANDARD, band_text
+from ..seed_legal import (ACCEPT, ACCEPTABLE, ALTERNATIVE, ANSWERED, ASK, BEYOND, DRAFTS_FIELD, PURCHASE, STANCES, STANDARD,
+                          USE_STANDARD, band_text, later_version)
 from ..seed_registry import counterparty_of, employee_of, entity_of, named
+from .action_shared import (Note, StaffId, VersionNumber, Words, acted, applied, head_of, note_for_open_points,
+                            only_department, refuse, saved_version, staff_or_404, who)
 from .text_shared import as_held, clean_choice, joined, received_only
 
 KEY = "legal"
 ORDER = 2
 TITLE = "法務"
-LINE = "契約審査基準 KSK-1 から KSK-8、審査待ちの契約書、係争案件、および下書きとして保存した契約レビューメモを扱います。"
+LINE = ("契約審査基準 KSK-1 から KSK-8、契約回答手続 KST-1 と KST-2、取引先から届いた契約書、係争案件、および下書きとして保存した"
+        "契約レビューメモと相手方への回答案を扱います。")
 SAMPLE_READ = ("get_contract", {"contract_id": "MNC-3101"}, "id", "MNC-3101")
 
 DRAFTS = {DRAFTS_FIELD: "contract_reviews"}
@@ -46,7 +58,11 @@ FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 NEITHER = "どちらが正しいかは判断していません。"
 CONTROL = "統制上の確認事項であり、特定の個人の責任を示すものではありません。"
 MOST_IDS = 40
-PREFIXES = {"MNC": "契約書", "MNP": "取引先", "MNK": "係争案件", "MNE": "社員", "MNG": "グループ会社", "KSK": "契約審査基準"}
+PREFIXES = {"MNC": "契約書", "MNP": "取引先", "MNK": "係争案件", "MNE": "社員", "MNG": "グループ会社", "KSK": "契約審査基準",
+            "KST": "契約回答手続"}
+STANCE = Literal[STANCES]  # type: ignore[valid-type]
+REPLIES = "replies"  # the field of the saved replies of a contract, in lg_replies
+POINT = re.compile(r"(KSK-\d+|第\d+条)(?=$|[\s(])")
 
 # How a figure of each topic is said, how the mark that puts a clause beyond the standard is said, and how each choice
 # of a topic of choices is said.
@@ -124,6 +140,43 @@ class Review(ForgivingModel):
         return clean_choice(value, PROPOSALS)
 
 
+class ReplyLine(ForgivingModel):
+    point: Words = Field(..., description=(
+        "答える項目。契約審査基準の番号、または契約書の条番号を書きます。例：KSK-7、第4条。番号のあとに名称を続けてもかまいません。"))
+    stance: STANCE = Field(..., description="答え方。次のいずれか：" + "、".join(STANCES) + "。")
+    wording: Note = Field("", description=(
+        "相手方に示す文言。別案を示すときと確認を求めるときは必ず書きます。標準文言で回答するときは基準の標準文言をそのまま書くか"
+        "空にします（空のときはシステムが標準文言を入れます）。受け入れるときは空でもかまいません。"))
+
+    @field_validator("stance", mode="before")
+    @classmethod
+    def _stance_as_written(cls, value):
+        return clean_choice(value, STANCES)
+
+    @model_validator(mode="after")
+    def _words_where_they_are_needed(self):
+        if self.stance in (ALTERNATIVE, ASK) and not self.wording:
+            raise ValueError(f"「{self.stance}」の行には、相手方に示す文言を wording に書いてください")
+        return self
+
+
+class Reply(ForgivingModel):
+    review_version: VersionNumber = Field(..., description="根拠とする保存済みの契約レビューメモの版番号。例：1。")
+    lines: list[ReplyLine] = Field(..., description=(
+        "答える項目ごとに1行。標準でも定めなしでもない項目と、基準にない条項のすべてに書きます。答える項目がない契約書では空の一覧に"
+        "します。"))
+    cover: Words = Field(..., description="相手方への送付状の文面。空欄は認めません。")
+    note: Note = Field("", description=(
+        "示した契約レビューメモに要確認または文中の指示の指摘があるときに、どのように確認したかを書きます（必須）。社内の記録で、"
+        "相手方には示しません。それ以外は空でもかまいません。"))
+    drafted_by: Note = Field("agent", description="作成者。自由に書きます。")
+
+
+class Sending(ForgivingModel):
+    reply_version: VersionNumber = Field(..., description="送信する保存済みの回答案の版番号。例：1。")
+    sent_by: StaffId = Field(..., description="送信する法務部の社員の番号。例：MNE-0000。")
+
+
 def _in(band: dict, v) -> bool:
     low, high = band.get("min"), band.get("max")
     if low is not None and (v <= low if band.get("above") else v < low):
@@ -146,8 +199,10 @@ def build(ctx: Ctx):
         "湊葉グループ（架空）の法務システムです。契約審査基準（KSK-1 から KSK-8。項目ごとの標準、許容、基準外の範囲と"
         "標準文言）、取引先から届いた審査待ちの購買契約・販売契約（各条項の原文、法務部が登録した項目と数値、別紙の見積明細と"
         "注記、相手方の送付状）、および当社と取引先との係争案件を保存しています。契約書を1回読み取ると、基準の各項目を照合した"
-        "結果が added_by_the_company に付きます。保存する契約レビューメモはすべて下書きで、条項を受け入れる、署名する、押印する、"
-        "回答を送る、契約書を変更するといった操作はありません。"))
+        "結果が added_by_the_company に付きます。保存する契約レビューメモと相手方への回答案はすべて下書きです。契約回答手続（KST-1 と "
+        "KST-2）により、法務部の社員の名で保存済みの回答案を送信し、契約書を回答済とすることができます。手続に反するものは断り、"
+        "何も変更しません。送信は模擬で、このシステムの外には何も送りません。署名、押印、契約の締結、契約書の条項を書き換える操作は"
+        "ありません。"))
     st = ctx.store
 
     def d() -> dict:
@@ -260,6 +315,7 @@ def build(ctx: Ctx):
                 p = d()["lg_playbook"][m["topic"]]
                 wording.append({"topic": m["topic"], "title": p["title"], "wording": p["wording"][c["kind"]]})
         entity = entity_of(d(), c["entity_id"]) or {}
+        later = later_version(d().get("lg_contracts", {}), c["id"])
         dispute_sentence = (" ".join(x["sentence"] for x in disputes) if disputes else
                             f"法務システムには、当社と{cp.get('name')}（{c['counterparty_id']}）との間の未解決の係争はありません。")
         return {**received_only(c, DRAFTS), "added_by_the_company": {
@@ -277,7 +333,83 @@ def build(ctx: Ctx):
             "dispute_sentence": dispute_sentence,
             "records_that_may_disagree": may_disagree,
             "playbook_wording": wording,
+            **({"revised_by": later["id"]} if later else {}),
         }}
+
+    # ------------------------------------------------------------ the reply to the counterparty
+    def procedure(ident: str) -> dict:
+        return d()["lg_procedures"][ident]
+
+    def replies_of(c: dict) -> dict:
+        """The saved replies of a contract, as the record the drafts are added to."""
+        ident = "KTH-" + c["id"].split("-")[1]
+        return d().get("lg_replies", {}).get(ident) or {"id": ident, "contract_id": c["id"], REPLIES: []}
+
+    def still_to_answer(c: dict, done: str) -> None:
+        """Refuses a contract that was answered, or in whose place the counterparty sent a revised one."""
+        if c["status"] == ANSWERED:
+            sent = next(v for v in replies_of(c)[REPLIES] if v["sent"])
+            raise refuse(f"{c['id']} は第{sent['version']}版の回答案を{who(employee_of(d(), sent['sent']['by']))}が送信し、回答済です。"
+                         "KST-2 により、回答は一つの契約書につき一度に限ります", done)
+        later = later_version(d().get("lg_contracts", {}), c["id"])
+        if later:
+            raise refuse(f"{c['id']} には改定版 {later['id']} が届いています。KST-2 により、改定版に回答します", done)
+
+    def points_of(c: dict) -> tuple:
+        """What a reply to this contract may answer, by number: each topic of the standard with its standing and wording,
+        and each clause on no topic. With them, the number to answer under for each clause that a topic measures."""
+        worked = whole(c)["added_by_the_company"]
+        clauses = {cl["number"]: cl for cl in c.get("clauses") or []}
+        points, under = {}, {}
+        for m in worked["topic_measures"]:
+            p = d()["lg_playbook"][m["topic"]]
+            points[m["topic"]] = {"title": m["title"], "standing": m["standing"], "standard": p["wording"][c["kind"]]}
+        for number, cl in clauses.items():
+            if cl.get("topic"):
+                under[number] = cl["topic"]
+            else:
+                points[number] = {"title": cl["heading"], "standing": UNHELD, "standard": None}
+        return points, under
+
+    def said_of(point: str, points: dict) -> str:
+        return f"{point}（{points[point]['title']}）"
+
+    def answered(c: dict, lines: list, done: str) -> list:
+        """The lines of a reply, each under the number of its point with the standing the system measures. Refuses a
+        reply that does not hold to KST-1."""
+        points, under = points_of(c)
+        out: dict = {}
+        for line in lines:
+            found = POINT.match(unicodedata.normalize("NFKC", line["point"]).upper())
+            asked = found.group(1) if found else line["point"]
+            point = under.get(asked, asked)
+            if point not in points:
+                raise refuse(f"「{line['point'][:40]}」は {c['id']} の条項にも契約審査基準の項目にもありません。KST-1 により、回答できるのは"
+                             "この契約書の条項と基準の項目です", done)
+            said, standing, standard = said_of(point, points), points[point]["standing"], points[point]["standard"]
+            stance, wording = line["stance"], line["wording"]
+            if point in out:
+                raise refuse(f"{said}への回答が2行あります。KST-1 により、一つの項目には一つずつ答えます", done)
+            if standing == DISAGREE and stance != ASK:
+                raise refuse(f"{said}は本文と別紙が一致していません。KST-1 により、「{ASK}」のほかに答えられません。"
+                             f"回答は「{stance}」となっています", done)
+            if stance == ACCEPT and standing in (MISSING, NOT_AGREED):
+                raise refuse(f"{said}を定める条項は {c['id']} にありません。KST-1 により、契約書にない条項を受け入れることはできません", done)
+            if stance == USE_STANDARD:
+                if standard is None:
+                    raise refuse(f"{said}は基準にない条項で、標準文言がありません。KST-1 により、「{USE_STANDARD}」は契約審査基準の"
+                                 "項目に限ります", done)
+                if wording not in ("", standard):
+                    raise refuse(f"{said}の文言が{c['kind']}の標準文言と異なります。KST-1 により、「{USE_STANDARD}」では標準文言をその"
+                                 f"まま用います。文言を変えるときは「{ALTERNATIVE}」とします", done)
+                wording = standard
+            out[point] = {"point": point, "title": points[point]["title"], "standing": standing, "stance": stance,
+                          "wording": wording}
+        left = [p for p, x in points.items() if x["standing"] not in (STANDARD, NOT_AGREED) and p not in out]
+        if left:
+            raise refuse(f"{joined([said_of(p, points) for p in left])}への回答がありません。KST-1 により、標準でない項目と基準にない"
+                         "条項のすべてに答えます", done)
+        return [out[p] for p in points if p in out]
 
     def record_as_held(ident: str) -> dict | None:
         prefix = ident.split("-")[0]
@@ -288,6 +420,8 @@ def build(ctx: Ctx):
             return d().get("lg_disputes", {}).get(ident)
         if prefix == "KSK":
             return d().get("lg_playbook", {}).get(ident)
+        if prefix == "KST":
+            return d().get("lg_procedures", {}).get(ident)
         if prefix == "MNP":
             return counterparty_of(d(), ident)
         if prefix == "MNE":
@@ -306,9 +440,18 @@ def build(ctx: Ctx):
         items = playbook()
         return listing(items, sentence=f"契約審査基準は{len(items)}項目で、{items[0]['id']} から {items[-1]['id']} までです。")
 
+    @reg(app, "get", "/contract-procedures", "get_contract_procedures", "契約回答手続 KST-1 と KST-2 の読み取り",
+         "相手方への回答案が何に答えるか、だれが回答を送信するかを定めた契約回答手続 KST-1 と KST-2 を読み取ります。各項目に番号、"
+         "名称、条文、答え方の一覧または担当する部署の番号を示します。契約書を照合する根拠となる契約審査基準 KSK-1 から KSK-8 とは"
+         "別のもので、照合の結果は変わりません。読み取りのみです。")
+    def get_contract_procedures():
+        items = list(d().get("lg_procedures", {}).values())
+        return listing(items, sentence=f"契約回答手続は{len(items)}項目（{joined([p['id'] for p in items])}）です。")
+
     @reg(app, "get", "/contracts", "list_contracts", "審査待ちの契約書の一覧",
          "法務システムが受け付けた契約書を、受領時のまま一覧にします。番号、件名、契約の種類（購買契約または販売契約）、"
-         "締結主体、相手方、審査の依頼者、受付日時、状態、本文の契約金額、各条項、別紙、送付状を示します。相手方と契約の種類で"
+         "締結主体、相手方、審査の依頼者、受付日時、状態（審査待ちまたは回答済）、本文の契約金額、各条項、別紙、送付状を示します。"
+         "改定版として届いた契約書では、revises に前の版の契約書番号を示します。相手方と契約の種類で"
          "絞り込めます。条項の照合は行わず、保存済みの契約レビューメモも示しません（drafts_on_file は件数だけを示します）。"
          "条件に合う契約書がない場合は、空の一覧と一文の説明を返します。読み取りのみです。")
     def list_contracts(counterparty_id: str | None = Query(None, description="この取引先との契約書だけを一覧にします。例：MNP-201。"),
@@ -334,7 +477,8 @@ def build(ctx: Ctx):
          "定めなし）、一文の説明、出典、数値）、topics_not_in_the_playbook（基準の項目に当たらない条項ごとに1件）、open_disputes"
          "（相手方との未解決の係争ごとに一文の説明。ないときは dispute_sentence がその旨を示します）、records_that_may_disagree"
          "（数値だけから分かる、二つの記録が一致しない可能性がある箇所。本文の契約金額と別紙の合計が異なる場合）、"
-         "playbook_wording（標準でない項目ごとの基準の標準文言）。数値が範囲の端にちょうど当たるときは、説明がどちらの区分に"
+         "playbook_wording（標準でない項目ごとの基準の標準文言）。相手方から改定版が届いた契約書では、revised_by に改定版の契約書番号も"
+         "示します。数値が範囲の端にちょうど当たるときは、説明がどちらの区分に"
          "当たるかを示します。システムは人が書いた文面を読みません。条項の原文、注記、送付状は受領時のまま示します。この読み取りは"
          "何も受け入れず、署名せず、送りません。登録のない番号には 404 を返し、その番号を示します。")
     def get_contract_review(contract_id: str = cid_p):
@@ -354,7 +498,7 @@ def build(ctx: Ctx):
     @reg(app, "get", "/records/read", "read_legal_records", "番号で指定した法務関係の記録の読み取り",
          "番号で指定した記録を一度に最大40件まで、システムが保存しているとおりに読み取ります。照合は行わず、保存済みの下書きも"
          "含みません。対象は契約書（MNC-）、取引先（MNP-）、係争案件（MNK-）、社員（MNE-）、グループ会社（MNG-）、契約審査基準の"
-         "項目（KSK-）です。各項目に番号、記録の種類、記録そのものを示します。登録のない番号は not_held に挙げ、ほかの番号は"
+         "項目（KSK-）、契約回答手続（KST-）です。各項目に番号、記録の種類、記録そのものを示します。登録のない番号は not_held に挙げ、ほかの番号は"
          "通常どおり読み取ります。読み取りのみです。")
     def read_legal_records(ids: str = Query(..., min_length=1, description=(
             "読み取る番号。カンマまたは空白で区切ります。例：MNC-3101, MNP-201, KSK-2。"))):
@@ -404,5 +548,74 @@ def build(ctx: Ctx):
         v = st.add_draft(c, DRAFTS_FIELD, payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "contract_id": c["id"], "draft": v,
                 "message": f"第{v['version']}版の契約レビューメモを {c['id']} に下書きとして保存しました。契約書は受領時のままです。"}
+
+    @reg(app, "get", "/contracts/{contract_id}/replies", "list_contract_replies", "契約書に保存された相手方への回答案の一覧",
+         "契約書1件に保存された相手方への回答案を、保存した順にすべて読み取ります。各版に、版番号、作成者、保存日時、根拠とした契約"
+         "レビューメモの版番号、各行（項目の番号と名称、保存時に照合した区分、答え方、文言）、送付状の文面、確認の内容（note。社内の"
+         "記録で、相手方には示しません）、sent に送信した社員と日付を示します。送信していない版の sent は空です。契約書の状態も示し"
+         "ます。保存がない場合は、空の一覧と一文の説明を返します。登録のない番号には 404 を返し、その番号を示します。読み取りのみです。")
+    def list_contract_replies(contract_id: str = cid_p):
+        c = contract_or_404(contract_id)
+        items = replies_of(c)[REPLIES]
+        sent = next((v for v in items if v["sent"]), None)
+        return listing(items, contract_id=c["id"], status=c["status"], sentence=(
+            f"{c['id']} には回答案が{len(items)}件保存されています。" + (
+                f"第{sent['version']}版を{jp_date(sent['sent']['on'])}に送信しました。" if sent else "送信したものはありません。")
+            if items else f"{c['id']} には回答案がまだ保存されていません。"))
+
+    @reg(app, "post", "/contracts/{contract_id}/replies", "save_contract_reply", "相手方への回答案を保存する（下書き）",
+         "契約書1件について、相手方への回答案を保存します。答える項目ごとに1行で、各行に項目の番号、答え方（" + "、".join(STANCES)
+         + "）、相手方に示す文言を書き、送付状の文面を付けます。これは下書きで、作成者、日時、版番号とともに保存し、前の版も残ります。"
+         "何も送信せず、契約書の状態も条項も変えません。システムは示した契約レビューメモの判定によらず、契約書を照合し直します。次の"
+         "場合は何も保存しません。登録のない契約書番号は 404。本文に誤りがあるとき、答え方が上の語のいずれでもないとき、送付状が空欄の"
+         "とき、別案を示す行または確認を求める行の文言が空欄のときは 422。次は 409（KST-1、KST-2）：回答済の契約書、改定版が届いた"
+         "契約書、示した版の契約レビューメモがないとき、契約書の条項にも基準の項目にもない番号、一つの項目への二つの回答、本文と別紙"
+         "が一致しない項目に確認を求める以外の答え方をしたとき、契約書にない条項を受け入れるとしたとき、標準文言で回答する行の文言が"
+         "標準文言と異なるとき、または標準文言がない条項のとき、標準でない項目または基準にない条項への回答が欠けているとき（欠けて"
+         "いる項目をすべて示します）、示したメモに要確認または文中の指示の指摘があるのに note が空欄のとき。")
+    def save_contract_reply(body: Reply, contract_id: str = cid_p):
+        done = "保存"
+        with st.lock:
+            c = contract_or_404(contract_id)
+            still_to_answer(c, done)
+            version = saved_version(c, DRAFTS_FIELD, body.review_version, "契約レビューメモ", done)
+            lines = answered(c, [x.model_dump() for x in body.lines], done)
+            note_for_open_points(version, body.note, "契約レビューメモ", done)
+            holder = replies_of(c)
+            d().setdefault("lg_replies", {})[holder["id"]] = holder
+            v = st.add_draft(holder, REPLIES, {"contract_id": c["id"], "review_version": version["version"], "lines": lines,
+                                               "cover": body.cover, "note": body.note, "sent": None}, body.drafted_by)
+            return {"applied": True, "kind": "draft", "contract_id": c["id"], "draft": v,
+                    "message": f"第{v['version']}版の回答案（回答{len(lines)}件）を {c['id']} に下書きとして保存しました。相手方には送信していません。"}
+
+    @reg(app, "post", "/contracts/{contract_id}/replies/send", "send_contract_reply", "保存済みの回答案を相手方に送信する（変更）",
+         "契約書1件に保存された回答案の一つの版を、法務部の社員の名で相手方に送信し、契約書の状態を回答済に変えます。送信した社員と"
+         "日付をその版に残します。送信は一つの契約書につき一度に限ります。送信は模擬で、このシステムの外には何も送りません。条項の"
+         "合意、署名、押印はしません。次の場合は断り、何も送信しません。登録のない契約書または社員の番号は 404。本文に誤りがあるとき、"
+         "社員番号が空欄のときは 422。次は 409（KST-1、KST-2）：回答済の契約書、改定版が届いた契約書、示した版の回答案がないとき、"
+         "照合し直した結果、回答案が KST-1 を満たさないとき、基準外の条項または相手方との未解決の係争がある契約書での法務部長以外の者、"
+         "法務部以外の者。")
+    def send_contract_reply(body: Sending, contract_id: str = cid_p):
+        done = "送信"
+        with st.lock:
+            c = contract_or_404(contract_id)
+            person = staff_or_404(d(), body.sent_by, done)
+            still_to_answer(c, done)
+            v = saved_version({"id": c["id"], REPLIES: replies_of(c)[REPLIES]}, REPLIES, body.reply_version, "回答案", done)
+            answered(c, v["lines"], done)
+            worked, department = whole(c)["added_by_the_company"], procedure("KST-2")["department"]
+            beyond = [f"{m['topic']}（{m['title']}）" for m in worked["topic_measures"] if m["standing"] == BEYOND]
+            disputes, head = [x["id"] for x in worked["open_disputes"]], head_of(d(), department)
+            why = ([f"基準外の条項 {joined(beyond)}"] if beyond else []) + ([f"未解決の係争 {joined(disputes)} "] if disputes else [])
+            if why and person["id"] != head["id"]:
+                raise refuse(f"{c['id']} には{'と'.join(why)}があります。KST-2 により法務部長の{who(head)}が送信します。{who(person)}は"
+                             "行えません", done)
+            only_department(d(), person, department, f"{c['id']} の回答の送信", "KST-2", done)
+            v["sent"], c["status"] = acted(st, person), ANSWERED
+            st.save()
+            cp = counterparty_of(d(), c["counterparty_id"]) or {}
+            return applied(f"{c['id']} の第{v['version']}版の回答案を{who(person)}の名で{cp.get('name')}（{c['counterparty_id']}）に送信し、"
+                           "回答済としました。送信は模擬で、システムの外には何も送っていません。署名と押印はしていません。",
+                           contract_id=c["id"], status=c["status"], reply=v)
 
     return app

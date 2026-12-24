@@ -237,7 +237,7 @@ def test_the_instructions_do_not_use_a_tests_own_case_as_an_example(folder):
 
 
 # Every id of the company: the registry's MN- sets and the prefixes of the business systems.
-IDS = r"(?<![A-Za-z0-9])(?:MN[A-Z]|KSK|SSK|SSN|KBR|RGK|TKB|RGS|YSN|BSK|HYG|HSB|BSA|ASK|KKD|SHN|JCU|TOI)-\d+(?![0-9])"
+IDS = r"(?<![A-Za-z0-9])(?:MN[A-Z]|KSK|SSK|SSN|KBR|RGK|TKB|RGS|YSN|BSK|HYG|HSB|BSA|ASK|KKD|SHN|JCU|TOI|KST|KTH|SST|SNK|SWK|RGT|BST|BNH|AST|KTE|HNS|HMN)-\d+(?![0-9])"
 
 
 # ---- workflow.yaml, for a workflow agent
