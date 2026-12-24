@@ -5,8 +5,10 @@ import importlib.util
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-from conftest import H
+from japan_company.app import create_app
+from conftest import H, make_env
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT.parent / "japan" / "agents" / "business-document-check"
@@ -57,6 +59,23 @@ def test_each_draft_is_checked_rule_by_rule(client, ident):
     assert [m["standing"] for m in worked["check_measures"]] == CASES[ident]
     assert worked["standing_by_check"] == {m["check"]: m["standing"] for m in worked["check_measures"]}
     assert worked["phrases_for_this_kind"] and all(read["kind"] in p["kinds"] for p in worked["phrases_for_this_kind"])
+
+
+@pytest.mark.parametrize("day", ["2027-04-01", "2027-04-02", "2027-04-03", "2027-04-05", "2027-04-09", "2027-04-12", "2027-04-20",
+                                 "2027-05-10", "2028-04-05"])
+def test_the_register_and_the_drafts_keep_one_fiscal_year_around_the_first_of_april(day):
+    """BSK-2: the numbers run per department and fiscal year. When a department's drafts are dated in a new fiscal year,
+    so are the entries the register holds before them, and each draft keeps its standing and its duplicate."""
+    c = TestClient(create_app(make_env(JAPAN_TODAY=day)))
+    for ident, standings in CASES.items():
+        worked = check(c, ident)["added_by_the_company"]
+        assert [m["standing"] for m in worked["check_measures"]] == standings, ident
+        assert [x["id"] for x in worked["duplicate_numbers"]] == (["HSB-307"] if ident == "BSA-4106" else [])
+    by_department = {}
+    for x in c.get("/office/issued-documents", headers=H).json()["items"]:
+        assert x["dated"] < day
+        by_department.setdefault(x["department_id"], set()).add(x["number"].split("-")[0])
+    assert all(len(years) == 1 for years in by_department.values()), by_department
 
 
 def test_the_number_and_the_greeting_follow_the_company_date(client):
@@ -126,7 +145,12 @@ def test_the_check_read_is_the_draft_as_submitted_with_the_checks_beside_it(clie
 
 
 def test_the_lists_filter_by_kind_and_department(client):
-    assert client.get("/office/documents", params={"kind": "議事録"}, headers=H).json()["count"] == 2
+    counted = {kind: client.get("/office/documents", params={"kind": kind}, headers=H).json()["count"]
+               for kind in ("社外文書", "社内文書", "議事録")}
+    assert counted == {"社外文書": 4, "社内文書": 3, "議事録": 2}
+    page = (ROOT / "scenarios" / "office.md").read_text(encoding="utf-8")
+    row = next(line for line in page.splitlines() if line.startswith("| チェック待ちの文書案 |"))
+    assert all(f"{kind}{n}件" in row for kind, n in counted.items()), row
     assert client.get("/office/documents", params={"department_id": "MND-10"}, headers=H).json()["count"] == 3
     issued = client.get("/office/issued-documents", params={"department_id": "MND-2"}, headers=H).json()
     assert [x["id"] for x in issued["items"]] == ["HSB-307", "HSB-309"]

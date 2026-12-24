@@ -220,8 +220,8 @@ def build(ctx: Ctx):
                           for s in steps)
 
     def others_in_window(x: dict) -> list:
-        """Other requests of the same department to the same supplier on the same budget line, drafted on the same day
-        or within the 30 days before this one."""
+        """Other requests of the same department to the same supplier on the same budget line, drafted within the 30
+        days before the day this one was drafted (RGK-6). One drafted on the same day is not before it."""
         if not x.get("supplier_id"):
             return []
         out = []
@@ -229,7 +229,7 @@ def build(ctx: Ctx):
             if y["id"] == x["id"] or y["department_id"] != x["department_id"] or y.get("supplier_id") != x["supplier_id"] \
                     or y.get("budget_id") != x.get("budget_id"):
                 continue
-            if 0 <= days_between(y["drafted_on"], x["drafted_on"]) <= SPLIT_DAYS:
+            if 1 <= days_between(y["drafted_on"], x["drafted_on"]) <= SPLIT_DAYS:
                 out.append(y)
         return sorted(out, key=lambda y: (y["drafted_on"], y["id"]))
 
