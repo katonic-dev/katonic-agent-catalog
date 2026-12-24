@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .company import C
 
+import copy
 from datetime import date, timedelta
 
 HOME_COUNTRY = C.country
@@ -102,10 +103,38 @@ WORDINGS = {
 }
 
 
+def _dated(row: dict, today: date) -> dict:
+    """A row of build_policies with its dates worked out from the insurer date: the period, the effective date of each
+    endorsement and, for a policy built as cancelled, the first day without cover (cancelled_ago days before the insurer
+    date, 40 when the row does not say). That day is inside the period and not after the insurer date, or the build stops:
+    the build writes the cancellation as one for non-payment, which takes effect only on a date that has come. A period has at least one
+    day, or the build stops: no premium can be worked out for the days of a period that has none."""
+    term = row.pop("_term")
+    if term < 1:
+        raise ValueError(f"{row['policy_id']} is built with a period of {term} days. Give the row a term of at least one day.")
+    start = today - timedelta(days=row.pop("_start_ago"))
+    end = start + timedelta(days=term) - timedelta(days=1)
+    row["period_start"], row["period_end"] = start.isoformat(), end.isoformat()
+    cancelled_ago = row.pop("_cancelled_ago")
+    row["cancelled_on"] = d_ago(today, cancelled_ago) if row["status"] == "cancelled" else None
+    if row["cancelled_on"] and not row["period_start"] <= row["cancelled_on"] <= row["period_end"]:
+        raise ValueError(f"{row['policy_id']} is built as cancelled with effect from {row['cancelled_on']}, which is outside its "
+                         f"period, {row['period_start']} to {row['period_end']}. Give the row a cancelled_ago inside the period.")
+    if row["cancelled_on"] and cancelled_ago < 0:
+        raise ValueError(f"{row['policy_id']} is built as cancelled with effect from {row['cancelled_on']}, after the insurer "
+                         f"date. The build writes the cancellation as one for non-payment, which takes effect only on a "
+                         f"date that has come: give the row a cancelled_ago of 0 or more.")
+    for e in row["endorsements"]:
+        e["effective"] = d_ago(today, e.pop("_effective_ago"))
+    row["currency"] = C.currency
+    return row
+
+
 def _motor(pid, holder, address, vehicle, registration, sum_insured, deductible, start_ago, *, status="in_force", term=365,
-           named_drivers=None, endorsements=None, note=""):
+           named_drivers=None, endorsements=None, note="", cancelled_ago=40):
     return {"policy_id": pid, "product": "private_motor", "wording_id": "TMI-MOT-01", "wording_version": "3",
             "holder": holder, "address": address, "status": status, "_start_ago": start_ago, "_term": term, "status_note": note,
+            "_cancelled_ago": cancelled_ago,
             "schedule": {"insured_vehicle": vehicle, "registration": registration, "sum_insured": float(sum_insured),
                          "deductible": float(deductible), "third_party_property_limit": 1000000.0,
                          "named_drivers": named_drivers or [], "currency": C.currency},
@@ -113,11 +142,12 @@ def _motor(pid, holder, address, vehicle, registration, sum_insured, deductible,
 
 
 def _home(pid, holder, address, buildings, contents, deductible, start_ago, *, status="in_force", term=365, listed_items=None,
-          endorsements=None, note=""):
+          endorsements=None, note="", cancelled_ago=40):
     return {"policy_id": pid, "product": "home", "wording_id": "TMI-HOM-02", "wording_version": "2",
             "holder": holder, "address": address, "status": status, "_start_ago": start_ago, "_term": term, "status_note": note,
+            "_cancelled_ago": cancelled_ago,
             "schedule": {"insured_home": address, "buildings_sum_insured": float(buildings), "contents_sum_insured": float(contents),
-                         "deductible": float(deductible), "alternative_accommodation_limit": round(buildings * 0.10, 2),
+                         "deductible": float(deductible), "alternative_accommodation_limit": accommodation_limit(buildings),
                          "listed_items": listed_items or [], "currency": C.currency},
             "endorsements": endorsements or []}
 
@@ -267,16 +297,7 @@ def build_policies(today: date) -> dict:
         _motor("POL-2733", "Ferdinand Hollis", f"12 Saltings Way, Tallowby, {C.country}", "Orrin Bay 1.4 hatchback, 2021", "TB-5807-F", 13500, 300, 30),
         _motor("POL-2734", "Marisol Penwarden", f"5 Kittiwake Row, Port Ilvane, {C.country}", "Tarn Vale 1.4 hatchback, 2020", "PI-4418-M", 12000, 300, 25),
     ]
-    policies = {}
-    for row in rows:
-        start = today - timedelta(days=row.pop("_start_ago"))
-        end = start + timedelta(days=row.pop("_term")) - timedelta(days=1)
-        row["period_start"], row["period_end"] = start.isoformat(), end.isoformat()
-        row["cancelled_on"] = d_ago(today, 40) if row["status"] == "cancelled" else None
-        for e in row["endorsements"]:
-            e["effective"] = d_ago(today, e.pop("_effective_ago"))
-        row["currency"] = C.currency
-        policies[row["policy_id"]] = row
+    policies = {row["policy_id"]: _dated(row, today) for row in rows}
     # A lender named on the schedule (CRQ-7409 asks for it under a slightly different name).
     policies["POL-2821"]["schedule"]["interested_parties"] = ["Otterbank Home Loans Ltd"]
     return policies
@@ -360,6 +381,68 @@ def annual_premium(policy: dict, on: str | None = None) -> float:
     Without a date it is the premium the policy was issued at. With a date it is the annual premium on that date: an
     endorsement in effect by then that changes a sum insured changes the premium with it."""
     return _premium_with(policy, changes_on(policy, on))
+
+
+ACCOMMODATION_SHARE = 0.10   # clause 3.3: the most paid for alternative accommodation, as a share of the buildings sum insured
+
+
+def accommodation_share_in_words() -> str:
+    """The clause 3.3 share as the sentences give it, read from ACCOMMODATION_SHARE each time."""
+    return f"{ACCOMMODATION_SHARE * 100:g} percent"
+
+
+def accommodation_limit(buildings_sum_insured: float) -> float:
+    """The alternative accommodation limit that clause 3.3 works out from a buildings sum insured."""
+    return round(float(buildings_sum_insured) * ACCOMMODATION_SHARE, 2)
+
+
+def accommodation_limit_set_by(policy: dict, on: str | None) -> str | None:
+    """The endorsement whose own figure is the alternative accommodation limit on a date, or None when the limit follows
+    the buildings sum insured by clause 3.3. Of the endorsements in effect on the date, the latest that changes the
+    buildings sum insured or the limit decides: one that names the limit sets it; one that changes only the buildings sum
+    insured puts the limit back to the clause 3.3 share of the new figure."""
+    by = None
+    for e in endorsements_that_change(policy):
+        if on is not None and in_effect(policy, e, on):
+            if "alternative_accommodation_limit" in e["changes"]:
+                by = e["endorsement_id"]
+            elif "buildings_sum_insured" in e["changes"]:
+                by = None
+    return by
+
+
+def schedule_on(policy: dict, on: str) -> dict:
+    """The schedule of one policy on a date: the schedule at the start of the period with the changes of every endorsement in
+    effect on that date, which are the changes the premium on that date is rated on. The policy system, servicing, a renewal
+    and a settlement all read it, so they hold one schedule. A limit that is worked out from a sum insured follows that sum
+    insured: the alternative accommodation limit is the clause 3.3 share of the buildings sum insured unless the latest
+    endorsement that changes either names the limit (accommodation_limit_set_by)."""
+    sched, changed = copy.deepcopy(policy["schedule"]), changes_on(policy, on)
+    sched.update(copy.deepcopy(changed))
+    if "buildings_sum_insured" in changed and "alternative_accommodation_limit" in sched \
+            and accommodation_limit_set_by(policy, on) is None:
+        sched["alternative_accommodation_limit"] = accommodation_limit(sched["buildings_sum_insured"])
+    return sched
+
+
+def interested_parties(policy: dict, effective: str) -> list[str]:
+    """A lender or another party who must be told of a cancellation that takes effect on a date: the parties the schedule
+    names on the last day of cover, the day before that date. An endorsement dated on the cancellation date or later never
+    takes effect, so it neither adds nor removes a party. A cancellation from the first day of the period has no day of cover:
+    it reads the schedule at the start of the period, without an endorsement dated on that day. The company holds no notice period for such a party and records no
+    notice to it: a cancellation takes effect on its date, and the answer names the party so that a person tells it."""
+    last_day_of_cover = (date.fromisoformat(effective) - timedelta(days=1)).isoformat()
+    return list(schedule_on(policy, last_day_of_cover).get("interested_parties", []))
+
+
+def told_to(parties: list[str]) -> str:
+    """The sentence a cancellation adds when the schedule names a party who must be told of it; empty when none."""
+    if not parties:
+        return ""
+    if len(parties) == 1:
+        return f" {parties[0]} is named on the schedule as an interested party and must be told of the cancellation."
+    return (f" {', '.join(parties[:-1])} and {parties[-1]} are named on the schedule as interested parties and must be told of "
+            "the cancellation.")
 
 
 def term_days(policy: dict) -> int:
@@ -568,6 +651,9 @@ def build_policy_transactions(today: date, policies: dict) -> dict:
                 annual_premium_after=figures["annual_premium"], reason="non_payment",
                 source="insurer", refund_method="pro_rata", role="billing supervisor",
                 note="Cancelled for non-payment of the premium, after a notice of cancellation from the billing system.")
+            parties = interested_parties(p, p["cancelled_on"])
+            if parties:   # as the operation writes it: only the cancellation of a policy with a named party says so
+                out[f"PTX-{n - 1}"]["interested_parties_to_notify"] = parties
     for p in policies.values():
         if p["status"] != "cancelled":
             for moved in endorsement_premiums(p):

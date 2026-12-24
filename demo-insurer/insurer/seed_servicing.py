@@ -1,5 +1,6 @@
 """Seed data, part 6: servicing. The servicing rules, change requests, certificate requests with the certificate and
-endorsement templates, brokers with the policies each one places, claims the broker desk is asked about, and broker queries.
+endorsement templates, the call-back requests held for each broker, and broker queries. The brokers and the policies each
+one places are read from the register in seed_producers.py.
 
 The sums are here as well: a change request measured against the servicing rules, the premium adjustment pro rata with its
 working, the days without cover between two dates, a policy as it stands on a date with the endorsements in effect, a
@@ -17,10 +18,12 @@ from .company import C
 
 import copy
 from datetime import date, timedelta
+from decimal import Decimal
 
+from .seed_claim_money import money_id
 from .seed_producers import BROKERS, book_of_producer, broker_of
-from .seed_policy import (annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, endorsements_that_change, long_date,
-                          overtaken, return_premium)
+from .seed_policy import (accommodation_limit, accommodation_share_in_words, annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, endorsements_that_change,
+                          interested_parties, long_date, overtaken, return_premium, schedule_on, told_to)
 
 BACKDATING_DAYS = 14
 SUM_INSURED_INCREASE_PERCENT = 20.0
@@ -29,7 +32,12 @@ YOUNG_DRIVER_AGE = 25
 RATING_AREAS = {"Port Ilvane": "RA-1", "Marlow Reach": "RA-2", "Tallowby": "RA-3"}
 FIELD_LABELS = {"sum_insured": "sum insured for the vehicle", "third_party_property_limit": "third party property limit",
                 "buildings_sum_insured": "buildings sum insured", "contents_sum_insured": "contents sum insured",
-                "deductible": "deductible", "alternative_accommodation_limit": "alternative accommodation limit"}
+                "deductible": "deductible", "alternative_accommodation_limit": "alternative accommodation limit",
+                "registration": "registration", "interested_parties": "interested parties",
+                "insured_vehicle": "insured vehicle", "named_drivers": "named drivers", "insured_home": "insured home",
+                "listed_items": "listed items"}
+MONEY_FIELDS = {"sum_insured", "third_party_property_limit", "buildings_sum_insured", "contents_sum_insured", "deductible",
+                "alternative_accommodation_limit"}
 CHANGE_TYPES = {"address": "Change of address", "vehicle": "Change of vehicle", "sum_insured": "Change of sum insured",
                 "add_driver": "Added driver", "cancellation": "Cancellation"}
 
@@ -157,6 +165,29 @@ def cover_on_date(policy: dict, on_iso: str, today_iso: str) -> dict:
     return answer
 
 
+def shown(value, field: str = "") -> str:
+    """A field of a schedule in words: a money field in the currency, any other number with every digit, a list by its
+    items, nothing (an empty record too) as 'none', a flag as yes or no. The money fields are MONEY_FIELDS. A listed item is
+    text, with its value in the text, as the settlement matches it. A record that is not empty is written by its name, or by
+    its description when it has no name, or else by its fields, each as its key and its value."""
+    if value is None or value == [] or value == "" or value == {}:
+        return "none"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, (int, float)):
+        if field in MONEY_FIELDS:
+            return usd(value)
+        if isinstance(value, float):
+            text = format(Decimal(repr(value)), "f")        # the shortest exact text of the figure, every digit kept
+            return text[:-2] if text.endswith(".0") else text
+        return str(value)
+    if isinstance(value, (list, tuple)):
+        return ", ".join(shown(v) for v in value)
+    if isinstance(value, dict):
+        return str(value.get("name") or value.get("description") or ", ".join(f"{k} {v}" for k, v in value.items()))
+    return str(value)
+
+
 def last_day_of_cover(policy: dict) -> str:
     if policy.get("cancelled_on"):
         return _shift(policy["cancelled_on"], -1)
@@ -166,7 +197,8 @@ def last_day_of_cover(policy: dict) -> str:
 def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str) -> dict:
     """The policy on one date: cover, the schedule with every endorsement in effect on that date applied, and the rest."""
     p, held = find_policy(data, policy_id)
-    schedule = copy.deepcopy(p["schedule"])
+    before = copy.deepcopy(p["schedule"])      # the schedule as each endorsement found it, for the sentences below
+    schedule = schedule_on(p, on_iso)          # the one schedule on the date, as the policy system gives it
     parties = schedule.pop("interested_parties", [])
     in_effect, later, never, outside, changed, waivers = [], [], [], [], [], []
     changing = {e["endorsement_id"] for e in endorsements_that_change(p)}   # one dated outside the period changes nothing
@@ -186,12 +218,26 @@ def policy_as_it_stands(data: dict, policy_id: str, on_iso: str, today_iso: str)
             later.append(row)
             continue
         in_effect.append(row)
-        for field, value in (e["changes"] if e["endorsement_id"] in changing else {}).items():
-            changed.append({"field": field, "label": FIELD_LABELS.get(field, field), "from": schedule[field], "to": value,
+        ours = e["changes"] if e["endorsement_id"] in changing else {}
+        for field, value in ours.items():
+            changed.append({"field": field, "label": FIELD_LABELS.get(field, field.replace('_', ' ')), "from": before.get(field), "to": value,
                             "endorsement_id": e["endorsement_id"], "effective": e["effective"],
                             "sentence": f"{e['endorsement_id']}, effective {long_date(e['effective'])}, changed the "
-                                        f"{FIELD_LABELS.get(field, field)} from {usd(schedule[field])} to {usd(value)}."})
-            schedule[field] = value
+                                        f"{FIELD_LABELS.get(field, field.replace('_', ' '))} from {shown(before.get(field), field)} "
+                                        f"to {shown(value, field)}."})
+            before[field] = value
+        # a change of the buildings sum insured alone moves the alternative accommodation limit with it (clause 3.3)
+        if "buildings_sum_insured" in ours and "alternative_accommodation_limit" not in ours \
+                and before.get("alternative_accommodation_limit") is not None:
+            limit = accommodation_limit(ours["buildings_sum_insured"])
+            if limit != before["alternative_accommodation_limit"]:
+                changed.append({"field": "alternative_accommodation_limit", "label": FIELD_LABELS["alternative_accommodation_limit"],
+                                "from": before["alternative_accommodation_limit"], "to": limit,
+                                "endorsement_id": e["endorsement_id"], "effective": e["effective"],
+                                "sentence": f"With it, the alternative accommodation limit, {accommodation_share_in_words()} of the buildings sum insured "
+                                            f"by clause 3.3, went from {usd(before['alternative_accommodation_limit'])} to "
+                                            f"{usd(limit)}."})
+                before["alternative_accommodation_limit"] = limit
         if e.get("waiver_in_favour_of"):
             waivers.append(e["waiver_in_favour_of"])
     not_yet = [f"{e['endorsement_id']} takes effect on {long_date(e['effective'])}, after {long_date(on_iso)}: it is not applied."
@@ -266,12 +312,10 @@ def claims_on_policy(data: dict, policy_id: str) -> list:
 
 # ---------------------------------------------------------------- the sums: premium pro rata and gaps in cover
 
-def premium_pro_rata(policy: dict, present_annual: float | None, new_annual: float, effective_iso: str) -> dict:
+def premium_pro_rata(policy: dict, present_annual: float, new_annual: float, effective_iso: str) -> dict:
     start, end = policy["period_start"], policy["period_end"]
     base = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": present_annual,
             "new_annual_premium": new_annual, "currency": C.currency}
-    if present_annual is None:
-        return {**base, "working": "", "note": f"Servicing holds no annual premium for {policy['policy_id']}. Nothing was worked out."}
     if not start <= effective_iso <= end:
         return {**base, "working": "", "note": f"{long_date(effective_iso)} is outside the policy period, {long_date(start)} to "
                                                f"{long_date(end)}. Nothing was worked out."}
@@ -302,7 +346,7 @@ def premium_pro_rata(policy: dict, present_annual: float | None, new_annual: flo
             "working": working, "note": note}
 
 
-def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on_iso: str, open_claims: list) -> dict:
+def return_premium_on_cancellation(policy: dict, annual: float, cancel_on_iso: str, open_claims: list) -> dict:
     """A customer asks to cancel "on" a day and keeps cover to the end of it. The policy system records a cancellation by
     its first day without cover, so the same cancellation is the next day there: policy_system_cancellation_date. Counted
     that way the two systems return the premium of the same days. Where an endorsement moved the premium in the period the
@@ -312,8 +356,14 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
     period. The last day of the period is the expiry of the policy, not a cancellation: nothing is returned and the policy
     system has no date for it."""
     start, end = policy["period_start"], policy["period_end"]
+    # A lender or another party the schedule names, as the policy system's cancellation names it, on every answer. The day
+    # asked for is the last day of cover. A policy cancelled already gives the list of the cancellation that was made.
+    if policy["status"] == "cancelled":
+        parties = interested_parties(policy, policy["cancelled_on"])
+    else:
+        parties = list(schedule_on(policy, cancel_on_iso).get("interested_parties", []))
     base = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual, "new_annual_premium": None,
-            "currency": C.currency}
+            "currency": C.currency, "interested_parties_to_notify": parties}
     if policy["status"] == "cancelled":
         return {**base, "working": "", "note": f"{policy['policy_id']} is cancelled already, with effect from "
                                                f"{long_date(policy['cancelled_on'])}. The return premium of that cancellation is on its "
@@ -328,8 +378,6 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
         ids = ", ".join(c["claim_id"] for c in open_claims)
         return {**base, "working": "", "note": f"The policy has an open claim ({ids}). Under rule SR-4 no return premium is worked "
                                                "out until the servicing team leader has decided."}
-    if annual is None:
-        return {**base, "working": "", "note": f"Servicing holds no annual premium for {policy['policy_id']}. Nothing was worked out."}
     if not start <= cancel_on_iso <= end:
         return {**base, "working": "", "note": f"{long_date(cancel_on_iso)} is outside the policy period, {long_date(start)} to "
                                                f"{long_date(end)}. Nothing was worked out."}
@@ -353,7 +401,7 @@ def return_premium_on_cancellation(policy: dict, annual: float | None, cancel_on
     return {**base, "worked_out": True, "kind": "return_premium", "amount": amount, "days_in_the_period": in_period,
             "days_remaining": after, "counted_from": _shift(cancel_on_iso, 1), "counted_to": end,
             "policy_system_cancellation_date": _shift(cancel_on_iso, 1),
-            "working": working, "note": f"A return premium of {usd(amount)} for the days after the cancellation date."}
+            "working": working, "note": f"A return premium of {usd(amount)} for the days after the cancellation date.{told_to(parties)}"}
 
 
 def gap_between(cover_ends_iso: str, new_cover_starts_iso: str) -> dict:
@@ -491,7 +539,9 @@ def _not_measured(change: dict, data: dict, today_iso: str) -> dict:
             "refer_to": [], "next_step_by_the_rules": "ask_the_requester",
             "premium_adjustment": {"worked_out": False, "kind": "not_worked_out", "amount": None,
                                    "present_annual_premium": stands["annual_premium"], "new_annual_premium": None, "currency": C.currency,
-                                   "working": "", "note": "The request names no effective date, so no adjustment is worked out."},
+                                   "working": "", "note": "The request names no effective date, so no adjustment is worked out.",
+                                   **({"interested_parties_to_notify": list(stands.get("interested_parties") or [])}
+                                      if change["change_type"] == "cancellation" else {})},
             "gap_in_cover": {"checked": False, "gap_in_cover": None, "days_without_cover": None, "cover_ends_on": None,
                              "new_cover_starts_on": None, "sentence": "The request names no effective date, so no gap can be measured."},
             "points_to_raise_by_rule_sr_7": []}
@@ -770,10 +820,10 @@ def build_certificate_requests(today: date) -> dict:
         f"She says the yard will only let her in with a third party property limit of {C.n(1500000, 2)} on the certificate.")
     add("CRQ-7411", 1, "POL-2009", "Aurelia Crane, Pennywhistle & Crane Insurance Brokers, for the policyholder",
         "Millpond Court Residents Association", f"1 Millpond Court, Tallowby, {C.country}", iso_today,
-        [limit("buildings_sum_insured", 285000.0), limit("alternative_accommodation_limit", 28500.0)],
+        [limit("buildings_sum_insured", 285000.0), limit("alternative_accommodation_limit", accommodation_limit(285000))],
         f"For our client Teodor Brackwell, please prepare a certificate dated {long_date(iso_today)} for the Millpond Court Residents "
         f"Association, 1 Millpond Court, Tallowby. It should show a buildings sum insured of {C.n(285000, 2)}, the alternative "
-        "accommodation limit of 28,500.00 and the period of insurance. Aurelia Crane, Pennywhistle & Crane Insurance Brokers")
+        f"accommodation limit of {C.n(accommodation_limit(285000), 2)} and the period of insurance. Aurelia Crane, Pennywhistle & Crane Insurance Brokers")
     add("CRQ-7412", 1, "POL-2010", "Yvaine Corrimond, policyholder", "Heron Wharf Management Company Ltd",
         f"1 Heron Wharf, Port Ilvane, {C.country}", iso_today,
         [limit("contents_sum_insured"), {"kind": "interested_party", "party_name": "Heron Wharf Management Company Ltd"}],
@@ -881,7 +931,8 @@ STAGE_WORDS = {"reported": "The claim is reported and not yet assessed.",
                "under_review": "The claim is under review.",
                "part_paid": "A payment has been made and the claim is still open.",
                "decided": "A decision is recorded on the claim.",
-               "paid": "The claim is paid and closed."}
+               "paid": "The claim is paid and closed.",
+               "closed": "The claim is closed with no payment."}
 
 
 def book_of(data: dict, broker_id: str) -> list:
@@ -894,8 +945,19 @@ def find_claim(data: dict, claim_id: str):
     return None, None
 
 
+def payments_of_a_closed_claim(data: dict, claim_id: str) -> list:
+    """The payments of a closed claim as its money record holds them: the indemnity paid to or for the insured, issued or
+    cleared (a voided or stopped payment pays nothing), in the shape of the claim record's payments. An expense payment,
+    such as a loss adjuster's fee, is the insurer's own cost of handling the claim and is not a payment of the claim."""
+    ledger = (data.get("claim_money") or {}).get(money_id(claim_id)) or {}
+    return [{"date": p["issued_on"], "amount": p["amount"], "paid_to": p["payee"]}
+            for p in (ledger.get("payments") or {}).values()
+            if p["status"] in ("issued", "cleared") and p.get("cost_type") == "indemnity"]
+
+
 def claim_for_broker(data: dict, claim_id: str) -> dict:
-    """What a broker may be told about a claim: the stage, what is outstanding, the last payment and a recorded decision.
+    """What a broker may be told about a claim: the stage, what is outstanding, the last payment and a recorded decision to
+    decline.
     Never the reserve, a note, or anything about an internal review. A claim under an internal referral reads exactly like
     any other claim under review."""
     c, held = find_claim(data, claim_id)
@@ -904,15 +966,21 @@ def claim_for_broker(data: dict, claim_id: str) -> dict:
     declined = recorded.get("decision") == "declined"
     waited_for = [] if c.get("internal_referral") else list(c.get("outstanding_items") or [])   # a referral reads as under review
     in_assessment = c["status"] == "in_assessment"
-    stage = ("paid" if c["status"] == "closed" else "decided" if declined else
-             "part_paid" if in_assessment and c.get("payments") else
+    closed = c["status"] == "closed"
+    # A closed claim is read from its money record: both ways of paying a claim write there, a voided or stopped payment
+    # pays nothing, and an expense payment is not a payment of the claim. A claim still open is read from the payments on
+    # the claim record.
+    paid = payments_of_a_closed_claim(data, claim_id) if closed else list(c.get("payments") or [])
+    # A declined claim stays "decided" when it is closed, and a claim closed with nothing paid is not "paid".
+    stage = ("decided" if declined else "paid" if closed and paid else "closed" if closed else
+             "part_paid" if in_assessment and paid else
              "waiting_for_documents" if in_assessment and waited_for else
              "under_review" if in_assessment else "reported")
     outstanding = waited_for if stage in ("waiting_for_documents", "part_paid") else []
     if declined:
         decision = {"decision": "declined", "decided_on": recorded["decided_on"], "clause": recorded["clause"],
                     "reason": recorded["reason"]}
-    payments = sorted(c.get("payments", []), key=lambda x: x.get("date") or x.get("paid_on") or "")
+    payments = sorted(paid, key=lambda x: x.get("date") or x.get("paid_on") or "")
     last = None
     if payments:
         pay = payments[-1]

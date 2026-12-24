@@ -12,7 +12,7 @@ from datetime import date, timedelta
 
 from .seed_billing import (NOTICE_AFTER_DAYS, NOTICE_PERIOD_DAYS, REINSTATEMENT_WINDOW_DAYS, REMINDER_AFTER_DAYS,
                            RETURNED_PAYMENT_FEE, credit_a_lower_premium)
-from .seed_policy import annual_premium, endorsement_premiums, long_date, return_premium
+from .seed_policy import annual_premium, endorsement_premiums, interested_parties, long_date, return_premium, told_to  # noqa: F401
 
 
 def usd(amount: float) -> str:
@@ -224,12 +224,15 @@ def cancel_policy(data: dict, policy: dict, *, effective: str, reason: str, sour
                   today: date, transaction_id: str) -> dict:
     """Cancel a policy: the policy record, the transaction on it, and the invoices that fall due on or after the date."""
     figures = return_premium(policy, effective, refund_method)
+    parties = interested_parties(policy, effective)
     policy.update(status="cancelled", cancelled_on=effective, status_note=CANCELLATION_REASONS[reason])
     tx = {"transaction_id": transaction_id, "policy_id": policy["policy_id"], "type": "cancellation", "status": "issued",
           "effective_date": effective, "created_on": today.isoformat(), "term": 1,
           "premium_change": -figures["return_premium"] + 0.0, "annual_premium_after": figures["annual_premium"], "reason": reason,
           "source": source, "refund_method": refund_method, "note": CANCELLATION_REASONS[reason],
           "by": {"name": by, "role": role}, "currency": C.currency}
+    if parties:   # only the cancellation of a policy with a lender or another named party says so
+        tx["interested_parties_to_notify"] = parties
     data["policy_transactions"][transaction_id] = tx
     account = account_of_policy(data, policy["policy_id"])
     if account:   # an endorsement the cancellation overtook never took effect, so the account shows the premium without it
@@ -240,7 +243,7 @@ def cancel_policy(data: dict, policy: dict, *, effective: str, reason: str, sour
                 and amount_due(invoice) > 0 and invoice["amount_paid"] == 0:
             invoice.update(voided=True, void_reason=CANCELLATION_REASONS[reason])
             voided.append(invoice["invoice_id"])
-    return {"transaction": tx, "figures": figures, "invoices_voided": voided}
+    return {"transaction": tx, "figures": figures, "invoices_voided": voided, "interested_parties_to_notify": parties}
 
 
 def account_of_policy(data: dict, policy_id: str) -> dict | None:

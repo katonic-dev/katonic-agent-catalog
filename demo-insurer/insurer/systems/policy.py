@@ -12,9 +12,9 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, paged, reg
-from ..lifecycle import (cancel_policy as apply_cancellation, measure_delinquency, open_delinquency, account_of_policy,
-                         reinstate_policy as apply_reinstatement, reinstatement_position)
-from ..seed_policy import cover_on, long_date, return_premium
+from ..lifecycle import (cancel_policy as apply_cancellation, interested_parties, measure_delinquency, open_delinquency, account_of_policy,
+                         reinstate_policy as apply_reinstatement, reinstatement_position, told_to)
+from ..seed_policy import cover_on, long_date, return_premium, schedule_on
 
 KEY = "policy"
 TITLE = "Policy administration"
@@ -87,10 +87,14 @@ def build(ctx: Ctx):
     @reg(app, "get", "/policies/{policy_id}", "get_policy", "Get one policy",
          "Read one policy in full: holder, address, product, status with a note on why it is lapsed or cancelled, the policy period, the "
          "wording id and version, the schedule (the insured vehicle or home, sums insured, the deductible, named drivers, listed items, "
-         "limits worked out from the sums insured) and every endorsement with its id, title, effective date and text. An endorsement "
-         "changes the wording for this policy.")
+         "limits worked out from the sums insured, and any interested party such as a lender) and every endorsement with its id, "
+         "title, effective date and text. An endorsement changes the wording for this policy. `schedule` is the schedule at the "
+         "start of the policy period. An endorsement with a `changes` part changes the schedule from its effective date: "
+         "`schedule_as_it_stands` is the schedule on the day of reading, `read_on`, with every such change in effect by then. "
+         "For the schedule on another date use `get_policy_as_it_stands_on_date` of the servicing system.")
     def get_policy(policy_id: str = pol_p):
-        return {**policy_or_404(policy_id), "read_on": ctx.settings.insurer_today.isoformat()}
+        p, today = policy_or_404(policy_id), ctx.settings.insurer_today.isoformat()
+        return {**p, "schedule_as_it_stands": schedule_on(p, today), "read_on": today}
 
     @reg(app, "get", "/policies/{policy_id}/cover", "check_policy_cover_on_date", "Check whether a policy was in force on a date",
          "Say whether the policy was in force on one date, usually the date of a loss. The answer gives in_force (true or false) and "
@@ -137,7 +141,9 @@ def build(ctx: Ctx):
     @reg(app, "get", "/transactions/{transaction_id}", "get_policy_transaction", "Get one transaction on a policy",
          "Read one transaction on a policy in full: the policy, the type, the status, the effective date, the date it was "
          "created, the premium change and the annual premium after it, the reason, who asked for it (the insured or the "
-         "insurer), for a cancellation the refund method (pro_rata, short_rate or flat), a note in a sentence, and who made it.")
+         "insurer), for a cancellation the refund method (pro_rata, short_rate or flat), a note in a sentence, and who made it. The "
+         "cancellation of a policy whose schedule names an interested party, such as a lender, also carries "
+         "`interested_parties_to_notify`, the parties who must be told of it; no other transaction has that key.")
     def get_policy_transaction(transaction_id: str = Path(..., description="Transaction id, for example PTX-5001.")):
         t = d()["policy_transactions"].get(transaction_id)
         if not t:
@@ -173,11 +179,15 @@ def build(ctx: Ctx):
          "a reduction that had not started and returns more than that 90 percent gives 0.00); flat cancels from the first day "
          "and returns everything charged for the period. The answer "
          "gives the working, line by line. It is the premium for the period, not what the policyholder has paid: the billing "
-         "system holds that. It saves nothing and changes nothing. Refused with 409 when the policy is not in force (cancelled "
-         "already: the return premium of that cancellation is on its transaction; or lapsed: its period ran to its end, so "
-         "there is no cancellation), when the date is outside the policy period, when flat is "
-         "asked for any day but the first, or when short_rate is asked for the first day, on which nothing is earned and flat "
-         "applies.")
+         "system holds that. It saves nothing and changes nothing. `interested_parties_to_notify` lists a lender or another "
+         "party the schedule names on the last day of cover, who must be told of the cancellation: it is empty for most "
+         "policies. An endorsement dated on the cancellation date never takes effect, so it changes nobody on the list; a "
+         "cancellation from the first day of the period reads the schedule at the start of the period. The company holds no "
+         "notice period for such a party and records no notice to it. Refused with 409 "
+         "when the policy is not in force (cancelled already: the return premium of that cancellation is on its transaction; "
+         "or lapsed: its period ran to its end, so there is no cancellation), when the date is outside the policy period, when "
+         "flat is asked for any day but the first, or when short_rate is asked for the first day, on which nothing is earned "
+         "and flat applies.")
     def calculate_cancellation_figures(policy_id: str = pol_p,
                                        effective_date: str = Query(..., description="The cancellation date, as YYYY-MM-DD."),
                                        refund_method: REFUND_METHOD = Query("pro_rata", description="pro_rata, short_rate or flat.")):
@@ -192,17 +202,22 @@ def build(ctx: Ctx):
                            "(SR-1 for its date, SR-4 for an open claim). Nothing was worked out.")
         effective_or_422(p, effective_date, refund_method)
         return {"policy_id": policy_id, "effective_date": effective_date, "currency": C.currency,
-                **return_premium(p, effective_date, refund_method), "saved": False}
+                **return_premium(p, effective_date, refund_method),
+                "interested_parties_to_notify": interested_parties(p, effective_date), "saved": False}
 
     @reg(app, "post", "/policies/{policy_id}/cancel", "cancel_policy", "Cancel a policy (change)",
          "Cancel a policy that is in force. This is a change and needs the name of the person who cancels it. It sets the policy "
          "to cancelled from the effective date, adds a cancellation transaction with the reason, who asked for it, the refund "
          "method and the return premium, and makes void the unpaid invoices of the billing system that fall due on or after that "
-         "date. Refused with 409 when the policy is not in force, when the date is outside the policy period, when flat is asked "
-         "for any day but the first, when short_rate is asked for the first day or for a cancellation the insurer makes (the "
-         "source is insurer, or the reason is non_payment, underwriting_reasons or misrepresentation: a short rate is kept only "
-         "when the policyholder cancels), or when the reason is non_payment and the billing system does not give cancellation "
-         "as the next step of an open delinquency on the policy: the answer then says what the billing rules give.")
+         "date. When the schedule on the last day of cover (for a cancellation from the first day of the period, the schedule at "
+         "the start of the period) names an interested party, such as a lender, the answer and the transaction list it in "
+         "`interested_parties_to_notify`: that party must be told of the cancellation. The company holds no notice period for "
+         "such a party and records no notice to it: the cancellation takes effect on its date. Refused with 409 when the policy "
+         "is not in force, when the date is outside the policy period, when flat is asked for any day but the first, when short_rate "
+         "is asked for the first day or for a cancellation the insurer makes (the source is insurer, or the reason is "
+         "non_payment, underwriting_reasons or misrepresentation: a short rate is kept only when the policyholder cancels), "
+         "or when the reason is non_payment and the billing system does not give cancellation as the next step of an open "
+         "delinquency on the policy: the answer then says what the billing rules give.")
     def cancel_policy(body: CancelPolicy, policy_id: str = pol_p):
         p = policy_or_404(policy_id)
         today = ctx.settings.insurer_today
@@ -236,9 +251,12 @@ def build(ctx: Ctx):
                 dlq["steps"].append({"step": "cancellation", "done_on": today.isoformat(),
                                      "by": {"name": body.cancelled_by, "role": "policy administration"}})
             st.save()
+        parties = done["interested_parties_to_notify"]
+        told = told_to(parties)
         return {"applied": True, "kind": "change", "policy_id": policy_id, "status": "cancelled",
                 "transaction": done["transaction"], "figures": done["figures"], "invoices_voided": done["invoices_voided"],
-                "message": f"{policy_id} is cancelled with effect from {long_date(body.effective_date)}."}
+                "interested_parties_to_notify": parties,
+                "message": f"{policy_id} is cancelled with effect from {long_date(body.effective_date)}.{told}"}
 
     @reg(app, "post", "/policies/{policy_id}/reinstate", "reinstate_policy", "Reinstate a cancelled policy (change)",
          "Reinstate a cancelled policy. This is a change and needs the name of the person who reinstates it. The policy is in "

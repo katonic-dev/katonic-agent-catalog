@@ -188,7 +188,7 @@ def test_the_old_requests_read_right_are_saved_with_the_same_next_step_as_before
 
 def test_a_draft_saved_the_old_way_is_stored_exactly_as_before(client):
     body = {"next_step": "ready_for_the_servicing_officer", "gap_in_cover": "yes", "points_to_raise": ["4 days without cover."],
-            "summary": "Cancellation on 6 Dec 2026; return premium 381.00."}
+            "summary": "Cancellation on 6 Dec 2026; return premium 370.21."}
     saved = post(client, "/change-requests/CHG-7306/draft", body)["draft"]
     assert set(saved) == {"version", "drafted_by", "drafted_at", "next_step", "rules_that_apply", "gap_in_cover", "points_to_raise",
                           "question_for_the_requester", "summary", "measured_by_the_system"}
