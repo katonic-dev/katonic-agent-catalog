@@ -215,6 +215,8 @@ It closes the claim as `paid_in_full`, with the closing record and the `claim_cl
 | CLM-4009 | the same calculation a second time, or saved again as version 2 | 409: the settlement is already paid by CP-4009-3. |
 | CLM-4014 | again after it is closed | 409: the claim is closed. |
 
+A home settlement limits the buildings lines together to the buildings sum insured and the contents lines together to the contents sum insured on the date of the loss, with a note that names clause 3.1. Lines of the categories `repair`, `improvement` and `trace_and_access` are buildings; `contents_item` is contents; `alternative_accommodation` is neither and has its own limit. The limit of one item (3.2), of trace and access (3.4) and of an endorsement is applied first, then the sum insured. The alternative accommodation limit (3.3) is one limit for the claim: two lines of 30,000.00 under a limit of 33,000.00 are allowed 30,000.00 and 3,000.00. A line named under an endorsement's limit takes that limit in place of the limits of 3.2 and 3.4, and it stays within the sum insured (3.1) and, for an accommodation line, within the one limit of 3.3. As built, no home claim's lines reach a sum insured.
+
 ### Summaries
 
 The summary reader writes the points in its own words. Code writes the open points and chooses the proposal: refer to a handler when a person was injured, a sign of rule HG-1 is shown, or two records disagree on the loss or the people; otherwise open points first; otherwise ready for the adjuster. `calculate_claim_amounts` gives the total of each document's lines beside the estimate.

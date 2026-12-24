@@ -1,6 +1,7 @@
 """The controls on paying and closing a claim: a claim's settlement is paid once, a closed file is reopened before more is
-paid, a payment that came back reopens the file and is added up nowhere, the closing outcome agrees with the file, and
-the money record names the approver's role."""
+paid, a payment that came back reopens the file and is added up nowhere, the closing outcome agrees with the file, the
+money record names the approver's role, and a home settlement keeps to the sums insured and to one alternative
+accommodation limit."""
 
 import copy
 from pathlib import Path
@@ -690,3 +691,166 @@ def test_a_reserve_raised_by_a_settlement_payment_holds_the_role_too(client, sto
     raised = [t for t in store.data["claim_money"]["CMN-4014"]["transactions"] if t["note"] == "Raised to the settlement approved."]
     assert len(raised) == 1 and raised[0]["by"] == {"name": "Cordelia Vane", "role": "claims manager"}
     assert raised[0]["outstanding_after"] == 4680.0
+
+
+# ---------------------------------------------------------------- home clause 3.1: the sums insured
+def calc(client, claim_id, **body):
+    return post(client, f"{CLAIMS}/{claim_id}/settlement/calculate", {"excluded_lines": [], **body})
+
+
+def test_the_buildings_lines_of_a_home_claim_share_the_buildings_sum_insured(client, store):
+    store.data["policies"]["POL-2007"]["schedule"]["buildings_sum_insured"] = 50000.0
+    out = calc(client, "CLM-4007")
+    assert [(r["amount"], r["allowed"], r["limited"], r["clause"]) for r in out["lines"]] == [
+        (41500.0, 41500.0, False, None), (9800.0, 8500.0, True, "3.1"), (10700.0, 0.0, True, "3.1")]
+    assert out["lines"][0]["note"] == ""
+    assert out["lines"][1]["note"] == out["lines"][2]["note"] == "Limited to the buildings sum insured of USD 50,000.00 by clause 3.1."
+    assert (out["total_allowed"], out["total_reduced_by_limits"], out["amount_payable"]) == (50000.0, 12000.0, 49750.0)
+
+
+def test_the_sum_insured_is_the_one_on_the_date_of_the_loss(client, store):
+    """An endorsement in effect on the date of the loss sets the figure; one that takes effect later does not."""
+    policy, loss = store.data["policies"]["POL-2007"], store.data["claims"]["CLM-4007"]["loss_date"]
+    lower = {"endorsement_id": "END-2007-9", "title": "Buildings sum insured", "effective": "2026-06-01",
+             "changes": {"buildings_sum_insured": 50000.0}, "text": "The sum insured for buildings is changed."}
+    policy.setdefault("endorsements", []).append(lower)
+    assert loss > "2026-06-01" and calc(client, "CLM-4007")["total_allowed"] == 50000.0
+    lower["effective"] = "2026-11-25"      # after the loss on 23 Nov 2026
+    out = calc(client, "CLM-4007")
+    assert out["total_allowed"] == 62000.0 and not any(r["limited"] for r in out["lines"])
+
+
+def test_the_contents_lines_of_a_home_claim_share_the_contents_sum_insured(client, store):
+    store.data["policies"]["POL-2006"]["schedule"]["contents_sum_insured"] = 3000.0
+    out = calc(client, "CLM-4006")
+    # the wristwatch is first held to 2,500.00 for one item (3.2); the laptop gets what is left of the sum insured; the cash nothing
+    assert [(r["description"], r["allowed"], r["clause"]) for r in out["lines"]] == [
+        ("Wristwatch", 2500.0, "3.2"), ("Laptop", 500.0, "3.1"), ("Cash", 0.0, "3.1")]
+    assert out["lines"][1]["note"] == "Limited to the contents sum insured of USD 3,000.00 by clause 3.1."
+    assert (out["total_allowed"], out["amount_payable"]) == (3000.0, 3000.0 - out["deductible"])
+
+
+def test_buildings_and_contents_are_limited_apart_and_an_excluded_line_uses_nothing(client, store):
+    """CLM-4009: trace and access and the repair are buildings, the carpet is contents, the new heating is left out."""
+    sched = store.data["policies"]["POL-2009"]["schedule"]
+    sched["buildings_sum_insured"], sched["contents_sum_insured"] = 4000.0, 600.0
+    sched["alternative_accommodation_limit"] = 400.0
+    excluded = [{"line_id": "DOC-4009-3-L4", "clause": "2.5", "reason": "An improvement."}]
+    out = calc(client, "CLM-4009", excluded_lines=excluded)
+    assert [(r["category"], r["allowed"], r["clause"]) for r in out["lines"]] == [
+        ("trace_and_access", 1500.0, "3.4"), ("repair", 2500.0, "3.1"), ("contents_item", 600.0, "3.1"), ("improvement", 0.0, "2.5")]
+    # left in, the improvement is work on the home and counts against the buildings sum insured
+    out = calc(client, "CLM-4009")
+    assert [(r["category"], r["allowed"]) for r in out["lines"]] == [
+        ("trace_and_access", 1500.0), ("repair", 2500.0), ("contents_item", 600.0), ("improvement", 0.0)]
+
+
+def test_a_line_under_an_endorsement_limit_is_within_the_sum_insured_too(client, store):
+    store.data["policies"]["POL-2015"]["schedule"]["buildings_sum_insured"] = 8500.0
+    under = [{"line_id": "DOC-4011-3-L3", "endorsement_id": "END-2015-1"}]
+    out = calc(client, "CLM-4011", endorsement_limits=under)
+    assert [(r["allowed"], r["clause"]) for r in out["lines"]] == [(6800.0, None), (1450.0, None), (250.0, "3.1")]
+    assert out["lines"][2]["note"] == "Limited to the buildings sum insured of USD 8,500.00 by clause 3.1."
+    assert out["lines"][2]["endorsement"] == "END-2015-1"
+
+
+def test_an_endorsement_limit_is_used_up_only_by_what_the_sum_insured_allowed(client, store):
+    """CLM-4011: the shed line is under the endorsement's limit of 1,000.00 and the buildings sum insured cuts it to 250.00,
+    so 750.00 of the endorsement's limit is left for the contents lines under the same endorsement."""
+    store.data["policies"]["POL-2015"]["schedule"]["buildings_sum_insured"] = 8500.0
+    lines = store.data["claims"]["CLM-4011"]["documents"]["DOC-4011-3"]["lines"]
+    lines.append({"line_id": "DOC-4011-3-C1", "description": "Garden tools kept in the shed", "category": "contents_item", "amount": 600.0})
+    lines.append({"line_id": "DOC-4011-3-C2", "description": "Lawnmower kept in the shed", "category": "contents_item", "amount": 300.0})
+    under = [{"line_id": f"DOC-4011-3-{n}", "endorsement_id": "END-2015-1"} for n in ("L3", "C1", "C2")]
+    rows = {r["line_id"][-2:]: r for r in calc(client, "CLM-4011", endorsement_limits=under)["lines"]}
+    assert [(rows[n]["allowed"], rows[n]["limited"], rows[n]["clause"]) for n in ("L3", "C1", "C2")] == [
+        (250.0, True, "3.1"), (600.0, False, None), (150.0, True, "END-2015-1")]
+    assert rows["C2"]["note"] == "Limited to USD 1,000.00 for any one claim by endorsement END-2015-1."
+
+
+def test_what_the_sum_insured_did_not_allow_is_not_taken_from_the_trace_and_access_limit(client, store):
+    """CLM-4009 with a buildings sum insured of 1,000.00: the first trace and access line is within clause 3.4 at 1,500.00
+    and clause 3.1 cuts it to 1,000.00, so 500.00 of the clause 3.4 limit is not used. A second trace and access line of
+    400.00 is within clause 3.4: it is the sum insured, now used up, that stops it."""
+    store.data["policies"]["POL-2009"]["schedule"]["buildings_sum_insured"] = 1000.0
+    store.data["claims"]["CLM-4009"]["documents"]["DOC-4009-3"]["lines"].append(
+        {"line_id": "DOC-4009-3-T2", "description": "Lifting the kitchen floor", "category": "trace_and_access", "amount": 400.0})
+    rows = {r["line_id"]: r for r in calc(client, "CLM-4009")["lines"]}
+    first, second = rows["DOC-4009-3-L1"], rows["DOC-4009-3-T2"]
+    assert (first["allowed"], first["clause"]) == (1000.0, "3.1")
+    assert (second["allowed"], second["clause"], second["note"]) == (
+        0.0, "3.1", "Limited to the buildings sum insured of USD 1,000.00 by clause 3.1.")
+
+
+def test_a_schedule_with_no_contents_sum_insured_sets_no_clause_3_1_limit_and_one_of_nothing_allows_nothing(client, store):
+    """Whether a line is covered at all is the adjuster's to say, line by line: a schedule that shows no sum insured for a
+    section sets no limit for it. A sum insured of 0.00 is a limit, and allows nothing."""
+    sched = store.data["policies"]["POL-2006"]["schedule"]
+    sched["contents_sum_insured"] = None
+    assert [(r["allowed"], r["clause"]) for r in calc(client, "CLM-4006")["lines"]] == [(2500.0, "3.2"), (1300.0, None), (200.0, None)]
+    sched["contents_sum_insured"] = 0.0
+    out = calc(client, "CLM-4006")
+    assert [(r["allowed"], r["clause"]) for r in out["lines"]] == [(0.0, "3.1"), (0.0, "3.1"), (0.0, "3.1")]
+    assert out["lines"][0]["note"] == "Limited to the contents sum insured of USD 0.00 by clause 3.1."
+
+
+def test_no_settlement_of_the_company_as_built_is_limited_by_a_sum_insured(client, store):
+    for claim_id, claim in store.data["claims"].items():
+        r = client.post(f"{CLAIMS}/{claim_id}/settlement/calculate", headers=H, json={"excluded_lines": []})
+        if r.status_code == 409:      # a claim with no invoice or estimate line
+            continue
+        out = r.json()
+        assert not [row for row in out["lines"] if row["clause"] == "3.1" and
+                    store.data["policies"][claim["policy_id"]]["product"] == "home"], claim_id
+
+
+# ---------------------------------------------------------------- home clause 3.3: one limit for the claim
+def accommodation_lines(store, *amounts):
+    doc = store.data["claims"]["CLM-4011"]["documents"]["DOC-4011-3"]
+    for n, amount in enumerate(amounts, start=1):
+        doc["lines"].append({"line_id": f"DOC-4011-3-A{n}", "description": f"Rented flat, period {n}",
+                             "category": "alternative_accommodation", "amount": float(amount)})
+
+
+def test_the_alternative_accommodation_limit_is_kept_across_the_lines_of_a_claim(client, store):
+    """POL-2015: the limit is 33,000.00 on the date of the loss."""
+    accommodation_lines(store, 30000, 30000)
+    rows = {r["line_id"]: r for r in calc(client, "CLM-4011")["lines"]}
+    first, second = rows["DOC-4011-3-A1"], rows["DOC-4011-3-A2"]
+    assert (first["allowed"], first["limited"], first["note"]) == (30000.0, False, "")
+    assert (second["allowed"], second["limited"], second["clause"]) == (3000.0, True, "3.3")
+    assert second["note"] == "Limited to USD 33,000.00, 10 percent of the buildings sum insured, by clause 3.3."
+
+
+def test_an_accommodation_line_under_an_endorsement_limit_counts_against_the_one_limit_too(client, store):
+    """CLM-4011: a line named under an endorsement's limit takes that limit, and what it is allowed still counts against
+    the alternative accommodation limit of 33,000.00, which is one limit for the claim."""
+    accommodation_lines(store, 30000, 33000)
+    under = [{"line_id": "DOC-4011-3-A1", "endorsement_id": "END-2015-1"}]
+    rows = {r["line_id"]: r for r in calc(client, "CLM-4011", endorsement_limits=under)["lines"]}
+    first, second = rows["DOC-4011-3-A1"], rows["DOC-4011-3-A2"]
+    assert (first["allowed"], first["clause"], first["note"]) == (
+        1000.0, "END-2015-1", "Limited to USD 1,000.00 for any one claim by endorsement END-2015-1.")
+    assert (second["allowed"], second["clause"]) == (32000.0, "3.3")
+    assert first["allowed"] + second["allowed"] == 33000.0
+    # an endorsement's limit above the accommodation limit: clause 3.3 is what cuts the line, and the note says so
+    endorsement = next(e for e in store.data["policies"]["POL-2015"]["endorsements"] if e["endorsement_id"] == "END-2015-1")
+    endorsement["limit_amount"] = 50000.0
+    lines = store.data["claims"]["CLM-4011"]["documents"]["DOC-4011-3"]["lines"]
+    next(x for x in lines if x["line_id"] == "DOC-4011-3-A1")["amount"] = 45000.0
+    rows = {r["line_id"]: r for r in calc(client, "CLM-4011", endorsement_limits=under)["lines"]}
+    first, second = rows["DOC-4011-3-A1"], rows["DOC-4011-3-A2"]
+    assert (first["allowed"], first["limited"], first["clause"], first["endorsement"]) == (33000.0, True, "3.3", "END-2015-1")
+    assert first["note"] == "Limited to USD 33,000.00, 10 percent of the buildings sum insured, by clause 3.3."
+    assert (second["allowed"], second["clause"]) == (0.0, "3.3")
+    # only what was allowed is taken from the endorsement's limit: 17,000.00 of it is left for the shed line
+    under.append({"line_id": "DOC-4011-3-L3", "endorsement_id": "END-2015-1"})
+    rows = {r["line_id"]: r for r in calc(client, "CLM-4011", endorsement_limits=under)["lines"]}
+    assert rows["DOC-4011-3-L3"]["allowed"] == rows["DOC-4011-3-L3"]["amount"] and not rows["DOC-4011-3-L3"]["limited"]
+
+
+def test_two_accommodation_lines_each_above_the_limit_get_the_limit_once(client, store):
+    accommodation_lines(store, 40000, 40000)
+    rows = {r["line_id"]: r for r in calc(client, "CLM-4011")["lines"]}
+    assert (rows["DOC-4011-3-A1"]["allowed"], rows["DOC-4011-3-A2"]["allowed"]) == (33000.0, 0.0)
+    assert rows["DOC-4011-3-A2"]["clause"] == "3.3"

@@ -27,6 +27,11 @@ CLAIM_TYPE = Literal["motor_own_damage", "motor_theft", "motor_third_party", "ho
 DRAFTED_BY = Field("agent", description="Who wrote the draft. Free text.")
 
 
+# Home clause 3.1 gives one sum insured for buildings and one for contents. A line counts against the section its category
+# belongs to: work on the home itself is buildings, an item of contents is contents. Alternative accommodation is neither:
+# it is the cost of living somewhere else and has its own limit in clause 3.3. A category not named here is left alone.
+HOME_SECTION = {"repair": "buildings", "improvement": "buildings", "trace_and_access": "buildings", "contents_item": "contents"}
+
 DRAFT_SETS = ("triage_drafts", "pack_check_drafts", "summary_drafts", "coverage_check_drafts", "settlement_drafts", "letter_drafts")
 
 
@@ -712,6 +717,31 @@ def build(ctx: Ctx):
         left = {eid: float(amount) for eid, amount in limits.items() if amount}
         rows, glass_left, trace_left = [], 500.0, 1500.0
         listed = {str(item).lower() for item in sched.get("listed_items", [])}
+        # Home clause 3.1: the buildings lines of a claim share the buildings sum insured and the contents lines the contents
+        # sum insured. Clause 3.3: the accommodation lines share the alternative accommodation limit. Each keeps what is left
+        # across the lines of the claim.
+        section_left = {} if motor else {s: float(sched[f"{s}_sum_insured"]) for s in ("buildings", "contents")
+                                         if sched.get(f"{s}_sum_insured") is not None}
+        accommodation_left = None if motor else sched.get("alternative_accommodation_limit")
+
+        def within_the_sum_insured(cat, allowed):
+            """What clause 3.1 leaves of an amount already within every other limit, and the section whose sum insured cut it."""
+            section = HOME_SECTION.get(cat)
+            if section not in section_left:
+                return allowed, None
+            capped = round(min(allowed, section_left[section]), 2)
+            section_left[section] = round(section_left[section] - capped, 2)
+            return capped, (section if capped < allowed else None)
+
+        def sum_insured_note(section):
+            return f"Limited to the {section} sum insured of {usd(sched[f'{section}_sum_insured'])} by clause 3.1."
+
+        def accommodation_note():
+            set_by = accommodation_limit_set_by(policy, c["loss_date"])
+            return (f"Limited to {usd(sched['alternative_accommodation_limit'])}, the alternative accommodation limit that "
+                    f"endorsement {set_by} sets, by clause 3.3." if set_by else
+                    f"Limited to {usd(sched['alternative_accommodation_limit'])}, {accommodation_share_in_words()} of the buildings sum "
+                    "insured, by clause 3.3.")
         for line in lines:
             amount, cat, allowed, note = line["amount"], line["category"], line["amount"], ""
             limit_clause = None
@@ -726,12 +756,19 @@ def build(ctx: Ctx):
                 continue
             if line["line_id"] in under:
                 eid = under[line["line_id"]].endorsement_id
-                allowed = min(amount, left[eid])
+                within, by_3_3 = min(amount, left[eid]), False
+                if not motor and cat == "alternative_accommodation":
+                    # clause 3.3 is one limit for the claim: a line under an endorsement's limit is within it too
+                    by_3_3 = accommodation_left < within
+                    within = min(within, accommodation_left)
+                    accommodation_left = round(accommodation_left - within, 2)
+                allowed, section = within_the_sum_insured(cat, within)
                 left[eid] = round(left[eid] - allowed, 2)
                 limited = allowed < amount
                 rows.append({**line, "allowed": round(allowed, 2), "excluded": False, "limited": limited, "endorsement": eid,
-                             "clause": eid if limited else None,
-                             "note": f"Limited to {usd(limits[eid])} for any one claim by endorsement {eid}." if limited else ""})
+                             "clause": "3.1" if section else "3.3" if by_3_3 else eid if limited else None,
+                             "note": (sum_insured_note(section) if section else accommodation_note() if by_3_3 else
+                                      f"Limited to {usd(limits[eid])} for any one claim by endorsement {eid}." if limited else "")})
                 continue
             if motor and cat == "windscreen":
                 allowed = min(amount, glass_left)
@@ -767,14 +804,16 @@ def build(ctx: Ctx):
                     note = f"Limited to {C.money(2500, 2)} for any one item by clause 3.2: the item is not listed in the schedule."
                     limit_clause = "3.2"
             elif not motor and cat == "alternative_accommodation":
-                allowed = min(amount, sched["alternative_accommodation_limit"])
+                allowed = min(amount, accommodation_left)
+                accommodation_left = round(accommodation_left - allowed, 2)
                 if allowed < amount:
-                    set_by = accommodation_limit_set_by(policy, c["loss_date"])
-                    note = (f"Limited to {usd(sched['alternative_accommodation_limit'])}, the alternative accommodation limit that "
-                            f"endorsement {set_by} sets, by clause 3.3." if set_by else
-                            f"Limited to {usd(sched['alternative_accommodation_limit'])}, {accommodation_share_in_words()} of the buildings sum "
-                            "insured, by clause 3.3.")
-                    limit_clause = "3.3"
+                    note, limit_clause = accommodation_note(), "3.3"
+            before_the_sum_insured = allowed
+            allowed, section = within_the_sum_insured(cat, allowed)
+            if section:
+                note, limit_clause = sum_insured_note(section), "3.1"
+                if cat == "trace_and_access":  # what clause 3.1 did not allow is not taken from the clause 3.4 limit
+                    trace_left += before_the_sum_insured - allowed
             rows.append({**line, "allowed": round(allowed, 2), "excluded": False, "limited": limit_clause is not None,
                          "clause": limit_clause, "note": note})
         claimed = round(sum(r["amount"] for r in rows), 2)
@@ -817,7 +856,9 @@ def build(ctx: Ctx):
          "clause; which lines are held for the adjuster, each with the reason; and which lines fall under a limit an endorsement of the "
          "policy sets, each with the endorsement's id. The limits and the deductible are those of the schedule on the date of the "
          "loss, with the endorsements in effect then; an endorsement not in effect on that date is refused with 409 and its date. "
-         "The system applies those endorsement limits and the limits of the wording to the other lines, takes the deductible, adds up, and says whose approval the amount needs under rule HG-5. The answer gives every "
+         "The system applies those endorsement limits and the limits of the wording to the other lines, takes the deductible, adds up, and says whose approval the amount needs under rule HG-5. "
+         "On a home claim the buildings lines together are limited to the buildings sum insured and the contents lines together to "
+         "the contents sum insured (clause 3.1), and the alternative accommodation lines together to their limit (clause 3.3). The answer gives every "
          "line with the amount claimed, the amount allowed and a note, the totals, the deductible with its clause, the amount payable "
          "and the working, line by line. It saves nothing and changes nothing. Use these figures and do not add up yourself.")
     def calculate_settlement(body: SettlementRequest, claim_id: str = clm_p):
