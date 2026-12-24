@@ -208,13 +208,15 @@ def warranty_end(delivered_on: str, months: int) -> str:
 
 
 def delivered_for_last_day(received: date, months: int) -> str:
-    """A delivery date whose warranty of so many months ends on the day given."""
+    """A delivery date whose warranty of so many months ends on the day given.
+
+    No warranty ends on a day such as 30 December when it runs six months: one from 30 June ends on 29 December and one
+    from 1 July on 31 December. On such a day the delivery date is the first whose warranty ends after the day, so the
+    company is built on every date and the day given is still inside the warranty."""
     first = add_months(received, -months) + timedelta(days=1)
-    for k in range(0, 6):
-        day = first + timedelta(days=k)
-        if warranty_end(day.isoformat(), months) == received.isoformat():
-            return day.isoformat()
-    raise AssertionError("no delivery date ends the warranty on that day")
+    days = [(first + timedelta(days=k)).isoformat() for k in range(0, 6)]
+    on_the_day = [day for day in days if warranty_end(day, months) == received.isoformat()]
+    return (on_the_day or [day for day in days if warranty_end(day, months) > received.isoformat()])[0]
 
 
 def product_record(row) -> dict:
