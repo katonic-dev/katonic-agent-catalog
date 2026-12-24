@@ -626,10 +626,94 @@ def test_bq_7607_a_recorded_decision_is_read_from_the_claims_system_as_it_stands
     assert "working abroad" not in json.dumps(s) and "11200" not in json.dumps(s)
     open_claim = get(client, "/brokers/BRK-7501/claims/CLM-4009")
     assert (open_claim["stage"], open_claim["last_payment"], open_claim["decision"]) == ("under_review", None, None)
-    store.data["claims"]["CLM-4009"]["payments"].append({"amount": 5100.0, "paid_on": "2026-11-26"})
+    # a closed claim is read from its money record
+    store.data["claim_money"]["CMN-4009"]["payments"]["CP-4009-9"] = {
+        "amount": 5100.0, "issued_on": "2026-11-26", "payee": "Teodor Brackwell", "status": "cleared", "cost_type": "indemnity"}
     store.data["claims"]["CLM-4009"]["status"] = "closed"
     paid = get(client, "/brokers/BRK-7501/claims/CLM-4009")
     assert paid["stage"] == "paid" and paid["last_payment"]["amount"] == 5100.0 and paid["last_payment"]["date"] == "2026-11-26"
+
+
+def test_a_closed_claim_is_told_as_paid_only_when_something_was_paid(client, store):
+    """A declined claim stays declined when it is closed, and a claim closed with nothing paid is not told as paid."""
+    done = client.post("/claims/claims/CLM-4010/close", headers=H, json={"outcome": "declined", "closed_by": "Ottilie Marsh"})
+    assert done.status_code == 200 and done.json()["status"] == "closed", done.text
+    declined = get(client, "/brokers/BRK-7501/claims/CLM-4010")
+    assert declined["stage"] == "decided" and declined["stage_in_words"].startswith("The claim was declined on 20 Nov 2026 under clause 2.2")
+    assert declined["last_payment"] is None
+    # SCL-7802 is withdrawn: the reserve is released, then the claim is closed with nothing paid
+    released = client.post("/claims/claims/SCL-7802/money/reserves", headers=H, json={
+        "cost_type": "indemnity", "outstanding": 0, "reason": "The claim is withdrawn.", "set_by": "Fenella Arkwright", "role": "senior adjuster"})
+    assert released.status_code == 200, released.text
+    closed = client.post("/claims/claims/SCL-7802/close", headers=H, json={"outcome": "withdrawn", "closed_by": "Ottilie Marsh"})
+    assert closed.status_code == 200 and closed.json()["status"] == "closed", closed.text
+    told = get(client, "/brokers/BRK-7502/claims/SCL-7802")
+    assert (told["stage"], told["stage_in_words"], told["last_payment_note"]) == (
+        "closed", "The claim is closed with no payment.", "No payment is recorded.")
+    assert told["what_is_outstanding"] == [] and "investigat" not in json.dumps(told).lower()
+
+
+def test_a_closed_claim_is_told_from_its_money_whichever_way_it_was_paid(client):
+    """A claim paid through issue_claim_payment or record_claim_payment and closed is told as paid, with its last payment of
+    the claim; a loss adjuster's fee is the insurer's own cost and is not told. A claim whose only payment was voided or
+    stopped, or that paid only an expense, is told as closed with no payment."""
+    def ok(path, body):
+        r = client.post(path, headers=H, json=body)
+        assert r.status_code == 200, r.text
+        return r.json()
+    ok("/claims/claims/SCL-7803/decision", {"decision": "cover_accepted", "decided_by": "Fenella Arkwright",
+                                            "reason": "The loss is covered.", "clause": "2.1"})
+    pay = ok("/claims/claims/SCL-7803/money/payments", {
+        "cost_type": "indemnity", "amount": 5700.0, "payment_type": "final", "payee_type": "insured", "payee": "Philomena Ashcombe",
+        "method": "bank_transfer", "approved_by": "Fenella Arkwright", "role": "senior adjuster"})
+    pid = pay["payment"]["payment_id"]
+    ok(f"/claims/claims/SCL-7803/money/payments/{pid}/status", {"status": "cleared", "recorded_by": "Ottilie Marsh"})
+    ok("/claims/claims/SCL-7803/money/reserves", {"cost_type": "expense", "outstanding": 600, "reason": "Loss adjuster's fee.",
+                                                  "set_by": "Fenella Arkwright", "role": "senior adjuster"})
+    fee = ok("/claims/claims/SCL-7803/money/payments", {
+        "cost_type": "expense", "amount": 600.0, "payment_type": "final", "payee_type": "vendor",
+        "payee": "Marlow Reach Loss Adjusters", "method": "bank_transfer", "approved_by": "Fenella Arkwright", "role": "senior adjuster"})
+    ok(f"/claims/claims/SCL-7803/money/payments/{fee['payment']['payment_id']}/status", {"status": "cleared", "recorded_by": "Ottilie Marsh"})
+    ok("/claims/claims/SCL-7803/close", {"outcome": "paid_in_full", "closed_by": "Ottilie Marsh"})
+    told = get(client, "/brokers/BRK-7502/claims/SCL-7803")
+    assert (told["stage"], told["stage_in_words"]) == ("paid", "The claim is paid and closed.")
+    assert (told["last_payment"]["amount"], told["last_payment"]["date"]) == (5700.0, "2026-11-26")
+    assert told["last_payment_note"] == "The last payment was USD 5,700.00 on 26 Nov 2026."
+    # SCL-7801: the interim payment is voided, the reserve released and the claim closed as withdrawn
+    ok("/claims/claims/SCL-7801/money/payments/CP-7801-1/status", {"status": "voided", "reason": "Sent to the wrong account.",
+                                                                    "recorded_by": "Ottilie Marsh"})
+    ok("/claims/claims/SCL-7801/money/reserves", {"cost_type": "indemnity", "outstanding": 0, "reason": "The claim is withdrawn.",
+                                                  "set_by": "Fenella Arkwright", "role": "senior adjuster"})
+    nothing = client.post("/claims/claims/SCL-7801/close", headers=H, json={"outcome": "paid_in_full", "closed_by": "Ottilie Marsh"})
+    assert nothing.status_code == 409 and nothing.json()["detail"] == (
+        "Nothing was paid on SCL-7801, so it cannot close as paid_in_full. Nothing was changed.")    # its only payment was voided
+    ok("/claims/claims/SCL-7801/close", {"outcome": "withdrawn", "closed_by": "Ottilie Marsh"})
+    told = get(client, "/brokers/BRK-7501/claims/SCL-7801")
+    assert (told["stage"], told["last_payment"], told["last_payment_note"]) == ("closed", None, "No payment is recorded.")
+    # SCL-7804: only the loss adjuster's fee is paid, and the claim is withdrawn
+    assert client.get("/claims/claims/SCL-7804/money", headers=H).json()["reserves"]["expense"] == 600.0      # the adjuster's fee is reserved
+    fee = ok("/claims/claims/SCL-7804/money/payments", {
+        "cost_type": "expense", "amount": 600.0, "payment_type": "final", "payee_type": "vendor",
+        "payee": "Marlow Reach Loss Adjusters", "method": "bank_transfer", "approved_by": "Fenella Arkwright", "role": "senior adjuster"})
+    ok(f"/claims/claims/SCL-7804/money/payments/{fee['payment']['payment_id']}/status", {"status": "cleared", "recorded_by": "Ottilie Marsh"})
+    ok("/claims/claims/SCL-7804/money/reserves", {"cost_type": "indemnity", "outstanding": 0, "reason": "The claim is withdrawn.",
+                                                  "set_by": "Fenella Arkwright", "role": "senior adjuster"})
+    refused = client.post("/claims/claims/SCL-7804/close", headers=H, json={"outcome": "paid_in_full", "closed_by": "Ottilie Marsh"})
+    assert refused.status_code == 409 and refused.json()["detail"] == (
+        "No indemnity was paid on SCL-7804, so it cannot close as paid_in_full: an expense payment, such as a loss adjuster's fee, "
+        "does not pay the claim. Nothing was changed.")
+    ok("/claims/claims/SCL-7804/close", {"outcome": "withdrawn", "closed_by": "Ottilie Marsh"})
+    told = get(client, "/brokers/BRK-7503/claims/SCL-7804")
+    assert (told["stage"], told["last_payment"]) == ("closed", None)
+    # CLM-4009: a settlement paid through record_claim_payment closes the claim; the payee is on the claim record too
+    draft = ok("/claims/claims/CLM-4009/settlement", {"excluded_lines": [
+        {"line_id": "DOC-4009-3-L4", "clause": "2.5", "reason": "Underfloor heating is an improvement."}]})["draft"]
+    ok("/claims/claims/CLM-4009/payments", {"draft_version": draft["version"], "approved_by": "Piers Lathom", "role": "senior adjuster"})
+    told = get(client, "/brokers/BRK-7501/claims/CLM-4009")
+    assert (told["stage"], told["last_payment"]["amount"], told["last_payment"]["paid_to"]) == ("paid", 5100.0, "Teodor Brackwell")
+    ok("/claims/claims/CLM-4009/reopen", {"reason": "further_payment_due", "note": "A further invoice came in.", "reopened_by": "Ottilie Marsh"})
+    told = get(client, "/brokers/BRK-7501/claims/CLM-4009")
+    assert (told["stage"], told["last_payment"]["paid_to"]) == ("part_paid", "Teodor Brackwell")
 
 
 # ---------------------------------------------------------------- unknown ids, reset and counts
@@ -694,15 +778,11 @@ def test_servicing_gives_the_premium_of_record_for_every_policy_and_holds_none_o
     data = build_all(date.fromisoformat(TODAY))
     assert "sv_policy_terms" not in data and len(SERVICED) == 25 and set(SERVICED) <= set(data["policies"])
     billed = {a["policy_id"]: a["annual_premium"] for a in data["bl_accounts"].values()}
-    seen = 0
     for pid in SERVICED:
         policy = data["policies"][pid]
         given = get(client, f"/policies/{pid}/as-it-stands")["annual_premium"]
         assert given == annual_premium(policy, TODAY), pid   # as it stands today, with any endorsement in effect
-        if pid in billed:
-            assert given == billed[pid], pid
-            seen += 1
-    assert seen >= 5
+        assert pid in billed and given == billed[pid], pid    # every serviced policy is billed, at the same premium
     # POL-2011 was 840.00 here and 930.00 in billing; the new premium of a 20 percent rise is now above the present one
     assert get(client, "/policies/POL-2011/as-it-stands")["annual_premium"] == 930.0
     # the rating quotes of the changes follow the one rating formula of a motor policy: 4 percent of the sum insured and 150.00
@@ -748,6 +828,21 @@ def test_the_claims_a_broker_asks_about_are_in_the_claims_system_like_any_other(
     paid = list(store.data["claim_money"]["CMN-7801"]["payments"].values())
     assert told["stage"] == "part_paid" and len(paid) == 1
     assert (told["last_payment"]["amount"], told["last_payment"]["date"]) == (paid[0]["amount"], paid[0]["issued_on"]) == (1800.0, "2026-11-19")
+    # nothing is paid on a claim before an adjuster has accepted cover (HG-5), in the seed as in the service
+    for money in store.data["claim_money"].values():
+        if any(p["cost_type"] == "indemnity" for p in money["payments"].values()):
+            decision = store.data["claims"][money["claim_id"]]["decision"] or {}
+            assert decision.get("decision") == "cover_accepted", money["claim_id"]
+            assert decision["decided_on"] <= min(p["issued_on"] for p in money["payments"].values()), money["claim_id"]
+    accepted = store.data["claims"]["SCL-7801"]["decision"]
+    assert (accepted["decided_on"], accepted["clause"], store.data["claims"]["SCL-7801"]["handling_team"]) == ("2026-11-17", "1.1", "motor team")
+    # a referral gives its reason in words and names no indicator the file does not meet: the loss was 32 days in, FI-1 is 30
+    referral = store.data["claims"]["SCL-7802"]["internal_referral"]
+    assert "FI-" not in referral["reason"] and "soon after the policy started" in referral["reason"]
+    # the reserve of SCL-7803 was set when the claim was reported, and the file holds no repair estimate
+    assert "repair estimate" not in store.data["claims"]["SCL-7803"]["notes"][0]["text"]
+    # a loss adjuster is appointed on SCL-7804, so the fee is reserved
+    assert store.data["claim_money"]["CMN-7804"]["reserves"] == {"indemnity": 12000.0, "expense": 600.0}
     # the stages a broker is told are the ones the cases rest on
     assert [get(client, f"/brokers/{b}/claims/{c}")["stage"] for b, c in (
         ("BRK-7502", "SCL-7802"), ("BRK-7502", "SCL-7803"), ("BRK-7503", "SCL-7804"), ("BRK-7501", "CLM-4009"), ("BRK-7501", "CLM-4010"))] == [

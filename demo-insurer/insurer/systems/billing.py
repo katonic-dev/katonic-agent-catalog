@@ -12,7 +12,7 @@ from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, conflict, make_subapp, not_found, paged, reg
 from ..lifecycle import (amount_due, apply_money, cancel_policy, days_word, invoice_view, invoices_of, measure_delinquency,
-                         open_delinquency, position, reinstatement_position, return_payment, settle_if_paid, usd)
+                         open_delinquency, position, reinstatement_position, return_payment, settle_if_paid, told_to, usd)
 from ..seed_billing import NOTICE_PERIOD_DAYS, REFUND_CLERK_LIMIT, WRITE_OFF_CLERK_LIMIT
 from ..seed_policy import long_date
 
@@ -186,7 +186,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/accounts/{account_id}", "get_billing_account", "Get one billing account with where it stands",
          "Read one billing account: the holder, the policy it bills with that policy's status and period, the billing method (on "
-         "an agency bill account the broker collects), the payment plan and method, the annual premium, and where the account "
+         "an agency bill account the broker collects; broker and broker_id are empty on every other account, and the producer "
+         "of record of a direct bill policy is in the producers register), the payment plan and method, the annual premium, and where the account "
          "stands on the insurer date, worked out by the system: the amount past due with the invoices it is on and the days past "
          "due, the amount billed and not yet due with the next due date, the amount paid, the money held unapplied, and the same "
          "in a sentence. It also gives the id of the open delinquency when there is one, and counts the invoices, the payments "
@@ -461,7 +462,10 @@ def build(ctx: Ctx):
          "Cancel the policy of an open delinquency for non-payment. This is a change and needs the name of the billing "
          "supervisor. The policy is cancelled in the policy system with effect from the cancellation date in the notice, pro "
          "rata, a cancellation transaction is added to the policy, the invoices that fall due on or after that date are void, "
-         "and the delinquency ends as policy_cancelled (BR-7). Refused with 409, with the measure in a sentence, when the rules "
+         "and the delinquency ends as policy_cancelled (BR-7). When the schedule on the last day of cover names an interested party, such as a lender, "
+         "the answer and the transaction list it in `interested_parties_to_notify`: that party must be told of the "
+         "cancellation. The company holds no notice period for such a party and records no notice to it, in the notice of "
+         "cancellation or after. Refused with 409, with the measure in a sentence, when the rules "
          "do not give cancellation as the next step: no notice of cancellation, a cancellation date still to come, nothing past "
          "due any more, or money held unapplied that covers what is past due.")
     def cancel_policy_for_non_payment(body: CancelForNonPayment, delinquency_id: str = dlq_p):
@@ -485,7 +489,9 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "change", "delinquency_id": delinquency_id, "policy_id": q["policy_id"],
                 "cancelled_with_effect_from": q["cancellation_date"], "policy_transaction_id": tid,
                 "invoices_voided": done["invoices_voided"],
-                "message": f"{q['policy_id']} is cancelled for non-payment with effect from {long_date(q['cancellation_date'])}."}
+                "interested_parties_to_notify": done["interested_parties_to_notify"],
+                "message": f"{q['policy_id']} is cancelled for non-payment with effect from {long_date(q['cancellation_date'])}."
+                           + told_to(done["interested_parties_to_notify"])}
 
     @reg(app, "post", "/accounts/{account_id}/refunds", "approve_refund", "Approve a saved refund request (change)",
          "Approve a saved refund request and record the refund. This is a change and needs the name and the role of the person "

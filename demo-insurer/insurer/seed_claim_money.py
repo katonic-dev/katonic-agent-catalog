@@ -1,7 +1,8 @@
 """Seed data, claim money: for each claim, its reserve lines and every reserve change, payment and recovery as a transaction.
 
 A claim's money is held apart from the claim file. Each claim with an estimate starts with one indemnity reserve of that
-estimate, set on the day the claim was reported. Four claims carry more, each for a case of SCENARIOS.md.
+estimate, set on the day the claim was reported. Six claims carry more, each for a case of SCENARIOS.md: CLM-4009, CLM-4010,
+CLM-4011, CLM-4014, SCL-7801 and SCL-7804.
 """
 
 from __future__ import annotations
@@ -103,4 +104,7 @@ def build_claim_money(today: date, claims: dict) -> dict:
     for pay in claims["SCL-7801"]["payments"]:
         add_payment(money["CMN-7801"], "indemnity", pay["amount"], "partial", "vendor", pay["paid_to"], "bank_transfer", pay["date"],
                     senior, pay["paid_for"])
+
+    # SCL-7804, fire: a loss adjuster was appointed three days ago, so the fee is reserved like the one on CLM-4009.
+    set_reserve(money["CMN-7804"], "expense", 600.0, d_ago(today, 3), handler, "Loss adjuster's fee expected.")
     return money

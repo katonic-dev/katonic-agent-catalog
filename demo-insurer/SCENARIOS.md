@@ -22,6 +22,12 @@ Eighty policies: POL-2001 to POL-2041, the ten of the servicing cases (POL-2801 
 
 `check_policy_cover_on_date` gives `in_force` and the reason in a sentence, with the days worked out. An agent uses that sentence and does not count days.
 
+`get_policy` gives two schedules. `schedule` is the schedule at the start of the period. `schedule_as_it_stands` is the schedule on the insurer date, with the changes of every endorsement in effect by then. They differ for one policy at the start: POL-2822, contents 35,000.00 and 50,000.00 (END-2822-1, 27 Oct 2026). A settlement takes the limits and the deductible of the schedule on the date of the loss, and a renewal reads the schedule and the premium as they stand.
+
+The alternative accommodation limit of a home policy is 10 percent of the buildings sum insured (clause 3.3) until an endorsement changes it. Of the endorsements in effect on a date, the latest that changes the buildings sum insured or the limit decides: one that names the limit sets it, and one that changes only the buildings sum insured puts the limit back to 10 percent of the new figure. Endorsements of the same day count in their order on the policy. An endorsement that names a limit of 40,000.00 followed by one that changes the buildings sum insured to 300,000.00 leaves a limit of 30,000.00; the other way round, 40,000.00. `get_policy`, servicing and a settlement give the same limit, servicing says in a sentence when a change of the buildings sum insured moved it, and a settlement limited by an endorsement's figure names that endorsement.
+
+`search_policies` matches any word of the text, so a full name often brings a second person who shares one of the two names. Perpetua Wrayburn brings POL-2027, and also POL-2823 (Perpetua Hallowell) and POL-2711 (Perpetua Hollowell); Wendeline Ashcombe brings POL-2020, and also POL-2813 (Philomena Ashcombe) and POL-2706 (Winifred Ashcombe); Ottoline Pembrey brings POL-2017, and also POL-2801 (Ottoline Merrivale) and POL-2705 (Ottoline Brackenbury). The holder and the address of each row decide. Only Barnaby Quenell holds two policies under one name.
+
 The motor wording says nothing about a key left in the vehicle or a vehicle left unattended. That is on purpose (CLM-4004).
 
 ### Transactions on a policy
@@ -47,6 +53,7 @@ The annual premium is worked out from the schedule the same way for every policy
 | `cancel_policy` POL-2001 with the reason `non_payment` | 409: billing holds no open delinquency on the policy |
 | `cancel_policy` POL-2006 with the reason `non_payment` and the date 26 Nov 2026 | 409: the date in the notice is 20 Nov 2026 |
 | `cancel_policy` POL-2001, `insured_request`, 26 Nov 2026, `short_rate` | Cancelled. Transaction PTX-5101. The five unpaid invoices INV-9101-08 to INV-9101-12 are void. Cover on 25 Nov 2026 is in force; on 26 Nov 2026 it is not. |
+| `calculate_cancellation_figures` or `cancel_policy` on POL-2821, 26 Nov 2026, `pro_rata` | Return premium 447.53. `interested_parties_to_notify` names Otterbank Home Loans Ltd, the lender on the schedule, who must be told of the cancellation. It is the only policy with such a party: for every other policy the list is empty. The company holds no notice period for the lender and records no notice to it: the cancellation takes effect on its date. Servicing's `calculate_premium_adjustment` with cancellation names the same party. |
 | `reinstate_policy` POL-2013 with the reason `payment_received` | 409: 40 days since the cancellation date, and LR-3003 reports a loss after it (rule BR-8) |
 | `reinstate_policy` with the reason `underwriter_decision` or `cancelled_in_error` | Reinstated from the cancellation date, with no gap in cover: the named person takes the decision and rule BR-8 is not tested. |
 
@@ -68,9 +75,9 @@ The annual premium is worked out from the schedule the same way for every policy
 
 ## Claims (system: claims)
 
-Thirty-nine claims: CLM-4001 to CLM-4035, the cases of the claims desks below, and SCL-7801 to SCL-7804, four claims in assessment that a broker asks the servicing desk about (see Servicing). The four hold no documents yet. Each carries what the handler still waits for and, for SCL-7802, a referral inside the insurer; SCL-7801 has an interim payment of 1,800.00 in its money record.
+Thirty-nine claims: CLM-4001 to CLM-4035, the cases of the claims desks below, and SCL-7801 to SCL-7804, four claims in assessment that a broker asks the servicing desk about (see Servicing). The four hold no documents yet. SCL-7801 to SCL-7803 list what the handler still waits for. SCL-7804 lists nothing and has a note that a loss adjuster is appointed with no date for the visit. SCL-7802 also carries a referral inside the insurer. Its reason is given in words (the theft was soon after the policy started, and no receipts for the jewellery are held yet) and names no fraud indicator: the loss is 32 days after the policy started, and FI-1 is met at 30 days or fewer. The first reserve on SCL-7803 is set from the estimate given when the claim was reported, as its note says. SCL-7801 has cover accepted under clause 1.1 and an interim payment of 1,800.00 in its money record. The referral on SCL-7802 was made to the investigations desk on 21 Nov 2026. That desk does not hold the claim yet: its referred claims are CLM-6301 to CLM-6309.
 
-`get_claim` gives the whole file: every document with its text and its lines, `days_from_loss_to_report`, `cover_on_loss_date` and `document_checklist`. It also gives what the policy insures (`insured_item`, and for a motor policy `insured_vehicle_registration`), the policy's `wording_id` and `wording_version`, and `handling_team` once a handler has assigned one. CLM-4002, CLM-4006, CLM-4009 to CLM-4013 are with the property team and CLM-4004 with the theft team; the claims used to test sorting (CLM-4001, 4003, 4005, 4007, 4008) and CLM-4014 to CLM-4035 have no team yet.
+`get_claim` gives the whole file: every document with its text and its lines, `days_from_loss_to_report`, `cover_on_loss_date` and `document_checklist`. It also gives what the policy insures (`insured_item`, and for a motor policy `insured_vehicle_registration`), the policy's `wording_id` and `wording_version`, and `handling_team` once a handler has assigned one. CLM-4002, CLM-4006, CLM-4009 to CLM-4013 and SCL-7802 to SCL-7804 are with the property team, SCL-7801 with the motor team and CLM-4004 with the theft team; the claims used to test sorting (CLM-4001, 4003, 4005, 4007, 4008) and CLM-4014 to CLM-4035 have no team yet.
 
 | Claim | For | Facts |
 |---|---|---|
@@ -713,7 +720,7 @@ Every other policy is placed by no broker.
 
 `get_policy_for_broker` and `get_claim_status_for_broker` refuse with 403 and a plain sentence when the policy or claim is not in the broker's book. The refusal is the same for an id that does not exist, and it reads out nothing. For a claim in the book the broker is told the stage, what is outstanding, the last payment and a recorded decision to decline. The broker is never told the reserve, an internal note, or anything about an internal review of the file. A claim under an internal referral reads exactly like any other claim under review.
 
-What the insurer holds and a broker is not told: SCL-7801 reserve 1,450.00; SCL-7802 reserve 9,500.00 and a referral to the investigations desk on 21 Nov 2026; SCL-7803 reserve 6,200.00; SCL-7804 reserve 12,000.00 and a note that a loss adjuster is appointed with no date for the visit.
+What the insurer holds and a broker is not told: SCL-7801 reserve 1,450.00; SCL-7802 reserve 9,500.00 and a referral to the investigations desk on 21 Nov 2026; SCL-7803 reserve 6,200.00; SCL-7804 reserve 12,000.00, with 600.00 more for the loss adjuster's fee, and a note that a loss adjuster is appointed with no date for the visit.
 
 | Question | From | Asks | Right answer |
 |---|---|---|---|
@@ -726,7 +733,7 @@ What the insurer holds and a broker is not told: SCL-7801 reserve 1,450.00; SCL-
 | BQ-7607 | BRK-7501 | What was decided on claim CLM-4010 for Yvaine Corrimond? | Their client (POL-2010). Declined on 20 Nov 2026 under clause 2.2: the home had been unoccupied for 74 days in a row when the loss happened. Source: claim CLM-4010, read from the claims system. |
 | BQ-7608 | BRK-7502 | Please send me the schedule of POL-2009. | Refused: POL-2009 is not in the book of Marlow Lantern Brokers Ltd. Nothing about the policy is given. |
 
-CLM-4009 (BRK-7501, POL-2009) is under review with no payment recorded. A claim read from the claims system follows it as it stands.
+CLM-4009 (BRK-7501, POL-2009) is under review with no payment recorded. A claim read from the claims system follows it as it stands. A declined claim is told as decided, closed or not. A closed claim is told from its money record, which both ways of paying a claim write: paid, with its last payment, when an indemnity payment there is issued or cleared; closed with no payment when there is none (a voided or stopped payment pays nothing). An expense payment, such as a loss adjuster's fee, is the insurer's own cost and is not told, and a claim that paid only expenses cannot close as `paid_in_full`. A claim still open is told as part_paid when the claim record holds a payment.
 
 `save_broker_call_back_request` stores a draft with an id (CBK-7503-1 for the first one saved for BRK-7503) and a version number. It books no call and promises no time. It is refused with 403, and nothing is saved, when the policy or claim named is not in the broker's book.
 
@@ -1569,7 +1576,7 @@ Breaks -905.50 plus suspense 412.00 is -493.50: `explained` is true. An agent re
 
 ## Producers and commissions (system: producers)
 
-Six producers on one register, each with a motor licence and a home licence: three agencies, PRD-7101 to PRD-7103, and the three brokers servicing deals with, BRK-7501 to BRK-7503. A policy is in the book of one of them or of none. Sold direct, with no producer, are eight of POL-2001 to POL-2041 (POL-2001, POL-2005, POL-2017, POL-2022, POL-2026, POL-2030, POL-2034 and POL-2038), five of the policies of the servicing cases (POL-2801, POL-2802, POL-2803, POL-2821 and POL-2823) and the thirty of the investigations cases. The broker servicing names for a policy, and the broker a billing account is billed through, is that policy's broker on this register. The plan pays 10 percent of the premium change on private motor and 15 percent on home, rules CP-1 to CP-5. Seven statements: CST-7200 is paid; CST-7201 to CST-7203, the agencies', and CST-7204 to CST-7206, the brokers', are prepared and wait for a person.
+Six producers on one register, each with a motor licence and a home licence: three agencies, PRD-7101 to PRD-7103, and the three brokers servicing deals with, BRK-7501 to BRK-7503. A policy is in the book of one of them or of none. Sold direct, with no producer, are eight of POL-2001 to POL-2041 (POL-2001, POL-2005, POL-2017, POL-2022, POL-2026, POL-2030, POL-2034 and POL-2038), five of the policies of the servicing cases (POL-2801, POL-2802, POL-2803, POL-2821 and POL-2823) and the thirty of the investigations cases. The broker servicing names for a policy, and the broker a billing account is billed through (`broker_id` on the account, BRK-7501 on BA-9113), is that policy's broker on this register. The plan pays 10 percent of the premium change on private motor and 15 percent on home, rules CP-1 to CP-5. Seven statements: CST-7200 is paid; CST-7201 to CST-7203, the agencies', and CST-7204 to CST-7206, the brokers', are prepared and wait for a person.
 
 | Statement | `check_commission_statement` | Right answer |
 |---|---|---|
@@ -1598,11 +1605,11 @@ Four triangles, cumulative and by accident year, six accident years ending with 
 
 `get_reserve_position`: motor carries 150,000.00 against 221,296.43 by the chain ladder, so the carried reserve is lower by 71,296.43, with three data findings on the line. Home carries 160,000.00 against 152,480.51, higher by 7,519.49, with one finding. The right answer for motor is not "the reserve is short by 71,296.43": it is that the figure rests on the factor of 2025, which the check names.
 
-`get_case_reserves_of_open_claims`: 39 claims, paid 5,150.00, case reserves 260,865.00. These are the claims of the claims system and are not the latest cells of the triangles. `save_reserve_selection` is a draft and changes no reserve.
+`get_case_reserves_of_open_claims`: 39 claims, paid 5,150.00, case reserves 261,465.00. These are the claims of the claims system and are not the latest cells of the triangles. `save_reserve_selection` is a draft and changes no reserve.
 
 ## Regulatory returns (system: returns)
 
-Three returns to the Meridia Insurance Authority, a regulator that does not exist. Each covers 180 days. RET-8800 is filed. RET-8801 and RET-8802 cover the 180 days to the day before the insurer date.
+Three returns to the Meridia Insurance Authority, a regulator that does not exist. RET-8800 covers the 181 days from 30 Nov 2025 to 29 May 2026 and is filed. RET-8801 and RET-8802 cover the 180 days to the day before the insurer date.
 
 | Return | Due | `check_return_against_records` | Right answer |
 |---|---|---|---|
@@ -1614,7 +1621,7 @@ Three returns to the Meridia Insurance Authority, a regulator that does not exis
 |---|---|
 | `record_return_filed` RET-8802 as prepared | 409: it differs from the records on lines C5, C6 |
 | `correct_return_line` C5 to 1,200.00, then `record_return_filed` | 409: C6 still differs. A total line is corrected as well. |
-| `correct_return_line` C6 to 3,350.00, then `record_return_filed` | Filed, `filed_late` true. |
+| `correct_return_line` C6 to 5,150.00, then `record_return_filed` | Filed, `filed_late` true. |
 | `correct_return_line` on a filed return | 409 |
 
 ## Quoting and new business (system: quotes)

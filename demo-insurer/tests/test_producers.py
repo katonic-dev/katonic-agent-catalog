@@ -85,9 +85,20 @@ def test_one_register_holds_the_agencies_and_the_brokers_and_a_policy_has_one_of
     assert (given["name"], given["address"], given["contact"]) == (held["name"], held["address"], held["contact"])
     assert [row["policy_id"] for row in given["policies_placed"]] == held["policies"]
     assert set(store.data["sv_brokers"]["BRK-7501"]) == {"broker_id", "call_back_requests"}
-    # the broker on a billing account is a broker of the register
-    names = {p["name"] for p in producers.values() if p["kind"] == "broker"}
-    assert {a["broker"] for a in store.data["bl_accounts"].values() if a["broker"]} <= names
+    # the broker on a billing account is that policy's broker on the register, by id and by name
+    from insurer.seed_producers import broker_of
+    agency_billed = [a for a in store.data["bl_accounts"].values() if a["billing_method"] == "agency_bill"]
+    assert [a["account_id"] for a in agency_billed] == ["BA-9113"]
+    for a in store.data["bl_accounts"].values():
+        if a["billing_method"] == "agency_bill":
+            assert a["broker_id"] == broker_of(store.data, a["policy_id"]) and a["broker"] == producers[a["broker_id"]]["name"]
+        else:
+            assert a["broker"] is None and a["broker_id"] is None, a["account_id"]
+    # the totals of the statements that agree with the plan, with the transactions each one pays on
+    for sid, total, paid_on in (("CST-7200", 42.6, ["PTX-5036"]), ("CST-7204", 132.0, ["PTX-5020", "PTX-5046"]),
+                                ("CST-7205", 93.0, ["PTX-5047"])):
+        statement = store.data["pd_statements"][sid]
+        assert statement["total"] == total and [line["transaction_id"] for line in statement["lines"]] == paid_on, sid
     # each broker has a statement of its own, and it agrees with the plan
     for sid, bid in (("CST-7204", "BRK-7501"), ("CST-7205", "BRK-7502"), ("CST-7206", "BRK-7503")):
         checked = get(client, f"/statements/{sid}/check")

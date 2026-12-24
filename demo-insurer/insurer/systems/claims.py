@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, model_validator
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
 from ..letter_checks import check_letter
 from ..seed_claims import CLAIM_TYPES
-from ..seed_policy import cover_on, long_date
+from ..seed_policy import accommodation_limit_set_by, accommodation_share_in_words, cover_on, in_effect, long_date, overtaken, schedule_on
 from .claim_money import add_operations as add_money_operations, authority, ORDER, post_settlement_payment, ROLE, ROLE_FIELD
 
 KEY = "claims"
@@ -326,7 +326,7 @@ def build(ctx: Ctx):
         days = (date.fromisoformat(c["reported_date"]) - date.fromisoformat(c["loss_date"])).days
         about = {}
         if policy:
-            sched = policy["schedule"]
+            sched = schedule_on(policy, c["loss_date"])   # what the policy insured on the date of the loss
             about = {"wording_id": policy["wording_id"], "wording_version": policy["wording_version"],
                      "insured_item": (f"{sched['insured_vehicle']}, registration {sched['registration']}"
                                       if policy["product"] == "private_motor" else sched["insured_home"])}
@@ -469,7 +469,8 @@ def build(ctx: Ctx):
     @reg(app, "get", "/claims/{claim_id}", "get_claim", "Get one claim with its whole file",
          "Read one claim with its whole file: the policy id, the claimant, the claim type, the dates of the loss and of the report with "
          "days_from_loss_to_report worked out by the system, the estimate, whether another party is involved, the description, the "
-         "wording id and version of the policy, the insured item as the policy schedule gives it (for a motor policy also the "
+         "wording id and version of the policy, the insured item as the policy schedule gives it on the date of the loss, with the endorsements in effect then (for a "
+         "motor policy also the "
          "registration of the insured vehicle), the driver at the time of a motor accident with the age on the date of the loss "
          "worked out by the system, the team handling the claim once a handler has assigned one, the "
          "handlers' notes, an adjuster's decision when one is recorded, and every document with its id, type, title, text, whether it "
@@ -672,7 +673,8 @@ def build(ctx: Ctx):
 
     def settle(c, excluded, held=(), by_endorsement=()):
         policy = d()["policies"][c["policy_id"]]
-        sched, motor = policy["schedule"], policy["product"] == "private_motor"
+        # the limits and the deductible are those of the schedule on the date of the loss, with the endorsements in effect then
+        sched, motor = schedule_on(policy, c["loss_date"]), policy["product"] == "private_motor"
         lines = all_lines(c)
         if not lines:
             raise conflict(f"{c['claim_id']} has no invoice or estimate line to work from. Nothing was worked out.")
@@ -685,11 +687,25 @@ def build(ctx: Ctx):
         if twice:
             raise conflict(f"A line is named more than once among the lines not covered, held and limited by an endorsement: "
                            f"{', '.join(twice)}. Name each line once. Nothing was worked out.")
-        limits = {e["endorsement_id"]: e.get("limit_amount") for e in policy.get("endorsements", [])}
-        wrong = sorted({x.endorsement_id for x in by_endorsement if not limits.get(x.endorsement_id)})
+        every = {e["endorsement_id"]: e for e in policy.get("endorsements", [])}
+        wrong = sorted({x.endorsement_id for x in by_endorsement if not (every.get(x.endorsement_id) or {}).get("limit_amount")})
         if wrong:
             raise conflict(f"{c['policy_id']} has no endorsement that sets a limit with the id {', '.join(wrong)}. Its endorsements are: "
-                           f"{', '.join(limits) or 'none'}. Nothing was worked out.")
+                           f"{', '.join(every) or 'none'}. Nothing was worked out.")
+        # an endorsement's limit applies to a loss only when the endorsement was in effect on the date of the loss
+        not_then = sorted({x.endorsement_id for x in by_endorsement if not in_effect(policy, every[x.endorsement_id], c["loss_date"])})
+        if not_then:
+            def why(eid):
+                e = every[eid]
+                if overtaken(policy, e):
+                    return (f"{eid} was to take effect on {long_date(e['effective'])} and never took effect: the policy was cancelled "
+                            f"with effect from {long_date(policy['cancelled_on'])}")
+                return f"{eid} takes effect on {long_date(e['effective'])}, after {long_date(c['loss_date'])}"
+            one = len(not_then) == 1
+            raise conflict("; ".join(why(eid) for eid in not_then)
+                           + f". {'It was' if one else 'They were'} not in effect on {long_date(c['loss_date'])}, the date of the loss "
+                           f"of {c['claim_id']}, so {'its limit does' if one else 'their limits do'} not apply. Nothing was worked out.")
+        limits = {eid: e.get("limit_amount") for eid, e in every.items() if in_effect(policy, e, c["loss_date"])}
         out, kept, under = {x.line_id: x for x in excluded}, {x.line_id: x for x in held}, {x.line_id: x for x in by_endorsement}
         left = {eid: float(amount) for eid, amount in limits.items() if amount}
         rows, glass_left, trace_left = [], 500.0, 1500.0
@@ -751,7 +767,11 @@ def build(ctx: Ctx):
             elif not motor and cat == "alternative_accommodation":
                 allowed = min(amount, sched["alternative_accommodation_limit"])
                 if allowed < amount:
-                    note = f"Limited to {usd(sched['alternative_accommodation_limit'])}, 10 percent of the buildings sum insured, by clause 3.3."
+                    set_by = accommodation_limit_set_by(policy, c["loss_date"])
+                    note = (f"Limited to {usd(sched['alternative_accommodation_limit'])}, the alternative accommodation limit that "
+                            f"endorsement {set_by} sets, by clause 3.3." if set_by else
+                            f"Limited to {usd(sched['alternative_accommodation_limit'])}, {accommodation_share_in_words()} of the buildings sum "
+                            "insured, by clause 3.3.")
                     limit_clause = "3.3"
             rows.append({**line, "allowed": round(allowed, 2), "excluded": False, "limited": limit_clause is not None,
                          "clause": limit_clause, "note": note})
@@ -793,8 +813,9 @@ def build(ctx: Ctx):
     @reg(app, "post", "/claims/{claim_id}/settlement/calculate", "calculate_settlement", "Work out a settlement (reads only)",
          "Work out the amount payable on a claim. You say which invoice or estimate lines the wording does not cover, each with its "
          "clause; which lines are held for the adjuster, each with the reason; and which lines fall under a limit an endorsement of the "
-         "policy sets, each with the endorsement's id. The system applies those endorsement limits and the limits of the wording to the "
-         "other lines, takes the deductible, adds up, and says whose approval the amount needs under rule HG-5. The answer gives every "
+         "policy sets, each with the endorsement's id. The limits and the deductible are those of the schedule on the date of the "
+         "loss, with the endorsements in effect then; an endorsement not in effect on that date is refused with 409 and its date. "
+         "The system applies those endorsement limits and the limits of the wording to the other lines, takes the deductible, adds up, and says whose approval the amount needs under rule HG-5. The answer gives every "
          "line with the amount claimed, the amount allowed and a note, the totals, the deductible with its clause, the amount payable "
          "and the working, line by line. It saves nothing and changes nothing. Use these figures and do not add up yourself.")
     def calculate_settlement(body: SettlementRequest, claim_id: str = clm_p):
@@ -888,7 +909,7 @@ def build(ctx: Ctx):
         with st.lock:
             draft = c["settlement_drafts"][body.draft_version - 1]
             paid = {"settlement_version": body.draft_version, "amount": draft["amount_payable"], "currency": C.currency,
-                    "approved_by": body.approved_by, "role": body.role, "paid_on": today().isoformat()}
+                    "approved_by": body.approved_by, "role": body.role, "paid_on": today().isoformat(), "paid_to": c["claimant"]}
             c["payments"].append(paid)
             post_settlement_payment(d(), c, paid["amount"], paid["paid_on"], body.approved_by)
             c["status"] = "closed"

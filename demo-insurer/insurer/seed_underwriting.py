@@ -13,7 +13,7 @@ from .company import C
 import copy
 from datetime import date, timedelta
 
-from .seed_policy import annual_premium, d_ago, d_ahead, long_date
+from .seed_policy import annual_premium, d_ago, d_ahead, long_date, schedule_on
 
 
 def usd(amount: float) -> str:
@@ -1053,8 +1053,8 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
     pid = renewal["policy_id"]
     if renewal["policy_held_in"] == "policy":
         p = data["policies"][pid]
-        premium = annual_premium(p)   # the premium of record, the one billing charges
-        sched = p["schedule"]
+        premium = annual_premium(p, today_iso)   # the premium of record as it stands, the one billing charges
+        sched = schedule_on(p, today_iso)        # and the schedule as it stands, with the endorsements in effect
         if p["product"] == "home":
             total = money(sched["buildings_sum_insured"] + sched["contents_sum_insured"])
             insured_item = (f"Home at {p['address']}: buildings {usd(sched['buildings_sum_insured'])}, contents "
