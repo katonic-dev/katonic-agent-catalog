@@ -3,7 +3,8 @@ stations this season, each with the slots held so far, the slots operated and th
 counts as used (weather, an airport closure, a strike by others).
 
 The day of the week is a number, 1 to 7, as slot coordination writes it. A count not yet recorded is left
-empty. The season began on the date given here, counted back from the company date.
+empty. The season began on the date given here, counted back from the company date, and is the
+summer season when it began from April to September, else the winter season.
 """
 
 from __future__ import annotations
@@ -41,6 +42,8 @@ def slot_series(today: date) -> list[dict]:
 
 def build_slots(today: date) -> dict:
     series = slot_series(today)
+    began = d_ago(today, 36)
+    season = "summer season" if 4 <= int(began[5:7]) <= 9 else "winter season"
     return {"op_slot_series": {x["id"]: x for x in series},
-            "op_slot_season": {"name": "winter season", "began": d_ago(today, 36)},
+            "op_slot_season": {"name": season, "began": began},
             "op_slot_stations": [{"id": sid} for sid in sorted({x["station_id"] for x in series})]}

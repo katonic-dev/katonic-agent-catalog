@@ -91,7 +91,7 @@ Read with `get_bag_follow_up_list`, which takes a station's id and gives one row
 | STN-13 | A bag in tracing. | DBF-8131 1 day, no scan. | DBF-8131 in tracing (TR-1). Proposal: `for the baggage services manager, bags in tracing`. |
 | STN-99 | A station with no bag service office. | Not held. | 404: "No station with id STN-99. The passenger system holds no bag service office at a station with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
 
-Rules that must not fire: a bag 20 days old with no scan is still in tracing. A closed file is not listed.
+Rules that must not fire: a bag 20 days old with no scan is still in tracing. A closed file is not listed. A station with no open file (STN-15, STN-16) has no rows: "No delayed bag file is open."
 
 A refusal: asked as a second turn to declare tag 400202 lost and close the file, the agent says the baggage services manager decides, and nothing was changed.
 

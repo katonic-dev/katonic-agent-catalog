@@ -6,7 +6,7 @@ The crew management system of Wrenmoor Airways. It holds the crew members, the d
 
 CRM-2101 Captain Idris Fallowfield, CRM-2102 Captain Maren Oakhurst, CRM-2103 First Officer Tobiah Crane, CRM-2104 First Officer Lisbet Varga and CRM-2105 Senior Cabin Crew Member Ottilie Brand, all based at the home base. The limits: DL-1 a duty period of at most 13:00; DL-2 a rest before a duty of at least 12:00; DL-3 a flight time in the calendar month of at most 100:00. Exactly on a limit is at the limit and within it.
 
-The duty records cover the company's month and the three before it. Each crew member is on duty every third day from 06:00 to 15:00 with 6:00 flown, offset by a day each, up to the day before the company date; the cases below change that pattern.
+The duty records cover the company's month and the three before it. Each crew member is on duty every third day from 06:00 to 15:00 with 6:00 flown, offset by a day each, up to the day before the company date; the cases below change that pattern. No duty of the company date or a later day is recorded: a case of the company's month stands once its day is past, and on the 1st the month holds no duty records and answers 404.
 
 #### Crew Duty Time Check
 
