@@ -85,8 +85,8 @@ def request_review_of(d: dict, r: dict) -> dict:
                        if w["asset_id"] == a["id"] and start <= w["raised_on"] <= r["raised_on"]), key=lambda w: w["raised_on"])
         words = join(f"{w['id']} {long_date(w['raised_on'])} {w['failure_code']}" for w in past)
         rows.append(measure("history", "MX-4", "recorded",
-                            (f"{plural(len(past), 'work order')} on {a['id']} raised from {long_date(start)}: {words}." if past
-                             else f"No work order on {a['id']} raised from {long_date(start)}."), a["id"], count=len(past)))
+                            (f"{plural(len(past), 'maintenance work order')} on {a['id']} raised from {long_date(start)}: {words}." if past
+                             else f"No maintenance work order on {a['id']} raised from {long_date(start)}."), a["id"], count=len(past)))
     else:
         rows.append(measure("duplicates", "MX-3", "cannot tell", "Without an asset, duplicates cannot be told.", rid, ids=None))
         rows.append(measure("history", "MX-4", "cannot tell", "Without an asset, the history cannot be told.", rid, count=None))
@@ -157,7 +157,8 @@ def register(app, ctx: Ctx) -> None:
                  "Read one maintenance request whole, in one call. First the request as held. Then, under "
                  "added_by_the_company: the headline sentence; check_rows: the asset with its criticality (MX-1), each of "
                  "the three details (MX-2), the open work orders and requests on the same asset as possible duplicates "
-                 "(MX-3), the work orders on the asset in the 365 days before (MX-4) and the proposed priority (MX-5), each "
+                 "(MX-3), the maintenance work orders on the asset in the 365 days before (MX-4; the MWH records of "
+                 "list_work_order_history are not read here) and the proposed priority (MX-5), each "
                  "with the rule, a standing, a sentence, a source and the facts; standing_by_row; proposal_the_rules_give; "
                  "and the sentence on who decides. It accepts nothing. An id the CMMS does not hold answers 404 with the id "
                  "written out."),

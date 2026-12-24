@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, first_free, long_date
 
 FV_RULES = [
     ("FV-1", "Materials",
@@ -95,8 +95,8 @@ def order_completed(store, n: int):
     """A production order is completed: PRO-7270 onward, from the two templates in turn, all its records within tolerance."""
     today = store.settings.plant_today
     item, q, issues, labour = COMPLETION_TEMPLATES[n % len(COMPLETION_TEMPLATES)]
-    oid = f"PRO-{7270 + n}"
     d = store.data
+    oid = f"PRO-{first_free(d['erp_production_orders'], 'PRO-', 7270, passed_over=(7299,))}"
     d["erp_production_orders"][oid] = _order(oid, item, q, "A", 0, q, 0, today)
     for k, (c, qty) in enumerate(issues):
         mid = f"MIS-{7400 + 10 * n + k}"

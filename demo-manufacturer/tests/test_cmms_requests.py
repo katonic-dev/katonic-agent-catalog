@@ -80,3 +80,12 @@ def test_a_saved_review_is_a_draft_and_changes_nothing(client):
     assert get(client, "/work-orders")["count"] == 8
     refused = client.post("/cmms/requests/MNR-5402/request-reviews", json={**body, "proposal": "raise it"}, headers=H)
     assert refused.status_code == 422
+
+
+def test_the_history_says_which_work_orders_it_reads(client):
+    rows = {r["item"]: r for r in review(client, "MNR-5401")["check_rows"]}
+    assert rows["history"]["sentence"] == "No maintenance work order on AST-5002 raised from 30 Nov 2025."
+    held = [x["id"] for x in get(client, "/work-order-history")["items"] if x["asset_id"] == "AST-5002"]
+    assert held == ["MWH-8511", "MWH-8512"]  # corrective work orders, read by the repeat failure review and not here
+    rule = next(x for x in get(client, "/mx-rules")["items"] if x["id"] == "MX-4")
+    assert "(MWO)" in rule["text"] and "(MWH) is read by the repeat failure review, not here" in rule["text"]

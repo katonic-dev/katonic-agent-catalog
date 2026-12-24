@@ -199,7 +199,7 @@ Non-conformance reports NCR-8101 to NCR-8105, and the closed reports NCR-8111 to
 
 | Rule | What is worked out |
 |---|---|
-| NC-1 | Measurements: each value against the nominal less the lower tolerance to the nominal plus the upper. Exactly on a limit is within. |
+| NC-1 | Measurements: each value against the nominal less the lower tolerance to the nominal plus the upper. Exactly on a limit is within. Where the QMS does not hold the specification the report names, nothing that rests on it can be told. |
 | NC-2 | Gauges: a value taken with a gauge due for calibration before the day of the measurement cannot be told either way. |
 | NC-3 | The class of the characteristic, as the specification gives it: critical, major or minor. Critical goes to the material review board. |
 | NC-4 | The quantity affected and the lot, as the report records them. |
@@ -217,6 +217,7 @@ Table heading `Draft non-conformance review. For the quality engineer. Not issue
 | NCR-8103 | no containment recorded | 7 rows. measurement INS-8103-1 (NC-1) outside: ring sample 1: 77 Shore A by EMP-429 Idris Vale on 26 Nov 2026 with GAU-303; outside 65 to 75 Shore A, by 2 Shore A over.; measurement INS-8103-2 (NC-1) outside: ring sample 2: 76 Shore A by EMP-429 Idris Vale on 26 Nov 2026 with GAU-303; outside 65 to 75 Shore A, by 1 Shore A over.; containment (NC-5) missing: No containment is recorded on the report.; earlier non-conformances (NC-7) counted: 1 earlier report on hardness of ITM-2223 counted in the 90 days from 28 Aug 2026: NCR-8113, raised 6 Nov 2026, 20 days before: counted. | for the quality engineer, containment to record first |
 | NCR-8104 | re-measured within, one value exactly on the limit | 7 rows. Every row not counted or on file or recorded or within | for the quality engineer, no measurement outside the specification |
 | NCR-8105 | a measurement taken with a gauge out of calibration cannot be told | 7 rows. measurement INS-8105-1 (NC-2) cannot tell: housing 21: 18.14 mm by EMP-422 Rafe Sotherby on 29 Nov 2026 with GAU-305; the gauge was due for calibration on 21 Nov 2026, before the measurement, so the value cannot be held to 17.90 to 18.10 mm either way. | for the quality engineer, cannot tell from the records |
+| NCR-7831 | a report naming a specification the QMS does not hold, with a measured value in words | 6 rows. measurement INS-7831-1 (NC-1) cannot tell: sample 1: high by EMP-406 Halvard Penn on 18 Nov 2026 with GAU-304. The QMS holds no specification SPC-8299, so the value cannot be held to it.; class (NC-3) cannot tell: The QMS holds no specification SPC-8299, so the class of the characteristic cannot be told.; rework instruction (NC-6) cannot tell: The QMS holds no specification SPC-8299, so whether a rework instruction is on file for the characteristic cannot be told.; earlier non-conformances (NC-7) cannot tell: The QMS holds no specification SPC-8299, so earlier reports on the same characteristic cannot be told. | for the quality engineer, cannot tell from the records |
 | NCR-8199 | not held | `get_non_conformance_review` answers 404: "No non-conformance report with id NCR-8199. The QMS holds no non-conformance report with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
 ### Supplier Corrective Action Follow-Up
@@ -238,7 +239,7 @@ Table heading `Draft supplier follow-up. For the supplier quality engineer. Not 
 |---|---|---|---|
 | SUP-3101 | one request awaiting response and one closed, nothing to follow up | 2 rows. Every row awaiting response or closed | for the supplier quality engineer, nothing to follow up |
 | SUP-3102 | a request overdue | 2 rows. SCA-8503 (SC-2) overdue: SCA-8503, raised 6 Nov 2026: "Bearings delivered without the grease grade marked on the box."; response due 24 Nov 2026, none received: overdue by 4 working days. | for the supplier quality engineer, chase the overdue responses |
-| SUP-3103 | a request answered and not verified | 2 rows. SCA-8505 (SC-4) answered not verified: SCA-8505, raised 31 Oct 2026: "Seal faces scratched in transit." (from NCR-8102); response received 18 Nov 2026: "Seals now packed in separate trays with a foam layer."; no effectiveness check recorded. | for the supplier quality engineer, verify the answered requests |
+| SUP-3103 | a request answered and not verified | 2 rows. SCA-8505 (SC-4) answered not verified: SCA-8505, raised 31 Oct 2026: "Seal faces scratched in transit."; response received 18 Nov 2026: "Seals now packed in separate trays with a foam layer."; no effectiveness check recorded. | for the supplier quality engineer, verify the answered requests |
 | SUP-3104 | a request with no due date recorded cannot be told | 2 rows. SCA-8507 (SC-5) cannot tell: SCA-8507, raised 20 Nov 2026: "Bolt sets with mixed lengths in one bag."; no response due date is recorded, so whether it is overdue cannot be told. | for the supplier quality engineer, cannot tell: due dates missing |
 | SUP-3105 | overdue and answered requests together, and one due on the company date | 3 rows. SCA-8509 (SC-2) overdue: SCA-8509, raised 26 Oct 2026: "Impeller vanes out of balance beyond the drawing limit."; response due 19 Nov 2026, none received: overdue by 7 working days.; SCA-8510 (SC-4) answered not verified: SCA-8510, raised 2 Nov 2026: "Impeller bore with machining marks."; response received 21 Nov 2026: "Finishing pass added on the impeller bore."; no effectiveness check recorded. | for the supplier quality engineer, chase the overdue responses |
 | SUP-3199 | not held | `get_supplier_follow_up` answers 404: "No supplier file with id SUP-3199. The QMS holds no supplier file with that id. Nothing else was looked up and nothing was saved." | nothing saved |
@@ -479,12 +480,12 @@ The CMMS is the company's maintenance management system. It reads the ERP's mast
 
 ### Maintenance Work Order Enrichment
 
-Maintenance work orders MWO-5101 to MWO-5105, and the closed work orders MWO-5111 to MWO-5113 the history reads; MWO-5199 is not held. The arrival `maintenance-work-order-raised` adds one from MWO-5170 upward, with no permit yet. `get_job_pack` gives the whole case in one call; `get_mw_rules` gives MW-1 to MW-6, `list_assets` the assets and `list_maintenance_work_orders` the work orders. The spare parts are SPR-5201 to SPR-5206 and the permits PTW-5301 to PTW-5306.
+Maintenance work orders MWO-5101 to MWO-5105, and the closed work orders MWO-5111 to MWO-5113 the history reads, which record no planned day, as the headline of their job pack says; MWO-5199 is not held. The arrival `maintenance-work-order-raised` adds one from MWO-5170 upward, with no permit yet. `get_job_pack` gives the whole case in one call; `get_mw_rules` gives MW-1 to MW-6, `list_assets` the assets and `list_maintenance_work_orders` the work orders. The spare parts are SPR-5201 to SPR-5207 and the permits PTW-5301 to PTW-5306.
 
 | Rule | What is worked out |
 |---|---|
 | MW-1 | The asset with its work centre, its criticality and whether it is safety-critical. |
-| MW-2 | Earlier work orders on the same asset with the same failure code in the 90 days before: a repeat failure; the day 90 days before counts. |
+| MW-2 | Earlier maintenance work orders (MWO) on the same asset with the same failure code in the 90 days before: a repeat failure; the day 90 days before counts. The history of corrective work orders (MWH) is read by Repeat Failure Asset Review, not here. |
 | MW-3 | Each spare part against the quantity on hand: in stock when at least the quantity needed, short otherwise. |
 | MW-4 | A permit of the right kind for each hazard, issued and valid on the planned day; a permit that runs to the planned day holds it. |
 | MW-5 | The asset's isolation points; none recorded, cannot tell. |
@@ -497,7 +498,7 @@ Table heading `Draft job pack. For the maintenance planner. Not issued.`, column
 | MWO-5101 | parts in stock, the permit issued and the isolation points recorded | 5 rows. Every row in stock or issued or no repeat or recorded | for the maintenance planner, ready to schedule |
 | MWO-5102 | a spare part short | 5 rows. part SPR-5203 (MW-3) short: SPR-5203 Pressure relief valve, 16 bar: 1 needed, 0 on hand; short by 1. | for the maintenance planner, not ready to schedule |
 | MWO-5103 | a hot work permit requested and not issued | 6 rows. permit hot work permit (MW-4) not issued: Hot work needs a hot work permit: PTW-5304 is requested, not issued. | for the maintenance planner, not ready to schedule |
-| MWO-5104 | a repeat failure, and a permit that runs to the planned day | 5 rows. history (MW-2) repeat: 2 earlier work orders on AST-5006 with failure code HB-FAIL in the 90 days from 31 Aug 2026: a repeat failure. MWO-5112 raised 21 Sep 2026, 69 days before (inside the window): "Upper platen heater band open circuit."; MWO-5111 raised 31 Oct 2026, 29 days before (inside the window): "Lower platen heater band open circuit.". | for the maintenance planner, ready, with a repeat failure to look at |
+| MWO-5104 | a repeat failure, and a permit that runs to the planned day | 5 rows. history (MW-2) repeat: 2 earlier maintenance work orders on AST-5006 with failure code HB-FAIL in the 90 days from 31 Aug 2026: a repeat failure. MWO-5112 raised 21 Sep 2026, 69 days before (inside the window): "Upper platen heater band open circuit."; MWO-5111 raised 31 Oct 2026, 29 days before (inside the window): "Lower platen heater band open circuit.". | for the maintenance planner, ready, with a repeat failure to look at |
 | MWO-5105 | no isolation point recorded for the asset | 5 rows. isolation (MW-5) cannot tell: The CMMS records no isolation point for AST-5007, so the isolation cannot be told. | for the maintenance planner, cannot tell: isolation points missing |
 | MWO-5199 | not held | `get_job_pack` answers 404: "No maintenance work order with id MWO-5199. The CMMS holds no maintenance work order with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
@@ -510,7 +511,7 @@ Maintenance requests MNR-5401 to MNR-5406; MNR-5499 is not held. MNR-5411 is an 
 | MX-1 | The asset is named and held, with its criticality; otherwise cannot tell. |
 | MX-2 | The symptom, the production impact (line stopped, running reduced, none) and the safety concern are each recorded or missing. |
 | MX-3 | An open work order or another open request on the same asset is a possible duplicate; without an asset, cannot tell. |
-| MX-4 | The work orders raised on the asset in the 365 days before the request, counted and named. |
+| MX-4 | The maintenance work orders (MWO) raised on the asset in the 365 days before the request, counted and named. The history of corrective work orders (MWH) is read by Repeat Failure Asset Review, not here. |
 | MX-5 | A safety concern: priority 1. Otherwise impact or criticality unknown: cannot tell. Line stopped on A: 1; line stopped elsewhere or running reduced on A: 2; otherwise 3. |
 | MX-6 | The proposal: check the possible duplicate first; otherwise details missing for any missing or cannot tell; otherwise ready to accept at the proposed priority. |
 
@@ -596,7 +597,7 @@ The MES is the company's manufacturing execution system. It reads the ERP's mast
 
 ### Downtime Cause Review
 
-The weeks 2026-W45 to 2026-W48, the four weeks before the company date's week, with the stoppages STP-7101 to STP-7133; STP-7141, on the company date, falls in 2026-W49, which is not held, and so is 2026-W30. `get_downtime_review` gives the whole case in one call; `get_dt_rules` gives DT-1 to DT-4, `list_reason_codes` the reason codes and `list_stoppages` the stoppages.
+The weeks 2026-W45 to 2026-W48, the four weeks before the company date's week, with the stoppages STP-7101 to STP-7133; STP-7141, on the company date, falls in 2026-W49, which is not held, and so is 2026-W30. Every other stoppage keeps its week and its day of the week on any company date, so the four weeks hold the same cases. `get_downtime_review` gives the whole case in one call; `get_dt_rules` gives DT-1 to DT-4, `list_reason_codes` the reason codes and `list_stoppages` the stoppages.
 
 | Rule | What is worked out |
 |---|---|
@@ -617,7 +618,7 @@ Table heading `Draft downtime review. For the production manager. Not acted on.`
 
 ### Scrap and Rework Analysis
 
-The months 2026-08 to 2026-11, the company date's month to the company date and the three before it, with the scrap and rework entries SCR-6301 to SCR-6332 and the production counts PCT-6401 to PCT-6432; 2026-01 is not held. `get_scrap_analysis` gives the whole case in one call; `get_sr_rules` gives SR-1 to SR-4, `list_scrap_targets` the target of each work centre, `list_scrap_entries` the entries and `list_production_counts` the counts.
+The months 2026-08 to 2026-11, the company date's month to the company date and the three before it, with the scrap and rework entries SCR-6301 to SCR-6332 and the production counts PCT-6401 to PCT-6432; 2026-01 is not held. Each entry keeps its month and its day of the month on any company date, or the last day the month reaches, so the four months hold the same cases. `get_scrap_analysis` gives the whole case in one call; `get_sr_rules` gives SR-1 to SR-4, `list_scrap_targets` the target of each work centre, `list_scrap_entries` the entries and `list_production_counts` the counts.
 
 | Rule | What is worked out |
 |---|---|
@@ -697,7 +698,7 @@ Table heading `Draft lot trace and recall scope. For the quality manager. Nothin
 | Case | For | Rows to look at, as the service gives them | Proposal |
 |---|---|---|---|
 | LOT-7501 | a seal lot with units at two customers, units in the plant and stock left | 5 rows. stock LOT-7501 at PLT-1 (RY-2) in stock: 6 of LOT-7501 at PLT-1 Ostler Lane Works.; in plant PLT-1 (RY-4) in plant: 2 units built with LOT-7501 or a lot made from it, not shipped, at PLT-1 Ostler Lane Works: SN-40-26105 and SN-40-26106.; customer CUS-5101 (RY-4) shipped: 2 units shipped to CUS-5101 Marlow Reach Water: SN-40-26101 on 9 Oct 2026 and SN-40-26102 on 9 Oct 2026.; customer CUS-5102 (RY-4) shipped: 2 units shipped to CUS-5102 Port Ilvane Process Plants: SN-40-26103 on 16 Oct 2026 and SN-40-26104 on 16 Oct 2026. | for the quality manager, containment and recall scope: units with customers |
-| LOT-7502 | a bar stock lot traced through the shaft lot made from it | 5 rows. stock LOT-7502 at PLT-1 (RY-2) in stock: 4 of LOT-7502 at PLT-1 Ostler Lane Works.; stock LOT-7512 at PLT-1 (RY-2) in stock: 12 of LOT-7512 at PLT-1 Ostler Lane Works.; in plant PLT-1 (RY-4) in plant: 4 units built with LOT-7502 or a lot made from it, not shipped, at PLT-1 Ostler Lane Works: SN-40-26111, SN-40-26112, SN-40-26113 and SN-40-26114. | for the quality manager, containment scope: inside the plants |
+| LOT-7502 | a bar stock lot traced through the shaft lot made from it | 5 rows. stock LOT-7502 at PLT-1 (RY-2) in stock: 4 of LOT-7502 at PLT-1 Ostler Lane Works.; stock LOT-7512 at PLT-1 (RY-2) in stock: 16 of LOT-7512 at PLT-1 Ostler Lane Works.; in plant PLT-1 (RY-4) in plant: 4 units built with LOT-7502 or a lot made from it, not shipped, at PLT-1 Ostler Lane Works: SN-40-26111, SN-40-26112, SN-40-26113 and SN-40-26114. | for the quality manager, containment scope: inside the plants |
 | LOT-7503 | a bearing lot only in stock, in stores and at the line | 3 rows. stock LOT-7503 at PLT-1 (RY-2) in stock: 32 of LOT-7503 at PLT-1 Ostler Lane Works.; stock LOT-7503 at LN-12 (RY-2) in stock: 8 of LOT-7503 at LN-12 Pump assembly line. | for the quality manager, containment scope: inside the plants |
 | LOT-7504 | a gasket lot whose use names a serial number the MES does not hold | 4 rows. stock LOT-7504 at PLT-1 (RY-2) in stock: 46 of LOT-7504 at PLT-1 Ostler Lane Works.; in plant PLT-1 (RY-4) in plant: 1 unit built with LOT-7504 or a lot made from it, not shipped, at PLT-1 Ostler Lane Works: SN-40-26121.; use USE-7522 (RY-4) cannot tell: USE-7522 names the serial number SN-40-26129, which the MES does not hold, so where it went cannot be told. | for the quality manager, cannot tell: records missing |
 | LOT-7505 | an impeller lot fully used, every unit with one customer | 2 rows. customer CUS-5103 (RY-4) shipped: 3 units shipped to CUS-5103 Brackwater Irrigation Co-operative: SN-65-26131 on 11 Sep 2026, SN-65-26132 on 11 Sep 2026 and SN-65-26133 on 18 Sep 2026. | for the quality manager, containment and recall scope: units with customers |

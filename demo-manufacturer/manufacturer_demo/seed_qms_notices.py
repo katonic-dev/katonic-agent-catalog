@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, first_free, long_date
 from .seed_qms_ncr import _ncr
 
 SN_RULES = [
@@ -62,7 +62,7 @@ def build_notices(today: date) -> dict:
 
 
 NOTICE_TEMPLATES = [
-    ("ITM-2212", "SPC-8222", "SUP-3105", "3.87", "GAU-305", "Impeller vanes thin on receipt at the assembly bench."),
+    ("ITM-2212", "SPC-8222", "SUP-3105", "3.87", "GAU-306", "Impeller vanes thin on receipt at the assembly bench."),
     ("ITM-2205", "SPC-8225", "SUP-3102", "30.003", "GAU-302", "Bearing bore oversize found at the assembly bench."),
 ]
 
@@ -72,15 +72,16 @@ def supplier_non_conformance_raised(store, n: int):
     lot, goods receipt and one sorting cost, ready for a notice."""
     today = store.settings.plant_today
     item, spec, sup, value, gauge, words = NOTICE_TEMPLATES[n % len(NOTICE_TEMPLATES)]
-    nid = f"NCR-{7870 + n}"
-    r = _ncr(nid, item, spec, f"LOT-{7870 + n}0", 1, 20, 0, "EMP-406", "WC-121", "open",
+    number = first_free(store.data["qms_ncrs"], "NCR-", 7870, passed_over=(7899,))
+    nid = f"NCR-{number}"
+    r = _ncr(nid, item, spec, f"LOT-{number}0", 1, 20, 0, "EMP-406", "WC-121", "open",
              [("sample 1", value, gauge, 0, "EMP-406")], {"action": "lot held in the quarantine cage", "by": "EMP-406"},
              words, today)
     r["supplier_id"] = sup
     d = store.data
     d["qms_ncrs"][nid] = r
     grn = f"GRN-{6470 + n}"
-    d["qms_supplier_receipts"][grn] = {"id": grn, "ncr_id": nid, "supplier_lot": f"SL-{7870 + n}", "receipt_id": grn,
+    d["qms_supplier_receipts"][grn] = {"id": grn, "ncr_id": nid, "supplier_lot": f"SL-{number}", "receipt_id": grn,
                                        "received_on": d_ago(today, 0)}
     cid = f"NCC-{7970 + n}"
     d["qms_nc_costs"][cid] = {"id": cid, "ncr_id": nid, "kind": "sorting", "words": "1 hour sorting the stock",

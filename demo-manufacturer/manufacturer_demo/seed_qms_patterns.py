@@ -58,7 +58,7 @@ REPORTS = [
      "Shaft runout over the limit after a collet change."),
     ("NCR-7814", "ITM-2213", "SPC-8221", 91, "WC-111", "closed", None, "0.025", "GAU-301",
      "Shaft runout over the limit on one shaft."),
-    ("NCR-7821", "ITM-2212", "SPC-8222", 5, "WC-121", "open", "SUP-3105", "3.86", "GAU-305",
+    ("NCR-7821", "ITM-2212", "SPC-8222", 5, "WC-121", "open", "SUP-3105", "3.86", "GAU-306",
      "Impeller vanes thin on receipt at the assembly bench."),
     ("NCR-7822", "ITM-2212", "SPC-8222", 18, "WC-121", "closed", "SUP-3105", "3.88", "GAU-305",
      "Impeller vane thin on one impeller of the delivery."),
