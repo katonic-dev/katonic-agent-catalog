@@ -1,5 +1,8 @@
 """The change system: every right answer of scenarios/change.md proved against the service, and every refusal."""
 import copy
+import os
+import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -667,6 +670,32 @@ def test_an_id_at_one_end_of_a_link_the_request_names_is_said_to_be_so(client):
     found = _reading(client, "CHG-9010", "CR-1")["facts"]["ids_in_its_steps_that_the_request_does_not_name"]
     assert {(f["step"], f["id"], f["one_end_of_a_link_the_request_names"]) for f in found} == {
         (1, "RES-2041", "RES-2104"), (1, "RES-2042", None), (3, "RES-2041", "RES-2104")}
+
+
+LINK_READ = '''
+import logging
+logging.disable(logging.CRITICAL)
+from fastapi.testclient import TestClient
+from operator_demo.app import create_app
+with TestClient(create_app({"OPERATOR_API_KEY": "k", "OPERATOR_TODAY": "2026-11-28"})) as c:
+    rules = c.get("/change/requests/CHG-9707", headers={"X-API-Key": "k"}).json()["added_by_the_operator"]["rules_left_to_reading"]
+found = rules[0]["facts"]["ids_in_its_steps_that_the_request_does_not_name"]
+print([(f["step"], f["id"], f["one_end_of_a_link_the_request_names"]) for f in found])
+'''
+
+
+def test_the_link_given_is_the_one_the_request_names_first_on_every_start():
+    """RES-2011 is an end of RES-2109 and of RES-2110. The order of a set differs between starts: 0 and 2 are two orders."""
+    for seed in ("0", "2"):
+        out = subprocess.run([sys.executable, "-c", LINK_READ], cwd=Path(__file__).resolve().parent.parent, capture_output=True, text=True,
+                             env={**os.environ, "PYTHONHASHSEED": seed}, timeout=300)
+        assert out.stdout.strip() == "[(1, 'RES-2011', 'RES-2109')]", (seed, out.stdout, out.stderr[-500:])
+
+
+def test_the_link_given_follows_the_order_of_the_request(client, store):
+    store.data["ch_requests"]["CHG-9707"]["resources"].reverse()
+    found = _reading(client, "CHG-9707", "CR-1")["facts"]["ids_in_its_steps_that_the_request_does_not_name"]
+    assert [f["one_end_of_a_link_the_request_names"] for f in found] == ["RES-2110"]
 
 
 def test_a_document_whose_steps_name_only_the_requests_ids_lists_nothing(client):

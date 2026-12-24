@@ -173,6 +173,25 @@ def test_a_visit_request_waits_and_only_an_approval_creates_the_job(client, stor
     assert client.get("/field/jobs/JOB-5131", headers=H).json()["customer"]["address"] == "3 Tannery Row, Port Ilvane"
 
 
+@pytest.mark.parametrize("moves", [["cancelled"], ["resolved"], ["resolved", "closed"]])
+def test_a_visit_is_not_approved_once_its_ticket_is_no_longer_open(client, store, moves):
+    rid = post(client, "/services/SVC-3704/visit-requests", {"reason": "DG-4."})["request"]["id"]
+    jobs = dict(store.data["fd_jobs"])
+    for status in moves:
+        post(client, "/tickets/TT-6704/status", {"status": status, "changed_by": "Ada Quell", "reason": "The customer called."})
+    out = post(client, f"/fault-requests/{rid}/approve-visit", {"approved_by": "Ada Quell"}, status=409)
+    assert out["detail"] == (f"TT-6704, the ticket of {rid}, is {moves[-1]}. A visit is approved only while its ticket is open. "
+                             "Nothing was changed.")
+    assert store.data["fd_jobs"] == jobs and store.data["as_fault_requests"][rid]["status"] == "waiting for approval"
+
+
+def test_a_visit_is_approved_when_its_ticket_is_back_in_progress(client):
+    rid = post(client, "/services/SVC-3704/visit-requests", {"reason": "DG-4."})["request"]["id"]
+    for status in ("resolved", "inProgress"):
+        post(client, "/tickets/TT-6704/status", {"status": status, "changed_by": "Ada Quell", "reason": "The customer called."})
+    assert post(client, f"/fault-requests/{rid}/approve-visit", {"approved_by": "Ada Quell"})["applied"] is True
+
+
 @pytest.mark.parametrize("path, said", [
     ("/services/SVC-3701/line-test-requests", "An outage is open on SVC-3701: OUT-7705, since 28 Nov 2026 at 07:20. No test is asked for"),
     ("/services/SVC-3701/visit-requests", "No visit is asked for while it is open (DG-6)"),
