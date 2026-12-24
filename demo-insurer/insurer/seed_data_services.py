@@ -11,7 +11,7 @@ from .company import C
 
 from datetime import date, timedelta
 
-from .seed_policy import d_ago
+from .seed_policy import d_ago, endorsements_that_change, schedule_on
 
 TOWNS = ["Marlow Reach", "Tallowby", "Port Ilvane"]
 WEATHER_DAYS = 60
@@ -39,43 +39,85 @@ WATCHLIST = [
 YEARS_OF_BIRTH = {"Evander Pollock": 1968, "Hollis Varden": 1987}
 
 
-def _vehicle(policy: dict, n: int, today: date) -> dict:
-    sched = policy["schedule"]
+def _cars_to_date(policy: dict, today: date) -> list[tuple[dict, bool, str | None]]:
+    """The schedule of one policy at the start of the period and after each endorsement in effect by the insurer date, oldest
+    first: the last one is the schedule as it stands on the insurer date. Each comes with whether its car is the one the
+    policy started the period with and, for another car, with the day an endorsement put it on the policy. An endorsement
+    that changes the registration alone is the same car with a new number plate, and one that changes the vehicle alone
+    corrects what the schedule said of the same car. One that changes both puts another car on the policy, or puts back a
+    car the schedule named before."""
+    on = today.isoformat()
+    cars = [(policy["schedule"], True, None)]
+    named = {(policy["schedule"]["registration"], policy["schedule"]["insured_vehicle"]): (True, None)}
+    for day in sorted({e["effective"] for e in endorsements_that_change(policy) if e["effective"] <= on}):
+        before, first, since = cars[-1]
+        after = schedule_on(policy, day)
+        car = (after["registration"], after["insured_vehicle"])
+        if after["registration"] != before["registration"] and after["insured_vehicle"] != before["insured_vehicle"]:
+            first, since = named.get(car, (False, day))
+        named[car] = (first, since)
+        cars.append((after, first, since))
+    return cars
+
+
+def _vehicle(policy: dict, sched: dict, n: int, today: date, since: str | None = None) -> dict:
     text, year = sched["insured_vehicle"].rsplit(",", 1)
     words = text.split()
     make, model = " ".join(words[:2]), " ".join(words[2:])
-    # The holder had the car before the policy on it started: the keeper date is never after the start of the period.
+    # The holder had the car before the policy on it started: the keeper date is never after the start of the period. A car
+    # an endorsement put on the policy later is kept from the day it came on the policy (since).
     insured_from = (date.fromisoformat(policy["period_start"]) - timedelta(days=9 + n % 20)).isoformat()
     return {"registration": sched["registration"], "make": make, "model": model, "year_of_manufacture": int(year),
             "colour": COLOURS[n % len(COLOURS)], "fuel": "petrol" if n % 3 else "diesel",
-            "keeper_since": min(d_ago(today, 200 + 37 * (n % 9)), insured_from), "keepers_before": n % 3,
+            "keeper_since": since or min(d_ago(today, 200 + 37 * (n % 9)), insured_from), "keepers_before": n % 3,
             "stolen_marker": None, "write_off_marker": None, "roadworthiness_test_valid_until": d_ago(today, -(40 + 23 * (n % 11)))}
 
 
 def build_vehicles(today: date, policies: dict, claims: dict) -> dict:
-    out = {}
+    """The register is read on the insurer date, so the car of a policy is the one on its schedule as it stands on that date
+    (schedule_on), not the one at the start of the period. A claim reads the schedule on the date of its loss, which can name
+    an earlier car or registration: the register does not forget a registration, so every registration the schedule has named
+    up to the insurer date is held, and a marker for a loss goes on the car the schedule named on the date of the loss.
+    One registration is one record. An endorsement that changes the vehicle and keeps the registration is read as a
+    correction: the record holds the vehicle as the schedule names it on the insurer date, and a claim with an earlier loss
+    date reads the vehicle as it was written then. A case of the build (POL-2025, POL-2022, POL-2728) is a fact about one
+    car: it stays on the car its policy started the period with, under every number plate that car has had, whatever car an
+    endorsement puts on the policy later. A car an endorsement puts on the policy is kept by the holder from that day."""
+    out, first_car_of = {}, {}
     motor = [p for p in policies.values() if p["product"] == "private_motor"]
     for n, policy in enumerate(motor):   # in the order the policy system lists them
-        v = _vehicle(policy, n, today)
-        out[v["registration"]] = v
-    by_policy = {p["policy_id"]: out[p["schedule"]["registration"]] for p in motor}
+        for sched, first, since in _cars_to_date(policy, today):   # a registration named twice keeps the latest vehicle beside it
+            v = _vehicle(policy, sched, n, today, since)
+            out[v["registration"]] = v
+            first_car_of[v["registration"]] = policy["policy_id"] if first else None
+    # the records of the car each policy started the period with: one for each number plate that car has had
+    started_with = {p["policy_id"]: [] for p in motor}
+    for registration, policy_id in first_car_of.items():
+        if policy_id:
+            started_with[policy_id].append(out[registration])
     # A theft reported to the police carries a stolen marker from the day after the loss. One theft has none.
     for claim in claims.values():
-        if claim["claim_type"] == "motor_theft" and claim["claim_id"] != "CLM-4032" and claim["policy_id"] in by_policy:
+        if claim["claim_type"] == "motor_theft" and claim["claim_id"] != "CLM-4032" and claim["policy_id"] in started_with:
             marked = (date.fromisoformat(claim["loss_date"]) + timedelta(days=1)).isoformat()
-            by_policy[claim["policy_id"]]["stolen_marker"] = {"recorded_on": marked, "recorded_by": f"{C.country} police",
-                                                               "status": "not recovered"}
-    # POL-2025: the register holds an older car than the schedule says.
-    by_policy["POL-2025"]["year_of_manufacture"] -= 2
+            taken = out.get(schedule_on(policies[claim["policy_id"]], claim["loss_date"])["registration"])
+            if taken is not None:
+                taken["stolen_marker"] = {"recorded_on": marked, "recorded_by": f"{C.country} police", "status": "not recovered"}
+    # POL-2025: the register holds a car two years older than the schedule said at the start of the period. It is a fact of
+    # the car, so a schedule corrected to that year agrees with the register.
+    older = int(policies["POL-2025"]["schedule"]["insured_vehicle"].rsplit(",", 1)[1]) - 2
+    for v in started_with["POL-2025"]:
+        v["year_of_manufacture"] = older
     # POL-2022, bought days before the loss: the register holds an earlier write-off and a keeper change after the loss.
-    by_policy["POL-2022"]["write_off_marker"] = {"category": "repairable_structural_damage", "recorded_on": d_ago(today, 420),
-                                                 "recorded_by": "another insurer"}
-    by_policy["POL-2022"]["keepers_before"] = 3
+    for v in started_with["POL-2022"]:
+        v["write_off_marker"] = {"category": "repairable_structural_damage", "recorded_on": d_ago(today, 420),
+                                 "recorded_by": "another insurer"}
+        v["keepers_before"] = 3
     # POL-2728: bought new on the day the policy started (the bill of sale of CLM-6209), so the holder is the first keeper
     # and the first roadworthiness test falls due three years on.
     bought = date.fromisoformat(policies["POL-2728"]["period_start"])
-    by_policy["POL-2728"].update(keeper_since=bought.isoformat(), keepers_before=0,
-                                 roadworthiness_test_valid_until=bought.replace(year=bought.year + 3).isoformat())
+    for v in started_with["POL-2728"]:
+        v.update(keeper_since=bought.isoformat(), keepers_before=0,
+                 roadworthiness_test_valid_until=bought.replace(year=bought.year + 3).isoformat())
     # A car first kept more than a year after it was made had a keeper before.
     for v in out.values():
         if v["keepers_before"] == 0 and int(v["keeper_since"][:4]) > v["year_of_manufacture"] + 1:
