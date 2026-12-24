@@ -13,6 +13,7 @@ from .company import C
 import copy
 from datetime import date, timedelta
 
+from .seed_claim_money import payments_that_pay, reserve_held, settlement_among_the_payments
 from .seed_policy import annual_premium, d_ago, d_ahead, long_date, schedule_on
 
 
@@ -1068,10 +1069,20 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
         for c in data["claims"].values():
             if c["policy_id"] != pid:
                 continue
-            paid = money(sum(x["amount"] for x in c.get("payments", [])))
+            paid = money(sum(x["amount"] for x in payments_that_pay(data, c)))
             declined = (c.get("decision") or {}).get("decision") == "declined"
             is_open = c["status"] != "closed" and not declined
-            reserve = money(max(c["estimate"] - paid, 0.0)) if is_open else 0.0
+            # A claim whose settlement is paid can be open: it stays open for an expense reserve or a payment that has not
+            # cleared, and it can be reopened. What its estimate has above the payment is then the deductible and whatever
+            # else the settlement took off, not a reserve: the reserve is the one the claim's money holds, which is nothing
+            # unless one was set for a further amount. This holds only when the settlement is among the payments added up
+            # here: a final payment issued from the reserve is on the claim record nowhere, and the estimate stands for it.
+            if not is_open:
+                reserve = 0.0
+            elif settlement_among_the_payments(data, c):
+                reserve = money(reserve_held(data, c["claim_id"]))
+            else:
+                reserve = money(max(c["estimate"] - paid, 0.0))
             claims.append({"claim_id": c["claim_id"], "date_of_loss": c["loss_date"], "cause": c["claim_type_label"],
                            "status": "open" if is_open else ("declined" if declined else "closed"), "paid": paid,
                            "outstanding_reserve": reserve, "held_in": "the claims system"})

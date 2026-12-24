@@ -12,9 +12,11 @@ from pydantic import BaseModel, Field, model_validator
 
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
 from ..letter_checks import check_letter
+from ..seed_claim_money import payment_that_settled
 from ..seed_claims import CLAIM_TYPES
 from ..seed_policy import accommodation_limit_set_by, accommodation_share_in_words, cover_on, in_effect, long_date, overtaken, schedule_on
-from .claim_money import add_operations as add_money_operations, authority, ORDER, post_settlement_payment, ROLE, ROLE_FIELD
+from .claim_money import (add_operations as add_money_operations, authority, held_lines_could_pay, ORDER, post_settlement_payment,
+                          ROLE, ROLE_FIELD)
 
 KEY = "claims"
 TITLE = "Claims"
@@ -894,15 +896,45 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/claims/{claim_id}/payments", "record_claim_payment", "Approve and record a claim payment (change)",
          "Approve a saved settlement calculation and record the payment. This is a change and needs the name and the role of the person "
-         "with the authority for the amount. Refused with 409 when there is no such saved calculation, when the adjuster has not "
-         "accepted cover, or when the amount is above what the role may approve under rule HG-5.")
+         "with the authority for the amount. The payment is one final indemnity payment in the claim's money. The claim is then "
+         "closed as paid_in_full when nothing else stands in the way: no reserve is outstanding and no other payment is issued "
+         "and not cleared. Otherwise the payment is made, the claim stays open, and the answer says what is outstanding: "
+         "close_claim closes the file afterwards. Refused with 409 when the adjuster has not accepted cover, when the claim is "
+         "closed (reopen_claim comes first), when there is no such saved calculation, when the calculation gives nothing to pay "
+         "(the claim is closed with close_claim: as nothing_payable when no indemnity is paid on it), when a final indemnity "
+         "payment on the claim is issued or cleared (a claim's settlement is paid once, whichever calculation or operation "
+         "paid it; a voided or stopped payment pays nothing; a further amount is paid with issue_claim_payment, from a "
+         "reserve set for it), or when the amount is above what the role may approve under rule HG-5.")
     def record_claim_payment(body: Payment, claim_id: str = clm_p):
         c = claim_or_404(claim_id)
         if (c.get("decision") or {}).get("decision") != "cover_accepted":
             raise conflict(f"No adjuster has accepted cover on {claim_id}. Nothing was paid.")
+        if c["status"] == "closed":
+            raise conflict(f"{claim_id} is closed. Reopen it with reopen_claim before a payment is recorded. Nothing was paid.")
         if body.draft_version > len(c["settlement_drafts"]):
             raise conflict(f"{claim_id} has no saved settlement calculation with version {body.draft_version}. Nothing was paid.")
         amount = c["settlement_drafts"][body.draft_version - 1]["amount_payable"]
+        if amount <= 0:
+            # what to do instead is read from the latest saved calculation, the one close_claim reads
+            latest = c["settlement_drafts"][-1]
+            which = "It" if latest["version"] == body.draft_version else f"The latest saved calculation, version {latest['version']},"
+            if latest["amount_payable"] > 0:
+                instead = (f"{which} gives {usd(latest['amount_payable'])} payable: record_claim_payment pays it with "
+                           f"draft_version {latest['version']}.")
+            elif held_lines_could_pay(latest):
+                instead = (f"{which} leaves lines of {usd(latest['total_held'])} held for the adjuster, so it does not yet say what "
+                           "is payable: save a calculation once the adjuster has settled those lines.")
+            else:
+                instead = ("Close the claim with close_claim once its reserves are set to nothing: the outcome is nothing_payable "
+                           "when no indemnity is paid on the claim, and paid_in_full when some is.")
+            raise conflict(f"Settlement calculation version {body.draft_version} of {claim_id} gives {usd(amount)} payable, so there is "
+                           f"nothing to pay. {instead} Nothing was paid.")
+        settled = payment_that_settled(d(), claim_id)
+        if settled:  # whichever calculation it paid, and whichever of the two operations issued it
+            raise conflict(f"The settlement of {claim_id} is already paid: {settled['payment_id']}, a final indemnity payment of "
+                           f"{usd(settled['amount'])} issued on {long_date(settled['issued_on'])} to {settled['payee']}. A claim's "
+                           "settlement is paid once. A further amount is paid with issue_claim_payment, from a reserve set for "
+                           "it with set_claim_reserve. Nothing was paid.")
         needed = authority(d()["handling_guide"], amount)
         if ORDER.index(body.role) < ORDER.index(needed):  # the same authority check as issue_claim_payment
             raise conflict(f"A payment of {usd(amount)} needs the {needed} under rule HG-5; the role given is {body.role}. Nothing was paid.")
@@ -911,10 +943,17 @@ def build(ctx: Ctx):
             paid = {"settlement_version": body.draft_version, "amount": draft["amount_payable"], "currency": C.currency,
                     "approved_by": body.approved_by, "role": body.role, "paid_on": today().isoformat(), "paid_to": c["claimant"]}
             c["payments"].append(paid)
-            post_settlement_payment(d(), c, paid["amount"], paid["paid_on"], body.approved_by)
-            c["status"] = "closed"
+            # the money record pays it, and closes the claim when nothing else stands in the way
+            posted = post_settlement_payment(d(), c, paid["amount"], paid["paid_on"], body.approved_by, body.role)
+            paid.update(payment_id=posted["payment"]["payment_id"], status=posted["payment"]["status"])
             st.save()
-        return {"applied": True, "kind": "change", "claim_id": claim_id, "payment": paid}
+        said = f"{usd(paid['amount'])} is paid to {paid['paid_to']} as payment {paid['payment_id']}. "
+        if posted["closed"]:
+            said += f"{claim_id} is closed on {long_date(paid['paid_on'])} as paid_in_full."
+        else:
+            said += (f"{claim_id} stays open because {' and '.join(posted['in_the_way'])}: close_claim closes the file once "
+                     "nothing is outstanding.")
+        return {"applied": True, "kind": "change", "claim_id": claim_id, "payment": paid, "claim_status": c["status"], "message": said}
 
     add_money_operations(app, ctx, claim_or_404)
 
