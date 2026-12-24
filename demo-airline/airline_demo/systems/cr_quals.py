@@ -7,7 +7,7 @@ it falls within 60 days of the review (exactly 60 included, and the day of the r
 otherwise. A qualification with no date recorded cannot be told. The rows come in the order of the crew member's
 qualifications.
 
-Nothing here removes a crew member from a duty, changes a roster or judges fitness. Every save is a draft.
+Nothing in this file removes a crew member from a duty, changes a roster or judges fitness. Every save is a draft.
 """
 
 from __future__ import annotations
@@ -45,8 +45,9 @@ def measure(d: dict, m: dict, item: str, today: str) -> dict:
                    f"{m['id']} {item}", days_left=None, duties_after=None)
     left = days_between(today, rec["valid_to"])
     after = sorted(x["day"] for x in d.get("cr_planned_duties", []) if x["crew_id"] == m["id"] and x["day"] > rec["valid_to"])
-    duties = (f" {plural(len(after), 'planned duty', 'planned duties')} on the draft rosters after that day, the first on "
-              f"{long_date(after[0])}." if after else " No planned duty on the draft rosters falls after that day.")
+    rosters = "the rosters" if any(m["published"] for m in d.get("cr_rosters", {}).values()) else "the draft rosters"
+    duties = (f" {plural(len(after), 'planned duty', 'planned duties')} on {rosters} after that day, the first on "
+              f"{long_date(after[0])}." if after else f" No planned duty on {rosters} falls after that day.")
     head = f"{name}: valid to {long_date(rec['valid_to'])}"
     if left < 0:
         return row(name, "lapsed", f"{head}, lapsed {plural(-left, 'day')} ago.{duties}", f"{m['id']} {item}",
@@ -72,7 +73,7 @@ def whole(d: dict, f: dict, today: str) -> dict:
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
         "standings_sentence": tally(rows),
-        "note": "The system removes no one from a duty, changes no roster and judges no fitness: the crew training manager decides."}}
+        "note": "This read removes no one from a duty, changes no roster and judges no fitness: the crew training manager decides."}}
 
 
 def register(app, ctx: Ctx) -> None:

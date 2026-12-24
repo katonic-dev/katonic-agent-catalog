@@ -5,8 +5,9 @@ each open deferral measured against its last day, and the drafts of the review.
 
 A deferral is within its limit while its last day is after the company date, due on its last day, and overdue after
 it. A deferral with no category recorded cannot be told. An extension the maintenance controller recorded moves the
-last day. A closed deferral is not counted. Nothing here releases an aircraft to service, closes a defect or grants an
-extension. Every save is a draft.
+last day. A closed deferral is not counted. The review and its drafts close nothing and extend nothing. A named person
+extends a deferral or closes a defect with the changes of en_deferral_control.py, and files a mandatory occurrence with
+the one of en_authority.py. Nothing here releases an aircraft to service.
 """
 
 from __future__ import annotations
@@ -18,13 +19,15 @@ from fastapi import Path, Query
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date
 from ..seed_operations import aircraft_of
-from . import en_damage, en_directives, en_due, en_package, en_repeats, en_safety, en_techlog, en_trend
+from . import (en_authority, en_damage, en_deferral_control, en_directives, en_due, en_package, en_repeats, en_safety,
+               en_techlog, en_trend)
 from .shared import as_received, plural, register_drafts, row, tally
 
 KEY = "engineering"
 TITLE = "Engineering"
 LINE = "Maintenance and safety: deferred defects with their categories and limits, and the safety reports."
-PARTS: list = [en_safety, en_due, en_package, en_techlog, en_repeats, en_trend, en_damage, en_directives]  # the modules that register an agent's operations on this app
+PARTS: list = [en_safety, en_due, en_package, en_techlog, en_repeats, en_trend, en_damage, en_directives,  # an agent's operations
+               en_deferral_control, en_authority]  # the changes of a named person
 OWN = {"review_drafts": "deferral_reviews"}
 MARKS = ("within limit", "due", "overdue", "cannot tell")
 PROPOSALS = ("for the maintenance controller, a deferral overdue", "for the maintenance controller, a deferral record to complete",
@@ -52,7 +55,7 @@ def measure(d: dict, x: dict, today: str) -> dict:
     ext = x.get("extension")
     if ext:
         last = last + timedelta(days=ext["days"])
-        said += (f"; extended by {plural(ext['days'], 'day')} under {ext['reference']}, recorded by the {ext['by']} on "
+        said += (f"; extended by {plural(ext['days'], 'day')} under {ext['reference']}, {en_deferral_control.granted_by(ext)} on "
                  f"{long_date(ext['granted_on'])}, to {long_date(last.isoformat())}")
     left = days_between(today, last.isoformat())
     if left > 0:
@@ -81,7 +84,7 @@ def whole(d: dict, rec: dict, today: str) -> dict:
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
         "standings_sentence": tally(rows) if rows else "No deferred defect is open.",
-        "note": "The system releases no aircraft to service, closes no defect and grants no extension: the maintenance "
+        "note": "This read releases no aircraft to service, closes no defect and grants no extension: the maintenance "
                 "controller decides."}}
 
 
@@ -90,9 +93,10 @@ def build(ctx: Ctx):
         "The maintenance and safety system of the simulated airline Wrenmoor Airways. It holds the deferred defects of "
         "each aircraft (each with what was found, the deferral category, the day of deferral, the status and any "
         "extension), the deferral categories of the airline's deferral scheme, and the safety reports. What the system "
-        "works out sits under added_by_the_system. The saves are drafts for the maintenance controller or the safety "
-        "manager: nothing here releases an aircraft to service, closes a defect, grants an extension or files a report "
-        "with an authority."))
+        "works out sits under added_by_the_system. The saves are drafts for the person who decides. Three operations change "
+        "a record in the name of a member of staff, within the rules DER-1 to DER-5 and AOR-1 to AOR-3: one extends a "
+        "deferral, one closes a deferred defect and takes its parts from stores, and one records the filing of a mandatory "
+        "occurrence with the authority. Nothing here releases an aircraft to service or sends anything to anyone."))
     st = ctx.store
 
     def d() -> dict:
@@ -100,7 +104,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/deferred-defects", "list_deferred_defects", "List the deferred defects",
          "List the deferred defects: id, aircraft_id, title, category (empty when none was recorded), deferred_on, status "
-         "(open or closed), extension and deferred_by. A filter by aircraft is optional. It reads only.")
+         "(open or closed), extension, deferred_by and, for one closed by close_deferred_defect, its closure with the "
+         "rectification, the signature and the parts taken. A filter by aircraft is optional. It reads only.")
     def list_deferred_defects(aircraft_id: str | None = Query(
             None, description="Only the defects of this aircraft, by its id, for example ACF-301. Leave empty for every aircraft.")):
         items = [x for x in d().get("en_defects", {}).values()

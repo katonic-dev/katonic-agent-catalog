@@ -7,7 +7,8 @@ exactly the capacity is within it; a booking on the flight with no weight record
 declared for cargo aircraft only is an exception on a flight that carries passengers, and every flight of the airline
 does. The documents due are the air waybill, and the shipper's declaration where dangerous goods are declared.
 
-Nothing here accepts, refuses, offloads or moves a booking. Every save is a draft.
+Nothing here accepts, refuses, offloads or moves a booking. Every save is a draft. The move of a booking by a named member
+of staff is in ops_cargo_move.
 """
 
 from __future__ import annotations
@@ -105,7 +106,7 @@ def whole(d: dict, b: dict, today: str) -> dict:
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
         "standings_sentence": tally(rows),
-        "note": "The system accepts, refuses and offloads nothing: the cargo duty manager decides."}}
+        "note": "This read accepts, refuses and offloads nothing: the cargo duty manager decides."}}
 
 
 def register(app, ctx: Ctx) -> None:
@@ -115,8 +116,8 @@ def register(app, ctx: Ctx) -> None:
         return st.data
 
     @reg(app, "get", "/cargo-bookings", "list_cargo_bookings", "List the cargo bookings",
-         "List the cargo bookings: id, flight, shipper, consignee, contents, pieces, the weight as recorded and the "
-         "status. It reads only.")
+         "List the cargo bookings: id, flight, shipper, consignee, contents, pieces, the weight as recorded, the "
+         "status and, where the booking was moved to another flight, its moves. It reads only.")
     def list_cargo_bookings():
         items = [{k: v for k, v in b.items() if not k.endswith("_drafts")} for b in d().get("op_cargo_bookings", {}).values()]
         return listing(items, sentence=f"The operations system holds {plural(len(items), 'cargo booking')}.")

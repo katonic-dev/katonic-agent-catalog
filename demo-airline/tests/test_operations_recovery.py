@@ -58,6 +58,17 @@ def test_the_cargo_booked_is_the_weight_of_the_flights_cargo_bookings(client):
         "72 passengers booked. The weight of the cargo booked is not recorded in full.")
 
 
+def test_a_swap_with_the_cargo_not_weighed_cannot_be_told(app, client):
+    case = next(x for x in app.state.ctx.store.data["op_recovery_cases"] if x["id"] == "LEG-4141")
+    case["booked_cargo_kg"] = None
+    row = next(r for r in read(client, "LEG-4141")["added_by_the_system"]["rows"] if r["item"] == SWAP)
+    assert row["standing"] == "cannot tell" and row["facts"]["faults"] == []
+    assert row["sentence"].endswith("The weight of the cargo booked is not recorded in full, so whether the hold takes it "
+                                    "cannot be told.")
+    case["booked_passengers"] = 5000  # a fault that is known still settles it
+    assert standings(client, "LEG-4141")[SWAP] == "not possible"
+
+
 def test_the_cases_are_listed(client):
     assert client.get("/operations/recovery-cases", headers=H).json()["count"] == 4
 

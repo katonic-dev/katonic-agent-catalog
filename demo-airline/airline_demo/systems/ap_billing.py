@@ -4,7 +4,8 @@ lease, the meter reading and the turnover statement, and the drafts of the check
 Base rent and service charge agree when they are the lease's monthly amounts. Electricity agrees when it is the units
 the meter reading shows times the lease's rate. Turnover rent agrees when it is the lease's percentage of the month's
 turnover above the threshold; with no turnover statement for the month it cannot be told. A charge the lease does not
-allow is not in the lease. Amounts are compared to the cent. Nothing here bills, credits or changes an invoice.
+allow is not in the lease. Amounts are compared to the cent. The check shows the credit notes issued on the invoice
+(ap_credit) next to its lines; a credited line keeps its standing. Nothing here bills, credits or changes an invoice.
 """
 
 from __future__ import annotations
@@ -33,6 +34,11 @@ def invoice_or_404(d: dict, invoice_id: str) -> dict:
         raise not_found("invoice", invoice_id.strip().upper(), "The airport system holds no tenant invoice with that id. "
                                                                "Nothing else was looked up and nothing was saved.")
     return x
+
+
+def notes_on(d: dict, invoice_id: str) -> list[dict]:
+    """The credit notes issued on one invoice, in the order they were issued."""
+    return [n for n in d.get("ap_credit_notes", {}).values() if n["invoice_id"] == invoice_id]
 
 
 def cents(v) -> Decimal:
@@ -88,10 +94,20 @@ def measure(d: dict, inv: dict, lease: dict, line: dict) -> dict:
     return row(item, "cannot tell", f"Billed {money(billed)}. The system has no rule for this charge.", lease["id"])
 
 
+def with_credit(r: dict, note: dict | None) -> dict:
+    """A measured line with the credit note issued for it, where there is one. Its standing stays."""
+    if note is None:
+        return r
+    return {**r, "sentence": f"{r['sentence']} {note['id']} of {long_date(note['on'])} credits {money(note['amount'])}.",
+            "facts": {**r["facts"], "credited": {"credit_note": note["id"], "amount": note["amount"], "on": note["on"]}}}
+
+
 def whole(d: dict, inv: dict, today: str) -> dict:
     lease = d["ap_leases"][inv["lease_id"]]
     tenant = d["ap_tenants"][lease["tenant_id"]]
-    rows = [measure(d, inv, lease, line) for line in inv["lines"]]
+    notes = notes_on(d, inv["id"])
+    credited = {n["charge"]: n for n in notes}
+    rows = [with_credit(measure(d, inv, lease, line), credited.get(line["charge"])) for line in inv["lines"]]
     total = sum(cents(x["amount"]) for x in inv["lines"])
     return {**as_received(inv, OWN), "added_by_the_system": {
         "day_of_the_review": long_date(today),
@@ -105,7 +121,9 @@ def whole(d: dict, inv: dict, today: str) -> dict:
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
         "standings_sentence": tally(rows),
-        "note": "The system bills, credits and changes nothing: the property accountant decides."}}
+        "credit_notes": [dict(n) for n in notes],
+        "credited_in_all": float(sum(cents(n["amount"]) for n in notes)),
+        "note": "This read bills, credits and changes nothing: the property accountant decides."}}
 
 
 def register(app, ctx: Ctx) -> None:
@@ -130,7 +148,9 @@ def register(app, ctx: Ctx) -> None:
          "source (the lease, the meter reading or the turnover statement) and the facts. Electricity is the units the "
          "meter reading shows times the rate; turnover rent is the lease's percentage of the turnover above the threshold, "
          "and with no statement for the month it cannot be told. Amounts are compared to the cent. standing_by_item gives "
-         "the standing of each line. An id the system does not hold answers 404 with the id written out.")
+         "the standing of each line. credit_notes gives the credit notes issued on the invoice and credited_in_all their "
+         "total; a credited line keeps its standing, and its sentence and its credited fact name the credit note. "
+         "An id the system does not hold answers 404 with the id written out.")
     def get_tenant_billing_check(invoice_id: str = Path(..., description="The invoice's id, for example TBI-7101.")):
         return whole(d(), invoice_or_404(d(), invoice_id), st.settings.airline_today.isoformat())
 

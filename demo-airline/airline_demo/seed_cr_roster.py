@@ -2,8 +2,7 @@
 months after the company's month, each a list of planned duties.
 
 A planned duty names the crew member, the day, the planned start and end of the duty (an end left empty where crew
-planning has not planned it yet) and the flight time planned in it. A draft roster is not published: no crew member has
-been told of it. The months are counted forward from the company date: the month after the company's month, then the two
+planning has not planned it yet) and the flight time planned in it. A draft roster is not published. The months are counted forward from the company date: the month after the company's month, then the two
 after that. Each function takes the company date, so every date is built from it.
 """
 
@@ -27,13 +26,17 @@ def _when(day: str, clock: str) -> str:
     return datetime(d.year, d.month, d.day, int(hour), int(minute)).isoformat(timespec="minutes")
 
 
+def planned_times(day: str, start: str, end: str | None) -> tuple[str, str | None]:
+    """The start and the end of a duty of a day from two times of day. An end at or before the start is on the day after."""
+    if not end:
+        return _when(day, start), None
+    last = day if end > start else (date.fromisoformat(day) + timedelta(days=1)).isoformat()
+    return _when(day, start), _when(last, end)
+
+
 def _planned(day: str, crew: str, start: str, end: str | None, flight: int) -> dict:
-    finish = None
-    if end:
-        finish = _when(day, end)
-        if end < start:  # a duty that ends after midnight
-            finish = _when((date.fromisoformat(day) + timedelta(days=1)).isoformat(), end)
-    return {"crew_id": crew, "day": day, "start": _when(day, start), "end": finish, "flight_minutes": flight}
+    begin, finish = planned_times(day, start, end)
+    return {"crew_id": crew, "day": day, "start": begin, "end": finish, "flight_minutes": flight}
 
 
 def _roster(period: str, changes: dict) -> list[dict]:

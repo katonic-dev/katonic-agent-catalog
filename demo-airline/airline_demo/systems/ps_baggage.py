@@ -151,7 +151,7 @@ def whole(d: dict, c: dict, today: str) -> dict:
         "rules": list(d.get("ps_baggage_rules", {}).values()),
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
-        "note": "The system pays nothing and decides nothing: the baggage claims officer decides the claim. The claimant's "
+        "note": "This read pays nothing and decides nothing: the baggage claims officer decides the claim. The claimant's "
                 "statement is kept on the claim and no rule reads it."}}
 
 
@@ -165,7 +165,8 @@ def register(app, ctx: Ctx) -> None:
          "Get a baggage claim with every baggage rule measured",
          "Read one baggage claim for its assessment, in one call. First the claim as received: id, booking_id, flight_id, "
          "tag, kind (delayed, lost or damaged), claimant, reported_on, items (each with its amount and whether a receipt "
-         "is held), statement (the claimant's own words, which no rule reads) and status. Then, under "
+         "is held), statement (the claimant's own words, which no rule reads), status and, once it is decided, the decision. "
+         "Then, under "
          "added_by_the_system: a headline, the items in one line, the bag's tracing record, the rules BG-1 to BG-5 in full, "
          "and rows: one for each rule, each with a standing (met, not met, cannot tell, does not apply), a sentence, the "
          "record it comes from and the facts. A value exactly on its limit meets the rule. standing_by_item gives the "
