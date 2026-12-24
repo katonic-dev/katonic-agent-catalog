@@ -11,7 +11,7 @@ from fastapi import Path
 from pydantic import Field
 
 from ..common import ForgivingModel, conflict, not_found, reg
-from ..seed_claim_money import add_payment, empty_ledger, money_id, post, set_reserve
+from ..seed_claim_money import add_payment, alike, empty_ledger, ENDED, money_id, post, set_reserve
 from ..seed_policy import long_date
 
 COST_TYPE = Literal["indemnity", "expense"]
@@ -80,7 +80,9 @@ class RecoveryReceipt(ForgivingModel):
 
 
 class CloseClaim(ForgivingModel):
-    outcome: Literal["paid_in_full", "declined", "withdrawn", "duplicate"] = Field(..., description="How the claim ended.")
+    outcome: Literal["paid_in_full", "nothing_payable", "declined", "withdrawn", "duplicate"] = Field(
+        ..., description="How the claim ended. nothing_payable is for a claim on which cover is accepted and whose settlement "
+                         "gives nothing to pay, for example a loss within the deductible.")
     closed_by: str = Field(..., min_length=1, description="The person who closes the claim.")
 
 
@@ -121,14 +123,53 @@ def authority(guide: dict, amount: float) -> str:
 ORDER = ["handler", "senior adjuster", "claims manager"]
 
 
-def post_settlement_payment(data: dict, claim: dict, amount: float, on: str, approved_by: str) -> None:
-    """Keep the claim's money in step when record_claim_payment pays a settlement: one final indemnity payment."""
+def held_lines_could_pay(draft: dict) -> bool:
+    """Whether the lines a saved settlement calculation holds for the adjuster could still make something payable: allowed
+    in full, they would take the total above the deductible. A calculation that gives 0.00 and holds such lines does not
+    say that nothing is payable. Held lines that stay within the deductible change nothing, whatever the adjuster settles."""
+    held = draft.get("total_held", 0)
+    return held > 0 and draft["total_allowed"] + held > draft["deductible"]
+
+
+def post_settlement_payment(data: dict, claim: dict, amount: float, on: str, approved_by: str, role: str) -> dict:
+    """Keep the claim's money in step when record_claim_payment pays a settlement: one final indemnity payment, approved
+    by the person and in the role the claim record holds. The claim is then closed as close_claim closes it, with the
+    outcome paid_in_full, when nothing else stands in the way: no reserve outstanding and no other payment issued and not
+    cleared. Otherwise it stays open, and the answer names what stands in the way."""
     ledger = data["claim_money"].setdefault(money_id(claim["claim_id"]), empty_ledger(claim["claim_id"]))
-    by = {"name": approved_by, "role": "not recorded"}
+    by = {"name": approved_by, "role": role}
     if ledger["reserves"]["indemnity"] < amount:
         set_reserve(ledger, "indemnity", amount, on, by, "Raised to the settlement approved.")
-    add_payment(ledger, "indemnity", amount, "final", "insured", claim["claimant"], "bank_transfer", on, by,
-                "Settlement paid through record_claim_payment.")
+    payment = add_payment(ledger, "indemnity", amount, "final", "insured", claim["claimant"], "bank_transfer", on, by,
+                          "Settlement paid through record_claim_payment.")
+    in_the_way = [f"an {ct} reserve of {usd(held)} is outstanding"
+                  for ct, held in ledger["reserves"].items() if held > 0]
+    others = round(sum(p["amount"] for p in ledger["payments"].values() if p["status"] == "issued" and p is not payment), 2)
+    if others > 0:
+        in_the_way.append(f"{usd(others)} paid earlier is issued and has not cleared")
+    if not in_the_way:
+        claim["status"] = "closed"
+        closed_by = {"name": approved_by}
+        post(ledger, "claim_closed", None, 0.0, on, closed_by, "Closed: paid_in_full.")
+        ledger["closed"] = {"outcome": "paid_in_full", "closed_on": on, "closed_by": closed_by}
+    return {"payment": payment, "closed": not in_the_way, "in_the_way": in_the_way}
+
+
+def entry_on_the_claim_record(claim: dict, payment_id: str, payment: dict, payments: dict) -> dict | None:
+    """The entry of the claim record's own payments that is this payment of the money record: the one with its id, or,
+    for an entry written without an id, one with its date, amount and payee. One entry is one payment, as
+    payments_that_pay reads them: the other payments of the money record alike that still pay something, and that no
+    entry names, each have an entry of their own first. So a payment that is on the claim record nowhere, such as one
+    issued from the reserve beside a settlement alike, takes no entry from the payment the entry was written for."""
+    entries = claim.get("payments") or []
+    named = next((e for e in entries if e.get("payment_id") == payment_id), None)
+    if named:
+        return named
+    same = [e for e in entries if not e.get("payment_id") and e.get("status") not in ENDED and alike(e, payment)]
+    by_id = {e["payment_id"] for e in entries if e.get("payment_id")}
+    others = [pid for pid, p in payments.items() if pid != payment_id and pid not in by_id and p["status"] not in ENDED
+              and (p["amount"], p["payee"], p["issued_on"]) == (payment["amount"], payment["payee"], payment["issued_on"])]
+    return same[0] if len(same) > len(others) else None
 
 
 def add_operations(app, ctx, claim_or_404):
@@ -238,10 +279,13 @@ def add_operations(app, ctx, claim_or_404):
          "Record what became of a claim payment (change)",
          "Record that an issued payment cleared, was voided or was stopped. This is a change and needs the name of the person "
          "who records it. A voided or stopped payment pays nothing: its amount goes back into the reserve of its cost type and a "
-         "transaction says so. Refused with 409 when the payment is not in the status issued (a cleared payment cannot be voided "
-         "or stopped: the money is recovered instead), or when a void or a stop gives no reason.")
+         "transaction says so, and the payment is marked on the claim record too. When the claim is closed, a void or a stop "
+         "reopens it in the same change, because a closed claim holds no reserve: the claim goes back to in_assessment, a "
+         "transaction says why, and the answer says so. Refused with 409 when the payment is not in the status issued (a cleared payment "
+         "cannot be voided or stopped: the money is recovered instead), or when a void or a stop gives no reason.")
     def update_claim_payment_status(body: PaymentStatus, claim_id: str = clm_p,
                                     payment_id: str = Path(..., description="Payment id, for example CP-4009-2.")):
+        claim = claim_or_404(claim_id)
         ledger = ledger_of(claim_id)
         payment = ledger["payments"].get(payment_id)
         if not payment:
@@ -252,18 +296,41 @@ def add_operations(app, ctx, claim_or_404):
         if body.status != "cleared" and not body.reason.strip():
             raise conflict(f"A payment that is {body.status} needs the reason. Nothing was changed.")
         by = {"name": body.recorded_by}
+        reopened = False
         with st.lock:
+            entry = entry_on_the_claim_record(claim, payment_id, payment, ledger["payments"])
             if body.status == "cleared":
                 payment.update(status="cleared", cleared_on=today())
+                if entry and "status" in entry:  # an entry that carries a status follows the money record
+                    entry["status"] = "cleared"
             else:
                 payment.update(status=body.status, ended_on=today(), end_reason=body.reason)
                 ct = payment["cost_type"]
                 ledger["reserves"][ct] = round(ledger["reserves"][ct] + payment["amount"], 2)
                 post(ledger, f"payment_{body.status}", ct, -payment["amount"], today(), by, body.reason, payment_id=payment_id,
                      outstanding_after=ledger["reserves"][ct])
+                if entry:  # the claim record says what the money record says: the payment pays nothing
+                    entry.update(status=body.status, ended_on=today(), end_reason=body.reason)
+                if claim["status"] == "closed":
+                    # A closed claim holds no reserve, and this amount is back in one: the claim is reopened as reopen_claim
+                    # reopens it, in the same change. Whether the amount is still owed is for the person to say: a transfer
+                    # the bank returned is, a payment entered twice is not.
+                    reopened = True
+                    claim["status"] = "in_assessment"
+                    post(ledger, "claim_reopened", None, 0.0, today(), by,
+                         f"payment_{body.status}: {payment_id} of {usd(payment['amount'])} was {body.status} after the claim was "
+                         f"closed, so the amount is back in the reserve and the claim is open again. {body.reason}")
+                    ledger.pop("closed", None)
             st.save()
-        return {"applied": True, "kind": "change", "claim_id": claim_id, "payment": payment, "reserves": ledger["reserves"],
-                "totals": totals(ledger)}
+        out = {"applied": True, "kind": "change", "claim_id": claim_id, "payment": payment, "reserves": ledger["reserves"],
+               "totals": totals(ledger)}
+        if reopened:  # only a void or a stop on a closed claim says so; every other answer is as it was
+            out.update(claim_status="in_assessment", claim_reopened=True,
+                       message=f"{payment_id} is {body.status} and pays nothing: {usd(payment['amount'])} is back in the "
+                               f"{payment['cost_type']} reserve. {claim_id} was closed and is reopened on {long_date(today())}, "
+                               "because a closed claim holds no reserve. Pay the amount again if it is still owed, or set "
+                               "the reserve to nothing.")
+        return out
 
     @reg(app, "post", "/claims/{claim_id}/money/recoveries", "open_claim_recovery", "Open a recovery on a claim (change)",
          "Open a recovery: money the insurer expects to get back on a claim, by subrogation against another party, from salvage "
@@ -313,13 +380,50 @@ def add_operations(app, ctx, claim_or_404):
          "Close a claim. This is a change and needs the name of the person who closes it. Refused with 409, with the figures, "
          "when the claim is already closed, when a reserve is still outstanding (a final payment or a reserve set to nothing "
          "releases it), when a payment is issued and has not cleared, or when the outcome is paid_in_full and no indemnity was "
-         "paid (an expense payment, such as a loss adjuster's fee, does not pay the claim). "
+         "paid (an expense payment, such as a loss adjuster's fee, does not pay the claim). The outcome agrees with the file: "
+         "every outcome but paid_in_full is refused, with the figure, while indemnity is paid on the claim (a voided or stopped "
+         "payment pays nothing); declined is refused unless the decision recorded on the claim is declined; and nothing_payable, "
+         "for a claim whose settlement gives nothing to pay such as a loss within the deductible, is refused unless cover is "
+         "accepted on the claim and its latest saved settlement calculation gives nothing to pay. A calculation that gives 0.00 "
+         "while lines held for the adjuster could still take the total above the deductible does not count. "
          "An open recovery does not stop a claim from closing: money received later is recorded after the claim is reopened.")
     def close_claim(body: CloseClaim, claim_id: str = clm_p):
         claim = claim_or_404(claim_id)
         if claim["status"] == "closed":
             raise conflict(f"{claim_id} is already closed. Nothing was changed.")
         t = totals(ledger_of(claim_id))
+        # The outcome agrees with the file. A claim on which indemnity is paid closes as paid_in_full and as nothing else: the
+        # figure comes first, whichever outcome is asked for. A claim closes as declined on a recorded decision to decline, and
+        # as nothing_payable when cover is accepted and its latest saved settlement calculation gives nothing to pay, with
+        # no line held for the adjuster that could still take the total above the deductible.
+        if body.outcome != "paid_in_full" and t["paid_indemnity"] > 0:
+            raise conflict(f"{usd(t['paid_indemnity'])} of indemnity is paid on {claim_id}, so it cannot close as {body.outcome}. "
+                           "Close it as paid_in_full. Nothing was changed.")
+        decided = (claim.get("decision") or {}).get("decision")
+        recorded = (f"The decision recorded on it is {decided.replace('_', ' ')}" if decided else
+                    "No decision is recorded on it: record_claim_decision records one")
+        if body.outcome == "declined" and decided != "declined":
+            raise conflict(f"{claim_id} cannot close as declined: a claim closes as declined only when the decision recorded on it "
+                           f"is declined. {recorded}. Close it with the outcome that agrees with the file. Nothing was changed.")
+        if body.outcome == "nothing_payable":
+            drafts = claim.get("settlement_drafts") or []
+            if decided != "cover_accepted":
+                raise conflict(f"{claim_id} cannot close as nothing_payable: a claim closes as nothing_payable only when cover is "
+                               f"accepted on it and its settlement gives nothing to pay. {recorded}. Close it with the outcome "
+                               "that agrees with the file. Nothing was changed.")
+            if not drafts:
+                raise conflict(f"{claim_id} cannot close as nothing_payable: no settlement calculation is saved on it. "
+                               "save_settlement_calculation saves one, and the claim closes as nothing_payable when that "
+                               "calculation gives nothing to pay. Nothing was changed.")
+            if drafts[-1]["amount_payable"] > 0:
+                raise conflict(f"{claim_id} cannot close as nothing_payable: its latest saved settlement calculation, version "
+                               f"{drafts[-1]['version']}, gives {usd(drafts[-1]['amount_payable'])} payable. record_claim_payment "
+                               "pays it. Nothing was changed.")
+            if held_lines_could_pay(drafts[-1]):   # a held line is out of the figure until the adjuster settles it
+                raise conflict(f"{claim_id} cannot close as nothing_payable: its latest saved settlement calculation, version "
+                               f"{drafts[-1]['version']}, leaves lines of {usd(drafts[-1]['total_held'])} held for the adjuster, so "
+                               "it does not yet say what is payable. Save a calculation once the adjuster has settled those "
+                               "lines. Nothing was changed.")
         if t["total_outstanding_reserve"] > 0:
             raise conflict(f"{claim_id} still has {usd(t['total_outstanding_reserve'])} of outstanding reserve. A final payment or a "
                            "reserve set to nothing releases it. Nothing was changed.")

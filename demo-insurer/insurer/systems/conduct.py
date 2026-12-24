@@ -18,6 +18,7 @@ from ..seed_conduct import (COMPLAINT_ROLES, COMPLAINTS_HOW_TO_READ, CONDUCT_RUL
                             FILE_KINDS, LINES_NOTE, LINES_WRITTEN, OBLIGATION_STOP_WORDS, OBLIGATIONS_HOW_TO_READ,
                             PRIVILEGE_HOW_TO_READ, REGULATORS, WORKING_DAYS_NOTE, complaint_deadlines, document_facts, holiday_list,
                             measure_audit_file, publication_key_dates, rules_for_kind)
+from ..seed_claim_money import payments_as_told, payments_that_pay
 from ..seed_policy import cover_on
 
 KEY = "conduct"
@@ -208,7 +209,7 @@ def build(ctx: Ctx):
                  "date_of_loss": k["loss_date"], "date_reported": k["reported_date"], "status": k["status"],
                  "handling_team": k.get("handling_team"), "estimate": k["estimate"], "decision": k.get("decision"),
                  "notes": k.get("notes", []), "letters_sent": len(k.get("letters_sent", [])),
-                 "paid": round(sum(p["amount"] for p in k.get("payments", [])), 2),
+                 "paid": round(sum(p["amount"] for p in payments_that_pay(d(), k)), 2),
                  "this_complaint_names_it": k["claim_id"] == c["claim_id"]}
                 for k in d()["claims"].values() if k["policy_id"] == c["policy_id"]]
         else:
@@ -284,7 +285,9 @@ def build(ctx: Ctx):
          "Read every claim on the policy of one complaint, as the claims system holds it now: the claim id, what it is for, the "
          "description, the dates of loss and report, the status, the team, the estimate, the adjuster's decision with who made it, "
          "the date, the reason and the clause where one is recorded, the notes, each letter sent on the claim with its date and "
-         "title, and each payment with its date and amount. An empty payments list means no payment is recorded on the claim. "
+         "title, and each payment with its date and amount, and with its status where the claim record holds one or the "
+         "claim's money says the payment was voided or stopped: a payment voided or stopped pays nothing. An empty payments "
+         "list means no payment is recorded on the claim. "
          "Empty when the complaint names no policy. It saves nothing.")
     def list_claims_on_the_complaint_policy(complaint_id: str = cmp_p):
         c = cmp_or_404(complaint_id)
@@ -292,7 +295,7 @@ def build(ctx: Ctx):
                  "date_of_loss": k["loss_date"], "date_reported": k["reported_date"], "status": k["status"],
                  "handling_team": k.get("handling_team"), "estimate": k["estimate"], "decision": k.get("decision"),
                  "notes": k.get("notes", []), "letters_sent": [dict(x) for x in k.get("letters_sent", [])],
-                 "payments": [dict(x) for x in k.get("payments", [])]}
+                 "payments": payments_as_told(d(), k)}
                 for k in d()["claims"].values() if c["policy_id"] and k["policy_id"] == c["policy_id"]]
         return listing(rows, complaint_id=c["complaint_id"], policy_id=c["policy_id"], read_on=today())
 

@@ -20,7 +20,7 @@ import copy
 from datetime import date, timedelta
 from decimal import Decimal
 
-from .seed_claim_money import money_id
+from .seed_claim_money import money_id, payments_that_pay
 from .seed_producers import BROKERS, book_of_producer, broker_of
 from .seed_policy import (accommodation_limit, accommodation_share_in_words, annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, endorsements_that_change,
                           interested_parties, long_date, overtaken, return_premium, schedule_on, told_to)
@@ -947,12 +947,13 @@ def find_claim(data: dict, claim_id: str):
 
 def payments_of_a_closed_claim(data: dict, claim_id: str) -> list:
     """The payments of a closed claim as its money record holds them: the indemnity paid to or for the insured, issued or
-    cleared (a voided or stopped payment pays nothing), in the shape of the claim record's payments. An expense payment,
-    such as a loss adjuster's fee, is the insurer's own cost of handling the claim and is not a payment of the claim."""
+    cleared (a voided or stopped payment pays nothing, and neither does a payment of nothing), in the shape of the claim
+    record's payments. An expense payment, such as a loss adjuster's fee, is the insurer's own cost of handling the claim
+    and is not a payment of the claim."""
     ledger = (data.get("claim_money") or {}).get(money_id(claim_id)) or {}
     return [{"date": p["issued_on"], "amount": p["amount"], "paid_to": p["payee"]}
             for p in (ledger.get("payments") or {}).values()
-            if p["status"] in ("issued", "cleared") and p.get("cost_type") == "indemnity"]
+            if p["status"] in ("issued", "cleared") and p.get("cost_type") == "indemnity" and p["amount"] > 0]
 
 
 def claim_for_broker(data: dict, claim_id: str) -> dict:
@@ -969,8 +970,8 @@ def claim_for_broker(data: dict, claim_id: str) -> dict:
     closed = c["status"] == "closed"
     # A closed claim is read from its money record: both ways of paying a claim write there, a voided or stopped payment
     # pays nothing, and an expense payment is not a payment of the claim. A claim still open is read from the payments on
-    # the claim record.
-    paid = payments_of_a_closed_claim(data, claim_id) if closed else list(c.get("payments") or [])
+    # the claim record, without one that pays nothing (payments_that_pay).
+    paid = payments_of_a_closed_claim(data, claim_id) if closed else payments_that_pay(data, c)
     # A declined claim stays "decided" when it is closed, and a claim closed with nothing paid is not "paid".
     stage = ("decided" if declined else "paid" if closed and paid else "closed" if closed else
              "part_paid" if in_assessment and paid else
