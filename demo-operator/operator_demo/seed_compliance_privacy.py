@@ -19,24 +19,11 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from .seed_common import d_ago, long_date
+from .seed_common import add_months, d_ago, long_date
 from .seed_customer import account, contact, customer, line
 
 RESPONSE_DAYS = 30    # PP-5
 DEATH_CERTIFICATE = "a death certificate of the account holder"
-
-
-def add_months(day: date, months: int) -> date:
-    """The same day of the month, months later (earlier when negative). A day the month does not have is its last day."""
-    total = day.year * 12 + day.month - 1 + months
-    year, month = divmod(total, 12)
-    month += 1
-    for d in (day.day, 30, 29, 28):
-        try:
-            return date(year, month, min(day.day, d))
-        except ValueError:
-            continue
-    raise ValueError(day)
 
 
 def add_years(day: date, years: int) -> date:

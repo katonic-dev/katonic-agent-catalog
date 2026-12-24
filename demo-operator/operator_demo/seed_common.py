@@ -23,6 +23,19 @@ def d_ahead(today: date, n: int) -> str:
     return (today + timedelta(days=n)).isoformat()
 
 
+def add_months(day: date, months: int) -> date:
+    """The same day of the month, months later (earlier when negative). A day the month does not have is its last day."""
+    total = day.year * 12 + day.month - 1 + months
+    year, month = divmod(total, 12)
+    month += 1
+    for d in (day.day, 30, 29, 28):
+        try:
+            return date(year, month, min(day.day, d))
+        except ValueError:
+            continue
+    raise ValueError(day)
+
+
 def at(today: date, days_ago: int, clock: str) -> str:
     """A time: the day days_ago before the operator date (a negative number is a day ahead) at HH:MM. ISO, no zone."""
     hour, minute = clock.split(":")
