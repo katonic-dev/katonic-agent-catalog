@@ -66,3 +66,12 @@ def test_a_save_is_a_draft_and_changes_nothing_else(client):
     assert {k: v for k, v in after.items() if k != "drafts_on_file"} == {k: v for k, v in before.items() if k != "drafts_on_file"}
     listed = client.get("/records/advising/%s/briefs" % "ADA-7901", headers=H).json()
     assert listed["count"] == 1 and listed["items"][0]["drafted_by"] == "test"
+
+
+def test_an_assessment_has_one_deadline_in_the_brief_and_in_the_assessments(client, store):
+    held = {(a["course_id"], a["title"]): a["deadline"] for a in store.data["rc_assessments"].values()}
+    briefed = [(d["module_id"], d["assessment"], d["due_on"]) for r in store.data["rc_advising_records"].values()
+               for d in r["deadlines"]]
+    both = [(m, a, due) for m, a, due in briefed if (m, a) in held]
+    assert ("MOD-307", "Source analysis essay", "2026-12-06") in both
+    assert all(held[m, a] == due for m, a, due in both)

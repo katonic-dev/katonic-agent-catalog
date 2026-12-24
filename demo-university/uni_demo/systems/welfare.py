@@ -14,7 +14,7 @@ from fastapi import Path, Query
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_date, long_time
 from ..seed_records import staff_of, student_of
-from .shared import draft_operations, measure, received_only, worked
+from .shared import draft_operations, measure, plural, received_only, worked
 
 KEY = "welfare"
 TITLE = "Student support"
@@ -170,11 +170,15 @@ def build(ctx: Ctx):
     @reg(app, "get", "/handbook/search", "search_student_handbook", "Search the student handbook",
          "Search the student handbook's sections HB-1 to HB-20. The search matches any word of three letters or more "
          "(a plural also matches its singular) in a section's title or text, and returns each matching section whole, "
-         "with its id, title and text, those matching the most words first. With no words it lists every section. It "
+         "with its id, title and text, those matching the most words first. With no words it lists every section. "
+         "When every word sent is too short or too common to search for, the list is empty and a sentence says so. It "
          "reads only.")
     def search_student_handbook(q: str = Query("", description="The words to look for, for example parking permit.")):
         sections = list(d().get("wf_handbook", {}).values())
         want = words_of(q)
+        if not want and q.strip():
+            return listing([], sentence="No word of the search can be looked for: each is under three letters or too "
+                                        "common. No section was searched.")
         if not want:
             return listing(sections, sentence=f"The student handbook is the {len(sections)} sections HB-1 to HB-20.")
         scored = []
@@ -183,7 +187,8 @@ def build(ctx: Ctx):
             if hits:
                 scored.append((-hits, int(s["id"].split("-")[1]), s))
         found = [s for _, _, s in sorted(scored, key=lambda x: (x[0], x[1]))]
-        return listing(found, sentence=(f"{len(found)} sections match." if found else
+        return listing(found, sentence=(f"{plural(len(found), 'section')} "
+                                        f"{'matches' if len(found) == 1 else 'match'}." if found else
                                         "No section of the student handbook matches those words."))
 
     hb_p = Path(..., description="The section's id, for example HB-4.")

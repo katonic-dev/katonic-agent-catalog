@@ -1,5 +1,10 @@
 """The admissions system, the part Transfer Credit Evaluation Pack reads: held to SCENARIOS.md."""
+import re
+from pathlib import Path
+
 from conftest import H
+
+from uni_demo.systems.admissions_transfer import PROPOSALS
 
 EXPECTED = {
     "TCR-6201": {
@@ -67,3 +72,9 @@ def test_a_save_is_a_draft_and_changes_nothing_else(client):
     assert {k: v for k, v in after.items() if k != "drafts_on_file"} == {k: v for k, v in before.items() if k != "drafts_on_file"}
     listed = client.get("/admissions/transfer-credit/requests/%s/evaluations" % "TCR-6201", headers=H).json()
     assert listed["count"] == 1 and listed["items"][0]["drafted_by"] == "test"
+
+
+def test_the_scenarios_page_lists_each_proposal_once():
+    page = (Path(__file__).resolve().parent.parent / "SCENARIOS.md").read_text(encoding="utf-8")
+    line = next(x for x in page.splitlines() if x.startswith("Table heading `Draft transfer credit evaluation."))
+    assert re.findall("`(for the registrar, [^`]*)`", line) == list(PROPOSALS)

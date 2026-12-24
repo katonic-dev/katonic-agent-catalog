@@ -26,7 +26,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 ## Things to know
 
-- The university has a pinned date and no clock. Every date and time in the data is built from `UNI_TODAY`; the right answers are written for `2026-11-30`.
+- The university has a pinned date and no clock. Every date and time in the data is built from `UNI_TODAY`, and so are the month, the term and the academic year of a record; the student handbook and the entry years of the outcome reports read the same on any date. The right answers are written for `2026-11-30`.
 - The system does the sums: ages, percentages, hours, days, working days, amounts and differences are returned as figures, each with a sentence where a rule turns on it.
 - Each agent reads one whole case in one read. What the system worked out sits under `added_by_the_university`: the facts the reply opens with, and one measure for each rule or item with a standing in the words of the agent's marks, a sentence and a source.
 - A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. There is no operation that admits, penalises, awards, grants, pays or decides.
@@ -69,7 +69,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Student support
 
 - `get_safeguarding_concern_review` gives one concern with each step of the procedure measured from the times and the parts of the form. Exactly 24 hours is in time. No read gives out the account, and nothing judges a risk.
-- `search_student_handbook` matches any word of three letters or more and returns each matching section whole; `get_handbook_section` reads one by its id. HB-9 and HB-10 give different periods to appeal, on purpose.
+- `search_student_handbook` matches any word of three letters or more and returns each matching section whole, and says so when no word sent can be searched for; `get_handbook_section` reads one by its id. HB-9 and HB-10 give different periods to appeal, on purpose.
 - Every save is a draft with earlier versions kept: nothing assesses a risk, contacts anyone or changes a concern.
 
 ## Quick start

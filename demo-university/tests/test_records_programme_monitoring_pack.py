@@ -71,3 +71,16 @@ def test_a_save_is_a_draft_and_changes_nothing_else(client):
     assert {k: v for k, v in after.items() if k != "drafts_on_file"} == {k: v for k, v in before.items() if k != "drafts_on_file"}
     listed = client.get("/records/monitoring/%s/packs" % "APM-7401", headers=H).json()
     assert listed["count"] == 1 and listed["items"][0]["drafted_by"] == "test"
+
+
+def test_a_count_from_1_to_4_is_in_words_in_the_review_as_held(client):
+    def held(ident):
+        return client.get("/records/monitoring/%s/review" % ident, headers=H).json()
+    assert held("APM-7402")["progression"] == {"progressed": 101, "repeated": 8, "withdrew": "fewer than 5"}
+    assert held("APM-7403")["awards"]["third"] == "fewer than 5"
+    assert held("APM-7405")["awards"]["third"] == 0 and held("APM-7405")["progression"]["withdrew"] == 5
+    for ident in EXPECTED:
+        r = held(ident)
+        counts = [n for k in ("enrolled", "progression", "awards") for n in (r[k] or {}).values()]
+        counts += [t["comments"] for t in r["evaluation_themes"] or []]
+        assert not [n for n in counts if n in (1, 2, 3, 4)], ident

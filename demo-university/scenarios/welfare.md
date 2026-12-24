@@ -34,7 +34,7 @@ Table heading `Draft safeguarding note. For the safeguarding lead. Not issued.`,
 
 ### The student handbook
 
-The student handbook is twenty numbered sections, HB-1 to HB-20, each with a title and its text. Agent 12, Student Handbook Q&A, answers from them only. `search_student_handbook` matches any word of three letters or more and returns each matching section whole; with no words it lists all twenty. `get_handbook_section` reads one section by its id. The same twenty texts are kept as documents in `education/library/handbook/`, written by `tools/make_handbook_documents.py`. The sections hold no date built from the university's date: they read the same on any date.
+The student handbook is twenty numbered sections, HB-1 to HB-20, each with a title and its text. Agent 12, Student Handbook Q&A, answers from them only. `search_student_handbook` matches any word of three letters or more and returns each matching section whole; with no words it lists all twenty, and with only words too short or too common it lists none and says so. `get_handbook_section` reads one section by its id. The same twenty texts are kept as documents in `education/library/handbook/`, written by `tools/make_handbook_documents.py`. The sections hold no date built from the university's date: they read the same on any date.
 
 Kept on purpose and never corrected: HB-9 gives 10 working days from the date of the decision to appeal, and HB-10 gives 15 working days from the date the results are released; HB-15 says nothing of a charge for a parking permit; no section says anything of pets.
 

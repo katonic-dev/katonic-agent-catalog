@@ -7,12 +7,15 @@ item, each with a standing in the words of the agent's marks, a sentence, a sour
 each agent is a draft kept with its author, a time and a version number; it changes nothing else.
 """
 
-from typing import Callable, Literal
+from typing import Annotated, Callable, Literal
 
 from fastapi import FastAPI
-from pydantic import Field, create_model, field_validator
+from pydantic import Field, StringConstraints, create_model, field_validator
 
 from ..common import ForgivingModel, listing, reg
+
+# Text that must say something: the spaces around it are taken off before its length is checked.
+Said = Annotated[str, StringConstraints(strip_whitespace=True)]
 
 
 def flat(text) -> str:
@@ -88,9 +91,9 @@ def draft_models(name: str, marks: tuple, proposals: tuple, item_words: str):
     row = create_model(
         f"{name}Row", __base__=ForgivingModel,
         __validators__={"_mark_as_written": field_validator("mark", mode="before")(classmethod(_mark))},
-        item=(str, Field(..., min_length=1, description=f"What the row is about: {item_words}, by its id and title.")),
-        what_the_records_show=(str, Field(..., min_length=1, description="What the records show for the row, in one line, "
-                                                                          "with the figures and dates as the system gave them.")),
+        item=(Said, Field(..., min_length=1, description=f"What the row is about: {item_words}, by its id and title.")),
+        what_the_records_show=(Said, Field(..., min_length=1, description="What the records show for the row, in one line, "
+                                                                           "with the figures and dates as the system gave them.")),
         source=(str, Field("-", description="The record the fact comes from, by id. A hyphen when there is none.")),
         mark=(mark_type, Field(..., description="One of: " + ", ".join(marks) + ".")),
     )
@@ -101,7 +104,7 @@ def draft_models(name: str, marks: tuple, proposals: tuple, item_words: str):
         proposal=(proposal_type, Field(..., description="One of: " + "; ".join(proposals) + ". Send the words without "
                                                                                             "the word Proposal in front.")),
         summary=(str, Field("", description="The few lines of summary. May be left empty.")),
-        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text.")),
+        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")),
     )
     return body
 
@@ -130,7 +133,7 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
     def save_draft(body: body_model, record_id: str = ident):  # type: ignore[valid-type]
         r = record_or_404(record_id)
         v = st.add_draft(r, field, {id_name: r["id"], "rows": [x.model_dump() for x in body.rows],
-                                    "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+                                    "proposal": body.proposal, "summary": body.summary}, body.drafted_by.strip())
         return {"applied": True, "kind": "draft", id_name: r["id"], "draft": v,
                 "message": f"{what[0].upper()}{what[1:]} version {v['version']} is saved on {r['id']} as a draft. {unchanged}"}
 
@@ -139,6 +142,6 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
         "a mark (" + ", ".join(marks) + "), then the proposal (" + "; ".join(proposals) + ") and an optional summary. This "
         "is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing "
         f"else: {unchanged[0].lower()}{unchanged[1:]} Refused with 422, and nothing saved, when a mark or the proposal is "
-        "not one of the words above or no row is sent. An id the system does not hold answers 404 and nothing is "
-        "saved.")(save_draft)
+        "not one of the words above, no row is sent, or a row's item or what its records show is blank. An id the system "
+        "does not hold answers 404 and nothing is saved.")(save_draft)
     return body_model

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at, d_ago
+from .seed_common import MONTH_NAMES, at, d_ago, month_name, period_of
 
 TOPICS = [
     ("FET-1", "Balance", "What the student still owes or is owed on the fee account for the year, and how the balance "
@@ -35,16 +35,20 @@ def _enq(today, qid, student, account, days, clock, text):
 
 
 def enquiry_records(today: date) -> list[dict]:
+    paid = date.fromisoformat(d_ago(today, 61))  # BNK-90011 on FEE-5701
+    sent = date.fromisoformat(d_ago(today, 12))  # BNK-90032 on FEE-5703
+    month_after_next = month_name(period_of(today, -2)).split()[0]
     return [
         _enq(today, "FEQ-6401", "STU-24001", "FEE-5701", 3, "09:12",
-             "Can you tell me how much I still owe for this year? I paid in September and want to check that it "
-             "arrived."),
+             f"Can you tell me how much I still owe for this year? I paid in {MONTH_NAMES[paid.month - 1]} and "
+             "want to check that it arrived."),
         _enq(today, "FEQ-6402", "STU-24003", "FEE-5702", 2, "14:40",
              "Hello. My hardship bursary was meant to be 1,500 but my account shows less than that. Why is it lower?"),
         _enq(today, "FEQ-6403", "STU-24006", "FEE-5703", 4, "11:05",
-             "I sent a payment of 2,000 by bank transfer on 18 November. It is still not showing on my account."),
+             f"I sent a payment of 2,000 by bank transfer on {sent.day} {MONTH_NAMES[sent.month - 1]}. It is still "
+             "not showing on my account."),
         _enq(today, "FEQ-6404", "STU-24001", "FEE-5701", 1, "16:22",
-             "Has my application for the travel grant been approved yet? Will it come through before January?"),
+             f"Has my application for the travel grant been approved yet? Will it come through before {month_after_next}?"),
         _enq(today, "FEQ-6405", "STU-24006", "FEE-5703", 2, "10:30",
              "I applied for help from the hardship fund last month. Where has my application got to?"),
         _enq(today, "FEQ-6406", "STU-24012", "FEE-5705", 5, "08:55",
