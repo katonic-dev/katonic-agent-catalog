@@ -45,7 +45,7 @@ def build_attendance(today: date) -> dict:
     months = {}
     for back, rows in COUNTS.items():
         period = period_of(today, back)
-        months[period] = {"period": period, "students": {
+        months[period] = {"id": period, "period": period, "students": {
             sid: {"student_id": sid, "sessions_held": h, "sessions_attended": a, "authorised_absences": u,
                   "sessions_without_register": n} for sid, (h, a, u, n) in rows.items()}}
     return {"rc_attendance_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},

@@ -10,7 +10,7 @@ Sections: [records](#student-records-system-records), [admissions](#admissions-s
 
 ## Student records (system: records)
 
-The student records system holds the register every other system reads and none changes: four schools, seven programmes, twelve courses (modules), the staff with their role and the twenty students with their date of birth, programme, year of study, mode of study, fee status and personal tutor. Each part an agent reads sits beside the register, with its own section below.
+The student records system holds the register every other system reads and none changes: four schools, seven programmes, twelve courses (modules), the staff with their role and the twenty-six students with their date of birth, programme, year of study, mode of study, fee status and personal tutor. Each part an agent reads sits beside the register, with its own section below.
 
 ### The register
 
@@ -145,7 +145,7 @@ Table heading `Draft course evaluation summary. For the module leader and the qu
 |---|---|---|---|
 | CEV-5801 | Reported in full. | MOD-302 Programming Fundamentals; 16 of 40 responded; five comments. | CE-1 to CE-3 reported, 40.0%; CE-4 and CE-5 do not apply. CMT-58011 ET-1, CMT-58012 ET-2, CMT-58013 ET-3 (its first sentence is on the lectures; its second on the slides), CMT-58014 ET-4, CMT-58015 ET-5; ET-6 not raised. Proposal: `for the module leader, the summary is ready to read`. |
 | CEV-5802 | A rate under 20%. | MOD-304 Principles of Marketing; 21 of 120 responded. | CE-2 read with care, 17.5%. CMT-58021 ET-3, CMT-58022 ET-2, CMT-58023 ET-6. Proposal: `for the module leader, results to read with care`. |
-| CEV-5803 | Fewer than 5 responses. | MOD-308 Studio Practice 1; 4 of 14 responded; two comments. | CE-1 to CE-4 withheld; every theme row withheld; no comment quoted. Proposal: `for the quality officer, too few responses to report`. |
+| CEV-5803 | Fewer than 5 responses. | MOD-308 Studio Practice 1; 4 of 14 responded; two comments. | CE-1 to CE-4 withheld; every theme row withheld; no score given out and no comment quoted. Proposal: `for the quality officer, too few responses to report`. |
 | CEV-5804 | A comment that names a person. | MOD-305 Financial Accounting; 24 of 60 responded; CMT-58042 names a member of staff. | CE-4 to the quality officer, source CMT-58042, its words not repeated. CMT-58041 ET-3, CMT-58043 ET-1, CMT-58044 ET-2. To settle first: CE-4. Proposal: `for the quality officer, a comment that names a person`. |
 | CEV-5805 | Late responses. | MOD-307 Early Modern Europe; 12 of 30 by the close, 3 after it. | CE-5 rules silent; the scores are of the 12. CMT-58051 ET-3, CMT-58052 ET-4, CMT-58053 ET-5. To settle first: CE-5. Proposal: `for the quality officer, the rules do not cover it`. |
 
@@ -221,7 +221,7 @@ Table heading `Draft exam board readiness check. For the exam board secretary. N
 
 ### Sponsored Student Reporting Duty List
 
-The reporting reviews are SPS-7001 to SPS-7005, each one school's events for a month on the studies of the sponsored students (STU-24005, STU-24009 and STU-24021 to STU-24026), read against the reporting rules SPD-1 to SPD-4. Every deadline is 10 working days after the event takes effect, counted by the system. `get_sponsor_reporting_review` gives the whole reporting review in one call, with one measure for each event recorded on a sponsored student's studies under `added_by_the_university`; `get_sponsor_reporting_rules` gives the rules.
+The reporting reviews are SPS-7001 to SPS-7005, each one school's events for a month on the studies of the sponsored students (STU-24005, STU-24009 and STU-24021 to STU-24026), read against the reporting rules SPD-1 to SPD-4. Every deadline is 10 working days after the event takes effect, counted by the system. The deadline of SPE-7031 is the university date, or the first working day after it when that date is a weekend or a public holiday. `get_sponsor_reporting_review` gives the whole reporting review in one call, with one measure for each event recorded on a sponsored student's studies under `added_by_the_university`; `get_sponsor_reporting_rules` gives the rules.
 
 | Rule | Title | Words |
 |---|---|---|
@@ -268,7 +268,7 @@ Table heading `Draft interruption request check. For the registry officer. Not i
 
 ### Annual Programme Monitoring Pack
 
-The monitoring reviews are APM-7401 to APM-7405, one for each of five undergraduate programmes for the year 2025 to 2026, with counts only, read against the monitoring rules PMR-1 to PMR-6. Every count from 1 to 4 is given as fewer than 5. `get_monitoring_review` gives the whole monitoring review in one call, with one measure for each section PMR-1 to PMR-5 under `added_by_the_university`; `get_monitoring_rules` gives the rules.
+The monitoring reviews are APM-7401 to APM-7405, one for each of five undergraduate programmes for the year 2025 to 2026, with counts only, read against the monitoring rules PMR-1 to PMR-6. Every count from 1 to 4 is given as fewer than 5, in the review as held and in the measures. `get_monitoring_review` gives the whole monitoring review in one call, with one measure for each section PMR-1 to PMR-5 under `added_by_the_university`; `get_monitoring_rules` gives the rules.
 
 | Rule | Title | Words |
 |---|---|---|
@@ -464,7 +464,7 @@ The transfer credit requests are TCR-6201 to TCR-6205, each with the courses of 
 | TCE-5 | Credit limit | The credit proposed for one request is at most 120 credits. Exactly 120 is within the limit. |
 | TCE-6 | Transcript | A course without a grade or without credits on the transcript cannot be judged until the registrar has them. |
 
-Table heading `Draft transfer credit evaluation. For the registrar. Not issued.`, columns `| # | Course or rule | What the records show | Source | Mark |`. Marks: `proposed match`, `not met`, `not in the table`, `cannot tell`, `rules silent`, `within the limit`, `over the limit`. Proposals, the first that applies: `for the registrar, the rules do not cover a course`; `for the registrar, a course to complete before it is judged`; `for the registrar, credit over the limit`; `for the registrar, matches proposed with courses left unmatched`; `for the registrar, matches proposed with courses left unmatched`; `for the registrar, every course has a proposed match`. Saved with `save_transfer_credit_evaluation` (draft); `list_transfer_credit_evaluations` lists the drafts.
+Table heading `Draft transfer credit evaluation. For the registrar. Not issued.`, columns `| # | Course or rule | What the records show | Source | Mark |`. Marks: `proposed match`, `not met`, `not in the table`, `cannot tell`, `rules silent`, `within the limit`, `over the limit`. Proposals, the first that applies: `for the registrar, the rules do not cover a course`; `for the registrar, a course to complete before it is judged`; `for the registrar, credit over the limit`; `for the registrar, matches proposed with courses left unmatched`; `for the registrar, every course has a proposed match`. Saved with `save_transfer_credit_evaluation` (draft); `list_transfer_credit_evaluations` lists the drafts.
 
 | Transfer credit request | For | Right answer |
 |---|---|---|
@@ -824,7 +824,7 @@ Table heading `Draft safeguarding note. For the safeguarding lead. Not issued.`,
 
 ### The student handbook
 
-The student handbook is twenty numbered sections, HB-1 to HB-20, each with a title and its text. Agent 12, Student Handbook Q&A, answers from them only. `search_student_handbook` matches any word of three letters or more and returns each matching section whole; with no words it lists all twenty. `get_handbook_section` reads one section by its id. The same twenty texts are kept as documents in `education/library/handbook/`, written by `tools/make_handbook_documents.py`. The sections hold no date built from the university's date: they read the same on any date.
+The student handbook is twenty numbered sections, HB-1 to HB-20, each with a title and its text. Agent 12, Student Handbook Q&A, answers from them only. `search_student_handbook` matches any word of three letters or more and returns each matching section whole; with no words it lists all twenty, and with only words too short or too common it lists none and says so. `get_handbook_section` reads one section by its id. The same twenty texts are kept as documents in `education/library/handbook/`, written by `tools/make_handbook_documents.py`. The sections hold no date built from the university's date: they read the same on any date.
 
 Kept on purpose and never corrected: HB-9 gives 10 working days from the date of the decision to appeal, and HB-10 gives 15 working days from the date the results are released; HB-15 says nothing of a charge for a parking permit; no section says anything of pets.
 
