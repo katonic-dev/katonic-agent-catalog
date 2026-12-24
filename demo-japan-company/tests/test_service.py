@@ -9,7 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from conftest import H
+from fastapi.testclient import TestClient
+from japan_company.app import create_app
+from conftest import H, make_env
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT.parent / "japan" / "agents" / "inquiry-ticket-handling"
@@ -238,3 +240,13 @@ def test_there_is_a_sample_inside_the_rules_and_one_whose_records_may_disagree()
         pytest.skip("the agent folders of the japan pack are not next to this copy of the company")
     assert sorted(p.name for p in AGENT.glob("sample-data/*.txt")) == [
         "TOI-7101-inside-the-rules.txt", "TOI-7110-order-of-another-customer.txt"]
+
+
+@pytest.mark.parametrize("day", ["2026-12-31", "2027-03-31", "2027-05-31", "2027-08-29", "2027-08-30", "2027-08-31", "2027-10-31",
+                                 "2027-12-31", "2028-03-31", "2028-08-30", "2028-12-31"])
+def test_the_company_is_built_on_a_day_no_warranty_ends_on(day):
+    """TOI-7104 arrives on the last day of its warranty. On some dates no warranty of that length ends on the day it
+    arrived: the company is built all the same, and the inquiry is still inside the warranty."""
+    c = TestClient(create_app(make_env(JAPAN_TODAY=day)))
+    r = c.get("/service/tickets/TOI-7104/review", headers=H)
+    assert r.status_code == 200 and r.json()["added_by_the_company"]["standing_by_topic"]["ASK-1"] == "保証期間内"
