@@ -11,7 +11,7 @@ from fastapi import Path, Query
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_erp import item_of, name_of, person_of, supplier_of
 from . import erp_alternates, erp_bom, erp_exceptions, erp_late, erp_planning, erp_readiness, erp_variance
-from .checks import flat, words
+from .checks import flat, plural, words
 
 KEY = "erp"
 TITLE = "ERP"
@@ -49,7 +49,8 @@ def build(ctx: Ctx):
         lines = [x for x in d().get("erp_lines", {}).values() if not pid or x["plant_id"] == pid]
         centres = [w for w in d().get("erp_work_centres", {}).values() if w["line_id"] in {x["id"] for x in lines}]
         return listing(lines, plants=plants, work_centres=centres,
-                       sentence=f"{len(plants)} plants, {len(lines)} lines and {len(centres)} work centres." if lines
+                       sentence=f"{plural(len(plants), 'plant')}, {plural(len(lines), 'line')} and "
+                                f"{plural(len(centres), 'work centre')}." if lines
                        else f"The ERP holds no plant {pid}.")
 
     @reg(app, "get", "/people", "list_people", "List or search the people",

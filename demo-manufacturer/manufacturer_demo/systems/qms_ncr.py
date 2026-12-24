@@ -38,13 +38,21 @@ def limits(spec: dict) -> tuple[Decimal, Decimal]:
 def review_of(d: dict, r: dict) -> dict:
     rows: list[dict] = []
     nid = r["id"]
-    spec = d["qms_specifications"][r["specification_id"]]
-    low, high = limits(spec)
-    unit = spec["unit"]
-    band = f"{low} to {high} {unit}"
+    spec = d["qms_specifications"].get(r["specification_id"])
+    if spec:
+        low, high = limits(spec)
+        unit = spec["unit"]
+        band = f"{low} to {high} {unit}"
+    gone = f"The QMS holds no specification {r['specification_id']}, so"
 
     # NC-1 and NC-2 measurements
     for m in r["measurements"]:
+        if spec is None:
+            rows.append(measure(f"measurement {m['id']}", "NC-1", "cannot tell",
+                                f"{m['sample']}: {m['value']} by {who(d, m['by'])} on {long_date(m['measured_on'])} with "
+                                f"{m['gauge_id']}. {gone} the value cannot be held to it.", m["id"], value=m["value"],
+                                spec_held=False))
+            continue
         g = d.get("qms_gauges", {}).get(m["gauge_id"]) or {}
         ok_gauge = bool(g) and g["calibration_due"] >= m["measured_on"]
         v = Decimal(m["value"])
@@ -66,11 +74,15 @@ def review_of(d: dict, r: dict) -> dict:
                             high=str(high), gauge_in_calibration=True))
 
     # NC-3 class
-    rows.append(measure("class", "NC-3", "recorded",
-                        f"{spec['characteristic'].capitalize()} of {spec['item_id']} is a {spec['class']} characteristic "
-                        f"({spec['id']}: {spec['nominal']} {unit}, minus {spec['minus']}, plus {spec['plus']})."
-                        + (" A non-conformance on it goes to the material review board." if spec["class"] == "critical" else ""),
-                        spec["id"], characteristic_class=spec["class"]))
+    if spec:
+        rows.append(measure("class", "NC-3", "recorded",
+                            f"{spec['characteristic'].capitalize()} of {spec['item_id']} is a {spec['class']} characteristic "
+                            f"({spec['id']}: {spec['nominal']} {unit}, minus {spec['minus']}, plus {spec['plus']})."
+                            + (" A non-conformance on it goes to the material review board." if spec["class"] == "critical"
+                               else ""), spec["id"], characteristic_class=spec["class"]))
+    else:
+        rows.append(measure("class", "NC-3", "cannot tell", f"{gone} the class of the characteristic cannot be told.", nid,
+                            spec_held=False))
 
     # NC-4 quantity
     rows.append(measure("quantity", "NC-4", "recorded",
@@ -88,9 +100,13 @@ def review_of(d: dict, r: dict) -> dict:
 
     # NC-6 rework instruction
     rwi = [x for x in d.get("qms_rework_instructions", {}).values()
-           if x["item_id"] == spec["item_id"] and flat(x["characteristic"]) == flat(spec["characteristic"])]
+           if spec and x["item_id"] == spec["item_id"] and flat(x["characteristic"]) == flat(spec["characteristic"])]
     released = [x for x in rwi if x["status"] == "released"]
-    if released:
+    if spec is None:
+        rows.append(measure("rework instruction", "NC-6", "cannot tell",
+                            f"{gone} whether a rework instruction is on file for the characteristic cannot be told.", nid,
+                            spec_held=False))
+    elif released:
         rows.append(measure("rework instruction", "NC-6", "on file",
                             f"Rework instruction {released[0]['id']} for {spec['characteristic']} of {spec['item_id']} is "
                             "released.", released[0]["id"], released=True))
@@ -104,17 +120,22 @@ def review_of(d: dict, r: dict) -> dict:
     start = (date.fromisoformat(r["raised_on"]) - timedelta(days=EARLIER_DAYS)).isoformat()
     earlier = sorted((x for x in d["qms_ncrs"].values() if x["id"] != nid and x["item_id"] == r["item_id"]
                       and x["specification_id"] == r["specification_id"] and x["raised_on"] < r["raised_on"]),
-                     key=lambda x: x["raised_on"])
+                     key=lambda x: x["raised_on"]) if spec else []
     counted = [x for x in earlier if x["raised_on"] >= start]
     parts = [f"{x['id']}, raised {long_date(x['raised_on'])}, {plural(days_between(x['raised_on'], r['raised_on']), 'day')} "
              f"before: {'counted' if x in counted else 'not counted, before ' + long_date(start)}" for x in earlier]
-    if earlier:
+    if spec is None:
+        s = f"{gone} earlier reports on the same characteristic cannot be told."
+    elif earlier:
         s = (f"{plural(len(counted), 'earlier report')} on {spec['characteristic']} of {spec['item_id']} counted in the "
              f"{EARLIER_DAYS} days from {long_date(start)}: " + "; ".join(parts) + ".")
     else:
         s = f"No earlier report on {spec['characteristic']} of {spec['item_id']}: none counted."
-    rows.append(measure("earlier non-conformances", "NC-7", "counted" if counted else "not counted", s, nid,
-                        count=len(counted), ids=[x["id"] for x in earlier]))
+    if spec is None:
+        rows.append(measure("earlier non-conformances", "NC-7", "cannot tell", s, nid, spec_held=False))
+    else:
+        rows.append(measure("earlier non-conformances", "NC-7", "counted" if counted else "not counted", s, nid,
+                            count=len(counted), ids=[x["id"] for x in earlier]))
 
     marks = [x["standing"] for x in rows]
     if "cannot tell" in marks:
@@ -129,10 +150,11 @@ def review_of(d: dict, r: dict) -> dict:
         proposal = REWORK
     else:
         proposal = DECIDE
+    about = (f"{spec['characteristic']} ({spec['id']}, {band})" if spec
+             else f"specification {r['specification_id']}, which the QMS does not hold")
     return {
-        "headline": (f"{nid}: {r['item_id']} {name_of(d, r['item_id'])}, lot {r['lot']}, {spec['characteristic']} "
-                     f"({spec['id']}, {band}), raised by {who(d, r['raised_by'])} on {long_date(r['raised_on'])} at "
-                     f"{r['work_centre_id']} {name_of(d, r['work_centre_id'])}; status {r['status']}."),
+        "headline": (f"{nid}: {r['item_id']} {name_of(d, r['item_id'])}, lot {r['lot']}, {about}, raised by "
+                     f"{who(d, r['raised_by'])} on {long_date(r['raised_on'])} at {r['work_centre_id']} {name_of(d, r['work_centre_id'])}; status {r['status']}."),
         "check_rows": rows,
         "standing_by_row": {x["item"]: x["standing"] for x in rows},
         "proposal_the_rules_give": proposal,
@@ -198,8 +220,10 @@ def register(app, ctx: Ctx) -> None:
                  "calibration on the day), then the class of the characteristic (NC-3), the quantity (NC-4), the "
                  "containment (NC-5), the rework instruction (NC-6) and the earlier reports on the same part and "
                  "characteristic in the 90 days before (NC-7), each with the rule, a standing, a sentence, a source and the "
-                 "facts; standing_by_row; proposal_the_rules_give; the specification; and the sentence on who decides. It "
-                 "dispositions nothing. An id the QMS does not hold answers 404 with the id written out."),
+                 "facts; standing_by_row; proposal_the_rules_give; the specification; and the sentence on who decides. Where "
+                 "the QMS does not hold the specification the report names, the rows that need it cannot be told and the "
+                 "specification is empty. It dispositions nothing. An id the QMS does not hold answers 404 with the id "
+                 "written out."),
         list_op=("list_non_conformance_reviews", "List the reviews saved on a non-conformance report",
                  "Read every review saved on one non-conformance report, oldest first, each with its version number, who wrote "
                  "it and when, its rows, its proposal and its summary. With none saved the list is empty and a sentence says so."),

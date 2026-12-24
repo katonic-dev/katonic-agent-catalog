@@ -1,6 +1,10 @@
 """The QMS's reports caused by supplier material: every read of the supplier notice sections of scenarios/qms-9-notices.md,
 proved against the service, the arrival, and the 404 of an id not held or of a report with no supplier."""
+import json
+
 from conftest import H
+
+from manufacturer_demo.events import simulate
 
 
 def get(client, path, status=200):
@@ -71,3 +75,20 @@ def test_a_saved_notice_is_a_draft_and_hidden_from_the_review(client):
     refused = client.post("/qms/supplier-non-conformances/NCR-7821/supplier-notices", json={**body, "proposal": "send it"},
                           headers=H)
     assert refused.status_code == 422
+
+
+def test_the_review_and_the_notice_agree_on_the_measurement(client):
+    client.post("/admin/simulate/supplier-non-conformance-raised", headers=H)
+    for nid in ("NCR-7821", "NCR-7870"):
+        row = get(client, f"/non-conformances/{nid}/check")["added_by_the_company"]["check_rows"][0]
+        assert row["standing"] == "outside" and row["facts"]["gauge_in_calibration"] is True, nid
+        listed = {r["item"]: r for r in get(client, f"/supplier-non-conformances/{nid}/check")["added_by_the_company"]["check_rows"]}
+        assert listed["measurements"]["facts"]["outside"] == [row["source"]], nid
+
+
+def test_an_arriving_report_never_replaces_a_held_one(store):
+    held = json.loads(json.dumps(store.data["qms_ncrs"]))
+    made = [simulate(store, "supplier-non-conformance-raised")["item_id"] for _ in range(310)]
+    made += [simulate(store, "non-conformance-raised")["item_id"] for _ in range(3)]
+    assert len(set(made)) == 313 and not set(made) & (set(held) | {"NCR-7899", "NCR-8199"})
+    assert {k: store.data["qms_ncrs"][k] for k in held} == held
