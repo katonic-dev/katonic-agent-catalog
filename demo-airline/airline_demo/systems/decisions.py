@@ -58,7 +58,7 @@ def _a_whole_number(value):
 # The types of a body's fields. Each still takes its own Field(..., description="...").
 StaffName = Annotated[str, BeforeValidator(_a_name), Field(min_length=1)]
 WrittenText = Annotated[str, BeforeValidator(_a_text), Field(min_length=1)]
-DraftVersion = Annotated[int, BeforeValidator(_a_whole_number), Field(ge=1)]
+DraftVersion = Annotated[int, Field(ge=1), BeforeValidator(_a_whole_number)]
 
 
 def same_person(first: str | None, second: str | None) -> bool:

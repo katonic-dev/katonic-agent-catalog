@@ -148,7 +148,7 @@ def whole(d: dict, f: dict, today: str) -> dict:
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
         "standings_sentence": tally(rows) if rows else "No passenger is booked on the flight.",
-        "note": "The system rebooks no one and decides nothing: it gives the rebookings the passenger system holds."}}
+        "note": "This read rebooks no one and decides nothing: it gives the rebookings the passenger system holds."}}
 
 
 def register(app, ctx: Ctx) -> None:

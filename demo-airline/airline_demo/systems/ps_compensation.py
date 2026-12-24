@@ -5,7 +5,7 @@ drafts of the assessment.
 The claimant's own words are kept on the claim and are not read for any rule: every rule turns on a field. A value
 exactly on its limit meets the rule (the 60th day, exactly 180 minutes late, exactly 1,500 km). A cause category the
 charter does not name, or none recorded, cannot be told. The amount (CE-6) is worked out only when every other rule is
-met; it does not apply when one is not met.
+met; it does not apply when one is not met. A payment made for the claim itself does not count against it under CE-5.
 """
 
 from __future__ import annotations
@@ -103,13 +103,19 @@ def rule_rows(d: dict, c: dict) -> list[dict]:
         rows.append(row(item("CE-4"), "cannot tell", f"Operations control recorded the cause of {c['flight_id']} as "
                                                      f"{cause}, which CE-4 does not name.", c["flight_id"], cause=cause))
     # CE-5
-    paid = [p for p in (b or {}).get("compensation_paid", []) if p["flight_id"] == c["flight_id"]]
+    on_flight = [p for p in (b or {}).get("compensation_paid", []) if p["flight_id"] == c["flight_id"]]
+    paid = [p for p in on_flight if p.get("claim_id") != c["id"]]  # the claim's own payment is not one before it
     if b is None:
         rows.append(row(item("CE-5"), "cannot tell", f"The passenger system holds no booking {c['booking_id']}.", c["id"]))
     elif paid:
         p = paid[0]
         rows.append(row(item("CE-5"), "not met", f"{p['reference']}: USD {p['amount_usd']:,} was paid on {b['id']} for "
                                                  f"{c['flight_id']} on {long_date(p['paid_on'])}.", p["reference"]))
+    elif on_flight:
+        p = on_flight[0]
+        rows.append(row(item("CE-5"), "met", f"{p['reference']}: USD {p['amount_usd']:,} was paid on {b['id']} for this claim "
+                                             f"on {long_date(p['paid_on'])}, and no other compensation for {c['flight_id']}.",
+                        p["reference"]))
     else:
         rows.append(row(item("CE-5"), "met", f"No compensation is recorded as paid on {b['id']} for {c['flight_id']}.",
                         b["id"]))
@@ -164,7 +170,7 @@ def whole(d: dict, c: dict, today: str) -> dict:
         "rules": list(d.get("ps_compensation_rules", {}).values()),
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
-        "note": "The system pays nothing and decides nothing: the claims officer decides the claim. The claimant's "
+        "note": "This read pays nothing and decides nothing: the claims officer decides the claim. The claimant's "
                 "statement is kept on the claim and no rule reads it."}}
 
 
@@ -177,7 +183,8 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "get", "/compensation-claims/{claim_id}/eligibility", "get_compensation_eligibility",
          "Get a compensation claim with every rule of the charter measured",
          "Read one compensation claim for its eligibility check, in one call. First the claim as received: id, booking_id, "
-         "flight_id, claimant, received_on, statement (the claimant's own words, which no rule reads) and status. Then, "
+         "flight_id, claimant, received_on, statement (the claimant's own words, which no rule reads), status and, once it is "
+         "decided, the decision. Then, "
          "under added_by_the_system: a headline (the claim, the booking with its passengers and the flight), the flight as "
          "operations control recorded it with the cause category, the rules CE-1 to CE-6 in full, and rows: one for each "
          "rule, each with a standing (met, not met, cannot tell, does not apply), a sentence, the record it comes from and "

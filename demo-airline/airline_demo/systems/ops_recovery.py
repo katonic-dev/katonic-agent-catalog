@@ -97,12 +97,16 @@ def options(d: dict, f: dict, case: dict) -> list[dict]:
         faults, said = _timed(d, f, case, dep, block)
         if a["seats"] < case["booked_passengers"]:
             faults.insert(0, f"{a['seats']} seats for {case['booked_passengers']} passengers booked")
-        if a["cargo_capacity_kg"] < case["booked_cargo_kg"]:
+        hold, kg = a["cargo_capacity_kg"], case["booked_cargo_kg"]
+        if kg is not None and hold < kg:
             faults.insert(1 if faults and "seats" in faults[0] else 0,
-                          f"a hold of {a['cargo_capacity_kg']:,} kg for {case['booked_cargo_kg']:,} kg of cargo booked")
+                          f"a hold of {hold:,} kg for {kg:,} kg of cargo booked")
         said = (f"{a['id']} {a['name']} ({a['kind']}, {a['seats']} seats) from {clock(sp['available_from'])}. {said}")
-        out.append(row(SWAP, "not possible" if faults else "possible",
-                       f"{said} {'Not possible: ' + '; '.join(faults) + '.' if faults else 'Possible.'}",
+        verdict = (("not possible", f"Not possible: {'; '.join(faults)}.") if faults else
+                   ("possible", "Possible.") if kg is not None else
+                   ("cannot tell", "The weight of the cargo booked is not recorded in full, so whether the hold takes it cannot "
+                                   "be told."))
+        out.append(row(SWAP, verdict[0], f"{said} {verdict[1]}",
                        f"{f['id']} swap", departs=dep, arrives=plus_minutes(dep, block), faults=faults))
     free, pax = case["later_seats_free"], case["booked_passengers"]
     if free is None:

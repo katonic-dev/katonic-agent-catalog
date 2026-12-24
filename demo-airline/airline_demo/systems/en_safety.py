@@ -7,7 +7,8 @@ damage; with no injury recorded and no damage that settles it, it cannot be told
 category. A mandatory occurrence (SRT-3) is an accident, a serious incident or a category the manual lists; it is
 reported to the authority by the third day after it happened, and on that day it is due, not late.
 
-Nothing here files a report with the authority, opens an investigation or grounds an aircraft. Every save is a draft.
+A report filed with the authority (en_authority.py) carries its filing, and SRT-3 then says when it was filed. The read
+and the drafts here file nothing, open no investigation and ground no aircraft.
 """
 
 from __future__ import annotations
@@ -82,6 +83,14 @@ def mandatory(r: dict, first: dict, second: dict, today: str) -> dict:
                        r["id"], event_category=cat)
         return row(item, "does not apply", f"It is neither an accident nor a serious incident, and the manual does not list "
                                            f"{cat} as a mandatory occurrence.", r["id"], event_category=cat)
+    done = r.get("authority_report")
+    if done:
+        when = (f"on time, by {long_date(done['last_day'])}" if done["standing"] == "on time"
+                else f"late: the last day was {long_date(done['last_day'])}")
+        return row(item, "applies", f"It is a mandatory occurrence because {why}. It happened on {long_date(r['occurred'])} "
+                                    f"and was filed with the authority on {long_date(done['on'])} as {done['reference']}, "
+                                    f"{when}.", r["id"], last_day=done["last_day"], days_left=done["days_to_spare"],
+                   filed_as=done["reference"])
     last = d_ahead(date.fromisoformat(r["occurred"][:10]), FILE_WITHIN_DAYS)
     left = days_between(today, last)
     if left > 0:
@@ -94,9 +103,14 @@ def mandatory(r: dict, first: dict, second: dict, today: str) -> dict:
                                 f"is reported to the authority by {when}", r["id"], last_day=last, days_left=left)
 
 
-def whole(d: dict, r: dict, today: str) -> dict:
+def rows_of(r: dict, today: str) -> list[dict]:
+    """The three criteria measured on a report, SRT-1 to SRT-3 in that order."""
     first, second = accident(r), serious(r)
-    rows = [first, second, mandatory(r, first, second, today)]
+    return [first, second, mandatory(r, first, second, today)]
+
+
+def whole(d: dict, r: dict, today: str) -> dict:
+    rows = rows_of(r, today)
     return {**as_received(r, OWN), "added_by_the_system": {
         "day_of_the_review": long_date(today),
         "headline": (f"{r['id']}: {r['event_category']} on {r['flight_number']}, {r['aircraft_id']}, "
@@ -108,7 +122,7 @@ def whole(d: dict, r: dict, today: str) -> dict:
         "rows": rows,
         "standing_by_item": {x["item"]: x["standing"] for x in rows},
         "standings_sentence": tally(rows),
-        "note": "The system files nothing with the authority and opens no investigation: the safety manager decides."}}
+        "note": "This read files nothing with the authority and opens no investigation: the safety manager decides."}}
 
 
 def register(app, ctx: Ctx) -> None:
@@ -118,11 +132,12 @@ def register(app, ctx: Ctx) -> None:
         return st.data
 
     @reg(app, "get", "/safety-reports", "list_safety_reports", "List the safety reports",
-         "List the safety reports: id, when it happened, the aircraft, the flight, the event category and the reporter's "
-         "role. It reads only.")
+         "List the safety reports: id, when it happened, the aircraft, the flight, the event category, the reporter's "
+         "role and, for a report filed with the authority, the reference of the filing (empty otherwise). It reads only.")
     def list_safety_reports():
         keys = ("id", "occurred", "aircraft_id", "flight_number", "event_category", "reporter_role")
-        items = [{k: x[k] for k in keys} for x in d().get("en_safety_reports", {}).values()]
+        items = [{**{k: x[k] for k in keys}, "authority_report": (x.get("authority_report") or {}).get("reference")}
+                 for x in d().get("en_safety_reports", {}).values()]
         return listing(items, sentence=f"The engineering system holds {plural(len(items), 'safety report')}.")
 
     @reg(app, "get", "/safety-reports/{report_id}/triage", "get_safety_report_triage",
@@ -133,8 +148,9 @@ def register(app, ctx: Ctx) -> None:
          "for each criterion in that order, each with a standing (applies, does not apply, cannot tell), a sentence, the "
          "report as its source and the facts. The criteria read the event category, the injury and the damage only; no "
          "criterion reads the narrative. A mandatory occurrence gives the last day to report it to the authority and the "
-         "days left; on that day it is due, not late. standing_by_item gives the standing of each. An id the system does "
-         "not hold answers 404 with the id written out.")
+         "days left; on that day it is due, not late. One filed with the authority gives the filing in their place, and its "
+         "days_left are the days to spare on the day it was filed. standing_by_item gives the standing of each. An "
+         "id the system does not hold answers 404 with the id written out.")
     def get_safety_report_triage(report_id: str = Path(..., description="The safety report's id, for example ASR-8101.")):
         return whole(d(), report_or_404(d(), report_id), st.settings.airline_today.isoformat())
 

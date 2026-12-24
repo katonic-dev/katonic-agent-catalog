@@ -2,7 +2,8 @@
 and the duty records as crew control records them, and the part of Crew Duty Time Check: one read of a month with every
 crew member's duties measured against the limits, and the drafts of the check.
 
-Nothing here rosters, releases, stands down or clears a crew member. Every save is a draft.
+Nothing in this file rosters, releases, stands down or clears a crew member, and every save in it is a draft. The two
+changes of the system, to a planned duty and to a roster's publication, are in cr_publish.py.
 """
 
 from __future__ import annotations
@@ -14,13 +15,13 @@ from fastapi import Path
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import hm, long_date, long_month, minutes_between, month_back
 from ..seed_crew import crew_member_of
-from . import cr_quals, cr_roster
+from . import cr_publish, cr_quals, cr_roster
 from .shared import as_received, plural, register_drafts, row, tally
 
 KEY = "crew"
 TITLE = "Crew"
 LINE = "Crew management: crew members, the duty limits and the duty records, with each month's duties measured."
-PARTS: list = [cr_roster, cr_quals]
+PARTS: list = [cr_roster, cr_quals, cr_publish]
 OWN = {"check_drafts": "duty_checks"}
 MARKS = ("within limits", "at the limit", "over a limit", "cannot tell")
 PROPOSALS = ("for the crew control manager, crew over a limit", "for the crew control manager, duty records to complete",
@@ -98,7 +99,7 @@ def whole(d: dict, m: dict, today: str) -> dict:
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
         "standings_sentence": tally(rows),
-        "note": "The system rosters, releases and clears no one: the crew control manager decides."}}
+        "note": "This read rosters, releases and clears no one: the crew control manager decides."}}
 
 
 def build(ctx: Ctx):
@@ -106,8 +107,10 @@ def build(ctx: Ctx):
         "The crew management system of the simulated airline Wrenmoor Airways. It holds the crew members, the duty limits "
         "of the airline's flight time limitations scheme (DL-1 to DL-3) and the duty records as crew control records them: "
         "each with the crew member, the day, the start and end of the duty and the flight time flown. What the system "
-        "works out sits under added_by_the_system. The saves are drafts for the crew control manager: nothing here "
-        "rosters, releases, stands down or clears a crew member."))
+        "works out sits under added_by_the_system. The saves are drafts for a person to decide on. Two operations are "
+        "changes, each made in the name of a member of staff and kept to the roster rules CRR-1 to CRR-4: one moves a "
+        "planned duty of a draft roster, one publishes a roster. Nothing here releases, stands down or clears a crew "
+        "member."))
     st = ctx.store
 
     def d() -> dict:
@@ -120,7 +123,8 @@ def build(ctx: Ctx):
         return listing(items, sentence=f"The crew system holds {plural(len(items), 'crew member')}.")
 
     @reg(app, "get", "/crew-members/{crew_id}", "get_crew_member", "Get one crew member",
-         "Read one crew member: id, name, role and base, and the duty records of the crew member, oldest first. An id the "
+         "Read one crew member: id, name, role and base, and the duty records of the crew member: the company's month "
+         "first, then each month before it, in day order within a month, and last any record that arrived since. An id the "
          "system does not hold answers 404 with the id written out. It reads only.")
     def get_crew_member(crew_id: str = Path(..., description="The crew member's id, for example CRM-2101.")):
         c = crew_member_of(d(), crew_id)

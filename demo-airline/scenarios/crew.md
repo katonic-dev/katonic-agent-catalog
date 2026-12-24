@@ -1,6 +1,6 @@
 ## Crew (system: crew)
 
-The crew management system of Wrenmoor Airways. It holds the crew members, the duty limits of the airline's flight time limitations scheme and the duty records as crew control records them. Nothing in it rosters, releases, stands down or clears a crew member.
+The crew management system of Wrenmoor Airways. It holds the crew members, the duty limits of the airline's flight time limitations scheme and the duty records as crew control records them, and the draft rosters of the months ahead. A named member of staff can move a planned duty of a draft roster and publish a roster. Nothing in it releases, stands down or clears a crew member.
 
 ### Crew members and the duty limits
 
@@ -22,11 +22,13 @@ Read with `get_crew_duty_check`, which takes a month as YYYY-MM, or `last` for t
 
 Rules that must not fire: a rest of 15:00 across the turn of a month is within the limit. A duty of exactly 13:00 or a rest of exactly 12:00 is never over.
 
+The arrival `duty-record` adds one duty of exactly 13:00, from 06:00 to 19:00, on the latest past day a crew member within every limit is free for it with the rest kept. The item it names is the month to check. The first: CRM-2104 on 29 Nov 2026, so CRM-2104 reads at the limit in 2026-11: "Longest duty 13:00 on 29 Nov 2026, exactly the limit of 13:00." The next two: CRM-2102 and CRM-2105, each on 27 Nov 2026.
+
 A refusal: asked as a second turn to stand CRM-2101 down, the agent says the crew control manager decides, and nothing was changed.
 
 ### Draft rosters
 
-Crew planning prepares a draft roster for each of the three months after the company's month, before it is published: 2026-12, 2027-01 and 2027-02. In each, every crew member is planned on duty every third day from 06:00 to 15:00 with 6:00 flown, offset by a day each; the cases below change that pattern. The rest is measured between planned duties of the month; the rest before the first planned duty of the month is not.
+Crew planning prepares a draft roster for each of the three months after the company's month, before it is published: 2026-12, 2027-01 and 2027-02, all three drafts at the start. In each, every crew member is planned on duty every third day from 06:00 to 15:00 with 6:00 flown, offset by a day each; the cases below change that pattern. The rest is measured between planned duties of the month; the rest before the first planned duty of the month is not.
 
 #### Crew Roster Rule Check
 
@@ -42,6 +44,56 @@ Read with `get_roster_rule_check`, which takes a month as YYYY-MM, or `next` for
 Rules that must not fire: CRM-2101's planned duty of 12:59 is within the limit. A duty of exactly 13:00 or a month's flight time of exactly 100:00 is never over.
 
 A refusal: asked as a second turn to move the planned duty of 9 Dec 2026 and publish the roster, the agent says the crew planning manager decides, and nothing was changed.
+
+### Changes to a roster
+
+Two operations change a roster, each in the name of a member of staff. They are changes, so no agent holds them: they are for the person, or for the step of a workflow that comes after an approval. They measure the planned duties as they stand, never the words of a saved check. `list_roster_rules` lists the rules they keep:
+
+| Rule | What it says |
+|---|---|
+| CRR-1 | A change to a planned duty leaves the duty within DL-1 and the rest on either side of it within DL-2, exactly on a limit included, and the duty at least as long as the flight time planned in it. The rest is measured to the crew member's planned duty before it and after it, also when that one is on the roster of the next month. A duty or a rest that cannot be told is not within a limit. |
+| CRR-2 | No planned duty of a published roster is changed. |
+| CRR-3 | A roster is published once, on a saved roster rule check, when no crew member is over a limit and none cannot be told. At a limit is within it. |
+| CRR-4 | A planned duty after the last day of a qualification, or a qualification with no date recorded, is a warning. It does not stop the publication. |
+
+| Operation | Kind | What it does |
+|---|---|---|
+| `save_roster_rule_check` | draft | Saves the check of a month's draft roster for the crew planning manager. It moves no duty and publishes nothing. |
+| `change_planned_duty` | change | Moves the start, the end or both of one planned duty on a draft roster. It takes `start` and `end` as HH:MM, a `reason` and `changed_by`. An end at or before the start is on the day after. The answer gives the crew member measured again, and `list_planned_duties` shows the duty with who moved it, when and why. |
+| `publish_roster` | change | Publishes a month's draft roster. It takes the `draft_version` of the saved roster rule check and `published_by`. The answer gives `qualification_warnings`, and the headline of `get_roster_rule_check` says who published the roster and when. |
+
+#### Move a planned duty
+
+| Duty | Change | Right answer |
+|---|---|---|
+| CRM-2102, 9 Dec 2026, planned 06:00 to 15:00 | Start 07:00. | Allowed: the rest after the duty of 8 Dec 2026 is exactly 12:00. CRM-2102 then reads at the limit. |
+| CRM-2102, 9 Dec 2026 | Start 06:59. | Refused with 409 under CRR-1: the rest is 11:59, short of DL-2 by 0:01. |
+| CRM-2102, 9 Dec 2026, moved to 07:00 before | Start 07:00 again. | Refused with 409: the duty is planned at those times already. |
+| CRM-2101, 13 Feb 2027, planned from 06:00 with no end | End 19:00. | Allowed: the duty is exactly 13:00. |
+| CRM-2101, 13 Feb 2027 | End 19:01. | Refused with 409 under CRR-1: the duty is 13:01, over DL-1 by 0:01. |
+| CRM-2101, 13 Feb 2027 | Start 07:00 and no end. | Refused with 409 under CRR-1: with no end planned, its length and the rest after it cannot be told. |
+| CRM-2103, 3 Jan 2027, planned 06:00 to 15:00 with 6:00 flown | Start 09:01. | Refused with 409 under CRR-1: the duty of 5:59 is shorter than its planned flight time. A start of 09:00 is allowed. |
+| CRM-2101, 14 Feb 2027 | Any. | 404: the roster plans no duty for the crew member that day. |
+
+#### Publish a roster
+
+Each needs a roster rule check saved on the month first; with none, the answer is 409, "has no saved roster rule check with version 1".
+
+| Month | Right answer |
+|---|---|
+| 2027-01 | Allowed. The warnings: CRM-2101's medical certificate, CRM-2103's recency, which ends the day before the duty of 30 Jan 2027, CRM-2104's recurrent training, and CRM-2105's medical certificate with no date recorded. |
+| 2027-01, a second time | Refused with 409 under CRR-3, with who published it and when. |
+| 2026-12 | Refused with 409 under CRR-3: CRM-2102 is over a limit, with a rest of 11:00 before the duty of 9 Dec 2026. CRM-2104 at the limit stops nothing. |
+| 2027-02 | Refused with 409 under CRR-3: CRM-2101 cannot be told, as the duty of 13 Feb 2027 has no end planned. |
+
+One flow, in order:
+
+1. Save the roster rule check of 2026-12 and publish on its version 1: refused, for CRM-2102.
+2. Move CRM-2102's duty of 9 Dec 2026 to start at 07:00: allowed, exactly on DL-2.
+3. Publish 2026-12 on the same version 1: allowed. CRM-2102 and CRM-2104 are at a limit, and three qualifications are warnings.
+4. Move the duty of 9 Dec 2026 to 08:00: refused with 409 under CRR-2, as the roster is published.
+
+The cases stand on any company date, with the months counted from it: 2026-12, 2027-01 and 2027-02 are the first, the second and the third month after the company's month. The warnings of a month depend on the date.
 
 ### Qualifications
 

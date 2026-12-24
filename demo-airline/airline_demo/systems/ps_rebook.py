@@ -6,9 +6,11 @@ A later flight is an option when it flies the same route and departs no more tha
 due to; exactly 24 hours is within. The bookings are placed in booking order, a party kept together, each on the earliest
 option with seats left for all of it; the seats a booking takes are not there for the next. A booking with no option
 that has the seats has no seat in 24 hours. A booking that would come to an option whose seats free are not counted
-cannot be told, and neither can any booking after it. The rows come in booking order.
+cannot be told, and neither can any booking after it. The rows come in booking order. A booking already rebooked from the
+flight does not wait: it has no row and is listed under rebooked.
 
-Nothing here rebooks a passenger, holds a seat or changes a record. Every save is a draft.
+Nothing in this module rebooks a passenger, holds a seat or changes a record: every save is a draft, and
+ps_rebook_confirm.py confirms a rebooking in the name of a member of staff.
 """
 
 from __future__ import annotations
@@ -55,13 +57,22 @@ def options_for(d: dict, f: dict) -> list[dict]:
     return sorted(out, key=lambda o: o["flight"]["scheduled_departure"])
 
 
+def rebooking_from(b: dict, flight_id: str) -> dict | None:
+    """The rebooking the booking holds from this flight, the last one when it holds more."""
+    return next((r for r in reversed(b.get("rebookings", [])) if r["from_flight"] == flight_id), None)
+
+
 def whole(d: dict, rec: dict, today: str) -> dict:
     f = flight_of(d, rec["id"])
     opts = options_for(d, f)
     left = {o["flight"]["id"]: o["seats_free"] for o in opts}
     uncounted = [o["flight"]["id"] for o in opts if o["seats_free"] is None]
-    rows, blocked = [], False
+    rows, rebooked, blocked = [], [], False
     for b in bookings_on(d, f["id"]):
+        made = rebooking_from(b, f["id"])
+        if made:
+            rebooked.append({"booking_id": b["id"], "party": b["party_size"], **{k: v for k, v in made.items() if k != "from_flight"}})
+            continue
         item = f"{b['id']}, party of {b['party_size']}"
         facts = dict(party=b["party_size"], onto=None, departs=None, not_counted=[])
         if blocked:
@@ -101,15 +112,17 @@ def whole(d: dict, rec: dict, today: str) -> dict:
     return {**as_received(rec, OWN), "flight": flight, "added_by_the_system": {
         "day_of_the_review": long_date(today),
         "headline": (f"{route_words(d, f)}, {long_time(f['scheduled_departure'])}, cancelled: "
-                     f"{plural(len(rows), 'booking')} waiting for a new seat."),
+                     f"{plural(len(rows), 'booking')} waiting for a new seat"
+                     + (f", {plural(len(rebooked), 'booking')} rebooked." if rebooked else ".")),
         "detail": f"The later flights of the route within {WITHIN_HOURS} hours: {words}.",
         "options": [{"flight_id": o["flight"]["id"], "departs": o["flight"]["scheduled_departure"],
                      "seats_free": o["seats_free"]} for o in opts],
         "not_counted": uncounted,
         "rows": rows,
+        "rebooked": rebooked,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
-        "standings_sentence": tally(rows),
-        "note": "The system rebooks no passenger and holds no seat: the rebooking supervisor decides."}}
+        "standings_sentence": tally(rows) if rows else "No booking is waiting for a new seat.",
+        "note": "This read rebooks no passenger and holds no seat: the rebooking supervisor decides."}}
 
 
 def placed_words(d: dict, opts: list[dict], fid: str) -> str:
@@ -137,7 +150,8 @@ def register(app, ctx: Ctx) -> None:
          "rows: one for each booking waiting for a new seat, in booking order, each with a standing (seat found, no seat "
          "in 24 hours, cannot tell), a sentence with the flight it is placed on and the seats left after, the booking as "
          "its source, and the facts. A party is kept together; the seats one booking takes are not there for the next; "
-         "exactly 24 hours is within. standing_by_item gives the standing of each. The read rebooks nothing. A flight the "
+         "exactly 24 hours is within. standing_by_item gives the standing of each. rebooked lists the bookings already rebooked "
+         "from the flight, which do not wait and whose seats are off the seats free. The read rebooks nothing. A flight the "
          "system does not hold, or one with no bookings waiting, answers 404 with the reason written out.")
     def get_rebooking_options(flight_id: str = Path(..., description="The cancelled flight's id, for example LEG-4151.")):
         return whole(d(), queue_or_404(d(), flight_id), st.settings.airline_today.isoformat())
