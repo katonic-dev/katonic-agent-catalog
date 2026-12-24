@@ -23,7 +23,7 @@ from decimal import Decimal
 from .seed_claim_money import money_id
 from .seed_producers import BROKERS, book_of_producer, broker_of
 from .seed_policy import (accommodation_limit, accommodation_share_in_words, annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, endorsements_that_change,
-                          interested_parties, long_date, overtaken, return_premium, schedule_on, told_to)
+                          interested_parties, long_date, overtaken, return_premium, schedule_on, told_to, years_from)
 
 BACKDATING_DAYS = 14
 SUM_INSURED_INCREASE_PERCENT = 20.0
@@ -504,7 +504,7 @@ def build_change_requests(today: date) -> dict:
         f"insurer from {long_date(start)}. Ignace Bellwether, Marlow Lantern Brokers Ltd")
     # CHG-7312 is clean: the driver is exactly 25 on the effective date, which is on the limit of SR-5.
     e = d_ahead(today, 6)
-    born = date.fromisoformat(e).replace(year=date.fromisoformat(e).year - YOUNG_DRIVER_AGE).isoformat()
+    born = years_from(date.fromisoformat(e), -YOUNG_DRIVER_AGE).isoformat()
     add("CHG-7312", 1, "POL-2823", "Perpetua Hallowell", "policyholder", "web form", "add_driver", e,
         {"driver_name": "Lucan Merriweather", "date_of_birth": born},
         f"Please add my partner, Lucan Merriweather, born {long_date(born)}, as a named driver from {long_date(e)}. "

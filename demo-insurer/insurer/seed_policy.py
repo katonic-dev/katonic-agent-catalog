@@ -18,6 +18,15 @@ def d_ahead(today: date, n: int) -> str:
     return (today + timedelta(days=n)).isoformat()
 
 
+def years_from(day: date, years: int) -> date:
+    """The same day so many years on, or so many years back when the number is below zero. From 29 February it is
+    28 February when that year has no 29 February, so every insurer date builds the company."""
+    try:
+        return day.replace(year=day.year + years)
+    except ValueError:
+        return day.replace(year=day.year + years, day=28)
+
+
 def long_date(iso: str) -> str:
     day = date.fromisoformat(iso)
     month = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")[day.month - 1]
