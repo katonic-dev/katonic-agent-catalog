@@ -1529,13 +1529,19 @@ def test_a_cancellation_reads_the_parties_on_the_last_day_of_cover(client, store
     assert store.data["policy_transactions"][done["transaction"]["transaction_id"]]["interested_parties_to_notify"] == [lender]
     assert get(client, "/policy/policies/POL-2821")["schedule_as_it_stands"]["interested_parties"] == [lender]
     # billing's cancellation for non-payment reads the same day and writes the same sentence: DLQ-9304 cancels POL-2006
-    # with effect from 20 Nov 2026, and an endorsement of that day removes nobody
+    # with effect from 20 Nov 2026, and an endorsement of that day removes nobody. The answer gives the list of the
+    # cancellation, not the schedule at the start: an endorsement of 19 Nov 2026, the last day of cover, added the second
+    # party, and the answer lists it
     unpaid_policy = store.data["policies"]["POL-2006"]
-    unpaid_policy["schedule"]["interested_parties"] = ["Saltcombe Building Society", second]
+    unpaid_policy["schedule"]["interested_parties"] = ["Saltcombe Building Society"]
+    added = {"endorsement_id": "END-Q", "title": "Second lender", "text": "", "effective": "2026-11-19",
+             "changes": {"interested_parties": ["Saltcombe Building Society", second]}}
+    unpaid_policy["endorsements"].append(added)
     unpaid_policy["endorsements"].append({"endorsement_id": "END-P", "title": "Lender", "text": "", "effective": "2026-11-20",
                                           "changes": {"interested_parties": []}})
     unpaid = post(client, "/billing/delinquencies/DLQ-9304/cancel-policy", {"requested_by": "Ines Calloway"})
     assert unpaid["interested_parties_to_notify"] == ["Saltcombe Building Society", second]
+    assert second in unpaid["interested_parties_to_notify"] and second not in unpaid_policy["schedule"]["interested_parties"]
     assert unpaid["message"] == ("POL-2006 is cancelled for non-payment with effect from 20 Nov 2026. Saltcombe Building Society and "
                                  "Second Charge Finance Ltd are named on the schedule as interested parties and must be told of the "
                                  "cancellation.")
@@ -1543,6 +1549,7 @@ def test_a_cancellation_reads_the_parties_on_the_last_day_of_cover(client, store
     for on in ("2026-10-01", "2026-11-19", "2026-11-25"):
         again = get(client, f"/servicing/policies/POL-2006/premium-adjustment?effective_on={on}&cancellation=true")
         assert (again["kind"], again["interested_parties_to_notify"]) == ("not_worked_out", ["Saltcombe Building Society", second])
+    unpaid_policy["endorsements"].remove(added)
     unpaid_policy["endorsements"][-1]["effective"] = "2026-11-10"       # had it been in effect, nobody would be listed
     assert get(client, "/servicing/policies/POL-2006/premium-adjustment?effective_on=2026-10-01&cancellation=true")[
         "interested_parties_to_notify"] == []
@@ -1612,9 +1619,9 @@ def test_an_account_names_its_broker_only_when_the_broker_collects_it():
     for broker_id in ("BRK-9999", "PRD-7101"):
         with pytest.raises(ValueError, match=f"billed through {broker_id}, which is not one of the brokers"):
             _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill", broker_id=broker_id)
-    with pytest.raises(ValueError, match="Account 9199 for POL-2018 is direct_bill with broker BRK-7501"):
+    with pytest.raises(ValueError, match="Account BA-9199 for POL-2018 is direct_bill with broker BRK-7501"):
         _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, broker_id="BRK-7501")
-    with pytest.raises(ValueError, match="Account 9199 for POL-2018 is agency_bill with no broker"):
+    with pytest.raises(ValueError, match="Account BA-9199 for POL-2018 is agency_bill with no broker"):
         _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill")
 
 
