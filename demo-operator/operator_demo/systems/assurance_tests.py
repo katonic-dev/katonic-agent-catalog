@@ -510,10 +510,13 @@ def register(app, ctx) -> None:
          "the field system, open and not assigned to anyone, with the customer's address and zone, the region of the zone, the "
          "skill, normal urgency, 60 minutes of work and the operator date as the day it was raised. The dispatcher assigns it. Refused with 409, and nothing "
          "is changed, when the request is not waiting, is not for a visit, when no person is named, when an outage is now open on the "
-         "service, or when the request's ticket gives no address and zone.")
+         "service, when the request's ticket is resolved, closed, cancelled or rejected, or when that ticket gives no address and zone.")
     def approve_field_visit(body: Approval, request_id: str = req_p):
         r = approvable(request_id, "visit", body)
         ticket = d()["as_tickets"].get(r["ticket_id"] or "")
+        if ticket and ticket["status"] in NOT_OPEN_STATUSES:
+            raise conflict(f"{ticket['id']}, the ticket of {r['id']}, is {ticket['status']}. A visit is approved only while its ticket "
+                           "is open. Nothing was changed.")
         report = report_with_address(r["service_id"], ticket, "Nothing was changed.")
         party = next((p for p in ticket["relatedParty"] if p.get("@referredType") == "Customer"), {})
         jobs = d().setdefault("fd_jobs", {})

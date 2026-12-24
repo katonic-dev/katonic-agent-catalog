@@ -307,22 +307,29 @@ RELEASE, ERASURE = "for the privacy officer to approve the release", "for the pr
 
 @pytest.mark.parametrize("rid, proposal, path, said", [
     ("DSR-5602", RELEASE, "release", "DSR-5602 is logged as a request to erase data, not to see data, and assembly version 1 has no row "
-                                     "marked disagree that says the letter asks for something else. Nothing was released."),
+                                     "on the request itself marked disagree that says the letter asks for something else. Nothing was released."),
     ("DSR-5601", ERASURE, "erasure", "DSR-5601 is logged as a request to see data, not to erase data, and assembly version 1 has no row "
-                                     "marked disagree that says the letter asks for something else. Nothing was erased."),
+                                     "on the request itself marked disagree that says the letter asks for something else. Nothing was erased."),
 ])
 def test_a_request_is_not_closed_as_the_other_kind(client, rid, proposal, path, said):
     officer = {"approved_by": "Ines Dalgaard", "assembly_version": 1}
     post(client, f"/data-subject-requests/{rid}/assemblies", assembly(proposal=proposal))
     assert post(client, f"/data-subject-requests/{rid}/{path}", officer, 409)["detail"] == said
+    # A disagreement on another matter, such as two counts of the bills, says nothing of what the letter asks for.
+    rows = [{"entry": "DM-2", "what_it_holds": "Two records give different counts of bills.", "mark": "disagree"},
+            {"entry": "the request", "what_it_holds": "The letter asks for what the log says.", "mark": "in scope"}]
+    post(client, f"/data-subject-requests/{rid}/assemblies", assembly(rows=rows, proposal=proposal))
+    again = post(client, f"/data-subject-requests/{rid}/{path}", {**officer, "assembly_version": 2}, 409)["detail"]
+    assert again == said.replace("version 1", "version 2")
     assert read(client, rid)[0]["status"] == "open"
 
 
 @pytest.mark.parametrize("rid, proposal, path", [("DSR-5612", RELEASE, "release"), ("DSR-5612", ERASURE, "erasure"),
-                                                 ("DSR-5607", ERASURE, "erasure")])
+                                                 ("DSR-5607", ERASURE, "erasure"), ("DSR-5610", ERASURE, "erasure"),
+                                                 ("DSR-5610", RELEASE, "release")])
 def test_a_letter_that_asks_for_something_else_than_the_log_can_be_answered(client, rid, proposal, path):
-    """The row marked disagree says that the letter and the log differ. The officer then approves what the letter asks for."""
-    rows = [{"entry": "DM-2", "what_it_holds": "The log and the letter disagree.", "mark": "disagree"}]
+    """The row on the request, marked disagree, says that the letter and the log differ. The officer then approves what the letter asks for."""
+    rows = [{"entry": "The request", "what_it_holds": "The log and the letter disagree.", "mark": "disagree"}]
     post(client, f"/data-subject-requests/{rid}/assemblies", assembly(rows=rows, proposal=proposal))
     done = post(client, f"/data-subject-requests/{rid}/{path}", {"approved_by": "Ines Dalgaard", "assembly_version": 1})
     assert done["applied"] is True

@@ -913,7 +913,7 @@ def build(ctx: Ctx):
     def list_alarms_for_resource(
             resource_id: str = res_p,
             around: str = Query("", description="The anchor time as YYYY-MM-DDTHH:MM, for example the time a ticket was created. "
-                                                "Leave empty to anchor on the latest alarm on the equipment itself."),
+                                                "A zone sent with it is not used. Leave empty to anchor on the latest alarm on the equipment itself."),
             minutes_before: int = Query(120, ge=0, le=10080, description="How many minutes before the anchor the window starts."),
             minutes_after: int = Query(120, ge=0, le=10080, description="How many minutes after the anchor the window ends.")):
         rid = resource_id.strip().upper()
@@ -932,7 +932,11 @@ def build(ctx: Ctx):
                                sentence=f"The assurance system holds no alarm on {rid}, and no anchor time was given, so there is no "
                                         "window to look in. Give an anchor time to see the alarms behind it and at its site.")
             anchor = own[-1]
-        start, end = _shift(anchor, -minutes_before), _shift(anchor, minutes_after)
+        try:
+            start, end = _shift(anchor, -minutes_before), _shift(anchor, minutes_after)
+        except OverflowError:
+            raise HTTPException(422, f"'{around}' is too near the first or the last day a date can have for a window around it. "
+                                     "Nothing was read.")
         mark = marker([rid], False)
         rows = [marked(a, mark, anchor, [region_of(d(), rid)]) for a in alarms_between(start, end)]
         items = [a for a in rows if a["marked_by_the_operator"]["marking"] != "elsewhere"]
@@ -955,11 +959,14 @@ def build(ctx: Ctx):
             raise not_found("alarm", alarm_id, "The assurance system holds no alarm with that id. Nothing was read.")
         return copy.deepcopy(a)
 
-    def when_or_422(value: str, name: str) -> str:
+    def read_time(value: str, name: str) -> datetime:
         try:
-            return datetime.fromisoformat(value.strip()).replace(tzinfo=None).isoformat(timespec="minutes")
+            return datetime.fromisoformat(value.strip()).replace(second=0, microsecond=0)
         except ValueError:
             raise HTTPException(422, f"{name} '{value}' is not a time. Write it as YYYY-MM-DDTHH:MM. Nothing was read.")
+
+    def when_or_422(value: str, name: str) -> str:
+        return read_time(value, name).replace(tzinfo=None).isoformat(timespec="minutes")
 
     @reg(app, "get", "/alarms", "list_alarms_as_raised", "List the alarms raised on a piece of equipment, a link or a site",
          "Read the alarms raised on one piece of equipment, one link or one site, as the network sent them, oldest first: the "
@@ -1016,15 +1023,21 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/time-between", "count_time_between", "Count the time between two times",
          "Count the whole minutes and the whole hours from one time to another, each rounded down, as the system counts them "
-         "everywhere else. Negative when the second time is the earlier one. A time sent "
-         "with a zone (Z or an offset) is read as the time it writes, without the zone. A time that cannot be read answers 422.")
+         "everywhere else. Negative when the second time is the earlier one. When both "
+         "times carry a zone (Z or an offset), the zones are counted in, and each time comes back with its zone as an offset: from "
+         "09:00Z to 10:00+05:00 on one day is 240 minutes back. When only one carries a zone, that zone is left out and both are "
+         "read as the times they write. A time that cannot be read answers 422.")
     def count_time_between(
             from_time: str = Query(..., description="The first time, as YYYY-MM-DDTHH:MM."),
             to_time: str = Query(..., description="The second time, as YYYY-MM-DDTHH:MM.")):
-        start, end = when_or_422(from_time, "from_time"), when_or_422(to_time, "to_time")
+        first, second = read_time(from_time, "from_time"), read_time(to_time, "to_time")
+        if first.tzinfo is None or second.tzinfo is None:   # one zone alone cannot be compared with a time that has none
+            first, second = first.replace(tzinfo=None), second.replace(tzinfo=None)
+        start, end = first.isoformat(timespec="minutes"), second.isoformat(timespec="minutes")
         minutes, hours = minutes_between(start, end), hours_between(start, end)
+        from_words, to_words = (long_time(t.isoformat()) + (f" {t.tzname()}" if t.tzinfo else "") for t in (first, second))
         return {"from_time": start, "to_time": end, "minutes": minutes, "whole_hours": hours,
-                "sentence": f"From {long_time(start)} to {long_time(end)}: {minutes} minutes, {hours} whole hours."}
+                "sentence": f"From {from_words} to {to_words}: {minutes} minutes, {hours} whole hours."}
 
     # ============================================================ operations: trouble tickets
     @reg(app, "get", "/tickets", "list_trouble_tickets", "List the trouble tickets",
