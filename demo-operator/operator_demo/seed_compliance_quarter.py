@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from .seed_common import at, clock, long_date, minutes_between
+from .seed_common import at, clock, long_date, minutes_between, working_days_after
 
 # The figures the rows are made to give, for the quarter's return (RET-5501). The system works them out again from the rows.
 FAULTS = 4180            # RF-2
@@ -82,6 +82,8 @@ def _tickets(first: date, last: date) -> list[list]:
         reported = _iso(day, start)
         if n % 14 == 3 and late > 0:      # spread the late repairs over the quarter
             minutes = 5 * 24 * 60 + 120 + (n * 31) % 1500
+            if working_days_after(reported, _plus(reported, minutes)) <= 2:   # a public holiday inside: a week away it is late
+                reported = _iso(day + timedelta(days=7 if day.month == first.month else -7), start)
             late -= 1
         else:
             minutes = 75 + (n * 37) % 1155

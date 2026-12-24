@@ -14,6 +14,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator, model_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..named import Name
 from ..seed_assurance_contracts import month_before
 from ..seed_business import (CONNECTION_CHARGE, ENHANCED_UPLIFT_PERCENT, QUOTE_HOLDS_DAYS, SERVICE_LEVELS_OFFERED, TERM_FACTORS,
                              month_after)
@@ -202,13 +203,13 @@ class QuoteDraft(Loose):
 
 class ApproveQuote(ForgivingModel):
     draft_version: int = Field(..., ge=1, description="The version of the saved quote draft to make the quote from.")
-    approved_by: str = Field(..., min_length=1, description="The name of the account manager who approves. Required. Never an agent.")
+    approved_by: Name = Field(..., min_length=1, description="The name of the account manager who approves. Required. Never an agent.")
     pricing_desk_approved_by: str = Field("", description="The name of the member of the pricing desk who approves. Required when the "
                                                           "draft holds a row for the pricing desk or a row marked rules silent.")
 
 
 class SendQuote(ForgivingModel):
-    sent_by: str = Field(..., min_length=1, description="The name of the account manager who sends the quote. Required. Never an agent.")
+    sent_by: Name = Field(..., min_length=1, description="The name of the account manager who sends the quote. Required. Never an agent.")
 
 
 class TenderRow(Loose):
@@ -240,7 +241,7 @@ class TenderResponse(Loose):
 
 class SubmitTender(ForgivingModel):
     draft_version: int = Field(..., ge=1, description="The version of the saved response to submit.")
-    submitted_by: str = Field(..., min_length=1, description="The name of the bid manager who submits. Required. Never an agent.")
+    submitted_by: Name = Field(..., min_length=1, description="The name of the bid manager who submits. Required. Never an agent.")
 
 
 class Exclusion(Loose):
@@ -281,7 +282,7 @@ class ServiceLevelReport(Loose):
 
 class SendReport(ForgivingModel):
     draft_version: int = Field(..., ge=1, description="The version of the saved report of the month to send.")
-    sent_by: str = Field(..., min_length=1, description="The name of the service manager who checked and sent it. Required. Never an agent.")
+    sent_by: Name = Field(..., min_length=1, description="The name of the service manager who checked and sent it. Required. Never an agent.")
 
 
 # ==================================================================== the system
@@ -627,11 +628,17 @@ def build(ctx: Ctx):
          "Make a quote from one saved quote draft of a requirement, approved by a named account manager and, where the draft holds "
          "a row for the pricing desk or a row marked rules silent, by a named member of the pricing desk as well. This is a change "
          "for named people, held for them and not for an agent. It makes a quote (QUO-...) with the status approved and the "
-         "system's totals, and sets the requirement's status to quoted. Refused with 409, and nothing changed, when no saved draft "
-         "has that version, or when the pricing desk must approve and no name is given. Refused with 422 when no account manager "
-         "is named. It sends nothing.")
+         "system's totals, and sets the requirement's status to quoted. Refused with 409, and nothing changed, when the "
+         "requirement is already quoted (a requirement holds one quote, and the answer names it), when no saved draft has that "
+         "version, or when the pricing desk must approve and no name is given. Refused with 422 when no account manager is "
+         "named. It sends nothing.")
     def approve_quote(body: ApproveQuote, requirement_id: str = req_p):
         req = requirement_or_404(requirement_id)
+        made = next((q for q in d()["bz_quotes"].values() if q["requirement_id"] == req["id"]), None)
+        if made:
+            raise conflict(f"{req['id']} is already quoted: quote {made['id']} was made from version {made['draft_version']} of its "
+                           f"quote draft and approved by {made['approved_by']} on {long_date(made['approved_on'])}. A requirement "
+                           "holds one quote. Nothing was changed.")
         drafts = req.get("quote_drafts", [])
         if body.draft_version > len(drafts):
             raise conflict(f"{req['id']} has no saved quote draft with version {body.draft_version}. Nothing was changed.")
@@ -648,7 +655,7 @@ def build(ctx: Ctx):
                      "connection_charges": totals["connection_charges"], "total_for_the_term": totals["total"],
                      "term_months": sorted({ln["term_months"] for ln in req["lines"]})[0],
                      "approved_by": body.approved_by, "approved_on": today().isoformat(),
-                     "pricing_desk_approved_by": body.pricing_desk_approved_by or None, "sent_by": None, "sent_on": None,
+                     "pricing_desk_approved_by": body.pricing_desk_approved_by.strip() or None, "sent_by": None, "sent_on": None,
                      "holds_until": None}
             d()["bz_quotes"][qid] = quote
             req["status"] = "quoted"

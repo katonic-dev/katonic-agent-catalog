@@ -10,6 +10,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator, model_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..named import Name
 from ..seed_care import (ACK_WORKING_DAYS, ANSWERED, CATEGORIES, CLOSED, CONTACT_DAYS, FINAL_DAYS, OMBUDSMAN, OMBUDSMAN_DAYS,
                          call_back)
 from ..seed_common import MERIDIA_HOLIDAYS, MONTHS, add_working_days, days_between, long_date, usd, working_days_after
@@ -288,14 +289,14 @@ class ComplaintResponseDraft(ForgivingModel):
 
 
 class SendResponse(ForgivingModel):
-    sent_by: str = Field(..., min_length=1, description="The name of the complaints officer who sends the response. Required. "
+    sent_by: Name = Field(..., min_length=1, description="The name of the complaints officer who sends the response. Required. "
                          "Never an agent.")
     draft_version: int | None = Field(None, ge=1, description="The version of the saved draft whose response is sent. The latest "
                                       "version when left out.")
 
 
 class GivenOnComplaint(ForgivingModel):
-    decided_by: str = Field(..., min_length=1, description="The name of the complaints officer who decided. Required. Never an agent.")
+    decided_by: Name = Field(..., min_length=1, description="The name of the complaints officer who decided. Required. Never an agent.")
     what_is_given: str = Field(..., min_length=1, description="What the complaints officer decided to give, in a sentence: a "
                                "refund of a charge billed in error, a credit, an apology in writing, a repair.")
     amount: float | None = Field(None, ge=0, description="The amount in USD, where money is given. Leave empty where none is.")

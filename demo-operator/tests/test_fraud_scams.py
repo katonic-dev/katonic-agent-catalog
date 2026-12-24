@@ -667,3 +667,16 @@ def test_a_triage_of_the_period_to_7_nov_with_no_request_is_accepted_and_a_reque
     assert saved["draft"]["checked_by_the_system"]["sentence"] == "5 of the 7 reports of the period were given a class or marked not classed. Not sent: SCM-1844 and SCM-1845."
     with_request = dict(body, blocking_requests=[request_for("+999 555 0236", "SC-1", ["SCM-1844"])])
     assert "below the minimum" in post(client, "/scam-triages", with_request, 409)["detail"]
+
+
+def test_reports_already_in_a_submitted_request_are_not_submitted_again_for_another_period(client, store):
+    first = {"sender": "+999 555 0147", "triage_version": 1, "submitted_by": "Ines Calloway", "period_last_day": "2026-11-27"}
+    for day in ("2026-11-27", "2026-11-28"):
+        post(client, "/scam-triages", triage(TWO_REQUESTS, period_last_day=day))
+    assert post(client, "/blocking-requests", first)["request"]["id"] == "BRQ-1881"
+    detail = post(client, "/blocking-requests", {**first, "period_last_day": "2026-11-28"}, 409)["detail"]
+    assert detail == ("The blocking request BRQ-1881 for +999 555 0147, submitted by Ines Calloway for the period 21 Nov 2026 to "
+                      "27 Nov 2026, already holds 6 reports of this one: SCM-1801, SCM-1802, SCM-1803, SCM-1804, SCM-1805 and "
+                      "SCM-1806. Nothing was changed.")
+    assert list(store.data["fr_scm_requests"]) == ["BRQ-1881"]
+    assert post(client, "/blocking-requests", {**first, "sender": "MERIDIAPOST", "period_last_day": "2026-11-28"})["applied"] is True
