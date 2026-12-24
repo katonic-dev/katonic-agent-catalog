@@ -162,3 +162,56 @@ def test_every_kind_of_arrival_has_a_system_and_makes_one_new_record(client, sto
         client.post(f"/admin/reset/{events.SYSTEM_OF[kind]}", headers=H)
         assert store.data == build_all(TODAY_D) and store.simulated == {}
     assert client.post("/admin/simulate/no-such-kind", headers=H).status_code == 404
+
+
+def draft_calls(client):
+    """Every address of a draft with an id its own description gives, and a body that the save takes."""
+    out = []
+    for system in ALL_SYSTEMS:
+        doc = client.get(f"/{system}/openapi.json").json()
+        for path, item in doc["paths"].items():
+            if "post" not in item or not item["post"]["summary"].endswith("(draft)"):
+                continue
+            ident = re.search(r"for example ([\w-]+)", item["post"]["parameters"][0]["description"]).group(1)
+            schema = item["post"]["requestBody"]["content"]["application/json"]["schema"]
+            draft = doc["components"]["schemas"][schema["$ref"].rsplit("/", 1)[1]]["properties"]
+            row = doc["components"]["schemas"][draft["rows"]["items"]["$ref"].rsplit("/", 1)[1]]["properties"]
+            out.append((f"/{system}{path}", ident, {
+                "rows": [{"item": "SAVED-BY-THE-TEST", "what_the_records_show": "x", "mark": row["mark"]["enum"][0]}],
+                "proposal": draft["proposal"]["enum"][0], "summary": "SAVED-BY-THE-TEST"}))
+    return out
+
+
+def test_no_read_but_the_list_of_the_drafts_shows_a_saved_draft(client):
+    calls = draft_calls(client)
+    assert len(calls) > 25
+    idents: dict = {}
+    for path, ident, _ in calls:
+        idents.setdefault(re.search(r"{\w+}", path).group(0), set()).add(ident)
+    saved = 0
+    for path, _, body in calls:
+        param = re.search(r"{\w+}", path).group(0)
+        for ident in idents[param]:  # a record may carry the drafts of more than one agent
+            saved += client.post(path.replace(param, ident), json=body, headers=H).status_code == 200
+    assert saved >= len(calls)
+    lists = {path for path, _, _ in calls}
+    for system in ALL_SYSTEMS:
+        for path, item in client.get(f"/{system}/openapi.json").json()["paths"].items():
+            full = f"/{system}{path}"
+            if "get" not in item or full in lists:
+                continue
+            param = re.search(r"{\w+}", full)
+            for ident in idents.get(param.group(0), ()) if param else ("",):
+                r = client.get(full.replace(param.group(0), ident) if param else full, headers=H)
+                assert "SAVED-BY-THE-TEST" not in r.text, f"{full} {ident}"
+
+
+def test_a_draft_with_a_blank_author_is_the_agents_and_one_with_a_blank_row_is_refused(client):
+    for path, ident, body in draft_calls(client):
+        address = re.sub(r"{\w+}", ident, path)
+        for blank in ({"item": "  "}, {"what_the_records_show": " "}):
+            r = client.post(address, json={**body, "rows": [{**body["rows"][0], **blank}]}, headers=H)
+            assert r.status_code == 422, address
+        assert client.get(address, headers=H).json()["count"] == 0, address
+        r = client.post(address, json={**body, "drafted_by": "   "}, headers=H)
+        assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent", r.text

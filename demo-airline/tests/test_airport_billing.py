@@ -1,5 +1,8 @@
 """The airport system, the part of Airport Tenant Billing Check: the tenants, their leases, meter readings, turnover
 statements and invoices. The right answers of scenarios/airport.md proved against the service."""
+from datetime import date
+
+from airline_demo.seed_airport_billing import billing
 from conftest import H
 
 
@@ -49,3 +52,9 @@ def test_a_draft_is_saved_and_changes_nothing(client):
     assert after["drafts_on_file"] == {"billing_checks": 1}
     assert after["added_by_the_system"] == before["added_by_the_system"]
     assert after["lines"] == before["lines"]
+
+
+def test_an_invoice_is_issued_after_the_month_it_bills_and_not_after_the_company_date():
+    for today in (date(2026, 11, 30), date(2027, 1, 1), date(2027, 2, 5), date(2027, 3, 26), date(2027, 3, 31)):
+        for x in billing(today)["ap_invoices"].values():
+            assert x["issued"][:7] > x["period"] and x["issued"] <= today.isoformat(), today

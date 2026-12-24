@@ -1,5 +1,8 @@
 """The operations system, the part of Flight Delay Code Review: each week's late departures with their delay codes
 measured. The right answers of scenarios/operations.md proved against the service."""
+from datetime import date, timedelta
+
+from airline_demo.seed_ops_delay import build_delay
 from conftest import H
 
 
@@ -55,3 +58,30 @@ def test_a_draft_is_saved_and_changes_nothing(client):
     assert after["added_by_the_system"] == before["added_by_the_system"]
     bad = dict(body, proposal="recode the delay")
     assert client.post("/operations/delay-weeks/2026-W47/code-reviews", json=bad, headers=H).status_code == 422
+
+
+def test_a_week_that_is_not_in_the_calendar_answers_404(client):
+    assert read(client, "2027-W53", 404)["detail"] == (
+        "No week with id 2027-W53. The operations system holds no delay records for 2027-W53. Nothing else was looked up "
+        "and nothing was saved.")
+    assert client.get("/operations/delay-weeks/2027-W53/code-reviews", headers=H).status_code == 404
+
+
+def test_the_weeks_hold_the_same_departures_on_every_day_of_the_week():
+    for n in range(7):
+        today = date(2027, 2, 1) + timedelta(days=n)
+        weeks: dict = {}
+        for x in build_delay(today)["op_delayed_departures"].values():
+            weeks.setdefault(x["week"], []).append(x["id"])
+        assert weeks == {"2027-W04": ["DLY-7101", "DLY-7102", "DLY-7103", "DLY-7104"],
+                         "2027-W03": ["DLY-7111", "DLY-7112", "DLY-7113"],
+                         "2027-W02": ["DLY-7121", "DLY-7122", "DLY-7123"]}, today
+
+
+def test_a_week_with_nothing_to_count_says_so(client, store):
+    held = store.data["op_delayed_departures"]
+    for did in ("DLY-7121", "DLY-7122"):
+        held.pop(did)
+    worked = read(client, "2026-W46")["added_by_the_system"]
+    assert worked["rows"] == [] and worked["standings_sentence"] == "No delay to code."
+    assert worked["detail"] == "No delay to count by cause or by station."

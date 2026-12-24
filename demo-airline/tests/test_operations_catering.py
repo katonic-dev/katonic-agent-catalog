@@ -51,3 +51,10 @@ def test_a_draft_is_saved_and_changes_nothing(client):
     assert after["drafts_on_file"] == {"catering_reconciliations": 1}
     assert after["added_by_the_system"] == before["added_by_the_system"]
     assert after["uplifts"] == before["uplifts"]
+
+
+def test_a_day_that_is_not_in_the_calendar_answers_404(client):
+    for day in ("2026-02-30", "2027-13-45"):
+        assert read(client, day, 404)["detail"] == (
+            f"No day with id {day}. The operations system holds no catering uplift records for {day}. Nothing else was looked up and nothing was saved.")
+        assert client.get(f"/operations/catering-days/{day}/reconciliations", headers=H).status_code == 404

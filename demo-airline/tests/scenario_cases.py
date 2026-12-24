@@ -48,7 +48,7 @@ CASES: list[str] = [
     # Stand Allocation Plan Check
     "SAL-6101", "SAL-6102", "SAL-6111", "SAL-6112", "SAL-6113", "SAL-6114", "SAL-6115", "SAL-6121",
     # Slot Usage Report
-    "SLS-7101", "SLS-7102", "SLS-7103", "SLS-7111", "SLS-7112", "SLS-7121", "SLS-7122",
+    "SLS-7101", "SLS-7102", "SLS-7103", "SLS-7111", "SLS-7112", "SLS-7121", "SLS-7122", "STN-16",
     # Safety Occurrence Trend Report
     "2026-10", "2026-09", "2026-08", "2026-05",
     # Ground Damage Event Review

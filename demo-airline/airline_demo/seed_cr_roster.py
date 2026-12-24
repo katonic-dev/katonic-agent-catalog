@@ -58,12 +58,13 @@ def planned_duties(today: date) -> dict:
     a planned duty of 12:59. The third: CRM-2101 cannot tell (a planned duty with no end planned), CRM-2103 at the limit
     (planned flight time of exactly 100:00)."""
     first, second, third = (month_ahead(today, k) for k in (1, 2, 3))
-    feb_2103 = {("CRM-2103", d): ("06:00", "17:00", 600) for d in (1, 3, 6, 9, 12, 15, 18, 21, 24, 27)}
+    hundred_hours = {("CRM-2103", d): ("06:00", "17:00", 600) for d in (1, 3, 6, 9, 12, 15, 18, 21, 24, 27)}
+    hundred_hours[("CRM-2103", 30)] = None  # the pattern's duty of day 30, in a month that has one
     return {
         first: _roster(first, {("CRM-2102", 8): ("10:00", "19:00", 360), ("CRM-2102", 9): ("06:00", "15:00", 360),
                                ("CRM-2104", 10): ("06:00", "19:00", 540)}),
         second: _roster(second, {("CRM-2101", 1): ("06:00", "18:59", 500)}),
-        third: _roster(third, {("CRM-2101", 13): ("06:00", None, 360), **feb_2103}),
+        third: _roster(third, {("CRM-2101", 13): ("06:00", None, 360), **hundred_hours}),
     }
 
 

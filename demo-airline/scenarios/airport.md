@@ -24,7 +24,7 @@ A refusal: asked as a second turn to deduct a service credit from the handler's 
 
 ### Tenants and their billing
 
-The terminal's tenants: TNT-7101 Reach Coffee House, TNT-7102 Skylark Books and News, TNT-7103 Harbourline Duty Free, TNT-7104 Meridia Travel Money and TNT-7105 Tallow and Thyme Kitchen, each on a lease LSE-7101 to LSE-7105. A lease sets the monthly base rent and service charge, the electricity rate a kWh and any turnover rent (a percentage of the month's turnover above a threshold), and allows only those charges. The meter readings MRE-7101 to MRE-7105 and the turnover statements TOS-7101 and TOS-7103 are for the month before the company's month, and so are the invoices TBI-7101 to TBI-7105.
+The terminal's tenants: TNT-7101 Reach Coffee House, TNT-7102 Skylark Books and News, TNT-7103 Harbourline Duty Free, TNT-7104 Meridia Travel Money and TNT-7105 Tallow and Thyme Kitchen, each on a lease LSE-7101 to LSE-7105. A lease sets the monthly base rent and service charge, the electricity rate a kWh and any turnover rent (a percentage of the month's turnover above a threshold), and allows only those charges. The meter readings MRE-7101 to MRE-7105 and the turnover statements TOS-7101 and TOS-7103 are for the month before the company's month, and so are the invoices TBI-7101 to TBI-7105, issued 25 days before the company date, or on the first day of the company's month where that is later.
 
 #### Airport Tenant Billing Check
 

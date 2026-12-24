@@ -11,14 +11,13 @@ Nothing here certifies an entry or changes a record. Every save is a draft.
 
 from __future__ import annotations
 
-import re
 from datetime import date, timedelta
 
 from fastapi import Path
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date
-from .shared import as_received, plural, register_drafts, row, tally
+from .shared import as_received, day_named, plural, register_drafts, row, tally
 
 OWN = {"completeness_drafts": "tech_log_checks"}
 MARKS = ("complete", "incomplete", "cannot tell")
@@ -33,7 +32,7 @@ def day_or_404(d: dict, today: date, day: str) -> dict:
     when = (today - timedelta(days=1)).isoformat() if asked == LAST else asked
     held = next((x for x in d.get("en_tech_log_days", []) if x["id"] == when), None)
     if held is None:
-        named = long_date(when) if re.fullmatch(r"20\d\d-\d\d-\d\d", when) else when
+        named = day_named(when)
         raise not_found("day", when, f"The engineering system holds no technical log entries for {named}. Nothing else "
                                      "was looked up and nothing was saved.")
     return held

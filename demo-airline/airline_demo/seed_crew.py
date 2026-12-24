@@ -44,7 +44,8 @@ def _duty(today: date, day: str, crew: str, start: str, end: str | None, flight:
 def _month(today: date, k: int, changes: dict) -> list[dict]:
     """The duties of the month k months back: each crew member on duty every third day, from 06:00 to 15:00 with six
     hours flown, offset by one day each. changes maps (crew, day of the month) to (start, end, flight), or to None to
-    leave the duty out; a key not in the pattern adds a duty."""
+    leave the duty out; a key not in the pattern adds a duty. A duty is recorded once its day is past, so a change of
+    the company date or a later day is left out too."""
     period = month_back(today, k)
     out = {}
     for i, (cid, _, _) in enumerate(CREW):
@@ -54,15 +55,15 @@ def _month(today: date, k: int, changes: dict) -> list[dict]:
     for key, value in changes.items():
         if value is None:
             out.pop(key, None)
-        else:
+        elif date.fromisoformat(f"{period}-{key[1]:02d}") < today:
             out[key] = value
     return [_duty(today, f"{period}-{d:02d}", cid, *v) for (cid, d), v in sorted(out.items(), key=lambda kv: (kv[0][1], kv[0][0]))]
 
 
 def duty_records(today: date) -> list[dict]:
-    """The company's month: CRM-2101 over a limit (a duty of 13:45), CRM-2103 at the limit (a duty of exactly 13:00).
-    The month before: every crew member within limits. Two months back: CRM-2104 at the limit (a rest of exactly 12:00).
-    Three months back: CRM-2102 cannot tell (a duty with no end recorded)."""
+    """The company's month: CRM-2101 over a limit (a duty of 13:45), CRM-2103 at the limit (a duty of exactly 13:00),
+    each once its day is past. The month before: every crew member within limits. Two months back: CRM-2104 at the
+    limit (a rest of exactly 12:00). Three months back: CRM-2102 cannot tell (a duty with no end recorded)."""
     return (_month(today, 0, {("CRM-2101", 13): ("06:00", "19:45", 600), ("CRM-2103", 9): ("06:00", "19:00", 590)})
             + _month(today, 1, {})
             + _month(today, 2, {("CRM-2104", 10): ("09:00", "20:00", 480), ("CRM-2104", 11): ("08:00", "15:00", 360)})

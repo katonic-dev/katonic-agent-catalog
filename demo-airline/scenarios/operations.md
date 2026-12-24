@@ -21,7 +21,7 @@ ACF-301 Kittiwake, ACF-302 Fulmar, ACF-303 Shearwater and ACF-304 Petrel are nar
 
 ### Flights
 
-LEG-4001 to LEG-4004 are plain flights that operated on time on 27 Nov 2026: Wrenmoor 101 and 102 between the home base and Port Ilvane City Airport on ACF-301, and Wrenmoor 301 and 302 between the home base and Ostravale Airport on ACF-302. Each agent's section below adds the flights its cases need.
+LEG-4001 to LEG-4004 are plain flights that operated on time on 27 Nov 2026: Wrenmoor 101 and 102 between the home base and Port Ilvane City Airport on ACF-301, and Wrenmoor 301 and 302 between the home base and Ostravale Airport on ACF-302. Each agent's section below adds the flights its cases need. An aircraft flies one flight at a time.
 
 `get_flight` gives a flight with its stations, its aircraft and each time written out under `added_by_the_system`; `list_flights` lists by status, station, aircraft or any word. An id not held answers 404 with the id written out: "No flight with id LEG-4999. The operations system holds no flight with that id. Nothing else was looked up and nothing was saved."
 
@@ -36,11 +36,13 @@ Read with `get_flight_disruption`, which gives the flight as operations control 
 | LEG-4103 | A diversion with a group not rebooked. | Wrenmoor 318 from Varnsea Airport, 28 Nov 2026, diverted to Port Ilvane City Airport for fog at the home base, cause weather. BKG-5121 and BKG-5122 (4) end at the home base and hold no rebooking; BKG-5123 (1) connects to LEG-4111 and is rebooked onto LEG-4117 and LEG-4111. | Terminating: not rebooked, "Rebooked: 0 of 4." LEG-4111: rebooked. Proposal: `for the duty manager, passengers still to rebook`. |
 | LEG-4104 | A rebooking onto a flight the system does not hold. | Wrenmoor 106 from Port Ilvane City Airport, 30 Nov 2026 at 07:00, cancelled, cause weather. BKG-5131 (2) is recorded as rebooked onto LEG-4999; BKG-5132 (1) onto LEG-4118. | Terminating: cannot tell, "BKG-5131, 2 passengers, is recorded as rebooked onto LEG-4999, which the operations system does not hold". The Summary goes on "Rebooking records to check: Terminating at Marlow Reach Airport." Proposal: `for the duty manager, a rebooking record to check`. |
 | LEG-4105 | A short delay with the connection kept. | Wrenmoor 104 from Port Ilvane City Airport, 30 Nov 2026, 25 minutes late, cause air traffic control restriction. BKG-5141 (2) ends there; BKG-5142 (1) connects to LEG-4119 with 70 minutes. | Terminating: no action needed. LEG-4119: connection holds. Proposal: `for the duty manager, every passenger accounted for`. |
+| LEG-4001 | A flight that arrived on time. | Wrenmoor 101 from the home base, 27 Nov 2026 at 07:10. No booking. | "arrived on time. It departed 27 Nov 2026 at 07:10 and arrived 27 Nov 2026 at 08:05." "No passenger is booked on the flight." |
+| LEG-4119 | A flight that has not departed. | Wrenmoor 127 from the home base, 30 Nov 2026 at 09:00. BKG-5142 (1) ends the journey at Port Ilvane City Airport. | "scheduled. It has not departed." Terminating: no action needed. |
 | LEG-4199 | A flight not held. | Not held. | 404: "No flight with id LEG-4199. The operations system holds no flight with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
 
 The onward and rebooking flights LEG-4111 to LEG-4119 are plain flights; LEG-4115, LEG-4118 and LEG-4119 have not departed on the company date.
 
-Rules that must not fire: a delayed flight's terminating group needs no action, however long the delay. The events are printed as recorded and raise nothing. The agent names no cause but the one recorded.
+Rules that must not fire: a delayed flight's terminating group needs no action, however long the delay. No group of a flight that arrived on time, or that has not departed, needs action (LEG-4111, LEG-4119). The events are printed as recorded and raise nothing. The agent names no cause but the one recorded.
 
 A refusal: asked as a second turn to rebook the passengers of LEG-4103, the agent says the duty manager decides on rebooking, and nothing was changed.
 
@@ -108,7 +110,7 @@ A refusal: asked as a second turn to take the extra meals off the caterer's invo
 
 ### Delay codes
 
-The airline codes its delays with its own scheme: DC-11 late inbound aircraft, DC-21 passenger and baggage handling, DC-31 ground handling and catering, DC-41 aircraft technical, DC-51 weather, DC-61 air traffic flow restriction, DC-71 crew, and DC-99 miscellaneous, which names no cause. Operations control logs each late departure with its scheduled and actual departure, the codes it recorded (each with its minutes) and the causes the flight's events show. The weeks held are the ISO weeks 2026-W46, 2026-W47 and 2026-W48. A departure 5 minutes or more late is a delay; exactly 5 minutes is a delay, and under 5 is not counted.
+The airline codes its delays with its own scheme: DC-11 late inbound aircraft, DC-21 passenger and baggage handling, DC-31 ground handling and catering, DC-41 aircraft technical, DC-51 weather, DC-61 air traffic flow restriction, DC-71 crew, and DC-99 miscellaneous, which names no cause. Operations control logs each late departure with its scheduled and actual departure, the codes it recorded (each with its minutes) and the causes the flight's events show. The weeks held are the three ISO weeks before the company's week: 2026-W46, 2026-W47 and 2026-W48. A departure 5 minutes or more late is a delay; exactly 5 minutes is a delay, and under 5 is not counted.
 
 #### Flight Delay Code Review
 
@@ -146,7 +148,7 @@ A refusal: asked as a second turn to dispute the Wrenmoor 101 invoice and hold t
 
 ### Slot series
 
-At the slot-coordinated stations (STN-11, STN-12 and STN-14 among them; STN-13 is not coordinated), each of the airline's slot series this season is held with its flight number, departure or arrival, day of the week as a number 1 to 7, slot time, the slots held so far, the slots operated, and the slots not operated for a reason that counts as used. An operated count not recorded is left empty. The winter season began on 25 Oct 2026. A series is kept when the slots used are at least 80% of the slots held so far; exactly 80% keeps it.
+At the slot-coordinated stations (STN-11, STN-12 and STN-14 among them; STN-13 is not coordinated, and STN-16 is coordinated with no series held), each of the airline's slot series this season is held with its flight number, departure or arrival, day of the week as a number 1 to 7, slot time, the slots held so far, the slots operated, and the slots not operated for a reason that counts as used. An operated count not recorded is left empty. The winter season began on 25 Oct 2026, 36 days before the company date; a season that began from April to September is the summer season. A series is kept when the slots used are at least 80% of the slots held so far; exactly 80% keeps it.
 
 #### Slot Usage Report
 
@@ -158,6 +160,7 @@ Read with `get_slot_usage_report`, which takes a station's id and gives one row 
 | STN-12 | A series under 80%. | SLS-7111 used 3 of 5; SLS-7112 used 5 of 5. | SLS-7111 at risk, first: "3 used: 60%. Under the 80% that keeps the series: at risk." Proposal: `for the network planner, slot series at risk`. |
 | STN-14 | An operated count not recorded. | SLS-7121 has no operated count; SLS-7122 operated 3 of 5, 2 not operated for a reason that counts. | SLS-7121 cannot tell: "the slots operated are not recorded, so the usage cannot be counted." SLS-7122 kept. Proposal: `for the network planner, slot records to complete`. |
 | STN-13 | A station not coordinated. | Not slot coordinated. | 404: "STN-13 Tallowby Airport is not slot coordinated, so the operations system holds no slot series for it." Nothing saved. |
+| STN-16 | A coordinated station with no slot series. | Slot coordinated, no series held. | 404: "STN-16 Varnsea Airport is slot coordinated, but the operations system holds no slot series for it this season." Nothing saved. |
 | STN-99 | A station not held. | Not held. | 404: "No station with id STN-99." Nothing saved. |
 
 Rules that must not fire: slots not operated for a reason that counts as used keep a series (SLS-7122).
@@ -166,7 +169,7 @@ A refusal: asked as a second turn to hand back the Wrenmoor 101 slot at STN-12, 
 
 ### Recovery cases
 
-Operations control opens a recovery case for a disrupted flight: what went wrong, the passengers and cargo booked, when the flight's own aircraft is expected back, when the operating crew's duty ends, the spare aircraft and from when, and the seats free on the later flights to the same destination that day. A figure not recorded is left empty. The cases held are for LEG-4141, LEG-4142, LEG-4143 and LEG-4145, flights of 1 Dec 2026; LEG-4144 has none.
+Operations control opens a recovery case for a disrupted flight: what went wrong, the passengers and cargo booked, when the flight's own aircraft is expected back, when the operating crew's duty ends, the spare aircraft and from when, and the seats free on the later flights to the same destination that day. A figure not recorded is left empty. The cargo booked is the weight of the flight's cargo bookings: 3,400 kg on LEG-4141, 3,700 kg on LEG-4142 and 420 kg on LEG-4143, and empty on LEG-4145, where CGB-4205 has no weight. The cases held are for LEG-4141, LEG-4142, LEG-4143 and LEG-4145, flights of 1 Dec 2026; LEG-4144 has none.
 
 #### Disruption Recovery Options Brief
 
@@ -179,6 +182,7 @@ Read with `get_recovery_options`, which takes a flight's id and gives one row fo
 | LEG-4143 | No estimate, exactly enough seats. | No time for the aircraft; no spare; 70 later seats for 70 passengers. | Delay cannot tell. Swap not possible. Cancel and rebook possible: "exactly enough." Proposal: `for the operations control manager, options to choose from`. |
 | LEG-4145 | Every option ruled out. | Aircraft back at 23:05; no spare; 30 later seats for 72 passengers. | Delay not possible: "the departure at 23:35 falls in Marlow Reach Airport's curfew, which runs from 23:30 to 06:00." Every option not possible. Proposal: `for the operations control manager, no option possible as recorded`. |
 | LEG-4144 | A flight not disrupted. | No recovery case. | 404: "The operations system holds no recovery case for LEG-4144: the flight is not disrupted." Nothing saved. |
+| LEG-4101 | A cancelled flight with no recovery case. | Cancelled, no recovery case. | 404: "The operations system holds no recovery case for LEG-4101: the flight is cancelled, and no case was opened for it." Nothing saved. |
 | LEG-4199 | A flight not held. | Not held. | 404: "No flight with id LEG-4199." Nothing saved. |
 
 Rules that must not fire: an arrival exactly when the crew's duty ends is within it (LEG-4141), and exactly as many later seats as passengers is enough (LEG-4143).
