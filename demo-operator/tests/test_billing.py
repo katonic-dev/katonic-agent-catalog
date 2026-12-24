@@ -1504,3 +1504,39 @@ def test_sent_with_a_customer_s_identity_the_check_is_for_that_customer_s_own_bi
     assert other == check(client, 422, **{**RIGHT["BIL-4102"], "bill_id": "BIL-4199"})["detail"].replace("BIL-4199", "BIL-4102")
     assert "USD" not in other and "ACC-1141" not in other
     assert sent("nobody@lab.example", "BIL-4102", 403)["detail"] == NOT_A_CUSTOMER
+
+
+# ------------------------------------------------------------------ one charge, one credit; one goodwill credit
+
+def test_a_charge_is_credited_once_across_the_disputes_on_it(client, store):
+    """The arrival DSP-4207 disputes the line DSP-4211 already disputes: the two credits cannot come to more than the charge."""
+    assert client.post("/admin/simulate/bill-dispute", headers=H).json()["item_id"] == "DSP-4207"
+    full = {"outcome": "credit in full", "amount": 9, "rule": "ADJ-1", "decided_by": "Ann Desk"}
+    post(client, "/disputes/DSP-4211/outcome", full)
+    said = post(client, "/disputes/DSP-4207/outcome", full, 409)["detail"]
+    assert said == ("USD 9.00 is already credited on the disputed charge of bill BIL-4102, under DSP-4211. With USD 9.00 more the "
+                    "credits would be more than the disputed amount, USD 9.00. Nothing was changed.")
+    assert [c["dispute_id"] for c in store.data["bl_credits"].values() if c.get("dispute_id")] == ["DSP-4211"]
+    assert store.data["bl_disputes"]["DSP-4207"]["outcome"] is None
+    post(client, "/disputes/DSP-4207/outcome", {"outcome": "no credit", "amount": 0, "rule": "ADJ-1", "decided_by": "Ann Desk"})
+
+
+@pytest.mark.parametrize("first,second", [("DSP-4207", "DSP-4211"), ("DSP-4211", "DSP-4207")])
+def test_one_goodwill_credit_on_an_account_whichever_dispute_is_decided_first(client, store, first, second):
+    """ADJ-6 allows one goodwill credit on an account in 12 months, also when the dispute opened later is decided first."""
+    client.post("/admin/simulate/bill-dispute", headers=H)              # DSP-4207 on ACC-1141, opened on the operator date
+    store.data["bl_disputes"]["DSP-4207"]["disputed_lines"] = [1]       # on another charge of the bill than DSP-4211
+    goodwill = {"outcome": "goodwill credit", "amount": 1, "rule": "ADJ-6", "decided_by": "Ann Desk"}
+    post(client, f"/disputes/{first}/outcome", goodwill)
+    said = post(client, f"/disputes/{second}/outcome", goodwill, 409)["detail"]
+    assert "ADJ-6 allows one" in said and said.endswith("Nothing was changed.")
+    assert [c["kind"] for c in store.data["bl_credits"].values() if c["account_id"] == "ACC-1141"] == ["goodwill"]
+
+
+@pytest.mark.parametrize("day", ["2027-01-28", "2027-02-10", "2027-03-01"])
+def test_early_in_a_year_only_the_planted_usage_is_rated_under_a_rule_not_in_force(day):
+    """The rating rules are in force for all the usage the data holds, also where that usage falls in the year before."""
+    c = TestClient(create_app(make_env(OPERATOR_TODAY=day)))
+    runs = c.get("/billing/runs", headers=H).json()["items"]
+    assert sum(json.dumps(c.get(f"/billing/runs/{r['id']}", headers=H).json()).count("it was not in force on the usage date")
+               for r in runs) == 6

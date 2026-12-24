@@ -235,3 +235,10 @@ def test_the_scenarios_page_holds_every_figure_the_other_systems_cases_rest_on()
                    "SIT-152", "SIT-153", "RES-2511", "RES-2512", "RES-2520", "RES-2530", "RES-2531", "RES-2532", "RES-2540", "RES-2547",
                    "SVC-3511", "SVC-3514", "SVC-3518", "SVC-3530", "SVC-3533", "SVC-3534"):
         assert needle in text, needle
+
+
+def test_a_site_the_inventory_does_not_hold_is_answered_with_the_sites_it_holds(client, store):
+    r = client.get("/inventory/sites/SIT-999", headers=H)
+    assert r.status_code == 404 and "SIT-170 to SIT-176" in r.json()["detail"] and "SIT-101 to SIT-112" in r.json()["detail"]
+    assert len(store.data["inv_sites"]) == 26
+    assert "twenty-six sites" in client.get("/inventory/openapi.json", headers=H).json()["info"]["description"]

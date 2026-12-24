@@ -9,6 +9,7 @@ from fastapi import Path, Query
 from pydantic import Field, model_validator
 
 from ..common import ForgivingModel, conflict, listing, not_found, reg
+from ..named import Name
 from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
 from ..seed_common import REGIONS, long_date, long_time
 from ..seed_inventory import region_of, resource_view, sites_of
@@ -120,7 +121,7 @@ class MaintenanceProposal(ForgivingModel):
 
 class WorkOrder(ForgivingModel):
     work: str = Field(..., min_length=1, description="The work to be done, in a plain sentence.")
-    raised_by: str = Field(..., min_length=1, description="The full name of the maintenance planner who raises the work order.")
+    raised_by: Name = Field(..., min_length=1, description="The full name of the maintenance planner who raises the work order.")
     role: str = Field("maintenance planner", description="The role of the person who raises it.")
 
 

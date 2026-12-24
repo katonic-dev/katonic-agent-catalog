@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import MERIDIA_HOLIDAYS, MONTHS, d_ago, d_ahead, long_date
+from .seed_common import MERIDIA_HOLIDAYS, MONTHS, add_working_days, d_ago, d_ahead, long_date
 from .seed_customer import account, contact, customer, line
 
 ACK_WORKING_DAYS = 2      # CC-3
@@ -248,12 +248,16 @@ def _complaints(today: date) -> dict:
     def on(days: int) -> str:
         return long_date(d_ago(today, days))
 
+    def on_the_last_day(received: int) -> str:
+        """The last day of the acknowledgement of a complaint received that many days ago, whatever the operator date."""
+        return add_working_days(d_ago(today, received), ACK_WORKING_DAYS)
+
     out = [
         _mine("CMP-1501", 21, received=d_ago(today, 2), channel="email", about="charge for a Roam Pass", bill_ids=["BIL-4121"],
               text="My latest bill charges me for a Roam Pass zone 2. I rang you on " + on(25) + " and asked for the pass to be "
                    "taken off my line, and I was told it would be. I am unhappy to be charged for something I asked you to "
                    "remove. Please put this right and write to me."),
-        _mine("CMP-1502", 22, received=d_ago(today, 15), acknowledged=d_ago(today, 10), channel="letter", about="dropped calls at home",
+        _mine("CMP-1502", 22, received=d_ago(today, 15), acknowledged=on_the_last_day(15), channel="letter", about="dropped calls at home",
               text="Calls on my mobile have been dropping at home in Tallowby since " + on(45) + ". I have contacted you three "
                    "times and nothing has changed. My mother's fall alarm uses this line, so a call that drops is a danger to "
                    "her. I expect this to be fixed and I expect an answer in writing."),
@@ -300,7 +304,7 @@ def _complaints(today: date) -> dict:
                text="On " + on(14) + " I rang your care line about the speed of my home fibre and was promised that an engineer "
                     "would visit within a week. Nobody came and nobody called me. I am very unhappy that this promise was not "
                     "kept. I want the visit that I was promised."),
-        _later("CMP-1512", "CUS-1194", received=d_ago(today, 8), acknowledged=d_ago(today, 4), channel="email",
+        _later("CMP-1512", "CUS-1194", received=d_ago(today, 8), acknowledged=on_the_last_day(8), channel="email",
                about="no signal at home",
                text="I am writing for my father, Barnaby Pell, who is 84 and does not use email. His mobile has had no signal at "
                     "home since " + on(32) + ". He reported it to you on " + on(30) + " and nothing has been done. We are fed up "

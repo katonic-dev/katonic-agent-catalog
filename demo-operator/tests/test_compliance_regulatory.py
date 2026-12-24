@@ -8,6 +8,8 @@ import pytest
 
 from operator_demo.seed import build_all
 from operator_demo.seed_care import ACK_WORKING_DAYS, FINAL_DAYS
+from operator_demo.seed_common import working_days_after
+from operator_demo.seed_compliance_quarter import FAULTS, REPAIRED_IN_TIME, _tickets, quarter_of
 from conftest import H, TODAY
 
 TODAY_D = date.fromisoformat(TODAY)
@@ -623,3 +625,10 @@ def test_the_new_cases_are_in_the_scenarios_file():
     text = (SCENARIOS / "compliance-regulatory.md").read_text(encoding="utf-8")
     for case in OLDER + CITED + ["list_publications_as_published", "list_regulatory_rules", "get_regulatory_rule"]:
         assert case in text, case
+
+
+@pytest.mark.parametrize("day", ["2026-11-28", "2027-01-15", "2027-04-01", "2027-07-01", "2028-01-01"])
+def test_the_faults_repaired_in_time_are_the_same_count_in_every_quarter(day):
+    """A public holiday inside a quarter turns no late repair into one within 2 working days."""
+    rows = _tickets(*quarter_of(date.fromisoformat(day)))
+    assert len(rows) == FAULTS and sum(working_days_after(r[0], r[1]) <= 2 for r in rows) == REPAIRED_IN_TIME

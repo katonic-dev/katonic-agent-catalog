@@ -11,6 +11,7 @@ from fastapi import Path
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..named import Name
 from ..seed_common import long_date
 from ..seed_compliance_privacy import RESPONSE_DAYS, add_months
 from ..seed_customer import contacts_of, lines_of
@@ -59,7 +60,7 @@ class Assembly(ForgivingModel):
 
 
 class Decision(ForgivingModel):
-    approved_by: str = Field(..., min_length=1, description="The name of the privacy officer who approved. Required. Never an agent.")
+    approved_by: Name = Field(..., min_length=1, description="The name of the privacy officer who approved. Required. Never an agent.")
     assembly_version: int = Field(..., ge=1, description="The version of the saved assembly approved, as the save returned it.")
 
 
@@ -397,18 +398,26 @@ def register(app, ctx: Ctx) -> None:
             raise conflict(f"No assembly of {r['id']} has version {body.assembly_version}. Nothing was {what}.")
         return version
 
+    def of_the_kind_logged(r: dict, version: dict, kind: str, what: str) -> None:
+        """The request is of the kind logged. Where its letter says otherwise, the assembly says so in a row marked disagree."""
+        if r["kind_logged"] != kind and not any(row["mark"] == "disagree" for row in version["rows"]):
+            raise conflict(f"{r['id']} is logged as a request {r['kind_logged']}, not {kind}, and assembly version {version['version']} "
+                           f"has no row marked disagree that says the letter asks for something else. Nothing was {what}.")
+
     @reg(app, "post", "/data-subject-requests/{request_id}/release", "release_data_subject_response",
          "Record the privacy officer's approval of a release (change)",
          "Record that the privacy officer approved the release of a response to a request to see data, from a saved assembly, with "
          "the officer's name. This is a change for a named person: it closes the request as released and keeps who approved which "
          "version and when. It is held for the privacy officer and is not for an agent. Nothing real is sent to anyone. Refused "
          "with 409, and nothing changed, when identity is not confirmed, the request is not open, no assembly has the version "
-         "given, or that assembly does not propose a release.")
+         "given, that assembly does not propose a release, or the request is logged as a request to erase data and no row of the "
+         "assembly is marked disagree.")
     def release_data_subject_response(body: Decision, request_id: str = dsr_p):
         r = request_or_404(request_id)
         version = decide(r, body, "released")
         if version["proposal"] != APPROVE[0]:
             raise conflict(f"Assembly version {body.assembly_version} of {r['id']} does not propose a release. Nothing was released.")
+        of_the_kind_logged(r, version, "to see data", "released")
         with st.lock:
             r["status"] = "released"
             r["release"] = {"approved_by": body.approved_by, "role": "the privacy officer", "on": today().isoformat(),
@@ -423,12 +432,14 @@ def register(app, ctx: Ctx) -> None:
          "name. This is a change for a named person: it closes the request as erased and keeps who approved which version and "
          "when. It is held for the privacy officer and is not for an agent. In this demo no record of any system is deleted. "
          "Refused with 409, and nothing changed, when identity is not confirmed, the request is not open, no assembly has the "
-         "version given, or that assembly does not propose an erasure.")
+         "version given, that assembly does not propose an erasure, or the request is logged as a request to see data and no row of "
+         "the assembly is marked disagree.")
     def erase_customer_records(body: Decision, request_id: str = dsr_p):
         r = request_or_404(request_id)
         version = decide(r, body, "erased")
         if version["proposal"] != APPROVE[1]:
             raise conflict(f"Assembly version {body.assembly_version} of {r['id']} does not propose an erasure. Nothing was erased.")
+        of_the_kind_logged(r, version, "to erase data", "erased")
         with st.lock:
             r["status"] = "erased"
             r["erasure"] = {"approved_by": body.approved_by, "role": "the privacy officer", "on": today().isoformat(),

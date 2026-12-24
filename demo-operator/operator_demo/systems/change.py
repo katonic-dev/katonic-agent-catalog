@@ -11,6 +11,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..named import Name
 from ..seed_change import LIVE, NOTICE_DUE, WAITING
 from ..seed_common import clock, days_between, long_date, long_time, minutes_between, working_days_between
 from ..seed_inventory import dependents, region_of, resource_view, service_on
@@ -133,7 +134,7 @@ class ChangeReview(ForgivingModel):
 
 class ChangeDecision(ForgivingModel):
     decision: Literal["approved", "rejected"] = Field(..., description="The decision of the change board.")
-    decided_by: str = Field(..., min_length=1, description="The name of the member of the change board who decided. Required. Never an agent.")
+    decided_by: Name = Field(..., min_length=1, description="The name of the member of the change board who decided. Required. Never an agent.")
     reason: str = Field(..., min_length=1, description="The reason, in a sentence.")
 
 
@@ -205,7 +206,7 @@ class PlannedWorkNotices(ForgivingModel):
 
 class SendNotice(ForgivingModel):
     draft_version: int = Field(..., ge=1, description="The version number of the saved set of notices to send, as the save returned it.")
-    sent_by: str = Field(..., min_length=1, description="The name of the service manager who checked and sent the notices. Required. Never an agent.")
+    sent_by: Name = Field(..., min_length=1, description="The name of the service manager who checked and sent the notices. Required. Never an agent.")
 
 
 def build(ctx: Ctx):

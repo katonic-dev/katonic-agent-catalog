@@ -465,3 +465,19 @@ def test_a_test_run_after_handover_is_held_by_its_date(client):
     body["findings"][1]["test_time"] = "27 Nov 2026"
     assert "the fault view gives TST-4121 as taken on 28 Nov 2026, not 27 Nov 2026." in post(
         client, "/services/SVC-3702/diagnoses", body, status=422)["detail"]
+
+
+@pytest.mark.parametrize("sid", ["SVC-3012", "SVC-3008"])   # one with no ticket, one with an open ticket that has no fault report
+def test_a_visit_is_refused_where_no_address_and_zone_are_held(client, store, sid):
+    jobs = dict(store.data["fd_jobs"])
+    out = post(client, f"/services/{sid}/visit-requests", {"reason": "x", "skill": "fibre splicing"}, status=409)
+    assert out["detail"] == (f"No open ticket with a fault report gives the customer's address and zone for {sid}. A visit needs both: "
+                             "the job in the field system is made from them. Nothing was requested.")
+    assert store.data["as_fault_requests"] == {} and store.data["fd_jobs"] == jobs
+
+
+def test_the_job_of_a_visit_is_in_the_region_of_its_zone(client, store):
+    rid = post(client, "/services/SVC-3704/visit-requests")["request"]["id"]
+    store.data["as_tickets"]["TT-6704"]["fault_report"].update(address="2 Cinder Path, Tallowby", zone="Tallowby")
+    job = post(client, f"/fault-requests/{rid}/approve-visit", {"approved_by": "Ada Quell"})["job"]
+    assert (job["region"], job["zone"], job["customer"]["address"]) == ("Tallowby", "Tallowby", "2 Cinder Path, Tallowby")

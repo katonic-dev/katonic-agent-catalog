@@ -1261,3 +1261,13 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
                                                          "1 Dec 2026 to 8 Jan 2027", "ORD-4421", "ORD-4427", "RES-2520", "PORT-2512-05"]:
         assert needle in text, needle
     assert chr(0x2014) not in text
+
+
+def test_an_order_cancelled_through_the_service_reads_back_with_its_date(client):
+    """cancel_order records the operator date and no time: the read says the date, and still warns after provisioning."""
+    post(client, "/orders/ORD-4408/cancellation", {"cancelled_by": "Ann Desk", "reason": "The customer asked."})
+    said = get(client, "/orders/ORD-4408")["added_by_the_operator"]["cancelled_after_provisioning_sentence"]
+    assert said == ("ORD-4408 was cancelled on 28 Nov 2026, after its provisioning step ended on 27 Nov 2026 at 08:00. The order "
+                    "holds no step that takes the service off the network.")
+    seeded = get(client, "/orders/ORD-4421")["added_by_the_operator"]["cancelled_after_provisioning_sentence"]
+    assert seeded.startswith("ORD-4421 was cancelled on 12 Nov 2026 at 11:00, after its provisioning step ended on 10 Nov 2026 at 15:30.")

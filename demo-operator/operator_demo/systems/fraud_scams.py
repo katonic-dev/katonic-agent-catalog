@@ -11,6 +11,7 @@ from fastapi import HTTPException, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, reg
+from ..named import Name
 from ..seed_common import MONTHS, long_date
 from ..seed_customer import account_whole, line_by_number
 from ..seed_fraud_scams import MINIMUM_CUSTOMERS, MINIMUM_REPORTS, PERIOD_DAYS
@@ -157,7 +158,7 @@ class SubmitRequest(ForgivingModel):
     sender: str = Field(..., min_length=1, description="The sender of the drafted blocking request, character for character.")
     triage_version: int = Field(..., ge=1, description="The version number of the saved triage that holds the drafted request.")
     period_last_day: str = Field("", description="The last day of the period of that triage. Leave empty for the operator date.")
-    submitted_by: str = Field(..., min_length=1, description="The name of the member of the fraud desk who submits the request. "
+    submitted_by: Name = Field(..., min_length=1, description="The name of the member of the fraud desk who submits the request. "
                               "Required. Never an agent.")
 
 
@@ -482,8 +483,9 @@ def register(app, ctx: Ctx) -> None:
          "category, the reports as the system holds them, the version it came from, who submitted it and when. It blocks "
          "nothing: no number and no sender is blocked by this operation, and the record says so. Refused with 409, and nothing "
          "changed, when no saved triage of that version exists for the period, when that triage holds no drafted request for "
-         "the sender (the sender is compared character for character), or when a request for that sender is already recorded "
-         "as submitted for the period. Refused with 422 when no name is given.")
+         "the sender (the sender is compared character for character), when a request for that sender is already recorded as "
+         "submitted for the period, or when a request already submitted for that sender, for another period, holds any of the "
+         "same reports. Refused with 422 when no name is given.")
     def submit_blocking_request(body: SubmitRequest):
         p = period_of(body.period_last_day)
         sender = body.sender.strip()
@@ -502,6 +504,13 @@ def register(app, ctx: Ctx) -> None:
         if already:
             raise conflict(f"A blocking request for {sender} is already recorded as submitted for the period {p['written_out']}: "
                            f"{already['id']}, by {already['submitted_by']}. Nothing was changed.")
+        sent_ids = [r["id"] for r in drafted["as_the_system_holds_it"]["reports"]]
+        for q in d()["fr_scm_requests"].values():
+            same = [r["id"] for r in q["reports"] if q["sender"] == sender and r["id"] in sent_ids]
+            if same:
+                raise conflict(f"The blocking request {q['id']} for {sender}, submitted by {q['submitted_by']} for the period "
+                               f"{q['period']['first_day_written_out']} to {q['period']['last_day_written_out']}, already holds "
+                               f"{n_of(len(same), 'report')} of this one: {and_join(same)}. Nothing was changed.")
         with st.lock:
             rid = st.next_free("fr_scm_request", 1881, d()["fr_scm_requests"], lambda n: f"BRQ-{n}")
             held = drafted["as_the_system_holds_it"]

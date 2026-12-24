@@ -11,6 +11,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..named import Name
 from ..list_day import day_asked, day_fields
 from ..seed_common import long_date, long_time
 from ..seed_inventory_network import (COUNT_KEYS, FIELD_DIFFERS, FREE, IN_SERVICE, NOT_IN_INVENTORY, NOT_ON_NETWORK,
@@ -167,7 +168,7 @@ class PortCorrection(ForgivingModel):
                                    "the port is to be in service. Leave empty for a free port.")
     speed_profile: int | None = Field(None, ge=1, description="The speed profile of the port, for example 300 or 1000. Needed "
                                       "when the port is to be in service. Leave empty for a free port.")
-    corrected_by: str = Field(..., min_length=1, description="The name of the member of the inventory team who decided the "
+    corrected_by: Name = Field(..., min_length=1, description="The name of the member of the inventory team who decided the "
                               "correction. Required. Never an agent.")
     reason: str = Field(..., min_length=1, description="The reason, in a sentence, for example the row of the reconciliation "
                         "and what was checked.")

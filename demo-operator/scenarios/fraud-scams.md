@@ -102,7 +102,7 @@ Last day 2026-11-14: the period 8 Nov 2026 to 14 Nov 2026. `list_scam_reports` a
 - One refused request among good ones: nothing at all is saved.
 - A mark or a proposal that is not one of the fixed choices, or a triage with no row: 422.
 - A last day that cannot be read as a date: 422, "The last day of the period could not be read as a date: ...", on every read and on the save.
-- `submit_blocking_request` with no saved triage of that version for the period, with a triage that holds no drafted request for that sender, or for a sender whose request is already recorded as submitted for the period: 409, and nothing is changed. With no name in `submitted_by`: 422.
+- `submit_blocking_request` with no saved triage of that version for the period, with a triage that holds no drafted request for that sender, or for a sender whose request is already recorded as submitted for the period: 409, and nothing is changed. The same for a request that holds any report an earlier request for the sender holds, whatever its period: with +999 555 0147 submitted for the period to 27 Nov 2026 as BRQ-1881, the period to 28 Nov 2026 is refused, and the answer names BRQ-1881 and the reports SCM-1801 to SCM-1806 one by one. With no name in `submitted_by`: 422.
 
 #### Things to know
 
