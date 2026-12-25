@@ -10,6 +10,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from . import MOST, Drafter, is_date
 
 KEY = "property"
 TITLE = "Property"
@@ -63,7 +64,7 @@ class TermPart(BaseModel):
 
 
 class RentPart(BaseModel):
-    annual_rent: float = Field(..., gt=0, description="The rent for a year in US dollars, before value added tax, as a number.")
+    annual_rent: float = Field(..., allow_inf_nan=False, gt=0, le=MOST, description="The rent for a year in US dollars, before value added tax, as a number.")
     clause: str = Field(..., pattern=CLAUSE_RE, description="The number of the clause that says so, for example 3.1.")
 
 
@@ -107,7 +108,7 @@ class LeaseSummary(BaseModel):
     repair_duties: list[RepairPart] = Field(..., min_length=1, description="Who repairs what, one entry for each duty.")
     other_points: list[OtherPoint] = Field(default_factory=list, description="Other points worth a reader's attention. Optional.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):
@@ -169,11 +170,19 @@ def build(ctx: Ctx):
          "who wrote it and when. Send term (start_date, end_date, clause), rent (annual_rent, clause), rent_reviews (each "
          "with review_date, basis and clause), break_options (each with break_date, who_may_break, notice_months, notice_by "
          "and clause; an empty list when the lease has no break clause), repair_duties (each with party, duty and clause), "
-         "optional other_points and summary, and drafted_by. Dates are YYYY-MM-DD. Every clause number must be a clause of "
+         "optional other_points and summary, and drafted_by. Dates are YYYY-MM-DD: a day that does not exist, and an "
+         "end_date before the start_date, are refused with 422. Every clause number must be a clause of "
          "this lease, or the call is refused with 422 and the message lists the clause numbers the lease has. The property "
          "team checks the summary against the lease. Returns the saved version.")
     def save_lease_summary(body: LeaseSummary, lease_id: str = lease_p):
         lease = lease_or_404(lease_id)
+        days = ([body.term.start_date, body.term.end_date] + [x.review_date for x in body.rent_reviews]
+                + [day for x in body.break_options for day in (x.break_date, x.notice_by)])
+        for day in days:
+            if not is_date(day):
+                raise HTTPException(422, f"{day} is not a date. Write dates as YYYY-MM-DD. Nothing was saved.")
+        if body.term.end_date < body.term.start_date:
+            raise HTTPException(422, "The end_date of the term is before the start_date. Nothing was saved.")
         numbers = [c["number"] for c in lease["clauses"]]
         cited = ([body.term.clause, body.rent.clause] + [x.clause for x in body.rent_reviews]
                  + [x.clause for x in body.break_options] + [x.clause for x in body.repair_duties]
@@ -239,7 +248,7 @@ class SiteAssessment(BaseModel):
     proposal_site: str = Field("", pattern=r"^(CAN-\d{4})?$", description="The site the proposal names, or an empty string.")
     assessment_text: str = Field(..., min_length=1, description="The whole assessment as the property analyst reads it.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def add_site_operations(app, st):

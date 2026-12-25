@@ -4,25 +4,25 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..store import now_iso
+from . import MOST, PERIOD_RE, Drafter, Filled, is_date
 
 KEY = "foodsafety"
 TITLE = "Food safety"
 LINE = "The food safety plan, each restaurant's monthly temperature, cleaning and delivery records, and the monthly review."
 
-PERIOD_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 SITE_P = Path(..., description="Restaurant id, for example R-014. list_record_periods shows which restaurants have records.")
 PERIOD_P = Path(..., pattern=PERIOD_RE, description="Month as YYYY-MM, for example 2026-10.")
 
 
 class Reading(BaseModel):
-    date: str = Field(..., description="Date of the reading as YYYY-MM-DD.")
+    date: str = Field(..., description="Date of the reading as YYYY-MM-DD, a day of the month that is checked.")
     time: str = Field("", description="Time of the reading, for example 16:00. Leave empty if the log has no time.")
-    value: float | None = Field(None, description="The reading in degrees Celsius. Leave it out when the check was not made or "
+    value: float | None = Field(None, allow_inf_nan=False, ge=-MOST, le=MOST, description="The reading in degrees Celsius. Leave it out when the check was not made or "
                                                   "the entry is missing.")
     note: str = Field("", description="Anything else about the reading, for example MISSED or no signed entry.")
 
@@ -48,25 +48,25 @@ class CheckDraft(BaseModel):
                          "ask_for_corrective_actions: there are deviations. refer_to_food_safety_lead: the repeat rule applies. "
                          "A person decides.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class RequestActions(BaseModel):
-    requested_by: str = Field(..., min_length=1, description="The person who asks the restaurant for corrective actions. Free text.")
-    note: str = Field(..., min_length=1, description="What the restaurant manager is asked to do, in plain sentences.")
+    requested_by: Filled = Field(..., min_length=1, description="The person who asks the restaurant for corrective actions. Free text.")
+    note: Filled = Field(..., min_length=1, description="What the restaurant manager is asked to do, in plain sentences.")
     items: list[str] = Field(default_factory=list, description="The equipment or checks that need an answer, as the plan names them. "
                                                                "Optional.")
 
 
 class ActionAnswer(BaseModel):
     unit_or_check: str = Field(..., min_length=1, description="The equipment or check this answer is for, as the plan names it.")
-    what_was_done: str = Field(..., min_length=1, description="What was done with the food and the equipment, and who was told.")
-    done_by: str = Field(..., min_length=1, description="The restaurant manager or colleague who did it. Free text.")
+    what_was_done: Filled = Field(..., min_length=1, description="What was done with the food and the equipment, and who was told.")
+    done_by: Filled = Field(..., min_length=1, description="The restaurant manager or colleague who did it. Free text.")
     done_on: str = Field(..., description="The date it was done, as YYYY-MM-DD.")
 
 
 class SignBody(BaseModel):
-    signed_by: str = Field(..., min_length=1, description="The person who signs the monthly review, normally the area manager.")
+    signed_by: Filled = Field(..., min_length=1, description="The person who signs the monthly review, normally the area manager.")
     note: str = Field("", description="Optional note kept with the signature.")
 
 
@@ -140,10 +140,19 @@ def build(ctx: Ctx):
     @reg(app, "post", "/reviews/{site_id}/{period}/checks", "save_record_check", "Save a check of a month's records (draft)",
          "Save the result of checking one restaurant's month against the plan, as a draft. It changes no status. Each call is "
          "kept as a new version with who wrote it and when. Send rows (each with unit_or_check, plan_section, limit, readings, "
-         "mark and note), a proposed_next_step for the whole month, an optional summary, and drafted_by. A person decides what "
+         "mark and note), a proposed_next_step for the whole month, an optional summary, and drafted_by. Refused with 422 when "
+         "the date of a reading is not a day that exists or is outside the month. A person decides what "
          "happens next. Returns the saved version.")
     def save_record_check(body: CheckDraft, site_id: str = SITE_P, period: str = PERIOD_P):
         rev = review_of(site_id, period)
+        for row in body.rows:
+            for reading in row.readings:
+                if not is_date(reading.date):
+                    raise HTTPException(422, f"{row.unit_or_check}: the reading date {reading.date} is not a date. Write it as "
+                                             "YYYY-MM-DD. Nothing was saved.")
+                if not reading.date.startswith(period):
+                    raise HTTPException(422, f"{row.unit_or_check}: the reading date {reading.date} is outside the month "
+                                             f"{period}. Nothing was saved. Copy it from get_food_safety_records.")
         payload = {"rows": [r.model_dump() for r in body.rows], "proposed_next_step": body.proposed_next_step,
                    "summary": body.summary}
         v = st.add_draft(rev, "checks", payload, body.drafted_by)
@@ -170,7 +179,8 @@ def build(ctx: Ctx):
     @reg(app, "post", "/reviews/{site_id}/{period}/corrective-actions", "record_corrective_action",
          "Record a corrective action (change)",
          "Record the restaurant manager's answer for one row: what was done, by whom and when. This is a change. Needs "
-         "unit_or_check, what_was_done, done_by and done_on (YYYY-MM-DD). Refused with 409 if corrective actions were not "
+         "unit_or_check, what_was_done, done_by and done_on (YYYY-MM-DD). Refused with 422 when done_on is not a day that "
+         "exists or is after the retailer date. Refused with 409 if corrective actions were not "
          "requested for this month or the review is already signed. Returns the new action with its id.")
     def record_corrective_action(body: ActionAnswer, site_id: str = SITE_P, period: str = PERIOD_P):
         rev = review_of(site_id, period)
@@ -180,6 +190,12 @@ def build(ctx: Ctx):
             if rev["status"] != "corrective_actions_requested":
                 raise conflict(f"Corrective actions were not requested for {site_id} and {period}. Nothing was changed. "
                                "Use request_corrective_actions first.")
+            if not is_date(body.done_on):
+                raise HTTPException(422, f"done_on {body.done_on} is not a date. Write it as YYYY-MM-DD. Nothing was changed.")
+            today = st.settings.retailer_today.isoformat()
+            if body.done_on > today:
+                raise HTTPException(422, f"done_on {body.done_on} is after the retailer date, {today}. Nothing was changed. "
+                                         "Record an action once it is done.")
             action = {"action_id": f"CA-{st.next_number('corrective_action', 1):04d}", "unit_or_check": body.unit_or_check,
                       "what_was_done": body.what_was_done, "done_by": body.done_by, "done_on": body.done_on,
                       "recorded_at": now_iso()}
