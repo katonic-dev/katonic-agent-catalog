@@ -486,7 +486,7 @@ def build(ctx: Ctx):
          "一份文案办到哪一步，由办理进度读取给出。")
     def get_copy_procedures():
         items = list(d()["mk_procedures"].values())
-        return listing(items, sentence=f"营销办理流程共{len(items)}条，为 {joined(r['id'] for r in items)}。")
+        return listing(items, sentence=f"营销办理流程共{len(items)}条，为 {' 和 '.join(r['id'] for r in items)}。")
 
     @reg(app, "get", "/copies", "list_copy_drafts", "列出文案草稿",
          "列出品牌营销部提交校核的文案草稿，按提交的原样给出：编号、渠道、形式、所推广的产品、部门、拟稿人、审核人、提交时间、计划发布"

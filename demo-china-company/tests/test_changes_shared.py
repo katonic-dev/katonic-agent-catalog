@@ -8,7 +8,7 @@ import pytest
 import yaml
 from fastapi import HTTPException
 
-from change_helpers import BLANKS, FIRST_DAY, LAST_DAY, company_on, every_day, held, made, refused, word_problems
+from change_helpers import BLANKS, FIRST_DAY, LAST_DAY, company_on, every_day, held, made, refused, space_problems, word_problems
 from china_company.systems import action_shared as act
 from china_company.systems.text_shared import TrimmedModel
 from conftest import ALL_SYSTEMS, H, TODAY
@@ -260,6 +260,8 @@ def test_the_422_of_a_change_names_its_causes(client):
         "save_bid_clarification": ("没有写问题", "引文少于4个字", "条目不是 ZBR-1 至 ZBR-8 或“无”"),
         "decide_bid": ("所列依据不是 ZBR-1 至 ZBR-8 或 ZBL-1",),
         "decide_ticket_request": ("金额不大于零", "超过两位小数"),
+        "decide_tender": ("决定不在上述用语之内",),
+        "send_bid_clarification": ("版本号不是正整数",),
     }.items():
         for words in causes:
             assert words in said[name], (name, words)
@@ -273,6 +275,20 @@ def test_a_list_that_keeps_finished_records_does_not_call_them_waiting(client):
         for status in statuses:
             assert status in said[name][1] and status in said[single][1], (name, status)
     assert "成文日期为签发之日" in said["get_document"][1] and "登记时所编的字号" in said["get_document"][1]
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    for page in (client.get("/").text, readme):
+        assert "合同审查意见" in page and "待审查的合同、" not in page and "待审查的合同（LCC-）" not in page
+        assert "公文校核意见" in page and "待校核的公文草稿，" not in page and "待校核的公文草稿（GWD-）" not in page
+
+
+def test_the_sentence_of_a_procedure_read_keeps_the_space_beside_an_id(client):
+    found = 0
+    for system, path, op, _ in operations(client):
+        if path == "/procedures":
+            found += 1
+            sentence = client.get(f"/{system}{path}", headers=H).json()["sentence"]
+            assert not space_problems(sentence), (op["operationId"], sentence)
+    assert found == 6
 
 
 def test_no_agent_of_the_pack_holds_a_change(client):

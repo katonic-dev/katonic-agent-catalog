@@ -419,7 +419,7 @@ def build(ctx: Ctx):
         for f in version.get("findings") or []:
             if f["mark"] == "需关注":
                 named_rules = _rules_of(f)
-                by = "" if named_rules == {NO_RULE} else f"（{joined(sorted(named_rules))}）"
+                by = "" if named_rules == {NO_RULE} else f"（{'、'.join(sorted(named_rules))}）"
                 quote = visible(f["quote"])
                 points.append({"mismatch": False, "rules": named_rules, "quote": quote, "says": f"需关注的发现“{quote}”{by}"})
         return points
@@ -777,7 +777,7 @@ def build(ctx: Ctx):
          "以一名采购部员工的名义，把一份投标文件上已保存的最新一版澄清函按原文发给供应商。登记一封发出的供应商函件（LCQ-），写明发出人、日期和"
          f"答复期限（发出之日起{ANSWER_DAYS}日）。发出是模拟的，没有任何内容离开本服务。投标文件的内容和状态不变。以下情形返回 409，"
          "未发出任何内容：已发出过澄清函（每份投标文件一次），投标文件已有审查结论，招标项目已定标或已终止，还没有保存澄清函，所写版本不是最新一版，澄清函依据的"
-         "审查意见不是最新一版，发出人不是采购部人员（ZBL-3）。系统中没有的投标文件或员工编号返回 404，字段空白或版本号不是整数返回 422。")
+         "审查意见不是最新一版，发出人不是采购部人员（ZBL-3）。系统中没有的投标文件或员工编号返回 404，字段空白或版本号不是正整数时返回 422。")
     def send_bid_clarification(body: ClarificationToSend, bid_id: str = bid_p):
         with st.lock:
             b = bid_or_404(bid_id, NOTHING_SENT)
@@ -841,8 +841,8 @@ def build(ctx: Ctx):
          "以下情形返回 409，写明每个原因，未变更任何内容：项目已定标或已终止；有投标文件尚无审查结论（逐一写明）；定标时，通过审查的供应商少于"
          "两家，所写的投标文件不属于该项目、没有通过审查或不是最低的投标总价（写明两个金额）；终止招标时，通过审查的供应商不少于两家；作出人不是"
          f"有权决定的人：中标金额{yuan(AWARD_LIMIT)}及以下和终止招标由采购部经理决定，超过的由总经理定标，负责该项目的采购专员不得定标"
-         "（ZBL-4、ZBL-5）。系统中没有的招标项目、投标文件或员工编号返回 404。定标没有写投标文件、终止招标写了投标文件或没有写理由、字段空白时"
-         "返回 422。不通知供应商，不签署合同。")
+         "（ZBL-4、ZBL-5）。系统中没有的招标项目、投标文件或员工编号返回 404。决定不在上述用语之内、定标没有写投标文件、终止招标写了投标文件或"
+         "没有写理由、字段空白时返回 422。不通知供应商，不签署合同。")
     def decide_tender(body: TenderDecision, tender_id: str = tender_p):
         with st.lock:
             t = tender_or_404(tender_id, NOTHING_CHANGED)

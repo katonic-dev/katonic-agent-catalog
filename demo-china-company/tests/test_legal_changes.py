@@ -221,6 +221,12 @@ def test_a_reply_is_sent_only_by_those_the_rule_names(client, store, ident, pers
     refused(client, store, at(ident, "replies/send"), send(by=person), 409, says)
 
 
+def test_two_open_disputes_are_both_named(client, store):
+    store.data["lg_disputes"]["LCZ-599"] = {**store.data["lg_disputes"]["LCZ-501"], "id": "LCZ-599"}
+    saved(client, "LCC-3105")
+    refused(client, store, at("LCC-3105", "replies/send"), send(), 409, "未结争议 LCZ-501、LCZ-599。依 HTL-2")
+
+
 def test_any_of_the_legal_staff_may_send_where_the_dispute_is_closed(client):
     saved(client, "LCC-3102")
     made(client, at("LCC-3102", "replies/send"), send(by=SECOND))
