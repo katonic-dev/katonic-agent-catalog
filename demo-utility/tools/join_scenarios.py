@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
+SHARED = "staff-and-rules"  # what every system reads and none owns: it stands before the first system
 ORDER = ["network", "outage", "assets", "meter", "customer"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
 PART_FILES = {"network": ["network", "network-connections", "network-water-balance"], "outage": ["outage", "outage-switching", "outage-reliability"],
@@ -41,7 +42,8 @@ def joined() -> str:
         anchor = "".join(c for c in title[3:].lower().replace(" ", "-") if c.isalnum() or c == "-")
         links.append(f"[{system}](#{anchor})")
         sections.append(text)
-    return HEAD.format(links=", ".join(links)) + "\n" + "\n\n".join(sections) + "\n"
+    shared = (PARTS / f"{SHARED}.md").read_text(encoding="utf-8").strip()
+    return HEAD.format(links=", ".join(links)) + "\n" + "\n\n".join([shared, *sections]) + "\n"
 
 
 if __name__ == "__main__":

@@ -211,7 +211,7 @@ def build(ctx: Ctx):
         "customers behind it, the last day a planned notice may go, the minutes an estimate moved, the minutes from the start to "
         "each life-support call, and the customer minutes interrupted. A draft is saved with who wrote it, a time and a version "
         "number. Sending notices is a change for a named duty manager. Nothing here restores supply, operates a device or sends "
-        "a notice for an agent. " + WORDS_NOTE))
+        "a notice for an agent. " + outage_switching.ABOUT + WORDS_NOTE))
     st = ctx.store
 
     def d() -> dict:

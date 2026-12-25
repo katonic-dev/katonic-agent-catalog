@@ -20,6 +20,7 @@ from ..seed_outage_switching import RULES_COVER
 RULE_IDS = ("SR-1", "SR-2", "SR-3", "SR-4", "SR-5", "SR-6", "SR-7", "SR-8")
 SKILL = "high voltage switching"
 DRAFT_SETS = ("review_drafts",)
+ABOUT = ""  # what this part adds to the description of the outage system; a text here ends with a blank
 
 RULE = Literal["SR-1", "SR-2", "SR-3", "SR-4", "SR-5", "SR-6", "SR-7", "SR-8"]
 REVIEW_MARK = Literal["met", "not met", "not stated", "disagree", "rules silent"]
