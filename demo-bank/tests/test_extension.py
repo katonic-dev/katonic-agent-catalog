@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from openapi_spec_validator import validate
 
+from added_operations import added, added_count
 from bank.seed import build_all
 from conftest import H, KEY, TODAY
 
@@ -69,11 +70,11 @@ def test_operation_ids_per_new_system_and_total(client):
         ids = [op["operationId"] for item in doc["paths"].values() for op in item.values()]
         seen += ids
         if s in expected:
-            assert set(ids) == expected[s], s
+            assert set(ids) == expected[s] | added(s), s
             for item in doc["paths"].values():
                 for op in item.values():
                     assert op["description"].strip() and len(op["description"]) > 60
-    assert len(seen) == len(set(seen)) == 97
+    assert len(seen) == len(set(seen)) == 99 + added_count(["core", "cards", "screening", "aml", "payments", "lending", *NEW])
 
 
 def test_landing_page_lists_new_systems_and_the_regulator(client):

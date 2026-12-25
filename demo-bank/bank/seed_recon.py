@@ -270,3 +270,7 @@ def sim_break(d: dict, today: date, kind: int, n: int) -> tuple[str, str]:
         text = "A statement item has no ledger entry behind it and nothing close to it was found."
     return bid, (f"A new reconciliation break {bid} has arrived in the recon system on account {acct}. {text} "
                  f"It is open and needs a proposal. Read it with get_reconciliation_break in the recon system.")
+
+
+def add_cases(today: date, data: dict) -> None:
+    """Records for the referred breaks, the charge claims and the replies decided in reconciliation and payments, added to the whole bank once every system's data is built."""

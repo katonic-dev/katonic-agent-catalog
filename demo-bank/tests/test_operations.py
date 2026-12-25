@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from openapi_spec_validator import validate
 
+from added_operations import added, added_count
 from bank.seed import build_all
 from bank.seed_aud import last_quarters, months_back
 from bank.seed_cmp import add_working_days, working_days_between
@@ -103,9 +104,9 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         counts[s] = len(ids)
         seen += ids
         if s in EXPECTED:
-            assert set(ids) == EXPECTED[s], s
-    assert counts["onboarding"] == 20 and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25
-    assert len(seen) == len(set(seen)) == 163
+            assert set(ids) == EXPECTED[s] | added(s), s
+    assert counts["onboarding"] == 20 + len(added("onboarding")) and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25 + len(added("audit"))
+    assert len(seen) == len(set(seen)) == 165 + added_count(OLD + NEW)
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]

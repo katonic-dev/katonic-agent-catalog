@@ -133,3 +133,7 @@ def build_deposits(today: date, accounts: dict, transactions: dict) -> dict:
 
     return {"dep_products": products, "dep_holds": holds, "dep_overdrafts": overdrafts, "dep_standing_orders": orders,
             "dep_mandates": mandates, "dep_collections": collections, "dep_refund_claims": {}}
+
+
+def add_cases(today: date, data: dict) -> None:
+    """Records for the refunds decided in account servicing, added to the whole bank once every system's data is built."""

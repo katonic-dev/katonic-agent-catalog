@@ -92,3 +92,7 @@ def build_loan_servicing(today: date, loans: dict, accounts: dict, transactions:
                      "note": "The reference names no loan, and the payer is not a borrower the run could find."},
     }
     return {"ln_servicing": servicing, "ln_arrangements": arrangements, "ln_receipts": receipts}
+
+
+def add_cases(today: date, data: dict) -> None:
+    """Records for the arrangements and corrections decided in loan servicing, added to the whole bank once every system's data is built."""

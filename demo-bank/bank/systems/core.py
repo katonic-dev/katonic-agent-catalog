@@ -10,11 +10,12 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..fields import NameOrAgent, a_date
 from ..store import now_iso
+from .authority import register_authority
 from .core_checks import FeeFigure, Passage, check_note, register_core_checks
 
 KEY = "core"
 TITLE = "Core banking"
-LINE = "Customer and account records, transactions, contacts and credit exposure."
+LINE = "Customer and account records, transactions, contacts, credit exposure, and the staff who may decide what."
 
 
 class ContactNote(BaseModel):
@@ -33,7 +34,8 @@ class ContactNote(BaseModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="This system holds customer records, accounts, transactions, contact history and credit exposure.")
+                      description="This system holds customer records, accounts, transactions, contact history and credit exposure. It also "
+                                  "holds the register of staff who may decide and the bank's authority rules.")
     st = ctx.store
 
     def d():
@@ -165,4 +167,5 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "draft", "contact": rec}
 
     register_core_checks(app, ctx)
+    register_authority(app, ctx)
     return app
