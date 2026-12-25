@@ -199,7 +199,7 @@ def install(app, ctx: Ctx):
             if net is None:
                 raise dc.refused(f"The registry records no last day of attendance for {w['id']}, so under WFR-1 the liability "
                                  "cannot be told.", nothing)
-            refund, owed = max(-net, 0.0), max(net, 0.0)
+            refund, owed = -net if net < 0 else 0.0, net if net > 0 else 0.0
             limits = d()["fn_decision_rules"]["FDR-5"]["limits"]
             limit = limits.get(who["role"])
             if limit is not None and refund > limit:

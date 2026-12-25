@@ -959,7 +959,7 @@ Table heading `Draft withdrawal fee liability check. For the student finance off
 | FDR-5 | Authority over a refund | The student finance officer approves a refund of up to USD 1,000.00, exactly USD 1,000.00 included. A larger one needs the student finance manager. |
 | FDR-6 | Settling a withdrawal | A withdrawal is settled once, from the saved check, and that check agrees with the records at the time. |
 
-Five operations are changes, each made in the name of a member of staff by staff id: Cyrus Banfield, STF-408, is the student finance officer and Rosamund Keld, STF-419, the student finance manager. A change is given to no agent: a person makes it, or the step of a workflow that follows a person's approval. Every one is refused with 422 when a field is blank or missing, 404 for an id the system does not hold, and 409 when the role of the member of staff does not decide it. A refusal gives its reason and changes nothing.
+Five operations are changes, each made in the name of a member of staff by staff id: Cyrus Banfield, STF-408, is the student finance officer and Rosamund Keld, STF-419, the student finance manager. A change is given to no agent: a person makes it, or the step of a workflow that follows a person's approval. Every one is refused with 422 when a field is blank or missing or holds text that cannot be stored, 404 for an id the system does not hold, and 409 when the role of the member of staff does not decide it. A refusal gives its reason and changes nothing.
 
 | Change | What it does | It is refused with 409 when |
 |---|---|---|

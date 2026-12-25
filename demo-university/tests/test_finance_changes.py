@@ -346,6 +346,7 @@ def test_wdl_7803_settles_at_zero_returns_the_award_and_names_the_event_not_held
     r = settle(client, "WDL-7803")
     s = r["settlement"]
     assert (s["refund_approved"], s["fee_owed"]) == (0.0, 0.0)
+    assert "-0.0" not in json.dumps([r, get(client, "/withdrawals/WDL-7803/review"), store.data["fn_withdrawals"]])
     assert s["awards_returned"] == [{"award": "International merit scholarship", "amount": 2000.0, "term": "spring term"}]
     assert "STU-24026 is a sponsored student, so the withdrawal is reportable under SPD-1." in r["message"]
     assert "no event for it; for this student they hold SPE-7051, a change of module." in r["message"]
