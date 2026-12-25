@@ -757,8 +757,9 @@ def build(ctx: Ctx):
             if line["line_id"] in under:
                 eid = under[line["line_id"]].endorsement_id
                 within, by_3_3 = min(amount, left[eid]), False
-                if not motor and cat == "alternative_accommodation":
-                    # clause 3.3 is one limit for the claim: a line under an endorsement's limit is within it too
+                if not motor and cat == "alternative_accommodation" and accommodation_left is not None:
+                    # clause 3.3 is one limit for the claim: a line under an endorsement's limit is within it too. Where the
+                    # schedule shows no accommodation limit, the line takes the endorsement's limit alone.
                     by_3_3 = accommodation_left < within
                     within = min(within, accommodation_left)
                     accommodation_left = round(accommodation_left - within, 2)
@@ -941,11 +942,12 @@ def build(ctx: Ctx):
          "closed as paid_in_full when nothing else stands in the way: no reserve is outstanding and no other payment is issued "
          "and not cleared. Otherwise the payment is made, the claim stays open, and the answer says what is outstanding: "
          "close_claim closes the file afterwards. Refused with 409 when the adjuster has not accepted cover, when the claim is "
-         "closed (reopen_claim comes first), when there is no such saved calculation, when the calculation gives nothing to pay "
-         "(the claim is closed with close_claim: as nothing_payable when no indemnity is paid on it), when a final indemnity "
-         "payment on the claim is issued or cleared (a claim's settlement is paid once, whichever calculation or operation "
-         "paid it; a voided or stopped payment pays nothing; a further amount is paid with issue_claim_payment, from a "
-         "reserve set for it), or when the amount is above what the role may approve under rule HG-5.")
+         "closed (reopen_claim comes first), when there is no such saved calculation, when a final indemnity payment on the "
+         "claim is issued or cleared (a claim's settlement is paid once, whichever calculation or operation paid it; a voided "
+         "or stopped payment pays nothing; a further amount is paid with issue_claim_payment, from a reserve set for it), "
+         "when the calculation gives nothing to pay (the refusal says what the latest saved calculation allows: pay that one, "
+         "save a new one once the adjuster has settled the lines it holds, or close the claim with close_claim), or when the "
+         "amount is above what the role may approve under rule HG-5.")
     def record_claim_payment(body: Payment, claim_id: str = clm_p):
         c = claim_or_404(claim_id)
         if (c.get("decision") or {}).get("decision") != "cover_accepted":
@@ -954,6 +956,14 @@ def build(ctx: Ctx):
             raise conflict(f"{claim_id} is closed. Reopen it with reopen_claim before a payment is recorded. Nothing was paid.")
         if body.draft_version > len(c["settlement_drafts"]):
             raise conflict(f"{claim_id} has no saved settlement calculation with version {body.draft_version}. Nothing was paid.")
+        # A settlement that is paid comes first: no calculation of the claim can be paid then, whatever it gives, so no
+        # refusal below names a calculation to pay or to save.
+        settled = payment_that_settled(d(), claim_id)
+        if settled:  # whichever calculation it paid, and whichever of the two operations issued it
+            raise conflict(f"The settlement of {claim_id} is already paid: {settled['payment_id']}, a final indemnity payment of "
+                           f"{usd(settled['amount'])} issued on {long_date(settled['issued_on'])} to {settled['payee']}. A claim's "
+                           "settlement is paid once. A further amount is paid with issue_claim_payment, from a reserve set for "
+                           "it with set_claim_reserve. Nothing was paid.")
         amount = c["settlement_drafts"][body.draft_version - 1]["amount_payable"]
         if amount <= 0:
             # what to do instead is read from the latest saved calculation, the one close_claim reads
@@ -966,16 +976,10 @@ def build(ctx: Ctx):
                 instead = (f"{which} leaves lines of {usd(latest['total_held'])} held for the adjuster, so it does not yet say what "
                            "is payable: save a calculation once the adjuster has settled those lines.")
             else:
-                instead = ("Close the claim with close_claim once its reserves are set to nothing: the outcome is nothing_payable "
-                           "when no indemnity is paid on the claim, and paid_in_full when some is.")
+                instead = ("Close the claim with close_claim once its reserves are set to nothing and its payments have cleared: "
+                           "the outcome is nothing_payable when no indemnity is paid on the claim, and paid_in_full when some is.")
             raise conflict(f"Settlement calculation version {body.draft_version} of {claim_id} gives {usd(amount)} payable, so there is "
                            f"nothing to pay. {instead} Nothing was paid.")
-        settled = payment_that_settled(d(), claim_id)
-        if settled:  # whichever calculation it paid, and whichever of the two operations issued it
-            raise conflict(f"The settlement of {claim_id} is already paid: {settled['payment_id']}, a final indemnity payment of "
-                           f"{usd(settled['amount'])} issued on {long_date(settled['issued_on'])} to {settled['payee']}. A claim's "
-                           "settlement is paid once. A further amount is paid with issue_claim_payment, from a reserve set for "
-                           "it with set_claim_reserve. Nothing was paid.")
         needed = authority(d()["handling_guide"], amount)
         if ORDER.index(body.role) < ORDER.index(needed):  # the same authority check as issue_claim_payment
             raise conflict(f"A payment of {usd(amount)} needs the {needed} under rule HG-5; the role given is {body.role}. Nothing was paid.")

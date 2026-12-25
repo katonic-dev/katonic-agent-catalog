@@ -166,9 +166,28 @@ def test_a_settlement_of_nothing_is_not_paid(client, store):
     assert draft["amount_payable"] == 0.0
     detail = refused_and_nothing_written(client, store, f"{CLAIMS}/CLM-4014/payments", {"draft_version": draft["version"], **HANDLER})
     assert detail == ("Settlement calculation version 1 of CLM-4014 gives USD 0.00 payable, so there is nothing to pay. Close the "
-                      "claim with close_claim once its reserves are set to nothing: the outcome is nothing_payable when no "
-                      "indemnity is paid on the claim, and paid_in_full when some is. Nothing was paid.")
+                      "claim with close_claim once its reserves are set to nothing and its payments have cleared: the outcome is "
+                      "nothing_payable when no indemnity is paid on the claim, and paid_in_full when some is. Nothing was paid.")
     assert get(client, f"{CLAIMS}/CLM-4014")["status"] == "in_assessment"
+
+
+def test_the_advice_to_close_a_claim_names_both_things_close_claim_asks_of_the_money(client, store):
+    """CLM-4009 as built: 3,000.00 of indemnity is paid, reserves are outstanding and the fee CP-4009-2 of 350.00 is issued
+    and not cleared. A calculation of 0.00 is not paid, and the refusal says when the claim closes: once its reserves are
+    set to nothing and its payments have cleared. Followed step by step, the advice holds."""
+    nothing = save_draft(client, "CLM-4009", every_line(client, "CLM-4009"))
+    assert (nothing["version"], nothing["amount_payable"]) == (1, 0.0)
+    detail = refused_and_nothing_written(client, store, f"{CLAIMS}/CLM-4009/payments", {"draft_version": 1, **SENIOR})
+    assert detail == ("Settlement calculation version 1 of CLM-4009 gives USD 0.00 payable, so there is nothing to pay. Close the "
+                      "claim with close_claim once its reserves are set to nothing and its payments have cleared: the outcome is "
+                      "nothing_payable when no indemnity is paid on the claim, and paid_in_full when some is. Nothing was paid.")
+    paid_in_full = {"outcome": "paid_in_full", "closed_by": "Ottilie Marsh"}
+    for cost_type in ("indemnity", "expense"):
+        set_reserve_to(client, "CLM-4009", cost_type, 0, "Nothing more is payable.")
+    detail = refused_and_nothing_written(client, store, f"{CLAIMS}/CLM-4009/close", paid_in_full)
+    assert detail == "USD 350.00 is issued on CLM-4009 and has not cleared. Nothing was changed."
+    post(client, f"{CLAIMS}/CLM-4009/money/payments/CP-4009-2/status", {"status": "cleared", "recorded_by": "Ottilie Marsh"})
+    assert post(client, f"{CLAIMS}/CLM-4009/close", paid_in_full)["outcome"] == "paid_in_full"
 
 
 def test_a_payment_of_nothing_on_a_closed_claim_is_not_told_as_a_payment(client, store):
@@ -235,7 +254,7 @@ def test_a_stop_or_a_void_on_a_closed_claim_reopens_it_and_the_three_views_agree
     assert (done["claim_status"], done["claim_reopened"]) == ("in_assessment", True)
     assert done["message"] == (f"CP-4014-2 is {ended} and pays nothing: USD 4,680.00 is back in the indemnity reserve. CLM-4014 was "
                                "closed and is reopened on 26 Nov 2026, because a closed claim holds no reserve. Pay the amount "
-                               "again if it is still owed, or set the reserve to nothing.")
+                               "again if it is still owed, or lower the reserve by it with set_claim_reserve.")
     # the claim record
     claim = get(client, f"{CLAIMS}/CLM-4014")
     assert claim["status"] == "in_assessment"
@@ -423,9 +442,30 @@ def test_a_held_line_within_the_deductible_does_not_stop_a_claim_from_closing_as
     assert (draft["amount_payable"], draft["total_held"]) == (0.0, 250.0)
     detail = refused_and_nothing_written(client, store, f"{CLAIMS}/CLM-4014/payments", {"draft_version": 2, **HANDLER})
     assert detail == ("Settlement calculation version 2 of CLM-4014 gives USD 0.00 payable, so there is nothing to pay. Close the "
-                      "claim with close_claim once its reserves are set to nothing: the outcome is nothing_payable when no "
-                      "indemnity is paid on the claim, and paid_in_full when some is. Nothing was paid.")
+                      "claim with close_claim once its reserves are set to nothing and its payments have cleared: the outcome is "
+                      "nothing_payable when no indemnity is paid on the claim, and paid_in_full when some is. Nothing was paid.")
     assert post(client, f"{CLAIMS}/CLM-4014/close", NOTHING_PAYABLE)["outcome"] == "nothing_payable"
+
+
+@pytest.mark.parametrize("held_amount, closes", [(100.0, True), (100.01, False)])
+def test_what_is_allowed_counts_with_the_held_lines_against_the_deductible(client, store, held_amount, closes):
+    """CLM-4014, deductible 300.00: one line allowed at 200.00, one line held, the others left out. A held line of 100.00
+    allowed in full brings the total to the deductible exactly: nothing can be payable, and the claim closes. One of
+    100.01 takes the total above the deductible, so the calculation does not yet say that nothing is payable."""
+    by_id = {x["line_id"]: x for x in store.data["claims"]["CLM-4014"]["documents"]["DOC-4014-3"]["lines"]}
+    by_id["DOC-4014-3-L1"]["amount"], by_id["DOC-4014-3-L2"]["amount"] = 200.0, held_amount
+    body = {"held_lines": [{"line_id": "DOC-4014-3-L2", "reason": "The line repeats another line."}],
+            "excluded_lines": [{"line_id": i, "clause": "2.5", "reason": "Not covered."} for i in ("DOC-4014-4-L1", "DOC-4014-4-L2")]}
+    draft = post(client, f"{CLAIMS}/CLM-4014/settlement", body)["draft"]
+    assert (draft["amount_payable"], draft["total_allowed"], draft["total_held"], draft["deductible"]) == (0.0, 200.0, held_amount, 300.0)
+    set_reserve_to(client, "CLM-4014", "indemnity", 0, "Nothing is payable.")
+    if closes:
+        assert post(client, f"{CLAIMS}/CLM-4014/close", NOTHING_PAYABLE)["outcome"] == "nothing_payable"
+    else:
+        detail = refused_and_nothing_written(client, store, f"{CLAIMS}/CLM-4014/close", NOTHING_PAYABLE)
+        assert "leaves lines of USD 100.01 held for the adjuster, so it does not yet say what is payable" in detail
+        detail = refused_and_nothing_written(client, store, f"{CLAIMS}/CLM-4014/payments", {"draft_version": 1, **HANDLER})
+        assert "It leaves lines of USD 100.01 held for the adjuster" in detail and "nothing_payable" not in detail
 
 
 def test_the_refusal_of_a_payment_of_nothing_names_what_the_latest_calculation_allows(client, store):
@@ -446,8 +486,35 @@ def test_the_refusal_of_a_payment_of_nothing_names_what_the_latest_calculation_a
     for version in (1, 3, 4):   # the latest says that nothing is payable, so each refusal names nothing_payable
         detail = refused_and_nothing_written(client, store, f"{CLAIMS}/CLM-4014/payments", {"draft_version": version, **HANDLER})
         assert detail == (f"Settlement calculation version {version} of CLM-4014 gives USD 0.00 payable, so there is nothing to pay. "
-                          "Close the claim with close_claim once its reserves are set to nothing: the outcome is nothing_payable "
-                          "when no indemnity is paid on the claim, and paid_in_full when some is. Nothing was paid.")
+                          "Close the claim with close_claim once its reserves are set to nothing and its payments have cleared: "
+                          "the outcome is nothing_payable when no indemnity is paid on the claim, and paid_in_full when some is. "
+                          "Nothing was paid.")
+
+
+def test_a_payment_of_nothing_is_refused_as_already_paid_once_the_settlement_is_paid(client, store):
+    """Once the settlement is paid no calculation of the claim can be paid, whatever it gives. So a calculation that gives
+    0.00 is refused as already paid too, and the refusal names no calculation to pay or to save: that would be refused."""
+    pay_4009(client)                                                       # version 1: 5,100.00, paid as CP-4009-3
+    nothing = save_draft(client, "CLM-4009", every_line(client, "CLM-4009"))
+    assert (nothing["version"], nothing["amount_payable"]) == (2, 0.0)
+    path = f"{CLAIMS}/CLM-4009/payments"
+    assert refused_and_nothing_written(client, store, path, {"draft_version": 2, **SENIOR}) == ALREADY_PAID_4009
+    save_draft(client, "CLM-4009", ["DOC-4009-3-L4"])                      # version 3: 5,100.00, and now the latest
+    assert refused_and_nothing_written(client, store, path, {"draft_version": 2, **SENIOR}) == ALREADY_PAID_4009
+    held = hold_every_line(client, "CLM-4009")                             # version 4: 0.00, with every line held
+    assert (held["version"], held["amount_payable"], held["total_held"]) == (4, 0.0, 8400.0)
+    last = save_draft(client, "CLM-4009", every_line(client, "CLM-4009"))  # version 5: 0.00, and nothing held
+    assert (last["version"], last["amount_payable"]) == (5, 0.0)
+    for version in (2, 4, 5):
+        assert refused_and_nothing_written(client, store, path, {"draft_version": version, **SENIOR}) == ALREADY_PAID_4009
+    # a version that is not saved is still told as that
+    detail = refused_and_nothing_written(client, store, path, {"draft_version": 6, **SENIOR})
+    assert detail == "CLM-4009 has no saved settlement calculation with version 6. Nothing was paid."
+    # a claim settled with a final payment issued from the reserve answers the same
+    save_draft(client, "CLM-4014", every_line(client, "CLM-4014"))
+    issue(client, "CLM-4014", "indemnity", 4680, "final", "Rufus Tregarth", HANDLER)
+    detail = refused_and_nothing_written(client, store, f"{CLAIMS}/CLM-4014/payments", {"draft_version": 1, **HANDLER})
+    assert detail.startswith("The settlement of CLM-4014 is already paid: CP-4014-2, a final indemnity payment of USD 4,680.00")
 
 
 def test_the_readme_and_the_scenarios_name_the_two_rules():
@@ -456,6 +523,51 @@ def test_the_readme_and_the_scenarios_name_the_two_rules():
         text = (root / name).read_text(encoding="utf-8")
         assert "A claim's settlement is paid once" in text and "`nothing_payable`" in text, name
         assert "A saved settlement is paid once" not in text and "a further amount needs a new calculation" not in text, name
+
+
+WAYS_OUT = ("(the refusal says what the latest saved calculation allows: pay that one, save a new one once the adjuster has "
+            "settled the lines it holds, or close the claim with {0}close_claim{0})")
+HELD_IN_FULL = "while lines held for the adjuster would, if allowed in full, take the total above the deductible"
+
+
+def test_the_descriptions_and_the_documents_say_what_the_refusals_say(client):
+    """What an agent reads before it pays or closes. A payment of nothing has three ways out, and the refusal names the
+    one the latest saved calculation allows: closing the claim is refused where that calculation gives an amount or holds
+    lines. A held line counts at the amount claimed, whatever a clause would allow of it."""
+    paths = get(client, "/claims/openapi.json")["paths"]
+    pay = " ".join(paths["/claims/{claim_id}/payments"]["post"]["description"].split())
+    assert "when the calculation gives nothing to pay " + WAYS_OUT.format("") in pay
+    assert "(the claim is closed with close_claim: as nothing_payable when no indemnity is paid on it)" not in pay
+    # the reasons in the order the checks are made: a settlement that is paid comes before a calculation of nothing
+    assert pay.index("a final indemnity payment on the claim is issued or cleared") < pay.index("gives nothing to pay")
+    close = " ".join(paths["/claims/{claim_id}/close"]["post"]["description"].split())
+    assert HELD_IN_FULL in close
+    root = Path(__file__).resolve().parent.parent
+    for name, times in (("README.md", 1), ("SCENARIOS.md", 2)):
+        text = (root / name).read_text(encoding="utf-8")
+        assert WAYS_OUT.format("`") in text, name
+        assert "(the claim is closed with `close_claim`, as `nothing_payable` when no indemnity is paid on it)" not in text, name
+        assert text.count(HELD_IN_FULL) == times and "could still take the total above the deductible" not in text, name
+
+
+def test_a_held_line_is_counted_in_full_whatever_a_clause_would_allow_of_it(client, store):
+    """CLM-4004, motor, deductible 400.00: the hire car line of 540.00 is held and the vehicle line left out. Clause 3.4
+    allows 400.00 of the hire at most, so the line could not make anything payable. It is still counted in full while it
+    is held: the claim does not close as nothing_payable until a calculation settles the line."""
+    post(client, f"{CLAIMS}/CLM-4004/decision", {"decision": "cover_accepted", "decided_by": "Fenella Arkwright",
+                                                 "reason": "A theft is covered.", "clause": "1.1"})
+    out = {"excluded_lines": [{"line_id": "DOC-4004-5-L1", "clause": "2.5", "reason": "Not covered."}]}
+    held = post(client, f"{CLAIMS}/CLM-4004/settlement",
+                {**out, "held_lines": [{"line_id": "DOC-4004-5-L2", "reason": "The hire invoice is being checked."}]})["draft"]
+    assert (held["amount_payable"], held["total_allowed"], held["total_held"], held["deductible"]) == (0.0, 0.0, 540.0, 400.0)
+    set_reserve_to(client, "CLM-4004", "indemnity", 0, "Nothing is payable.")
+    detail = refused_and_nothing_written(client, store, f"{CLAIMS}/CLM-4004/close", NOTHING_PAYABLE)
+    assert detail == ("CLM-4004 cannot close as nothing_payable: its latest saved settlement calculation, version 1, leaves lines "
+                      "of USD 540.00 held for the adjuster, so it does not yet say what is payable. Save a calculation once "
+                      "the adjuster has settled those lines. Nothing was changed.")
+    settled = post(client, f"{CLAIMS}/CLM-4004/settlement", out)["draft"]
+    assert (settled["amount_payable"], settled["total_allowed"], settled.get("total_held", 0)) == (0.0, 400.0, 0)
+    assert post(client, f"{CLAIMS}/CLM-4004/close", NOTHING_PAYABLE)["outcome"] == "nothing_payable"
 
 
 # ---------------------------------------------------------------- a payment that pays nothing is added up nowhere
@@ -545,6 +657,117 @@ def test_a_final_payment_issued_from_the_reserve_does_not_take_the_cost_out_of_t
     assert pack["totals"]["incurred"] == 62000.0 and "RN-1" in pack["rules_that_apply"]
 
 
+def accept_cover_on_4007(client):
+    post(client, f"{CLAIMS}/CLM-4007/decision", {"decision": "cover_accepted", "decided_by": "Fenella Arkwright",
+                                                 "reason": "A fire is covered.", "clause": "1.1"})
+
+
+def in_the_renewal(client):
+    """CLM-4007 in the pack of RNW-6704: its status, what is paid, its reserve, and the incurred of the period."""
+    pack = get(client, "/underwriting/renewals/RNW-6704")
+    row = pack["claims_of_the_period"][0]
+    return row["status"], row["paid"], row["outstanding_reserve"], pack["totals"]["incurred"]
+
+
+def test_the_settlement_on_the_claim_record_is_found_after_an_earlier_final_payment(client, store):
+    """A state file written before the controls may hold two final payments that pay: one issued to a builder from the
+    reserve, and then the settlement, which is the one on the claim record. The settlement is among the payments added
+    up, so the renewal reads the reserve the claim's money holds and does not show the deductible as a reserve."""
+    accept_cover_on_4007(client)
+    claim, ledger = store.data["claims"]["CLM-4007"], store.data["claim_money"]["CMN-4007"]
+    by = {"name": "Cordelia Vane", "role": "claims manager"}
+    add_payment(ledger, "indemnity", 50000.0, "final", "vendor", "Tallow & Reed Builders", "bank_transfer", "2026-11-26", by,
+                "The builder's invoice.")
+    add_payment(ledger, "indemnity", 61750.0, "final", "insured", "Aldous Pennicott", "bank_transfer", "2026-11-26", by,
+                "Settlement paid through record_claim_payment.")
+    claim["payments"].append({"settlement_version": 1, "amount": 61750.0, "paid_on": "2026-11-26", "paid_to": "Aldous Pennicott"})
+    assert get(client, f"{CLAIMS}/CLM-4007/money")["reserves"]["indemnity"] == 0.0
+    assert in_the_renewal(client) == ("open", 61750.0, 0.0, 61750.0)
+
+
+def test_the_settlement_on_the_claim_record_is_found_beside_a_partial_payment_alike(client, store):
+    """A partial payment of the day, the amount and the payee of the settlement was issued from the reserve first, and the
+    entry of the settlement is read as a state file written before the controls holds it, without a payment id. The
+    entry is the settlement's, a final payment, so the settlement is among the payments added up."""
+    accept_cover_on_4007(client)
+    issue(client, "CLM-4007", "indemnity", 61750, "partial", "Aldous Pennicott", MANAGER)
+    draft = save_draft(client, "CLM-4007")
+    paid = post(client, f"{CLAIMS}/CLM-4007/payments", {"draft_version": draft["version"], **MANAGER})
+    assert (paid["payment"]["payment_id"], paid["claim_status"]) == ("CP-4007-2", "in_assessment")
+    assert in_the_renewal(client) == ("open", 61750.0, 0.0, 61750.0)
+    entry = store.data["claims"]["CLM-4007"]["payments"][0]
+    del entry["payment_id"], entry["status"]
+    assert in_the_renewal(client) == ("open", 61750.0, 0.0, 61750.0)
+
+
+def test_a_payment_voided_after_the_settlement_is_a_reserve_in_the_renewal(client):
+    """An interim payment of 10,000.00 is issued on CLM-4007, the settlement is paid, and the interim payment is voided.
+    Its amount is back in the reserve the claim's money holds, though nobody set a reserve, and the renewal shows that
+    reserve. SCENARIOS.md says so."""
+    accept_cover_on_4007(client)
+    issue(client, "CLM-4007", "indemnity", 10000, "partial", "Aldous Pennicott", SENIOR)
+    draft = save_draft(client, "CLM-4007")
+    assert post(client, f"{CLAIMS}/CLM-4007/payments", {"draft_version": draft["version"], **MANAGER})["claim_status"] == "in_assessment"
+    end_payment(client, "CLM-4007", "CP-4007-1", "voided", "Paid in error.")
+    assert get(client, f"{CLAIMS}/CLM-4007/money")["reserves"]["indemnity"] == 10000.0
+    assert in_the_renewal(client) == ("open", 61750.0, 10000.0, 71750.0)
+    scenarios = (Path(__file__).resolve().parent.parent / "SCENARIOS.md").read_text(encoding="utf-8")
+    assert ("is shown with the reserve its money holds, which is 0.00 unless one was set for a further amount or a voided or "
+            "stopped payment went back into it") in scenarios
+
+
+def test_a_settlement_paid_with_a_line_held_keeps_the_estimate_in_the_renewal(client):
+    """CLM-4007 is paid on a calculation that holds the line of 41,500.00 for the adjuster, and it stays open. Nobody has
+    settled that line, so what the estimate has above the payment is not only what the settlement took off: the renewal
+    keeps the estimate less paid, as it does for a claim that is not settled. SCENARIOS.md says so."""
+    accept_cover_on_4007(client)
+    set_reserve_to(client, "CLM-4007", "expense", 50, "The loss adjuster's fee.")
+    held = [{"line_id": "DOC-4007-3-L1", "reason": "The builder's quote is not itemised."}]
+    draft = post(client, f"{CLAIMS}/CLM-4007/settlement", {"excluded_lines": [], "held_lines": held})["draft"]
+    assert (draft["amount_payable"], draft["total_held"]) == (20250.0, 41500.0)
+    paid = post(client, f"{CLAIMS}/CLM-4007/payments", {"draft_version": draft["version"], **SENIOR})
+    assert paid["claim_status"] == "in_assessment"
+    assert get(client, f"{CLAIMS}/CLM-4007/money")["reserves"] == {"indemnity": 0.0, "expense": 50.0}
+    assert in_the_renewal(client) == ("open", 20250.0, 41750.0, 62000.0)
+    scenarios = (Path(__file__).resolve().parent.parent / "SCENARIOS.md").read_text(encoding="utf-8")
+    assert ("the estimate less what is paid stands, as for a claim that is not settled, when the calculation paid holds lines "
+            "for the adjuster, until a later calculation holds none, a reserve is set for them or a further amount is issued "
+            "from the reserve)") in scenarios
+
+
+def pay_4007_with_a_line_held(client):
+    accept_cover_on_4007(client)
+    set_reserve_to(client, "CLM-4007", "expense", 50, "The loss adjuster's fee.")
+    held = [{"line_id": "DOC-4007-3-L1", "reason": "The builder's quote is not itemised."}]
+    draft = post(client, f"{CLAIMS}/CLM-4007/settlement", {"excluded_lines": [], "held_lines": held})["draft"]
+    post(client, f"{CLAIMS}/CLM-4007/payments", {"draft_version": draft["version"], **SENIOR})
+    assert in_the_renewal(client) == ("open", 20250.0, 41750.0, 62000.0)
+
+
+def test_the_estimate_stops_standing_for_held_lines_once_a_later_calculation_holds_none(client):
+    """The adjuster settles the held line of CLM-4007 as not covered: the calculation saved then holds nothing, so the
+    renewal reads the reserve the claim's money holds, as for any settlement that is paid."""
+    pay_4007_with_a_line_held(client)
+    out = [{"line_id": "DOC-4007-3-L1", "reason": "The adjuster finds the work is not part of the loss.", "clause": "2.1"}]
+    draft = post(client, f"{CLAIMS}/CLM-4007/settlement", {"excluded_lines": out, "held_lines": []})["draft"]
+    assert (draft["amount_payable"], draft.get("total_held", 0.0)) == (20250.0, 0.0)
+    assert in_the_renewal(client) == ("open", 20250.0, 0.0, 20250.0)
+
+
+def test_the_estimate_stops_standing_for_held_lines_once_the_money_holds_a_reserve_or_pays_them(client):
+    """A reserve set for the held line of CLM-4007 is the figure the renewal shows, not the estimate less paid. Once the
+    further amount is issued from that reserve the money holds no reserve, and the renewal shows none."""
+    pay_4007_with_a_line_held(client)
+    post(client, f"{CLAIMS}/CLM-4007/money/reserves", {"cost_type": "indemnity", "outstanding": 41500, "set_by": "Cordelia Vane",
+                                                      "role": "claims manager", "reason": "The builder's quote, held for the adjuster."})
+    assert in_the_renewal(client) == ("open", 20250.0, 41500.0, 61750.0)
+    more = issue(client, "CLM-4007", "indemnity", 41500, "partial", "Marguerite Vane", MANAGER)
+    assert more["totals"]["paid_indemnity"] == 61750.0
+    assert get(client, f"{CLAIMS}/CLM-4007/money")["reserves"]["indemnity"] == 0.0
+    status, _, reserve, _ = in_the_renewal(client)
+    assert (status, reserve) == ("open", 0.0)
+
+
 def test_an_open_claim_is_not_told_as_part_paid_for_a_payment_of_nothing(client, store):
     """A state file written before the controls may hold a settlement of 0.00 on a claim that is open again."""
     store.data["claims"]["CLM-4014"]["payments"].append(
@@ -607,6 +830,48 @@ def test_the_payments_listed_for_a_complaint_of_the_company_as_built_are_those_o
     assert payments_as_told(store.data, interim) == interim["payments"] and "status" not in interim["payments"][0]
 
 
+def listed_for_4014(client):
+    rows = get(client, "/conduct/complaints/CMP-7110/claims")["items"]
+    return [(p.get("status"), p.get("end_reason")) for row in rows if row["claim_id"] == "CLM-4014" for p in row["payments"]]
+
+
+def paid_voided_and_paid_again_before_the_controls(client, store):
+    """CLM-4014 as a state file written before the controls holds it: the settlement was paid, voided for one reason and
+    paid again alike. Both entries of the claim record are without an id and without a mark."""
+    pay_4014(client)
+    end_payment(client, "CLM-4014", "CP-4014-2", "voided", "Sent to the wrong account.")
+    assert post(client, f"{CLAIMS}/CLM-4014/payments", {"draft_version": 1, **MANAGER})["payment"]["payment_id"] == "CP-4014-3"
+    entries = store.data["claims"]["CLM-4014"]["payments"]
+    for entry in entries:
+        for key in ("payment_id", "status", "ended_on", "end_reason"):       # what the service did not write there before
+            entry.pop(key, None)
+    return entries
+
+
+def test_two_payments_alike_that_ended_are_each_told_once_to_the_complaints_officer(client, store):
+    """A state file written before the controls: the settlement of CLM-4014 was paid and voided, paid again and stopped,
+    and the claim record marks neither entry. Each entry is told by one of the two payments: one voided and one stopped,
+    each with its own reason, and neither payment twice."""
+    entries = paid_voided_and_paid_again_before_the_controls(client, store)
+    end_payment(client, "CLM-4014", "CP-4014-3", "stopped", "The account was closed.")
+    for key in ("status", "ended_on", "end_reason"):                     # a stop marked nothing on the claim record before
+        del entries[0][key]
+    assert sorted(listed_for_4014(client)) == [("stopped", "The account was closed."), ("voided", "Sent to the wrong account.")]
+    assert paid_in_the_complaint_view(client, "CMP-7110", "CLM-4014") == 0.0
+
+
+def test_an_entry_marked_by_a_stop_is_not_told_again_on_the_entry_beside_it(client, store):
+    """The same state file, read by the service as it is now: the settlement of CLM-4014 was paid, voided and paid again
+    before the controls, and the second payment is stopped now. The stop marks one entry. The other entry is told by the
+    payment that was voided, with its own reason, and not by the stop a second time."""
+    entries = paid_voided_and_paid_again_before_the_controls(client, store)
+    assert listed_for_4014(client) == [(None, None), ("voided", "Sent to the wrong account.")]
+    end_payment(client, "CLM-4014", "CP-4014-3", "stopped", "The account was closed.")
+    assert [e.get("status") for e in entries] == ["stopped", None]
+    assert listed_for_4014(client) == [("stopped", "The account was closed."), ("voided", "Sent to the wrong account.")]
+    assert paid_in_the_complaint_view(client, "CMP-7110", "CLM-4014") == 0.0
+
+
 def test_the_payments_of_a_claim_record_are_read_against_the_money_record():
     entry = {"amount": 100.0, "paid_on": "2026-11-26", "paid_to": "Ada Lorne"}
 
@@ -665,6 +930,53 @@ def test_a_void_marks_no_entry_that_is_another_payment_s(client, store):
         assert paid_in_the_complaint_view(client, "CMP-7110", "CLM-4014") == paid
         assert get(client, "/servicing/brokers/BRK-7501/claims/CLM-4014")["stage"] == stage
         assert get(client, f"{CLAIMS}/CLM-4014/money")["totals"]["paid_indemnity"] == paid
+
+
+def test_a_payment_that_an_entry_names_takes_no_entry_from_a_payment_alike(client, store):
+    """A state file written before the controls: an interim payment of the day, the amount and the payee of the settlement
+    of CLM-4014 was issued from the reserve, and the settlement's entry is on the claim record without an id. The
+    settlement is voided and paid again now, so the entry of the new payment names it. That payment has its own entry:
+    when the interim payment is voided, the entry without an id is the one that is marked."""
+    issue(client, "CLM-4014", "indemnity", 4680, "partial", "Rufus Tregarth", SENIOR)
+    assert pay_4014(client)["payment"]["payment_id"] == "CP-4014-3"
+    entries = store.data["claims"]["CLM-4014"]["payments"]
+    del entries[0]["payment_id"], entries[0]["status"]
+    end_payment(client, "CLM-4014", "CP-4014-3", "voided", "Sent to the wrong account.")
+    assert [e.get("status") for e in entries] == [None]                  # the interim payment alike still pays
+    assert post(client, f"{CLAIMS}/CLM-4014/payments", {"draft_version": 1, **MANAGER})["payment"]["payment_id"] == "CP-4014-4"
+    end_payment(client, "CLM-4014", "CP-4014-2", "voided", "Paid twice.")
+    assert [(e.get("payment_id"), e.get("status")) for e in entries] == [(None, "voided"), ("CP-4014-4", "issued")]
+    assert paid_in_the_complaint_view(client, "CMP-7110", "CLM-4014") == 4680.0
+    assert get(client, f"{CLAIMS}/CLM-4014/money")["totals"]["paid_indemnity"] == 4680.0
+
+
+def test_an_expense_payment_alike_is_not_the_payment_of_an_entry(client, store):
+    """A state file written before the controls: the settlement of CLM-4014 is on the claim record without an id, and an
+    expense payment of the same day, amount and payee is in the money record. A claim record holds what was paid for the
+    loss itself, so the entry is the settlement's. Voiding the settlement marks it; an entry that a void did not mark
+    before the controls is not read as paid for the expense payment; and voiding the expense payment marks no entry."""
+    pay_4014(client)
+    post(client, f"{CLAIMS}/CLM-4014/reopen", {"reason": "new_information", "note": "A fee note came in.",
+                                               "reopened_by": "Ottilie Marsh"})
+    entry = store.data["claims"]["CLM-4014"]["payments"][0]
+    del entry["payment_id"], entry["status"]
+    set_reserve_to(client, "CLM-4014", "expense", 4680, "A fee of the same amount.")
+    fee = issue(client, "CLM-4014", "expense", 4680, "partial", "Rufus Tregarth", SENIOR)
+    assert (fee["payment"]["payment_id"], fee["payment"]["issued_on"]) == ("CP-4014-3", entry["paid_on"])
+    assert paid_in_the_complaint_view(client, "CMP-7110", "CLM-4014") == 4680.0
+    end_payment(client, "CLM-4014", "CP-4014-2", "voided", "Paid in error.")
+    assert (entry.get("status"), entry.get("end_reason")) == ("voided", "Paid in error.")
+    for key in ("status", "ended_on", "end_reason"):                     # a void marked nothing on the claim record before
+        del entry[key]
+    assert paid_in_the_complaint_view(client, "CMP-7110", "CLM-4014") == 0.0
+    assert get(client, "/servicing/brokers/BRK-7501/claims/CLM-4014")["stage"] == "under_review"
+    totals = get(client, f"{CLAIMS}/CLM-4014/money")["totals"]
+    assert (totals["paid_indemnity"], totals["paid_expense"]) == (0.0, 4680.0)
+    end_payment(client, "CLM-4014", "CP-4014-3", "voided", "The fee note was withdrawn.")
+    assert "status" not in entry                                         # the void of an expense payment marks no entry
+    listed = get(client, "/conduct/complaints/CMP-7110/claims")["items"]
+    assert [(p["status"], p["end_reason"]) for row in listed if row["claim_id"] == "CLM-4014" for p in row["payments"]] == [
+        ("voided", "Paid in error.")]
 
 
 def test_a_cleared_payment_adds_no_status_to_an_entry_that_carries_none(client):
@@ -847,6 +1159,25 @@ def test_an_accommodation_line_under_an_endorsement_limit_counts_against_the_one
     under.append({"line_id": "DOC-4011-3-L3", "endorsement_id": "END-2015-1"})
     rows = {r["line_id"]: r for r in calc(client, "CLM-4011", endorsement_limits=under)["lines"]}
     assert rows["DOC-4011-3-L3"]["allowed"] == rows["DOC-4011-3-L3"]["amount"] and not rows["DOC-4011-3-L3"]["limited"]
+
+
+@pytest.mark.parametrize("shown", ["no such field", None])
+def test_a_schedule_with_no_accommodation_limit_leaves_a_line_under_an_endorsement_to_that_limit(client, store, shown):
+    """A schedule changed by hand may show no alternative accommodation limit. A line named under an endorsement's limit
+    then takes that limit alone, and the settlement is worked out: it does not end in a server error."""
+    schedule = store.data["policies"]["POL-2015"]["schedule"]
+    if shown is None:
+        schedule["alternative_accommodation_limit"] = None
+    else:
+        del schedule["alternative_accommodation_limit"]
+    accommodation_lines(store, 1500)
+    under = [{"line_id": "DOC-4011-3-A1", "endorsement_id": "END-2015-1"}]
+    out = calc(client, "CLM-4011", endorsement_limits=under)
+    row = next(r for r in out["lines"] if r["line_id"] == "DOC-4011-3-A1")
+    assert (row["allowed"], row["limited"], row["clause"], row["note"]) == (
+        1000.0, True, "END-2015-1", "Limited to USD 1,000.00 for any one claim by endorsement END-2015-1.")
+    assert (out["total_allowed"], out["amount_payable"]) == (11850.0, 11550.0)
+    assert post(client, f"{CLAIMS}/CLM-4011/settlement", {"endorsement_limits": under})["draft"]["amount_payable"] == 11550.0
 
 
 def test_two_accommodation_lines_each_above_the_limit_get_the_limit_once(client, store):

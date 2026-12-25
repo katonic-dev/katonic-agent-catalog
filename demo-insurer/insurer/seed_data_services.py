@@ -44,8 +44,10 @@ def _cars_to_date(policy: dict, today: date) -> list[tuple[dict, bool, str | Non
     first: the last one is the schedule as it stands on the insurer date. Each comes with whether its car is the one the
     policy started the period with and, for another car, with the day an endorsement put it on the policy. An endorsement
     that changes the registration alone is the same car with a new number plate, and one that changes the vehicle alone
-    corrects what the schedule said of the same car. One that changes both puts another car on the policy, or puts back a
-    car the schedule named before."""
+    corrects what the schedule said of the same car. One that changes both puts another car on the policy. Whatever an
+    endorsement changes, a schedule that names a registration and a vehicle it named together before, word for word, names
+    the car it named then: that is how a car is put back. A car put back with other words for the vehicle than before is
+    read as another car, because it cannot be told from a new car that takes over the number plate."""
     on = today.isoformat()
     cars = [(policy["schedule"], True, None)]
     named = {(policy["schedule"]["registration"], policy["schedule"]["insured_vehicle"]): (True, None)}
@@ -53,8 +55,10 @@ def _cars_to_date(policy: dict, today: date) -> list[tuple[dict, bool, str | Non
         before, first, since = cars[-1]
         after = schedule_on(policy, day)
         car = (after["registration"], after["insured_vehicle"])
-        if after["registration"] != before["registration"] and after["insured_vehicle"] != before["insured_vehicle"]:
-            first, since = named.get(car, (False, day))
+        if car in named:      # a registration and a vehicle the schedule named together before: the car it named then
+            first, since = named[car]
+        elif after["registration"] != before["registration"] and after["insured_vehicle"] != before["insured_vehicle"]:
+            first, since = False, day
         named[car] = (first, since)
         cars.append((after, first, since))
     return cars
@@ -82,18 +86,23 @@ def build_vehicles(today: date, policies: dict, claims: dict) -> dict:
     correction: the record holds the vehicle as the schedule names it on the insurer date, and a claim with an earlier loss
     date reads the vehicle as it was written then. A case of the build (POL-2025, POL-2022, POL-2728) is a fact about one
     car: it stays on the car its policy started the period with, under every number plate that car has had, whatever car an
-    endorsement puts on the policy later. A car an endorsement puts on the policy is kept by the holder from that day."""
-    out, first_car_of = {}, {}
+    endorsement puts on the policy later. A policy listed later that names the same number plate with other words for the
+    vehicle names another car, and the record is that car's, with no case. A car an endorsement puts on the policy is kept
+    by the holder from that day."""
+    out, first_car_of, named_last = {}, {}, {}
     motor = [p for p in policies.values() if p["product"] == "private_motor"]
     for n, policy in enumerate(motor):   # in the order the policy system lists them
         for sched, first, since in _cars_to_date(policy, today):   # a registration named twice keeps the latest vehicle beside it
             v = _vehicle(policy, sched, n, today, since)
             out[v["registration"]] = v
-            first_car_of[v["registration"]] = policy["policy_id"] if first else None
-    # the records of the car each policy started the period with: one for each number plate that car has had
+            # by policy: another policy can name the same car. The words are kept to tell that car from another one
+            first_car_of[policy["policy_id"], v["registration"]] = sched["insured_vehicle"] if first else None
+            named_last[v["registration"]] = sched["insured_vehicle"]
+    # the records of the car each policy started the period with: one for each number plate that car has had. A record
+    # that a policy listed later wrote with other words for the vehicle is another car on that number plate: no case goes on it
     started_with = {p["policy_id"]: [] for p in motor}
-    for registration, policy_id in first_car_of.items():
-        if policy_id:
+    for (policy_id, registration), vehicle in first_car_of.items():
+        if vehicle is not None and named_last[registration] == vehicle:
             started_with[policy_id].append(out[registration])
     # A theft reported to the police carries a stolen marker from the day after the loss. One theft has none.
     for claim in claims.values():

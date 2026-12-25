@@ -157,10 +157,11 @@ def post_settlement_payment(data: dict, claim: dict, amount: float, on: str, app
 
 def entry_on_the_claim_record(claim: dict, payment_id: str, payment: dict, payments: dict) -> dict | None:
     """The entry of the claim record's own payments that is this payment of the money record: the one with its id, or,
-    for an entry written without an id, one with its date, amount and payee. One entry is one payment, as
-    payments_that_pay reads them: the other payments of the money record alike that still pay something, and that no
-    entry names, each have an entry of their own first. So a payment that is on the claim record nowhere, such as one
-    issued from the reserve beside a settlement alike, takes no entry from the payment the entry was written for."""
+    for an entry written without an id, one with its date, amount and payee. An expense payment has no such entry: a
+    claim record holds what was paid for the loss itself. One entry is one payment, as payments_that_pay reads them:
+    the other payments of the money record alike that still pay something, and that no entry names, each have an entry
+    of their own first. So a payment that is on the claim record nowhere, such as one issued from the reserve beside a
+    settlement alike, takes no entry from the payment the entry was written for."""
     entries = claim.get("payments") or []
     named = next((e for e in entries if e.get("payment_id") == payment_id), None)
     if named:
@@ -168,7 +169,7 @@ def entry_on_the_claim_record(claim: dict, payment_id: str, payment: dict, payme
     same = [e for e in entries if not e.get("payment_id") and e.get("status") not in ENDED and alike(e, payment)]
     by_id = {e["payment_id"] for e in entries if e.get("payment_id")}
     others = [pid for pid, p in payments.items() if pid != payment_id and pid not in by_id and p["status"] not in ENDED
-              and (p["amount"], p["payee"], p["issued_on"]) == (payment["amount"], payment["payee"], payment["issued_on"])]
+              and same and alike(same[0], p)]   # alike the entries, as this payment is: an expense payment is not
     return same[0] if len(same) > len(others) else None
 
 
@@ -328,8 +329,8 @@ def add_operations(app, ctx, claim_or_404):
             out.update(claim_status="in_assessment", claim_reopened=True,
                        message=f"{payment_id} is {body.status} and pays nothing: {usd(payment['amount'])} is back in the "
                                f"{payment['cost_type']} reserve. {claim_id} was closed and is reopened on {long_date(today())}, "
-                               "because a closed claim holds no reserve. Pay the amount again if it is still owed, or set "
-                               "the reserve to nothing.")
+                               "because a closed claim holds no reserve. Pay the amount again if it is still owed, or lower "
+                               "the reserve by it with set_claim_reserve.")
         return out
 
     @reg(app, "post", "/claims/{claim_id}/money/recoveries", "open_claim_recovery", "Open a recovery on a claim (change)",
@@ -385,7 +386,7 @@ def add_operations(app, ctx, claim_or_404):
          "payment pays nothing); declined is refused unless the decision recorded on the claim is declined; and nothing_payable, "
          "for a claim whose settlement gives nothing to pay such as a loss within the deductible, is refused unless cover is "
          "accepted on the claim and its latest saved settlement calculation gives nothing to pay. A calculation that gives 0.00 "
-         "while lines held for the adjuster could still take the total above the deductible does not count. "
+         "while lines held for the adjuster would, if allowed in full, take the total above the deductible does not count. "
          "An open recovery does not stop a claim from closing: money received later is recorded after the claim is reopened.")
     def close_claim(body: CloseClaim, claim_id: str = clm_p):
         claim = claim_or_404(claim_id)
@@ -395,7 +396,7 @@ def add_operations(app, ctx, claim_or_404):
         # The outcome agrees with the file. A claim on which indemnity is paid closes as paid_in_full and as nothing else: the
         # figure comes first, whichever outcome is asked for. A claim closes as declined on a recorded decision to decline, and
         # as nothing_payable when cover is accepted and its latest saved settlement calculation gives nothing to pay, with
-        # no line held for the adjuster that could still take the total above the deductible.
+        # no lines held for the adjuster that, if allowed in full, would take the total above the deductible.
         if body.outcome != "paid_in_full" and t["paid_indemnity"] > 0:
             raise conflict(f"{usd(t['paid_indemnity'])} of indemnity is paid on {claim_id}, so it cannot close as {body.outcome}. "
                            "Close it as paid_in_full. Nothing was changed.")

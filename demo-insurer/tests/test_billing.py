@@ -1614,10 +1614,11 @@ def test_an_account_names_its_broker_only_when_the_broker_collects_it():
     policies = build_policies(today)
     a, *_ = _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill", broker_id="BRK-7501")
     assert (a["broker_id"], a["broker"]) == ("BRK-7501", "Pennywhistle & Crane Insurance Brokers")
-    with pytest.raises(ValueError, match="billed through BRK-7502, but the register gives BRK-7501 as the broker who placed it"):
+    with pytest.raises(ValueError, match="Account BA-9199 for POL-2018 is billed through BRK-7502, but the register gives BRK-7501 "
+                                         "as the broker who placed it"):
         _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill", broker_id="BRK-7502")
     for broker_id in ("BRK-9999", "PRD-7101"):
-        with pytest.raises(ValueError, match=f"billed through {broker_id}, which is not one of the brokers"):
+        with pytest.raises(ValueError, match=f"Account BA-9199 for POL-2018 is billed through {broker_id}, which is not one of the brokers"):
             _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, billing_method="agency_bill", broker_id=broker_id)
     with pytest.raises(ValueError, match="Account BA-9199 for POL-2018 is direct_bill with broker BRK-7501"):
         _account(today, policies, 9199, "POL-2018", "quarterly", 111, 1, broker_id="BRK-7501")

@@ -102,7 +102,8 @@ def test_the_guide_says_how_a_billing_case_is_added():
     for words in ("`_account(...)`", "after the highest case number", '`billing_method="agency_bill"`',
                   '`method="broker_statement"`', "`broker_id=PLACED_BY[policy_id]`", "the keys of `PLACED_BY`",
                   "The build stops and names both", "two delinquencies have one number", "9311 for the first one you add",
-                  "Those listed after it keep their number", "`ANNUAL_ONLY`", "BA-9119 on POL-2019", "BA-9149 on POL-2822",
+                  "Those listed after it keep their number", "As a plain account, POL-2019 is always paid once a year (`ANNUAL_ONLY`)",
+                  "a case on POL-2019 takes the plan its row gives", "BA-9119 on POL-2019", "BA-9149 on POL-2822",
                   "INV-9149-13", "BA-9151 to BA-9180", "the 67 plain accounts", "the 10 accounts with something past due",
                   "The general ledger posts every billing payment", "the count of journal entries"):
         assert words in row, words

@@ -13,7 +13,7 @@ from .company import C
 import copy
 from datetime import date, timedelta
 
-from .seed_claim_money import payments_that_pay, reserve_held, settlement_among_the_payments
+from .seed_claim_money import paid_with_lines_held, payments_that_pay, reserve_held, settlement_among_the_payments
 from .seed_policy import annual_premium, d_ago, d_ahead, long_date, schedule_on
 
 
@@ -1103,11 +1103,14 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
             # A claim whose settlement is paid can be open: it stays open for an expense reserve or a payment that has not
             # cleared, and it can be reopened. What its estimate has above the payment is then the deductible and whatever
             # else the settlement took off, not a reserve: the reserve is the one the claim's money holds, which is nothing
-            # unless one was set for a further amount. This holds only when the settlement is among the payments added up
-            # here: a final payment issued from the reserve is on the claim record nowhere, and the estimate stands for it.
+            # unless one was set for a further amount or a voided or stopped payment went back into it. This holds only
+            # when the settlement is among the payments added up here: a final payment issued from the reserve is on the
+            # claim record nowhere, and the estimate stands for it.
+            # A settlement paid on a calculation that holds lines for the adjuster leaves the estimate less paid while
+            # nobody has dealt with those lines (paid_with_lines_held says when somebody has).
             if not is_open:
                 reserve = 0.0
-            elif settlement_among_the_payments(data, c):
+            elif settlement_among_the_payments(data, c) and not paid_with_lines_held(data, c):
                 reserve = money(reserve_held(data, c["claim_id"]))
             else:
                 reserve = money(max(c["estimate"] - paid, 0.0))
@@ -1126,6 +1129,8 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
     start, end, today = date.fromisoformat(p["period_start"]), date.fromisoformat(p["period_end"]), date.fromisoformat(today_iso)
     cover = cover_for_renewal(p)
     cover_ends, last_day, cancelled_on = cover.pop("cover_ends"), cover["last_day_of_cover"], cover["cancelled_on"]
+    # a period that starts after the insurer date is told as coming: it starts, and nothing is reported since it started
+    started, since = ("started", " since the period started") if p["period_start"] <= today_iso else ("starts", "")
     why = f": {p['status_note']}" if p.get("status_note") else "."
     days = (cover_ends - today).days   # for a policy in force the cover ends with the period
     if cover["renewal_is_due"]:        # these words are quoted by the desks: they stay as they are
@@ -1186,9 +1191,9 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
             n = (start - loss).days
             disagreements.append({"claim_id": c["claim_id"], "about": "date",
                                   "claims_record": f"Date of loss {long_date(c['date_of_loss'])}, booked to {pid}.",
-                                  "policy_record": f"The period of {pid} started on {long_date(p['period_start'])}.",
+                                  "policy_record": f"The period of {pid} {started} on {long_date(p['period_start'])}.",
                                   "sentence": f"The claims record gives {c['claim_id']} a date of loss of {long_date(c['date_of_loss'])}, "
-                                              f"{plural(n, 'day')} before the period started on {long_date(p['period_start'])} by the "
+                                              f"{plural(n, 'day')} before the period {started} on {long_date(p['period_start'])} by the "
                                               "policy record. The two records disagree: either the date of loss is wrong, or the "
                                               "claim does not belong to this period."})
         elif cancelled_on and loss > cover_ends:   # the cover ended on the day before the cancellation date
@@ -1262,7 +1267,7 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
             rule(rule_id, True, f"A change of the kind {kind} was reported on "
                                 f"{' and '.join(long_date(c['reported_on']) for c in hits)}: {need}.")
         else:
-            rule(rule_id, False, f"No change of the kind {kind} is reported since the period started.")
+            rule(rule_id, False, f"No change of the kind {kind} is reported{since}.")
     if everything["open_claims"]:
         open_ids = [c["claim_id"] for c in claims if c["status"] == "open"]
         rule("RN-4", True, f"{' and '.join(open_ids)} {'is' if len(open_ids) == 1 else 'are'} open. Of the cost of "
@@ -1298,7 +1303,7 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
             "claims_note": "" if claims else "No claim is recorded against this policy in the period.",
             "totals": everything, "totals_leaving_out_the_disputed_claims": undisputed,
             "record_disagreements": disagreements, "changes_reported": changes,
-            "changes_note": "" if changes else "No change in the risk is reported since the period started.",
+            "changes_note": "" if changes else f"No change in the risk is reported{since}.",
             "rules": rules, "rules_that_apply": applies, "rules_that_depend_on_the_disagreement": depends, "sentence": sentence,
             "what_this_is": "The figures of the expiring period set beside the renewal rules. It offers no terms: an underwriter decides."}
 
@@ -1337,7 +1342,8 @@ def renewal_figures(renewal: dict, data: dict, today_iso: str) -> dict:
         if c["claim_id"] in outside:
             loss, edge = date.fromisoformat(c["date_of_loss"]), date.fromisoformat(terms["period_start"])
             if loss < edge:
-                where = f"{plural((edge - loss).days, 'day')} before the period started on {long_date(terms['period_start'])}"
+                started = "started" if terms["period_start"] <= today_iso else "starts"
+                where = f"{plural((edge - loss).days, 'day')} before the period {started} on {long_date(terms['period_start'])}"
             elif terms["cancelled_on"] and terms["last_day_of_cover"] is None:
                 gave = "gave" if terms["cancelled_on"] <= today_iso else "gives"
                 where = (f"after the cancellation on {long_date(terms['cancelled_on'])}, the first day of the period: the policy "

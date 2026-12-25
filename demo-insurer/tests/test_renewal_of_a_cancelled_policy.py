@@ -327,6 +327,42 @@ def test_a_cancellation_from_the_first_day_that_is_dated_ahead_is_told_as_coming
     assert "was cancelled" not in said and "gave no day of cover" not in said
 
 
+def test_a_period_that_has_not_started_is_told_as_coming(client, store):
+    """A policy whose period starts after the insurer date, with a loss dated before that day: the period is told as one
+    that starts, in the pack and in the figures, and no sentence says what is reported since it started. Cancelled from
+    its first day or in force, it reads the same. A period that has started keeps its words."""
+    as_built = get(client, "/renewals/RNW-6704")
+    assert as_built["changes_note"] == "No change in the risk is reported since the period started."
+    assert rule(as_built, "RN-2")["sentence"] == "No change of the kind occupancy is reported since the period started."
+    policy = store.data["uw_commercial_policies"]["CPL-6805"]
+    policy.update(status="cancelled", cancelled_on="2026-12-01", period_start="2026-12-01", period_end="2027-11-30")
+    policy["claims"].append({"claim_id": "CCL-6990", "date_of_loss": "2026-11-20", "cause": "Escape of water", "status": "open",
+                             "paid": 0.0, "outstanding_reserve": 1000.0})
+    r = get(client, "/renewals/RNW-6705")
+    assert r["record_disagreements"] == [{
+        "claim_id": "CCL-6990", "about": "date",
+        "claims_record": "Date of loss 20 Nov 2026, booked to CPL-6805.",
+        "policy_record": "The period of CPL-6805 starts on 1 Dec 2026.",
+        "sentence": "The claims record gives CCL-6990 a date of loss of 20 Nov 2026, 11 days before the period starts on "
+                    "1 Dec 2026 by the policy record. The two records disagree: either the date of loss is wrong, or the claim "
+                    "does not belong to this period."}]
+    assert rule(r, "RN-2")["sentence"] == "No change of the kind occupancy is reported."
+    f = get(client, "/renewals/RNW-6705/figures")
+    where = next(c for c in f["claims"] if c["claim_id"] == "CCL-6990")["date_of_loss_against_the_period"]
+    assert where == "11 days before the period starts on 1 Dec 2026"
+    assert "period started" not in json.dumps(r) + json.dumps(f)
+    # a policy of the policy system, in force, with no change reported: POL-2007 and its claim CLM-4007 of 23 Nov 2026
+    store.data["policies"]["POL-2007"].update(period_start="2026-12-10", period_end="2027-12-09")
+    r, f = get(client, "/renewals/RNW-6704"), get(client, "/renewals/RNW-6704/figures")
+    assert r["record_disagreements"][0]["policy_record"] == "The period of POL-2007 starts on 10 Dec 2026."
+    assert "17 days before the period starts on 10 Dec 2026 by the policy record." in rule(r, "RN-5")["sentence"]
+    assert r["changes_note"] == "No change in the risk is reported."
+    assert [rule(r, x)["sentence"] for x in ("RN-2", "RN-3")] == ["No change of the kind occupancy is reported.",
+                                                                 "No change of the kind protections is reported."]
+    assert f["claims"][0]["date_of_loss_against_the_period"] == "17 days before the period starts on 10 Dec 2026"
+    assert "period started" not in json.dumps(r) + json.dumps(f)
+
+
 def test_a_commercial_policy_cancelled_from_its_first_day_with_no_claim_and_no_reason_on_record(client, store):
     policy = store.data["uw_commercial_policies"]["CPL-6805"]      # held in the underwriting system, with no claim
     policy.update(status="cancelled", cancelled_on=policy["period_start"])
