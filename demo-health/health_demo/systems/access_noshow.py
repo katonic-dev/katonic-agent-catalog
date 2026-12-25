@@ -10,14 +10,12 @@ vulnerability flag, who is rebooked. Nothing here books, cancels or discharges a
 
 from __future__ import annotations
 
-from datetime import date, timedelta
-
 from fastapi import Query
 
 from ..common import Ctx, listing, reg
 from ..seed_common import long_date, long_time
 from ..seed_registry import age_on, flag_of, name_of, patient_of
-from .check_shared import as_date, check_models, register_check, week_key
+from .check_shared import as_date, check_models, register_check, week_end, week_key
 from .flow_shared import plural, received_only
 
 DRAFTS = {"noshow_drafts": "outpatient_no_show_reviews"}
@@ -121,7 +119,7 @@ def register(app, ctx: Ctx):
         app, ctx, system="access", kind="outpatient week", record_set="ac_outpatient_weeks", id_field="week",
         id_example="2026-11-16", path="outpatient-weeks", key_of=week_key,
         not_held=lambda k: (f"The access system holds no outpatient clinic in the week of {long_date(k)} to "
-                            f"{long_date((date.fromisoformat(k) + timedelta(days=6)).isoformat())}."
+                            f"{long_date(week_end(k))}."
                             if as_date(k) else "That is not a date. Give the week by any of its days, for example "
                                                "2026-11-16 or 16 Nov 2026."),
         rules_set="ac_noshow_rules", rules_path="no-show-rules", rules_op="get_no_show_rules",

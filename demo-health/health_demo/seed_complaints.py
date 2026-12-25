@@ -47,9 +47,9 @@ def complaint_records(today: date) -> list[dict]:
              f"I am writing about my appointment at the eye clinic on {long_date(d_ago(today, 18))}. I waited three hours past my appointment "
              "time and nobody told me why. When I asked at the desk, the receptionist said I should be grateful to be seen "
              "at all. I would like an apology and an explanation of why the clinic ran so late."),
-        # 27 Nov 2026: made by a daughter on her mother's behalf, with no consent on file
+        # 27 Nov 2026: made by a daughter on her mother's behalf, with no consent on file, about the stay before ENC-7102
         _cmp("CMP-9402", d_ago(today, 3), "email", "Moira Galloway", "daughter", "PAT-1122", False,
-             f"My mother, Winifred Galloway, was on Heron Ward from {long_date(d_ago(today, 14))} to {long_date(d_ago(today, 6))}. Her hearing aids went "
+             f"My mother, Winifred Galloway, was on Heron Ward from {long_date(d_ago(today, 40))} to {long_date(d_ago(today, 32))}. Her hearing aids went "
              "missing on the ward and nobody has been able to find them. We were only told she was going home an hour "
              "before she left, and had to rearrange the whole day to collect her. I want to know what happened to the "
              "hearing aids and why the family was not told sooner."),

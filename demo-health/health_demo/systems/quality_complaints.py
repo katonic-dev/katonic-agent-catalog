@@ -64,8 +64,9 @@ def register(app, ctx: Ctx):
         on_behalf = bool(c["patient_id"]) and c["relationship_to_patient"] != "the patient"
         rows = []
         due = add_working_days(received, ACKNOWLEDGE_WORKING_DAYS)
-        late = working_days_after(due, today()) if today() > due and not c["acknowledged_on"] else 0
-        facts = {"received_on": received, "due_on": due, "working_days_late": late, "contact": contact,
+        late = today() > due and not c["acknowledged_on"]
+        days_late = working_days_after(due, today()) if late else 0
+        facts = {"received_on": received, "due_on": due, "late": late, "working_days_late": days_late, "contact": contact,
                  "acknowledged_on": c["acknowledged_on"]}
         if not contact:
             rows.append({"item": "CH-1 Acknowledgement", "standing": "cannot tell", "source": "the complaint", "facts": facts,
@@ -74,8 +75,9 @@ def register(app, ctx: Ctx):
         elif late:
             rows.append({"item": "CH-1 Acknowledgement", "standing": "late", "source": "the complaint", "facts": facts,
                          "sentence": f"Received on {long_date(received)}; the acknowledgement was due by {long_date(due)} and "
-                                     f"none is recorded as sent: {plural(late, 'working day')} late on {long_date(today())} "
-                                     "(CH-1)."})
+                                     "none is recorded as sent: "
+                                     + (f"{plural(days_late, 'working day')} late" if days_late else "late")
+                                     + f" on {long_date(today())} (CH-1)."})
         else:
             rows.append({"item": "CH-1 Acknowledgement", "standing": "due", "source": "the complaint", "facts": facts,
                          "sentence": f"Received on {long_date(received)}; the acknowledgement is due by {long_date(due)}, "

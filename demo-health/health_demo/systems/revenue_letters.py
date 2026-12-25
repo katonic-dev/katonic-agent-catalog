@@ -23,7 +23,7 @@ from ..seed_common import long_date, usd
 from ..seed_registry import name_of, patient_of
 from ..seed_revenue import DUE_AFTER_DAYS, PATIENT, PLAN_FROM, PLAN_INSTALMENTS, POLICY_TOPICS
 from ..store import now_iso
-from .flow_shared import clean_proposal, flat, join, plural, received_only
+from .flow_shared import DraftModel, clean_proposal, flat, is_a_name, join, plural, received_only
 from .revenue_shared import (ceil_cent, contract_difference, flag_measure, latest_response, measure, money, patient_brief,
                              procedure_text, reason_entry, response_complete, response_line, said, standings_sentence)
 
@@ -37,7 +37,7 @@ PROPOSAL = Literal["for the billing team leader to approve and send",
 NO_DRAFT = "No draft letter is saved for this bill. Nothing was sent."
 
 
-class LetterRow(ForgivingModel):
+class LetterRow(DraftModel):
     what_the_letter_must_hold: str = Field(..., min_length=1, description=(
         "What the letter must hold, for example: the balance, the payment plan, the format. A row for a vulnerable patient "
         "names the patient, for example: PAT-1167 vulnerability."))
@@ -54,7 +54,7 @@ class LetterRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Letter(ForgivingModel):
+class Letter(DraftModel):
     rows: list[LetterRow] = Field(..., min_length=1, description="One row for each thing the letter must hold, and a row of its own "
                                                                  "for a vulnerable patient.")
     letter_text: str = Field(..., min_length=1, description="The text of the letter to the patient, as the agent wrote it under "
@@ -83,9 +83,16 @@ class SendLetter(ForgivingModel):
     @field_validator("sent_by")
     @classmethod
     def _a_name(cls, value):
-        if not str(value).strip():
-            raise ValueError("a name is needed: the billing team leader who sends the letter")
-        return str(value).strip()
+        if not is_a_name(value):
+            raise ValueError("a name is needed: the billing team leader who sends the letter. Nothing was sent.")
+        return value.strip()
+
+    @field_validator("draft_version", mode="before")
+    @classmethod
+    def _a_number(cls, value):
+        if isinstance(value, bool):
+            raise ValueError("a version is a number, for example 1. Nothing was sent.")
+        return value
 
 
 def by_format(fmt: str) -> str:
@@ -422,7 +429,8 @@ def register(app, ctx: Ctx) -> None:
          "disagree; for the billing team leader, the policy is silent) and an optional summary. This is a draft: stored with a "
          "draft letter id from LTR-8621 upward, who wrote it, a time and a version number, with earlier versions kept. It sends "
          "nothing and changes no amount. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words "
-         "above, or no row or no letter text is sent. An id the system does not hold answers 404 and nothing is saved.")
+         "above, or no row or no letter text, or a blank one, is sent. An id the system does not hold answers 404 and nothing "
+         "is saved.")
     def save_patient_letter(body: Letter, bill_id: str = bil_p):
         b = bill_or_404(bill_id)
         with st.lock:
@@ -442,8 +450,8 @@ def register(app, ctx: Ctx) -> None:
          "letter from LTR-8601 upward with the bill, the patient, who sent it, when, to whom, in what format, the draft it came "
          "from and the text. With no version given, the latest saved draft is sent. Refused with 409 and \"No draft letter is "
          "saved for this bill. Nothing was sent.\" when no draft is saved; refused with 409, and nothing changed, when no saved "
-         "draft has the version given or that version is already recorded as sent. Refused with 422 when no name is given. It "
-         "changes no amount on the bill.")
+         "draft has the version given or that version is already recorded as sent. Refused with 422 when no name is given, or "
+         "one with no letter in it. It changes no amount on the bill.")
     def send_patient_letter(body: SendLetter, bill_id: str = bil_p):
         b = bill_or_404(bill_id)
         drafts = b.get("letter_drafts", [])
