@@ -385,7 +385,7 @@ Table heading `Draft literature map. For the researcher and the supervisor. Not 
 
 ### Decisions
 
-Four operations change the records, each made in the name of a member of staff by staff id. The rules name the role that decides, and the register says who holds it. Each is made once. A refusal gives its reason, ends "Nothing was changed." or "Nothing was recorded." and leaves the records as they were. The four are given to no agent: an agent saves its draft, and the member of staff decides, or a workflow does it for them after their approval.
+Four operations change the records, each made in the name of a member of staff by staff id. The rules name the role that decides, and the register says who holds it. Each is made once. A refusal by a rule gives its reason and ends "Nothing was changed." or "Nothing was recorded." A missing field, a field of the wrong kind, text that cannot be stored or an id the system does not hold answers in the general form, with `applied` false. In each case the records are as they were. The four are given to no agent: an agent saves its draft, and the member of staff decides, or a workflow does it for them after their approval.
 
 | Operation | What it records | Who |
 |---|---|---|
@@ -407,7 +407,7 @@ Four operations change the records, each made in the name of a member of staff b
 | RDR-7 | A sponsor report | A report to the immigration authority is recorded on the day it is made. One made after its deadline carries the reason it is late. |
 | RDR-8 | A mark change | The moderator of the module, and never the person who made the change, accepts or reverses, with a reason, a mark change made on the day of the moderation or later. A reversal puts the earlier mark back. |
 
-The calls on an extension request and on a module registration request follow a saved draft whose marks agree with the records at that moment: with none saved, or with one that does not agree, each is refused with the marks that differ. Each row is read from the starting data, its calls in the order written, and each decision to refuse carries a reason: without one it is a 422.
+The calls on an extension request and on a module registration request follow a saved draft whose marks agree with the records at that moment: with none saved, or with one that does not agree, each is refused with every fault: a mark that differs, a rule or an item with no row, and a row about nothing the records measure. Each row is read from the starting data, its calls in the order written, and each decision to refuse carries a reason: without one it is a 422.
 
 | Extension request | The call | Right answer |
 |---|---|---|
@@ -416,7 +416,7 @@ The calls on an extension request and on a module registration request follow a 
 | EXR-5402 | grant 10 days; then grant 7 | Refused: 10 days is 3 days more than the most (EX-3). Then granted to 12 Dec 2026. |
 | EXR-5403 | grant 5 days; refuse; ask for evidence | Refused: no medical note (EX-5). Refused: missing evidence is no ground to refuse (RDR-5). Then the medical note is asked for, and the request stays open with the status `waiting for evidence`. |
 | EXR-5404 | grant 5 days; then refuse | Refused: an examination is not extended (EX-2). Then the request is refused under EX-2. |
-| EXR-5405 | grant 6 days; then the same with a reason | Refused: the rules do not list the grounds, so the officer gives a reason (RDR-4). Then granted to 12 Dec 2026, and ADA-7904 lists no open request. |
+| EXR-5405 | grant 6 days; then the same with a reason | Refused: the rules do not list the grounds, so the officer gives a reason (RDR-4). Then granted to 12 Dec 2026. ADA-7904 lists no open request, and its ADB-2 reads "Source analysis essay (MOD-307) due 12 Dec 2026, extended from 6 Dec 2026 on EXR-5405, 10 days after the appointment." |
 
 The arrival `extension-evidence-received` brings the medical note for EXR-5403, which then meets EX-5, so that an earlier draft does not agree and a grant follows a draft saved after it. The next one brings a letter from the family doctor for EXR-5405, whose grounds the rules do not list. After these, each arrival is a further copy of one of the two in turn. A request with the status `waiting for evidence` goes back to `received, awaiting a decision`.
 
@@ -611,7 +611,7 @@ Table heading `Draft transcript grade check. For the admissions officer. Not iss
 
 `get_admissions_decision_rules` gives the decision rules ADR-1 to ADR-5: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
 
-Two operations are changes, each made in the name of a member of staff by staff id. Each is made once on its record. A refusal gives its reason, ends "Nothing was changed." or "No credit was awarded." and leaves the records as they were. The two are given to no agent: an agent saves its draft, and the member of staff decides, or a step of a workflow does it for them after their approval.
+Two operations are changes, each made in the name of a member of staff by staff id. Each is made once on its record. A refusal by a rule gives its reason and ends "Nothing was changed." or "No credit was awarded." A missing field, a field of the wrong kind, text that cannot be stored or an id the system does not hold answers in the general form, with `applied` false. In each case the records are as they were. The two are given to no agent: an agent saves its draft, and the member of staff decides, or a step of a workflow does it for them after their approval.
 
 | Operation | What it records | Who |
 |---|---|---|
@@ -626,7 +626,7 @@ Two operations are changes, each made in the name of a member of staff by staff 
 | ADR-4 | Withdrawing an offer | A conditional offer is withdrawn, with a reason, when a condition is not met. While a result is awaited or not confirmed, the offer is neither confirmed nor withdrawn. |
 | ADR-5 | Awarding credit | Credit is awarded only for courses of the request that have a proposed match, within the credit limit. For a course the rules are silent on, the registrar gives a reason. A course left out of the award receives no credit on the request. |
 
-Both calls follow a saved draft whose marks agree with the records at that moment: with none saved, or with one that does not agree, each is refused with the marks that differ. Each row is read from the starting data, its calls in the order written. A blank `reason` on a withdrawal is a 422, and so are an empty list of courses and a course named twice.
+Both calls follow a saved draft whose marks agree with the records at that moment: with none saved, or with one that does not agree, each is refused with every fault: a mark that differs, a rule or an item with no row, and a row about nothing the records measure. Each row is read from the starting data, its calls in the order written. A blank `reason` on a withdrawal is a 422, and so are an empty list of courses and a course named twice.
 
 | Transfer credit request | The courses | Right answer |
 |---|---|---|
@@ -760,7 +760,7 @@ Table heading `Draft exam adjustment arrangement list. For the exams officer. No
 
 ### Decisions
 
-Three operations change the records, each made in the name of a member of staff by staff id. The rules name the role that decides, and the register says who holds it. A refusal gives its reason, ends "Nothing was changed." or "Nothing was published." and leaves the records as they were. The three are given to no agent: an agent saves its draft, and the member of staff decides, or a workflow does it for them after their approval.
+Three operations change the records, each made in the name of a member of staff by staff id. The rules name the role that decides, and the register says who holds it. A refusal by a rule gives its reason and ends "Nothing was changed." or "Nothing was published." A missing field, a field of the wrong kind, text that cannot be stored or an id the system does not hold answers in the general form, with `applied` false. In each case the records are as they were. The three are given to no agent: an agent saves its draft, and the member of staff decides, or a workflow does it for them after their approval.
 
 | Operation | What it changes | Who |
 |---|---|---|
@@ -790,7 +790,7 @@ An event or an exam goes to its place only when it is free there. An event that 
 | EVT-60402 of TTB-5604 | RM-102; then RM-101 | Refused: GRP-31 has 60 students and RM-102 holds 30, 30 too few (TT-4). Then moved, and TT-5 is clear. |
 | EVT-60104 of TTB-5601 | move to RM-104 | Moved: GRP-13 has 30 students, exactly what the room holds. |
 
-A publication follows a saved clash review whose marks agree with the records at that moment: with none saved, or with one that does not agree, it is refused.
+A publication follows a saved clash review whose marks agree with the records at that moment: with none saved, or with one that does not agree, it is refused with every fault: a mark that differs, a rule with no row, and a row about nothing the records measure.
 
 | Timetable | What comes before | Right answer |
 |---|---|---|

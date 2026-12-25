@@ -8,12 +8,12 @@ from datetime import date
 from fastapi import Path
 from pydantic import Field
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_records import course_of, programme_of
 from ..seed_transfer import CREDIT_LIMIT, RECENT_YEARS
 from . import decisions as dc
-from .shared import draft_operations, join, measure, plural, received_only, worked
+from .shared import StoredModel, draft_operations, join, measure, plural, received_only, worked
 
 MARKS = ("proposed match", "not met", "not in the table", "cannot tell", "rules silent", "within the limit",
          "over the limit")
@@ -26,7 +26,7 @@ DRAFTS = {"evaluation_drafts": "transfer_credit_evaluations"}
 NOTHING = "No credit was awarded."
 
 
-class CreditAward(ForgivingModel):
+class CreditAward(StoredModel):
     courses: list[str] = Field(..., min_length=1, description=(
         "The codes of the incoming courses credit is awarded for, as the transcript gives them, for example BWC 110. Each "
         "once."))
@@ -190,7 +190,8 @@ def install(app, ctx: Ctx):
          "credit on it. No application is changed. A refusal gives the reason and awards nothing. 404: a transfer credit "
          "request or a member of staff not held. 422: courses empty, with a blank, or naming a course twice; awarded_by "
          "blank. 409: the person is not the registrar (ADR-1); credit was awarded on the request already, the draft "
-         "version is not saved, or a mark in it does not agree with the records (ADR-2); a course that is not one of the "
+         "version is not saved, or does not agree with the records: a mark that differs, a course or a rule with no row, or "
+         "a row about nothing the records measure (ADR-2); a course that is not one of the "
          "request (ADR-5), is not in the articulation table (TCE-1), has a grade below the minimum (TCE-2), carries fewer "
          "credits than the module (TCE-3), was completed more than 7 years before the request (TCE-4) or has no grade or "
          "no credits on the transcript (TCE-6); a course graded pass or fail, which the rules are silent on, without a "

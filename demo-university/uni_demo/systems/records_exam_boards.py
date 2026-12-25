@@ -8,11 +8,11 @@ from typing import Literal
 from fastapi import Path
 from pydantic import Field
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_records import course_of, programme_of, staff_of
 from . import decisions as dc
-from .shared import draft_operations, join, measure, plural, received_only, worked
+from .shared import StoredModel, draft_operations, join, measure, plural, received_only, worked
 
 MARKS = ("ready", "marks missing", "not moderated", "changed after moderation", "cannot tell")
 PROPOSALS = ("for the exam board secretary, a record to confirm",
@@ -23,7 +23,7 @@ PROPOSALS = ("for the exam board secretary, a record to confirm",
 DRAFTS = {"check_drafts": "exam_board_readiness_checks"}
 
 
-class MarkChangeDecision(ForgivingModel):
+class MarkChangeDecision(StoredModel):
     decision: Literal["accept", "reverse"] = Field(..., description="accept keeps the changed mark; reverse puts the "
                                                                     "earlier mark back.")
     reason: str = Field(..., description="Why the change is accepted or reversed.")

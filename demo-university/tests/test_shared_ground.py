@@ -35,7 +35,7 @@ OPERATIONS = {
     "publish_timetable": ("tt_decision_rules", ("timetabling officer",)),
     "change_exam_booking": ("tt_decision_rules", ("exams officer",)),
 }
-BLANKS = ["", "   ", "\t\n", "\u00a0", "\u200b \ufeff"]
+BLANKS = ["", "   ", "\t\n", "\u00a0", "\u200b \ufeff", "\u3164", "\u2800 \u115f\u1160", "\uffa0", "\u0301 \ufe0f"]
 
 
 # ------------------------------------------------------------------ the reset
@@ -146,6 +146,46 @@ def test_a_blank_is_no_text_and_no_member_of_staff(blank):
 
 def test_text_keeps_its_words_and_loses_the_blanks_around_them():
     assert dc.said(" \u00a0two  words\n") == "two  words"
+    for text in ("Jose\u0301", "\ud55c\uad6d", "\u0939\u093f", "-", "7", "\U0001f600"):
+        assert dc.said(text) == text
+
+
+# ------------------------------------------------------------------ text that cannot be stored
+HALF = "ok \ud83d"  # half of a character pair: JSON can carry it, and no file or answer can
+
+
+def text_fields(doc: dict, schema: dict):
+    """The fields of a body that hold text or a list of texts."""
+    props = doc["components"]["schemas"][schema["$ref"].rsplit("/", 1)[1]]["properties"]
+    return [(n, p["type"] == "array") for n, p in props.items()
+            if p.get("type") == "string" or (p.get("type") == "array" and p["items"].get("type") == "string")]
+
+
+@pytest.mark.parametrize("system", ALL_SYSTEMS)
+def test_text_that_cannot_be_stored_is_refused_in_every_field_of_every_save_and_change(client, store, system):
+    doc, start, tried = client.get(f"/{system}/openapi.json").json(), json.dumps(store.data), set()
+    for path, item in doc["paths"].items():
+        for op in item.values():
+            if op["x-effect"] == "read":
+                continue
+            for name, many in text_fields(doc, op["requestBody"]["content"]["application/json"]["schema"]):
+                r = client.post(f"/{system}" + re.sub(r"{\w+}", "NONE-1", path),
+                                headers={**H, "Content-Type": "application/json"},
+                                content=json.dumps({name: [HALF] if many else HALF}))
+                assert r.status_code == 422 and r.json()["applied"] is False, (path, name, r.text)
+                assert f"{name} holds a character that cannot be stored" in r.json()["detail"], (path, r.text)
+                assert r.json()["detail"].endswith("Nothing was changed.")
+                tried.add(op["operationId"])
+    held = {op["operationId"] for item in doc["paths"].values() for op in item.values() if op["x-effect"] != "read"}
+    assert tried == held and json.dumps(store.data) == start
+
+
+def test_a_row_of_a_draft_with_text_that_cannot_be_stored_is_refused(client, store):
+    row = {"item": "EX-1", "what_the_records_show": HALF, "source": "-", "mark": "met"}
+    r = client.post("/records/extensions/requests/EXR-5401/reviews", headers={**H, "Content-Type": "application/json"},
+                    content=json.dumps({"rows": [row], "proposal": "for the extensions officer, every rule met"}))
+    assert r.status_code == 422 and "what_the_records_show holds a character" in r.json()["detail"]
+    assert "review_drafts" not in store.data["rc_extension_requests"]["EXR-5401"]
 
 
 def test_a_member_of_staff_is_held_and_has_the_role():
@@ -274,6 +314,26 @@ def test_the_read_of_the_rules_gives_the_words_and_the_roles(tried):
     assert body["items"][0]["roles"]["decide_extension_request"] == ["extensions officer"]
     st.data["rc_decision_rules"] = {}
     assert client.get("/decisions/rules", headers=H).json()["count"] == 0
+
+
+# ------------------------------------------------------------------ what the descriptions say
+def descriptions(client) -> dict:
+    return {op["operationId"]: op["description"] for system in ALL_SYSTEMS
+            for item in client.get(f"/{system}/openapi.json").json()["paths"].values() for op in item.values()}
+
+
+def test_a_change_that_follows_a_draft_names_every_fault_that_stops_it(client):
+    said = descriptions(client)
+    for name in ("decide_extension_request", "decide_module_registration", "decide_conditional_offer",
+                 "award_transfer_credit", "publish_timetable", "send_finance_enquiry_reply", "settle_withdrawal"):
+        for words in ("a mark that differs", "with no row", "a row about no"):
+            assert words in said[name], (name, words)
+
+
+def test_the_two_finance_reads_name_what_a_change_leaves_on_the_record(client):
+    said = descriptions(client)
+    assert "carries reply_sent" in said["get_finance_enquiry_review"]
+    assert "carries settlement" in said["get_withdrawal_fee_review"]
 
 
 # ------------------------------------------------------------------ the names of the drafts

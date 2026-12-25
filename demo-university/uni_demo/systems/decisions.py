@@ -16,14 +16,16 @@ from ..seed_records import staff_of
 from .shared import join, plural
 
 NOTHING = "Nothing was changed."
+SHOWS_NOTHING = "\u115f\u1160\u2800\u3164\uffa0"  # the fillers of Hangul and the blank of Braille, which are no spaces by category
 
 
 # ------------------------------------------------------------------ words
 def said(text) -> str:
     """The text without the blanks around it, or an empty string when it says nothing. Spaces, tabs, line ends,
-    non-breaking spaces and characters that show nothing are all blanks."""
+    non-breaking spaces and characters that show nothing are all blanks, and so is an accent with no letter under it."""
     text = str(text or "").strip()
-    return text if any(not c.isspace() and unicodedata.category(c) not in ("Cf", "Cc") for c in text) else ""
+    return text if any(not c.isspace() and c not in SHOWS_NOTHING and
+                       unicodedata.category(c) not in ("Cf", "Cc", "Mn", "Me", "Mc") for c in text) else ""
 
 
 def refused(reason: str, nothing: str = NOTHING) -> HTTPException:

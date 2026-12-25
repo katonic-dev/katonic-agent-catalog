@@ -9,12 +9,12 @@ from typing import Literal
 from fastapi import Path
 from pydantic import Field
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_records import course_of, programme_of, student_of
 from ..seed_registration import PASS_MARK
 from . import decisions as dc
-from .shared import draft_operations, join, measure, plural, received_only, worked
+from .shared import StoredModel, draft_operations, join, measure, plural, received_only, worked
 
 MARKS = ("held", "missing", "cannot tell", "no clash", "clash", "places left", "full")
 PROPOSALS = ("for the registry officer, a mark to confirm",
@@ -25,7 +25,7 @@ PROPOSALS = ("for the registry officer, a mark to confirm",
 DRAFTS = {"check_drafts": "module_registration_checks"}
 
 
-class RegistrationDecision(ForgivingModel):
+class RegistrationDecision(StoredModel):
     decision: Literal["register", "refuse"] = Field(..., description="register or refuse.")
     reason: str = Field("", description="Why. Needed with refuse.")
     draft_version: int = Field(..., ge=1, description="The version of the saved module registration check the decision "
@@ -182,8 +182,9 @@ def install(app, ctx: Ctx):
          "answer gives any hold on the student's record, which the registration rules do not turn on. A refusal of the "
          "call gives the reason and changes nothing. 404: a module registration request or a member of staff not held. "
          "422: decided_by blank, or refuse without a reason. 409: the person is not the registry officer (RDR-1); the "
-         "request is decided already (RDR-3); the draft version is not saved, or a mark in it does not agree with the "
-         "records (RDR-2); register when a prerequisite is missing or its mark is not confirmed (MRR-1), a session clashes "
+         "request is decided already (RDR-3); the draft version is not saved, or does not agree with the records: a "
+         "mark that differs, a prerequisite or a rule with no row, or a row about nothing the records measure (RDR-2); "
+         "register when a prerequisite is missing or its mark is not confirmed (MRR-1), a session clashes "
          "(MRR-2) or no place is left (MRR-3); refuse when every rule is met, or when a mark not yet confirmed is all that "
          "stands in the way (RDR-5).")
     def decide_module_registration(body: RegistrationDecision, request_id: str = mrq_p):

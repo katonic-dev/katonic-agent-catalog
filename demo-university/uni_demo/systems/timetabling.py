@@ -11,11 +11,11 @@ from typing import Literal
 from fastapi import Path
 from pydantic import Field
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_date
 from ..seed_records import school_of, who
 from . import decisions as dc
-from .shared import draft_operations, join, measure, plural, received_only, worked
+from .shared import StoredModel, draft_operations, join, measure, plural, received_only, worked
 
 KEY = "timetabling"
 TITLE = "Timetabling and workload"
@@ -39,7 +39,7 @@ PARTS: list = [timetabling_workload, timetabling_exams, timetabling_adjustments]
 CLOCK = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"  # a time of day, 00:00 to 23:59
 
 
-class EventMove(ForgivingModel):
+class EventMove(StoredModel):
     room_id: str | None = Field(None, description="The room to move to, for example RM-102. Leave it out to keep the room.")
     day: Literal[DAYS] | None = Field(None, description=(  # type: ignore[valid-type]
         "The day of the teaching week, day 1 to day 5. Leave it out to keep the day."))
@@ -50,7 +50,7 @@ class EventMove(ForgivingModel):
     moved_by: str = Field(..., description="The staff id of the timetabling officer, for example STF-407.")
 
 
-class Publication(ForgivingModel):
+class Publication(StoredModel):
     draft_version: int = Field(..., ge=1, description="The version of the saved clash review the publication follows.")
     reason_for_other_events: str = Field("", description=(
         "Why the timetable is published with an event of a kind the rules do not cover. Needed where TT-6 is rules "
@@ -293,7 +293,8 @@ def build(ctx: Ctx):
          "review. The status goes to published, the timetable keeps who published it and when, and its events cannot "
          "be moved. A refusal gives the reason and publishes nothing. 404: a timetable or a member of staff not held. "
          "422: published_by blank. 409: the person is not the timetabling officer (TDR-1); the timetable is published "
-         "already; the draft version is not saved, or a mark in it does not agree with the records; a rule finds a clash "
+         "already; the draft version is not saved, or does not agree with the records: a mark that differs, a rule with no "
+         "row, or a row about nothing the records measure; a rule finds a clash "
          "(TT-1 to TT-4) or an event is not complete (TT-5); the timetable holds an event of a kind the rules do not cover "
          "and reason_for_other_events is blank (TT-6), or that reason is given where there is no such event (TDR-3); the "
          "school has another published timetable for the term (TDR-3); a room, a member of staff or a student group is in "

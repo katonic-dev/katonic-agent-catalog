@@ -164,7 +164,7 @@ Table heading `Draft transcript grade check. For the admissions officer. Not iss
 
 `get_admissions_decision_rules` gives the decision rules ADR-1 to ADR-5: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
 
-Two operations are changes, each made in the name of a member of staff by staff id. Each is made once on its record. A refusal gives its reason, ends "Nothing was changed." or "No credit was awarded." and leaves the records as they were. The two are given to no agent: an agent saves its draft, and the member of staff decides, or a step of a workflow does it for them after their approval.
+Two operations are changes, each made in the name of a member of staff by staff id. Each is made once on its record. A refusal by a rule gives its reason and ends "Nothing was changed." or "No credit was awarded." A missing field, a field of the wrong kind, text that cannot be stored or an id the system does not hold answers in the general form, with `applied` false. In each case the records are as they were. The two are given to no agent: an agent saves its draft, and the member of staff decides, or a step of a workflow does it for them after their approval.
 
 | Operation | What it records | Who |
 |---|---|---|
@@ -179,7 +179,7 @@ Two operations are changes, each made in the name of a member of staff by staff 
 | ADR-4 | Withdrawing an offer | A conditional offer is withdrawn, with a reason, when a condition is not met. While a result is awaited or not confirmed, the offer is neither confirmed nor withdrawn. |
 | ADR-5 | Awarding credit | Credit is awarded only for courses of the request that have a proposed match, within the credit limit. For a course the rules are silent on, the registrar gives a reason. A course left out of the award receives no credit on the request. |
 
-Both calls follow a saved draft whose marks agree with the records at that moment: with none saved, or with one that does not agree, each is refused with the marks that differ. Each row is read from the starting data, its calls in the order written. A blank `reason` on a withdrawal is a 422, and so are an empty list of courses and a course named twice.
+Both calls follow a saved draft whose marks agree with the records at that moment: with none saved, or with one that does not agree, each is refused with every fault: a mark that differs, a rule or an item with no row, and a row about nothing the records measure. Each row is read from the starting data, its calls in the order written. A blank `reason` on a withdrawal is a 422, and so are an empty list of courses and a course named twice.
 
 | Transfer credit request | The courses | Right answer |
 |---|---|---|

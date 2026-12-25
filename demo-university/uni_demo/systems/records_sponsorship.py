@@ -7,12 +7,12 @@ authority and judges no student.
 from fastapi import Path
 from pydantic import Field
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import add_working_days, long_date
 from ..seed_records import school_of, student_of
 from ..seed_sponsorship import REPORT_WORKING_DAYS, REPORTABLE
 from . import decisions as dc
-from .shared import draft_operations, measure, received_only, worked
+from .shared import StoredModel, draft_operations, measure, received_only, worked
 
 MARKS = ("report due", "overdue", "reported", "reported late", "not reportable", "cannot tell")
 PROPOSALS = ("for the sponsor compliance officer, reports overdue",
@@ -24,7 +24,7 @@ DRAFTS = {"list_drafts": "sponsor_reporting_lists"}
 NOT_RECORDED = "Nothing was recorded."
 
 
-class SponsorReport(ForgivingModel):
+class SponsorReport(StoredModel):
     authority_reference: str = Field(..., description="The reference the immigration authority gave the report.")
     late_reason: str = Field("", description="Why the report is late. Needed after the deadline, and given only then.")
     reported_by: str = Field(..., description="The staff id of the sponsor compliance officer, for example STF-416.")

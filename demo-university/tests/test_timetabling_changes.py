@@ -9,7 +9,7 @@ from conftest import H, TODAY, make_env
 from uni_demo.app import create_app
 from uni_demo.seed_common import long_date
 
-BLANKS = ["", "   ", "\t\n", "\u00a0", "\u200b \ufeff"]
+BLANKS = ["", "   ", "\t\n", "\u00a0", "\u200b \ufeff", "\u3164", "\u2800 \u115f\u1160", "\uffa0", "\u0301 \ufe0f"]
 # Every kind of day: a month end, 1 January, weekends, public holidays, 29 February, the first days of April, year ends.
 DATES = ["2026-12-25", "2026-12-31", "2027-01-01", "2027-01-31", "2027-03-09", "2027-04-01", "2027-04-04", "2027-06-22",
          "2027-11-30", "2028-02-29", "2028-03-01", "2028-04-02", "2028-07-15", "2028-12-31"]
@@ -278,6 +278,19 @@ def test_exm_72033_is_booked_with_the_words_of_the_exams_officer(tt):
     done(tt.book("EXS-7203", "EXM-72033", room_id="RM-101", other_arrangement="Room 3.12 is kept beside it."))
     sentence = tt.adjustments("EAD-7302")["EAJ-7321"]["sentence"]
     assert words not in sentence and "Room 3.12" in sentence
+
+
+def test_a_room_that_provides_every_adjustment_takes_the_words_off_the_exam(tt):
+    held = next(x for x in tt.st.data["tt_exam_timetables"]["EXS-7203"]["exams"] if x["id"] == "EXM-72033")
+    done(tt.book("EXS-7203", "EXM-72033", room_id="RM-105", other_arrangement="A laptop is set up at the desk."))
+    assert "other_arrangement" in held
+    for group in ("GRP-11", "GRP-12"):
+        tt.st.data["tt_groups"][group]["size"] = 20
+    tt.st.data["tt_room_facilities"]["facilities of RM-103"]["provides"].append("rest area")
+    body = done(tt.book("EXS-7203", "EXM-72033", room_id="RM-103"))
+    assert "other_arrangement" not in body["exam"] and "other_arrangement" not in held
+    row = tt.adjustments("EAD-7302")["EAJ-7321"]
+    assert row["standing"] == "provided" and "another way" not in row["sentence"]
 
 
 def test_exm_72023_is_not_moved_back_to_back_nor_onto_another_school(tt):

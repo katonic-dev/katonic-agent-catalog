@@ -10,12 +10,26 @@ each agent is a draft kept with its author, a time and a version number; it chan
 from typing import Annotated, Callable, Literal
 
 from fastapi import FastAPI
-from pydantic import Field, StringConstraints, create_model, field_validator
+from pydantic import Field, StringConstraints, create_model, field_validator, model_validator
 
 from ..common import ForgivingModel, listing, reg
 
 # Text that must say something: the spaces around it are taken off before its length is checked.
 Said = Annotated[str, StringConstraints(strip_whitespace=True)]
+
+
+class StoredModel(ForgivingModel):
+    """The body of a save or a change. JSON can carry half of a character pair, such as \\ud83d without its other half,
+    and no answer and no state file can. Text with one is refused here, before anything is looked up or written."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _text_can_be_stored(cls, data):
+        for name, value in data.items() if isinstance(data, dict) else ():
+            for text in value if isinstance(value, list) else [value]:
+                if name in cls.model_fields and isinstance(text, str) and any("\ud800" <= c <= "\udfff" for c in text):
+                    raise ValueError(f"{name} holds a character that cannot be stored. Nothing was changed.")
+        return data
 
 
 def flat(text) -> str:
@@ -99,7 +113,7 @@ def draft_models(name: str, marks: tuple, proposals: tuple, item_words: str):
         return clean_choice(value, proposals)
 
     row = create_model(
-        f"{name}Row", __base__=ForgivingModel,
+        f"{name}Row", __base__=StoredModel,
         __validators__={"_mark_as_written": field_validator("mark", mode="before")(classmethod(_mark))},
         item=(Said, Field(..., min_length=1, description=f"What the row is about: {item_words}, by its id and title.")),
         what_the_records_show=(Said, Field(..., min_length=1, description="What the records show for the row, in one line, "
@@ -108,7 +122,7 @@ def draft_models(name: str, marks: tuple, proposals: tuple, item_words: str):
         mark=(mark_type, Field(..., description="One of: " + ", ".join(marks) + ".")),
     )
     body = create_model(
-        name, __base__=ForgivingModel,
+        name, __base__=StoredModel,
         __validators__={"_proposal_as_written": field_validator("proposal", mode="before")(classmethod(_proposal))},
         rows=(list[row], Field(..., min_length=1, description="One row for each row of the reply's table, in order.")),
         proposal=(proposal_type, Field(..., description="One of: " + "; ".join(proposals) + ". Send the words without "
