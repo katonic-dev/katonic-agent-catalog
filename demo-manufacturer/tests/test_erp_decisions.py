@@ -203,7 +203,7 @@ def test_of_two_ready_orders_the_first_released_goes(client):
     client.post("/admin/simulate/order-planned", headers=H)
     saved = draft(client, "PRO-7101")
     assert release(client, "PRO-7170").status_code == 200
-    not_released(client, "PRO-7101", version=saved, says=("10 reserved for PRO-7170, 10 available; short by 10", "(DR-12)"))
+    not_released(client, "PRO-7101", version=saved, says=("10 reserved for PRO-7170 (DR-12), 10 available; short by 10", "(DR-12)"))
 
 
 def test_a_reservation_counts_for_every_order_but_its_own(client):
@@ -215,11 +215,11 @@ def test_a_reservation_counts_for_every_order_but_its_own(client):
                                 "reserved for it.")
     row = material(client, "PRO-7105", "ITM-2207")
     assert row["facts"] == {"needed": 8, "available": 0, "reserved": 20, "short_by": 8} and row["standing"] == "short"
-    assert "15 allocated to other orders, 20 reserved for PRO-7101, 0 available; short by 8." in row["sentence"]
+    assert "15 allocated to other orders, 20 reserved for PRO-7101 (DR-12), 0 available; short by 8." in row["sentence"]
     bearings = material(client, "PRO-7102", "ITM-2205")
     assert bearings["standing"] == "ready" and bearings["facts"]["available"] == 50
     stock = check(client, "/alternate-proposals/ALT-8101")["check_rows"][-1]
-    assert stock["sentence"].startswith("ITM-2207 Casing gasket, CP-40 35 on hand, 15 allocated, 20 reserved for PRO-7101; ")
+    assert stock["sentence"].startswith("ITM-2207 Casing gasket, CP-40 35 on hand, 15 allocated, 20 reserved for PRO-7101 (DR-12); ")
 
 
 def test_exactly_the_quantity_left_is_enough_and_one_more_is_not(client, store):
@@ -231,7 +231,7 @@ def test_exactly_the_quantity_left_is_enough_and_one_more_is_not(client, store):
     r = release(client, "PRO-7170")
     assert r.status_code == 200
     row = material(client, "PRO-7105", "ITM-2207")
-    assert row["facts"]["reserved"] == 30 and "30 reserved for PRO-7101 and PRO-7170" in row["sentence"]
+    assert row["facts"]["reserved"] == 30 and "30 reserved for PRO-7101 and PRO-7170 (DR-12)" in row["sentence"]
 
 
 def test_an_order_in_the_outlook_is_counted_once_and_another_order_takes_from_the_stock(client, store):
@@ -242,7 +242,7 @@ def test_an_order_in_the_outlook_is_counted_once_and_another_order_takes_from_th
                                               "by": "EMP-401", "on": TODAY}
     row = check(client, "/planning-groups/PLG-6102")["check_rows"][0]
     assert row["standing"] == "short" and row["facts"]["held_up"] == ["PRO-7202"]
-    assert "22 on hand, 4 allocated, 16 reserved for PRO-7208, 2 available" in row["sentence"]
+    assert "22 on hand, 4 allocated, 16 reserved for PRO-7208 (DR-12), 2 available" in row["sentence"]
 
 
 def test_a_release_rests_on_a_saved_check_that_still_holds(client):

@@ -17,7 +17,8 @@ RULES_OF = {"erp": [1, 2, 3, 12, 13, 16], "qms": [1, 2, 3, 4, 5, 6, 7, 15], "cmm
             "ehs": [1, 2, 14]}
 RULES_PAGE = {"erp": "erp-8-decisions", "qms": "qms-13-decisions", "cmms": "cmms-6-decisions", "mes": "mes-6-decisions",
               "ehs": "ehs-2-decisions"}
-BLANKS = ["", "   ", "\t\n", "\u00a0", "\u200b", " \u00a0\t\u3000\ufeff", "\u3164"]
+BLANKS = ["", "   ", "\t\n", "\u00a0", "\u200b", " \u00a0\t\u3000\ufeff", "\u3164", "\u034f", "\ufe0f", "\ufe00 ",
+          "\u17b4", "\u17b5\u180b", "\U000e0100"]
 
 
 def refusal(call, *args, **kw) -> str:

@@ -134,7 +134,21 @@ def test_a_return_to_a_supplier_the_erp_does_not_hold_is_refused(client):
     refused(client, path, body, "SUP-3199, which the ERP does not hold", "(DR-4)")
 
 
+@pytest.mark.parametrize("mark", ["\u034f", "\ufe0f", "\u17b4", " \u17b5\t"])
+def test_words_of_only_an_invisible_mark_are_a_blank(client, mark):
+    for path, body in [(f"/{NCR}/NCR-8103/containment", {"action": mark, "recorded_by": "EMP-407"}),
+                       ("/corrective-actions/SCA-8505/effectiveness",
+                        {"result": "effective", "verified_by": "EMP-408", "findings": mark})]:
+        before = copy.deepcopy(data(client))
+        r = client.post(f"/qms{path}", headers=H, json=body)
+        assert r.status_code == 422 and "a blank says nothing. Nothing was changed." in r.text
+        assert data(client) == before
+
+
 def test_a_critical_characteristic_is_the_review_boards(client):
+    assert check(client, NCR, "NCR-8102")["decides"] == (
+        "The material review board decides the disposition, and the quality manager EMP-415 Maren Ostby records it (DR-5).")
+    assert check(client, NCR, "NCR-8101")["decides"] == "The quality engineer EMP-406 Halvard Penn decides the disposition."
     path, body = dispose(client, "NCR-8102", "scrap")
     refused(client, path, body, "EMP-406 Halvard Penn is quality engineer, and this belongs to the quality manager (DR-5)")
     manager = {**body, "decided_by": "EMP-415"}
@@ -144,6 +158,8 @@ def test_a_critical_characteristic_is_the_review_boards(client):
             "(DR-4)")
     done = applied(client, path, {**manager, "board_minute": MINUTE}, qms_ncrs=["NCR-8102"])
     assert done["disposition"]["board_minute"] == MINUTE and done["disposition"]["by"] == "EMP-415"
+    assert check(client, NCR, "NCR-8102")["decides"] == (
+        "The disposition is recorded: scrap, by EMP-415 Maren Ostby on 30 Nov 2026.")
 
 
 def test_containment_comes_first_and_the_review_is_saved_again(client):
@@ -281,6 +297,7 @@ def test_an_action_not_effective_keeps_the_request_open(client):
     assert len(done["earlier_responses"]) == 1
     assert done["earlier_responses"][0]["response"] == held["response"]
     assert done["earlier_responses"][0]["response_received_on"] == held["response_received_on"]
+    assert done["earlier_responses"][0]["response_due"] == held["response_due"] == "2026-11-16"
     row = next(r for r in check(client, "suppliers", "SUP-3105")["check_rows"] if r["item"] == "SCA-8510")
     assert row["standing"] == "awaiting response"
     assert "an answer received 21 Nov 2026 was found not effective on 30 Nov 2026" in row["sentence"]

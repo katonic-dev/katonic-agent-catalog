@@ -23,14 +23,16 @@ from ..seed_erp import line_of, person_of, plant_of, who, work_centre_of
 from .checks import flat, plural
 
 NOTHING = "Nothing was changed."
-BLANKS = "\u115f\u1160\u2800\u3164\uffa0"  # letters and symbols that show as a blank
+# Letters, symbols and combining marks that show as a blank; the last are the variation selectors.
+BLANKS = frozenset("\u034f\u115f\u1160\u17b4\u17b5\u180b\u180c\u180d\u180f\u2800\u3164\uffa0").union(
+    map(chr, range(0xFE00, 0xFE10)), map(chr, range(0xE0100, 0xE01F0)))
 
 
 # ---------------------------------------------------------------- the fields of a body
 
 def clean(text: Any) -> Any:
-    """The text without blanks at either end: spaces, tabs, line ends, non-breaking and zero-width spaces. What is
-    not text is given back as it came; nothing at all is an empty text."""
+    """The text without blanks at either end: spaces, tabs, line ends, non-breaking and zero-width spaces, marks
+    that show nothing. What is not text is given back as it came; nothing at all is an empty text."""
     if text is None:
         return ""
     if not isinstance(text, str):

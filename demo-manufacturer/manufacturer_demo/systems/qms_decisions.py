@@ -218,10 +218,10 @@ def register(app, ctx: Ctx) -> None:
          "Record the effectiveness check of a corrective action (change)",
          "Record whether the corrective action a supplier answered with works. This is a change, made in the name of the "
          "supplier quality engineer. Effective closes the request. Not effective keeps it open: the answer moves to "
-         "earlier_responses with the findings, and the supplier has 10 working days for another. Nothing is sent to the "
-         "supplier. Refused with 409, and nothing changed: another role (DR-1); a request that is closed (DR-2); a request "
-         "the supplier has not answered, or a check before the day of the answer (DR-7). Blank findings or a blank name "
-         "answer 422. An id the QMS does not hold answers 404.")
+         "earlier_responses with the day it was due, the day it came and the findings, and the supplier has 10 working days "
+         "for another. Nothing is sent to the supplier. Refused with 409, and nothing changed: another role "
+         "(DR-1); a request that is closed (DR-2); a request the supplier has not answered, or a check before the day of the answer "
+         "(DR-7). Blank findings or a blank name answer 422. An id the QMS does not hold answers 404.")
     def record_effectiveness_check(body: EffectivenessCheck, request_id: str = Path(
             ..., description="The corrective action request's id, for example SCA-8505.")):
         with changing(ctx) as d:
@@ -242,7 +242,8 @@ def register(app, ctx: Ctx) -> None:
                 said = "The request is closed."
             else:
                 x.setdefault("earlier_responses", []).append(
-                    {"response": x["response"], "response_received_on": x["response_received_on"], "effectiveness": check})
+                    {"response": x["response"], "response_due": x["response_due"],
+                     "response_received_on": x["response_received_on"], "effectiveness": check})
                 x["response"], x["response_received_on"] = None, None
                 x["response_due"] = add_working_days(today(), AGAIN_DAYS)
                 said = f"The request stays open and another answer is due on {long_date(x['response_due'])}. Nothing was sent."

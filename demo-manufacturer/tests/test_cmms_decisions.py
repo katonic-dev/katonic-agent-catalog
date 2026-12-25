@@ -171,7 +171,12 @@ def test_a_scheduled_order_stays_open_and_shows_who_does_it(desk):
     held = desk.get("/work-orders/MWO-5101")
     assert held["status"] == "open" and held["scheduled"] == {"technician": "EMP-410", "repeat_failure_note": "",
                                                               "by": "EMP-409", "on": TODAY}
-    assert "scheduled, technician EMP-410 Anders Kell." in desk.worked("/work-orders/MWO-5101")["headline"]
+    pack = desk.worked("/work-orders/MWO-5101")
+    assert "scheduled, technician EMP-410 Anders Kell." in pack["headline"]
+    assert pack["decides"] == ("The job is scheduled for 30 Nov 2026, technician EMP-410 Anders Kell, by EMP-409 Brigid Folau "
+                               "on 30 Nov 2026.")
+    assert desk.worked("/work-orders/MWO-5104")["decides"] == (
+        "The maintenance planner EMP-409 Brigid Folau decides when the job is scheduled and who does it.")
     assert list(before) == list(changed(desk)) == ["cmms_work_orders"]
     assert changed(desk)["cmms_work_orders"]["changed"] == {"MWO-5101": ["pack_drafts", "planned_day", "scheduled"]}
     assert "A schedule is already recorded on MWO-5101, by EMP-409 Brigid Folau on 30 Nov 2026 (DR-2)" in desk.schedule(
@@ -244,6 +249,20 @@ def test_a_decline_gives_its_reason_and_names_only_what_the_review_names(desk):
     desk.save("/requests/MNR-5405")
     desk.decline("MNR-5405", 409, duplicate_of="MWO-5101")  # with no asset the review names no duplicate
     desk.decline("MNR-5405")
+
+
+def test_the_review_of_a_decided_request_gives_the_decision(desk):
+    still_open = "The maintenance planner EMP-409 Brigid Folau accepts or declines the request and sets its priority."
+    for rid in ("MNR-5406", "MNR-5401", "MNR-5402"):
+        assert desk.worked(f"/requests/{rid}")["decides"] == still_open
+        desk.save(f"/requests/{rid}")
+    desk.accept("MNR-5406")
+    desk.decline("MNR-5401")
+    desk.decline("MNR-5402", duplicate_of="MWO-5104")
+    by = "by EMP-409 Brigid Folau on 30 Nov 2026."
+    assert [desk.worked(f"/requests/{rid}")["decides"] for rid in ("MNR-5406", "MNR-5401", "MNR-5402", "MNR-5403")] == [
+        f"The request is accepted at priority 1, {by}", f"The request is declined, {by}", f"The request is declined, {by}",
+        still_open]
 
 
 def test_of_two_requests_that_are_duplicates_one_stays(desk):

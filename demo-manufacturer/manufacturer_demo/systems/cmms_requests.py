@@ -110,6 +110,7 @@ def request_review_of(d: dict, r: dict) -> dict:
     outcome = "" if not decided else (
         f", as work order {decided['work_order_id']}" if decided["decision"] == "accept" else
         f", as a duplicate of {decided['duplicate_of']}" if decided["duplicate_of"] else f": \"{decided['reason']}\"")
+    at = f" at priority {decided['priority']}" if decided and decided["decision"] == "accept" else ""
     asset_words = f"{a['id']} {a['name']}" if a else "no asset held"
     return {
         "headline": (f"{rid}: raised by {who(d, r['raised_by'])} on {long_date(r['raised_on'])} on {asset_words}; status "
@@ -117,7 +118,8 @@ def request_review_of(d: dict, r: dict) -> dict:
         "check_rows": rows,
         "standing_by_row": {x["item"]: x["standing"] for x in rows},
         "proposal_the_rules_give": proposal,
-        "decides": f"The maintenance planner {who(d, 'EMP-409')} accepts or declines the request and sets its priority.",
+        "decides": (f"The request is {r['status']}{at}, by {who(d, decided['by'])} on {long_date(decided['on'])}." if decided else
+                    f"The maintenance planner {who(d, 'EMP-409')} accepts or declines the request and sets its priority."),
     }
 
 

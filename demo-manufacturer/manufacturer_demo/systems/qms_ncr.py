@@ -165,6 +165,8 @@ def review_of(d: dict, r: dict) -> dict:
         "proposal_the_rules_give": proposal,
         "decides": (f"The disposition is recorded: {done['disposition']}, by {who(d, done['by'])} on "
                     f"{long_date(done['on'])}." if done else
+                    f"The material review board decides the disposition, and the quality manager {who(d, 'EMP-415')} records it "
+                    "(DR-5)." if spec and spec["class"] == "critical" else
                     f"The quality engineer {who(d, r['raised_by'])} decides the disposition."),
         "specification": spec,
         "earlier_window_starts": long_date(start),

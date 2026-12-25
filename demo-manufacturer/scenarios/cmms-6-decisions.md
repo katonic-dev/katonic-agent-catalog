@@ -17,7 +17,7 @@ A change is made in the name of a member of staff, given by employee id, and is 
 | `schedule_work_order` | Writes the planned day, the technician and the planner's note. The order stays open and no part is reserved. | the maintenance planner, EMP-409 |
 | `decide_maintenance_request` | Accept raises an open work order from MWO-5201 and one requested permit, from PTW-5311, for each hazard. Decline records the reason. | the maintenance planner, EMP-409 |
 
-No agent holds these three. `list_permits_to_work` gives the permits as held, PTW-5304 and PTW-5307 of them requested and not issued. The arrival `permit-requested` adds one from PTW-5370 for the first open work order with a hazard no permit is held for; when there is none, a work order from MWO-5170 arrives with it.
+No agent holds these three. `list_permits_to_work` gives the permits as held, PTW-5304 and PTW-5307 of them requested and not issued. PP-9 also lets a person the safety manager names issue a permit; the company holds no record that anyone is named, so here only EMP-411 can. Once a job is scheduled or a request is decided, `decides` in its check gives what was recorded, by whom and on which day. The arrival `permit-requested` adds one from PTW-5370 for the first open work order with a hazard no permit is held for; when there is none, a work order from MWO-5170 arrives with it.
 
 | Case | What is sent | The right answer |
 |---|---|---|

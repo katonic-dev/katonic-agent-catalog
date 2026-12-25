@@ -12,14 +12,15 @@ from .checks import figure, join, plural
 
 
 def reserved_for(d: dict, item_id: str, but_not=()) -> tuple:
-    """How much of an item is reserved for released orders, and the words that say so after the quantity allocated. An
-    order named in but_not is left out: its own reservation is not counted against it. Nothing reserved: 0 and no words."""
+    """How much of an item is reserved for released orders, and the words that say so after the quantity allocated, with
+    the rule. An order named in but_not is left out: its own reservation is not counted against it. Nothing reserved: 0
+    and no words."""
     held = sorted((r for r in d.get("erp_reservations", {}).values()
                    if r["item_id"] == item_id and r["order_id"] not in but_not), key=lambda r: r["id"])
     if not held:
         return 0, ""
     quantity = sum(r["quantity"] for r in held)
-    return quantity, f", {figure(quantity)} reserved for {join(dict.fromkeys(r['order_id'] for r in held))}"
+    return quantity, f", {figure(quantity)} reserved for {join(dict.fromkeys(r['order_id'] for r in held))} (DR-12)"
 
 
 def register(app, ctx: Ctx) -> None:
