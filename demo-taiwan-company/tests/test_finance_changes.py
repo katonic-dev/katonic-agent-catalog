@@ -134,6 +134,9 @@ def test_a_category_the_named_review_doubts_blocks_the_approval(client, store):
 
 @pytest.mark.parametrize("line, category, blocks", [
     ("1", "交際費", True), ("第1行", " 交際費。", True), ("０1", "交際費", True), ("1、2", "住宿費", True),
+    ("第一行", "交際費", True), ("一", "交際費", True), ("第二、一行", "交際費", True), ("第一行和第二行", "交際費", True),
+    ("第十一行", "交際費", False), ("第二十行", "交際費", False), ("第二行", "交際費", False), ("那一行", "交際費", False),
+    ("一" * 5000, "交際費", False),
     ("1", "交通費", False), ("1", "無法判斷", False), ("1", "", False), ("無", "交際費", False), ("", "交際費", False),
     ("11", "交際費", False), ("9" * 5000, "交際費", False)])
 def test_a_finding_blocks_only_when_it_names_the_line_and_another_category(client, line, category, blocks):
@@ -160,6 +163,58 @@ def test_a_duplicate_is_returned_by_the_finance_manager_only(client, store):
                 "SM00500101", "依 FYC-3 由財務部經理劉建宏（RNE-1301）退回")
     refused(client, store, path("FYD-5104", "decision"), decision("RNE-1301", outcome="退回"), 409, "FYC-3", "寫明理由")
     assert made(client, path("FYD-5104", "decision"), decision("RNE-1301", outcome="退回", note="重複"))["status"] == "已退回"
+
+
+def test_a_returned_claim_does_not_hold_back_the_other_claim_with_the_same_number(client, store):
+    """FYD-5102 comes back with an invoice number of FYD-5101. Once it is returned, FYD-5101 is approved; sent once more
+    with that number it is caught again."""
+    fix = {"line": 2, "invoice": invoice("SM00510102", 2430)}
+    give_back(client, "FYD-5102", "RNE-1201")
+    made(client, path("FYD-5102", "submissions"), sent("RNE-1202", fix))
+    version = reviewed(client, "FYD-5101")
+    refused(client, store, path("FYD-5101", "decision"), decision("RNE-1101", version), 409, "SM00510102", "FYD-5102 第2行", "FYR-6")
+    # While both wait, only the finance manager returns either of them.
+    refused(client, store, path("FYD-5101", "decision"), decision("RNE-1101", version, "退回", "重複"), 409, "RNE-1301")
+    give_back(client, "FYD-5102", "RNE-1301")
+    seen = progress(client, "FYD-5101")
+    assert seen["obstacles"] == [] and seen["next_step"] == "由核准人依 FYC-1 決定。"
+    # The review still shows where else the number stands, with the status of that claim.
+    shown = read(client, path("FYD-5101", "review"))["added_by_the_company"]["duplicate_invoices"]
+    assert [x["elsewhere"] for x in shown] == [[{"claim": "FYD-5102", "line": 2}]] and "已退回" in shown[0]["sentence"]
+    made(client, path("FYD-5101", "decision"), decision("RNE-1101", version))
+    made(client, path("FYD-5102", "submissions"), sent("RNE-1202", {"line": 2, "amount": 2430}))
+    assert any("SM00510102" in x and "FYD-5101" in x for x in progress(client, "FYD-5102")["obstacles"])
+    refused(client, store, path("FYD-5102", "decision"), decision("RNE-1201", reviewed(client, "FYD-5102")), 409, "SM00510102", "FYR-6")
+
+
+def test_a_number_on_two_lines_of_one_claim_holds_it_back_whatever_the_other_claims_are(client, store):
+    lines = store.data["fn_claims"]["FYD-5101"]["lines"]
+    lines[1]["invoice"]["number"] = lines[0]["invoice"]["number"]
+    refused(client, store, path("FYD-5101", "decision"), decision("RNE-1101", reviewed(client, "FYD-5101")), 409, "本單第2行", "FYR-6")
+
+
+def test_a_choice_is_read_with_a_full_stop_or_spaces_as_in_the_reviews(client, store):
+    version = reviewed(client, "FYD-5101")
+    for wrong in ("同意", "", "。", None, 1, ["核准"]):
+        refused(client, store, path("FYD-5101", "decision"), decision("RNE-1101", version, wrong), 422)
+    assert made(client, path("FYD-5101", "decision"), decision("RNE-1101", version, " 核准。"))["decision"]["outcome"] == "核准"
+    made(client, path("FYD-5106", "decision"), decision("RNE-1302", reviewed(client, "FYD-5106"), "退回。", "類別待更正。"))
+    answer = made(client, path("FYD-5106", "submissions"), sent("RNE-1101", {"line": 1, "category": "交際費。"}))
+    assert answer["claim"]["lines"][0]["category"] == "交際費"
+
+
+def test_the_limits_of_a_text_a_version_and_a_figure_answer_422_and_are_in_the_descriptions(client, store):
+    version = reviewed(client, "FYD-5101")
+    long = "文" * 2001
+    refused(client, store, path("FYD-5101", "decision"), decision("RNE-1101", version, note=long), 422, "note")
+    refused(client, store, path("FYD-5101", "decision"), decision("RNE-1101", 0), 422, "review_version")
+    refused(client, store, "/finance/vouchers/FYP-7001/reversal", {"reversed_by": "RNE-1301", "reason": long}, 422, "reason")
+    says = {op["operationId"]: op["description"] for ops in read(client, "/finance/openapi.json")["paths"].values()
+            for op in ops.values()}
+    for name, words in (("decide_expense_claim", ("2,000字", "版本號不是1以上的整數")), ("reverse_expense_voucher", ("2,000字",)),
+                        ("resubmit_expense_claim", ("新臺幣1元至10,000,000元", "數量不是1至366的整數", "2,000字"))):
+        for word in words:
+            assert word in says[name], (name, word)
 
 
 def test_a_duplicate_of_the_finance_manager_is_returned_by_the_finance_managers_manager(client, store):
@@ -281,7 +336,8 @@ def test_a_claim_that_is_not_returned_or_a_correction_that_corrects_nothing_is_r
     give_back(client, "FYD-5101", "RNE-1101")
     address = path("FYD-5101", "submissions")
     refused(client, store, address, sent("RNE-1102", {"line": 1, "amount": 3800, "category": "住宿費"}), 409, "完全相同")
-    refused(client, store, address, sent("RNE-1102", {"line": 3, "amount": 1}, {"line": 9, "amount": 1}), 409, "沒有第3和9行", "共2行")
+    refused(client, store, address, sent("RNE-1102", {"line": 3, "amount": 1}, {"line": 9, "amount": 1}), 409, "FYD-5101 沒有第3行和第9行，明細共2行。")
+    refused(client, store, address, sent("RNE-1102", {"line": 3, "amount": 1}), 409, "FYD-5101 沒有第3行，明細共2行。")
     refused(client, store, address, sent("RNE-9999", {"line": 1, "amount": 1}), 404, "RNE-9999")
     refused(client, store, path("FYD-5199", "submissions"), sent("RNE-1102", {"line": 1, "amount": 1}), 404, "FYD-5199")
     # A correction that still breaks a rule is taken as sent and measured.

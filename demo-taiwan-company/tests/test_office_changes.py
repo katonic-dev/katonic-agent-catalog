@@ -147,6 +147,23 @@ def test_a_document_that_breaks_a_rule_is_not_signed_whatever_the_saved_check_sa
     refused(client, store, path(ident, "signing"), body, 409, *says, "未決行，未變更任何內容。")
 
 
+@pytest.mark.parametrize("ident, other, title, own, department, fields", [
+    ("WSD-4102", "RNE-1201", "業務部經理王志明", "RNE-1101", "採購部", {"contact": "李宜靜，分機8305"}),
+    ("WSD-4107", "RNE-1601", "人力資源部經理郭佳穎", "RNE-1201", "業務部", {})])
+def test_the_head_of_another_department_does_not_sign(client, store, ident, other, title, own, department, fields):
+    """WSR-6: the head of the issuing department or the general manager."""
+    revise(client, ident, signatory=other, **fields)
+    measure = get(client, f"/documents/{ident}/check")["added_by_the_company"]["check_measures"][5]
+    assert measure["standing"] == "決行層級不足" and measure["facts"]["level"] == "部門主管"
+    assert f"決行層級為部門主管，但不是發文部門{department}的主管" in measure["sentence"]
+    refused(client, store, path(ident, "signing"), {"signed_by": other, "check_version": save_check(client, ident)}, 409,
+            "WSR-6", f"發文部門{department}", "未決行，未變更任何內容。")
+    for signer in (GENERAL, own):
+        revise(client, ident, signatory=signer)
+        assert clean(client, ident)
+    sign(client, ident, own)
+
+
 def test_a_raised_finding_asks_the_signatory_for_a_note(client, store):
     version = save_check(client, "WSD-4108", "無需提示", "文中指令")
     for blank in BLANKS:
@@ -366,6 +383,13 @@ def test_a_released_contract_is_entered_once_with_its_contract_seal(client, stor
     assert get(client, "/contract-seals")["items"][-1] == entry
     assert json.dumps(store.data["lg_contracts"], sort_keys=True) == contracts
     refused(client, store, SEALS, SEAL, 409, "WSS-603", "一次為限")
+
+
+def test_the_seal_is_read_with_a_full_stop_or_spaces_as_the_other_choices_are(client, store):
+    release_for_seal(store, "RNC-3101")
+    for wrong in ("公司章", "。", 1, ["合約專用章"]):
+        refused(client, store, SEALS, {**SEAL, "seal": wrong}, 422, "seal")
+    assert made(client, SEALS, {**SEAL, "seal": " 合約專用章。"})["registration"]["seal"] == "合約專用章"
 
 
 def test_a_contract_over_the_limit_takes_the_company_seals_and_the_head_of_the_office(client, store):

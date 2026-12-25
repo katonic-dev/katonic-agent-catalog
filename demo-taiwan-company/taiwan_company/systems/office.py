@@ -163,6 +163,11 @@ class Seal(TrimmedModel):
     copies: int = Field(..., ge=1, le=20, strict=True, description="用印的份數，1 至 20 的整數。")
     registered_by: Required = Field(..., description=f"登記人的員工編號，例如 RNE-1402。須為行政部人員；用{COMPANY_SEALS}的須為行政部經理。")
 
+    @field_validator("seal", mode="before")
+    @classmethod
+    def _seal_as_written(cls, value):
+        return clean_choice(value, (CONTRACT_SEAL, COMPANY_SEALS))
+
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
@@ -331,8 +336,11 @@ def build(ctx: Ctx):
         else:
             level = level_of(signer)
             facts = {"signatory": signer, "level": level, "required": need}
-            said = f"決行人為{named(d(), signer)}，決行層級為{level}；{kind}須由{allowed}決行"
-            if LEVELS.index(level) >= LEVELS.index(need):
+            # The head of another department does not sign for the issuing one.
+            other = level == need == DEPARTMENT_HEAD and signer != dep.get("head_id")
+            said = (f"決行人為{named(d(), signer)}，決行層級為{level}" + (f"，但不是發文部門{dep.get('name')}的主管" if other else "")
+                    + f"；{kind}須由{allowed}決行")
+            if LEVELS.index(level) >= LEVELS.index(need) and not other:
                 out.append(("WSR-6", MEETS, f"{did} 文頭", said + "，符合規定。", facts))
             else:
                 out.append(("WSR-6", LEVEL_SHORT, f"{did} 文頭", said + "，決行層級不足。", facts))
