@@ -91,7 +91,9 @@ def figures(d: dict, r: dict, measures: list[dict]) -> dict:
 
 class ReturnFiling(ForgivingModel):
     filed_by: PersonId = Field(..., description="The id of the hydrocarbon accountant who files, for example PER-3104.")
-    draft_version: Whole = Field(..., ge=1, description="The version of the saved production return that is filed.")
+    draft_version: Whole = Field(..., ge=1, description="The version of the saved production return the filing rests on. Its "
+                                                        "proposal must be the one the rules give; the figures filed are read "
+                                                        "again from the closed records.")
     late_reason: OptionalText = Field(None, description="Why the return is filed after its due day. Needed when it is late, and not "
                                                         "kept when it is not.")
 
@@ -110,7 +112,8 @@ def register(app, ctx) -> None:
     @reg(app, "post", "/returns/{period}/filing", "file_production_return",
          "File a month's production return with the licensing authority (change)",
          "Record one month's production return as filed, on the company date, by the hydrocarbon accountant, with the figures as "
-         "filed: the well lines, the field total and the flared gas. The rules are FPR-1 to FPR-4, AR-1 to AR-3 and AR-14. A "
+         "filed: the well lines, the field total and the flared gas, read again from the closed records. The rows of the saved "
+         "return are not compared with them. The rules are FPR-1 to FPR-4, AR-1 to AR-3 and AR-14. A "
          "return filed on its due day is in time. Refused with 409, and nothing changed, when the return is already filed; the "
          "person is not held or does not hold the authority of the hydrocarbon accountant; no production return is saved with that "
          "version; the saved return proposes something else than the rules give when read again; any row is a gap, does not agree or "

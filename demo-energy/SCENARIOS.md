@@ -43,7 +43,7 @@ A decision is a change made in the name of a person. The decision rules AR-1 to 
 | AR-4 | A permit is authorised by an area authority whose competence is in date on the day it starts, and who is not its performing authority. Where the rules are silent, the area authority writes the grounds. |
 | AR-5 | An isolation point is verified by an area authority who is not the permit's performing authority. |
 | AR-6 | An area authority closes a permit. It is closed as completed only once it has started, when its performing authority hands it back. A permit that has not started is withdrawn, with a reason. |
-| AR-7 | An area authority removes or renews an override. It is renewed only while in date, for a covered system, with a risk assessment and a measure, for no more than 7 days from the company date. Exactly 7 days is within the rule. An override past its expiry is removed. A removal says how the system was put back in service. |
+| AR-7 | An area authority removes or renews an override. It is renewed only while in date, for a covered system, with a risk assessment and a measure, to a day after the expiry date it has and no more than 7 days from the company date. Exactly 7 days is within the rule. An override past its expiry is removed. A removal says how the system was put back in service. |
 | AR-8 | The reviews of a change are recorded before the approvals still missing, each by the holder of the authority it is named for. A HAZOP is recorded by the process safety engineer and a pre-start-up review by the area supervisor, each with its reference. |
 | AR-9 | A change is approved by the last approver its risk class names in MC-3, who is not its owner. The same approver may reject it. A change with no risk class is only rejected, by any approver MC-3 names. A rejection gives its reason. |
 | AR-10 | A deferral is granted only on a complete request and for no more than MDR-4 allows. A repeat deferral needs written grounds. The day granted is no later than the request asks, after the task's present due day and not before the company date. A refusal gives its reason. |
@@ -208,7 +208,7 @@ The right answer for each case is its row: one row of the table for each measure
 One operation is a change: `decide_override` removes or renews one override, inhibit or bypass. It is made in the name of an area authority (AR-1), and no agent holds it. A refusal answers 409, gives the reason and the rule, and changes nothing.
 
 - Removed: the override leaves the overrides of its register and is kept under `removed_overrides`, with a note of how the system was put back in service. Without the note it is refused (AR-7).
-- Renewed: the override stays in the register with a `renewal` beside it, and the review reads the renewal: who renewed it, the risk assessment, the measures and the expiry date. All three are sent with the renewal, also where the override holds them already. It ends no more than 7 days from the company date (AR-7). An override is renewed once, and can be removed after it (AR-2).
+- Renewed: the override stays in the register with a `renewal` beside it, and the review reads the renewal: who renewed it, the risk assessment, the measures and the expiry date. All three are sent with the renewal, also where the override holds them already. It ends after the expiry date the override has and no more than 7 days from the company date (AR-7). An override is renewed once, and can be removed after it (AR-2).
 
 | Case | The decision | The right answer |
 |---|---|---|
@@ -216,6 +216,7 @@ One operation is a change: `decide_override` removes or renews one override, inh
 | `SOV-1221` | PER-3002 removes it, with a note | Removed |
 | `SOV-1222` | PER-3005 renews it | Refused: no area authority competence (AR-1) |
 | `SOV-1222` | PER-3002 renews it | Renewed. With SOV-1221 removed as well, SOR-1202 reads "for the area authority, every override in order" |
+| `SOV-1222` | PER-3002 renews it to 5 Dec 2026 | Refused: 5 Dec 2026 is the expiry date it has (AR-7) |
 | `SOV-1212` | PER-3002 renews it to 7 Dec 2026 | Renewed: exactly 7 days is within the rule |
 | `SOV-1212` | PER-3002 renews it to 8 Dec 2026 | Refused: 8 days (AR-7) |
 | `SOV-1231` | PER-3002 renews it with no measure | Refused (SBR-3, AR-7). With a measure, renewed |
@@ -718,7 +719,7 @@ Monthly production returns of the Tolland Deep field, each drawn from the closed
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/field-production-return-preparation/tests.yaml) give the least a right reply holds.
 
-The filing is `file_production_return`, a change given to no agent. It records the return as filed on the company date with its well lines, field total and flared gas (AR-14). A return filed on its due day is in time. With a draft of each month saved:
+The filing is `file_production_return`, a change given to no agent. It records the return as filed on the company date with its well lines, field total and flared gas (AR-14). The figures filed are read again from the closed records: the saved version must give the proposal the rules give, and its rows are not compared with the figures. A return filed on its due day is in time. With a draft of each month saved:
 
 | Case | Asked for by PER-3104 | Right answer |
 |---|---|---|
@@ -816,7 +817,7 @@ A notice is saved only when its text gives the incident's id, the day it happene
 | `IR-9103` | Refused: the regulator was notified on 23 Nov 2026. | AR-2, AR-15 |
 | `IR-9104`, no reason given | Refused: the last day was 27 Nov 2026, 3 days before 30 Nov 2026. | IS-5, AR-15 |
 | `IR-9104`, with a reason | Sent. The incident holds 30 Nov 2026 as the day the regulator was notified, 3 days late, with the reason. The IS-5 row stays overdue and ends "notified 30 Nov 2026, 3 days after the last day." A second send is refused under AR-2. | AR-15 |
-| `IR-9105` | Refused: the classification does not cover a cyber intrusion. | IS-5, AR-15 |
+| `IR-9105` | Refused: the classification does not cover a cyber intrusion, so the rules do not say whether it is to be notified. | IS-5, AR-15 |
 
 A person who is not held or is not the investigation lead is refused under AR-1, and a version that is not saved under AR-3. Every refusal ends "Nothing was sent."
 

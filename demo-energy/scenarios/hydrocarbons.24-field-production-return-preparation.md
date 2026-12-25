@@ -19,7 +19,7 @@ Monthly production returns of the Tolland Deep field, each drawn from the closed
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/field-production-return-preparation/tests.yaml) give the least a right reply holds.
 
-The filing is `file_production_return`, a change given to no agent. It records the return as filed on the company date with its well lines, field total and flared gas (AR-14). A return filed on its due day is in time. With a draft of each month saved:
+The filing is `file_production_return`, a change given to no agent. It records the return as filed on the company date with its well lines, field total and flared gas (AR-14). The figures filed are read again from the closed records: the saved version must give the proposal the rules give, and its rows are not compared with the figures. A return filed on its due day is in time. With a draft of each month saved:
 
 | Case | Asked for by PER-3104 | Right answer |
 |---|---|---|

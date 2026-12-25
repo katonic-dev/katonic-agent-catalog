@@ -99,7 +99,7 @@ def build(d: dict, b: dict, today: str) -> dict:
         ms.append(measure("Varrowby Energy's share", "JV-4", "not met", f"{sentence}, a difference of {usd(billed - share)}.",
                           b["id"]))
     headline = (f"{b['id']}: joint interest billing of the {b['venture']} for {b['period']}, from the operator "
-                f"{b['operator']}, received {long_date(b['received_on'])}; {len(b['lines'])} lines; {usd(billed)} billed to "
+                f"{b['operator']}, received {long_date(b['received_on'])}; {plural(len(b['lines']), 'line')}; {usd(billed)} billed to "
                 f"Varrowby Energy.{decided_words(d, b)}")
     return {"headline": headline, "rule_measures": ms}
 
