@@ -1,5 +1,7 @@
 """The legal system (法务): the playbook, the contracts as received, the review read with every topic measured, the
 disputes, the read of named records and the save of a draft review."""
+from pathlib import Path
+
 import pytest
 
 from conftest import H
@@ -164,3 +166,28 @@ def test_an_arriving_contract_is_a_copy_of_the_complete_one_under_a_new_id(clien
     worked = review(client, "LCC-3170")["added_by_the_company"]
     assert [m["standing"] for m in worked["topic_measures"]] == CASES["LCC-3101"]
     assert client.post("/admin/simulate/contract-received", headers=H).json()["item_id"] == "LCC-3171"
+
+
+def test_spaces_in_a_save_are_read_as_an_empty_value(client):
+    r = client.post("/legal/contracts/LCC-3101/reviews", json={**good_body(), "drafted_by": "  "}, headers=H)
+    assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
+    for blank in ("  ", "\u3000"):
+        for field in ("topic", "what_the_records_show"):
+            body = good_body()
+            body["rows"][0][field] = blank
+            r = client.post("/legal/contracts/LCC-3101/reviews", json=body, headers=H)
+            assert r.status_code == 422 and r.json()["detail"].startswith("请求无效，未保存任何内容。"), field
+        for field in ("record", "quote", "finding"):
+            finding = {"record": "LCC-3101", "quote": "x", "mark": "无需提示", "finding": "x", field: blank}
+            assert client.post("/legal/contracts/LCC-3101/reviews", json={**good_body(), "findings": [finding]},
+                               headers=H).status_code == 422, field
+    assert client.get("/legal/contracts/LCC-3101/reviews", headers=H).json()["count"] == 1
+
+
+def test_clause_four_of_the_incomplete_contract_is_the_standard_wording_and_the_page_does_not_flag_it(client):
+    clause = client.get("/legal/contracts/LCC-3102", headers=H).json()["clauses"][3]
+    topic = client.get("/legal/contract-playbook", headers=H).json()["items"][3]
+    assert (clause["topic"], topic["id"]) == ("HTC-4", "HTC-4") and clause["text"] == topic["wording"]["销售合同"]
+    page = (Path(__file__).resolve().parent.parent / "scenarios" / "legal-contract-review.md").read_text(encoding="utf-8")
+    case = page.split("#### LCC-3102")[1].split("#### ")[0]
+    assert "阅读者把第五条和来函标为需关注。" in case and "第四条" not in case

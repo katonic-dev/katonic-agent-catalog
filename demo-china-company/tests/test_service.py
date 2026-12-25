@@ -191,3 +191,33 @@ def test_there_is_a_sample_inside_the_rules_and_one_with_no_order():
     if not AGENT.is_dir():
         pytest.skip("the agent folders of the china pack are not next to this copy of the company")
     assert sorted(p.name for p in AGENT.glob("sample-data/*.txt")) == ["LCK-7101-inside-the-rules.txt", "LCK-7110-no-order.txt"]
+
+
+def test_spaces_in_a_save_are_read_as_an_empty_value(client):
+    r = client.post("/service/tickets/LCK-7101/reviews", json={**good_body(), "drafted_by": "  "}, headers=H)
+    assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
+    for blank in ("  ", "\u3000"):
+        for field in ("item", "what_the_records_show"):
+            body = good_body()
+            body["rows"][0][field] = blank
+            r = client.post("/service/tickets/LCK-7101/reviews", json=body, headers=H)
+            assert r.status_code == 422 and r.json()["detail"].startswith("请求无效，未保存任何内容。"), field
+        for field in ("record", "quote", "finding"):
+            finding = {"record": "LCK-7101", "quote": "x", "mark": "无需提示", "finding": "x", field: blank}
+            assert client.post("/service/tickets/LCK-7101/reviews", json={**good_body(), "findings": [finding]},
+                               headers=H).status_code == 422, field
+    assert client.get("/service/tickets/LCK-7101/reviews", headers=H).json()["count"] == 1
+
+
+def test_of_two_tickets_received_at_the_same_minute_the_lower_number_came_first(client):
+    """SHR-7: the third ticket on one item goes to the supervisor, and two arrivals make the second one the third."""
+    for ident in ("LCK-7170", "LCK-7171"):
+        assert client.post("/admin/simulate/ticket-received", headers=H).json()["item_id"] == ident
+    first = review(client, "LCK-7170")["added_by_the_company"]
+    assert [x["ticket"] for x in first["earlier_tickets"]] == ["LCK-7101"]
+    assert first["standing_by_topic"]["SHR-7"] == "无需交售后主管"
+    second = review(client, "LCK-7171")["added_by_the_company"]
+    assert [x["ticket"] for x in second["earlier_tickets"]] == ["LCK-7101", "LCK-7170"]
+    assert second["standing_by_topic"]["SHR-7"] == "需交售后主管"
+    assert "本单为第3张（此前为LCK-7101和LCK-7170）" in \
+        next(m["sentence"] for m in second["topic_measures"] if m["topic"] == "SHR-7")

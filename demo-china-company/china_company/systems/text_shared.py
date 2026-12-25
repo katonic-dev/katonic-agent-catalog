@@ -1,7 +1,17 @@
 """Small pieces every system shares: a record as received without its drafts, a choice as an agent writes it, and a
-list written out in Chinese."""
+list written out in Chinese. Also the form of a body whose text is read without the spaces around it."""
 
 from __future__ import annotations
+
+from pydantic import ConfigDict
+
+from ..common import ForgivingModel
+
+
+class TrimmedModel(ForgivingModel):
+    # Text of spaces alone is read as an empty value, so a required field that holds only spaces is refused. Text that
+    # cannot be written out, such as half an emoji, is refused as well.
+    model_config = ConfigDict(str_strip_whitespace=True)
 
 
 def received_only(record: dict, draft_sets: dict) -> dict:

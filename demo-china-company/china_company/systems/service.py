@@ -21,11 +21,11 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import cn_date, cn_time, yuan
 from ..seed_registry import counterparty_of, department_of, employee_of, entity_of, named
 from ..seed_service import ASKS, DRAFTS_FIELD, MACHINE, REFUND, RETURN, warranty_end
-from .text_shared import as_held, clean_choice, joined, received_only
+from .text_shared import TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "service"
 ORDER = 5
@@ -71,7 +71,7 @@ PREFIXES = {"LCK": "工单", "XSD": "销售订单", "SHR": "售后服务规定�
             "LCE": "员工", "LCG": "法人主体", "LCD": "部门"}
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(TrimmedModel):
     item: str = Field(..., min_length=1, description="这一行所说的规定条目和名称，例如：SHR-1 保修期限。")
     what_the_records_show: str = Field(..., min_length=1, description="记录所示，一行，日期、金额和天数照系统所给的写。")
     source: str = Field("-", description="出处：工单编号、订单编号和货物序号。没有时写一个连字符。")
@@ -84,7 +84,7 @@ class ReviewRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
-class ReviewFinding(ForgivingModel):
+class ReviewFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="发现所依据的记录编号，例如工单编号 LCK-7101。")
     quote: str = Field(..., min_length=1, description="该记录中发现所依据的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="标记，取以下之一：" + "、".join(FINDING_MARKS) + "。")
@@ -99,7 +99,7 @@ class ReviewFinding(ForgivingModel):
         return clean_choice(value, FINDING_MARKS)
 
 
-class Review(ForgivingModel):
+class Review(TrimmedModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description="每个规定条目一行，按条目编号的顺序。")
     proposal: PROPOSAL = Field(..., description=(
         "取第一个适用的：" + "；".join(PROPOSALS[:1] + PROPOSALS[2:6]) + "。文字阅读者发现规定所列须交主管的情形时："
@@ -158,16 +158,16 @@ def build(ctx: Ctx):
 
     def earlier(t) -> list:
         """The tickets of the same customer on the same item of the same order received before this one, in the days the
-        rules count."""
+        rules count. Of two tickets received at the same minute, the one with the lower number came first."""
         if not t.get("order_id"):
             return []
         received = _day(t["received_at"])
         window = rules()["SHR-7"]["days"]
         out = [o for o in d().get("sv_tickets", {}).values()
                if o["id"] != t["id"] and o["customer_id"] == t["customer_id"] and o.get("order_id") == t["order_id"]
-               and o.get("order_item") == t.get("order_item") and o["received_at"] < t["received_at"]
+               and o.get("order_item") == t.get("order_item") and (o["received_at"], o["id"]) < (t["received_at"], t["id"])
                and 0 <= (received - _day(o["received_at"])).days < window]
-        return sorted(out, key=lambda o: o["received_at"])
+        return sorted(out, key=lambda o: (o["received_at"], o["id"]))
 
     def what(order, item) -> str:
         return f"订单 {order['id']} 第{item['item']}项 {item['name']}（{item['line']}，{item['quantity']}{item['unit']}）"
@@ -437,7 +437,7 @@ def build(ctx: Ctx):
          "提议（" + "；".join(PROPOSALS) + "），可选的摘要，可选的文字阅读者的诉求判断和发现，每项写明记录、照抄的原文、标记（"
          + "、".join(FINDING_MARKS) + "）、说明、诉求、规定条目和规定所列情形，以及可选的给客户的回复草稿。这是草稿：连同起草人、"
          "时间和版本号一起保存，较早的版本保留。它不改变任何其他内容：不发出回复，不同意维修、退货、退款或赔偿，不派出工程师，"
-         "不关闭工单，工单保持原样。标记或提议不在上述用语之内、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号"
+         "不关闭工单，工单保持原样。标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号"
          "返回 404，不保存任何内容。")
     def save_ticket_review(body: Review, ticket_id: str = tid_p):
         t = ticket_or_404(ticket_id)

@@ -20,11 +20,11 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import cn_date, cn_time, yuan
 from ..seed_finance import CATEGORIES, DRAFTS_FIELD
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .text_shared import as_held, clean_choice, joined, received_only
+from .text_shared import TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "finance"
 ORDER = 3
@@ -51,7 +51,7 @@ PREFIXES = {"BXD": "报销单", "BXZ": "报销制度条目", "LCE": "员工", "L
 RULE_OF = {NO_INVOICE: "BXZ-1", APART: "BXZ-2", BUYER: "BXZ-3", OUTSIDE: "BXZ-4", OVER: "BXZ-5"}
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(TrimmedModel):
     item: str = Field(..., min_length=1, description=(
         "这一行所说的内容：明细写行号和类别，例如：第1行 住宿费；重复的发票号码写号码，例如：发票号码 SIM00500101 重复；"
         "最后一行写：审批层级。"))
@@ -66,7 +66,7 @@ class ReviewRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
-class ReviewFinding(ForgivingModel):
+class ReviewFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="发现所依据的记录编号，例如报销单编号 BXD-5101。")
     quote: str = Field(..., min_length=1, description="该记录中发现所依据的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="标记，取以下之一：" + "、".join(FINDING_MARKS) + "。")
@@ -81,7 +81,7 @@ class ReviewFinding(ForgivingModel):
         return clean_choice(value, FINDING_MARKS)
 
 
-class Review(ForgivingModel):
+class Review(TrimmedModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description=(
         "每行明细一行（按行号），然后每个重复的发票号码一行，最后一行为审批层级。"))
     proposal: PROPOSAL = Field(..., description=(
@@ -207,9 +207,10 @@ def build(ctx: Ctx):
                 continue
             said = [f"本单第{n}行" for n in here[1:]]
             said += [f"{o['id']} 第{y['line']}行（{o['status']}，提交于{cn_date(o['submitted_at'])}）" for o, y in other]
+            how = "报销过" if all(o["status"] == "已报销" for o, _ in other) else "提交报销"
             out.append({"number": inv["number"], "lines": here, "elsewhere": [{"claim": o["id"], "line": y["line"]} for o, y in other],
                         "rule": rules()["BXZ-6"]["says"],
-                        "sentence": f"发票号码 {inv['number']} 在本单第{here[0]}行报销，同一号码也在{joined(said)}报销过。{NO_ONE}"})
+                        "sentence": f"发票号码 {inv['number']} 在本单第{here[0]}行报销，同一号码也在{joined(said)}{how}。{NO_ONE}"})
         return out
 
     def approval(c) -> dict:
@@ -222,7 +223,7 @@ def build(ctx: Ctx):
                 if top is not None and abs(total - top) < 0.005:
                     said = f"报销总额{yuan(total)}，恰为{band['level']}审批的上限{yuan(top)}，由{band['level']}审批。"
                 elif top is None:
-                    said = f"报销总额{yuan(total)}，在{yuan(low)}以上，由{band['level']}审批。"
+                    said = f"报销总额{yuan(total)}，超过{yuan(low)}，由{band['level']}审批。"
                 else:
                     said = f"报销总额{yuan(total)}，在{yuan(top)}及以下，由{band['level']}审批。"
                 return {"level": band["level"], "total": total, "sentence": said}
@@ -348,7 +349,7 @@ def build(ctx: Ctx):
          "标记（" + "、".join(MARKS) + "）和制度规定；然后是提议（" + "；".join(PROPOSALS) + "），可选的摘要，以及可选的"
          "文字阅读者的发现，每项写明记录、照抄的原文、标记（" + "、".join(FINDING_MARKS) + "）、说明、行号和费用类别。这是草稿："
          "连同起草人、时间和版本号一起保存，较早的版本保留。它不改变任何其他内容：不批准，不退回，不支付，报销单保持原样。"
-         "标记或提议不在上述用语之内、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号返回 404，不保存任何内容。")
+         "标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号返回 404，不保存任何内容。")
     def save_expense_claim_review(body: Review, claim_id: str = cid_p):
         c = claim_or_404(claim_id)
         payload = {"claim_id": c["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,
