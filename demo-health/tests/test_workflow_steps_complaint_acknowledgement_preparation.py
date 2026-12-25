@@ -9,8 +9,10 @@ anything is saved.
 import json
 
 import pytest
+from fastapi.testclient import TestClient
 
-from conftest import H
+from health_demo.app import create_app
+from conftest import H, make_env
 from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
 
 CA = "complaint-acknowledgement-preparation"
@@ -112,6 +114,13 @@ def test_ca_the_letter_is_fixed_sentences_over_the_system_s_names_and_days(clien
     assert "We are sorry that this acknowledgement reaches you later than it should." in args["acknowledgement"]
     *_, args, saved, reply = ca_run(client, message("CMP-9405"))
     assert args["acknowledgement"] == "" and "Draft letter: none, as the complaint gives no way to reply." in reply
+
+
+def test_ca_an_acknowledgement_late_since_a_friday_is_prepared_as_late_at_the_weekend():
+    with TestClient(create_app(make_env(HEALTH_TODAY="2026-12-26"))) as client:
+        *_, args, saved, reply = ca_run(client, message("CMP-9401"))
+    assert args["rows"][0]["mark"] == "late" and args["proposal"] == "for the complaints manager, an acknowledgement already late"
+    assert "We are sorry that this acknowledgement reaches you later than it should." in args["acknowledgement"]
 
 
 def test_ca_the_summary_names_each_open_rule_and_who_decides(client):

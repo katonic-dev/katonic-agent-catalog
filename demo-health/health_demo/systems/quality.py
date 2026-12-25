@@ -17,12 +17,12 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import add_working_days, days_between, long_date, working_days_after
 from ..seed_quality import BOARD, BOARD_WORKING_DAYS, CANDOUR_WORKING_DAYS, CATEGORIES, EARLIER_WINDOW_DAYS, HARM_LEVELS
 from ..seed_registry import name_of
 from . import quality_audit, quality_complaints, quality_credentialing, quality_devices, quality_guide
-from .flow_shared import clean_proposal, flat, join, plural, received_only, words
+from .flow_shared import DraftModel, clean_proposal, flat, join, plural, received_only, words
 from .quality_shared import flag_row, measure, patient_brief, when, who
 
 KEY = "quality"
@@ -48,7 +48,7 @@ SILENT_SENTENCE = ("The incident framework covers harm to a patient (IF-1) and h
 RANK = {level: n for n, level in enumerate(HARM_LEVELS)}
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(DraftModel):
     point: str = Field(..., min_length=1, description=(
         "The point the row sets out, in the order of the table: actuality; harm by the reporter; harm by the reviewer; timeline; "
         "contributing factors; mitigating actions; earlier incidents; candour; serious incident report; then a row for a "
@@ -69,7 +69,7 @@ class ReviewRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Review(ForgivingModel):
+class Review(DraftModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description="One row for each point of the review, and a row of its own "
                                                                  "for a flagged patient.")
     proposal: PROPOSAL = Field(..., description=(
@@ -94,6 +94,12 @@ def clock_of(detected: str, n: int, today: str) -> dict:
     return {"clock_starts": long_date(detected), "last_date": last, "last_date_written_out": long_date(last),
             "working_days_left": 0 if passed else working_days_after(today, last),
             "working_days_past": working_days_after(last, today) if passed else 0, "passed": passed}
+
+
+def passed_text(clock: dict) -> str:
+    """How long ago the last date passed; at a weekend or on a holiday no working day may have gone by since."""
+    n = clock["working_days_past"]
+    return f"passed {plural(n, 'working day')} ago" if n else "passed, with no working day since"
 
 
 def build(ctx: Ctx):
@@ -256,7 +262,7 @@ def build(ctx: Ctx):
                      f"{cand.get('with')}, " + ("on or before the last date: in time." if in_time else "after the last date."))
             elif clock["passed"]:
                 standing = "overdue"
-                s = (f"{base}, passed {plural(clock['working_days_past'], 'working day')} ago; no conversation recorded.")
+                s = f"{base}, {passed_text(clock)}; no conversation recorded."
             else:
                 standing = "due"
                 s = f"{base}, {plural(clock['working_days_left'], 'working day')} left; no conversation recorded."
@@ -282,7 +288,7 @@ def build(ctx: Ctx):
                 s = f"{base}. A report is recorded on {long_date(board['on'])}."
             elif bclock["passed"]:
                 standing = "overdue"
-                s = f"{base}, passed {plural(bclock['working_days_past'], 'working day')} ago; no report recorded."
+                s = f"{base}, {passed_text(bclock)}; no report recorded."
             else:
                 standing = "due"
                 s = f"{base}, {plural(bclock['working_days_left'], 'working day')} left; no report recorded."

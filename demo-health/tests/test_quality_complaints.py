@@ -4,9 +4,12 @@ scenarios/quality-complaints.md that the system gives, proved against the servic
 from datetime import date
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
+from health_demo.app import create_app
 from health_demo.seed import build_all
 from health_demo.systems.quality_complaints import sentences_of
-from conftest import H, TODAY
+from conftest import H, TODAY, make_env
 
 TODAY_D = date.fromisoformat(TODAY)
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,6 +55,26 @@ def test_the_days_pass_over_weekends_and_the_holidays_of_meridia(client):
     late = get(client, "/complaints/CMP-9404/acknowledgement-check")["added_by_the_organisation"]["rows"][0]
     assert late["facts"]["due_on"] == "2026-11-24" and late["facts"]["working_days_late"] == 4
     assert "4 working days late on 30 Nov 2026 (CH-1)" in late["sentence"]
+
+
+def on_day(day):
+    """A client of the organisation on another date."""
+    return TestClient(create_app(make_env(HEALTH_TODAY=day)))
+
+
+def test_an_acknowledgement_is_late_from_the_day_after_its_due_date_also_at_a_weekend():
+    with on_day("2026-12-26") as client:  # a Saturday; the due date is the Friday before
+        row = get(client, "/complaints/CMP-9401/acknowledgement-check")["added_by_the_organisation"]["rows"][0]
+    assert row["standing"] == "late" and row["facts"]["late"] is True and row["facts"]["working_days_late"] == 0
+    assert row["sentence"] == ("Received on 22 Dec 2026; the acknowledgement was due by 25 Dec 2026 and none is recorded as "
+                               "sent: late on 26 Dec 2026 (CH-1).")
+
+
+def test_the_stay_a_daughter_complains_about_ended_before_the_patient_was_admitted_again(client):
+    text = get(client, "/complaints/CMP-9402/acknowledgement-check")["text"]
+    assert "was on Heron Ward from 21 Oct 2026 to 29 Oct 2026." in text
+    stay = client.get("/inpatient/encounters?patient_id=PAT-1122", headers=H).json()["items"][0]
+    assert stay["id"] == "ENC-7102" and stay["admitted_at"] > "2026-10-29" and not stay["discharged_at"]
 
 
 def test_the_read_gives_the_words_and_reads_no_meaning_into_them(client):

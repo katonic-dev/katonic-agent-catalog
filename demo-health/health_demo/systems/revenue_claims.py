@@ -16,10 +16,10 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, usd
 from ..seed_registry import name_of
-from .flow_shared import clean_proposal, flat, plural, received_only, words
+from .flow_shared import DraftModel, clean_proposal, flat, plural, received_only, words
 from .revenue_shared import (agreed_fee, approvals_for, coverage_active, coverage_of, coverage_whole,
                              covers, eligibility_differences, filing_limit, flag_measure, latest_response, line_state,
                              measure, money, patient_brief, reason_entry, response_line,
@@ -35,7 +35,7 @@ PROPOSAL = Literal["for the billing officer, appeal", "for the billing officer, 
                    "for the billing officer, the rules are silent"]
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(DraftModel):
     claim_line: str = Field(..., min_length=1, description=(
         "The claim line, for example: line 1 HX-PE420. Filing limit (or a hyphen) for the filing limit row; the patient's id for a vulnerable "
         "patient's row."))
@@ -56,7 +56,7 @@ class ReviewRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Review(ForgivingModel):
+class Review(DraftModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description="One row for each claim line, a row for the filing limit, and a "
                                                                  "row of its own for a vulnerable patient.")
     proposal: PROPOSAL = Field(..., description=(

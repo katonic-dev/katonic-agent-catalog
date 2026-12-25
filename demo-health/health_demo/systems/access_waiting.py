@@ -15,11 +15,11 @@ from typing import Literal
 from fastapi import HTTPException, Path
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_access import BOOK_WITHIN_WEEKS, LETTER_AFTER_DAYS, TARGET_DAYS
 from ..seed_common import days_between, long_date
 from ..seed_registry import flag_of, patient_of
-from .flow_shared import clean_proposal, flat, plural, received_only
+from .flow_shared import DraftModel, clean_proposal, flat, plural, received_only
 
 DRAFTS = {"validation_drafts": "waiting_list_validations"}
 ACTION = Literal["records disagree", "rules silent", "for the clinician to decide on a restart", "breached, for the service manager",
@@ -30,7 +30,7 @@ PROPOSAL = Literal["for the waiting list coordinator, every entry has an action"
 ACTIVE_STATES = ("attended", "did not attend")
 
 
-class ValidationRow(ForgivingModel):
+class ValidationRow(DraftModel):
     entry_and_patient: str = Field(..., min_length=1, description=(
         "The entry and its patient, for example: WLE-6305 PAT-1114. A flag row names the patient, for example: PAT-1114 "
         "flag."))
@@ -53,7 +53,7 @@ class ValidationRow(ForgivingModel):
         return clean_proposal(value, ACTION.__args__)
 
 
-class Validation(ForgivingModel):
+class Validation(DraftModel):
     rows: list[ValidationRow] = Field(..., min_length=1, description="One row for each entry, and a row of its own for a "
                                                                      "flagged patient after the entry's row.")
     entry_id: str = Field("", description="For the validation of one entry, its id, for example WLE-6305. Leave empty for the "

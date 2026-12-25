@@ -193,8 +193,9 @@ def filing_limit(payer_id: str | None, from_date: str, today: str) -> dict | Non
     head = (f"The limit of {payer_id} is {n} {kind} from the day after the claim response of {long_date(from_date)}: the last "
             f"date is {long_date(last)}")
     if passed:
-        body = (f". The limit passed {plural(-left, unit)} before {long_date(today)}, the organisation date. An appeal or a "
-                "corrected claim sent now is after the limit.")
+        when = f"{plural(-left, unit)} before" if left else f"on {long_date(last)}, before"  # no working day since
+        body = (f". The limit passed {when} {long_date(today)}, the organisation date. An appeal or a corrected claim sent "
+                "now is after the limit.")
     elif left == 0:
         body = (f", the organisation date: 0 {unit}s left. The last date counts: an appeal or a corrected claim sent on "
                 f"{long_date(last)} is in time.")

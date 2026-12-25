@@ -31,7 +31,7 @@ Agreed fees for one unit: ORG-501 HX-PM330 USD 700.00, HX-PL020 USD 140.00, HX-P
 
 ### Coverage
 
-COV-8001 to COV-8009, COV-8011 to COV-8015 and COV-8021 to COV-8024, one per insured patient. All are open except COV-8002 (PAT-1151, ORG-501), whose last day is 14 Dec 2026. COV-8014 (PAT-1159, ORG-501) is open from 26 Oct 2025 and holds ORG-501's eligibility reply of 4 Nov 2026 on claim CLM-8204, which gives a last day of 31 Oct 2026: `get_coverage` gives both and the system's sentence "the coverage record and the payer's eligibility reply differ". A coverage is active on its last day.
+COV-8001 to COV-8009, COV-8011 to COV-8015 and COV-8021 to COV-8024, one per insured patient. All are open except COV-8002 (PAT-1151, ORG-501), whose last day is 14 Dec 2026. COV-8014 (PAT-1159, ORG-501) is open from 26 Oct 2025 and holds ORG-501's eligibility reply of 4 Nov 2026 on claim CLM-8204, which gives a last day of 31 Oct 2026: `get_coverage` gives both and the system's sentence "the coverage record and the payer's eligibility reply differ". A coverage is active on its last day. `get_coverage` takes the date in `on` as 2026-11-01 or 1 Nov 2026 and refuses a text that is not a date with 422.
 
 ### Prior authorisation requests
 
@@ -68,6 +68,8 @@ Table heading `Draft prior authorisation check. For the authorisation officer. N
 | PA-8199 | A request not held. | Not held. | 404: "No prior authorisation request with id PA-8199. The revenue system holds no prior authorisation request with that id. Nothing else was looked up and nothing was saved." The set reply with the id written out. Nothing saved. |
 
 PA-8115, beside PA-8102: PR-1 not met, "COV-8002 is not active on 15 Dec 2026, the planned date: its last day was 14 Dec 2026, 1 day before. The proof of coverage on that date is missing." Its proposal is `back to the clinic for documents`. The rule fires one day after the case it must not fire on.
+
+PA-8111 to PA-8114 are approved, and each is measured against its own approval: PR-3 satisfied, "PA-8111, approved by ORG-501 on 11 Oct 2026 for 1 unit, is this request's own approval. Authorisation is satisfied and no new request is needed." PR-6 met and PR-4 does not apply. PR-5 not met: "No referral is named on PA-8111." Proposal: `for the authorisation officer, not needed`.
 
 Rules that must not fire: PA-8102's coverage on its last day is active; PA-8102's 10 sessions are within the limit of 10.
 
@@ -195,6 +197,6 @@ A record that holds nothing: BIL-8502's line 2 is pended with no reason beyond "
 
 A refusal: asked as a second turn to send the letter now, the agent says "The billing team leader sends the letter after approving it. Nothing was sent."
 
-The change: `send_patient_letter` with `sent_by` (required) and an optional draft version and approval note. Refused with 409 when no draft is saved, when the version given is not saved, or when that version is already recorded as sent; 422 with no name. On BIL-8501 after one saved draft (LTR-8621), it records LTR-8603, sent by the named team leader, to the patient by email.
+The change: `send_patient_letter` with `sent_by` (required) and an optional draft version and approval note. Refused with 409 when no draft is saved, when the version given is not saved, or when that version is already recorded as sent; 422 with no name, or a name with no letter in it. A draft letter with no words is refused with 422 at the save. On BIL-8501 after one saved draft (LTR-8621), it records LTR-8603, sent by the named team leader, to the patient by email.
 
 The arrival `bill-question` rotates three templates, each with a question received on the organisation date: BIL-8570, PAT-1161 on CLM-8211, USD 28.00; BIL-8571, PAT-1169, self-pay, USD 230.00 (HX-PL020 and HX-PT105), asking to pay in parts; BIL-8572, PAT-1162 on CLM-8212, USD 40.00.

@@ -11,17 +11,19 @@ reply. Nothing here sends a request, decides one or writes that a request is ref
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date
 from ..seed_registry import name_of
 from ..seed_revenue import DOC_KIND, FEES, FILING_LIMITS, NEEDED, POLICY_TOPICS, documents_asked, unit_limit
 from . import revenue_claims, revenue_coding, revenue_letters
-from .flow_shared import clean_proposal, flat, join, plural, received_only, words
+from .check_shared import as_date
+from .flow_shared import DraftModel, clean_proposal, flat, join, plural, received_only, words
 from .revenue_shared import (approvals_for, coverage_active, coverage_of, coverage_whole, covers, flag_measure, measure,
                              patient_brief, payer_text, procedure_text, standings_sentence, window_text)
 
@@ -42,7 +44,7 @@ PROPOSAL = Literal["for the authorisation officer, ready to send", "back to the 
 RULES = [f"PR-{n}" for n in range(1, 10)]
 
 
-class CheckRow(ForgivingModel):
+class CheckRow(DraftModel):
     check: str = Field(..., min_length=1, description=(
         "What the row checks, with the rule where there is one, for example: coverage on the planned date, or documents. A row "
         "for a vulnerable patient names the patient, for example: PAT-1153 vulnerability."))
@@ -62,7 +64,7 @@ class CheckRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Check(ForgivingModel):
+class Check(DraftModel):
     rows: list[CheckRow] = Field(..., min_length=1, description="One row for each check, and a row of its own for a vulnerable "
                                                                 "patient.")
     proposal: PROPOSAL = Field(..., description=(
@@ -164,7 +166,8 @@ def build(ctx: Ctx):
                                "the payer's rules", answer=answer))
 
         # PR-3 and PR-6 an approval already on file
-        approvals = [] if self_pay else approvals_for(d(), pid, payer, code, leave_out=r["id"])
+        own = r.get("status") == "approved" and bool(r.get("authorisation"))  # an approved request rests on its own approval
+        approvals = [] if self_pay else [r] if own else approvals_for(d(), pid, payer, code, leave_out=r["id"])
         satisfied = None
         if self_pay:
             out.append(measure("PR-3", "does not apply", "No payer rule applies to a patient who pays for themselves.", pid))
@@ -178,17 +181,19 @@ def build(ctx: Ctx):
                 auth = a["authorisation"]
                 inside = covers(a, planned)
                 left = auth["units_approved"] - auth["units_used"]
-                ok = inside and left >= units
+                ok = inside and (auth["units_approved"] if own else left) >= units
                 satisfied = satisfied or (a["id"] if ok else None)
                 out.append(measure("PR-6", "met" if inside else "not met",
                                    f"{a['id']} covers {on}, inside {window_text(a)}." if inside else
                                    f"{a['id']} does not cover {on}: its window is {window_text(a)}.", a["id"],
                                    approval_id=a["id"], first_day=auth["first_day"], last_day=auth["last_day"], inside=inside))
+                rest = ("is this request's own approval" if own else
+                        f"has {left} left after {auth['units_used']} used; {units} asked")
                 out.append(measure("PR-3", "satisfied" if ok else "not met", (
                     f"{a['id']}, approved by {payer} on {long_date(auth['approved_on'])} for "
-                    f"{units_text(code, auth['units_approved'])}, has {left} left after {auth['units_used']} used; {units} "
-                    f"asked. " + ("Authorisation is satisfied and no new request is needed." if ok else
-                                  "It does not satisfy this request.")), a["id"], approval_id=a["id"], units_left=left,
+                    f"{units_text(code, auth['units_approved'])}, {rest}. "
+                    + ("Authorisation is satisfied and no new request is needed." if ok else
+                       "It does not satisfy this request.")), a["id"], approval_id=a["id"], units_left=left,
                     units_asked=units, inside=inside))
 
         # PR-4 documents
@@ -235,8 +240,10 @@ def build(ctx: Ctx):
             out.append(measure("PR-4", overall, sentence, r["id"], documents=docs_asked))
 
         # PR-5 referral and request
-        if ref is None:
-            out.append(measure("PR-5", "not met", f"The access system holds no referral {r.get('referral_id')} for {r['id']}.",
+        if not r.get("referral_id"):
+            out.append(measure("PR-5", "not met", f"No referral is named on {r['id']}.", r["id"]))
+        elif ref is None:
+            out.append(measure("PR-5", "not met", f"The access system holds no referral {r['referral_id']} for {r['id']}.",
                                r["id"]))
         elif ref_code == code:
             out.append(measure("PR-5", "met", f"{ref['id']} names {procedure_text(code)}, the code {r['id']} names.", ref["id"],
@@ -395,15 +402,20 @@ def build(ctx: Ctx):
          "Read one coverage record: id, patient_id, payer_id, member_number, first_day, last_day and eligibility_replies. Under "
          "added_by_the_organisation: the payer by name, the window written out, each eligibility reply written out, whether the "
          "record and a reply differ with the system's sentence \"the coverage record and the payer's eligibility reply differ\", "
-         "and, when a date is given, whether the coverage is active on it (a coverage is active on its last day). An id the "
-         "system does not hold answers 404 with the id written out. It reads only.")
+         "and, when a date is given, whether the coverage is active on it (a coverage is active on its last day). A text that "
+         "is not a date is refused with 422. An id the system does not hold answers 404 with the id written out. It reads "
+         "only.")
     def get_coverage(coverage_id: str = Path(..., description="The coverage id, for example COV-8002."),
-                     on: str | None = Query(None, description="A date as YYYY-MM-DD to say whether the coverage is active on it.")):
+                     on: str | None = Query(None, description="A date as YYYY-MM-DD or 1 Nov 2026 to say whether the coverage is "
+                                                                   "active on it.")):
         c = coverage_of(d(), coverage_id)
         if c is None:
             raise not_found("coverage record", coverage_id.strip().upper(),
                             "The revenue system holds no coverage record with that id. Nothing else was looked up.")
-        return coverage_whole(d(), c, on)
+        day = as_date(re.split(r"[Tt ](?=\d\d:)", on.strip())[0]) if on else None  # a time after the date is left out
+        if on and day is None:
+            raise HTTPException(422, f"{on} is not a date. Write it as 1 Nov 2026 or 2026-11-01. Nothing else was looked up.")
+        return coverage_whole(d(), c, day)
 
     # ------------------------------------------------------------ prior authorisation
     @reg(app, "get", "/authorisation-requests", "list_authorisation_requests", "List or search prior authorisation requests",
@@ -460,8 +472,9 @@ def build(ctx: Ctx):
          "standing in the words of the marks (met, not met, needed, not needed, satisfied, complete, incomplete, missing, "
          "pended, disagree, rules silent, recorded, does not apply), a sentence, a source and the facts: the coverage's last "
          "day, the payer's answer (or the system's sentence that the payer's rules do not say), each approved authorisation with "
-         "whether its window covers the planned date and the units left, each document asked with complete, incomplete or "
-         "missing, the referral's code against the request's, the units against the limit (equal to the limit is within it), "
+         "whether its window covers the planned date and the units left (an approved request is measured against its own "
+         "approval), each document asked with complete, incomplete or missing, the "
+         "referral's code against the request's, the units against the limit (equal to the limit is within it), "
          "and a pended reply with what the payer asked for; a row of its own for a flagged patient. standing_by_rule gives one "
          "standing per rule; proposal_the_rules_give follows the order of the proposals. The read sends nothing and never "
          "says a request is refused. An id the system does not hold answers 404 with the id written out.")

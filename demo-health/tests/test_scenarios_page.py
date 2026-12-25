@@ -30,6 +30,12 @@ def test_the_page_is_what_the_script_writes():
     assert page() == module.joined(), "run: python tools/join_scenarios.py"
 
 
+def test_the_readme_names_only_sums_the_systems_do():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "The system does the sums: weeks waited, working days, deadlines, occupancy percentages, amounts and instalments" in text
+    assert "setback" not in text and "weighted score" not in text
+
+
 def test_every_case_of_a_built_area_is_on_the_page():
     text = page()
     for case in CASES:

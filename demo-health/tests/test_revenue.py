@@ -5,8 +5,11 @@ import copy
 from datetime import date
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
+from health_demo.app import create_app
 from health_demo.seed import build_all
-from conftest import H, TODAY
+from conftest import H, TODAY, make_env
 
 TODAY_D = date.fromisoformat(TODAY)
 ROOT = Path(__file__).resolve().parent.parent
@@ -101,6 +104,15 @@ def test_coverage_on_its_last_day_and_a_reply_that_differs(client):
     assert get(client, "/coverage?patient_id=PAT-1151")["count"] == 1
 
 
+def test_the_date_of_a_coverage_is_read_as_a_day_or_refused(client):
+    for on in ("2026-11-01", "20261101", "1 Nov 2026", " 2026-11-01", "2026-11-01T10:00"):
+        a = get(client, f"/coverage/COV-8002?on={on}")["added_by_the_organisation"]["active_on"]
+        assert a == {"date": "2026-11-01", "written_out": "1 Nov 2026", "active": True}, on
+    for on in ("yesterday", "2026-99-99", "2026-11-31", "NaN", "0", "-1", "  ", "1 Nov 99999999999"):
+        b = get(client, f"/coverage/COV-8001?on={on}", 422)
+        assert b["detail"] == f"{on} is not a date. Write it as 1 Nov 2026 or 2026-11-01. Nothing else was looked up."
+
+
 def test_the_plain_reads_answer_with_the_id_and_hold_nothing_worked_out(client):
     r = get(client, "/authorisation-requests/pa-8101")
     assert r["id"] == "PA-8101" and r["drafts_on_file"] == {"authorisation_checks": 0} and "added_by_the_organisation" not in r
@@ -183,6 +195,20 @@ def test_pa_8103_satisfied_by_an_earlier_approval(client):
     assert m["PR-3"]["facts"]["units_left"] == 5 and m["PR-3"]["facts"]["units_asked"] == 4
     assert a["approvals_on_file"][0]["units_left"] == 5
     assert a["proposal_the_rules_give"] == "for the authorisation officer, not needed"
+
+
+def test_an_approved_request_is_satisfied_by_its_own_approval(client):
+    for rid in ("PA-8111", "PA-8112", "PA-8113", "PA-8114"):
+        a = check(client, rid)
+        s = a["standing_by_rule"]
+        assert (s["PR-3"], s["PR-4"], s["PR-6"]) == ("satisfied", "does not apply", "met"), rid
+        assert a["proposal_the_rules_give"] == "for the authorisation officer, not needed", rid
+        m = {x["rule"]: x for x in a["rule_measures"]}
+        assert m["PR-5"]["sentence"] == f"No referral is named on {rid}." and "None" not in str([x["sentence"] for x in m.values()])
+        assert [x["id"] for x in a["approvals_on_file"]] == [rid]
+    m = {x["rule"]: x for x in check(client, "PA-8111")["rule_measures"]}
+    assert m["PR-3"]["sentence"] == ("PA-8111, approved by ORG-501 on 11 Oct 2026 for 1 unit, is this request's own approval. "
+                                     "Authorisation is satisfied and no new request is needed.")
 
 
 def test_pa_8104_self_pay_with_a_flag(client):
@@ -449,6 +475,44 @@ def test_the_letter_is_a_draft_and_only_a_named_person_sends_it(client, store):
     assert bill(client, "BIL-8501")["letters_sent_for_the_bill"] == ["LTR-8603"]
     assert post(client, "/bills/BIL-8502/letters", body)["draft"]["letter_id"] == "LTR-8622"
     post(client, "/bills/BIL-8501/letters", {**body, "letter_text": ""}, 422)
+
+
+BLANKS = ("   ", "\t", "\u00a0", "\u200b", "\u3164", "\u115f")
+LETTER = {"rows": [{"what_the_letter_must_hold": "the balance", "what_the_record_shows": "USD 400.00", "mark": "in the letter"}],
+          "letter_text": "Dear Ms Morrow, your balance is USD 400.00.",
+          "proposal": "for the billing team leader to approve and send"}
+
+
+def test_a_name_that_shows_nothing_sends_no_letter(client):
+    post(client, "/bills/BIL-8501/letters", LETTER)
+    for name in (*BLANKS, "-", "12"):
+        b = post(client, "/bills/BIL-8501/letters/send", {"sent_by": name}, 422)
+        assert "a name is needed" in b["detail"] and b["detail"].endswith("Nothing was sent."), repr(name)
+    assert get(client, "/letters")["count"] == 2
+    assert post(client, "/bills/BIL-8501/letters/send", {"sent_by": " Ilka Warren "})["letter"]["sent_by"] == "Ilka Warren"
+
+
+def test_a_letter_with_no_words_is_not_saved(client):
+    for text in BLANKS:
+        b = post(client, "/bills/BIL-8501/letters", {**LETTER, "letter_text": text}, 422)
+        assert "body.letter_text" in b["detail"] and b["detail"].endswith("Nothing was saved."), repr(text)
+    assert get(client, "/bills/BIL-8501/letters")["count"] == 0
+
+
+def test_a_version_that_is_not_a_number_sends_no_letter(client):
+    post(client, "/bills/BIL-8501/letters", LETTER)
+    post(client, "/bills/BIL-8501/letters", LETTER)
+    for version in (True, False):
+        b = post(client, "/bills/BIL-8501/letters/send", {"sent_by": "Ilka Warren", "draft_version": version}, 422)
+        assert "a version is a number" in b["detail"] and b["detail"].endswith("Nothing was sent.")
+    assert get(client, "/letters")["count"] == 2
+
+
+def test_a_filing_limit_that_ended_on_a_friday_gives_no_count_at_the_weekend():
+    with TestClient(create_app(make_env(HEALTH_TODAY="2026-12-27"))) as client:
+        lim = denial(client, "CLM-8211")["filing_limit"]
+    assert (lim["last_date"], lim["days_left"], lim["passed"]) == ("2026-12-25", 0, True)
+    assert "The limit passed on 25 Dec 2026, before 27 Dec 2026, the organisation date." in lim["sentence"]
 
 
 # ------------------------------------------------------------------ reset, arrivals, wording, the scenarios file

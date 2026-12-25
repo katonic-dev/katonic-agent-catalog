@@ -47,8 +47,7 @@ def _row_faults(case):
             faults.append('%s has the standing "%s", which is not one of: %s' % (r["item"], r["standing"], ", ".join(allowed)))
             continue
         if r["item"] == "CH-1 Acknowledgement":
-            late = r["facts"].get("working_days_late") or 0
-            wanted = "cannot tell" if not contact else "late" if late > 0 else "due"
+            wanted = "cannot tell" if not contact else "late" if r["facts"].get("late") else "due"
         elif r["item"] == "CH-2 Consent":
             wanted = "not needed" if not on_behalf else "held" if case["consent_on_file"] else "missing"
         else:
