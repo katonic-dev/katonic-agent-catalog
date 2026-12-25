@@ -364,7 +364,7 @@ def build(ctx: Ctx):
                 effect = {"units_at_the_new_rate": q, "old_rate_usd": old["usd"], "new_rate_usd": inside[0]["usd"],
                           "added_by_the_change_usd": _m(_d(q) * (_d(inside[0]["usd"]) - _d(old["usd"]))),
                           "this_use_at_the_old_rate_usd": _m(_d(b["consumption"]) * _d(old["usd"]))}
-                parts = "; ".join(f"{ln['days_at_this_rate']} days, {_units(ln['quantity'], ln['unit'])} at {usd(ln['rate_usd'])}, "
+                parts = "; ".join(f"{_plural(ln['days_at_this_rate'], 'day', 'days')}, {_units(ln['quantity'], ln['unit'])} at {usd(ln['rate_usd'])}, "
                                   f"{usd(ln['amount_usd'])}" for ln in split)
                 sentence = (f"The {inside[0]['charge']} rate of {b['tariff_section_id']} changed on {long_date(inside[0]['from'])} "
                             f"from {usd(old['usd'])} to {usd(inside[0]['usd'])} a {inside[0]['unit']}, inside the period. The "
@@ -841,13 +841,16 @@ def build(ctx: Ctx):
          "(for the care agent to offer; for the team leader, outside the policy; for the care agent, no arrangement needed) and "
          "an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions "
          "kept. It changes nothing else: the request stays being considered, no arrangement is agreed, no fee is waived and no "
-         "one is disconnected. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above "
-         "or no row is sent. An id the system does not hold answers 404 and nothing is saved.")
+         "one is disconnected. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, "
+         "a rule is not PA-1 to PA-6, or no row is sent. An id the system does not hold answers 404 and nothing is saved.")
     def save_arrangement_assessment(body: ArrangementAssessment, request_id: str = par_p):
         r = request_or_404(request_id)
         rows = [x.model_dump() for x in body.rows]
         for x in rows:
-            x["rule_id"] = x["rule_id"].strip().upper() if x["rule_id"].strip().upper().startswith("PA-") else x["rule_id"].strip()
+            x["rule_id"] = x["rule_id"].strip().upper()
+        bad = list(dict.fromkeys(x["rule_id"] for x in rows if x["rule_id"] not in d().get("cu_arrangement_policy", {})))
+        if bad:
+            raise HTTPException(422, f"The assessment names {_join(bad)}, which is not a policy rule. Use PA-1 to PA-6. Nothing was saved.")
         v = st.add_draft(r, "assessment_drafts", {"request_id": r["id"], "rows": rows, "options_to_offer": body.options_to_offer,
                                                   "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "request_id": r["id"], "draft": v,

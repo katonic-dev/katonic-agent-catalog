@@ -34,7 +34,7 @@ Table heading `Draft connection check. For the connections engineer. Not issued.
 
 #### Things to know
 
-- A check is a draft (`save_connection_check`) with earlier versions kept; `list_connection_checks` lists them. Nothing approves a connection, quotes a charge, changes the application's status or changes the network model. `save_connection_check` is the network system's only POST.
+- A check is a draft (`save_connection_check`) with earlier versions kept; `list_connection_checks` lists them. Nothing approves a connection, quotes a charge, changes the application's status or changes the network model. The network system's other draft is the loss review of a month's water balance.
 - The headroom is measured against the transformer's recorded peak load alone. Other applications not yet connected are not taken off it: NC-8104 and NC-8105 both name TX-653, and each is measured against 114 kVA.
 - The address match is word for word. 11 Brook End matches UP-4116 and UP-4127; Unit 3, Brook End Yard matches nothing.
 - Arrivals: `connection-application` adds NC-8151 onwards from three rotating templates (a house at 6 Tallowby Down, 12 kVA from TX-652, every check met; a bakery at 3 Lockgate, 60 kVA from TX-632, no site plan; a boat repair shed at Saltings Road slipway, 45 kVA from TX-641, every check met).

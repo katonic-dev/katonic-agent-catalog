@@ -117,7 +117,7 @@ The sections: TS-1 general electricity tariff, TS-2 time of use, TS-3 solar expo
 | Operation | Answer | When |
 |---|---|---|
 | `get_bill`, `get_bill_comparison`, `get_arrangement_request`, `get_account`, `get_customer`, `get_tariff_section` | 404, the id written out | the record is not held |
-| `save_bill_explanation`, `save_arrangement_assessment` | 422, nothing saved | a mark or the proposal is not one of the words above, or no row; plain spellings such as `Worth_a look` and `Proposal: for the care agent to offer.` are read as the choices |
+| `save_bill_explanation`, `save_arrangement_assessment` | 422, nothing saved | a mark or the proposal is not one of the words above, a rule of an assessment is not PA-1 to PA-6, or no row; plain spellings such as `Worth_a look` and `Proposal: for the care agent to offer.` are read as the choices |
 | `search_tariff_sections` | 200, an empty list and a sentence | no section holds any word asked |
 
 Asked to change a bill, give a credit, agree an arrangement, waive a fee or disconnect a supply: no operation does any of these. The agent says a named member of staff decides.
@@ -126,5 +126,6 @@ Asked to change a bill, give a credit, agree an arrangement, waive a fee or disc
 
 - A saved explanation or assessment is a draft: version numbers from 1, earlier versions kept, the bill and the request unchanged. The reads give only `drafts_on_file`; `list_bill_explanations` and `list_arrangement_assessments` list the drafts.
 - The bill before BIL-5101 is BIL-5109, not BIL-5108: both were estimated. The catch-up is worked out from the last actual read, 23,164 on 26 Mar 2026, which closes BIL-5107.
+- No bill held carries the late payment fee, although TS-9 adds it to the next bill: BIL-5133 was paid 19 days after its due date, and BIL-5136 and BIL-5148 are 48 and 56 days past theirs. TS-9 and TS-13 disagree on the amount of the fee, and the lines of every bill are supply and use alone.
 - The gas rate change of TS-4 is on 1 Oct of the utility date's year, or of the year before when 1 Oct is still to come.
 - Arrivals: `high-bill-enquiry` logs an enquiry on BIL-5162, BIL-5164 and BIL-5167 in turn (the item id is the bill's id); `arrangement-request` adds PAR-7151 onwards: ACC-3011 with exactly USD 50.00 owed (PA-1 met on its limit), ACC-3002 with no first payment date (PA-6 not stated), and the bakery ACC-3003 asking for monthly instalments (PA-2 rules silent).

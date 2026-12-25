@@ -29,3 +29,4 @@ Table heading `Draft permit check. For the permit issuer. Not issued.`, columns 
 
 - A rule that is not PW-1 to PW-4, a mark or a proposal not in the words above, or no row: 422, nothing saved. A request not held: 404.
 - A permit check is a draft (`save_permit_check`) with earlier versions kept. Nothing issues a permit, applies an isolation or changes a record.
+- An isolation record takes no customer off supply in the network, outage or meter records. ISL-6101 names FUS-1212 (266 customers) and ISL-6105 names FUS-1121 (38 customers); both are recorded as applied on 29 Nov 2026, and no outage records those customers off supply on that day. The permit check reads the isolation record alone and does not compare it with the outages or the meters.

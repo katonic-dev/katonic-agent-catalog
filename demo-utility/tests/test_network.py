@@ -1,4 +1,6 @@
 """The network model: every figure the network section of SCENARIOS.md gives, proved against the service."""
+from pathlib import Path
+
 import pytest
 
 from conftest import H
@@ -66,3 +68,10 @@ def test_the_network_writes_only_drafts(client):
     doc = client.get("/network/openapi.json").json()
     posts = [op["operationId"] for item in doc["paths"].values() for m, op in item.items() if m != "get"]
     assert posts == ["save_connection_check", "save_loss_review"]
+    pages = Path(__file__).resolve().parent.parent / "scenarios"
+    for text in (doc["info"]["description"], (pages / "network.md").read_text(encoding="utf-8"),
+                 (pages / "network-connections-readme.md").read_text(encoding="utf-8")):
+        assert all(p in text for p in posts)
+    for page in pages.glob("network*.md"):
+        text = page.read_text(encoding="utf-8")
+        assert "only POST" not in text and "Every operation reads" not in text, page.name
