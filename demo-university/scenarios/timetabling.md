@@ -110,7 +110,7 @@ Table heading `Draft exam adjustment arrangement list. For the exams officer. No
 
 ### Decisions
 
-Three operations change the records, each made in the name of a member of staff by staff id. The rules name the role that decides, and the register says who holds it. A refusal gives its reason, ends "Nothing was changed." or "Nothing was published." and leaves the records as they were. The three are given to no agent: an agent saves its draft, and the member of staff decides, or a workflow does it for them after their approval.
+Three operations change the records, each made in the name of a member of staff by staff id. The rules name the role that decides, and the register says who holds it. A refusal by a rule gives its reason and ends "Nothing was changed." or "Nothing was published." A missing field, a field of the wrong kind, text that cannot be stored or an id the system does not hold answers in the general form, with `applied` false. In each case the records are as they were. The three are given to no agent: an agent saves its draft, and the member of staff decides, or a workflow does it for them after their approval.
 
 | Operation | What it changes | Who |
 |---|---|---|
@@ -140,7 +140,7 @@ An event or an exam goes to its place only when it is free there. An event that 
 | EVT-60402 of TTB-5604 | RM-102; then RM-101 | Refused: GRP-31 has 60 students and RM-102 holds 30, 30 too few (TT-4). Then moved, and TT-5 is clear. |
 | EVT-60104 of TTB-5601 | move to RM-104 | Moved: GRP-13 has 30 students, exactly what the room holds. |
 
-A publication follows a saved clash review whose marks agree with the records at that moment: with none saved, or with one that does not agree, it is refused.
+A publication follows a saved clash review whose marks agree with the records at that moment: with none saved, or with one that does not agree, it is refused with every fault: a mark that differs, a rule with no row, and a row about nothing the records measure.
 
 | Timetable | What comes before | Right answer |
 |---|---|---|

@@ -9,12 +9,12 @@ from typing import Literal
 from fastapi import Path
 from pydantic import Field
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import days_between, long_date, long_time
 from ..seed_extensions import EVIDENCE, MOST_DAYS, WAITING
 from ..seed_records import course_of, student_of
 from . import decisions as dc
-from .shared import draft_operations, join, measure, plural, received_only, worked
+from .shared import StoredModel, draft_operations, join, measure, plural, received_only, worked
 
 
 def add_days(day: str, n: int) -> str:
@@ -27,7 +27,7 @@ PROPOSALS = ("for the extensions officer, the rules do not cover it", "for the e
 DRAFTS = {"review_drafts": "extension_reviews"}
 
 
-class ExtensionDecision(ForgivingModel):
+class ExtensionDecision(StoredModel):
     decision: Literal["grant", "refuse", "ask_for_evidence"] = Field(..., description=(
         "grant, refuse or ask_for_evidence. Asking for evidence leaves the request open."))
     days_granted: int | None = Field(None, ge=1, description="The days granted, 1 or more. Needed with grant, and given "
@@ -180,7 +180,8 @@ def install(app, ctx: Ctx):
          "call gives the reason and changes nothing. 404: an extension request or a member of staff not held. 422: "
          "decided_by blank, a grant without days_granted, days_granted with another decision, or refuse without a reason. "
          "409: the person is not the extensions officer (RDR-1); the request is granted or refused already (RDR-3); the "
-         "draft version is not saved, or a mark in it does not agree with the records (RDR-2); a grant when EX-1, EX-2 or "
+         "draft version is not saved, or does not agree with the records: a mark that differs, a rule with no row, or a "
+         "row about nothing the records measure (RDR-2); a grant when EX-1, EX-2 or "
          "EX-6 is not met, when the evidence of EX-5 is missing, for more than 7 days (EX-3) or more than were asked for, "
          "or on grounds the rules do not list without a reason (RDR-4); refuse when every rule is met or only evidence is "
          "missing (RDR-5); evidence asked for when none is missing, or asked for before.")

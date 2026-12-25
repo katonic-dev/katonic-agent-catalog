@@ -11,7 +11,7 @@ from uni_demo.app import create_app
 
 OFFICER, MANAGER, OTHER = "STF-408", "STF-419", "STF-404"
 ACCOUNTS = ("FEE-5701", "FEE-5702", "FEE-5703", "FEE-5704", "FEE-5705")
-BLANKS = ("", "   ", "\t\n", "\u00a0", "\u200b \ufeff")
+BLANKS = ("", "   ", "\t\n", "\u00a0", "\u200b \ufeff", "\u3164", "\u2800 \u115f\u1160", "\uffa0", "\u0301 \ufe0f")
 # A month end, a weekend day, 1 January, the first days of April, 29 February 2028 and the last day of 2028 among them.
 DATES = ("2026-11-30", "2026-12-25", "2026-12-31", "2027-01-01", "2027-02-28", "2027-03-31", "2027-04-01", "2027-04-03",
          "2027-07-17", "2027-10-12", "2028-01-01", "2028-02-29", "2028-03-01", "2028-04-02", "2028-09-30", "2028-12-31")

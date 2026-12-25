@@ -8,11 +8,11 @@ import re
 from fastapi import Path
 from pydantic import Field
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, long_time, usd
 from ..seed_records import student_of
 from . import decisions as dc
-from .shared import draft_operations, join, measure, received_only, worked
+from .shared import StoredModel, draft_operations, join, measure, received_only, worked
 
 MARKS = ("explained", "records disagree", "pending a decision", "cannot tell", "not asked", "left for the officer")
 PROPOSALS = ("for the student finance officer, records to settle before a reply",
@@ -24,7 +24,7 @@ NOT_ASKED, FOR_THE_OFFICER = "not asked", "left for the officer"
 CAN_BE_SENT = ("explained", "pending a decision")
 
 
-class SendFinanceEnquiryReply(ForgivingModel):
+class SendFinanceEnquiryReply(StoredModel):
     draft_version: int = Field(..., ge=1, description="The version of the saved reply to send, for example 1.")
     sent_by: str = Field(..., description="The staff id of the student finance officer who sends it, for example STF-408.")
     officer_answer: str | None = Field(None, description="The officer's own words to the student. Needed when the draft has a "
@@ -149,8 +149,9 @@ def install(app, ctx: Ctx):
          "by, status); measures, one for each topic FET-1 to FET-4 with a standing in the words of the marks (explained, "
          "records disagree, pending a decision, cannot tell), a sentence with every amount and date from the fee account "
          "and the aid applications, and a source; the topics with what each covers; and the student's words split into "
-         "sentences, S1, S2 and so on. Which topic a sentence asks about is not worked out here. The read changes "
-         "nothing. An id the system does not hold answers 404 with the id written out.")
+         "sentences, S1, S2 and so on. Which topic a sentence asks about is not worked out here. An enquiry that was "
+         "answered carries reply_sent, with the text, who sent it and when. The read changes nothing. An "
+         "id the system does not hold answers 404 with the id written out.")
     def get_finance_enquiry_review(enquiry_id: str = feq_p):
         return whole(enq_or_404(enquiry_id))
 

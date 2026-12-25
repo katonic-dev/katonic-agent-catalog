@@ -9,12 +9,12 @@ from typing import Literal
 from fastapi import Path
 from pydantic import Field
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_exams import SESSIONS
 from ..seed_records import course_of, school_of
 from . import decisions as dc
-from .shared import draft_operations, join, measure, plural, received_only, worked
+from .shared import StoredModel, draft_operations, join, measure, plural, received_only, worked
 from .timetabling_adjustments import room_lacks
 
 MARKS = ("clear", "clash", "back to back", "over capacity", "cannot tell")
@@ -25,7 +25,7 @@ DRAFTS = {"check_drafts": "exam_clash_checks"}
 EXAM_DAYS = ("exam day 1", "exam day 2", "exam day 3", "exam day 4", "exam day 5")  # the days of the exam period
 
 
-class ExamBooking(ForgivingModel):
+class ExamBooking(StoredModel):
     room_id: str | None = Field(None, description="The room to book, for example RM-105. Leave it out to keep the room.")
     day: Literal[EXAM_DAYS] | None = Field(None, description=(  # type: ignore[valid-type]
         "The exam day, exam day 1 to exam day 5. Leave it out to keep the day."))

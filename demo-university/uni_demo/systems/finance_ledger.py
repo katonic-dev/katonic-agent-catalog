@@ -6,30 +6,30 @@ manager reverses a payment or a credit. An entry is never deleted, and the entri
 from fastapi import Path
 from pydantic import Field
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, usd
 from . import decisions as dc
-from .shared import flat, join, plural
+from .shared import StoredModel, flat, join, plural
 
 RULE_SET = "fn_decision_rules"
 # What each kind of entry that can be reversed is held as on the account: the list, and the field that names the row.
 ROWS = {"payment": ("payments_posted", "reference"), "credit": ("credits", "award")}
 
 
-class PostBankPayment(ForgivingModel):
+class PostBankPayment(StoredModel):
     bank_reference: str = Field(..., description="The reference of the bank line to post, for example BNK-90032. The amount "
                                                  "is the line's own.")
     posted_by: str = Field(..., description="The staff id of the student finance officer who posts it, for example STF-408.")
 
 
-class CreditNotifiedAward(ForgivingModel):
+class CreditNotifiedAward(StoredModel):
     award: str = Field(..., description="The award as notified for the account, for example Hardship bursary. The system "
                                         "works out the amount.")
     credited_by: str = Field(..., description="The staff id of the student finance officer who credits it, for example "
                                               "STF-408.")
 
 
-class ReverseAccountEntry(ForgivingModel):
+class ReverseAccountEntry(StoredModel):
     reason: str = Field(..., description="Why the entry is reversed. It is kept on the entry.")
     reversed_by: str = Field(..., description="The staff id of the student finance manager who reverses it, for example "
                                               "STF-419.")

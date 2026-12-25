@@ -9,13 +9,13 @@ from datetime import date, timedelta
 from fastapi import Path
 from pydantic import Field
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, usd
 from ..seed_records import student_of
 from ..seed_withdrawals import FREE_DAYS
 from . import decisions as dc
 from .finance_enquiries import row_holds
-from .shared import draft_operations, join, measure, received_only, worked
+from .shared import StoredModel, draft_operations, join, measure, received_only, worked
 
 MARKS = ("liable", "no liability", "fee owed", "refund due", "settled", "award to return", "no award to return",
          "cannot tell")
@@ -26,7 +26,7 @@ PROPOSALS = ("for the student finance officer, a withdrawal day to confirm",
 DRAFTS = {"check_drafts": "withdrawal_fee_checks"}
 
 
-class SettleWithdrawal(ForgivingModel):
+class SettleWithdrawal(StoredModel):
     draft_version: int = Field(..., ge=1, description="The version of the saved fee liability check it is settled from, for "
                                                       "example 1.")
     approved_by: str = Field(..., description="The staff id of the student finance officer or the student finance manager who "
@@ -155,7 +155,9 @@ def install(app, ctx: Ctx):
          "each with a standing in the words of the marks (liable, no liability or cannot tell for WFR-1; fee owed, refund "
          "due, settled or cannot tell for WFR-2; award to return, no award to return or cannot tell for WFR-3), a "
          "sentence with every day and amount, and a source. A withdrawal on the 14th day of the autumn term carries no "
-         "fee. The read changes nothing. An id the system does not hold answers 404 with the id written out.")
+         "fee. A settled withdrawal carries settlement, with who settled it, when, the amounts and the awards returned, and "
+         "WFR-2 and WFR-3 name who settled a refund or a return. The read changes nothing. An id "
+         "the system does not hold answers 404 with the id written out.")
     def get_withdrawal_fee_review(withdrawal_id: str = wdl_p):
         return whole(wdl_or_404(withdrawal_id))
 

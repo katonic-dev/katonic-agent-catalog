@@ -1,6 +1,7 @@
 """The changes of the records system, held to the Decisions part of its scenario page: the extension decision, the module
 registration decision, the sponsor report and the mark change, with the arrival of evidence between them."""
 import copy
+import json
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from uni_demo.app import create_app
 from uni_demo.seed import build_all
 from uni_demo.seed_common import MERIDIA_HOLIDAYS, long_date
 
-BLANKS = ["", "   ", "\t\n", "\u00a0", "\u200b \ufeff"]
+BLANKS = ["", "   ", "\t\n", "\u00a0", "\u200b \ufeff", "\u3164", "\u2800 \u115f\u1160", "\uffa0", "\u0301 \ufe0f"]
 # Every kind of day: a month end, 1 January, weekends, public holidays, 29 February, the first days of April, term ends.
 DATES = ["2026-12-25", "2026-12-31", "2027-01-01", "2027-01-31", "2027-03-09", "2027-04-01", "2027-04-04", "2027-06-22",
          "2027-10-12", "2027-11-16", "2027-11-30", "2028-02-29", "2028-03-01", "2028-04-02", "2028-07-15", "2028-12-31"]
@@ -157,6 +158,37 @@ def test_exr_5405_unlisted_grounds_need_a_reason_and_the_brief_drops_the_request
     assert "12 Dec 2026" in done(rec.extension("EXR-5405", decision="grant", days_granted=6,
                                                reason="The student cares for a parent."))["message"]
     assert rec.standings("/advising/ADA-7904/review")["ADB-4"] == "none open"
+
+
+def deadlines_of_ada_7904(rec):
+    return next(m for m in rec.get("/advising/ADA-7904/review")["added_by_the_university"]["measures"] if m["item"] == "ADB-2")
+
+
+def test_a_granted_extension_gives_the_advising_brief_its_new_deadline(rec):
+    start = deadlines_of_ada_7904(rec)
+    assert start["sentence"] == "Source analysis essay (MOD-307) due 6 Dec 2026, 4 days after the appointment."
+    rec.review_extension("EXR-5405")
+    done(rec.extension("EXR-5405", decision="grant", days_granted=6, reason="The student cares for a parent."))
+    row = deadlines_of_ada_7904(rec)
+    assert row["standing"] == "deadlines due" and row["source"] == start["source"] + ", EXR-5405"
+    assert row["sentence"] == ("Source analysis essay (MOD-307) due 12 Dec 2026, extended from 6 Dec 2026 on EXR-5405, "
+                               "10 days after the appointment.")
+
+
+def test_a_refused_extension_leaves_the_deadline_of_the_advising_brief(rec):
+    start = deadlines_of_ada_7904(rec)
+    rec.review_extension("EXR-5405")
+    done(rec.extension("EXR-5405", decision="refuse", reason="Not enough shown."))
+    assert deadlines_of_ada_7904(rec) == start
+
+
+def test_a_reason_that_cannot_be_stored_grants_nothing_and_the_request_can_be_read(rec):
+    rec.review_extension("EXR-5401")
+    body = {"decision": "grant", "days_granted": 7, "draft_version": 1, "decided_by": "STF-405", "reason": "ok \ud83d"}
+    refused(rec, lambda: rec.c.post("/records/extensions/requests/EXR-5401/decision",
+                                    headers={**H, "Content-Type": "application/json"}, content=json.dumps(body)),
+            422, "reason holds a character that cannot be stored")
+    assert rec.get("/extensions/requests/EXR-5401/review")["status"] == "received, awaiting a decision"
 
 
 def test_unlisted_grounds_may_be_refused_with_a_reason(rec):
@@ -454,6 +486,7 @@ def test_every_planted_case_stands_on_any_day(today):
         done(rec.extension("EXR-5404", decision="refuse", reason="x"))
         no(lambda: rec.extension("EXR-5405", decision="grant", days_granted=6), "RDR-4")
         done(rec.extension("EXR-5405", decision="grant", days_granted=6, reason="x"))
+        assert f"due {long_date((day + timedelta(days=12)).isoformat())}, extended from " in deadlines_of_ada_7904(rec)["sentence"]
 
         done(rec.registration("MRQ-6601", decision="register"))
         no(lambda: rec.registration("MRQ-6602", decision="register"), "MRR-1", "MRR-2")

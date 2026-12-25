@@ -9,12 +9,12 @@ from typing import Literal
 from fastapi import Path
 from pydantic import Field
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_offers import ENGLISH_YEARS
 from ..seed_records import programme_of
 from . import decisions as dc
-from .shared import draft_operations, join, measure, received_only, worked
+from .shared import StoredModel, draft_operations, join, measure, received_only, worked
 
 MARKS = ("met", "not met", "still awaited", "cannot tell")
 PROPOSALS = ("for the admissions officer, a result to confirm",
@@ -25,7 +25,7 @@ DRAFTS = {"check_drafts": "offer_conditions_checks"}
 OPEN = ("still awaited", "cannot tell")  # the standings that hold an offer open under OCR-4
 
 
-class OfferDecision(ForgivingModel):
+class OfferDecision(StoredModel):
     decision: Literal["confirm", "withdraw"] = Field(..., description="confirm or withdraw.")
     reason: str = Field("", description="Why. Needed with withdraw.")
     draft_version: int = Field(..., ge=1, description="The version of the saved offer conditions check the decision follows.")
@@ -153,7 +153,8 @@ def install(app, ctx: Ctx):
          "the results stay as they are, and nothing is sent to the applicant. A refusal of the call gives the reason and "
          "changes nothing. 404: a conditional offer or a member of staff not held. 422: decided_by blank, or withdraw "
          "without a reason. 409: the person is not the admissions officer (ADR-1); the offer is confirmed or withdrawn "
-         "already, the draft version is not saved, or a mark in it does not agree with the records (ADR-2); either "
+         "already, the draft version is not saved, or does not agree with the records: a mark that differs, a condition "
+         "with no row, or a row about nothing the records measure (ADR-2); either "
          "decision while a result is awaited or not confirmed by the awarding body (OCR-4, ADR-4), also when another "
          "condition is not met; confirm with a condition not met (ADR-3); withdraw with every condition met (ADR-4).")
     def decide_conditional_offer(body: OfferDecision, offer_id: str = ofc_p):

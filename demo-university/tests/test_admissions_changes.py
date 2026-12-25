@@ -12,7 +12,7 @@ from uni_demo.app import create_app
 from uni_demo.seed import build_all
 from uni_demo.seed_common import long_date
 
-BLANKS = ["", "   ", "\t\n", "\u00a0", "\u200b \ufeff"]
+BLANKS = ["", "   ", "\t\n", "\u00a0", "\u200b \ufeff", "\u3164", "\u2800 \u115f\u1160", "\uffa0", "\u0301 \ufe0f"]
 # Every kind of day: a month end, 1 January, weekends, public holidays, 29 February, the first days of April.
 DATES = ["2026-12-25", "2026-12-31", "2027-01-01", "2027-01-31", "2027-02-28", "2027-03-09", "2027-04-01", "2027-04-04",
          "2027-06-22", "2027-10-12", "2027-11-30", "2028-01-20", "2028-02-29", "2028-03-01", "2028-04-02", "2028-12-31"]
