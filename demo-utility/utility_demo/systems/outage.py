@@ -38,6 +38,9 @@ ESTIMATE_DAYS = 14
 CONTROL_ROOM = ("control room engineer",)
 WRITTEN_RULES = {"NR-1": ("TPL-U3", "letter"), "NR-3": ("TPL-U1", "each customer's chosen channel"),
                  "NR-4": ("TPL-U2", "each customer's chosen channel")}
+# Words before a usage point id that make a row the group's, such as "the 37 other customers behind TX-641, not UP-4112". In
+# "the customers at UP-4101 and UP-4102" the ids themselves say who is told.
+GROUP_BEFORE_AN_ID = re.compile(r"\b(?:CUSTOMERS|PROPERTIES|HOUSEHOLDS|HOMES|EVERYONE|OTHERS)\b(?!(?: AT| OF)?\W*$)|\bEXCEPT\W*$")
 
 TRIAGE_MARK = Literal["related", "worth a look", "checked", "nothing found", "disagree", "not checked"]
 TRIAGE_PROPOSAL = Literal["for the control room, one likely device", "for the control room, more than one device",
@@ -1011,7 +1014,8 @@ def build(ctx: Ctx):
                                      if minutes_between(e["estimated_restoration"], last_back) < 0 else "at the estimate.")
                                   if last_back else "No customer is recorded back yet.")} for e in ests]
         notices = sorted(o.get("notices_sent", []), key=lambda n: n["sent_at"])
-        first_notice = minutes_between(start, notices[0]["sent_at"]) if notices else None
+        to_area = [n for n in notices if not n.get("usage_point_id")]
+        first_notice = minutes_between(start, to_area[0]["sent_at"]) if to_area else None
         cause = o.get("cause_recorded_by_crew")
         restored = o["status"] == "restored"
         affected = o.get("customers_affected")
@@ -1035,7 +1039,8 @@ def build(ctx: Ctx):
             "customer_minutes_interrupted": cmi,
             "customer_minutes_sentence": f"Customer minutes interrupted: {cmi:,}, the sum over the restoration steps ({steps_words}).",
             "minutes_to_the_first_notice": first_notice,
-            "first_notice_sentence": (f"The first notice went {first_notice} minutes after the start, at {clock(notices[0]['sent_at'])}."
+            "first_notice_sentence": (f"The first notice went {first_notice} minutes after the start, at {clock(to_area[0]['sent_at'])}."
+                                      if to_area else "No notice to the area is recorded on the outage, only to single customers."
                                       if notices else "No notice is recorded on the outage."),
             "life_support_calls": ls_rows, "estimates_against_restoration": est_rows, "crews": crews,
             "gaps": gaps, "gap_count": len(gaps),
@@ -1218,27 +1223,39 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "draft", "outage_id": o["id"], "draft": v,
                 "message": f"Version {v['version']} of the notices is saved on {o['id']} as a draft. Nothing was sent."}
 
+    def customers_named(who: str) -> list[str]:
+        """The usage points a row is for, wherever in its words they stand; none when the words name a group."""
+        who = who.upper()
+        first = re.search(r"\bUP-[0-9]+\b", who)
+        if first is None or GROUP_BEFORE_AN_ID.search(who[:first.start()]):
+            return []
+        return re.findall(r"\bUP-[0-9]+\b", who)
+
     def written_notices(o: dict, draft: dict) -> list[dict]:
-        """The written notices of a saved set, as the outage's record holds a notice. A phone call is not one of them."""
+        """The written notices of a saved set, as the outage's record holds a notice: one for each rule and each customer or
+        group, however many rows of the set repeat it. A phone call is not one of them."""
         planned = o["kind"] == "planned"
         sent_at = f"{today().isoformat()}T00:00" if planned else last_on_record(o)
-        out = []
+        out, held_already = [], set()
         for r in draft["rows"]:
             rid = r["rule_id"]
             if not decisions.written(r["notice_text"]) or rid not in WRITTEN_RULES or r["template_id"] == "TPL-U4" or "phone" in r["how"].lower():
                 continue
             template, channel = WRITTEN_RULES[rid]
-            named = re.match(r"\W*(UP-[0-9]+)\b", r["who_is_told"].upper())
             held = draft.get("estimate_held") if rid == "NR-3" else None
             nxt = o.get("next_update_at")
             what = {"NR-1": f"Written notice of the planned interruption on {long_date(o['start'])}.",
                     "NR-3": f"Notice with the estimate of {clock(held)}." if held else "Notice of the loss of supply.",
                     "NR-4": "Notice with no restoration time" + (f" and the next update at {clock(nxt)}." if nxt else ".")}[rid]
-            out.append({"sent_at": sent_at, "rule_id": rid, "template_id": r["template_id"] or template,
-                        "channel": r["how"] if any(c.isalnum() for c in r["how"]) else channel,
-                        "customers": 1 if named else (o.get("customers_affected") or 0) - len(registered_off(o)), "what": what,
-                        **({"usage_point_id": named.group(1)} if named else {}),
-                        **({"estimated_restoration": held} if rid == "NR-3" else {})})
+            for uid in customers_named(r["who_is_told"]) or [None]:
+                if (rid, uid) in held_already:
+                    continue
+                held_already.add((rid, uid))
+                out.append({"sent_at": sent_at, "rule_id": rid, "template_id": r["template_id"] or template,
+                            "channel": r["how"] if any(c.isalnum() for c in r["how"]) else channel,
+                            "customers": 1 if uid else (o.get("customers_affected") or 0) - len(registered_off(o)), "what": what,
+                            **({"usage_point_id": uid} if uid else {}),
+                            **({"estimated_restoration": held} if rid == "NR-3" else {})})
         return out
 
     @reg(app, "post", "/outages/{outage_id}/notices/send", "send_outage_notices",
@@ -1248,7 +1265,7 @@ def build(ctx: Ctx):
          "manager approves. The simulated utility sends nothing real: it records on the outage which version was sent, by whom, "
          "when, and to which parties. Each written notice of the set, under NR-1, NR-3 or NR-4, is also recorded among the notices "
          "of the outage, so the notice case asks for it no more. A notice to one customer, named by usage point, counts for that "
-         "customer only. The utility has a date and no clock: a notice carries the latest "
+         "customer only, and two rows under one rule for the same customers are recorded as one notice. The utility has a date and no clock: a notice carries the latest "
          "time on the outage's record, and for planned work the utility date at 00:00. A phone call in the set is not recorded as "
          "made: record_notice_call does that. With no version given, the latest saved version is sent. Refused with 409, and nothing "
          "changed, when the outage is restored, when no set of notices is saved, when no saved set has the version given, when that version is already "
@@ -1522,7 +1539,8 @@ def build(ctx: Ctx):
          "mark_worked_out, recorded or gap, with the gap as a sentence. Device events are those on the outage's device, its path "
          "and the devices below it, from 60 minutes before the start to the end. restoration_steps_worked_out: each step with the "
          "minutes from the start, the customers back, the customer minutes (customers times minutes) and the estimate in force "
-         "with the minutes after it. customer_minutes_interrupted: the sum over the steps. minutes_to_the_first_notice. "
+         "with the minutes after it. customer_minutes_interrupted: the sum over the steps. minutes_to_the_first_notice: to the first "
+         "notice to the area, and empty when none is recorded; a notice to one customer is not counted, and first_notice_sentence says so. "
          "life_support_calls: each life-support (or, for water, priority) customer with the time of the call and the minutes from "
          "the start; for electricity more than 30 minutes is a gap under NR-2 (exactly 30 is not), and no call is a gap. "
          "estimates_against_restoration: each estimate against the time the last customers were back. A step that brings "

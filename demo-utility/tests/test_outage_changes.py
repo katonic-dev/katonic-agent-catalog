@@ -385,6 +385,46 @@ def test_a_notice_to_one_customer_leaves_the_area_notice_due(desk):
     assert "to 1 customer by" in json.dumps(desk.timeline("OUT-7001"))
 
 
+@pytest.mark.parametrize("oid, rule, uid", [("OUT-7001", "NR-3", "UP-4101"), ("OUT-7005", "NR-1", "UP-4113"), ("OUT-7006", "NR-4", "UP-4122")])
+def test_a_customer_is_found_wherever_the_row_names_the_usage_point(desk, oid, rule, uid):
+    before, others = desk.rows(oid), {"OUT-7001": 410, "OUT-7005": 37, "OUT-7006": 179}[oid]
+    for who in (f"Customer {uid}", f"31 Kiln Street, {uid.lower()}", f"The customer at 31 Kiln Street ({uid})", f"The customers at {uid}"):
+        note = one_notice(desk, oid, who, rule, None)
+        assert (note["usage_point_id"], note["customers"]) == (uid, 1) and desk.rows(oid) == before, who
+        desk.client.post("/admin/reset/outage", headers=H)
+    one_notice(desk, oid, f"Customers {uid} and UP-4199", rule, None)
+    assert [n["usage_point_id"] for n in desk.get(f"/outages/{oid}")["notices_sent"][-2:]] == [uid, "UP-4199"] and desk.rows(oid) == before
+    for who in (f"The {others} other customers, not {uid}", f"All customers except {uid}", f"The area except {uid}"):
+        desk.client.post("/admin/reset/outage", headers=H)
+        note = one_notice(desk, oid, who, rule, None)
+        assert "usage_point_id" not in note and note["customers"] == others and desk.rows(oid)[-1] == (None, rule, "no notice needed"), who
+
+
+@pytest.mark.parametrize("oid, recorded", [("OUT-7001", 1), ("OUT-7005", 2), ("OUT-7006", 1), ("OUT-7008", 1)])
+def test_a_row_given_twice_in_one_set_is_one_notice(desk, oid, recorded):
+    before = len(desk.get(f"/outages/{oid}")["notices_sent"])
+    rows = desk.draft(oid)["rows"]
+    desk.post(f"/outages/{oid}/notices", {"rows": rows + rows, "proposal": "for the duty manager to approve and send"})
+    assert desk.send(oid)["sent"]["written_notices_recorded"] == recorded
+    assert len(desk.get(f"/outages/{oid}")["notices_sent"]) == before + recorded
+
+
+def test_the_first_notice_of_the_timeline_is_the_first_to_the_area(desk):
+    one_notice(desk, "OUT-7006", "UP-4122", "NR-4", "TPL-U2")
+    desk.step("OUT-7006", "23:00", 180)
+    t = desk.timeline("OUT-7006")
+    assert t["minutes_to_the_first_notice"] is None
+    assert t["first_notice_sentence"] == "No notice to the area is recorded on the outage, only to single customers."
+    desk.client.post("/admin/reset/outage", headers=H)
+    one_notice(desk, "OUT-7006", "UP-4122", "NR-4", "TPL-U2")
+    desk.estimate("OUT-7006", "12:00", "08:30")
+    desk.draft("OUT-7006")
+    desk.send("OUT-7006")
+    desk.step("OUT-7006", "23:00", 180)
+    t = desk.timeline("OUT-7006")
+    assert t["minutes_to_the_first_notice"] == 140 and t["first_notice_sentence"].endswith("at 08:30.")
+
+
 def test_the_estimate_customers_were_last_told_is_the_one_told_to_the_area(desk):
     desk.draft("OUT-7001")
     desk.send("OUT-7001")

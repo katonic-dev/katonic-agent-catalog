@@ -311,6 +311,18 @@ def test_the_page_for_a_cluster_names_every_draft_of_the_operator(operator_ops):
             assert (f"| `{op}` | " in text) is (op in held) and f"`{op}`" in text, f"{op}: run python tools/make_cluster_page.py"
 
 
+def test_the_page_for_a_cluster_is_the_one_its_script_writes(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parent.parent / "tools"))
+    import make_cluster_page as maker
+    assert (PACK / "BUILD-ON-A-CLUSTER.md").read_text(encoding="utf-8") == maker.main(), "run: python tools/make_cluster_page.py"
+
+
+def test_the_page_and_the_workflow_say_what_an_approved_send_leaves_behind():
+    flow = load(AGENTS / "customer-outage-notification" / "workflow.yaml")
+    for text in ((PACK / "BUILD-ON-A-CLUSTER.md").read_text(encoding="utf-8"), " ".join(flow["checks_on_a_cluster"])):
+        assert "needs no reset" not in text and "POST /admin/reset/outage" in text and "changes what later runs read" in text
+
+
 @pytest.mark.parametrize("agent, change", [
     ("contractor-permit-to-work-check", "issue_contractor_permit"), ("disconnection-review", "decide_disconnection_proposal"),
     ("new-connection-application-check", "decide_connection_application"),
