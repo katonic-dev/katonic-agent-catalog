@@ -1,6 +1,7 @@
 """What every change made by a named member of staff stands on: a reset that puts back a nested record, the staff who
 decide, the decision rules, and the shared functions of systems/decisions.py, tried on an operation made for the test."""
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from pydantic import Field
 
-from conftest import H, TODAY, make_env
+from conftest import ALL_SYSTEMS, H, TODAY, make_env
 from uni_demo.app import create_app
 from uni_demo.common import ForgivingModel, make_subapp, reg
 from uni_demo.seed import build_all
@@ -273,3 +274,15 @@ def test_the_read_of_the_rules_gives_the_words_and_the_roles(tried):
     assert body["items"][0]["roles"]["decide_extension_request"] == ["extensions officer"]
     st.data["rc_decision_rules"] = {}
     assert client.get("/decisions/rules", headers=H).json()["count"] == 0
+
+
+# ------------------------------------------------------------------ the names of the drafts
+def test_the_operations_of_a_draft_name_it_in_correct_english(client):
+    summaries = {op["operationId"]: op["summary"] for system in ALL_SYSTEMS
+                 for item in client.get(f"/{system}/openapi.json").json()["paths"].values() for op in item.values()}
+    assert summaries["save_attendance_review"].startswith("Save an attendance review for ")
+    assert summaries["save_fee_account_review"].startswith("Save a fee account review for ")
+    assert summaries["list_course_evaluation_summaries"] == "List the course evaluation summaries saved on a record"
+    assert summaries["list_finance_enquiry_replies"] == "List the finance enquiry replies saved on a record"
+    for words in summaries.values():
+        assert not re.search(r"\ba [aeiou]|\ban [^aeiou]|[^aeiou]ys\b", words), words

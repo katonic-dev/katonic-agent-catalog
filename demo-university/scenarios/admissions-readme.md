@@ -10,5 +10,6 @@ Things to know
 - A value exactly on a limit meets it: a subject result on the minimum, an English score on the minimum, an application received on the closing date, a birthday on the start date, an average mark on the award's minimum, a household income on the threshold.
 - `get_scholarship_assessment` gives one scholarship application whole with each criterion measured; the student's programme, mode and fee status come from the register.
 - A qualification the table of qualifications does not list is rules silent: no points are worked out for it. A part-time student is rules silent for a full-time award.
-- Every save is a draft with earlier versions kept: nothing makes an offer, rejects an application or writes to an applicant.
-- Arrival: `application-received` (APP-5170 onwards) from two rotating templates.
+- Every save is a draft with earlier versions kept, and changes nothing else. Nothing makes an offer, rejects an application or writes to an applicant.
+- Two operations are changes, made once on a record in the name of a member of staff the register holds and given to no agent: `award_transfer_credit` by the registrar and `decide_conditional_offer` by the admissions officer. Each names the saved draft it follows by its version, and a draft whose marks do not agree with the records is refused. The rules ADR-1 to ADR-5 say what stops each.
+- Arrivals: `application-received` (APP-5170 onwards) from two rotating templates; and `offer-results-received`, the results OFC-6503 waits for, then the confirmed result of OFC-6505, then new conditional offers with their results (OFC-6570 onwards).

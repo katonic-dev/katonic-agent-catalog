@@ -15,12 +15,20 @@ RULES = [
      "the booking of an exam.",
      {"roles": {"move_timetable_event": ["timetabling officer"], "publish_timetable": ["timetabling officer"],
                 "change_exam_booking": ["exams officer"]}}),
-    ("TDR-2", "Moving an event", "A moved event clashes with nothing in its new place, and its room holds its group."),
-    ("TDR-3", "One timetable", "A school has one published timetable for a term."),
+    ("TDR-2", "Moving an event",
+     "A moved event clashes with nothing in its new place, in its own timetable or in a published one of the same "
+     "term, and its room holds its group."),
+    ("TDR-3", "Publishing",
+     "A timetable is published once, on a saved clash review named by its version whose marks agree with the "
+     "records at that time, when no rule finds a clash and every event is complete. For an event of a kind the "
+     "rules do not cover the timetabling officer gives a reason. A school has one published timetable for a term."),
     ("TDR-4", "Between timetables", "A published timetable shares no room, member of staff or student group with another "
      "published timetable at overlapping times."),
     ("TDR-5", "After publication", "A published timetable is not changed."),
-    ("TDR-6", "Exam rooms", "No room is booked for two exams in one session, across all the exam timetables."),
+    ("TDR-6", "Changing an exam",
+     "A changed booking puts no two exams in one room in one session and no student group in two exams in one "
+     "session or back to back, across all the exam timetables, and a new room holds every candidate. A fault the "
+     "exam had before, and the change does not make, does not stop it."),
     ("TDR-7", "Exam adjustments", "The new room of an exam provides every approved adjustment, or the exams officer says how "
      "it is met another way."),
 ]

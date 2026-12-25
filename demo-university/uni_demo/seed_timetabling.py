@@ -91,5 +91,5 @@ def build_timetabling(today: date) -> dict:
 
 
 def counts(d: dict) -> dict:
-    return {"draft timetables": len(d.get("tt_timetables", {})),
+    return {"draft timetables": sum(1 for t in d.get("tt_timetables", {}).values() if not t.get("publication")),
             "draft workload allocations": len(d.get("tt_workload_allocations", {}))}

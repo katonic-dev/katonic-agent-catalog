@@ -158,6 +158,17 @@ def test_a_share_of_exactly_a_half_per_cent_is_rounded_up(client):
     assert "mean 3.9 of 5 and 63% agree" in said and "62%" not in said and "69% agree" in said
 
 
+def test_a_mean_of_exactly_a_half_is_rounded_up(client, store):
+    e = store.data["rc_evaluations"]["CEV-5801"]
+    on_time = [r for r in e["responses"] if r["received_on"] <= e["survey_closed_on"]]
+    e["responses"] = on_time[:8]
+    for r, score in zip(e["responses"], (3, 3, 3, 3, 3, 3, 4, 4)):  # 26 over 8 is 3.25
+        r["scores"] = [score] * 4
+    ce3 = cev(client, "CEV-5801")["added_by_the_university"]["measures"][2]
+    assert "mean 3.3 of 5 and 25% agree" in ce3["sentence"] and "3.2" not in ce3["sentence"]
+    assert set(ce3["facts"]["means"].values()) == {3.3}
+
+
 def test_cev_5803_gives_out_no_score_and_cev_5801_does(client):
     held = cev(client, "CEV-5803")["responses"]
     assert len(held) == 4 and all(r["received_on"] and r["scores"] == "(not shown: see CE-1)" for r in held)

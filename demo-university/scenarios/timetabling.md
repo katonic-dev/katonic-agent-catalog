@@ -1,6 +1,6 @@
 ## Timetabling and workload (system: timetabling)
 
-The timetabling system holds the rooms with their capacity, the student groups with their size, the timetabling rules TT-1 to TT-6 and each school's draft timetable for the spring term 2027 with its events. Saves are drafts: nothing in the system moves an event, books a room or publishes a timetable.
+The timetabling system holds the rooms with their capacity, the student groups with their size, the timetabling rules TT-1 to TT-6 and each school's draft timetable for the spring term 2027 with its events. An agent's saves are drafts, which move no event, book no room and publish no timetable. The timetabling officer moves an event and publishes a timetable, and the exams officer changes the booking of an exam, each with an operation of its own: see Decisions, below.
 
 ### Timetables
 
@@ -110,14 +110,53 @@ Table heading `Draft exam adjustment arrangement list. For the exams officer. No
 
 ### Decisions
 
+Three operations change the records, each made in the name of a member of staff by staff id. The rules name the role that decides, and the register says who holds it. A refusal gives its reason, ends "Nothing was changed." or "Nothing was published." and leaves the records as they were. The three are given to no agent: an agent saves its draft, and the member of staff decides, or a workflow does it for them after their approval.
+
+| Operation | What it changes | Who |
+|---|---|---|
+| `move_timetable_event` | The room, day, start or end of one event of a draft timetable | timetabling officer, STF-407 Petronella Ashby |
+| `publish_timetable` | A draft timetable to published, once, on a saved clash review | timetabling officer, STF-407 Petronella Ashby |
+| `change_exam_booking` | The room, exam day or session of one exam, with the words of the exams officer where the room does not provide an approved adjustment | exams officer, STF-417 Merryn Falk |
+
 `get_timetabling_decision_rules` gives the decision rules TDR-1 to TDR-7: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
 
 | Rule | Title | What it says |
 |---|---|---|
 | TDR-1 | Who decides | The timetabling officer moves an event and publishes a timetable, and the exams officer changes the booking of an exam. |
-| TDR-2 | Moving an event | A moved event clashes with nothing in its new place, and its room holds its group. |
-| TDR-3 | One timetable | A school has one published timetable for a term. |
+| TDR-2 | Moving an event | A moved event clashes with nothing in its new place, in its own timetable or in a published one of the same term, and its room holds its group. |
+| TDR-3 | Publishing | A timetable is published once, on a saved clash review named by its version whose marks agree with the records at that time, when no rule finds a clash and every event is complete. For an event of a kind the rules do not cover the timetabling officer gives a reason. A school has one published timetable for a term. |
 | TDR-4 | Between timetables | A published timetable shares no room, member of staff or student group with another published timetable at overlapping times. |
 | TDR-5 | After publication | A published timetable is not changed. |
-| TDR-6 | Exam rooms | No room is booked for two exams in one session, across all the exam timetables. |
+| TDR-6 | Changing an exam | A changed booking puts no two exams in one room in one session and no student group in two exams in one session or back to back, across all the exam timetables, and a new room holds every candidate. A fault the exam had before, and the change does not make, does not stop it. |
 | TDR-7 | Exam adjustments | The new room of an exam provides every approved adjustment, or the exams officer says how it is met another way. |
+
+An event or an exam goes to its place only when it is free there. An event that starts as another ends does not clash with it, and a group or a number of candidates exactly the capacity of the room fits. A move and a publication are held against the published timetables of the same term, and against no draft of another school. A change of an exam is held against every exam timetable. Each row is read from the starting data, its calls in the order written, except where it says what comes before.
+
+| Event | The call | Right answer |
+|---|---|---|
+| EVT-60203 of TTB-5602 | move to RM-102 | Moved: every rule of TTB-5602 is clear. The event starts as EVT-60501 ends in RM-102, which is no clash. |
+| EVT-60302 of TTB-5603 | start 09:00, end 11:00 | Refused: STF-422 is in EVT-60301 at that time (TT-2). |
+| EVT-60302 of TTB-5603 | move to day 2, 13:00 to 15:00 | Moved: the staff clash and the group clash of TTB-5603 are both gone. |
+| EVT-60402 of TTB-5604 | RM-102; then RM-101 | Refused: GRP-31 has 60 students and RM-102 holds 30, 30 too few (TT-4). Then moved, and TT-5 is clear. |
+| EVT-60104 of TTB-5601 | move to RM-104 | Moved: GRP-13 has 30 students, exactly what the room holds. |
+
+A publication follows a saved clash review whose marks agree with the records at that moment: with none saved, or with one that does not agree, it is refused.
+
+| Timetable | What comes before | Right answer |
+|---|---|---|
+| TTB-5601 | Nothing. | Published. A second publication is refused, and so is a move of any of its events (TDR-5). |
+| TTB-5602 | Nothing. | Refused: EVT-60202 and EVT-60203 are both in RM-104 (TT-1). |
+| TTB-5602 | EVT-60203 is moved to RM-102. | The clash review saved before the move is refused, as it marks TT-1 clash. Published on one saved after it. |
+| TTB-5603 | TTB-5601 is published, and EVT-60302 is moved to day 2, 13:00 to 15:00. | Refused with every rule clear: SCL-11 has a published timetable for the term, TTB-5601 (TDR-3). |
+| TTB-5604 | Nothing. | Refused: EVT-60402 has no room (TT-5). |
+| TTB-5604 | TTB-5601 is published, and EVT-60402 is moved to RM-101. | Refused with every rule clear: EVT-60401 and EVT-60101 are both in RM-101 on day 1 from 09:00 to 11:00 (TDR-4). Its own clash review does not show this. |
+| TTB-5605 | Nothing. | Refused without `reason_for_other_events`: EVT-60502 is a studio session (TT-6). Published with it. |
+
+| Exam | The call | Right answer |
+|---|---|---|
+| EXM-72042 of EXS-7204, 60 students | RM-104; RM-101; RM-105 | Refused: RM-104 holds 30 (ECR-3). Refused: RM-101 has no rest area for the rest breaks of EAJ-7331 (TDR-7). Then booked: ECR-4 is clear and EAD-7303 reads EAJ-7331 provided. |
+| EXM-72051 of EXS-7205, 42 students | RM-101; RM-105 | Refused: RM-101 is booked for EXM-72032 of EXS-7203 on exam day 1 afternoon (TDR-6). Then booked: ECR-3 is clear. EAJ-7341, a small room, awaits approval and is not yet due. |
+| EXM-72033 of EXS-7203, 76 students | RM-105; then the same with `other_arrangement` | Refused: RM-105 has no computers for EAJ-7321 (TDR-7). Then booked: ECR-3 is clear. EAD-7302 still reads EAJ-7321 not provided, and its sentence ends with the words of the exams officer. |
+| EXM-72023 of EXS-7202 | exam day 2 afternoon; exam day 3 morning | Refused: GRP-22 sits EXM-72022 that morning (ECR-2). Then moved: ECR-1 and ECR-2 are clear. |
+| EXM-72023 of EXS-7202 | exam day 1 afternoon | Refused: GRP-23 sits EXM-72051 of EXS-7205 in that session, in the exam timetable of another school (ECR-1), and GRP-22 sits none that day. |
+| EXM-72011 of EXS-7201, 30 students | RM-104 | Booked: the room holds exactly 30, and is a small room for EAJ-7312. |

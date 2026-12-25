@@ -3,7 +3,9 @@ applications for the next intake, and (in admissions_awards) the scholarship awa
 
 For an application the system measures each requirement: the qualification against the table, converted to points out
 of 100; the required subject; the English language test where the qualification was not taken in Meridia; the documents;
-the age on the start date; the closing date; and the portfolio. Nothing here makes an offer, rejects or decides.
+the age on the start date; the closing date; and the portfolio. Nothing here makes an offer or rejects an application.
+Two changes record what a named member of staff decides: a conditional offer confirmed or withdrawn (admissions_offers)
+and transfer credit awarded (admissions_transfer).
 """
 
 from fastapi import Path
@@ -40,7 +42,8 @@ def build(ctx: Ctx):
         "and dates. For an application one read measures every requirement, under added_by_the_university. Beside the "
         "applications it holds the scholarship awards with their criteria SC-1 to SC-7 and the scholarship applications. "
         "The saves are drafts for a named member of staff: nothing here makes an offer, rejects an application or awards "
-        "a scholarship."))
+        "a scholarship. Two operations are changes, made in the name of a member of staff and kept to the decision rules "
+        "ADR-1 to ADR-5: a conditional offer is confirmed or withdrawn, and transfer credit is awarded."))
     st = ctx.store
 
     def d() -> dict:
@@ -171,7 +174,7 @@ def build(ctx: Ctx):
         return {**received_only(a, CHECK_DRAFTS), "added_by_the_university": worked(
             long_date(today()), facts, measures, received_written_out=long_time(a["received_at"]),
             programme_entry=entry, intake={k: long_date(v) for k, v in d()["ad_intake"].items()},
-            decision_note="The system makes no offer and rejects nothing: the admissions tutor decides.")}
+            decision_note="This read makes no offer and rejects nothing: the admissions tutor decides.")}
 
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/entry-requirements", "get_entry_requirements", "Get the entry requirements and the table of qualifications",

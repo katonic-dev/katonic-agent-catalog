@@ -33,7 +33,9 @@ def build(ctx: Ctx):
         "the staff with their role and school, and the students with their date of birth, programme, year of study, mode "
         "of study, fee status and personal tutor. Every other system reads the register and none changes it. Beside the "
         "register it holds the parts each agent reads, under added_by_the_university with every rule measured. The saves "
-        "are drafts for a named member of staff: nothing here admits, penalises, awards, grants or decides."))
+        "are drafts for a named member of staff. Four operations are changes, each made in the name of the member of staff "
+        "who decides and refused when a decision rule forbids it: an extension request, a module registration request, a "
+        "report to the immigration authority and a mark change. Nothing here admits, penalises or awards."))
     st = ctx.store
 
     def d() -> dict:

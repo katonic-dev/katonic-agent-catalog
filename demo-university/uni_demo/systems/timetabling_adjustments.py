@@ -1,7 +1,8 @@
 """Timetabling, the exam adjustments part: the exam adjustment rules EAR-1 to EAR-4, what each room provides, the
 adjustments recorded for students and the adjustment lists. One read measures, for each student with an adjustment in a
-draft exam timetable, whether the room booked for the exam provides every arrangement. Nothing here grants or changes
-an adjustment, or books a room.
+draft exam timetable, whether the room booked for the exam provides every arrangement, and gives beside it how the exams
+officer meets one another way, where the booking says so. Nothing here grants or changes an adjustment; the booking of
+an exam is changed in timetabling_exams.
 """
 
 from fastapi import Path
@@ -10,6 +11,7 @@ from ..common import Ctx, listing, not_found, reg
 from ..seed_adjustments import NEEDS, SMALL_ROOM_MOST
 from ..seed_common import long_date
 from ..seed_records import school_of, student_of
+from .decisions import signed_words
 from .shared import draft_operations, join, measure, received_only, worked
 
 MARKS = ("provided", "not provided", "not yet approved", "cannot tell")
@@ -18,6 +20,23 @@ PROPOSALS = ("for the exams officer, arrangements the room does not provide",
              "for the disability adviser, adjustments awaiting approval",
              "for the exams officer, every arrangement provided")
 DRAFTS = {"list_drafts": "exam_adjustment_lists"}
+
+
+def room_lacks(d: dict, adj: dict, room: dict) -> tuple[list, list]:
+    """What a room does not provide of an adjustment's arrangements, and the notes on the rest."""
+    has = d["tt_room_facilities"][f"facilities of {room['id']}"]["provides"]
+    lacking, notes = [], []
+    for a in adj["arrangements"]:
+        if a == "a small room":
+            if room["capacity"] > SMALL_ROOM_MOST:
+                lacking.append(f"a small room ({room['id']} holds {room['capacity']}, more than {SMALL_ROOM_MOST})")
+            elif room["capacity"] == SMALL_ROOM_MOST:
+                notes.append(f"{room['id']} holds exactly {SMALL_ROOM_MOST}, which is a small room")
+        elif NEEDS[a] is None:
+            notes.append(f"{a} asks nothing of the room; the invigilator times it")
+        elif NEEDS[a] not in has:
+            lacking.append(f"{a} ({room['id']} has no {NEEDS[a]})")
+    return lacking, notes
 
 
 def install(app, ctx: Ctx):
@@ -37,6 +56,12 @@ def install(app, ctx: Ctx):
     def exam_of(t: dict, exam_id: str) -> dict:
         return next(x for x in t["exams"] if x["id"] == exam_id)
 
+    def met_another_way(x: dict, adjustment_id: str) -> str:
+        other = x.get("other_arrangement")
+        if not other or adjustment_id not in other["adjustment_ids"]:
+            return ""
+        return f" How it is met another way, by {signed_words(other)}: {other['words']}"
+
     def row(entry: dict, t: dict) -> dict:
         adj = d()["tt_exam_adjustments"][entry["adjustment_id"]]
         stu = student_of(d(), adj["student_id"]) or {}
@@ -53,23 +78,13 @@ def install(app, ctx: Ctx):
                            f"{head}; the exam has no room booked, so whether the arrangements are provided cannot be "
                            "told under EAR-4.", f"{adj['id']}, {x['id']}")
         room = d()["tt_rooms"][x["room_id"]]
-        has = d()["tt_room_facilities"][f"facilities of {room['id']}"]["provides"]
         where = f"{room['id']} {room['name']}"
-        lacking, notes = [], []
-        for a in adj["arrangements"]:
-            if a == "a small room":
-                if room["capacity"] > SMALL_ROOM_MOST:
-                    lacking.append(f"a small room ({room['id']} holds {room['capacity']}, more than {SMALL_ROOM_MOST})")
-                elif room["capacity"] == SMALL_ROOM_MOST:
-                    notes.append(f"{room['id']} holds exactly {SMALL_ROOM_MOST}, which is a small room")
-            elif NEEDS[a] is None:
-                notes.append(f"{a} asks nothing of the room; the invigilator times it")
-            elif NEEDS[a] not in has:
-                lacking.append(f"{a} ({room['id']} has no {NEEDS[a]})")
+        lacking, notes = room_lacks(d(), adj, room)
         tail = f"; {'; '.join(notes)}" if notes else ""
         if lacking:
             return measure(adj["id"], title, "not provided",
-                           f"{head}, due under EAR-1. The room booked, {where}, does not provide {join(lacking)}{tail}.",
+                           f"{head}, due under EAR-1. The room booked, {where}, does not provide {join(lacking)}{tail}."
+                           + met_another_way(x, adj["id"]),
                            f"{adj['id']}, {x['id']}")
         return measure(adj["id"], title, "provided",
                        f"{head}, due under EAR-1. The room booked, {where}, provides every arrangement{tail}.",
@@ -87,7 +102,7 @@ def install(app, ctx: Ctx):
             rooms=[{**d()["tt_rooms"][x], "provides": d()["tt_room_facilities"][f"facilities of {x}"]["provides"]}
                    for x in rooms],
             adjustments=[d()["tt_exam_adjustments"][e["adjustment_id"]] for e in r["entries"]],
-            decision_note="The system grants no adjustment and books no room: the exams officer arranges the rooms and "
+            decision_note="This read grants no adjustment and books no room: the exams officer arranges the rooms and "
                           "the disability adviser approves adjustments.")}
 
     @reg(app, "get", "/adjustments/rules", "get_exam_adjustment_rules", "Get the exam adjustment rules",
@@ -107,7 +122,8 @@ def install(app, ctx: Ctx):
          "measures, one for each adjustment in the list's order, each with the student as its title, a standing in the "
          "words of the marks (provided, not provided, not yet approved, cannot tell), a sentence that names the exam, the "
          "arrangements and the room, and a source. A room of exactly 30 is a small room, and extra time asks nothing of "
-         "the room. The read changes nothing. An id the system does not hold answers 404 with the id written out.")
+         "the room. Where the exams officer has said how an adjustment the room does not provide is met another way, the "
+         "sentence ends with those words and the standing stays not provided. The read changes nothing. An id the system does not hold answers 404 with the id written out.")
     def get_exam_adjustment_review(list_id: str = ead_p):
         return whole(ead_or_404(list_id))
 
