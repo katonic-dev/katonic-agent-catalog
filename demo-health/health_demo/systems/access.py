@@ -15,13 +15,13 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_access import TWO_WEEK_DAYS, URGENCIES, appointment_of, service_of
 from ..seed_common import days_between, long_date, long_time
 from ..seed_registry import (age_on, cover_on, cover_sentence, flag_of, is_referring_practice, name_of, organisation_of,
                              patient_of, practitioner_of)
 from . import access_noshow, access_waiting
-from .flow_shared import clean_proposal, flat, join, plural, received_only, words
+from .flow_shared import DraftModel, clean_proposal, flat, join, plural, received_only, words
 
 KEY = "access"
 TITLE = "Access"
@@ -36,7 +36,7 @@ CRITERIA_IDS = [f"RC-{n}" for n in range(1, 10)]
 BOOKED_STATES = ("booked", "attended", "did not attend")
 
 
-class TriageRow(ForgivingModel):
+class TriageRow(DraftModel):
     criterion: str = Field(..., min_length=1, description=(
         "The criterion the row is about, its id and a few words, for example: RC-4 required items. A flag row names the "
         "patient, for example: RC-9 PAT-1105 flag."))
@@ -56,7 +56,7 @@ class TriageRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Triage(ForgivingModel):
+class Triage(DraftModel):
     rows: list[TriageRow] = Field(..., min_length=1, description="One row for each criterion, in order, and a row of its own "
                                                                  "for a flagged patient.")
     proposal: PROPOSAL = Field(..., description=(

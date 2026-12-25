@@ -7,6 +7,7 @@ from pathlib import Path
 
 from health_demo.seed import build_all
 from health_demo.seed_revenue import BILLING_RULES, PAYER_RULES
+from health_demo.systems.quality import clock_of, passed_text
 from conftest import H, TODAY
 
 TODAY_D = date.fromisoformat(TODAY)
@@ -65,6 +66,13 @@ def items(client, cid):
 
 
 # ------------------------------------------------------------------ operations, rules, plain reads
+def test_a_last_date_that_passed_at_a_weekend_is_given_without_a_count():
+    clock = clock_of("2026-12-11", 10, "2026-12-27")  # the last date is Friday 25 Dec 2026 and the day is a Sunday
+    assert clock["last_date"] == "2026-12-25" and clock["passed"] and clock["working_days_past"] == 0
+    assert passed_text(clock) == "passed, with no working day since"
+    assert passed_text(clock_of("2026-12-11", 10, "2026-12-28")) == "passed 1 working day ago"
+
+
 def test_the_operations_and_their_summaries(client):
     doc = client.get("/quality/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}

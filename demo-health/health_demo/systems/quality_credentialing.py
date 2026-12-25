@@ -16,12 +16,12 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import days_between, long_date
 from ..seed_quality import (COUNCIL, FIRST, MINIMUM_CASES, PRIVILEGES, REFERENCE_YEARS, SUPERVISED_MONTHS, TRAINING, WITHIN_DAYS,
                             logbook_window_start)
 from ..seed_registry import name_of, years_before
-from .flow_shared import clean_proposal, flat, join, plural, received_only
+from .flow_shared import DraftModel, clean_proposal, flat, join, plural, received_only
 from .quality_shared import measure, practitioner_brief, who
 
 DRAFTS = {"check_drafts": "credentialing_checks"}
@@ -36,7 +36,7 @@ PROPOSAL = Literal["for the credentials committee, every requirement met", "for 
 RULES = [f"CP-{n}" for n in range(1, 9)]
 
 
-class CheckRow(ForgivingModel):
+class CheckRow(DraftModel):
     requirement: str = Field(..., min_length=1, description=(
         "The requirement the row sets out, for example: the privileges asked, registration, indemnity, safeguarding training, "
         "case numbers for gastroscopy, a qualification held, supervised period, references."))
@@ -55,7 +55,7 @@ class CheckRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Check(ForgivingModel):
+class Check(DraftModel):
     rows: list[CheckRow] = Field(..., min_length=1, description=(
         "The first row gives the privileges asked and the request (first or renewal), marked recorded; then one row for each "
         "requirement."))

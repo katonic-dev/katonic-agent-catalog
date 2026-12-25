@@ -276,6 +276,17 @@ def test_a_day_with_no_snapshot_and_a_word_that_is_not_a_date(client):
     get(client, "/capacity-snapshots/yesterday", 422)
 
 
+def test_a_day_past_the_calendar_is_not_a_date(client):
+    body = {"rows": [{"ward": "WRD-31", "mark": "level 1"}], "proposal": "for the site manager, no ward above level 2"}
+    for day in ("1 Nov 99999999999999", "99999999999999 Nov 2026", "CAP-1 Nov 99999999999999", "1 Nov 10000", "1 Nov 0",
+                "1 Nov " + "9" * 5000):
+        for b in (get(client, f"/capacity-snapshots/{day}", 422), get(client, f"/capacity-snapshots/{day}/huddle-summaries", 422),
+                  post(client, f"/capacity-snapshots/{day}/huddle-summaries", body, 422)):
+            assert " is not a date. " in b["detail"] and b["detail"].endswith("Nothing was saved."), day[:30]
+    for day in ("31 Dec 9999", "0001-01-01"):
+        assert "holds no snapshot for" in get(client, f"/capacity-snapshots/{day}", 404)["detail"]
+
+
 def test_a_huddle_summary_is_a_draft_on_the_snapshot(client, store):
     rows = [{"ward": f"{w}", "beds_and_occupancy": "x", "today": "y", "delayed_medically_optimised": "-", "mark": "Level 2"}
             for w in WARDS]

@@ -17,11 +17,11 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import is_working_day, long_date, minutes_between
 from ..seed_quality import (AUDITS, ESCALATION_MINUTES, FIRST_HOURS, LONGEST_GAP_MINUTES, RECONCILIATION_MINUTES, TARGETS)
 from ..seed_registry import name_of
-from .flow_shared import clean_proposal, flat, join, percent, plural, received_only
+from .flow_shared import DraftModel, clean_proposal, flat, join, percent, plural, received_only
 from .quality_shared import flag_row, hm, measure, patient_brief, when, who
 
 DRAFTS = {"check_drafts": "audit_checks"}
@@ -37,7 +37,7 @@ PROPOSAL = Literal["for the clinical audit lead, every standard on or above targ
                    "for the clinical audit lead, the records disagree", "for the clinical audit lead, the standards are silent"]
 
 
-class CheckRow(ForgivingModel):
+class CheckRow(DraftModel):
     standard: str = Field(..., min_length=1, description=(
         "The standard the row is about, for example AS-1, or a row for a vulnerable patient, for example: PAT-1186 "
         "vulnerability."))
@@ -58,7 +58,7 @@ class CheckRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Check(ForgivingModel):
+class Check(DraftModel):
     rows: list[CheckRow] = Field(..., min_length=1, description=(
         "Per standard, one row for each result that occurs and one row with the percentage against the target; and a row of "
         "its own for a vulnerable patient."))

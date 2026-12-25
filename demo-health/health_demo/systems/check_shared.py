@@ -16,14 +16,14 @@ from typing import Any, Callable, Literal
 from fastapi import Path
 from pydantic import Field, create_model, model_validator
 
-from ..common import ForgivingModel, listing, not_found, reg
+from ..common import listing, not_found, reg
 from ..seed_common import long_date
-from .flow_shared import clean_proposal, plural, received_only
+from .flow_shared import DraftModel, clean_proposal, plural, received_only
 
 MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 
 
-class _CheckRow(ForgivingModel):
+class _CheckRow(DraftModel):
     @model_validator(mode="before")
     @classmethod
     def _mark_as_written(cls, data: Any) -> Any:
@@ -32,7 +32,7 @@ class _CheckRow(ForgivingModel):
         return data
 
 
-class _CheckBody(ForgivingModel):
+class _CheckBody(DraftModel):
     @model_validator(mode="before")
     @classmethod
     def _proposal_as_written(cls, data: Any) -> Any:
@@ -131,7 +131,7 @@ def as_date(text: str) -> str | None:
     if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit() and parts[1][:3].lower() in MONTHS:
         try:
             return date(int(parts[2]), MONTHS.index(parts[1][:3].lower()) + 1, int(parts[0])).isoformat()
-        except ValueError:
+        except (ValueError, OverflowError):
             return None
     return None
 
@@ -143,3 +143,9 @@ def week_key(text: str) -> str | None:
         return None
     d = date.fromisoformat(day)
     return (d - timedelta(days=d.weekday())).isoformat()
+
+
+def week_end(monday: str) -> str:
+    """The last day of the week that starts on a Monday. The calendar ends on 31 Dec 9999, and so does its last week."""
+    start = date.fromisoformat(monday)
+    return (start + min(timedelta(days=6), date.max - start)).isoformat()
