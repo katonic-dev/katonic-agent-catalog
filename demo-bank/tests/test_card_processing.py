@@ -180,3 +180,18 @@ def test_the_readme_and_the_scenarios_describe_the_system(store):
     held |= set(store.data["dep_holds"]) | set(store.data["cards"]) | {e["evidence_id"] for c in store.data["cp_chargebacks"].values() for e in c["evidence"]}
     named = set(re.findall(r"\b(?:CBK|AUT|CTX|DSP|HLD|CRD)-[A-Z0-9]+(?:-[A-Z0-9]+)?\b", section))
     assert named and not {n for n in named if n not in held}, {n for n in named if n not in held}
+
+
+def test_a_payment_is_counted_once_in_a_dispute(client, store):
+    body = {"transaction_ids": ["CTX-2001-U01", "CTX-2001-U01"], "reason": "not_recognised"}
+    r = client.post("/cards/cards/CRD-2001/disputes", headers=H, json=body)
+    assert r.status_code == 422 and "CTX-2001-U01 is given twice" in r.json()["detail"] and changed(client) == {}
+    r = client.post("/cards/cards/CRD-2001/disputes", headers=H, json={**body, "transaction_ids": ["CTX-2001-U01"]})
+    assert r.json()["dispute"]["dispute_id"] == "DSP-6002" and r.json()["dispute"]["amount"] == 389.0
+
+
+def test_a_payment_of_another_card_is_not_found_as_the_description_says(client):
+    r = client.post("/cards/cards/CRD-2002/disputes", headers=H, json={"transaction_ids": ["CTX-2001-U01"], "reason": "not_recognised"})
+    assert r.status_code == 404
+    words = client.get("/cards/openapi.json").json()["paths"]["/cards/{card_id}/disputes"]["post"]["description"]
+    assert "with 404 if a payment does not belong to this card" in words

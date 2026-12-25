@@ -9,6 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import FiniteNumber, NameOrAgent, PersonName
 from ..store import now_iso
 
 KEY = "loans"
@@ -21,7 +22,7 @@ BUCKETS = ((0, 0, "current"), (1, 29, "1 to 29 days"), (30, 59, "30 to 59 days")
 
 class Allocation(BaseModel):
     loan_id: str = Field(..., description="The loan the receipt belongs to, for example LN-9004.")
-    allocated_by: str = Field(..., min_length=1, description="The person who allocates the receipt.")
+    allocated_by: PersonName = Field(..., description="The person who allocates the receipt.")
     reason: str = Field(..., min_length=1, description="What shows the receipt belongs to this loan, in a sentence.")
 
 
@@ -29,10 +30,10 @@ class Arrangement(BaseModel):
     kind: Literal["catch_up_plan", "payment_deferral"] = Field(..., description="catch_up_plan: the amount overdue is paid off in equal "
                                                                "monthly parts on top of the instalments. payment_deferral: the "
                                                                "overdue instalments move to the end of the loan.")
-    extra_per_month: float = Field(0.0, ge=0, description="For a catch_up_plan, the amount paid each month on top of the instalment. Leave 0 for a payment_deferral.")
+    extra_per_month: FiniteNumber = Field(0.0, ge=0, description="For a catch_up_plan, the amount paid each month on top of the instalment. Leave 0 for a payment_deferral.")
     months: int = Field(0, ge=0, le=24, description="For a catch_up_plan, how many months it runs. Leave 0 for a payment_deferral.")
     rationale: str = Field(..., min_length=1, description="Why this arrangement suits the customer, with the records it rests on, in plain sentences.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Default is agent.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text. Default is agent.")
 
 
 def money(x: float) -> str:

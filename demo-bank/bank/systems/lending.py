@@ -9,6 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import FiniteNumber, NameOrAgent
 from . import lending_credit, lending_documents, lending_intake
 
 KEY = "lending"
@@ -58,13 +59,13 @@ class MissingItems(BaseModel):
                                           "that is not in its document is refused with 422 and nothing is saved.")
     questions_for_the_applicant: list[str] = Field(default_factory=list, description="Optional. Questions the loan officer "
                                                    "may put to the applicant. Nothing is sent.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class Ratio(BaseModel):
     name: str = Field(..., description="Ratio name as the policy writes it: debt_to_income (personal_loan) or current_ratio, "
                                        "debt_to_equity, debt_service_cover (business_loan_small). get_credit_policy lists them.")
-    value: float = Field(..., description="Computed value, for example 3.31.")
+    value: FiniteNumber = Field(..., description="Computed value, for example 3.31.")
     threshold: str = Field("", description="Policy threshold as written in the policy, for example at least 1.25.")
     calculation: str = Field("", description="How it was computed, with the figures used.")
 
@@ -102,7 +103,7 @@ class CreditMemo(BaseModel):
                                                                                      "the applicant. Nothing is sent.")
     recommendation: Literal["approve", "decline", "refer"] = Field("refer", description="The recommendation for the credit committee: "
                                                                    "approve, decline or refer (a person must look closer). The default is refer.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class Difference(BaseModel):
@@ -136,7 +137,7 @@ class Differences(BaseModel):
     documents_read: list[str] = Field(default_factory=list, description="Optional. The ids of the documents read.")
     questions_for_the_officer: list[str] = Field(default_factory=list, description=(
         "Optional. Questions for the loan operations officer. Nothing is sent."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):

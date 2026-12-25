@@ -136,3 +136,17 @@ def test_the_new_list_entry_has_the_former_name_as_an_alias(client):
 
 def test_the_right_answers_name_only_recommendations_the_file_takes(client):
     assert {r["recommendation"] for r in RIGHT_ANSWERS.values()} <= {"approve", "ask_applicant", "refer_to_compliance"}
+
+
+def test_a_date_after_the_bank_date_is_said_to_be_after_it(client):
+    def dates(status, *rows):
+        r = client.post("/onboarding/applications/ONB-1001/dates", headers=H, json={"dates": [
+            {"document_id": "OND-1001-01", "what": what, "date": day} for what, day in rows]})
+        assert r.status_code == status, r.text
+        return r.json()
+
+    out = dates(200, ("document date", "2026-11-27"), ("date of issue", "2026-11-25"), ("document date", "2026-11-23"))["dates"]
+    assert [x["sentence"].split(", ")[1] for x in out] == [
+        "3 days after the bank date 24 Nov 2026.", "1 day after the bank date 24 Nov 2026.", "1 day before the bank date 24 Nov 2026."]
+    born = dates(422, ("date of birth", "2027-01-01"))["detail"]
+    assert "2027-01-01 on OND-1001-01 is after the bank date 2026-11-24" in born and "Nothing was saved" in born

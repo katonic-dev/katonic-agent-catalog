@@ -9,6 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import NameOrAgent, PersonName
 from ..seed_processing import BANK_ANSWERS_WITHIN_DAYS, MERCHANT_ANSWERS_WITHIN_DAYS, RAISE_WITHIN_DAYS
 from ..store import now_iso
 
@@ -32,12 +33,12 @@ class Assessment(BaseModel):
                          "pre_arbitration: it does not, and the bank contests it.")
     points: list[Point] = Field(..., min_length=1, description="One point for each piece of evidence read.")
     summary: str = Field(..., min_length=1, description="The reasoning in plain sentences, with the ids, the amounts and the dates it rests on.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Default is agent.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text. Default is agent.")
 
 
 class Decision(BaseModel):
     decision: Literal["accept_representment", "pre_arbitration"] = Field(..., description="What the bank answers to the representment.")
-    decided_by: str = Field(..., min_length=1, description="The person who decides.")
+    decided_by: PersonName = Field(..., description="The person who decides.")
     reason: str = Field(..., min_length=1, description="Why, in a sentence.")
 
 
@@ -45,11 +46,11 @@ class NewChargeback(BaseModel):
     dispute_id: str = Field(..., description="The open dispute of the cards system the chargeback is for, for example DSP-6002.")
     category: CATEGORY = Field(..., description="The category of the chargeback, as get_chargeback_rules gives them.")
     reason: str = Field(..., min_length=1, description="The reason in a few words, for example duplicate_processing or refund_not_given.")
-    raised_by: str = Field(..., min_length=1, description="The person who raises it.")
+    raised_by: PersonName = Field(..., description="The person who raises it.")
 
 
 class CloseUnanswered(BaseModel):
-    closed_by: str = Field(..., min_length=1, description="The person who closes the case.")
+    closed_by: PersonName = Field(..., description="The person who closes the case.")
 
 
 def plus(day: str, n: int) -> str:
@@ -282,7 +283,7 @@ def build(ctx: Ctx):
          "Raise a chargeback with the card scheme for one open dispute of the cards system. This is a change and needs the name "
          "of the person who raises it, the category and the reason. One chargeback is raised for each card payment of the "
          "dispute. Refused with 409, with the figures, and nothing changes, when the dispute is not open, when one of its "
-         "payments already has a chargeback, and when a payment is older than the days rule CB-1 allows. Refused with 404 "
+         "payments already has a chargeback or was already refunded by a fraud case, and when a payment is older than the days rule CB-1 allows. Refused with 404 "
          "when the cards system has no such dispute.")
     def raise_chargeback(body: NewChargeback):
         did = body.dispute_id.strip().upper()
@@ -297,6 +298,9 @@ def build(ctx: Ctx):
                 if had:
                     raise conflict(f"Card payment {tid} of dispute {did} already has chargeback {had}. Nothing was changed.")
                 t = d()["card_transactions"][tid]
+                if t["status"] == "refunded":
+                    raise conflict(f"Card payment {tid} of dispute {did} was already refunded under fraud case "
+                                   f"{t['refund']['case_id']}. Nothing was changed.")
                 age = days_between(t["date"], today())
                 if age > RAISE_WITHIN_DAYS:
                     raise conflict(f"Card payment {tid} was made on {t['date']}, {age} days before {today()}. Rule CB-1 allows "

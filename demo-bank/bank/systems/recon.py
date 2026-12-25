@@ -9,6 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import FiniteNumber, NameOrAgent, PersonName
 from ..store import now_iso
 
 KEY = "recon"
@@ -36,18 +37,18 @@ class ProposalBody(BaseModel):
     reverse_entry_id: str = Field("", description="The ledger entry to reverse. Needed for reverse_duplicate.")
     adjusting_debit_account: str = Field("", description="Account to debit in the adjusting entry, for example GL-6120. Needed for match_with_adjustment.")
     adjusting_credit_account: str = Field("", description="Account to credit in the adjusting entry, for example NOS-TESL-01. Needed for match_with_adjustment.")
-    adjusting_amount: float = Field(0, ge=0, description="Amount of the adjusting entry in the account currency. Needed for match_with_adjustment.")
+    adjusting_amount: FiniteNumber = Field(0, ge=0, description="Amount of the adjusting entry in the account currency. Needed for match_with_adjustment.")
     evidence: list[str] = Field(..., min_length=1, description="The facts the proposal rests on, one per item, each with an entry id. For refer_to_person list what was checked.")
     rule_relied_on: str = Field("", description="The matching rule id the proposal relies on, for example RECON-RULE-001.")
     explanation: str = Field("", description="Why, in plain sentences.")
     findings: list[ProposalFinding] = Field(default_factory=list, description="Optional. What a reader of the entries' texts "
                                             "found, each with the ids and the words it rests on.")
     sums: list[str] = Field(default_factory=list, description="Optional. The sentences of work_out_entry_sums the findings rest on.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class PostBody(BaseModel):
-    approved_by: str = Field(..., min_length=1, description="Name of the person who approves the posting.")
+    approved_by: PersonName = Field(..., description="Name of the person who approves the posting.")
     note: str = Field("", description="Optional note.")
 
 
@@ -66,6 +67,12 @@ def build(ctx: Ctx):
 
     def entry(eid):
         return d()["recon_ledger"].get(eid) or d()["recon_statement"].get(eid)
+
+    def not_free(eid):
+        """The refusal of an entry that is already settled, so that no entry settles two breaks."""
+        e = entry(eid)
+        return conflict(f"Entry {eid} is already {e['status']}{' with ' + ', '.join(e['matched_with']) if e['matched_with'] else ''}. "
+                        "Nothing was changed.")
 
     def age(b):
         return (ctx.settings.bank_today - date.fromisoformat(b["opened"])).days
@@ -232,8 +239,8 @@ def build(ctx: Ctx):
         return listing(rows, searched=searched)
 
     account_q = Query("", description="Only entries on this reconciliation account, for example NOS-QNMK-01. Leave empty for all accounts.")
-    amount_from_q = Query(None, description="Smallest amount to include, for example 3275.40. Use the same value for amount_from and amount_to to find an exact amount.")
-    amount_to_q = Query(None, description="Largest amount to include, for example 3275.40.")
+    amount_from_q = Query(None, allow_inf_nan=False, description="Smallest amount to include, for example 3275.40. Use the same value for amount_from and amount_to to find an exact amount.")
+    amount_to_q = Query(None, allow_inf_nan=False, description="Largest amount to include, for example 3275.40.")
     date_from_q = Query("", description="Earliest value date to include, YYYY-MM-DD.")
     date_to_q = Query("", description="Latest value date to include, YYYY-MM-DD.")
     reference_q = Query("", description="Part of the reference. Not case sensitive.")
@@ -290,7 +297,8 @@ def build(ctx: Ctx):
          "Save a proposed resolution for a break: match with named entries, match with an adjusting entry (accounts and "
          "amount), reverse a duplicate entry, or refer to a person. Give the evidence and the rule relied on. This is a "
          "draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. Nothing is posted until "
-         "post_break_resolution is called.")
+         "post_break_resolution is called. Refused with 422 if matched_entry_ids names the break's own item or one entry twice, "
+         "and with 409 if an entry to match or to reverse is already matched or reversed.")
     def propose_break_resolution(body: ProposalBody, break_id: str = brk_p):
         b = brk_or_404(break_id)
         if b["status"] != "open":
@@ -308,6 +316,15 @@ def build(ctx: Ctx):
             e = entry(eid)
             if not e or e["account_id"] != b["account_id"]:
                 raise not_found("entry on this account", eid, "Entry ids are shown on the break.")
+        if body.resolution != "refer_to_person":
+            for eid in body.matched_entry_ids:
+                if eid == b["entry_id"]:
+                    raise HTTPException(422, f"{eid} is the break's own item. Name the entries to match with it. Nothing was changed.")
+                if body.matched_entry_ids.count(eid) > 1:
+                    raise HTTPException(422, f"Entry {eid} is given twice. Name each entry once. Nothing was changed.")
+            for eid in body.matched_entry_ids + ([body.reverse_entry_id] if body.resolution == "reverse_duplicate" else []):
+                if entry(eid)["status"] != "unmatched":
+                    raise not_free(eid)
         payload = {
             "resolution": body.resolution, "matched_entry_ids": body.matched_entry_ids,
             "reverse_entry_id": body.reverse_entry_id, "adjusting_debit_account": body.adjusting_debit_account,
@@ -323,7 +340,8 @@ def build(ctx: Ctx):
     @reg(app, "post", "/breaks/{break_id}/post", "post_break_resolution", "Post the proposed resolution (change)",
          "Post the latest proposal: match the entries, and post the adjusting or reversing entry if the proposal has one. This "
          "is a change and needs the name of the person who approves. Refused with 409 if there is no proposal yet, if the "
-         "latest proposal refers the break to a person, or if the break is already resolved.")
+         "latest proposal refers the break to a person, if the break is already resolved, or if an entry of the proposal or the "
+         "break's item was matched or reversed since.")
     def post_break_resolution(body: PostBody, break_id: str = brk_p):
         b = brk_or_404(break_id)
         with st.lock:
@@ -336,6 +354,10 @@ def build(ctx: Ctx):
                 raise conflict(f"The latest proposal for {break_id} refers it to a person. There is nothing to post. "
                                "A person must resolve it. Nothing was changed.")
             item = entry(b["entry_id"])
+            for eid in [b["entry_id"], *prop["matched_entry_ids"]] + (
+                    [prop["reverse_entry_id"]] if prop["resolution"] == "reverse_duplicate" else []):
+                if entry(eid)["status"] != "unmatched":
+                    raise not_free(eid)
             account = d()["recon_accounts"][b["account_id"]]
             created = []
             for eid in prop["matched_entry_ids"]:

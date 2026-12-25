@@ -8,6 +8,7 @@ from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..fields import NameOrAgent
 
 KEY = "crm"
 TITLE = "Client meetings (CRM)"
@@ -32,7 +33,7 @@ class Brief(BaseModel):
     sources: list[str] = Field(default_factory=list, description="The records the brief used, each as system and id, for example news ART-6001.")
     points: list[BriefPoint] = Field(default_factory=list, description="Optional. The points a reader wrote, each with the record it rests on and the words quoted. Kept only when given.")
     figures: list[str] = Field(default_factory=list, description="Optional. The sentences of work_out_meeting_figures the brief used, as the system wrote them. Kept only when given.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):

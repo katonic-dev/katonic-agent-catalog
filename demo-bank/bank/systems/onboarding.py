@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+from datetime import date
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import FiniteNumber, NameOrAgent, PersonName, shows_a_name
 from ..store import now_iso
 from . import onboarding_reads, onboarding_review_reads, onboarding_shares
+from .screening import name_score
 
 KEY = "onboarding"
 TITLE = "Onboarding and customer reviews"
@@ -45,7 +47,7 @@ class ScreeningResult(BaseModel):
 class ChainLink(BaseModel):
     owner: str = Field(..., description="Name of the owner as written in a document.")
     owner_type: Literal["person", "company"] = Field(..., description="Whether the owner is a person or a company.")
-    percent: float = Field(..., ge=0, le=100, description="Percent of the shares held.")
+    percent: FiniteNumber = Field(..., ge=0, le=100, description="Percent of the shares held.")
     country: str = Field("", description="Country of the owner as written in the document. Empty if no document gives it.")
     held_through: str = Field("", description="The company through which the share is held. Empty for a direct owner.")
     source_document_id: str = Field("", description="The document that shows this holding. Empty if none does.")
@@ -86,13 +88,13 @@ class FileDraft(BaseModel):
                                                                       "empty when the file has none.")
     questions_for_the_officer: list[str] = Field(default_factory=list, description="Questions the onboarding officer may put "
                                                                                    "to the applicant. Nothing is sent.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class DecisionBody(BaseModel):
     decision: Literal["approve", "decline", "ask_applicant"] = Field(
         ..., description="approve: open the account. decline: do not open it. ask_applicant: wait for the applicant to send what is missing.")
-    decided_by: str = Field(..., min_length=1, description="Name of the person who decides.")
+    decided_by: PersonName = Field(..., description="Name of the person who decides.")
     note: str = Field("", description="Optional note with the reason.")
     message_to_applicant: str = Field("", description="Optional text of what the applicant is told. For ask_applicant, say exactly what is needed.")
 
@@ -136,13 +138,18 @@ class ProfileDraft(BaseModel):
                                                                         "quotes. Leave it empty when the draft has none.")
     questions_for_the_reviewer: list[str] = Field(default_factory=list, description="Questions for the reviewer to put to "
                                                                                     "the customer or to check. Nothing is sent.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class CompleteBody(BaseModel):
-    signed_off_by: str = Field(..., min_length=1, description="Name of the person who signs off the review.")
+    signed_off_by: PersonName = Field(..., description="Name of the person who signs off the review.")
     rating_change_approved_by: str = Field("", description="Name of the person who approves a change of risk rating. Needed if the latest draft proposes a rating different from the current one.")
     note: str = Field("", description="Optional note.")
+
+
+def a_year_after(day: date) -> date:
+    """The same day of the next year, and 28 February for 29 February."""
+    return day.replace(year=day.year + 1, day=28 if (day.month, day.day) == (2, 29) else day.day)
 
 
 def build(ctx: Ctx):
@@ -166,6 +173,18 @@ def build(ctx: Ctx):
         if not r:
             raise not_found("review", i, "Use list_kyc_reviews to find ids.")
         return r
+
+    def strong_match(a):
+        """Whether the latest saved file gives a strong watchlist match, or the applicant on the form is a watchlist entry."""
+        if a["files"] and a["files"][-1]["screening_result"]["outcome"] == "strong_match":
+            return True
+        form = a["form"]
+        name, born = form.get("full_name"), form.get("date_of_birth")
+        nationality, number = str(form.get("nationality") or "").casefold(), form.get("id_number")
+        return any((number and number == e["id_number"]) or (
+            name and born and born == e["date_of_birth"] and max(name_score(name, n) for n in [e["name"], *e["aliases"]]) >= 90
+            and nationality in (str(e["nationality"]).casefold(), str(e.get("nationality_name")).casefold()))
+            for e in d()["watchlist"].values())
 
     def bank_date():
         return ctx.settings.bank_today.isoformat()
@@ -273,7 +292,9 @@ def build(ctx: Ctx):
     @reg(app, "post", "/applications/{application_id}/decision", "decide_onboarding_application", "Decide an application (change)",
          "Decide an application: approve (open the account), decline, or ask_applicant (wait for what the applicant must send). This is a change "
          "and needs the name of the person who decides. Refused with 409 if the application is already approved or declined, or already waiting "
-         "for the applicant. A strong watchlist match is not decided here: it is referred to Compliance.")
+         "for the applicant. A strong watchlist match is not decided here: it is referred to Compliance, and approve is refused with 409 when "
+         "the latest saved file gives strong_match, or when the applicant on the form has the name, the date of birth and the nationality, or "
+         "the identity number, of a watchlist entry.")
     def decide_onboarding_application(body: DecisionBody, application_id: str = app_p):
         a = app_or_404(application_id)
         with st.lock:
@@ -281,6 +302,9 @@ def build(ctx: Ctx):
                 raise conflict(f"Application {application_id} is already {a['status']}. Nothing was changed.")
             if body.decision == "ask_applicant" and a["status"] == "awaiting_applicant":
                 raise conflict(f"Application {application_id} is already waiting for the applicant. Nothing was changed.")
+            if body.decision == "approve" and strong_match(a):
+                raise conflict(f"Application {application_id} has a strong watchlist match. It is not decided here: it is referred to "
+                               "Compliance. Nothing was changed.")
             a["status"] = {"approve": "approved", "decline": "declined", "ask_applicant": "awaiting_applicant"}[body.decision]
             a["decision"] = {"decision": body.decision, "decided_by": body.decided_by, "note": body.note,
                              "message_to_applicant": body.message_to_applicant, "decided_at": now_iso(), "file_version": len(a["files"])}
@@ -374,7 +398,7 @@ def build(ctx: Ctx):
             cust = d()["customers"][r["customer_id"]]
             old = cust["risk_rating"].split()[0].lower()
             changed = draft["proposed_risk_rating"] != old
-            if changed and not body.rating_change_approved_by.strip():
+            if changed and not shows_a_name(body.rating_change_approved_by):
                 raise conflict(f"The proposed risk rating ({draft['proposed_risk_rating']}) differs from the current one ({old}). "
                                "A change of risk rating needs rating_change_approved_by. Nothing was changed.")
             for ch in draft["changes"]:
@@ -382,7 +406,7 @@ def build(ctx: Ctx):
                     cust["address"] = ch["new_value"]
             if changed:
                 cust["risk_rating"] = draft["proposed_risk_rating"]
-            cust["kyc_review_due"] = (today + timedelta(days=365)).isoformat()
+            cust["kyc_review_due"] = a_year_after(today).isoformat()
             r["status"] = "completed"
             r["last_review_date"] = today.isoformat()
             r["risk_rating"] = cust["risk_rating"]

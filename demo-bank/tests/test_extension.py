@@ -624,3 +624,32 @@ def test_state_file_from_an_older_version_still_loads(tmp_path):
     f.write_text(json.dumps(saved))
     again = TestClient(create_app(env))
     assert again.get("/fraud/cases", headers=H).json()["count"] == 11 and again.get("/regulator/feed.xml").status_code == 200
+
+
+# ---------------------------------------------------------------- an entry settles one break
+
+def test_an_entry_settles_one_break_only(client, store):
+    late = proposal(resolution="reverse_duplicate", matched_entry_ids=[], reverse_entry_id="LED-7402", rule_relied_on="RECON-RULE-004")
+    post(client, "/recon/breaks/BRK-4007/proposal", proposal())
+    post(client, "/recon/breaks/BRK-4001/proposal", proposal())
+    post(client, "/recon/breaks/BRK-4001/post", {"approved_by": "P"})
+    for path, body in (("proposal", proposal()), ("post", {"approved_by": "P"})):
+        r = post(client, "/recon/breaks/BRK-4007/" + path, body, status=409)
+        assert r["detail"] == "Entry LED-7101 is already matched with STM-8101. Nothing was changed."
+    assert store.data["recon_ledger"]["LED-7101"]["matched_with"] == ["STM-8101"]
+    post(client, "/recon/breaks/BRK-4007/proposal", late)
+    post(client, "/recon/breaks/BRK-4004/proposal", late)
+    post(client, "/recon/breaks/BRK-4004/post", {"approved_by": "P"})
+    for path, body in (("proposal", late), ("post", {"approved_by": "P"})):
+        assert "LED-7402 is already reversed" in post(client, "/recon/breaks/BRK-4007/" + path, body, status=409)["detail"]
+    assert [e for e in store.data["recon_ledger"] if e.startswith("LED-79")] == ["LED-7901"]
+
+
+def test_a_break_is_not_matched_with_itself_with_one_entry_twice_or_with_an_old_match(client):
+    path = "/recon/breaks/BRK-4001/proposal"
+    assert "the break's own item" in post(client, path, proposal(matched_entry_ids=["STM-8101"]), status=422)["detail"]
+    assert "LED-7101 is given twice" in post(client, path, proposal(matched_entry_ids=["LED-7101", "LED-7101"]), status=422)["detail"]
+    assert "already matched" in post(client, path, proposal(matched_entry_ids=["LED-7401"]), status=409)["detail"]
+    assert get(client, "/recon/breaks/BRK-4001")["proposals"] == []
+    refer = post(client, path, proposal(resolution="refer_to_person", matched_entry_ids=["LED-7401"]))
+    assert refer["applied"] is True, "a referral settles nothing, so it may name any entry of the account"
