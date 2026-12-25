@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_people import RULES
 from ..store import now_iso
+from . import Drafter, Filled
 
 KEY = "people"
 TITLE = "People"
@@ -45,11 +46,11 @@ class RosterCheck(BaseModel):
                                    "means the roster keeps every rule.")
     summary: str = Field("", description="A short summary in plain sentences. No change to the roster, no shift given to "
                                          "anyone and nothing about any colleague. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class PublishBody(BaseModel):
-    published_by: str = Field(..., min_length=1, description="The name of the manager who publishes the roster.")
+    published_by: Filled = Field(..., min_length=1, description="The name of the manager who publishes the roster.")
     note: str = Field("", description="An optional note, for example what was changed after the check.")
 
 

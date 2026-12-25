@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..seed_pricing import PRICING_RULES, RANGE_THRESHOLDS, broken_rules, price_row, sales_history_row
+from ..seed_pricing import MAX_MOVE, PRICING_RULES, RANGE_THRESHOLDS, broken_rules, move_percent, price_row, sales_history_row
 from ..seed_range import CATEGORIES
 from ..store import now_iso
+from . import Drafter, Filled
 
 KEY = "pricing"
 TITLE = "Pricing"
@@ -33,8 +35,8 @@ class Recommendation(BaseModel):
     sku: str = Field(..., min_length=1, description="The line, for example DR-5901.")
     action: Literal["decrease", "increase", "hold"] = Field(
         ..., description="decrease or increase: a new price is proposed. hold: no change is proposed.")
-    current_price: float = Field(..., gt=0, description="The price in the price file now.")
-    proposed_price: float | None = Field(None, gt=0, description="The new price, with decrease or increase. Leave it out with hold.")
+    current_price: float = Field(..., allow_inf_nan=False, gt=0, description="The price in the price file now.")
+    proposed_price: float | None = Field(None, allow_inf_nan=False, gt=0, description="The new price, with decrease or increase. Leave it out with hold.")
     reason: str = Field(..., min_length=1, description="Why, in one plain sentence with the figures: our price, the reference "
                                                        "price, the gap, and with a hold outside the band the rule that forbids the move.")
     rule: Literal["", "PR-1", "PR-2", "PR-3", "PR-4"] = Field(
@@ -45,11 +47,11 @@ class PriceRecommendations(BaseModel):
     recommendations: list[Recommendation] = Field(..., min_length=1, description="One entry for each line looked at. A "
                                                   "line with no published competitor price is left out.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class ApproveBody(BaseModel):
-    approved_by: str = Field(..., min_length=1, description="The merchant who approves the changes. Free text.")
+    approved_by: Filled = Field(..., min_length=1, description="The merchant who approves the changes. Free text.")
     note: str = Field("", description="Optional note kept with the record.")
 
 
@@ -63,13 +65,13 @@ class PromotionReview(BaseModel):
     units_planned: int = Field(..., ge=0, description="The units the plan gave.")
     displaced: list[Displaced] = Field(default_factory=list, description="Each neighbouring line whose units fell. Empty "
                                        "when none fell.")
-    net_effect_on_profit: float = Field(..., description="The net effect on profit in US dollars, added up as the "
+    net_effect_on_profit: float = Field(..., allow_inf_nan=False, description="The net effect on profit in US dollars, added up as the "
                                                          "promotion's how_the_review_adds_up says. Negative when the "
                                                          "promotion lost money.")
     findings: list[str] = Field(..., min_length=1, description="What the figures show, each in one plain sentence with "
                                                                "its figures. No conclusion about what to do next.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class BelowLine(BaseModel):
@@ -83,7 +85,7 @@ class RangePack(BaseModel):
     lines_below_thresholds: list[BelowLine] = Field(default_factory=list, description="One entry for each line of the "
                                                     "category that is below a threshold. Empty when none is.")
     summary: str = Field("", description="A short summary in plain sentences. It proposes no listing and no delisting. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class RecordPoint(BaseModel):
@@ -112,7 +114,7 @@ class DemandPlanNote(BaseModel):
     points_for_the_buyer: list[str] = Field(default_factory=list, description="Where the records and a note disagree, and "
                                             "anything else the buyer should weigh. No decision.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):
@@ -130,6 +132,14 @@ def build(ctx: Ctx):
         if not x:
             raise not_found("line in the price file", sku, "Use list_prices to find line ids. They look like DR-5901.")
         return x
+
+    def price_a_week_ago(sku: str) -> float:
+        """The price before the first change of the last 7 days. The price in the price file when there was none."""
+        since = (st.settings.retailer_today - timedelta(days=7)).isoformat()
+        for c in d()["price_recommendations"].get("price_changes", []):  # oldest first
+            if c["sku"] == sku and c["changed_on"] > since:
+                return c["from"]
+        return d()["price_file"][sku]["price"]
 
     def promo_or_404(promotion_id: str) -> dict:
         x = d()["promotions"].get(promotion_id)
@@ -191,8 +201,10 @@ def build(ctx: Ctx):
          "hold that a rule forces, and empty otherwise. An unknown sku is refused with 404. Refused with 422, with the "
          "reason: a line with no published competitor price; a current_price that is not the price in the price file; a "
          "decrease or an increase with no proposed_price, or one that does not go the way the action says; a hold with a "
-         "proposed_price; a line listed twice; and a proposed price that breaks rule PR-1 (floor margin), PR-2 (price "
-         "endings) or PR-3 (maximum weekly move). Rule PR-4 is not checked here, because this system holds no stock: the "
+         "proposed_price; a line listed twice; a proposed price with more than two decimals; and a proposed price that "
+         "breaks rule PR-1 (floor margin), PR-2 (price endings) or PR-3 (maximum weekly move). When the price was changed in "
+         "the last 7 days, PR-3 is also counted from the price before the first change of the last 7 days, so two approved "
+         "changes together stay within it. Rule PR-4 is not checked here, because this system holds no stock: the "
          "one who writes the recommendation checks it. A merchant approves every change. Returns the saved version.")
     def save_price_recommendations(body: PriceRecommendations):
         seen = set()
@@ -218,7 +230,15 @@ def build(ctx: Ctx):
             if (r.action == "decrease") != (r.proposed_price < row["price"]) or r.proposed_price == row["price"]:
                 raise HTTPException(422, f"{r.sku}: the proposed price {r.proposed_price} is not a {r.action} from "
                                          f"{row['price']}. Nothing was saved.")
+            if round(r.proposed_price, 2) != r.proposed_price:
+                raise HTTPException(422, f"{r.sku}: the proposed price {r.proposed_price} has more than two decimals. Nothing "
+                                         "was saved. A price is in dollars and whole cents.")
             broken = broken_rules(row["price"], row["cost"], r.proposed_price, None)
+            start = price_a_week_ago(r.sku)
+            if "PR-3" not in broken and abs(move_percent(start, r.proposed_price)) > MAX_MOVE:
+                raise HTTPException(422, f"{r.sku}: the proposed price {r.proposed_price} breaks {' and '.join(broken + ['PR-3'])} "
+                                         f"of the pricing rules. The price was {start} at the start of the last 7 days, and "
+                                         "the whole move in a week counts. Nothing was saved. Save a hold and name the rule.")
             if broken:
                 raise HTTPException(422, f"{r.sku}: the proposed price {r.proposed_price} breaks {' and '.join(broken)} of the "
                                          "pricing rules. Nothing was saved. Read get_pricing_rules. When the rules forbid the "
@@ -248,10 +268,12 @@ def build(ctx: Ctx):
                                "Nothing was changed.")
             today = st.settings.retailer_today.isoformat()
             changes = []
+            log = item.setdefault("price_changes", [])  # every approved change, oldest first, for rule PR-3
             for r in moves:
                 old = d()["price_file"][r["sku"]]["price"]
                 d()["price_file"][r["sku"]] = price_row(r["sku"], r["proposed_price"], today)
                 changes.append({"sku": r["sku"], "from": old, "to": r["proposed_price"]})
+                log.append({**changes[-1], "changed_on": today})
             item["approval"] = {"approved_by": body.approved_by, "approved_at": now_iso(), "version": draft["version"],
                                 "changes": changes, "note": body.note}
             st.save()

@@ -1,5 +1,6 @@
 """Every operation, the planted faults read back through the API, and each 404 and 409 path."""
 
+import copy
 import json
 
 import pytest
@@ -162,11 +163,7 @@ CALLS.update(CALLS_1_4)
 
 def test_every_operation_of_every_system_is_called_once_and_answers_200(client):
     # two changes of version 1.2 need a draft on a second record, saved here so that every operation is called once
-    post(client, "/orders/returns/RR-2611-02/assessment", {"conditions": [{"condition": "1.2", "result": "not_met"}],
-                                                           "proposed_decision": "refuse"})
-    post(client, "/orders/flagged/RM-58196/review", {"signals": [{"signal": "basket_value", "departs_from_pattern": False,
-                                                                 "what_the_record_shows": "Two earlier orders of this size."}],
-                                                     "proposed_decision": "release", "explanation": "In line with the history."})
+    drafts_first(client)
     in_document = set()
     for system in ALL_SYSTEMS:
         for item in client.get(f"/{system}/openapi.json").json()["paths"].values():
@@ -180,6 +177,78 @@ def test_every_operation_of_every_system_is_called_once_and_answers_200(client):
         assert r.json()["demo_data"] is True, name
         if method == "post":
             assert r.json()["applied"] is True and r.json()["kind"] in ("draft", "change"), name
+
+
+PEOPLE = {"approved_by", "refused_by", "released_by", "held_by", "issued_by", "signed_by", "requested_by", "done_by", "sent_by",
+          "published_by", "raised_by", "submitted_by"}
+BLANKS = ["", "   ", "\t", "\u00a0", "\u200b"]
+
+
+def drafts_first(client):
+    """The two drafts that a change of the table rests on and that the table does not save."""
+    post(client, "/orders/returns/RR-2611-02/assessment", {"conditions": [{"condition": "1.2", "result": "not_met"}],
+                                                           "proposed_decision": "refuse"})
+    post(client, "/orders/flagged/RM-58196/review", {"signals": [{"signal": "basket_value", "departs_from_pattern": False,
+                                                                 "what_the_record_shows": "Two earlier orders of this size."}],
+                                                     "proposed_decision": "release", "explanation": "In line with the history."})
+
+
+def test_a_blank_is_not_the_name_of_a_person_nor_the_words_of_a_change(client, store):
+    drafts_first(client)
+    tried = set()
+    for name, (method, path, body) in CALLS.items():
+        if method == "get":
+            continue
+        if PEOPLE & set(body):
+            for field in (PEOPLE | {"message", "reason", "note", "what_was_done"}) & set(body):
+                before = copy.deepcopy(store.data)
+                for blank in BLANKS:
+                    r = post(client, path, {**body, field: blank}, 422)
+                    assert field in r["detail"] and r["applied"] is False, (name, field, blank)
+                assert store.data == before, (name, field)
+                tried.add((name, field))
+        else:
+            for blank in BLANKS:
+                assert post(client, path, {**body, "drafted_by": blank})["draft"]["drafted_by"] == "agent", (name, blank)
+        post(client, path, body)
+    assert len({name for name, field in tried if field in PEOPLE}) == 20
+    assert {("raise_invoice_query", "message"), ("refuse_return", "reason"), ("hold_flagged_order", "reason"),
+            ("request_corrective_actions", "note"), ("record_corrective_action", "what_was_done")} <= tried
+
+
+# every number with decimals that a call takes: the operation, and where the number is in its body
+DECIMALS = [
+    ("save_record_check", "rows", 0, "readings", 0, "value"), ("save_invoice_match", "lines", 0, "net_difference"),
+    ("save_discrepancy_claim", "lines", 0, "quantity_claimed"), ("save_discrepancy_claim", "lines", 0, "amount_claimed"),
+    ("save_lease_summary", "rent", "annual_rent"), ("save_performance_review", "departures", 0, "actual"),
+    ("save_performance_review", "departures", 0, "compared_to"), ("save_performance_review", "departures", 0, "difference_pct"),
+    ("save_performance_review", "departures", 0, "times_peer_average"), ("save_return_assessment", "refund_amount"),
+    ("save_shrink_analysis", "stores_beyond_tolerance", 0, "loss_percent"),
+    ("save_shrink_analysis", "lines_beyond_tolerance", 0, "loss_percent"),
+    ("save_price_recommendations", "recommendations", 0, "current_price"),
+    ("save_price_recommendations", "recommendations", 0, "proposed_price"), ("save_promotion_review", "net_effect_on_profit"),
+    ("save_campaign_brief", "budget")]
+
+
+def test_a_number_too_large_to_hold_or_not_a_number_is_refused_and_nothing_is_saved(client, store):
+    in_documents = set()
+    for system in ALL_SYSTEMS:
+        for schema in client.get(f"/{system}/openapi.json").json()["components"].get("schemas", {}).values():
+            in_documents |= {name for name, p in schema.get("properties", {}).items() if p.get("type") == "number"}
+    assert in_documents == {place[-1] for _, *place in DECIMALS}
+    before = copy.deepcopy(store.data)
+    for name, *place in DECIMALS:
+        body = copy.deepcopy(CALLS[name][2])
+        holder = body
+        for step in place[:-1]:
+            holder = holder[step]
+        for sent in ("1e999", "-1e999", "NaN"):
+            holder[place[-1]] = "HERE"
+            r = client.post(CALLS[name][1], content=json.dumps(body).replace('"HERE"', sent),
+                            headers={**H, "Content-Type": "application/json"})
+            assert r.status_code == 422 and place[-1] in r.json()["detail"], (name, place, sent, r.status_code, r.text[:200])
+    assert store.data == before
+    assert get(client, CALLS["get_promotion"][1])["reviews"] == []
 
 
 # ---------------------------------------------------------------- stores
@@ -442,6 +511,18 @@ def test_the_review_flow_request_answer_sign(client):
     assert get(client, f"{FS}/records", site_id="R-014")["items"][0]["review_status"] == "signed"
     # nothing else moved
     assert {x["review_status"] for x in get(client, f"{FS}/records")["items"] if x["site_id"] != "R-014"} == {"not_reviewed"}
+
+
+def test_an_action_is_recorded_with_a_real_date_up_to_the_retailer_date(client):
+    base = f"{FS}/reviews/R-031/{PERIOD}"
+    post(client, f"{base}/corrective-actions/request", {"requested_by": "A. Reviewer", "note": "Answer for the freezer."})
+    action = {"unit_or_check": "Freezers", "what_was_done": "Food moved.", "done_by": "R. Manager"}
+    for day, words in (("yesterday", "is not a date"), ("2026-02-31", "is not a date"), ("20261113", "is not a date"),
+                       ("2026-11-25", "after the retailer date"), ("2030-01-01", "after the retailer date")):
+        r = post(client, f"{base}/corrective-actions", {**action, "done_on": day}, 422)
+        assert words in r["detail"] and "Nothing was changed" in r["detail"], r["detail"]
+    assert get(client, base)["corrective_actions"] == []
+    assert post(client, f"{base}/corrective-actions", {**action, "done_on": "2026-11-24"})["corrective_action"]["action_id"] == "CA-0001"
 
 
 def test_a_clean_month_can_be_signed_straight_away(client):

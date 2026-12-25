@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_visits import STANDARDS
 from ..store import now_iso
+from . import Drafter, Filled
 
 KEY = "stores"
 TITLE = "Stores"
@@ -41,7 +42,7 @@ class VisitReport(BaseModel):
                                   "standard, in the area manager's own words. The area manager is asked what was meant.")
     summary: str = Field("", description="A short summary in plain sentences. No action, no deadline and nothing about any "
                                          "colleague. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 DATE_RE = r"^\d{4}-\d{2}-\d{2}$"
@@ -68,7 +69,7 @@ class HandoverNote(BaseModel):
                                          "each with the time the entry gives. Every entry here is also in still_open. An "
                                          "empty list means the log gives no time for any open entry.")
     summary: str = Field("", description="A short summary in plain sentences. Nothing that is not in the log. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class NextStep(BaseModel):
@@ -108,11 +109,11 @@ class IncidentReport(BaseModel):
     not_in_the_account: list[str] = Field(default_factory=list, description="Each thing the form or the procedure needs that "
                                           "the account does not give, for example the time of the incident or the guest's "
                                           "contact details.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class SubmitBody(BaseModel):
-    submitted_by: str = Field(..., min_length=1, description="The name of the manager who submits the report.")
+    submitted_by: Filled = Field(..., min_length=1, description="The name of the manager who submits the report.")
     note: str = Field("", description="An optional note.")
 
 

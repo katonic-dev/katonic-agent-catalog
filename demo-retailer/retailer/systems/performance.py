@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_base import period_of
 from ..seed_perf import DEPARTURE_RULES
+from . import Drafter
 
 KEY = "performance"
 TITLE = "Performance"
@@ -29,11 +30,11 @@ class Departure(BaseModel):
                          "group: labour_cost_pct_of_sales or food_waste_pct_of_sales.")
     compared_with: Literal["plan", "peer_group"] = Field(..., description="What the figure is set against: plan or peer_group.")
     direction: Literal["above", "below"] = Field(..., description="Whether the restaurant's figure is above or below what it is set against.")
-    actual: float = Field(..., description="The restaurant's figure, as the system gives it.")
-    compared_to: float = Field(..., description="The plan figure, or the average of the other restaurants in the peer group.")
-    difference_pct: float = Field(0.0, description="Against plan: how far the figure is from plan, as a percentage of plan, for "
+    actual: float = Field(..., allow_inf_nan=False, description="The restaurant's figure, as the system gives it.")
+    compared_to: float = Field(..., allow_inf_nan=False, description="The plan figure, or the average of the other restaurants in the peer group.")
+    difference_pct: float = Field(0.0, allow_inf_nan=False, description="Against plan: how far the figure is from plan, as a percentage of plan, for "
                                                    "example -18.6. Against the peer group: leave 0 and give times_peer_average.")
-    times_peer_average: float = Field(0.0, description="Against the peer group: the restaurant's percentage divided by the "
+    times_peer_average: float = Field(0.0, allow_inf_nan=False, description="Against the peer group: the restaurant's percentage divided by the "
                                                        "average of the others, for example 2.0. Against plan: leave 0.")
     note: str = Field("", description="One plain sentence about the figures. Nothing about a person. Optional.")
 
@@ -42,7 +43,7 @@ class PerformanceReview(BaseModel):
     departures: list[Departure] = Field(default_factory=list, description="One entry for each figure that departs under the "
                                         "company's rules. An empty list means nothing departs.")
     summary: str = Field("", description="A short summary of the figures in plain sentences. No conclusion about any colleague. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):
