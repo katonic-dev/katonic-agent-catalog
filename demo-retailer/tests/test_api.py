@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from fastapi.testclient import TestClient
 from openapi_spec_validator import validate
 
+from change_tables import OPERATIONS, count_of, named
 from conftest import H, KEY, SYSTEMS, TODAY, make_env
 from retailer.app import create_app
 from retailer.seed import build_all
@@ -123,9 +124,10 @@ def test_operations_have_clean_unique_ids_summaries_descriptions(client):
                     assert p.get("description"), (oid, p["name"])
                 if "(change)" in op["summary"]:
                     assert method == "post", oid
-    assert counts == {"stores": 11, "foodsafety": 8, "care": 20, "purchasing": 20, "property": 8, "performance": 4, "tills": 4,
-                      "orders": 14, "catalogue": 12, "stock": 15, "pricing": 16, "loyalty": 10, "people": 5, "franchise": 4}
-    assert sum(counts.values()) == 151
+    held = {"stores": 11, "foodsafety": 8, "care": 20, "purchasing": 20, "property": 8, "performance": 4, "tills": 4,
+            "orders": 14, "catalogue": 12, "stock": 15, "pricing": 16, "loyalty": 10, "people": 5, "franchise": 4}
+    assert counts == {system: n + count_of(system) for system, n in held.items()}
+    assert sum(counts.values()) == 151 + len(OPERATIONS)
     assert sorted(seen) == sorted([
         "list_sites", "get_site", "list_site_visits", "get_site_visit", "save_visit_report",
         "get_food_safety_plan", "list_record_periods", "get_food_safety_records", "get_record_review", "save_record_check",
@@ -168,7 +170,9 @@ def test_operations_have_clean_unique_ids_summaries_descriptions(client):
         "get_shift_log", "save_handover_note", "list_incident_accounts", "get_incident_account", "save_incident_report",
         "submit_incident_report",
         "list_draft_rosters", "get_draft_roster", "get_working_time_rules", "save_roster_check", "publish_roster",
-        "list_franchisees", "get_franchisee", "list_franchisee_questions", "get_franchisee_question"])
+        "list_franchisees", "get_franchisee", "list_franchisee_questions", "get_franchisee_question",
+        # the operations of the tables of change_tables.py
+        *OPERATIONS])
 
 
 def test_the_operations_that_change_a_record_say_so_in_the_summary(client):
@@ -190,7 +194,7 @@ def test_the_operations_that_change_a_record_say_so_in_the_summary(client):
                        "publish_product_description", "approve_replenishment_plan", "issue_recall_notice",
                        "approve_price_changes",
                        # version 1.4: two changes, each made by a named manager after a draft is saved
-                       "publish_roster", "submit_incident_report"}
+                       "publish_roster", "submit_incident_report"} | named("change")
     # version 1.1 added no operation that changes a record: its four writes are drafts
     drafts = {op["operationId"] for doc in docs(client).values() for item in doc["paths"].values() for op in item.values()
               if op["summary"].endswith("(draft)")}
