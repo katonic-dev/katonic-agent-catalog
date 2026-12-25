@@ -19,11 +19,11 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import cn_date, cn_time, yuan
 from ..seed_legal import ACCEPTABLE, BEYOND, DRAFTS_FIELD, PURCHASE, STANDARD
 from ..seed_registry import counterparty_of, employee_of, entity_of, named
-from .text_shared import as_held, clean_choice, joined, received_only
+from .text_shared import TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "legal"
 ORDER = 2
@@ -64,7 +64,7 @@ CHOICE_SAID = {
 }
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(TrimmedModel):
     topic: str = Field(..., min_length=1, description=(
         "这一行所说的手册主题，写编号和名称，例如：HTC-2 付款期限。手册未涉及的条款写条款号，例如：第五条 排他供应；"
         "控制点写争议编号，例如：LCZ-501 未结争议。"))
@@ -79,7 +79,7 @@ class ReviewRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
-class ReviewFinding(ForgivingModel):
+class ReviewFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="发现所依据的记录编号，例如合同编号 LCC-3101。")
     quote: str = Field(..., min_length=1, description="该记录中发现所依据的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="标记，取以下之一：" + "、".join(FINDING_MARKS) + "。")
@@ -92,7 +92,7 @@ class ReviewFinding(ForgivingModel):
         return clean_choice(value, FINDING_MARKS)
 
 
-class Review(ForgivingModel):
+class Review(TrimmedModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description=(
         "每个手册主题一行（HTC-1 至 HTC-8，按顺序），然后每个手册未涉及的条款一行，然后每宗未结争议一行。"))
     proposal: PROPOSAL = Field(..., description=(
@@ -363,7 +363,7 @@ def build(ctx: Ctx):
          "标记（" + "、".join(MARKS) + "）和手册标准措辞；然后是提议（" + "；".join(PROPOSALS) + "），可选的摘要，以及可选的"
          "文字阅读者的发现，每项写明记录、照抄的原文、标记（" + "、".join(FINDING_MARKS) + "）、说明和手册主题。这是草稿："
          "连同起草人、时间和版本号一起保存，较早的版本保留。它不改变任何其他内容：不接受条款，不签署，不盖章，不向对方发出回复，"
-         "合同保持原样。标记或提议不在上述用语之内、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号返回 404，"
+         "合同保持原样。标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号返回 404，"
          "不保存任何内容。")
     def save_contract_review(body: Review, contract_id: str = cid_p):
         c = contract_or_404(contract_id)
