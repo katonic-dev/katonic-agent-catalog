@@ -13,24 +13,39 @@ IDS = {"referral_id": "REF-6101", "service": "orthopaedics", "encounter_id": "EN
 WEEKS = {"save_rota_gap_review": "2026-12-07", "save_outpatient_no_show_review": "2026-11-16"}
 
 
-NAMES = {  # as sent -> as a reader sees it
-    "\u200bIlka Warren\u200b": "Ilka Warren", "Il\u200bka\u00adWarren": "IlkaWarren", "\ufeffIlka\u2060 Warren\u200e": "Ilka Warren",
-    "Ilka\u00a0\u200b Warren": "Ilka Warren", "Ilka\u3164Warren\u2800": "Ilka Warren", "\u202eIlka\n Warren\x00": "Ilka Warren",
-    "\u0301Ilka Warren\ufe0f": "Ilka Warren", "Il\u200dka Warren\u200d": "Ilka Warren", "Ilka\u034f Warren": "Ilka Warren",
-    " O'Brien-Lee ": "O'Brien-Lee", "Jose\u0301 Mari\u0301a": "Jose\u0301 Mari\u0301a", "\u738b\u3000\u5c0f\u660e": "\u738b \u5c0f\u660e",
-    # a joiner or a selector that changes how the name is drawn is seen, and stays
-    "\u0645\u0647\u200c\u0631\u062e": "\u0645\u0647\u200c\u0631\u062e", "\u0915\u094d\u200d\u0937": "\u0915\u094d\u200d\u0937",
-    "\u845b\U000e0100\u57ce": "\u845b\U000e0100\u57ce"}
+KEPT = (  # names stored as sent, code point by code point
+    "\u09b0\u200d\u09cd\u09af\u09be\u09ac",  # Bengali: RA, joiner, VIRAMA, YA
+    "\u0cb0\u200d\u0ccd\u0caf\u0cbe\u0cae",  # Kannada: the same pattern
+    "\u182a\u180b\u1820",  # Mongolian: a variation selector after a letter
+    "\u182c\u1820\u180e\u1820",  # Mongolian: the vowel separator
+    "\u0645\u0647\u200c\u0631\u062e",  # Persian: a non-joiner
+    "\u0915\u094d\u200d\u0937", "\u0915\u094d\u200c\u0937",  # Devanagari: VIRAMA and a joiner, and a non-joiner
+    "\u0dc1\u0dca\u200d\u0dbb\u0dd3",  # Sinhala
+    "\u0d05\u0d28\u0d4d\u200d",  # Malayalam: a joiner at the end
+    "\u0639\u0644\u064a\u200f \u062d\u0633\u0646",  # Arabic: a right-to-left mark inside
+    "\u738b\u845b\U000e0100",  # CJK: a variation selector at the end
+    "Ilka \U0001f469\u200d\u2695\ufe0f Warren", "Ilka \U0001f469\u200d\u2695\ufe0f",  # an emoji sequence, inside and at the end
+    "Jos\u00e9 Mar\u00eda", "Jose\u0301 Mari\u0301a",  # NFC and NFD
+    "O'Brien", "Ilka  Warren", "\u738b\u3000\u5c0f\u660e",
+    "Il\u200bka\ufeff Wa\u2060rren", "Ilka\u00a0\tWarren",  # what is taken off at an end stays inside
+    "\u200dIlka Warren\u200c", "\ufe0fIlka Warren\u180e", "\u3164Ilka Warren\u2800", "\u0301Ilka Warren\u0301", "\u200eIlka Warren\u200f")
+ENDS = ("\u200b", "\ufeff", "\u2060", " ", "\t", "\n", "\u00a0", "\u3000", " \u200b \ufeff\u2060\u00a0\u200b", "\u2060 \ufeff\n")
+NAMES = {**{name: name for name in KEPT},  # as sent -> as stored
+         **{sent: "Ilka  Warren" for end in ENDS for sent in (end + "Ilka  Warren", "Ilka  Warren" + end, end + "Ilka  Warren" + end)},
+         "\u200b \u0d05\u0d28\u0d4d\u200d\ufeff": "\u0d05\u0d28\u0d4d\u200d"}
 
 
-def test_a_name_is_kept_as_a_reader_sees_it(client):
+def test_a_name_is_stored_as_sent_less_the_blanks_at_its_ends(client):
     body = {"rows": [{"what_the_letter_must_hold": "the balance", "what_the_record_shows": "USD 400.00", "mark": "recorded"}],
             "letter_text": "Dear Ms Morrow.", "proposal": "for the billing team leader to approve and send"}
-    for sent, seen in NAMES.items():
+    for sent, stored in NAMES.items():
         draft = client.post("/revenue/bills/BIL-8501/letters", headers=H, json={**body, "drafted_by": sent}).json()["draft"]
-        assert draft["drafted_by"] == seen, ascii(sent)
+        assert ascii(draft["drafted_by"]) == ascii(stored), ascii(sent)
         b = client.post("/revenue/bills/BIL-8501/letters/send", headers=H, json={"sent_by": sent}).json()
-        assert b["letter"]["sent_by"] == seen and f"recorded as sent by {seen}, from draft" in b["message"], ascii(sent)
+        assert ascii(b["letter"]["sent_by"]) == ascii(stored), ascii(sent)
+        assert f"recorded as sent by {stored}, from draft" in b["message"], ascii(sent)
+        read = client.get(f"/revenue/letters/{b['letter']['id']}", headers=H).json()
+        assert ascii(read["sent_by"]) == ascii(stored), ascii(sent)
 
 
 def example(schema, doc, name=""):
@@ -81,8 +96,9 @@ def test_every_save_refuses_blank_words_and_names_the_author(client):
             saved = client.post(url, headers=H, json={**body, "drafted_by": blank})
             assert saved.status_code == 200, (url, saved.text)
             assert saved.json()["draft"]["drafted_by"] == "agent", (url, blank)
-        saved = client.post(url, headers=H, json={**body, "drafted_by": "\u200b Ann\u200b Lee\u3164"})
-        assert saved.json()["draft"]["drafted_by"] == "Ann Lee", url
+        for sent, stored in NAMES.items():
+            saved = client.post(url, headers=H, json={**body, "drafted_by": sent})
+            assert ascii(saved.json()["draft"]["drafted_by"]) == ascii(stored), (url, ascii(sent))
         places = list(required_texts(schema, doc))
         assert places, url
         for place in places:

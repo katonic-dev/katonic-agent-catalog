@@ -23,7 +23,7 @@ from ..seed_common import long_date, usd
 from ..seed_registry import name_of, patient_of
 from ..seed_revenue import DUE_AFTER_DAYS, PATIENT, PLAN_FROM, PLAN_INSTALMENTS, POLICY_TOPICS
 from ..store import now_iso
-from .flow_shared import DraftModel, as_shown, clean_proposal, flat, is_a_name, join, plural, received_only
+from .flow_shared import DraftModel, as_sent, clean_proposal, flat, is_a_name, join, plural, received_only
 from .revenue_shared import (ceil_cent, contract_difference, flag_measure, latest_response, measure, money, patient_brief,
                              procedure_text, reason_entry, response_complete, response_line, said, standings_sentence)
 
@@ -85,7 +85,7 @@ class SendLetter(ForgivingModel):
     def _a_name(cls, value):
         if not is_a_name(value):
             raise ValueError("a name is needed: the billing team leader who sends the letter. Nothing was sent.")
-        return as_shown(value)
+        return as_sent(value)
 
     @field_validator("draft_version", mode="before")
     @classmethod
