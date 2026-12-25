@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_loyalty import BRIEF_TEMPLATE, MAX_SUGGESTIONS, PERSONALISATION_RULES, PROGRAMME
-from . import Drafter
+from . import MOST, Drafter
 
 KEY = "loyalty"
 TITLE = "Loyalty"
@@ -48,7 +48,7 @@ class ProductSuggestions(BaseModel):
 
 class Audience(BaseModel):
     segment: str = Field(..., min_length=1, description="Who the campaign is for, in plain words.")
-    size: int = Field(..., gt=0, description="How many members that is. Never more than the programme's total of members "
+    size: int = Field(..., gt=0, le=MOST, description="How many members that is. Never more than the programme's total of members "
                                              "opted in to the channel.")
     consent_basis: Literal["marketing_email_opt_in", "app_notifications_opt_in", "none_needed_in_store_or_on_the_website"] = Field(
         ..., description="The consent the audience rests on.")
@@ -71,7 +71,7 @@ class CampaignBrief(BaseModel):
         ..., min_length=1, description="The channels: email, app, in_store or website.")
     start_date: str = Field(..., pattern=DATE_RE, description="The first day, as YYYY-MM-DD.")
     end_date: str = Field(..., pattern=DATE_RE, description="The last day, as YYYY-MM-DD.")
-    budget: float = Field(..., allow_inf_nan=False, gt=0, description="The whole cost in US dollars.")
+    budget: float = Field(..., allow_inf_nan=False, gt=0, le=MOST, description="The whole cost in US dollars.")
     measures_of_success: list[str] = Field(..., min_length=1, description="What will be counted afterwards, each with its target.")
     last_year: LastYear = Field(..., description="The past campaign most like this one, and what it showed.")
     rules_and_risks: list[str] = Field(..., min_length=1, description="Consent, age-restricted lines and anything else the "

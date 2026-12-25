@@ -10,7 +10,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
-from . import Drafter, is_date
+from . import MOST, Drafter, is_date
 
 KEY = "property"
 TITLE = "Property"
@@ -64,7 +64,7 @@ class TermPart(BaseModel):
 
 
 class RentPart(BaseModel):
-    annual_rent: float = Field(..., allow_inf_nan=False, gt=0, description="The rent for a year in US dollars, before value added tax, as a number.")
+    annual_rent: float = Field(..., allow_inf_nan=False, gt=0, le=MOST, description="The rent for a year in US dollars, before value added tax, as a number.")
     clause: str = Field(..., pattern=CLAUSE_RE, description="The number of the clause that says so, for example 3.1.")
 
 

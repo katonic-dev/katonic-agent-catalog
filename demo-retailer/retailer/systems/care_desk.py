@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, not_found, reg
 from ..seed_care_desk import COMPLAINTS_PROCEDURE, help_articles
 from ..store import now_iso
-from . import Drafter, Filled, is_date
+from . import Drafter, Filled, has_words, is_date
 
 DATE_RE = r"^\d{4}-\d{2}-\d{2}$"
 CLASSIFICATIONS = Literal["safety_or_legal", "repeat_contact", "service_failure", "policy_disagreement"]
@@ -321,9 +321,9 @@ def add_desk(app, ctx: Ctx) -> None:
         r = review_or_404(review_id)
         if r["status"] == "reply_published":
             raise conflict(f"The reply to review {review_id} is already published. Nothing was saved.")
-        if body.action == "reply" and not body.reply.strip():
+        if body.action == "reply" and not has_words(body.reply):
             raise HTTPException(422, "The action reply needs the reply text in reply. Nothing was saved.")
-        if body.action == "mark_for_a_person" and (body.reply.strip() or not body.reason.strip()):
+        if body.action == "mark_for_a_person" and (body.reply.strip() or not has_words(body.reason)):
             raise HTTPException(422, "The action mark_for_a_person goes with an empty reply and a reason. Nothing was saved.")
         v = st.add_draft(r, "reply_drafts", {"action": body.action, "reply": body.reply, "reason": body.reason}, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v, "review_status": r["status"], "marked_for_a_person": marked(r)}

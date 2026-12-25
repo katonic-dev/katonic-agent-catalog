@@ -11,14 +11,13 @@ from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_range import STORE_IDS
 from ..seed_stock import RECALL_PROCEDURE, REPLENISHMENT_RULES, SHRINK_TOLERANCE, loss_by_line
 from ..store import now_iso
-from . import Drafter, Filled
+from . import MOST, PERIOD_RE, Drafter, Filled
 
 KEY = "stock"
 TITLE = "Stock"
 LINE = ("Stock on hand and thirteen weeks of sales by store and line, supply terms and open orders, stock counts with "
         "loss and the company's tolerance, and batches with the stores and online orders that received them.")
 
-PERIOD_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 Category = Literal["ambient_grocery", "chilled_food", "frozen_food", "bakery", "fresh_produce", "drinks", "household",
                    "personal_care"]
 
@@ -27,7 +26,7 @@ class PlanLine(BaseModel):
     sku: str = Field(..., min_length=1, description="The line to order, for example CH-5502.")
     supplier_id: str = Field(..., min_length=1, description="The supplier the draft order goes to, as the line's supply "
                                                             "terms name it, for example SUP-301.")
-    cases: int = Field(..., gt=0, description="How many whole cases to order.")
+    cases: int = Field(..., gt=0, le=MOST, description="How many whole cases to order.")
     reason: str = Field(..., min_length=1, description="Why, in one plain sentence with the figures: stock on hand, the "
                                                        "daily forecast, days of cover and the days to the next delivery.")
 
@@ -48,13 +47,13 @@ class ApproveBody(BaseModel):
 
 class ShrinkStore(BaseModel):
     site_id: str = Field(..., min_length=1, description="The store, for example S-106.")
-    loss_percent: float = Field(..., allow_inf_nan=False, ge=0, description="The store's loss as a percent of its sales value, as the count gives it.")
+    loss_percent: float = Field(..., allow_inf_nan=False, ge=0, le=MOST, description="The store's loss as a percent of its sales value, as the count gives it.")
     note: str = Field("", description="What the figures show, in one plain sentence. Nothing about who or what caused it. Optional.")
 
 
 class ShrinkLine(BaseModel):
     sku: str = Field(..., min_length=1, description="The line, for example PC-6604.")
-    loss_percent: float = Field(..., allow_inf_nan=False, ge=0, description="The line's loss as a percent of its sales value, all counted stores "
+    loss_percent: float = Field(..., allow_inf_nan=False, ge=0, le=MOST, description="The line's loss as a percent of its sales value, all counted stores "
                                                        "together, as the counts give it.")
     note: str = Field("", description="What the figures show, in one plain sentence. Nothing about who or what caused it. Optional.")
 
@@ -70,7 +69,7 @@ class ShrinkAnalysis(BaseModel):
 
 class PackStore(BaseModel):
     site_id: str = Field(..., min_length=1, description="A store the batch was delivered to, for example S-104.")
-    units_delivered: int = Field(..., ge=0, description="The units of the batch delivered to that store, as the batch record gives them.")
+    units_delivered: int = Field(..., ge=0, le=MOST, description="The units of the batch delivered to that store, as the batch record gives them.")
 
 
 class RecallPack(BaseModel):
@@ -290,7 +289,7 @@ def build(ctx: Ctx):
                           site_id: str | None = Query(None, description="Only this store, for example S-106."),
                           sku: str | None = Query(None, description="Only this line, for example PC-6604. Used with the view rows."),
                           limit: int = Query(100, ge=1, le=500, description="Most rows to return, up to 500."),
-                          offset: int = Query(0, ge=0, description="How many matching rows to skip.")):
+                          offset: int = Query(0, ge=0, le=MOST, description="How many matching rows to skip.")):
         if site_id:
             store_or_404(site_id)
         counts = [c for c in counts_or_404(period) if not site_id or c["site_id"] == site_id]

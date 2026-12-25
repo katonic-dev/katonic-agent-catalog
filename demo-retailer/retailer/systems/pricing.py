@@ -12,7 +12,7 @@ from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_pricing import MAX_MOVE, PRICING_RULES, RANGE_THRESHOLDS, broken_rules, move_percent, price_row, sales_history_row
 from ..seed_range import CATEGORIES
 from ..store import now_iso
-from . import Drafter, Filled
+from . import MOST, Drafter, Filled
 
 KEY = "pricing"
 TITLE = "Pricing"
@@ -35,8 +35,8 @@ class Recommendation(BaseModel):
     sku: str = Field(..., min_length=1, description="The line, for example DR-5901.")
     action: Literal["decrease", "increase", "hold"] = Field(
         ..., description="decrease or increase: a new price is proposed. hold: no change is proposed.")
-    current_price: float = Field(..., allow_inf_nan=False, gt=0, description="The price in the price file now.")
-    proposed_price: float | None = Field(None, allow_inf_nan=False, gt=0, description="The new price, with decrease or increase. Leave it out with hold.")
+    current_price: float = Field(..., allow_inf_nan=False, gt=0, le=MOST, description="The price in the price file now.")
+    proposed_price: float | None = Field(None, allow_inf_nan=False, gt=0, le=MOST, description="The new price, with decrease or increase. Leave it out with hold.")
     reason: str = Field(..., min_length=1, description="Why, in one plain sentence with the figures: our price, the reference "
                                                        "price, the gap, and with a hold outside the band the rule that forbids the move.")
     rule: Literal["", "PR-1", "PR-2", "PR-3", "PR-4"] = Field(
@@ -57,15 +57,15 @@ class ApproveBody(BaseModel):
 
 class Displaced(BaseModel):
     sku: str = Field(..., min_length=1, description="A neighbouring line of the promotion whose units fell, for example BK-5705.")
-    units_lost: int = Field(..., gt=0, description="Its units in the 14 days before minus its units in the promotion.")
+    units_lost: int = Field(..., gt=0, le=MOST, description="Its units in the 14 days before minus its units in the promotion.")
 
 
 class PromotionReview(BaseModel):
-    units_sold: int = Field(..., ge=0, description="The units the promoted line sold in the promotion, as the result gives them.")
-    units_planned: int = Field(..., ge=0, description="The units the plan gave.")
+    units_sold: int = Field(..., ge=0, le=MOST, description="The units the promoted line sold in the promotion, as the result gives them.")
+    units_planned: int = Field(..., ge=0, le=MOST, description="The units the plan gave.")
     displaced: list[Displaced] = Field(default_factory=list, description="Each neighbouring line whose units fell. Empty "
                                        "when none fell.")
-    net_effect_on_profit: float = Field(..., allow_inf_nan=False, description="The net effect on profit in US dollars, added up as the "
+    net_effect_on_profit: float = Field(..., allow_inf_nan=False, ge=-MOST, le=MOST, description="The net effect on profit in US dollars, added up as the "
                                                          "promotion's how_the_review_adds_up says. Negative when the "
                                                          "promotion lost money.")
     findings: list[str] = Field(..., min_length=1, description="What the figures show, each in one plain sentence with "

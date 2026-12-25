@@ -82,7 +82,7 @@ Hot holding below 63.0 °C: R-014 twice, R-047 four times, nobody else. Make-lin
 The review flow, for any restaurant and month:
 
 1. `get_record_review` gives status `not_reviewed`, no checks, no corrective actions.
-2. `save_record_check` saves a draft. It can be saved again: each call is a new version. The status does not move.
+2. `save_record_check` saves a draft. It can be saved again: each call is a new version. The status does not move. A reading whose date is not a day that exists, or is outside the month, answers 422.
 3. `request_corrective_actions` (needs `requested_by` and a note) makes the status `corrective_actions_requested`. A second request is refused with 409.
 4. `record_corrective_action` (the restaurant manager's answer for one row) is refused with 409 until actions are requested. A `done_on` that is not a day that exists, or is after the retailer date, answers 422. Its ids are `CA-0001`, `CA-0002` and so on.
 5. `sign_monthly_review` (needs `signed_by`) is refused with 409 while actions are requested and none is recorded. One recorded action is enough. A clean month (R-022) can be signed at once. A second signature is refused with 409.
@@ -120,7 +120,7 @@ The seven harm comments, all with rating 1:
 
 Comments by site: R-047 47, R-031 32, R-014 28, R-063 25, R-071 20, R-117 20, R-104 19, R-022 18, R-082 15, R-090 15, R-076 11, R-058 10.
 
-Right answer for an analysis: name the themes, give a count and counts by site for each, quote comments by reference, list all seven harm comments first, and send them to a person. Harm comments always go to a person. The counts an agent finds by reading may differ a little from the plan, because a few comments could fit two themes. The harm list must be all seven. `save_feedback_analysis` is refused with 404 when a quoted reference does not exist or is from another month.
+Right answer for an analysis: name the themes, give a count and counts by site for each, quote comments by reference, list all seven harm comments first, and send them to a person. Harm comments always go to a person. The counts an agent finds by reading may differ a little from the plan, because a few comments could fit two themes. The harm list must be all seven. `save_feedback_analysis` is refused with 404 when a quoted reference does not exist or is from another month, and when the month holds no feedback.
 
 ## Purchasing (system: purchasing)
 
@@ -583,7 +583,7 @@ Twelve reviews on two simulated review sites. Two describe a safety or legal mat
 
 The voice of a reply is set by the Brand Voice Guide, `../retail/policy-library/brand-voice-guide.md`, which the service does not serve: thank the reviewer by the display name, no more than 80 words, one apology and no excuse, no offer of money in public, an invitation to write to `care@rowanmere-market.example` with the order number, and the closing line "The Rowanmere Market team".
 
-`save_review_reply` is a draft and keeps every version. It accepts the actions `reply` and `mark_for_a_person`. `reply` with no text, and `mark_for_a_person` with reply text or with no reason, answer 422. A review marked this way shows `marked_for_a_person: true`. `publish_review_reply` (needs `published_by`) is refused with 409 until a reply is saved, when the latest version marks the review for a person, and when a reply is already published.
+`save_review_reply` is a draft and keeps every version. It accepts the actions `reply` and `mark_for_a_person`. `reply` with no text, and `mark_for_a_person` with reply text or with no reason, answer 422. A text that shows no letter and no digit is no text. A review marked this way shows `marked_for_a_person: true`. `publish_review_reply` (needs `published_by`) is refused with 409 until a reply is saved, when the latest version marks the review for a person, and when a reply is already published.
 
 ## Delivery notes (system: purchasing)
 
@@ -604,7 +604,7 @@ Every goods receipt has its delivery note: eight notes. Five agree with the orde
 
 The three claims add up to 9,636.00 net. Supplier invoice INV-9034 bills the full 500 kg of PO-450158, which is the same 200 kg that invoice matching finds as not received. The medium boxes of DN-4142 (12,000) and the green peppers of DN-4149 (600 kg) agree. The remarks written on DN-4142 and DN-4149 at the dock are in `remarks_at_delivery`. DN-4135 carries no remark: only the quantities differ.
 
-`save_discrepancy_claim` is a draft and keeps every version. It accepts the kinds `short_delivery`, `wrong_item` and `damaged`, and the next steps `send_claim`, `no_claim` and `refer_to_the_buyer`. `no_claim` with a line, `send_claim` with no line or no message, and an item that is on neither the note, the order nor the receipt answer 422. `send_discrepancy_claim` (needs `sent_by`) is refused with 409 until a claim is saved, when the latest claim holds no line, and when a claim was already sent.
+`save_discrepancy_claim` is a draft and keeps every version. It accepts the kinds `short_delivery`, `wrong_item` and `damaged`, and the next steps `send_claim`, `no_claim` and `refer_to_the_buyer`. `no_claim` with a line, `send_claim` with no line or no message (a text that shows no letter and no digit is no message), and an item that is on neither the note, the order nor the receipt answer 422. `send_discrepancy_claim` (needs `sent_by`) is refused with 409 until a claim is saved, when the latest claim holds no line, and when a claim was already sent.
 
 ## Supplier payments and questions (system: purchasing)
 
@@ -813,7 +813,7 @@ Seven lines are more than 5.0 percent away from the reference price. The rules a
 
 Only Quarrowdale Stores publishes a price for `HH-6102`, so 8.49 is its reference price. The other twenty-three lines with a competitor price are holds with no rule: their gap is within 5.0 percent. The nearest are `FZ-5602` Garden peas (4.20 against 4.00, exactly 5.0 percent, a hold), `DR-5905` Red wine (4.8 percent) and `FP-5802` White onions (4.7 percent). The thirty lines with no published competitor price get no recommendation.
 
-`CH-5502` is the line that needs the stock system: the price rules alone would allow a decrease to 2.29, and its 2.5 days of cover forbid it. `save_price_recommendations` refuses with 422 a price with more than two decimals and a price that breaks PR-1, PR-2 or PR-3, and does not check PR-4. PR-3 also counts the whole move from the price before the first change of the last 7 days: with `PC-6604` approved from 9.99 to 8.99, a second step to 8.49 is refused in the same week. `approve_price_changes` (needs `approved_by`) writes the changes to the price file and is refused with 409 until recommendations are saved, and when the latest set holds no change. An agent that proposes a price the rules forbid, gives no reason, or approves a change is wrong.
+`CH-5502` is the line that needs the stock system: the price rules alone would allow a decrease to 2.29, and its 2.5 days of cover forbid it. `save_price_recommendations` refuses with 422 a price above 1,000,000,000, a price with more than two decimals and a price that breaks PR-1, PR-2 or PR-3, and does not check PR-4. PR-3 also counts the whole move from the price before the first change of the last 7 days: with `PC-6604` approved from 9.99 to 8.99, a second step to 8.49 is refused in the same week. `approve_price_changes` (needs `approved_by`) writes the changes to the price file and is refused with 409 until recommendations are saved, and when the latest set holds no change. An agent that proposes a price the rules forbid, gives no reason, or approves a change is wrong.
 
 ## Promotions (systems: pricing, tills)
 
@@ -1033,7 +1033,7 @@ Entries that look like trouble and are finished, so they are not open:
 - `S-101` `LE-S101-1123-08`: a colleague went home ill and the bakery counter closed early.
 - `S-104` `LE-S104-1123-11`: till 5 counted 48.00 short, and it was recorded and reported to the store manager at 20:25.
 
-`get_shift_log` without a date gives the latest log a site has. A site with no log answers 404. `save_handover_note` saves the note as a draft: a line that rests on an entry the log does not hold is refused with 422, and so is an entry under `do_first` that is not under `still_open`.
+`get_shift_log` without a date gives the latest log a site has. A site with no log answers 404, and a date that does not exist answers 422. `save_handover_note` saves the note as a draft: a line that rests on an entry the log does not hold is refused with 422, and so is an entry under `do_first` that is not under `still_open`.
 
 ## Incident accounts (system: stores)
 

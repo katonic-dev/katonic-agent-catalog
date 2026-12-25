@@ -14,14 +14,13 @@ from ..seed_catalogue import (ADULT_SENTENCE, ATTRIBUTES, BANNED_WORDS, IMAGES_N
                               STYLE_GUIDE)
 from ..seed_range import CATEGORIES
 from ..store import now_iso
-from . import Drafter, Filled
+from . import PERIOD_RE, Drafter, Filled
 
 KEY = "catalogue"
 TITLE = "Catalogue"
 LINE = ("The online shop's product listings, the suppliers' specifications, the style guide for descriptions, new products "
         "with their image descriptions, and the shop's search log.")
 
-PERIOD_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 Category = Literal["ambient_grocery", "chilled_food", "frozen_food", "bakery", "fresh_produce", "drinks", "household",
                    "personal_care"]
 Attribute = Literal["net_quantity", "pack_size", "allergen_statement", "country_of_origin"]

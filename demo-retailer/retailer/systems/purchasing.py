@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..store import now_iso
-from . import Drafter, Filled
+from . import MOST, Drafter, Filled
 from .purchasing_more import add_more
 
 KEY = "purchasing"
@@ -33,7 +33,7 @@ class MatchLine(BaseModel):
     received: str = Field("", description="What the goods receipts say was received, for example 600 bags. Leave empty if it does not apply.")
     mark: Literal["agrees", "price_differs", "quantity_differs", "not_on_order", "not_received"] = Field(
         ..., description="The result for this line.")
-    net_difference: float = Field(0.0, allow_inf_nan=False, description="The difference in net amount in US dollars: what the invoice charges above what the "
+    net_difference: float = Field(0.0, allow_inf_nan=False, ge=-MOST, le=MOST, description="The difference in net amount in US dollars: what the invoice charges above what the "
                                                    "order and the goods received support. 0 when the line agrees.")
 
 
