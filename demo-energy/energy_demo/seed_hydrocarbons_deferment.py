@@ -12,7 +12,8 @@ from datetime import date, timedelta
 
 from .seed_integrity import add_months
 
-PLAN_BBL_PER_DAY = 6000
+# The field's oil for each closed month, by months back: the fiscal export meter's total, which the allocations share out.
+FIELD_OIL_BBL = {1: 300000, 2: 290000, 3: 310000, 4: 280000}
 TOLERANCE_PERCENT = 2
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
@@ -48,26 +49,29 @@ def month(today: date, back: int) -> tuple[str, str, date, int]:
 def deferments(today: date) -> dict:
     out = {}
 
-    def add(back, losses, gap_per_day):
+    def add(back, plan, losses):
         pid, words, first, days = month(today, back)
-        plan = PLAN_BBL_PER_DAY * days
         records = [{"loss": lid, "well": well, "started_at": (first + timedelta(days=day)).isoformat() + "T" + clock,
                     "hours": hours, "oil_bbl": bbl, "cause_code": code, "note": note}
                    for lid, well, day, clock, hours, bbl, code, note in losses]
-        actual = plan - sum(r["oil_bbl"] for r in records) - gap_per_day * days
         out[pid] = {"id": pid, "period": words, "field": "Tolland Deep", "days_in_month": days, "planned_oil_bbl": plan,
-                    "actual_oil_bbl": actual, "losses": records}
+                    "actual_oil_bbl": FIELD_OIL_BBL[back], "losses": records}
 
-    add(1, [("DFL-1501", "TA-07", 3, "04:20", 20, 4000, "EF", "the well tripped on a failed downhole safety valve signal"),
-            ("DFL-1502", None, 11, "14:05", 6, 3000, "EF", "export pump P-201 seal failure stopped the export"),
-            ("DFL-1503", "TA-03", 17, "07:00", 30, 5000, "PM", "wireline work on the well"),
-            ("DFL-1504", "TA-05", 24, "22:40", 12, 3000, "PU", "separator level upset")], 0)
-    add(2, [("DFL-1511", "TA-09", 5, "09:00", 36, 4400, "PM", "scale treatment of the well"),
-            ("DFL-1512", None, 19, "02:10", 8, 4000, "EX", "the export pipeline was held by the terminal")], 120)
-    add(3, [("DFL-1521", None, 9, "06:00", 48, 12000, "SD", "planned shutdown of the gas compressor train"),
-            ("DFL-1522", "TA-07", 22, "15:30", 30, 6000, "EF", "the well's choke actuator failed")], 260)
-    add(4, [("DFL-1531", "TA-05", 7, "11:00", 16, 3500, "PU", "slugging in the flowline"),
-            ("DFL-1532", "TA-03", 20, "08:30", 10, 2500, None, "the well was shut in; no cause was recorded")], 0)
+    # No well loses more than its test rate gives in the hours it is down, and the installation no more than its wells.
+    add(1, 310000,
+        [("DFL-1501", "TA-07", 3, "04:20", 20, 1500, "EF", "the well tripped on a failed downhole safety valve signal"),
+         ("DFL-1502", None, 11, "14:05", 6, 2300, "EF", "export pump P-201 seal failure stopped the export"),
+         ("DFL-1503", "TA-03", 17, "07:00", 30, 5000, "PM", "wireline work on the well"),
+         ("DFL-1504", "TA-05", 24, "22:40", 12, 1200, "PU", "separator level upset")])
+    add(2, 300000,
+        [("DFL-1511", "TA-09", 5, "09:00", 36, 1000, "PM", "scale treatment of the well"),
+         ("DFL-1512", None, 19, "02:10", 8, 3000, "EX", "the export pipeline was held by the terminal")])
+    add(3, 335000,
+        [("DFL-1521", None, 9, "06:00", 48, 12000, "SD", "planned shutdown of the gas compressor train"),
+         ("DFL-1522", "TA-07", 22, "15:30", 30, 2400, "EF", "the well's choke actuator failed")])
+    add(4, 284000,
+        [("DFL-1531", "TA-05", 7, "11:00", 16, 2000, "PU", "slugging in the flowline"),
+         ("DFL-1532", "TA-03", 20, "08:30", 10, 2000, None, "the well was shut in; no cause was recorded")])
     return out
 
 

@@ -12,7 +12,7 @@ Eleven people, PER-3001 to PER-3011, each with a role and the competences they h
 | PER-3002 Ines Callard | production supervisor | area authority and performing authority, in date |
 | PER-3003 Tomas Reddle | instrument technician | performing authority, expires 2 Dec 2026 |
 | PER-3004 Brid Hanlow | safety technician | gas tester, expires 1 Dec 2026 |
-| PER-3005 Kaito Fenn | electrical technician | performing authority, in date |
+| PER-3005 Kaito Fenn | electrical technician | performing authority and gas tester, in date |
 | PER-3006 Marit Osgood | operations technician | gas tester, expired 26 Nov 2026; performing authority, in date |
 | PER-3007 Dov Prentiss | diving supervisor | performing authority, in date |
 | PER-3008 to PER-3011 | process safety engineer, asset manager, technical authority, discipline engineer | none held |

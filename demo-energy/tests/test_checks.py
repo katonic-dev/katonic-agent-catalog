@@ -59,3 +59,19 @@ def test_an_id_the_system_does_not_hold_is_named_and_nothing_is_saved(client, na
     r = client.get(path % missing, headers=H)
     assert r.status_code == 404 and missing in r.json()["detail"] and "nothing was saved" in r.json()["detail"]
     assert client.post(path % missing + "/drafts", headers=H, json={"rows": [], "proposal": "x"}).status_code in (404, 422)
+
+
+@pytest.mark.parametrize("name", list(CHECKS))
+def test_a_blank_check_or_sentence_is_refused_and_a_blank_author_is_the_agent(client, name):
+    path, cases, _ = CHECKS[name]
+    ident = next(iter(cases))
+    w = client.get(path % ident, headers=H).json()["added_by_the_company"]
+    m = w["rule_measures"][0]
+    row = {"check": m["item"], "what_the_records_show": m["sentence"], "mark": m["standing"]}
+    body = {"proposal": w["proposal_the_rules_give"], "drafted_by": "   "}
+    for field in ("check", "what_the_records_show"):
+        sent = {**body, "rows": [{**row, field: "  "}]}
+        assert client.post(path % ident + "/drafts", headers=H, json=sent).status_code == 422, field
+    assert client.get(path % ident + "/drafts", headers=H).json()["count"] == 0
+    saved = client.post(path % ident + "/drafts", headers=H, json={**body, "rows": [row]})
+    assert saved.status_code == 200 and saved.json()["draft"]["drafted_by"] == "agent"

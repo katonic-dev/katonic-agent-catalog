@@ -44,27 +44,30 @@ def period(today: date, months_back: int) -> tuple[str, str, date, date]:
 def allocations(today: date) -> dict:
     out = {}
 
-    def alloc(back, fiscal, rates, statement, partners, test_ages=None):
+    def alloc(back, rates, statement, partners, test_ages=None):
+        fiscal = seed_hydrocarbons_deferment.FIELD_OIL_BBL[back]
         pid, words, first, nxt = period(today, back)
         days = (nxt - first).days
         last = nxt - timedelta(days=1)
         tests = {w: {"rate_bbl_per_day": r, "producing_days": dd,
                      "tested_on": (last - timedelta(days=(test_ages or {}).get(w, 20))).isoformat()}
-                 for w, (r, dd) in rates.items()}
+                 for w, (r, dd) in rates(days).items()}
         out[pid] = {"id": pid, "period": words, "field": "Tolland Deep", "days_in_month": days, "fiscal_meter": FISCAL_METER,
                     "fiscal_total_bbl": fiscal, "well_tests": tests,
-                    "statement": {"wells": statement, "partners": partners}, "closed_on": (nxt + timedelta(days=4)).isoformat()}  # noqa: E501
+                    "statement": {"wells": statement, "partners": partners},
+                    "closed_on": min(nxt + timedelta(days=4), today).isoformat()}
 
-    alloc(1, 300000, {"AST-2201": (5000, 30), "AST-2208": (3000, 30), "AST-2202": (2000, 30)},
+    # Each well's test rate and its producing days, from the days of the month n.
+    alloc(1, lambda n: {"AST-2201": (5000, n - 1), "AST-2208": (3000, n - 1), "AST-2202": (2000, n - 1)},
           {"AST-2201": 151500, "AST-2208": 89100, "AST-2202": 59400},
           {"PTN-501": 150000, "PTN-502": 90000, "PTN-503": 60000})
-    alloc(2, 290000, {"AST-2201": (5000, 29), "AST-2208": (3000, 30), "AST-2202": (2200, 25)},
+    alloc(2, lambda n: {"AST-2201": (5000, n - 1), "AST-2208": (3000, n), "AST-2202": (2200, n - n // 6)},
           {"AST-2201": 147000, "AST-2208": 89100, "AST-2202": 53900},
           {"PTN-501": 145000, "PTN-502": 88000, "PTN-503": 57000})
-    alloc(3, 310000, {"AST-2201": (5000, 31), "AST-2208": (3000, 31), "AST-2202": (2000, 31)},
+    alloc(3, lambda n: {"AST-2201": (5000, n), "AST-2208": (3000, n), "AST-2202": (2000, n)},
           {"AST-2201": 150000, "AST-2208": 90000, "AST-2202": 60000},
           {"PTN-501": 155000, "PTN-502": 93000, "PTN-503": 62000})
-    alloc(4, 280000, {"AST-2201": (5000, 31), "AST-2208": (3000, 31), "AST-2202": (1000, 31)},
+    alloc(4, lambda n: {"AST-2201": (5000, n), "AST-2208": (3000, n), "AST-2202": (1000, n)},
           {"AST-2201": 155000, "AST-2208": 93000, "AST-2202": 32000},
           {"PTN-501": 140000, "PTN-502": 84000, "PTN-503": 56000}, test_ages={"AST-2202": 130})
     return out
@@ -90,32 +93,44 @@ BILLING_RULES = [
 BUDGETS = {
     "AFE-6201": {"id": "AFE-6201", "title": "Harl North well HN-2 workover", "approved_gross": 2400000.0,
                  "billed_before": 2000000.0},
-    "AFE-6202": {"id": "AFE-6202", "title": "Harl North platform operations, 2026", "approved_gross": 12000000.0,
+    "AFE-6202": {"id": "AFE-6202", "title": "Harl North platform operations", "approved_gross": 12000000.0,
                  "billed_before": 10500000.0},
     "AFE-6203": {"id": "AFE-6203", "title": "Harl North gas compressor overhaul", "approved_gross": 900000.0,
                  "billed_before": 820000.0},
 }
 
 
+def budgets(today: date) -> dict:
+    """The approved budgets. The platform operations budget is titled with the year or years of the billed months."""
+    years = sorted({period(today, back)[2].year for back in (1, 4)})
+    out = copy.deepcopy(BUDGETS)
+    out["AFE-6202"]["title"] += ", " + " and ".join(str(y) for y in years)
+    return out
+
+
 def billings(today: date) -> dict:
+    def platform(back):
+        return f"Platform operations, {MONTH_NAMES[period(today, back)[2].month - 1]}"
+
     def jib(bid, back, lines, overhead, billed):
-        pid, words, _, _ = period(today, back)
+        pid, words, _, nxt = period(today, back)
         return {"id": bid, "venture": AGREEMENT["venture"], "operator": AGREEMENT["operator"], "period": words,
-                "received_on": d_ago(today, 6), "lines": [{"line": f"L{n}", "description": d_, "category": c, "afe": a,
-                                                          "gross": g} for n, (d_, c, a, g) in enumerate(lines, 1)],
+                "received_on": max(d_ago(today, 6), nxt.isoformat()),
+                "lines": [{"line": f"L{n}", "description": d_, "category": c, "afe": a, "gross": g}
+                          for n, (d_, c, a, g) in enumerate(lines, 1)],
                 "overhead_gross": overhead, "billed_to_varrowby": billed}
 
     return {b["id"]: b for b in [
-        jib("JIB-5101", 1, [("Platform operations, October", "operations", "AFE-6202", 300000.0),
+        jib("JIB-5101", 1, [(platform(1), "operations", "AFE-6202", 300000.0),
                             ("Workover rig and crew, well HN-2", "drilling and workover", "AFE-6201", 400000.0)],
             14000.0, 178500.0),
-        jib("JIB-5102", 2, [("Platform operations, September", "operations", "AFE-6202", 450000.0),
+        jib("JIB-5102", 2, [(platform(2), "operations", "AFE-6202", 450000.0),
                             ("Partners' dinner at the operator's conference", "entertainment", "AFE-6202", 30000.0)],
             9600.0, 125000.0),
         jib("JIB-5103", 3, [("Compressor overhaul, phase 2", "maintenance", "AFE-6203", 120000.0),
-                            ("Platform operations, August", "operations", "AFE-6202", 380000.0)],
+                            (platform(3), "operations", "AFE-6202", 380000.0)],
             15000.0, 128750.0),
-        jib("JIB-5104", 4, [("Platform operations, July", "operations", "AFE-6202", 360000.0),
+        jib("JIB-5104", 4, [(platform(4), "operations", "AFE-6202", 360000.0),
                             ("Harl harbour school sponsorship", "community donations", "AFE-6202", 20000.0)],
             7200.0, 96800.0),
     ]}
@@ -151,11 +166,12 @@ def emissions(today: date) -> dict:
                                      "what": w, "ksm3": v} for e, dd, w, v in vents],
                     "fuel_gas_ksm3": fuel, "other_streams": extra or []}
 
-    month(1, lambda i, n: 60.0 if i == 0 else 48.0, [("VNT-6101", 4, "compressor seal vent", 2.5),
-                                                       ("VNT-6102", 18, "tank blanket vent", 1.5)], 820.0)
+    # Exactly the consent's limit for the last closed month and over it for the third month back, whatever the month's length.
+    month(1, lambda i, n: FLARE_LIMIT_KSM3 - 48.0 * (n - 1) if i == 0 else 48.0,
+          [("VNT-6101", 4, "compressor seal vent", 2.5), ("VNT-6102", 18, "tank blanket vent", 1.5)], 820.0)
     month(2, lambda i, n: None if i in (11, 12) else 45.0, [("VNT-6111", 9, "compressor seal vent", 2.0),
                                                             ("VNT-6112", 21, "pig receiver depressurised", None)], 790.0)
-    month(3, lambda i, n: 52.0, [("VNT-6121", 3, "tank blanket vent", 1.0)], 805.0)
+    month(3, lambda i, n: 52.0 if n > 28 else 54.0, [("VNT-6121", 3, "tank blanket vent", 1.0)], 805.0)
     month(4, lambda i, n: 40.0, [("VNT-6131", 15, "compressor seal vent", 2.0)], 810.0,
           extra=[{"stream": "well test flaring", "ksm3": 85.0, "record": "WT-6141"}])
     return out
@@ -212,7 +228,7 @@ def build_hydrocarbons(today: date) -> dict:
         "hc_allocations": allocations(today),
         "hc_allocation_rules": {r: {"id": r, "title": t, "text": x} for r, t, x in ALLOCATION_RULES},
         "hc_billings": billings(today),
-        "hc_budgets": copy.deepcopy(BUDGETS),
+        "hc_budgets": budgets(today),
         "hc_agreement": copy.deepcopy(AGREEMENT),
         "hc_billing_rules": {r: {"id": r, "title": t, "text": x} for r, t, x in BILLING_RULES},
         "hc_emissions": emissions(today),
