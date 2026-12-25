@@ -15,6 +15,7 @@ from __future__ import annotations
 import copy
 from datetime import date
 
+from .seal_records import APPROVALS
 from .seed_common import at, d_ago
 
 SYSTEM = "legal"
@@ -238,6 +239,7 @@ def build(today: date) -> dict:
                             "closed_on": d_ago(today, c) if c is not None else None, "handled_by": h, "says": says}
                         for i, cp, m, s, o, c, h, says in DISPUTES},
         "lg_contracts": {row[0]: contract_record(today, row) for row in CONTRACTS},
+        APPROVALS: {},
     }
 
 
