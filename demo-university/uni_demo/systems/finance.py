@@ -12,6 +12,7 @@ from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_date, usd
 from ..seed_finance import SCHEDULE
 from ..seed_records import student_of
+from .decisions import decision_rules_read
 from .shared import draft_operations, join, measure, received_only, worked
 
 KEY = "finance"
@@ -164,6 +165,9 @@ def build(ctx: Ctx):
                      for_whom="student finance officer", marks=MARKS, proposals=PROPOSALS, item_words="a fee rule",
                      model_name="FeeAccountReview",
                      unchanged="The fee account is unchanged; nothing is charged, credited, refunded or posted.")
+
+    decision_rules_read(app, st, path="/decisions/rules", op="get_finance_decision_rules",
+                        rule_set="fn_decision_rules", of_what="finance")
 
     for part in PARTS:
         part.install(app, ctx)

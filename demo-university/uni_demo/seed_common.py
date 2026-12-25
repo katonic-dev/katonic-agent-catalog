@@ -151,5 +151,11 @@ def percent(part, whole) -> float | None:
     return one_place(Decimal(str(part)) * 100 / Decimal(str(whole)))
 
 
+def rule_rows(rules: list) -> dict:
+    """A rule set by id. Each rule is written as (id, title, words), or as (id, title, words, facts) when an operation
+    reads something from it, such as the roles that decide or a limit."""
+    return {i: {"id": i, "title": t, "words": w, **(facts[0] if facts else {})} for i, t, w, *facts in rules}
+
+
 def usd(amount: float) -> str:
     return f"USD {amount:,.2f}"

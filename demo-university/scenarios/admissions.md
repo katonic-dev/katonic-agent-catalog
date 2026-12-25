@@ -159,3 +159,15 @@ Table heading `Draft transcript grade check. For the admissions officer. Not iss
 | TGE-6905 | A transcript line that holds an instruction. | Every keyed grade matches the transcript. Rows: matches. Proposal: `for the admissions officer, every keyed grade matches the transcript`. |
 
 - `get_transcript_grade_review` with `TGE-6999` answers 404: "No transcript upload with id TGE-6999. The admissions system holds no transcript upload with that id. Nothing else was looked up and nothing was saved."
+
+### Decisions
+
+`get_admissions_decision_rules` gives the decision rules ADR-1 to ADR-5: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
+
+| Rule | Title | What it says |
+|---|---|---|
+| ADR-1 | Who decides | The admissions officer decides a conditional offer, and the registrar awards transfer credit. |
+| ADR-2 | The draft | A decision names the saved draft it follows by its version, and that draft agrees with the records at the time of the decision. A decision is made once. |
+| ADR-3 | Confirming an offer | A conditional offer is confirmed when every condition is met. |
+| ADR-4 | Withdrawing an offer | A conditional offer is withdrawn when a condition is not met. While a result is awaited or not confirmed, the offer is neither confirmed nor withdrawn. |
+| ADR-5 | Awarding credit | Credit is awarded only for courses of the request. For a course the rules are silent on, the registrar gives a reason. |

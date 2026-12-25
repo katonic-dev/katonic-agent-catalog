@@ -19,10 +19,10 @@ The student records system holds the register every other system reads and none 
 | Schools | SCL-11 to SCL-14 | Engineering and Computing; Business School; Health Sciences; Arts and Humanities |
 | Programmes | PRG-21 to PRG-27 | PRG-26 BA Fine Art asks for a portfolio; PRG-27 MSc Data Analytics is postgraduate taught |
 | Courses | MOD-301 to MOD-312 | each with its programme, credits and course leader |
-| Staff | STF-401 to STF-414 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
+| Staff | STF-401 to STF-419 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
 | Students | STU-24001 to STU-24026 | STU-24015 Kasia Morrow is 17 on 30 Nov 2026; STU-24012 Agnes Whitlow studies part-time; STU-24005, STU-24009 and STU-24021 to STU-24026 have the international fee status |
 
-The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager.
+The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager; STF-415 Averil Tonkin, registry officer; STF-416 Dorian Speke, sponsor compliance officer; STF-417 Merryn Falk, exams officer; STF-418 Dr Callum Ansty, registrar; STF-419 Rosamund Keld, student finance manager.
 
 - `get_student` with `STU-24001` gives Aled Brightwater, BEng Civil Engineering, year 2, full-time, home fee status, personal tutor STF-421 Dr Annika Sollis.
 - `get_student` with `STU-24015` gives Kasia Morrow, 17 in whole years on 30 Nov 2026.
@@ -383,6 +383,21 @@ Table heading `Draft literature map. For the researcher and the supervisor. Not 
 - `get_citing_works` with `LIB-8999` answers 404: "No paper with id LIB-8999. The library index holds no paper with that id. Nothing else was looked up and nothing was saved."
 - LIB-8170 and LIB-8210 are in the index for a search to find; no case asks about them.
 
+### Decisions
+
+`get_records_decision_rules` gives the decision rules RDR-1 to RDR-8: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
+
+| Rule | Title | What it says |
+|---|---|---|
+| RDR-1 | Who decides | The extensions officer decides an extension request, the registry officer a module registration request, and the sponsor compliance officer records a report to the immigration authority. |
+| RDR-2 | The draft | A decision on an extension request or a module registration request names the saved draft it follows by its version, and that draft agrees with the records at the time of the decision. |
+| RDR-3 | Once | A decision is made once. Asking for evidence is not a decision on the request. |
+| RDR-4 | Granting an extension | An extension is granted when every extension rule is met for the days granted. Fewer days than asked for may be granted, never more. On grounds the rules do not list, the extensions officer gives a reason. |
+| RDR-5 | Refusing | A refusal rests on a rule that is not met or that is silent. Missing evidence is asked for, and is no ground to refuse. |
+| RDR-6 | A place on a module | A registration takes one place on the module. |
+| RDR-7 | A sponsor report | A report to the immigration authority is recorded on the day it is made. One made after its deadline carries the reason it is late. |
+| RDR-8 | A mark change | The moderator of the module decides a mark change made after the moderation, and never the person who made the change. |
+
 ## Admissions (system: admissions)
 
 The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. Saves are drafts: nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.
@@ -545,6 +560,18 @@ Table heading `Draft transcript grade check. For the admissions officer. Not iss
 
 - `get_transcript_grade_review` with `TGE-6999` answers 404: "No transcript upload with id TGE-6999. The admissions system holds no transcript upload with that id. Nothing else was looked up and nothing was saved."
 
+### Decisions
+
+`get_admissions_decision_rules` gives the decision rules ADR-1 to ADR-5: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
+
+| Rule | Title | What it says |
+|---|---|---|
+| ADR-1 | Who decides | The admissions officer decides a conditional offer, and the registrar awards transfer credit. |
+| ADR-2 | The draft | A decision names the saved draft it follows by its version, and that draft agrees with the records at the time of the decision. A decision is made once. |
+| ADR-3 | Confirming an offer | A conditional offer is confirmed when every condition is met. |
+| ADR-4 | Withdrawing an offer | A conditional offer is withdrawn when a condition is not met. While a result is awaited or not confirmed, the offer is neither confirmed nor withdrawn. |
+| ADR-5 | Awarding credit | Credit is awarded only for courses of the request. For a course the rules are silent on, the registrar gives a reason. |
+
 ## Timetabling and workload (system: timetabling)
 
 The timetabling system holds the rooms with their capacity, the student groups with their size, the timetabling rules TT-1 to TT-6 and each school's draft timetable for the spring term 2027 with its events. Saves are drafts: nothing in the system moves an event, books a room or publishes a timetable.
@@ -654,6 +681,20 @@ Table heading `Draft exam adjustment arrangement list. For the exams officer. No
 | EAD-7305 | An arrangement the room need not provide. | Every arrangement due is provided by the room booked. Rows: provided. Proposal: `for the exams officer, every arrangement provided`. |
 
 - `get_exam_adjustment_review` with `EAD-7399` answers 404: "No adjustment list with id EAD-7399. The timetabling system holds no adjustment list with that id. Nothing else was looked up and nothing was saved."
+
+### Decisions
+
+`get_timetabling_decision_rules` gives the decision rules TDR-1 to TDR-7: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
+
+| Rule | Title | What it says |
+|---|---|---|
+| TDR-1 | Who decides | The timetabling officer moves an event and publishes a timetable, and the exams officer changes the booking of an exam. |
+| TDR-2 | Moving an event | A moved event clashes with nothing in its new place, and its room holds its group. |
+| TDR-3 | One timetable | A school has one published timetable for a term. |
+| TDR-4 | Between timetables | A published timetable shares no room, member of staff or student group with another published timetable at overlapping times. |
+| TDR-5 | After publication | A published timetable is not changed. |
+| TDR-6 | Exam rooms | No room is booked for two exams in one session, across all the exam timetables. |
+| TDR-7 | Exam adjustments | The new room of an exam provides every approved adjustment, or the exams officer says how it is met another way. |
 
 ## Finance (system: finance)
 
@@ -787,6 +828,19 @@ Table heading `Draft withdrawal fee liability check. For the student finance off
 | WDL-7805 | An award for a term begun. | WFR-2 refund due: "A liability of USD 2,312.50 less payments of USD 2,000.00 and awards of USD 500.00 for terms begun leaves USD 187.50 paid over, a refund for the student finance officer to consider. No refund is paid." Every other row: liable, no award to return. Proposal: `for the student finance officer, a refund to consider`. |
 
 - `get_withdrawal_fee_review` with `WDL-7899` answers 404: "No withdrawal with id WDL-7899. The finance system holds no withdrawal with that id. Nothing else was looked up and nothing was saved."
+
+### Decisions
+
+`get_finance_decision_rules` gives the decision rules FDR-1 to FDR-6: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role. FDR-5 gives its limit of authority under `limits`.
+
+| Rule | Title | What it says |
+|---|---|---|
+| FDR-1 | Posting a payment | The student finance officer posts a bank line once, whole, to the fee account it is held on. |
+| FDR-2 | Crediting an award | The student finance officer credits an award up to the amount notified for the fee account. The system works out what is short. |
+| FDR-3 | Sending a reply | The student finance officer sends a reply to an enquiry once, when every topic asked about agrees with the records and none is to be settled or confirmed first. |
+| FDR-4 | Reversing an entry | No entry on a fee account is deleted. The student finance manager reverses a payment or a credit, once, with a reason. |
+| FDR-5 | Authority over a refund | The student finance officer approves a refund of up to USD 1,000.00, exactly USD 1,000.00 included. A larger one needs the student finance manager. |
+| FDR-6 | Settling a withdrawal | A withdrawal is settled once, from the saved check, and that check agrees with the records at the time. |
 
 ## Student support (system: welfare)
 

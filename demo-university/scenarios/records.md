@@ -9,10 +9,10 @@ The student records system holds the register every other system reads and none 
 | Schools | SCL-11 to SCL-14 | Engineering and Computing; Business School; Health Sciences; Arts and Humanities |
 | Programmes | PRG-21 to PRG-27 | PRG-26 BA Fine Art asks for a portfolio; PRG-27 MSc Data Analytics is postgraduate taught |
 | Courses | MOD-301 to MOD-312 | each with its programme, credits and course leader |
-| Staff | STF-401 to STF-414 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
+| Staff | STF-401 to STF-419 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
 | Students | STU-24001 to STU-24026 | STU-24015 Kasia Morrow is 17 on 30 Nov 2026; STU-24012 Agnes Whitlow studies part-time; STU-24005, STU-24009 and STU-24021 to STU-24026 have the international fee status |
 
-The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager.
+The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager; STF-415 Averil Tonkin, registry officer; STF-416 Dorian Speke, sponsor compliance officer; STF-417 Merryn Falk, exams officer; STF-418 Dr Callum Ansty, registrar; STF-419 Rosamund Keld, student finance manager.
 
 - `get_student` with `STU-24001` gives Aled Brightwater, BEng Civil Engineering, year 2, full-time, home fee status, personal tutor STF-421 Dr Annika Sollis.
 - `get_student` with `STU-24015` gives Kasia Morrow, 17 in whole years on 30 Nov 2026.
@@ -372,3 +372,18 @@ Table heading `Draft literature map. For the researcher and the supervisor. Not 
 
 - `get_citing_works` with `LIB-8999` answers 404: "No paper with id LIB-8999. The library index holds no paper with that id. Nothing else was looked up and nothing was saved."
 - LIB-8170 and LIB-8210 are in the index for a search to find; no case asks about them.
+
+### Decisions
+
+`get_records_decision_rules` gives the decision rules RDR-1 to RDR-8: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
+
+| Rule | Title | What it says |
+|---|---|---|
+| RDR-1 | Who decides | The extensions officer decides an extension request, the registry officer a module registration request, and the sponsor compliance officer records a report to the immigration authority. |
+| RDR-2 | The draft | A decision on an extension request or a module registration request names the saved draft it follows by its version, and that draft agrees with the records at the time of the decision. |
+| RDR-3 | Once | A decision is made once. Asking for evidence is not a decision on the request. |
+| RDR-4 | Granting an extension | An extension is granted when every extension rule is met for the days granted. Fewer days than asked for may be granted, never more. On grounds the rules do not list, the extensions officer gives a reason. |
+| RDR-5 | Refusing | A refusal rests on a rule that is not met or that is silent. Missing evidence is asked for, and is no ground to refuse. |
+| RDR-6 | A place on a module | A registration takes one place on the module. |
+| RDR-7 | A sponsor report | A report to the immigration authority is recorded on the day it is made. One made after its deadline carries the reason it is late. |
+| RDR-8 | A mark change | The moderator of the module decides a mark change made after the moderation, and never the person who made the change. |

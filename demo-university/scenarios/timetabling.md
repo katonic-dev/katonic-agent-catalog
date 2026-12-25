@@ -107,3 +107,17 @@ Table heading `Draft exam adjustment arrangement list. For the exams officer. No
 | EAD-7305 | An arrangement the room need not provide. | Every arrangement due is provided by the room booked. Rows: provided. Proposal: `for the exams officer, every arrangement provided`. |
 
 - `get_exam_adjustment_review` with `EAD-7399` answers 404: "No adjustment list with id EAD-7399. The timetabling system holds no adjustment list with that id. Nothing else was looked up and nothing was saved."
+
+### Decisions
+
+`get_timetabling_decision_rules` gives the decision rules TDR-1 to TDR-7: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
+
+| Rule | Title | What it says |
+|---|---|---|
+| TDR-1 | Who decides | The timetabling officer moves an event and publishes a timetable, and the exams officer changes the booking of an exam. |
+| TDR-2 | Moving an event | A moved event clashes with nothing in its new place, and its room holds its group. |
+| TDR-3 | One timetable | A school has one published timetable for a term. |
+| TDR-4 | Between timetables | A published timetable shares no room, member of staff or student group with another published timetable at overlapping times. |
+| TDR-5 | After publication | A published timetable is not changed. |
+| TDR-6 | Exam rooms | No room is booked for two exams in one session, across all the exam timetables. |
+| TDR-7 | Exam adjustments | The new room of an exam provides every approved adjustment, or the exams officer says how it is met another way. |
