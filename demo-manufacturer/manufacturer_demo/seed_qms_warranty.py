@@ -5,9 +5,9 @@ warranty rules WC-1 to WC-5. The arrival warranty-claim-received adds a claim fr
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, days_between, long_date
 
 WC_RULES = [
     ("WC-1", "The warranty",
@@ -31,29 +31,44 @@ WARRANTY_YEARS = 2
 CLAIM_DAYS = 30
 
 
+def last_day(today: date, ago: int) -> date:
+    """The last day of a warranty that ends this many days before the company date. No unit ships on a day whose
+    warranty ends on 29 February, so the day before stands in for it."""
+    day = today - timedelta(days=ago)
+    return day - timedelta(days=1) if (day.month, day.day) == (2, 29) else day
+
+
 def units(today: date) -> list[dict]:
+    def shipped_for(ago):  # shipped the same day the warranty's years before its last day
+        end = last_day(today, ago)
+        return days_between(end.replace(year=end.year - WARRANTY_YEARS).isoformat(), today.isoformat())
+
     def u(serial, item, customer, shipped_ago, commissioned_ago, by, lots):
         return {"id": serial, "item_id": item, "customer_id": customer, "shipped_on": d_ago(today, shipped_ago),
                 "commissioned_on": d_ago(today, commissioned_ago) if commissioned_ago is not None else None,
                 "commissioned_by": by, "component_lots": list(lots)}
     return [
         u("SN-40-25061", "ITM-1001", "CUS-5101", 538, 520, "Marlow Reach Water site team", ["LOT-24990"]),
-        u("SN-65-24112", "ITM-1002", "CUS-5102", 735, 720, "Tessmoor field service", ["LOT-24760"]),
+        u("SN-65-24112", "ITM-1002", "CUS-5102", shipped_for(5), 720, "Tessmoor field service", ["LOT-24760"]),
         u("SN-50-25033", "ITM-1003", "CUS-5104", 600, 590, "Northgate Building Services", []),
-        u("SN-40-24111", "ITM-1001", "CUS-5103", 742, 735, "Tessmoor field service", ["LOT-24110"]),
+        u("SN-40-24111", "ITM-1001", "CUS-5103", shipped_for(12), 735, "Tessmoor field service", ["LOT-24110"]),
         u("SN-40-25092", "ITM-1001", "CUS-5102", 400, None, None, ["LOT-24502"]),
     ]
 
 
 def claims(today: date) -> list[dict]:
+    def ago(day):
+        return days_between(day.isoformat(), today.isoformat())
+
     def c(cid, serial, failed_ago, claimed_ago, words, by="EMP-412"):
         return {"id": cid, "serial": serial, "failed_on": d_ago(today, failed_ago), "claimed_on": d_ago(today, claimed_ago),
                 "failure_words": words, "logged_by": by, "status": "open"}
     return [
         c("WCL-9101", "SN-40-25061", 36, 6, "Mechanical seal leaking at the drive end after a dry run alarm."),
-        c("WCL-9102", "SN-65-24112", 4, 3, "Bearing noise, then the pump seized."),
+        c("WCL-9102", "SN-65-24112", ago(last_day(today, 5)) - 1, 3, "Bearing noise, then the pump seized."),
         c("WCL-9103", "SN-50-25033", 41, 5, "Gate does not close fully; water passing."),
-        c("WCL-9104", "SN-40-24111", 12, 3, "Crack found in the pump housing near the discharge flange."),
+        c("WCL-9104", "SN-40-24111", ago(last_day(today, 12)), 3,
+          "Crack found in the pump housing near the discharge flange."),
         c("WCL-9105", "SN-40-25092", 10, 2, "Impeller rubbing; motor tripping on overload."),
     ]
 

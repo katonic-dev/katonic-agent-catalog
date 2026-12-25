@@ -1,6 +1,6 @@
 """The ERP's planning groups: every read of the planning group sections of scenarios/erp-3-shortage.md and after it,
 proved against the service, and the 404 of an id not held."""
-from conftest import H
+from conftest import H, client_on
 
 
 def get(client, path, status=200):
@@ -22,7 +22,7 @@ def marks(client, gid):
 def test_the_outlook_holds_the_orders_starting_in_the_ten_working_days(client):
     o = outlook(client, "PLG-6101")
     assert o["window_starts"] == "30 Nov 2026" and o["window_ends"] == "14 Dec 2026"
-    assert o["orders_in_the_outlook"] == ["PRO-7201"], "PRO-7208 starts on 16 Dec 2026, after the outlook"
+    assert o["orders_in_the_outlook"] == ["PRO-7201"], "PRO-7208 starts on 21 Dec 2026, after the outlook"
     assert set(marks(client, "PLG-6101").values()) == {"covered"}
     assert o["proposal_the_rules_give"] == "for the production planner, no shortage in the ten working days"
 
@@ -69,3 +69,10 @@ def test_a_saved_outlook_is_a_draft_and_changes_nothing(client):
     assert after["added_by_the_company"] == before["added_by_the_company"] and after["drafts_on_file"] == {"shortage_outlooks": 1}
     refused = client.post("/erp/planning-groups/PLG-6103/shortage-outlooks", json={**body, "proposal": "expedite it"}, headers=H)
     assert refused.status_code == 422
+
+
+def test_the_order_after_the_outlook_stays_after_it_when_holidays_fall_in_the_window():
+    with client_on("2027-02-26") as c:
+        o = outlook(c, "PLG-6101")
+        assert o["window_ends"] == "15 Mar 2027" and o["orders_in_the_outlook"] == ["PRO-7201"]
+        assert o["proposal_the_rules_give"] == "for the production planner, no shortage in the ten working days"

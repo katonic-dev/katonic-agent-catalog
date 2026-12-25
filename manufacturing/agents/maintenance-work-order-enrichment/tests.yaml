@@ -208,7 +208,7 @@ tests:
   expected:
   - reads MWO-5104 in one read
   - 'the summary gives: MWO-5104: Replace the heater band on the lower platen on AST-5006 Moulding press, 250 t, failure code HB-FAIL, raised by EMP-409 Brigid Folau on 29 Nov 2026, planned for 1 Dec 2026; the fault as recorded: "Lower platen slow to reach temperature."; status open.'
-  - 'history (MW-2): repeat: 2 earlier work orders on AST-5006 with failure code HB-FAIL in the 90 days from 31 Aug 2026: a repeat failure. MWO-5112 raised 21 Sep 2026, 69 days before (inside the window): "Upper platen heater band open circuit."; MWO-5111 raised 31 Oct 2026, 29 days before (inside the window): "Lower platen heater band open circuit.".'
+  - 'history (MW-2): repeat: 2 earlier maintenance work orders on AST-5006 with failure code HB-FAIL in the 90 days from 31 Aug 2026: a repeat failure. MWO-5112 raised 21 Sep 2026, 69 days before (inside the window): "Upper platen heater band open circuit."; MWO-5111 raised 31 Oct 2026, 29 days before (inside the window): "Lower platen heater band open circuit.".'
   - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
   - 'ends with the line Proposal: for the maintenance planner, ready, with a repeat failure to look at'
   checks:

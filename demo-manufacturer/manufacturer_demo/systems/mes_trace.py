@@ -124,7 +124,7 @@ def register(app, ctx: Ctx) -> None:
          "List the uses of lots as held: id, lot_id, used_in (a lot or a serial number), quantity and used_on. Give lot_id "
          "to list one lot's. It reads only.")
     def list_lot_uses(lot_id: str | None = Query(None, description="Only this lot, for example LOT-7503.")):
-        items = [x for x in d().get("mes_lot_uses", {}).values() if lot_id is None or x["lot_id"] == lot_id]
+        items = [x for x in d().get("mes_lot_uses", {}).values() if not lot_id or x["lot_id"] == lot_id.strip().upper()]
         return listing(items, sentence=f"{plural(len(items), 'use')}.")
 
     @reg(app, "get", "/serials", "list_serials", "List the serial numbers built",

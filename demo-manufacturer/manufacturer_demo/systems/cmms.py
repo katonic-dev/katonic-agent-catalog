@@ -48,13 +48,13 @@ def job_pack_of(d: dict, w: dict) -> dict:
     parts = [f"{x['id']} raised {long_date(x['raised_on'])}, {plural(days_between(x['raised_on'], w['raised_on']), 'day')} "
              f"before ({'inside' if x in inside else 'outside'} the window): \"{x['fault_words']}\"" for x in earlier]
     if inside:
-        s = (f"{plural(len(inside), 'earlier work order')} on {a['id']} with failure code {w['failure_code']} in the "
-             f"{HISTORY_DAYS} days from {long_date(start)}: a repeat failure. " + "; ".join(parts) + ".")
+        s = (f"{plural(len(inside), 'earlier maintenance work order')} on {a['id']} with failure code "
+             f"{w['failure_code']} in the {HISTORY_DAYS} days from {long_date(start)}: a repeat failure. " + "; ".join(parts) + ".")
     elif earlier:
-        s = (f"No earlier work order on {a['id']} with failure code {w['failure_code']} in the {HISTORY_DAYS} days from "
-             f"{long_date(start)}. " + "; ".join(parts) + ".")
+        s = (f"No earlier maintenance work order on {a['id']} with failure code {w['failure_code']} in the "
+             f"{HISTORY_DAYS} days from {long_date(start)}. " + "; ".join(parts) + ".")
     else:
-        s = f"No earlier work order on {a['id']} with failure code {w['failure_code']}."
+        s = f"No earlier maintenance work order on {a['id']} with failure code {w['failure_code']}."
     rows.append(measure("history", "MW-2", "repeat" if inside else "no repeat", s, a["id"], count=len(inside),
                         ids=[x["id"] for x in earlier]))
 
@@ -72,7 +72,7 @@ def job_pack_of(d: dict, w: dict) -> dict:
     for hazard in w["hazards"]:
         kind = PERMIT_KINDS[hazard]
         found = [p for p in d["cmms_permits"].values() if p["work_order_id"] == wid and p["kind"] == kind]
-        good = [p for p in found if p["status"] == "issued" and p["valid_from"] <= day <= p["valid_to"]]
+        good = [p for p in found if day and p["status"] == "issued" and p["valid_from"] <= day <= p["valid_to"]]
         if good:
             p = good[0]
             rows.append(measure(f"permit {kind}", "MW-4", "issued",
@@ -82,6 +82,7 @@ def job_pack_of(d: dict, w: dict) -> dict:
         elif found:
             p = found[0]
             why = (f"{p['id']} is {p['status']}, not issued" if p["status"] != "issued" else
+                   "no planned day is recorded for a permit to hold" if not day else
                    f"{p['id']} runs to {long_date(p['valid_to'])}, before the planned day {long_date(day)}")
             rows.append(measure(f"permit {kind}", "MW-4", "not issued", f"{hazard.capitalize()} needs a {kind}: {why}.",
                                 p["id"], issued=False))
@@ -108,7 +109,8 @@ def job_pack_of(d: dict, w: dict) -> dict:
         proposal = READY
     return {
         "headline": (f"{wid}: {w['title']} on {a['id']} {a['name']}, failure code {w['failure_code']}, raised by "
-                     f"{who(d, w['raised_by'])} on {long_date(w['raised_on'])}, planned for {long_date(day)}; the fault as "
+                     f"{who(d, w['raised_by'])} on {long_date(w['raised_on'])}, "
+                     f"{f'planned for {long_date(day)}' if day else 'no planned day recorded'}; the fault as "
                      f"recorded: \"{w['fault_words']}\"; status {w['status']}."),
         "check_rows": rows,
         "standing_by_row": {r["item"]: r["standing"] for r in rows},
@@ -168,8 +170,9 @@ def build(ctx: Ctx):
                 "drafts_on_file only counts them. An id the CMMS does not hold answers 404 with the id written out."),
         case_op=("get_job_pack", "Get one maintenance work order with its job pack worked out",
                  "Read one maintenance work order whole, in one call. First the work order as held. Then, under "
-                 "added_by_the_company: the headline sentence; check_rows: the asset (MW-1), the history of the same failure "
-                 "code on the asset in the 90 days before (MW-2), each spare part against the quantity on hand (MW-3; exactly "
+                 "added_by_the_company: the headline sentence; check_rows: the asset (MW-1), the earlier maintenance work "
+                 "orders with the same failure code on the asset in the 90 days before (MW-2; the MWH records of "
+                 "list_work_order_history are not read here), each spare part against the quantity on hand (MW-3; exactly "
                  "the quantity needed is in stock), a permit for each hazard, issued and valid on the planned day (MW-4), and "
                  "the isolation points (MW-5), each with the rule, a standing, a sentence, a source and the facts; "
                  "standing_by_row; proposal_the_rules_give; and the sentence on who decides. It schedules nothing. An id the "

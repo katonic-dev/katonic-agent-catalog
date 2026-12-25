@@ -1,5 +1,9 @@
 """The QMS: every right answer of scenarios/qms*.md proved against the service, the refusals, the limits and the arrivals."""
-from conftest import H
+from datetime import date
+
+import pytest
+
+from conftest import H, client_on
 
 
 def get(client, path, status=200):
@@ -185,3 +189,45 @@ def test_what_the_procedures_say_and_where_they_are_silent_or_disagree(client):
 def test_a_section_not_held(client):
     assert get(client, "/procedures/PP-40", 404)["detail"] == (
         "No procedure section with id PP-40. The plant procedures hold sections PP-1 to PP-20 only.")
+
+
+# ---------------------------------------------------------------- Records that name what is not held, and other dates
+
+def test_a_report_naming_a_specification_not_held_is_answered(client):
+    w = worked(client, "/non-conformances/NCR-7831/check")
+    assert {r["item"]: r["standing"] for r in w["check_rows"]} == {
+        "measurement INS-7831-1": "cannot tell", "class": "cannot tell", "quantity": "recorded", "containment": "recorded",
+        "rework instruction": "cannot tell", "earlier non-conformances": "cannot tell"}
+    assert all("The QMS holds no specification SPC-8299" in r["sentence"] for r in w["check_rows"]
+               if r["standing"] == "cannot tell")
+    assert w["proposal_the_rules_give"] == "for the quality engineer, cannot tell from the records"
+    assert "specification SPC-8299, which the QMS does not hold" in w["headline"] and w["specification"] is None
+
+
+def test_no_corrective_action_request_comes_before_the_report_it_names(client):
+    reports = {x["id"]: x for x in get(client, "/non-conformances")["items"]}
+    for x in get(client, "/corrective-actions")["items"]:
+        assert not x["ncr_id"] or reports[x["ncr_id"]]["raised_on"] <= x["raised_on"], x["id"]
+
+
+@pytest.mark.parametrize("day", ["2028-03-05", "2028-03-06", "2028-03-12", "2028-02-29", "2027-06-15"])
+def test_the_last_day_of_a_warranty_holds_on_other_dates(day):
+    # the two years hold a 29 February; on 5 and 12 March 2028 it would be the warranty's last day itself
+    with client_on(day) as c:
+        out = claim(c, "WCL-9102")["check_rows"][0]
+        assert out["standing"] == "out of warranty"
+        gap = date.fromisoformat(out["facts"]["failed_on"]) - date.fromisoformat(out["facts"]["warranty_end"])
+        assert gap.days == 1
+        last = claim(c, "WCL-9104")["check_rows"][0]
+        assert last["standing"] == "in warranty" and last["facts"]["failed_on"] == last["facts"]["warranty_end"]
+
+
+def test_a_draft_of_spaces_is_refused_and_a_blank_author_is_the_agent(client):
+    row = {"point": "containment", "what_the_records_show": "No containment is recorded on the report.", "mark": "missing"}
+    body = {"rows": [row], "proposal": "for the quality engineer, containment to record first", "drafted_by": "  "}
+    for field in ("point", "what_the_records_show"):
+        post(client, "/non-conformances/NCR-8103/reviews", {**body, "rows": [{**row, field: " "}]}, 422)
+    assert get(client, "/non-conformances/NCR-8103/reviews")["count"] == 0
+    assert post(client, "/non-conformances/NCR-8103/reviews", body)["draft"]["drafted_by"] == "agent"
+    named = post(client, "/non-conformances/NCR-8103/reviews", {**body, "drafted_by": " Halvard Penn "})
+    assert named["draft"]["drafted_by"] == "Halvard Penn"

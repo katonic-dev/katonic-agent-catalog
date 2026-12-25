@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, d_ahead
+from .seed_common import add_working_days, d_ago, d_ahead, days_between, is_working_day
 
 PJ_RULES = [
     ("PJ-1", "The orders in the list",
@@ -49,13 +49,16 @@ def _order(oid, item, qty, plant, started_ago, due_in, today, planner="EMP-401",
 
 
 def late_orders(today: date) -> list[dict]:
+    # PRO-7216 needs three working days: its due day is the third, the company date counted when it is a working day
+    third = add_working_days(today.isoformat(), 2 if is_working_day(today) else 3)
+    exact = days_between(today.isoformat(), third)
     return [
         _order("PRO-7211", "ITM-2401", 40, "PLT-1", 10, -3, today, customer_order="CSO-6201", customer="CUS-5101"),
         _order("PRO-7212", "ITM-2401", 20, "PLT-1", 3, 7, today),
         _order("PRO-7213", "ITM-2402", 60, "PLT-1", 3, 0, today, customer_order="CSO-6202", customer="CUS-5104"),
         _order("PRO-7214", "ITM-2403", 12, "PLT-2", 4, 4, today, planner="EMP-402"),
         _order("PRO-7215", "ITM-2403", 10, "PLT-2", 14, 1, today, planner="EMP-402"),
-        _order("PRO-7216", "ITM-2403", 30, "PLT-2", 3, 2, today, planner="EMP-402", customer_order="CSO-6203",
+        _order("PRO-7216", "ITM-2403", 30, "PLT-2", 3, exact, today, planner="EMP-402", customer_order="CSO-6203",
                customer="CUS-5102"),
         _order("PRO-7217", "ITM-2404", 24, "PLT-2", 4, None, today, planner="EMP-402", customer_order="CSO-6204",
                customer="CUS-5103"),

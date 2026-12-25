@@ -30,7 +30,7 @@ def review_of(d: dict, x: dict, today: str) -> dict:
     rows = []
     minutes = minutes_between(x["occurred_at"], x["reported_at"])
     hours, rest = divmod(minutes, 60)
-    took = f"{hours} hours" + (f" {rest} minutes" if rest else "")
+    took = plural(hours, "hour") + (f" {plural(rest, 'minute')}" if rest else "")
     in_time = minutes <= 24 * 60
     rows.append(measure("reported", "SI-1", "in time" if in_time else "late",
                         f"Happened {long_time(x['occurred_at'])}, reported {long_time(x['reported_at'])} by "
