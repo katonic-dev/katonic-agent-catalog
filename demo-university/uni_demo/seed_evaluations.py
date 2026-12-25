@@ -1,5 +1,5 @@
 """Seed of the evaluations part of the records system: the evaluation policy CE-1 to CE-5, the questions EQ-1 to EQ-4,
-the comment themes ET-1 to ET-6, and the module evaluations CEV-5801 to CEV-5805 for the autumn term of 2026, each with
+the comment themes ET-1 to ET-6, and the module evaluations CEV-5801 to CEV-5805 for the autumn term, each with
 its responses and the comments students wrote.
 
 A response holds a score from 1 to 5 for each question. A comment is the student's own words, as written. The system
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago
+from .seed_common import academic_year, d_ago
 
 RULES = [
     ("CE-1", "Responses", "A module's results are reported when at least 5 students responded. With fewer than 5 the "
@@ -57,8 +57,9 @@ def _cev(today, eid, course, enrolled, on_time, base, comments, late=0, closed_d
                  for i, sc in enumerate(_scores(on_time, base, seed))]
     responses += [{"received_on": d_ago(today, closed_days_ago - 2 - i), "scores": sc}
                   for i, sc in enumerate(_scores(late, base, seed + 1))]
-    return {"id": eid, "course_id": course, "term": "Autumn 2026", "enrolled": enrolled, "survey_closed_on": closed,
-            "responses": responses, "comments": [{"id": c, "text": t} for c, t in comments], "status": "closed"}
+    return {"id": eid, "course_id": course, "term": f"Autumn {academic_year(today)}", "enrolled": enrolled,
+            "survey_closed_on": closed, "responses": responses,
+            "comments": [{"id": c, "text": t} for c, t in comments], "status": "closed"}
 
 
 def evaluation_records(today: date) -> list[dict]:

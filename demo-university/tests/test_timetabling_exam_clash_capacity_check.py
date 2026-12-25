@@ -66,3 +66,10 @@ def test_a_save_is_a_draft_and_changes_nothing_else(client):
     assert {k: v for k, v in after.items() if k != "drafts_on_file"} == {k: v for k, v in before.items() if k != "drafts_on_file"}
     listed = client.get("/timetabling/exams/%s/checks" % "EXS-7201", headers=H).json()
     assert listed["count"] == 1 and listed["items"][0]["drafted_by"] == "test"
+
+
+def test_every_module_is_given_with_its_title(client):
+    assert review(client, "EXS-7201")["modules"][0] == {"id": "MOD-301", "name": "Structural Analysis 1",
+                                                        "students_registered": 30}
+    for ident in EXPECTED:
+        assert all(m["name"] for m in review(client, ident)["modules"]), ident

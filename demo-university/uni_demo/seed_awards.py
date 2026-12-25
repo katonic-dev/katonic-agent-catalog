@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at
+from .seed_common import academic_year, at, year_short
 
 CRITERIA = [
     ("SC-1", "Level of study", "The student's programme is at the award's level of study: undergraduate or postgraduate."),
@@ -27,13 +27,14 @@ CRITERIA = [
     ("SC-7", "Other awards", "The student holds no other scholarship of the university for the same year."),
 ]
 
+# Each award is for the academic year after the one of the university date.
 AWARDS = [
     {"id": "AWD-61", "name": "Corrowdale Access Scholarship", "level": "undergraduate", "fee_status": "home",
-     "minimum_average": 55, "income_threshold": 32000, "amount": 3000, "year": "2027-28"},
+     "minimum_average": 55, "income_threshold": 32000, "amount": 3000},
     {"id": "AWD-62", "name": "Corrowdale Merit Scholarship", "level": "undergraduate", "fee_status": None,
-     "minimum_average": 80, "income_threshold": None, "amount": 2500, "year": "2027-28"},
+     "minimum_average": 80, "income_threshold": None, "amount": 2500},
     {"id": "AWD-63", "name": "Data Analytics Postgraduate Award", "level": "postgraduate", "fee_status": "international",
-     "minimum_average": 65, "income_threshold": None, "amount": 4000, "year": "2027-28"},
+     "minimum_average": 65, "income_threshold": None, "amount": 4000},
 ]
 
 STATEMENTS = ("a personal statement", "a supporting statement from the personal tutor")
@@ -49,7 +50,7 @@ def _sca(today, sid, student, award, average, income, statements=STATEMENTS, inc
 def scholarship_records(today: date) -> list[dict]:
     return [
         _sca(today, "SCA-5190", "STU-24013", "AWD-62", 84, None, income_statement=False, days=40,
-             status="awarded for 2027-28"),
+             status=f"awarded for {year_short(academic_year(today, 1))}"),
         _sca(today, "SCA-5201", "STU-24003", "AWD-61", 63, 32000),
         _sca(today, "SCA-5202", "STU-24013", "AWD-61", 70, 25400, days=10),
         _sca(today, "SCA-5203", "STU-24011", "AWD-61", 58, None, income_statement=False, days=9),
@@ -61,7 +62,7 @@ def scholarship_records(today: date) -> list[dict]:
 def build_awards(today: date) -> dict:
     return {
         "ad_scholarship_criteria": {i: {"id": i, "title": t, "words": w} for i, t, w in CRITERIA},
-        "ad_awards": {a["id"]: dict(a) for a in AWARDS},
+        "ad_awards": {a["id"]: {**a, "year": year_short(academic_year(today, 1))} for a in AWARDS},
         "ad_scholarship_applications": {a["id"]: a for a in scholarship_records(today)},
     }
 

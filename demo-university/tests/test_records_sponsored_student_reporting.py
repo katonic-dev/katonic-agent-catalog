@@ -1,5 +1,10 @@
 """The records system, the part Sponsored Student Reporting Duty List reads: held to SCENARIOS.md."""
+from datetime import date, timedelta
+
 from conftest import H
+
+from uni_demo.seed_common import MERIDIA_HOLIDAYS, add_working_days, month_name
+from uni_demo.seed_sponsorship import build_sponsorship
 
 EXPECTED = {
     "SPS-7001": {
@@ -54,3 +59,23 @@ def test_a_save_is_a_draft_and_changes_nothing_else(client):
     assert {k: v for k, v in after.items() if k != "drafts_on_file"} == {k: v for k, v in before.items() if k != "drafts_on_file"}
     listed = client.get("/records/sponsorship/reviews/%s/lists" % "SPS-7001", headers=H).json()
     assert listed["count"] == 1 and listed["items"][0]["drafted_by"] == "test"
+
+
+def test_the_deadline_on_the_day_itself_is_the_next_working_day_on_a_weekend_or_a_holiday():
+    for n in range(738):
+        today = date(2026, 12, 25) + timedelta(days=n)
+        event = build_sponsorship(today)["rc_sponsor_events"]["SPE-7031"]
+        due = today
+        while due.weekday() > 4 or (due.month, due.day) in MERIDIA_HOLIDAYS:
+            due += timedelta(days=1)
+        assert add_working_days(event["takes_effect_on"], 10) == due.isoformat(), today
+        assert event["takes_effect_on"] < event["recorded_on"] < today.isoformat(), today
+
+
+def test_a_review_is_for_the_month_its_latest_event_was_recorded_in(client):
+    assert client.get("/records/sponsorship/reviews/SPS-7005/review", headers=H).json()["month"] == "October 2026"
+    for today in (date(2026, 11, 30), date(2027, 1, 2), date(2027, 2, 10)):
+        data = build_sponsorship(today)
+        for r in data["rc_sponsor_reviews"].values():
+            latest = max(data["rc_sponsor_events"][i]["recorded_on"] for i in r["event_ids"])
+            assert r["month"] == month_name(latest[:7]), (today, r["id"])

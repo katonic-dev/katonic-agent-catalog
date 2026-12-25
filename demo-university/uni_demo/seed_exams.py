@@ -1,5 +1,5 @@
 """Seed of the exams part of the timetabling system: the exam timetabling rules ECR-1 to ECR-4 and the draft exam
-timetables EXS-7201 to EXS-7205, each one school's exams for the January exam period.
+timetables EXS-7201 to EXS-7205, each one school's exams for the exam period of the month the spring term starts in.
 
 An exam names a module, the student groups registered on it, a room, an exam day and a session. The candidates are the
 students of those groups. The system finds the clashes, the exams back to back and the rooms too small; nothing here is
@@ -9,6 +9,8 @@ a finding written by hand.
 from __future__ import annotations
 
 from datetime import date
+
+from .seed_common import SPRING_STARTS, d_ago, month_name
 
 SESSIONS = ("morning", "afternoon")
 
@@ -56,7 +58,8 @@ EXAM_TIMETABLES = [
 
 
 def build_exams(today: date) -> dict:
+    month, year = month_name(d_ago(today, -SPRING_STARTS)[:7]).split()
     return {"tt_exam_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-            "tt_exam_timetables": {t: {"id": t, "school_id": s, "period": "January exam period 2027",
+            "tt_exam_timetables": {t: {"id": t, "school_id": s, "period": f"{month} exam period {year}",
                                        "status": "draft, not published", "exams": exams}
                                    for t, s, exams in EXAM_TIMETABLES}}

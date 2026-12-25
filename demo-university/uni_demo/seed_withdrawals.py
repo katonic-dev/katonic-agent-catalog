@@ -1,4 +1,4 @@
-"""Seed of the withdrawals part of the finance system: the withdrawal fee rules WFR-1 to WFR-3, the terms of 2026-27
+"""Seed of the withdrawals part of the finance system: the withdrawal fee rules WFR-1 to WFR-3, the terms of the year
 and the withdrawals WDL-7801 to WDL-7805, each with the day the student withdrew and the account as the finance system
 holds it: the fee, the payments and the awards credited.
 
@@ -10,11 +10,12 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago
+from .seed_common import AUTUMN_STARTS, SPRING_STARTS, academic_year, d_ago, year_short
 
 FREE_DAYS = 14  # a withdrawal on or before the 14th day of the autumn term carries no fee
 # term, first day and last day (days after the university date, negative is before), share of the year's fee owed
-TERMS = [("autumn term", -70, 18, 0.25), ("spring term", 42, 116, 0.5), ("summer term", 140, 207, 1.0)]
+TERMS = [("autumn term", AUTUMN_STARTS, 18, 0.25), ("spring term", SPRING_STARTS, 116, 0.5),
+         ("summer term", 140, 207, 1.0)]
 
 RULES = [
     ("WFR-1", "Fee liability", "A student who withdraws owes a share of the year's fee by the term the withdrawal falls "
@@ -44,8 +45,8 @@ def build_withdrawals(today: date) -> dict:
     return {"fn_withdrawal_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
             "fn_terms": [{"term": t, "first_day": d_ago(today, -f), "last_day": d_ago(today, -la), "share_owed": s}
                          for t, f, la, s in TERMS],
-            "fn_withdrawals": {i: {"id": i, "student_id": s, "year": "2026-27", "billed_fee_status": fs,
-                                   "billed_mode": m, "fee_for_the_year": fee,
+            "fn_withdrawals": {i: {"id": i, "student_id": s, "year": year_short(academic_year(today)),
+                                   "billed_fee_status": fs, "billed_mode": m, "fee_for_the_year": fee,
                                    "withdrew_on": None if on is None else d_ago(today, on),
                                    "payments_posted": [{"reference": r, "amount": x} for r, x in pays],
                                    "awards_credited": [{"award": a, "amount": x, "term": t} for a, x, t in awards],

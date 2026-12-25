@@ -22,6 +22,16 @@ def shown(n: int) -> str:
     return "fewer than 5" if 1 <= n <= SMALL_MOST else str(n)
 
 
+def held_counts(r: dict) -> dict:
+    """The review as held, on a copy, with every count from 1 to 4 in words."""
+    def small(n):
+        return shown(n) if 1 <= n <= SMALL_MOST else n
+    return {**r, **{k: r[k] and {name: small(n) for name, n in r[k].items()}
+                    for k in ("enrolled", "progression", "awards")},
+            "evaluation_themes": r["evaluation_themes"] and [{**t, "comments": small(t["comments"])}
+                                                             for t in r["evaluation_themes"]]}
+
+
 def _the(keys: list) -> str:
     return f"The count for {keys[0]} is" if len(keys) == 1 else f"The counts for {join(keys)} are"
 
@@ -85,7 +95,7 @@ def install(app, ctx: Ctx):
         ]
         facts = [("programme", f"{r['programme_id']} {prog.get('name')}"), ("year", r["year"]),
                  ("students enrolled", shown(sum(r["enrolled"].values()))), ("status:", r["status"])]
-        return {**received_only(r, DRAFTS), "added_by_the_university": worked(
+        return {**received_only(held_counts(r), DRAFTS), "added_by_the_university": worked(
             long_date(st.settings.university_today.isoformat()), facts, measures,
             decision_note="The system gives counts only and names no student and no member of staff: the programme "
                           "leader writes the commentary.")}
@@ -106,8 +116,8 @@ def install(app, ctx: Ctx):
          "the facts the reply opens with (programme, year, students enrolled, status); and measures, one for each section "
          "PMR-1 to PMR-5 in order, each with a standing in the words of the marks (counts given, small numbers or no data "
          "for PMR-1 to PMR-4; actions done or actions open for PMR-5), a sentence with every count, and a source. Every "
-         "count from 1 to 4 is given as fewer than 5 under PMR-6; a count of 5 is given as it is. No student and no member "
-         "of staff is named. The read changes nothing. An id the system does not hold answers 404 with the id written out.")
+         "count from 1 to 4 is given as fewer than 5 under PMR-6, in the review as held too; a count of 5 is given as it is. "
+         "No student and no member of staff is named. The read changes nothing. An id the system does not hold answers 404 with the id written out.")
     def get_monitoring_review(review_id: str = apm_p):
         return whole(apm_or_404(review_id))
 
