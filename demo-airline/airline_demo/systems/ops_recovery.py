@@ -33,11 +33,14 @@ def case_or_404(d: dict, flight_id: str) -> dict:
     fid = (flight_id or "").strip().upper()
     held = next((x for x in d.get("op_recovery_cases", []) if x["id"] == fid), None)
     if held is None:
-        if flight_of(d, fid) is None:
+        f = flight_of(d, fid)
+        if f is None:
             raise not_found("flight", fid, "The operations system holds no flight with that id. Nothing else was looked "
                                            "up and nothing was saved.")
-        raise not_found("recovery case", fid, f"The operations system holds no recovery case for {fid}: the flight is not "
-                                              "disrupted. Nothing else was looked up and nothing was saved.")
+        why = (f"the flight is {f['status']}, and no case was opened for it" if f["status"] in ("cancelled", "delayed", "diverted")
+               else "the flight is not disrupted")
+        raise not_found("recovery case", fid, f"The operations system holds no recovery case for {fid}: {why}. Nothing else "
+                                              "was looked up and nothing was saved.")
     return held
 
 
@@ -119,10 +122,13 @@ def options(d: dict, f: dict, case: dict) -> list[dict]:
 def whole(d: dict, rec: dict, today: str) -> dict:
     f = flight_of(d, rec["id"])
     rows = options(d, f, rec)
-    return {**as_received(rec, OWN), "flight": f, "added_by_the_system": {
+    pax, kg = plural(rec["booked_passengers"], "passenger"), rec["booked_cargo_kg"]
+    booked = (f"{pax} and {kg:,} kg of cargo booked." if kg is not None else
+              f"{pax} booked. The weight of the cargo booked is not recorded in full.")
+    flight = {k: v for k, v in f.items() if not k.endswith("_drafts")}
+    return {**as_received(rec, OWN), "flight": flight, "added_by_the_system": {
         "day_of_the_review": long_date(today),
-        "headline": (f"{route_words(d, f)}, {long_time(f['scheduled_departure'])}: {rec['problem']} "
-                     f"{plural(rec['booked_passengers'], 'passenger')} and {rec['booked_cargo_kg']:,} kg of cargo booked."),
+        "headline": (f"{route_words(d, f)}, {long_time(f['scheduled_departure'])}: {rec['problem']} {booked}"),
         "detail": (f"A delay or a swap must miss the curfews at both ends and arrive by the end of the crew's duty; a swap "
                    f"needs the seats and the hold; a departure is {READY_TO_DEPART_MINUTES} minutes after the aircraft is "
                    f"ready. Cancel and rebook needs a later seat for every passenger."),
@@ -143,7 +149,7 @@ def register(app, ctx: Ctx) -> None:
          "booked, when the aircraft is expected back, when the crew's duty ends, the spare aircraft and the seats free on "
          "later flights, each empty where not recorded. It reads only.")
     def list_recovery_cases():
-        items = d().get("op_recovery_cases", [])
+        items = [as_received(x, OWN) for x in d().get("op_recovery_cases", [])]
         return listing(items, sentence=f"Found {plural(len(items), 'recovery case')}.")
 
     @reg(app, "get", "/flights/{flight_id}/recovery-options", "get_recovery_options",

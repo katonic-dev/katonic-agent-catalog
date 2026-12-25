@@ -25,9 +25,10 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ## Things to know
 
 - The company has a pinned date and no clock. Every date and time in the data is built from `AIRLINE_TODAY`; the right answers are written for `2026-11-30`.
+- A day or a week that is not in the calendar, such as `2026-02-30` or `2027-W53`, is not held: it answers 404 with the day or the week as it was sent.
 - The system does the sums: minutes of delay, hours of duty and rest, days to a limit, amounts, weights, percentages and differences are returned as figures, each with a sentence where a rule turns on it.
 - A value exactly on a limit meets it, and the system's sentence says so.
-- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. No operation delays, cancels or rebooks a flight, pays a claim, clears a crew member to fly, declares an aircraft serviceable, issues an invoice or files a report.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A draft with a blank author is stored as written by `agent`; one with a row whose item or text is blank is refused with 422, and nothing is saved. No operation delays, cancels or rebooks a flight, pays a claim, clears a crew member to fly, declares an aircraft serviceable, issues an invoice or files a report.
 - A flight number is the airline's name and a number (`Wrenmoor 101`), a station is an id and a name (`STN-11 Marlow Reach Airport`) and an aircraft is an id and a name (`ACF-301 Kittiwake`): no code of a real register is used.
 
 ### Operations

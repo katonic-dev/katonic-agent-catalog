@@ -107,7 +107,7 @@ tests:
   - check: says
     all:
     - 'Not possible: the arrival is 130 minutes after the crew''s duty ends at 23:00.'
-    - 'Not possible: 72 seats for 175 passengers booked; a hold of 900 kg for 3,000 kg of cargo booked.'
+    - 'Not possible: 72 seats for 175 passengers booked; a hold of 900 kg for 3,700 kg of cargo booked.'
     - The seats free on the later flights are not yet counted, so a rebooking cannot be measured.
   - check: says
     all:

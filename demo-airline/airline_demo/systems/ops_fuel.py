@@ -12,7 +12,6 @@ Nothing here queries an invoice, approves a payment or changes a record. Every s
 
 from __future__ import annotations
 
-import re
 from datetime import date, timedelta
 
 from fastapi import Path
@@ -21,7 +20,7 @@ from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_operations import name_of
 from ..seed_ops_fuel import INVOICE_TOLERANCE_PCT, PLAN_TOLERANCE_PCT
-from .shared import as_received, plural, register_drafts, row, tally
+from .shared import as_received, day_named, plural, register_drafts, row, tally
 
 OWN = {"fuel_reconciliation_drafts": "fuel_uplift_reconciliations"}
 MARKS = ("reconciled", "invoice differs", "differs from plan", "cannot tell")
@@ -37,7 +36,7 @@ def day_or_404(d: dict, today: date, day: str) -> dict:
     when = (today - timedelta(days=1)).isoformat() if asked == LAST else asked
     held = next((x for x in d.get("op_fuel_days", []) if x["id"] == when), None)
     if held is None:
-        named = long_date(when) if re.fullmatch(r"20\d\d-\d\d-\d\d", when) else when
+        named = day_named(when)
         raise not_found("day", when, f"The operations system holds no fuel uplifts for {named}. Nothing else was looked "
                                      "up and nothing was saved.")
     return held

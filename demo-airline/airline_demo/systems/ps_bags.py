@@ -74,7 +74,7 @@ def whole(d: dict, office: dict, today: str) -> dict:
         "detail": f"The tracing procedure: {steps}",
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
-        "standings_sentence": tally(rows),
+        "standings_sentence": tally(rows) if rows else "No delayed bag file is open.",
         "note": "The system closes no file, declares no bag lost and arranges no delivery: the baggage services manager decides."}}
 
 

@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
 
+from ..seed_common import long_date
+
 
 def flat(text) -> str:
     return " ".join(str(text or "").strip().lower().replace("_", " ").replace("-", " ").split())
@@ -69,6 +71,14 @@ def money(amount) -> str:
     return f"USD {float(amount):,.2f}"
 
 
+def day_named(day: str) -> str:
+    """A day asked for, written out; as it was sent when it is no day of the calendar."""
+    try:
+        return long_date(day) if len(day) == 10 else day
+    except ValueError:
+        return day
+
+
 def as_received(record: dict, own: dict) -> dict:
     """A record as it is held: every saved draft left out (a record may carry the drafts of more than one agent), and
     only the count of this read's own drafts given. own maps the draft field to the label of its count."""
@@ -95,7 +105,7 @@ def register_drafts(app, ctx, *, path: str, find, field: str, noun: str, list_op
     """The two operations every agent's draft has: list the drafts saved on a record, and save one more (a draft).
 
     find(ident) gives the record that holds the drafts, or raises the system's 404. A save is refused with 422 when a mark
-    or the proposal is not one of the given words, or no row is sent, and then nothing is saved."""
+    or the proposal is not one of the given words, no row is sent, or a row is blank, and then nothing is saved."""
     from typing import Literal
 
     from fastapi import Path as P
@@ -107,6 +117,9 @@ def register_drafts(app, ctx, *, path: str, find, field: str, noun: str, list_op
 
     mark_type = Literal[marks]  # type: ignore[valid-type]
     proposal_type = Literal[proposals]  # type: ignore[valid-type]
+
+    def without_blanks(value):
+        return value.strip() if isinstance(value, str) else value
 
     class Row(ForgivingModel):
         item: str = Field(..., min_length=1, description=row_desc)
@@ -120,17 +133,27 @@ def register_drafts(app, ctx, *, path: str, find, field: str, noun: str, list_op
         def _mark_as_written(cls, value):
             return clean_proposal(value, marks)
 
+        @field_validator("item", "what_the_records_show", mode="before")
+        @classmethod
+        def _text_without_blanks(cls, value):
+            return without_blanks(value)
+
     class Draft(ForgivingModel):
         rows: list[Row] = Field(..., min_length=1, description="One row for each row of the table, in order.")
         proposal: proposal_type = Field(..., description=(  # type: ignore[valid-type]
             "One of: " + "; ".join(proposals) + ". Send the words without the word Proposal in front."))
         summary: str = Field("", description="The lines of the summary. May be left empty.")
-        drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+        drafted_by: str = Field("agent", description="Who wrote the draft. Free text. A blank one is stored as agent.")
 
         @field_validator("proposal", mode="before")
         @classmethod
         def _proposal_as_written(cls, value):
             return clean_proposal(value, proposals)
+
+        @field_validator("drafted_by", mode="before")
+        @classmethod
+        def _author_without_blanks(cls, value):
+            return without_blanks(value)
 
     Row.__name__ = "".join(w.capitalize() for w in save_op.split("_")[1:]) + "Row"
     Draft.__name__ = "".join(w.capitalize() for w in save_op.split("_")[1:])
@@ -169,7 +192,8 @@ def register_drafts(app, ctx, *, path: str, find, field: str, noun: str, list_op
          + ", ".join(marks) + "), then the proposal (" + "; ".join(proposals) + ") and an optional summary. This is a "
          "draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing "
          f"else: {unchanged} Refused with 422, and nothing saved, when a mark or the proposal is not one of the words "
-         "above or no row is sent. An id the system does not hold answers 404 and nothing is saved.")
+         "above, no row is sent, or a row has a blank item or says nothing of the records. An id "
+         "the system does not hold answers 404 and nothing is saved.")
     @named_save
     def save_draft(**kw):
         body, rec = kw["body"], find(kw[id_param])

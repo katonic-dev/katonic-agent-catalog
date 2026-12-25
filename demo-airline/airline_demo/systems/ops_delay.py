@@ -45,8 +45,11 @@ def week_or_404(d: dict, today: date, week: str) -> dict:
     if rec is None:
         named = period
         if re.fullmatch(r"20\d\d-W(0[1-9]|[1-4]\d|5[0-3])", period):
-            first, last = _days(period)
-            named = f"the week of {long_date(first)} to {long_date(last)}"
+            try:
+                first, last = _days(period)
+                named = f"the week of {long_date(first)} to {long_date(last)}"
+            except ValueError:  # the year has no week 53
+                pass
         raise not_found("week", period, f"The operations system holds no delay records for {named}. Nothing else was "
                                         "looked up and nothing was saved.")
     return rec
@@ -109,14 +112,15 @@ def whole(d: dict, rec: dict, today: str) -> dict:
                      f"recorded them: {plural(len(rows), 'delay')} of {THRESHOLD} minutes or more, "
                      f"{plural(sum(delay_of(x) for x in counted), 'minute')} in all"
                      + (f"; {plural(under, 'departure')} under {THRESHOLD} minutes late not counted." if under else ".")),
-        "detail": ("Minutes by cause: " + "; ".join(f"{k} {v}" for k, v in sorted(by_cause.items(), key=lambda kv: -kv[1]))
-                   + ". Minutes by station: " + "; ".join(f"{name_of(d, k)} {v}" for k, v in
-                                                          sorted(by_station.items(), key=lambda kv: -kv[1])) + "."),
+        "detail": "No delay to count by cause or by station." if not rows else (
+            "Minutes by cause: " + "; ".join(f"{k} {v}" for k, v in sorted(by_cause.items(), key=lambda kv: -kv[1]))
+            + ". Minutes by station: " + "; ".join(f"{name_of(d, k)} {v}" for k, v in
+                                                   sorted(by_station.items(), key=lambda kv: -kv[1])) + "."),
         "minutes_by_cause": by_cause,
         "minutes_by_station": by_station,
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
-        "standings_sentence": tally(rows),
+        "standings_sentence": tally(rows) if rows else "No delay to code.",
         "note": "The system recodes no delay and changes no record: the operations control manager decides."}}
 
 

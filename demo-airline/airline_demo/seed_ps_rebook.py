@@ -31,7 +31,7 @@ def rebooking_flights(today: date) -> list[dict]:
                        ev(t, 0, "15:40", "cancelled", "Flight cancelled by operations control.")]),
         flight(t, "LEG-4161", 309, "STN-11", "STN-14", 0, "19:30", 150, "ACF-302", "scheduled"),
         flight(t, "LEG-4162", 311, "STN-11", "STN-14", -1, "15:00", 150, "ACF-304", "scheduled"),
-        flight(t, "LEG-4164", 313, "STN-11", "STN-14", -1, "16:30", 150, "ACF-302", "scheduled"),
+        flight(t, "LEG-4164", 313, "STN-11", "STN-14", -1, "16:30", 150, "ACF-303", "scheduled"),
         flight(t, "LEG-4163", 111, "STN-12", "STN-11", 0, "16:00", 55, "ACF-305", "scheduled"),
     ]
 

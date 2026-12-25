@@ -80,3 +80,21 @@ def test_a_save_with_a_mark_or_proposal_not_listed_is_refused(client):
         r = client.post("/operations/flights/LEG-4101/disruption-summaries", json=bad, headers=H)
         assert r.status_code == 422, r.text
     assert client.post("/operations/flights/LEG-4199/disruption-summaries", json=good, headers=H).status_code == 404
+
+
+def test_every_flight_is_read_and_only_a_disrupted_one_asks_for_action(client):
+    flights = client.get("/operations/flights", headers=H).json()["items"]
+    assert {f["status"] for f in flights} == {"scheduled", "arrived", "delayed", "cancelled", "diverted"}
+    for f in flights:
+        worked = read(client, f["id"])["added_by_the_system"]
+        if f["status"] in ("scheduled", "arrived"):
+            assert set(worked["standing_by_item"].values()) <= {"no action needed"}, f["id"]
+            assert "late" not in worked["headline"] and "delayed" not in worked["headline"], f["id"]
+
+
+def test_a_flight_on_time_and_one_not_departed_are_said_to_be_so(client):
+    assert "arrived on time. It departed 27 Nov 2026 at 07:10 and arrived 27 Nov 2026 at 08:05." in read(
+        client, "LEG-4001")["added_by_the_system"]["headline"]
+    assert "scheduled. It has not departed." in read(client, "LEG-4119")["added_by_the_system"]["headline"]
+    assert standings(client, "LEG-4111") == {"Terminating at Tallowby Airport": "no action needed"}
+    assert standings(client, "LEG-4119") == {"Terminating at Port Ilvane City Airport": "no action needed"}

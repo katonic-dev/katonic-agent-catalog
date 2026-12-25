@@ -64,7 +64,7 @@ def billing(today: date) -> dict:
         {"id": "TOS-7103", "lease_id": "LSE-7103", "period": period, "turnover": 212400.00},
         # LSE-7105 has turnover rent and has sent no statement for the month
     ]
-    issued = d_ago(today, 25)
+    issued = max(d_ago(today, 25), today.replace(day=1).isoformat())  # not before the month billed has ended
     invoices = [
         # every line agrees: rent, service charge, 3,240 kWh at 0.21 and 8% of 12,500.00 above the threshold
         {"id": "TBI-7101", "lease_id": "LSE-7101", "period": period, "issued": issued,
