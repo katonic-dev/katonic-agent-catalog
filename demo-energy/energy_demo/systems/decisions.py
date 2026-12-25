@@ -30,7 +30,7 @@ from pydantic import BeforeValidator
 
 from ..common import listing, reg
 from ..seed_common import long_date, usd
-from .shared import Check, competence_on, join, proposal_of, who
+from .shared import Check, competence_on, join, proposal_of, seen, who
 
 AREA_AUTHORITY = "area authority"  # a competence with an expiry date; every other authority is in op_authorities
 
@@ -39,7 +39,7 @@ AREA_AUTHORITY = "area authority"  # a competence with an expiry date; every oth
 
 def _says_something(text: str) -> bool:
     """At least one letter or digit: spaces of any kind, invisible signs and bare punctuation say nothing."""
-    return any(c.isalnum() for c in text)
+    return any(c.isalnum() and seen(c) for c in text)
 
 
 def _sound(value: str) -> str:

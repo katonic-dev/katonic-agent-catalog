@@ -4,7 +4,8 @@ SHR-5 (Installation Shift Handover).
 For a shift log the system reads each permit live at the end of the shift, each override in force, each standing alarm,
 the production for the shift against its target and each event the control room recorded, and marks what the incoming
 supervisor must act on: a permit past its end time, an override expiring in the next shift or overdue, an alarm not
-acknowledged, production below target and an event with no incident report. It closes no permit and removes no override.
+acknowledged, production below target and an event with no incident report. The log is of the end of the shift: a permit
+closed or an override removed or renewed after it keeps its standing, and the sentence adds who did it and when.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from ..common import listing, reg
 from ..seed_common import clock, days_between, long_date, long_time
 from ..seed_operations_shifts import TOLERANCE_PERCENT
+from .operations_overrides import decision_said, find_override
+from .operations_permits import closure_said
 from .shared import Check, measure, num, register_check
 
 SILENT = "for the incoming supervisor, the handover rules are silent"
@@ -22,14 +25,6 @@ ACT = "for the incoming supervisor, items to act on at the start of the shift"
 ORDER = "for the incoming supervisor, everything carried over in order"
 MARKS = ("carried over", "on target", "past its end", "expires next shift", "overdue", "unacknowledged", "below target",
          "no report", "rules silent")
-
-
-def override(d: dict, oid: str) -> dict | None:
-    for r in d["op_override_registers"].values():
-        for o in r["overrides"]:
-            if o["id"] == oid:
-                return {**o, "area": r["area"]}
-    return None
 
 
 def build(d: dict, r: dict, today: str) -> dict:
@@ -40,27 +35,31 @@ def build(d: dict, r: dict, today: str) -> dict:
         p = d["op_permits"][pid]
         item = f"permit {pid}"
         what = p["description"][0].lower() + p["description"][1:]
+        closed = closure_said(d, p)
         said = f"The {p['permit_type']} permit to {what}, performing authority {p['performing_authority']}"
         if p["end_at"] < ends:
             ms.append(measure(item, "SHR-1", "past its end", f"{said}. Its end time, {long_time(p['end_at'])}, passed before the "
-                              f"end of the shift at {clock(ends)}, and it is still live.", pid, end_at=p["end_at"]))
+                              f"end of the shift at {clock(ends)}, and it {'was still live then' if closed else 'is still live'}."
+                              f"{closed}", pid, end_at=p["end_at"]))
         else:
-            ms.append(measure(item, "SHR-1", "carried over", f"{said}. Live to {long_time(p['end_at'])}.", pid,
+            ms.append(measure(item, "SHR-1", "carried over", f"{said}. Live to {long_time(p['end_at'])}.{closed}", pid,
                               end_at=p["end_at"]))
     for oid in r["overrides_in_force"]:
-        o = override(d, oid)
+        register, o = find_override(d, oid)
+        since = decision_said(d, o)
         item = f"override {oid}"
-        said = f"The {o['kind']} of {o['tag']}, {o['area']}, for {o['reason']}"
+        said = f"The {o['kind']} of {o['tag']}, {register['area']}, for {o['reason']}"
         if o["expires_on"] < ends[:10]:
             late = days_between(o["expires_on"], ends[:10])
             ms.append(measure(item, "SHR-2", "overdue", f"{said}, expired on {long_date(o['expires_on'])}, {late} days before "
-                              "the end of the shift, and is still in force.", oid, expires_on=o["expires_on"]))
+                              f"the end of the shift, and {'was still in force then' if since else 'is still in force'}."
+                              f"{since}", oid, expires_on=o["expires_on"]))
         elif o["expires_on"] <= next_ends[:10]:
             ms.append(measure(item, "SHR-2", "expires next shift", f"{said}, expires on {long_date(o['expires_on'])}, the day "
-                              f"the next shift ends ({long_time(next_ends)}): it is to be removed or renewed in that shift.",
+                              f"the next shift ends ({long_time(next_ends)}): it is to be removed or renewed in that shift.{since}",
                               oid, expires_on=o["expires_on"]))
         else:
-            ms.append(measure(item, "SHR-2", "carried over", f"{said}, in force to {long_date(o['expires_on'])}.", oid,
+            ms.append(measure(item, "SHR-2", "carried over", f"{said}, in force to {long_date(o['expires_on'])}.{since}", oid,
                               expires_on=o["expires_on"]))
     for a in r["standing_alarms"]:
         item = f"alarm {a['tag']}"

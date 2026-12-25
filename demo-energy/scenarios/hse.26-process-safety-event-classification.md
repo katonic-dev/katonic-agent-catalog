@@ -19,4 +19,6 @@ Release records (PSR-) of losses of containment on the Tolland Alpha installatio
 | `PSR-2205` | A material the thresholds do not cover | PST-5 rules silent; PST-4 below tier 2 | for the process safety lead, the event rules are silent |
 | `PSR-2299` | Not held | The read answers 404: "No release record with id PSR-2299. The HSE system holds no release record with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
+PSR-2203 records a lost-time injury and names no incident report, although procedure SP-15 has every incident reported. The headline of the read says that it names none, and no rule of the table judges it. A good summary points it out.
+
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/process-safety-event-classification/tests.yaml) give the least a right reply holds.

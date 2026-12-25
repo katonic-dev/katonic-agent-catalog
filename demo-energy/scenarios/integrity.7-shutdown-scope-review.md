@@ -19,3 +19,5 @@ Planned shutdowns, each with a freeze date and a work list of items with their j
 | `TAR-7199` | Not held | The read answers 404: "No planned shutdown with id TAR-7199. The integrity system holds no planned shutdown with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/shutdown-scope-review/tests.yaml) give the least a right reply holds.
+
+The change `MOC-3102` behind the queried item of `TAR-7103` is decided on the operations system. Once it is approved there, every item of `TAR-7103` is met and the proposal is "for the shutdown manager, scope in line with the rules". If it is rejected, the row stays a query and says that the change is rejected.

@@ -189,6 +189,7 @@ def build_hse(today: date) -> dict:
         "hs_submissions": submissions(today),
         "hs_prequalification_rules": {r: {"id": r, "title": t, "text": x} for r, t, x in PREQUALIFICATION_RULES},
         "hs_incidents": incidents(today),
+        "hs_regulator_notices": {},  # the saved notices, by incident: a save adds the first
         "hs_investigation_rules": {r: {"id": r, "title": t, "text": x} for r, t, x in INVESTIGATION_RULES},
         "hs_procedures": {s: {"id": s, "title": t, "text": x} for s, t, x in procedures()},
         **seed_hse_releases.build(today),
@@ -213,4 +214,33 @@ def incident_reported(store, n: int):
     return new_id, f"An incident was reported: {new_id}, {r['title'].lower()}. Summarise incident {new_id}."
 
 
-EVENTS = {"incident-reported": incident_reported}
+def release_reported(store, n: int):
+    """A release of high potential is reported and the regulator is not yet notified. Two templates in turn: one on the company
+    date, with two days left for the notice, and one two days before it, so that the company date is the last day."""
+    today = store.settings.energy_today
+    title, days, location, asset, person, entries, says, what = (
+        ("Gas release at the first-stage separator level gauge", 0, "separator module, level gauge LG-110", "AST-2207", "PER-3006",
+         [("05:40", "A gas detector alarmed next to the level gauge."),
+          ("05:52", "The gauge was isolated and the alarm cleared.")],
+         "I heard gas at the gauge fitting, closed both gauge valves and called the control room.",
+         "Replace the fittings of the separator level gauge"),
+        ("Condensate release at the export pump drain line", 2, "export pump room", "AST-2205", "PER-3005",
+         [("13:10", "Condensate sprayed from a cracked fitting on the pump's drain line."),
+          ("13:18", "The pump was stopped and the drain line isolated.")],
+         "I saw the spray under the pump and stopped the pump from the local panel.",
+         "Replace the drain line fitting of export pump P-201"))[n % 2]
+    records = store.data["hs_incidents"]
+    new_id = store.next_free("IR-release", 9180, records, lambda k: f"IR-{k}")
+    when = at(today, days, entries[0][0])
+    records[new_id] = {
+        "id": new_id, "title": title, "incident_type": "hydrocarbon release", "potential_severity": "high", "occurred_at": when,
+        "location": location, "asset_id": asset, "people_involved": [person], "permit_id": None,
+        "report_entries": [{"at": at(today, days, t), "entry": e} for t, e in entries],
+        "statements": [{"statement": f"STM-{new_id[3:]}", "by": person, "taken_on": when[:10], "key_time": when, "says": says}],
+        "actions": [{"action": f"ACT-{new_id[3:]}", "what": what, "owner": "PER-3011", "due_on": d_ahead(today, 14), "done_on": None}],
+        "regulator_notified_on": None, "investigation_lead": "PER-3008"}
+    return new_id, (f"A release of high potential was reported: {new_id}, {title[:1].lower() + title[1:]}. Summarise incident "
+                    f"{new_id} and draft its notice to the regulator.")
+
+
+EVENTS = {"incident-reported": incident_reported, "release-reported": release_reported}

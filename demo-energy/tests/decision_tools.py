@@ -10,7 +10,7 @@ from energy_demo.app import create_app
 
 # The date the pages are written for, and dates on which every planted case must stand as well.
 DATES = ("2026-11-30", "2026-12-25", "2027-02-28", "2028-02-29", "2028-12-31")
-BLANKS = ("", " ", "\t", "\n", chr(0xA0), chr(0x200B), "-")
+BLANKS = ("", " ", "\t", "\n", chr(0xA0), chr(0x200B), chr(0x3164), "-")
 
 
 @contextmanager

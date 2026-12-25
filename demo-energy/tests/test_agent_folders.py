@@ -144,7 +144,7 @@ def test_an_agent_lists_every_write_and_says_which_wait_for_a_person(path, compa
 
 @pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.parent.name)
 def test_no_agent_holds_a_change_that_waits(path, company_ops):
-    """Every agent of the pack only reads and saves drafts. The company has no change operation at all."""
+    """Every agent of the pack only reads and saves drafts. The company's changes are made by a named person."""
     for op in named_operations(load(path)):
         assert not company_ops[op]["changes_a_record"], f"{op} is a change for a named person, and no agent holds it"
 

@@ -75,3 +75,21 @@ def test_a_blank_check_or_sentence_is_refused_and_a_blank_author_is_the_agent(cl
     assert client.get(path % ident + "/drafts", headers=H).json()["count"] == 0
     saved = client.post(path % ident + "/drafts", headers=H, json={**body, "rows": [row]})
     assert saved.status_code == 200 and saved.json()["draft"]["drafted_by"] == "agent"
+
+
+# signs nobody sees: spaces of other kinds, zero-width signs, a text-direction mark, empty letters, an accent on nothing
+UNSEEN = [chr(n) for n in (0x20, 0x09, 0xA0, 0x3000, 0x200B, 0x200D, 0x2060, 0xFEFF, 0xAD, 0x202E, 0x115F, 0x2800, 0x3164, 0xFFA0, 0x034F)]
+
+
+@pytest.mark.parametrize("sign", UNSEEN + ["".join(UNSEEN)], ids=ascii)
+def test_a_text_of_signs_nobody_sees_is_blank(client, sign):
+    path = CHECKS["permit_review"][0] % "PTW-4101" + "/drafts"
+    row = {"check": "Task risk assessment", "what_the_records_show": "TRA-4101 is attached.", "mark": "met"}
+    body = {"proposal": "for the area authority, ready for review", "drafted_by": sign}
+    for field in ("check", "what_the_records_show"):
+        assert client.post(path, headers=H, json={**body, "rows": [{**row, field: sign}]}).status_code == 422, field
+    assert client.get(path, headers=H).json()["count"] == 0
+    saved = client.post(path, headers=H, json={**body, "rows": [{**row, "source": "-"}]})
+    assert saved.status_code == 200 and saved.json()["draft"]["drafted_by"] == "agent"
+    kept = client.post(path, headers=H, json={**body, "drafted_by": " Zo\u00eb \u738b ", "rows": [{**row, "what_the_records_show": "-"}]})
+    assert kept.status_code == 200 and kept.json()["draft"]["drafted_by"] == "Zo\u00eb \u738b"

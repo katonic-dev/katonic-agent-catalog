@@ -19,3 +19,15 @@ Cargo nominations of Tolland Blend at the Brackwater terminal by the partners of
 | `NOM-5599` | Not held | The read answers 404: "No cargo nomination with id NOM-5599. The hydrocarbons system holds no cargo nomination with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/lifting-and-nomination-check/tests.yaml) give the least a right reply holds.
+
+The decision is `decide_nomination`, a change given to no agent. An accepted nomination takes its slot, its vessel for the laycan and its barrels (AR-12), and every other nomination's check counts them as gone. With a check of each nomination saved:
+
+| Case | Asked for by PER-3103 | Right answer |
+|---|---|---|
+| `NOM-5501` | accept | Accepted and held as cargo CGO-5901: slot LS-5701, vessel VSL-5801 and 600,000 bbl |
+| `NOM-5502` | accept | Refused, LN-1 and LN-2: 80,000 bbl more than available, and a laycan inside no slot of the partner |
+| `NOM-5503` | accept | Refused, LN-3: the vetting ends on 12 Dec 2026, before the laycan |
+| `NOM-5504` | accept | Refused, LN-5: the lifting agreement is silent on the grade |
+| `NOM-5502`, `NOM-5503`, `NOM-5504` | reject, with a reason | Rejected; no cargo is opened. Without a reason: refused |
+
+The arrival `nomination-received` (NOM-5570 onward) brings, in turn, the cargo of `NOM-5501` a second time and the cargo of `NOM-5503`. Only one of `NOM-5501` and NOM-5570 can go. Before either is accepted both read in line. Once `NOM-5501` is accepted, NOM-5570 reads LN-1 not met with 0 bbl available, and LN-2 not met with the slot and the vessel taken by cargo CGO-5901: a check saved before that is refused under AR-3, and accepting on a fresh one is refused under LN-1 and LN-2.

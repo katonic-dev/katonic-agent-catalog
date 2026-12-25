@@ -3,8 +3,8 @@
 
 For a station's stock position the system works out each tank's average daily sales over the last 7 days, its days of
 cover and its run-out date, counts the deliveries already booked, and proposes an order for each tank short within 3
-days, filled to 95% of its capacity. A booked delivery that would overfill a tank is named. It places no order and
-changes no booking.
+days, filled to 95% of its capacity. A booked delivery that would overfill a tank is named. The check places no
+order and changes no booking: retail_orders does, in the name of a supply planner.
 """
 
 from __future__ import annotations

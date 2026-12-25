@@ -19,3 +19,11 @@ Shift logs (SHL-) of the day and night shifts on the Tolland Alpha installation,
 | `SHL-1399` | Not held | The read answers 404: "No shift log with id SHL-1399. The operations system holds no shift log with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/installation-shift-handover/tests.yaml) give the least a right reply holds.
+
+A shift log is of the end of its shift. A permit closed with `close_permit`, or an override removed or renewed with `decide_override`, keeps its standing in the log, and its sentence adds who did it and when.
+
+| Case | After the change | What the handover reads |
+|---|---|---|
+| `SHL-1302` | PTW-4122 is closed as completed | SHR-1 past its end. The sentence ends "It was closed as completed, handed back by PER-3001 Aled Morrow, by PER-3002 Ines Callard on 30 Nov 2026." |
+| `SHL-1302` | SOV-1212 is renewed to 7 Dec 2026 | SHR-2 expires next shift. The sentence ends "It was renewed to 7 Dec 2026 by PER-3002 Ines Callard on 30 Nov 2026." |
+| `SHL-1303` | SOV-1221 is removed | SHR-2 overdue. The sentence ends "It was removed by PER-3002 Ines Callard on 30 Nov 2026." |
