@@ -9,6 +9,7 @@ from datetime import date, timedelta
 
 from .seed_common import MERIDIA_HOLIDAYS, at, long_date, usd
 from .seed_registry import container_number
+from .seed_terminal_calls import arriving_serial, make_call
 
 CHARGE_RULES = [
     ("DD-1", "Demurrage runs on a full import container inside the terminal. Its days are the calendar days from the day after "
@@ -86,7 +87,19 @@ def hold(today, kind, reason, placed, lifted, check=None) -> dict:
     return out
 
 
+def stay_back(today: date) -> int:
+    """How many days further back the stay of DND-5304 lies than its days on the page: none where a public holiday falls in
+    the days left to count, 16 to 7 days back; otherwise the fewest that bring one into them. The stay then has a vessel call
+    and a terminal closure of its own (VC-5148, TCL-10), 18 and 17 days back of it. It starts after the days of VC-5143 and
+    TCL-11, and its closure falls in the days of no other dispute (60 to 44 days back)."""
+    back = 0
+    while not holidays_in(today, back + 16, back + 7) or 0 < back < 11 or 44 <= back + 17 <= 60:
+        back += 1
+    return back
+
+
 def containers(today: date) -> list[dict]:
+    back = stay_back(today)
     return [
         box(today, "410201", "40 ft", "PTY-1112", "VC-5140", (20, "14:30"), out=(2, "10:15"),
             holds=[hold(today, "terminal hold", "seal check", (18, "09:00"), (9, "11:00"), (18, "15:40", "no finding"))]),
@@ -94,7 +107,8 @@ def containers(today: date) -> list[dict]:
         box(today, "410223", "20 ft", "PTY-1114", "VC-5141", (15, "22:10"), out=(3, "13:30")),
         box(today, "410234", "40 ft", "PTY-1116", "VC-5142", (12, "06:40"), out=(6, "23:52"), camera=(5, "00:07"),
             empty=(1, "15:00", "DEP-53")),
-        box(today, "410245", "20 ft", "PTY-1118", "VC-5143", (18, "11:00"), out=(7, "14:20")),
+        box(today, "410245", "20 ft", "PTY-1118", "VC-5148" if back else "VC-5143", (back + 18, "11:00"),
+            out=(back + 7, "14:20")),
         box(today, "410256", "20 ft", "PTY-1117", "VC-5145", (61, "10:00"), out=(50, "09:30")),
         box(today, "410267", "40 ft", "PTY-1119", "VC-5146", (56, "12:00"), out=(47, "11:00")),
         box(today, "410278", "20 ft", "PTY-1120", "VC-5147", (51, "15:00"), out=(44, "08:40"), empty=(39, "16:00", "DEP-51")),
@@ -123,13 +137,10 @@ def billed(today: date, serial: str, discharged: int, out: int, size: str, free:
 
 
 def day_claimed(today: date) -> str:
-    """What the customer of DND-5304 says of one day it was charged for: the public holiday in the days left to count, or
-    where none falls there, the last Sunday in them."""
-    held = holidays_in(today, 16, 7)
-    if held:
-        return f"{long_date(held[-1].isoformat())} was {MERIDIA_HOLIDAYS[(held[-1].month, held[-1].day)]}"
-    sunday = next(x for x in (today - timedelta(days=n) for n in range(7, 17)) if x.weekday() == 6)
-    return f"{long_date(sunday.isoformat())} was a Sunday"
+    """What the customer of DND-5304 says of one day it was charged for: the public holiday in the days left to count."""
+    back = stay_back(today)
+    day = holidays_in(today, back + 16, back + 7)[0]
+    return f"{long_date(day.isoformat())} was {MERIDIA_HOLIDAYS[(day.month, day.day)]}"
 
 
 def cases(today: date) -> list[dict]:
@@ -155,7 +166,7 @@ def cases(today: date) -> list[dict]:
                     "words": f"The container left on {long_date(at(today, 6, '23:52'))} before midnight. The charge should "
                              "be USD 340."}, replies_sent=[]),
         dict(id="DND-5304", customer_id="PTY-1118", charge="demurrage", containers=[ilvu("410245")], status="open",
-             invoice=invoice(today, "DDI-9304", 4, [("410245", "demurrage", 5, 200.0)]),
+             invoice=invoice(today, "DDI-9304", stay_back(today) + 4, [("410245", "demurrage", 5, 200.0)]),
              claim={"received_at": at(today, 2, "10:15"), "amount": 160.0,
                     "words": f"{day_claimed(today)} and should not count. The charge should be USD 160."},
              replies_sent=[]),
@@ -178,16 +189,32 @@ def cases(today: date) -> list[dict]:
     ]
 
 
+def closures(today: date) -> dict:
+    back = stay_back(today)
+    rows = [("TCL-10", back + 17)] if back else []
+    return {i: {"id": i, "from": at(today, n, "02:00"), "to": at(today, n, "09:00"), "reason": "high winds"}
+            for i, n in rows + [("TCL-11", 17)]}
+
+
+def stay_calls(today: date) -> dict:
+    """The vessel call of the stay of DND-5304, where the stay lies further back than VC-5143."""
+    back = stay_back(today)
+    if not back:
+        return {}
+    return {"VC-5148": make_call(today, dict(
+        id="VC-5148", vessel="VSL-213", berth="BER-34", eta=(back + 19, "07:00"), etd=(back + 18, "15:00"), prev="Ostrel Roads",
+        notice=(back + 21, "07:00"), draught=10.6, cranes=2, booked=(back + 26, "09:00")))}
+
+
 def build_dnd(today: date) -> dict:
     return {
         "tm_contracts": {f"CTR-{c[0][4:]}": {"id": f"CTR-{c[0][4:]}", "customer_id": c[0], "demurrage_free_days": c[1],
                                              "detention_free_days": c[2], "public_holidays": c[3],
                                              "words": contract_words(c[1], c[2], c[3])} for c in CONTRACTS},
-        "tm_closures": {"TCL-11": {"id": "TCL-11", "from": at(today, 17, "02:00"), "to": at(today, 17, "09:00"),
-                                   "reason": "high winds"}},
+        "tm_closures": closures(today),
         "tm_dispute_cases": {c["id"]: c for c in cases(today)},
         "tm_charge_rules": {rid: {"id": rid, "text": text} for rid, text in CHARGE_RULES},
-        "dnd_containers": containers(today),
+        "dnd_containers": containers(today), "dnd_calls": stay_calls(today),
     }
 
 
@@ -214,7 +241,7 @@ def dd_dispute(store, n: int):
     boxes = store.data.setdefault("tm_containers", {})
     customer, size, call, dis, out, hld, words, claimed, days, amount = DND_TEMPLATES[n % len(DND_TEMPLATES)]
     cid = store.next_free("dispute-case", 5370, cases_, lambda k: f"DND-{k}")
-    serial = f"4108{int(cid[4:]) - 5300:02d}"
+    serial = arriving_serial(store, "dispute-container", 410870)
     holds = [hold(today, hld[0], hld[1], hld[2], hld[3])] if hld else []
     rec = box(today, serial, size, customer, call, dis, out=out, holds=holds)
     boxes[rec["id"]] = rec
