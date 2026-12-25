@@ -109,7 +109,8 @@ def test_a_report_is_filed_once(client, store):
     accepted(client, file_("ASR-8103"), FILING)
     for body in (FILING, {**FILING, "draft_version": 9}, {**FILING, "role": "safety officer"}):
         assert refused(client, store, file_("asr-8103"), body) == (
-            "ASR-8103 was filed with the authority under AOF-8201 by Ilse Marrant on 30 Nov 2026. Nothing was filed.")
+            "A report is filed once under AOR-2, and ASR-8103 was filed with the authority as AOF-8201 by Ilse Marrant on "
+            "30 Nov 2026. Nothing was filed.")
 
 
 def test_a_report_that_is_not_mandatory_or_cannot_be_told_is_not_filed(client, store):
@@ -220,7 +221,8 @@ def test_a_defect_is_closed_and_its_part_leaves_stores(client, store):
     assert listed["status"] == "closed" and listed["closure"]["by"] == "Tobin Arkwell"
     assert get(client, "/aircraft/ACF-302/deferral-review") == others
     assert refused(client, store, close("DFR-3121"), CLOSURE) == (
-        "DFR-3121 was closed by Tobin Arkwell on 30 Nov 2026. Nothing was changed.")
+        "A deferred defect is closed once under DER-4, and DFR-3121 was closed by Tobin Arkwell on 30 Nov 2026. Nothing "
+        "was changed.")
     reviewed(client, "ACF-303")
     refused(client, store, extend("DFR-3121"), EXTENSION, "DFR-3121 was closed by Tobin Arkwell")
 
@@ -229,7 +231,8 @@ def test_the_closures_the_rules_forbid(client, store):
     refused(client, store, close("DFR-3111"), CLOSURE,
             "DER-5: weather radar display unit (part 34-4410), 1 needed and 0 in stores")
     refused(client, store, close("DFR-3131"), CLOSURE, "No job card is held for DFR-3131")
-    assert refused(client, store, close("DFR-3103"), CLOSURE) == "DFR-3103 is closed already. Nothing was changed."
+    assert refused(client, store, close("DFR-3103"), CLOSURE) == (
+        "A deferred defect is closed once under DER-4, and DFR-3103 is closed already. Nothing was changed.")
 
 
 def test_a_defect_not_yet_due_and_an_overdue_one_with_its_part_are_closed(client, store):

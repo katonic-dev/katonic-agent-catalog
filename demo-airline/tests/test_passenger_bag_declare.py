@@ -21,6 +21,10 @@ def test_a_bag_on_day_21_is_declared_lost_and_leaves_the_list(client, store):
     items = read(client, "/stations/STN-11/bag-follow-up")["added_by_the_system"]["standing_by_item"]
     assert not any(k.startswith("DBF-8102") for k in items) and len(items) == 3
     assert {k: v for k, v in store.data["ps_bag_files"].items() if k != "DBF-8102"} == others
+    listed = next(x for x in read(client, "/bag-files")["items"] if x["id"] == "DBF-8102")
+    assert listed["declaration"] == a["file"]["declaration"]
+    said = client.get("/passenger/openapi.json").json()["paths"]["/bag-files"]["get"]["description"]
+    assert "declaration (who declared the bag lost, on which day and on which version of the saved follow-up list)" in said
     refused(client, store, *declare("DBF-8102"), "The bag of DBF-8102 was declared lost by Beatrix Holloway on 30 Nov 2026")
 
 

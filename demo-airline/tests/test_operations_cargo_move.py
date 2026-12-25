@@ -81,6 +81,13 @@ def test_a_move_a_rule_forbids_is_refused(client, store, bid, to, says):
     refused(client, store, path(bid), body(to), *says, "Nothing was moved.")
 
 
+def test_a_flight_that_leaves_at_the_same_minute_is_not_later(client, store):
+    review(client, "CGB-4214")
+    flights = store.data["op_flights"]
+    flights["LEG-4164"]["scheduled_departure"] = flights["LEG-4142"]["scheduled_departure"]
+    refused(client, store, path("CGB-4214"), body("LEG-4164"), "CGR-1", "which is not later than LEG-4142")
+
+
 def test_a_booking_with_no_weight_is_refused_on_a_flight_that_would_take_it(client, store):
     review(client, "CGB-4202")
     store.data["op_cargo_bookings"]["CGB-4202"]["weight_kg"] = None

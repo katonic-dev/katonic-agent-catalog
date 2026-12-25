@@ -15,8 +15,9 @@ from pydantic import Field
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_passenger import baggage_claim_of, booking_of, compensation_claim_of
 from .decisions import StaffName, WrittenText, applied, check_role, refuse, same_person, stamp, taken_before
+from .ps_baggage import usd
 from .ps_decisions import PAID, TO_PAY
-from .shared import money, plural
+from .shared import plural
 
 UNPAID = "Nothing was paid."
 
@@ -59,8 +60,8 @@ def register(app, ctx: Ctx) -> None:
         want = (claim_id or "").strip().upper()
         items = [p for p in d().get("ps_payments", {}).values() if not want or p["claim_id"] == want]
         t = totals(items)
-        return listing(items, **t, sentence=f"Found {plural(len(items), 'payment')}: {money(t['paid_usd'])} paid and "
-                                            f"{money(t['voided_usd'])} voided.")
+        return listing(items, **t, sentence=f"Found {plural(len(items), 'payment')}: {usd(t['paid_usd'])} paid and "
+                                            f"{usd(t['voided_usd'])} voided.")
 
     @reg(app, "post", "/payments", "pay_passenger_claim", "Pay an accepted compensation or baggage claim (change)",
          "Pay one accepted compensation or baggage claim the amount its decision gives. No amount is sent. It adds a row to "
@@ -82,7 +83,7 @@ def register(app, ctx: Ctx) -> None:
                 raise taken_before(f"Only an accepted claim is paid (PDA-4), and {c['id']} was {step['decision']}", step, UNPAID)
             if c.get("payment_id"):
                 p = ledger[c["payment_id"]]
-                raise taken_before(f"A claim is paid once (PDA-4), and {c['id']} was paid {money(p['amount_usd'])} with {p['id']}",
+                raise taken_before(f"A claim is paid once (PDA-4), and {c['id']} was paid {usd(p['amount_usd'])} with {p['id']}",
                                    {"by": p["paid_by"], "on": p["paid_on"]}, UNPAID)
             if same_person(body.paid_by, step["by"]):
                 raise refuse(f"{step['by']} decided {c['id']}, and a claim is paid by someone other than the person who decided "
@@ -104,7 +105,7 @@ def register(app, ctx: Ctx) -> None:
             c["status"], c["payment_id"] = PAID, pid
             st.save()
             entry = f" The payment is on {c['booking_id']} as {ref}." if ref else ""
-            return applied(pid, f"{c['id']} is paid: {money(amount)} to {c['claimant']}, payment {pid}.{entry}", payment=row,
+            return applied(pid, f"{c['id']} is paid: {usd(amount)} to {c['claimant']}, payment {pid}.{entry}", payment=row,
                            claim_status=c["status"])
 
     @reg(app, "post", "/payments/{payment_id}/void", "void_passenger_payment", "Void a payment made to a passenger (change)",
@@ -121,7 +122,7 @@ def register(app, ctx: Ctx) -> None:
             if p is None:
                 raise not_found("payment", pid, "The passenger system holds no payment with that id. Nothing was changed.")
             if p["void"]:
-                raise taken_before(f"{pid} was voided", p["void"])
+                raise taken_before(f"A payment is voided once under PDA-5, and {pid} was voided", p["void"])
             rule = d()["ps_desk_rules"]["PDA-5"]
             check_role(body.role, rule["roles"], rule, "Voiding a payment")
             p["status"], p["void"] = "void", stamp(ctx, body.voided_by, body.role, reason=body.reason)
@@ -136,5 +137,5 @@ def register(app, ctx: Ctx) -> None:
                 c.pop("payment_id", None)
                 said += f" {c['id']} is accepted, to be paid."
             st.save()
-            return applied(pid, f"{pid} is void: {money(p['amount_usd'])}.{said}", payment=p,
+            return applied(pid, f"{pid} is void: {usd(p['amount_usd'])}.{said}", payment=p,
                            claim_status=c["status"] if c else None)

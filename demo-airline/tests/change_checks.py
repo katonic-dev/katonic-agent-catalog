@@ -5,7 +5,9 @@ from datetime import date, timedelta
 
 from conftest import H
 
-BLANKS = ("", " ", "\t", "\n", "\u00a0", " \u00a0\t ", "\u200b", "\u3000", "-")  # what is no name of a person
+# What is no name of a person. The last five are characters that show as nothing, four of which Python calls letters.
+BLANKS = ("", " ", "\t", "\n", "\u00a0", " \u00a0\t ", "\u200b", "\u3000", "-",
+          "\u115f", "\u1160", "\u3164", " \uffa0 ", "\ufe0f")
 FIRST_DAY, LAST_DAY = date(2026, 12, 25), date(2028, 12, 31)
 EVERY_DAY = [FIRST_DAY + timedelta(days=n) for n in range((LAST_DAY - FIRST_DAY).days + 1)]
 # The days a case is most likely to break on, for a test in the suite: month ends and starts, year ends, a leap day.

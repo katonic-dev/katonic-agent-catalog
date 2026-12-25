@@ -85,9 +85,9 @@ def register(app, ctx: Ctx) -> None:
             total = sum((cents(n["amount"]) for n in before), amount)
             what = f"The credit for the {line['charge']} on {inv['id']}"
             if before:
-                what += f", {money(amount)}, with {money(total - amount)} credited on the invoice before, a total"
+                what += f", {money(amount)}, with {money(total - amount)} credited on the invoice before,"
             rule = d["ap_credit_rules"]["CNA-2"]
-            standing = check_authority(total, body.role, rule["levels"], rule, what, NOTHING)
+            standing = check_authority(total, body.role, rule["levels"], rule, what, NOTHING, may="issue")
             notes = d["ap_credit_notes"]
             nid = st.next_free("tenant-credit-note", FIRST_NOTE, notes, lambda n: f"TCN-{n}")
             notes[nid] = {"id": nid, "invoice_id": inv["id"], "lease_id": inv["lease_id"],

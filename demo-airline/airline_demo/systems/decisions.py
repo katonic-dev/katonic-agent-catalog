@@ -24,10 +24,18 @@ NOTHING = "Nothing was changed."
 
 
 # ------------------------------------------------------------------ what the person sends
+# Characters that show as a blank and that Python does not call white space: the Hangul fillers, letters to Python, and
+# the empty Braille pattern.
+FILLERS = dict.fromkeys((0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0), " ")
+# Marks that never show and are not format characters (Cf) to Python: the variation selectors, the grapheme joiner and
+# two Khmer vowels.
+UNSEEN = {0x034F, 0x17B4, 0x17B5, *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)}
+
+
 def tidy(text: str) -> str:
-    """The text with each run of white space as one space, and without the control characters and the broken halves of
-    a character that no answer can carry."""
-    kept = "".join(c for c in " ".join(text.split()) if unicodedata.category(c) not in ("Cc", "Cs"))
+    """The text with each run of white space and fillers as one space, and without the control characters and the broken
+    halves of a character that no answer can carry."""
+    kept = "".join(c for c in " ".join(text.translate(FILLERS).split()) if unicodedata.category(c) not in ("Cc", "Cs"))
     return " ".join(kept.split())
 
 
@@ -64,8 +72,9 @@ DraftVersion = Annotated[int, Field(ge=1), BeforeValidator(_a_whole_number)]
 def same_person(first: str | None, second: str | None) -> bool:
     """Whether two names are one person's: capitals, spaces and marks that do not show make no difference."""
     def plain(name):
-        shown = "".join(c for c in unicodedata.normalize("NFKC", name or "") if unicodedata.category(c) != "Cf")
-        return tidy(shown).casefold()
+        shown = "".join(c for c in unicodedata.normalize("NFKC", name or "")
+                        if unicodedata.category(c) != "Cf" and ord(c) not in UNSEEN)
+        return tidy(shown).replace(" ", "").casefold()
     return plain(first) != "" and plain(first) == plain(second)
 
 
@@ -103,12 +112,14 @@ def check_role(role: str, may: tuple | list, rule: dict, what: str, nothing: str
         raise refuse(f"{what} needs the {' or the '.join(may)} under {rule['id']}; the role given is {role}", nothing)
 
 
-def check_authority(amount, role: str, levels: list[dict], rule: dict, what: str, nothing: str = NOTHING) -> str:
+def check_authority(amount, role: str, levels: list[dict], rule: dict, what: str, nothing: str = NOTHING, *,
+                    may: str = "decide", form=money) -> str:
     """Refuse an amount above the role's limit, and otherwise give the sentence that says how it stands to the limit.
 
     levels is data of the rule, the lowest first: {"role": ..., "limit_usd": ...}, with None for no limit. An amount
     exactly on the limit is within it. The amount is the whole of what the limit is for: where a rule limits a record
-    and not a step, add up what the record already carries first."""
+    and not a step, add up what the record already carries first. what is the thing that comes to the amount, for example
+    "CMC-5170"; may is what the role does with it; form writes an amount the way the system's other reads do."""
     limits = {x["role"]: x["limit_usd"] for x in levels}
     value = Decimal(str(amount))
 
@@ -121,13 +132,13 @@ def check_authority(amount, role: str, levels: list[dict], rule: dict, what: str
     if not within(limit):
         able = [r for r, most in limits.items() if within(most)]
         needs = f"it needs the {' or the '.join(able)}" if able else "no role may do it"
-        raise refuse(f"{what} of {money(amount)} is above the {money(limit)} {_one(role)} may decide under {rule['id']}: "
+        raise refuse(f"{what} comes to {form(amount)}, above the {form(limit)} {_one(role)} may {may} under {rule['id']}: "
                      f"{needs}", nothing)
     if limit is None:
         return f"The {role} has no limit under {rule['id']}."
     if value == Decimal(str(limit)):
-        return f"{money(amount)} is exactly the limit of {_one(role)} under {rule['id']}, and within it."
-    return f"{money(amount)} is within the {money(limit)} of {_one(role)} under {rule['id']}."
+        return f"{form(amount)} is exactly the limit of {_one(role)} under {rule['id']}, and within it."
+    return f"{form(amount)} is within the {form(limit)} of {_one(role)} under {rule['id']}."
 
 
 # ------------------------------------------------------------------ the record and the answer

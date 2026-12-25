@@ -49,7 +49,8 @@ def register(app, ctx: Ctx) -> None:
             rules = st.data["en_control_rules"]
             before = r.get("authority_report")
             if before:
-                raise taken_before(f"{r['id']} was filed with the authority under {before['reference']}", before, NOTHING)
+                raise taken_before(f"A report is filed once under AOR-2, and {r['id']} was filed with the authority as "
+                                   f"{before['reference']}", before, NOTHING)
             saved_draft(r, "triage_drafts", body.draft_version, "safety report triage", NOTHING)
             rows = en_safety.rows_of(r, st.settings.airline_today.isoformat())
             last = rows[-1]  # SRT-3

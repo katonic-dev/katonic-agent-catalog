@@ -36,12 +36,13 @@ def build(ctx: Ctx):
         return st.data
 
     @reg(app, "get", "/bookings", "list_bookings", "List or search the bookings",
-         "List the bookings: id, lead_passenger, party_size (how many passengers the booking holds), segments (the flight "
-         "ids of the journey in order), status and rebookings (each with the flight rebooked from, the flights rebooked "
-         "onto, the seats confirmed and when it was recorded) and compensation_paid (each payment "
-         "that stands). Filters, both optional: a flight the journey holds, and "
-         "words over the id and the lead passenger's name, matching any word. A list that finds nothing answers 200 with "
-         "an empty list and a sentence. It reads only.")
+         "List the bookings: id, lead_passenger, party_size (how many passengers the booking holds), segments (the "
+         "flight ids of the journey in order), status and rebookings (each with the flight rebooked from, the flights "
+         "rebooked onto, the seats confirmed and when it was recorded) and compensation_paid (each payment that "
+         "stands). A rebooking a named person confirmed through this service also has confirmed_by and draft_version, "
+         "and its recorded_at is the company date with no time; the others have a date and a time. Filters, both "
+         "optional: a flight the journey holds, and words over the id and the lead passenger's name, matching any "
+         "word. A list that finds nothing answers 200 with an empty list and a sentence. It reads only.")
     def list_bookings(flight_id: str | None = Query(None, description="Only bookings whose journey holds this flight, for example LEG-4102."),
                       q: str | None = Query(None, description="Words to look for. Any word matches. Leave empty to list everything.")):
         want = set(words(q))
@@ -53,8 +54,10 @@ def build(ctx: Ctx):
                                         f"Looked for: {what}. The passenger system holds no booking that matches."))
 
     @reg(app, "get", "/bookings/{booking_id}", "get_booking", "Get one booking",
-         "Read one booking: id, lead_passenger, party_size, segments, status, rebookings and compensation_paid. An id the "
-         "system does not hold answers 404 with the id written out. It reads only.")
+         "Read one booking: id, lead_passenger, party_size, segments, status, rebookings and compensation_paid. A "
+         "rebooking a named person confirmed through this service has confirmed_by and draft_version, and its "
+         "recorded_at is the company date with no time; the others have a date and a time. An id the system does not "
+         "hold answers 404 with the id written out. It reads only.")
     def get_booking(booking_id: str = Path(..., description="The booking's id, for example BKG-5101.")):
         b = booking_of(d(), booking_id)
         if b is None:

@@ -88,7 +88,8 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "get", "/bag-files", "list_bag_files", "List the delayed bag files",
          "List the delayed bag files the bag service offices opened: id, tag, passenger, flight, the station where the "
          "bag was reported, the day it was reported, whether the file is open, closed or declared lost, and the scans "
-         "recorded since. A filter by station is optional. It reads only.")
+         "recorded since. A file declared lost through this service also has declaration (who declared the bag lost, on "
+         "which day and on which version of the saved follow-up list). A filter by station is optional. It reads only.")
     def list_bag_files(station_id: str | None = Query(None, description="Only the files reported at this station, for example STN-11.")):
         items = [x for x in d().get("ps_bag_files", {}).values()
                  if not station_id or x["reported_at"] == station_id.strip().upper()]

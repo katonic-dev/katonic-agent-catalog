@@ -63,11 +63,12 @@ def granted_by(ext: dict) -> str:
     return f"granted by {ext['by']}" if "draft_version" in ext else f"recorded by the {ext['by']}"
 
 
-def refuse_closed(x: dict) -> None:
+def refuse_closed(x: dict, rule: str = "") -> None:
+    """Refuse a closed defect. rule is the opening words of the refusal where a rule forbids the step."""
     if x.get("closure"):
-        raise taken_before(f"{x['id']} was closed", x["closure"])
+        raise taken_before(f"{rule}{x['id']} was closed", x["closure"])
     if x["status"] != "open":
-        raise refuse(f"{x['id']} is closed already")
+        raise refuse(f"{rule}{x['id']} is closed already")
 
 
 def last_day(d: dict, x: dict) -> str | None:
@@ -160,21 +161,22 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "post", "/deferred-defects/{defect_id}/closure", "close_deferred_defect",
          "Close a deferred defect (change)",
-         "Close one open deferred defect with its rectification and the certifying signature (DER-4), and take the parts of "
-         "its job card from stores (DER-5). Exactly the quantity needed in stores is enough. The answer gives the closure, "
-         "each part taken with what stores hold after it, and how the day stands to the last day of the deferral. An overdue "
-         "deferral can be closed, and so can one not yet due. The closed defect leaves the aircraft's deferral review and "
-         "the work package of its check. It records what an engineer signed: it releases no aircraft to service. Refused "
-         "with 404 for a deferred defect the system does not hold. Refused with 409 when the defect is closed already, when "
-         "no job card is held for it (DER-5), and when stores hold fewer of a part than the card needs, with the part and "
-         "both counts (DER-5). Refused with 422 when the signature is not CE- and four figures, the rectification or the "
-         "name is blank, or a field is missing. After a refusal nothing is changed.")
+         "Close one open deferred defect with its rectification and the certifying signature (DER-4), and take the "
+         "parts of its job card from stores (DER-5). Exactly the quantity needed in stores is enough. The answer "
+         "gives the closure, each part taken with what stores hold after it, and how the day stands to the last day "
+         "of the deferral. An overdue deferral can be closed, and so can one not yet due. The closed defect leaves "
+         "the aircraft's deferral review and the work package of its check. It records what an engineer signed: it "
+         "releases no aircraft to service. Refused with 404 for a deferred defect the system does not hold. Refused "
+         "with 409 when the defect is closed already (DER-4), when no job card is held for it (DER-5), and when "
+         "stores hold fewer of a part than the card needs, with the part and both counts (DER-5). Refused with 422 "
+         "when the signature is not CE- and four figures, the rectification or the name is blank, or a field is "
+         "missing. After a refusal nothing is changed.")
     def close_deferred_defect(body: DefectClosure, defect_id: str = Path(
             ..., description="The deferred defect's id, for example DFR-3121.")):
         with st.lock:
             d, today = st.data, st.settings.airline_today.isoformat()
             x = defect_or_404(d, defect_id)
-            refuse_closed(x)
+            refuse_closed(x, "A deferred defect is closed once under DER-4, and ")
             card = next((c for c in d["en_job_cards"] if c["source"] == x["id"]), None)
             if card is None:
                 raise refuse(f"No job card is held for {x['id']}, and a deferred defect is closed on its job card under DER-5")

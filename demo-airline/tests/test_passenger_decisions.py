@@ -18,7 +18,8 @@ def test_an_officer_accepts_exactly_the_limit_and_the_claim_keeps_the_decision(c
     other = copy.deepcopy(store.data["ps_compensation_claims"]["CMC-5102"])
     open_before = seed_passenger.counts(store.data)["compensation claims awaiting assessment"]
     a = accepted(client, *decision("CMC-5101"))
-    assert a["amount_usd"] == 750 and "USD 750.00 is exactly the limit of a claims officer under PDA-1" in a["message"]
+    assert a["amount_usd"] == 750 and "USD 750 is exactly the limit of a claims officer under PDA-1" in a["message"]
+    assert ".00" not in a["message"], "one form of an amount in one message"
     c = read(client, ELIGIBILITY.format("CMC-5101"))
     assert c["status"] == "accepted, to be paid"
     assert c["decision"] == {"by": "Hester Amblecote", "role": "claims officer", "on": "2026-11-30", "decision": "accepted",
@@ -33,7 +34,7 @@ def test_a_claim_is_decided_once(client, store):
     assert accepted(client, *decision("CMC-5102"))["amount_usd"] == 400
     for again in ("accepted", "declined"):
         refused(client, store, *decision("CMC-5102", again, by="Someone Else"),
-                "CMC-5102 was accepted by Hester Amblecote on 30 Nov 2026")
+                "A claim is decided once under PDA-1, and CMC-5102 was accepted by Hester Amblecote on 30 Nov 2026")
 
 
 @pytest.mark.parametrize("cid, rule", [("CMC-5103", "CE-4"), ("CMC-5104", "CE-2"), ("CMC-5105", "CE-1"), ("CMC-5107", "CE-5")])
@@ -42,24 +43,29 @@ def test_a_claim_with_a_rule_not_met_is_declined_and_not_accepted(client, store,
     refused(client, store, *decision(cid, role=MANAGER), f"{cid} cannot be accepted: {rule} is not met.")
     a = accepted(client, *decision(cid, "declined"))
     assert a["claim"]["status"] == "declined" and a["amount_usd"] == 0
-    refused(client, store, *decision(cid, "declined"), f"{cid} was declined by")
+    refused(client, store, *decision(cid, "declined"), f"PDA-1, and {cid} was declined by")
 
 
 def test_a_claim_with_every_rule_met_is_not_declined(client, store):
     save(client, "CMC-5101")
-    refused(client, store, *decision("CMC-5101", "declined"), "every rule of the charter is met", "USD 750 in all")
+    refused(client, store, *decision("CMC-5101", "declined"),
+            "CMC-5101 cannot be declined under PDA-1: every rule of the charter is met", "USD 750 in all")
 
 
 def test_a_claim_a_rule_cannot_be_told_for_is_not_decided(client, store):
     save(client, "CMC-5106")
     for what in ("accepted", "declined"):
-        refused(client, store, *decision("CMC-5106", what, role=MANAGER), "CE-4", "No cause category is recorded on LEG-4124")
+        refused(client, store, *decision("CMC-5106", what, role=MANAGER),
+                "CMC-5106 can be neither accepted nor declined under PDA-1 while CE-4 and CE-6 cannot be told.",
+                "No cause category is recorded on LEG-4124")
 
 
 def test_above_the_limit_the_manager_decides(client, store):
     cid = arrive(client, "compensation-claim")
     save(client, cid)
-    refused(client, store, *decision(cid), "USD 1,000.00 is above the USD 750.00", "PDA-1", "claims manager")
+    assert refused(client, store, *decision(cid)) == (
+        "CMC-5170 comes to USD 1,000, above the USD 750 a claims officer may accept under PDA-1: it needs the claims "
+        "manager. Nothing was changed.")
     a = accepted(client, *decision(cid, role=MANAGER))
     assert cid == "CMC-5170" and a["amount_usd"] == 1000
 
@@ -119,17 +125,18 @@ def test_a_claim_in_order_is_accepted_whole(client):
 def test_items_with_no_receipt_are_left_out(client):
     save(client, "BGC-5203")
     a = accepted(client, *decision("BGC-5203"))
-    assert a["amount_usd"] == 60 and "USD 60.00 of the USD 660.00 claimed" in a["message"]
+    assert a["amount_usd"] == 60 and "USD 60 of the USD 660 claimed" in a["message"]
     assert counted(a) == {"Business suit": False, "Shoes": False, "Toiletries": True}
-    assert "Left out: Business suit, USD 420.00" in a["message"]
+    assert "Left out: Business suit, USD 420: claimed at more than USD 100" in a["message"]
 
 
 def test_a_claim_above_the_limit_is_accepted_up_to_it_by_the_manager(client, store):
     save(client, "BGC-5204")
-    refused(client, store, *decision("BGC-5204"), "USD 1,800.00 is above the USD 750.00", "baggage claims manager")
+    refused(client, store, *decision("BGC-5204"), "BGC-5204 comes to USD 1,800, above the USD 750 a baggage claims officer may "
+                                                  "accept under PDA-1: it needs the baggage claims manager.")
     a = accepted(client, *decision("BGC-5204", role=MANAGER))
-    assert a["amount_usd"] == 1800 and "one claim is accepted for at most USD 1,800.00 (PDA-2)" in a["message"]
-    refused(client, store, *decision("BGC-5204", role=MANAGER), "BGC-5204 was accepted by")
+    assert a["amount_usd"] == 1800 and "one claim is accepted for at most USD 1,800 (PDA-2)" in a["message"]
+    refused(client, store, *decision("BGC-5204", role=MANAGER), "PDA-1, and BGC-5204 was accepted by")
 
 
 @pytest.mark.parametrize("cid, rule", [("BGC-5202", "BG-2"), ("BGC-5205", "BG-3")])
@@ -148,12 +155,12 @@ def test_with_only_receipts_or_the_limit_not_met_the_claim_may_be_declined(clien
 def test_a_baggage_claim_with_no_tracing_record_is_not_decided(client, store):
     save(client, "BGC-5206")
     for what in ("accepted", "declined"):
-        refused(client, store, *decision("BGC-5206", what), "BG-2 and BG-3 cannot be told")
+        refused(client, store, *decision("BGC-5206", what), "under PDA-1 while BG-2 and BG-3 cannot be told")
 
 
 def test_a_baggage_claim_in_order_is_not_declined(client, store):
     save(client, "BGC-5201")
-    refused(client, store, *decision("BGC-5201", "declined"), "USD 205.00 can be accepted")
+    refused(client, store, *decision("BGC-5201", "declined"), "BGC-5201 cannot be declined under PDA-1", "USD 205 can be accepted")
 
 
 def test_the_claims_on_one_tag_share_one_limit(client, store):
@@ -163,9 +170,9 @@ def test_the_claims_on_one_tag_share_one_limit(client, store):
     accepted(client, *decision("BGC-5201"))
     a = accepted(client, *decision(first))
     assert (first, a["amount_usd"], a["accepted_on_the_tag_usd"]) == ("BGC-5270", 30, 235)
-    refused(client, store, *decision(second), "USD 890.00 is above the USD 750.00")
+    refused(client, store, *decision(second), "comes to USD 890, above the USD 750 ")
     accepted(client, *decision("BGC-5204", role=MANAGER))
-    refused(client, store, *decision(second, role=MANAGER), "tag 400104 (BGC-5204) come to USD 1,800.00", "nothing is left")
+    refused(client, store, *decision(second, role=MANAGER), "tag 400104 (BGC-5204) come to USD 1,800,", "nothing is left")
     assert "nothing is left" in accepted(client, *decision(second, "declined"))["message"]
 
 
@@ -176,8 +183,24 @@ def test_an_item_counted_on_one_claim_is_not_counted_on_the_next(client):
     assert accepted(client, *decision(second, role=MANAGER))["amount_usd"] == 890
     a = accepted(client, *decision("BGC-5204", role=MANAGER))
     assert a["amount_usd"] == 910 and counted(a) == {"Suitcase": False, "Camera": True, "Clothes": False}
-    assert "USD 910.00 is left for the tag after BGC-5271 (PDA-3)" in a["message"]
+    assert "USD 910 is left for the tag after BGC-5271 (PDA-3)" in a["message"]
     assert a["accepted_on_the_tag_usd"] == 1800
+
+
+def test_the_two_claims_on_tag_400103_in_either_order(client, store):
+    """BGC-5203 has USD 60 to accept and BGC-5272 USD 1,800, on one tag with USD 1,800 in all."""
+    for first in ("BGC-5203", "BGC-5272"):
+        set_day(store, store.settings.airline_today)
+        assert [arrive(client, "baggage-claim") for _ in range(3)][2] == "BGC-5272"
+        save(client, "BGC-5203"), save(client, "BGC-5272")
+        if first == "BGC-5203":
+            assert accepted(client, *decision("BGC-5203"))["amount_usd"] == 60
+            a = accepted(client, *decision("BGC-5272", role=MANAGER))
+            assert (a["amount_usd"], a["accepted_on_the_tag_usd"]) == (1740, 1800)
+            assert "USD 1,740 is left for the tag after BGC-5203 (PDA-3)" in a["message"]
+        else:
+            assert accepted(client, *decision("BGC-5272", role=MANAGER))["amount_usd"] == 1800
+            refused(client, store, *decision("BGC-5203"), "tag 400103 (BGC-5272) come to USD 1,800, and nothing is left", "PDA-3")
 
 
 def test_a_claim_with_every_item_counted_before_is_declined(client, store):
@@ -193,10 +216,10 @@ def test_an_item_and_a_claim_exactly_on_their_limits_count(client, store):
     save(client, cid)
     rows = read(client, f"/baggage-claims/{cid}/assessment")["added_by_the_system"]["rows"]
     assert [r["standing"] for r in rows] == ["met"] * 5 and "exactly the limit" in rows[4]["sentence"]
-    refused(client, store, *decision(cid), "USD 1,800.00 is above")
+    refused(client, store, *decision(cid), "comes to USD 1,800, above")
     a = accepted(client, *decision(cid, role=MANAGER))
     assert cid == "BGC-5272" and a["amount_usd"] == 1800 and all(counted(a).values())
-    assert "at exactly USD 100.00" in a["items"][0]["why"]
+    assert "at exactly USD 100 (PDA-2)" in a["items"][0]["why"]
 
 
 def test_one_dollar_over_each_limit(client, store):
@@ -208,13 +231,16 @@ def test_one_dollar_over_each_limit(client, store):
     claim = store.data["ps_baggage_claims"]["BGC-5204"]
     claim["items"] = [{"item": "Coat", "amount_usd": 751, "receipt": True}]
     save(client, "BGC-5204")
-    refused(client, store, *decision("BGC-5204"), "USD 751.00 is above the USD 750.00")
+    refused(client, store, *decision("BGC-5204"), "comes to USD 751, above the USD 750 ")
 
 
 def test_the_desk_rules_are_listed_with_their_figures(client):
     r = read(client, "/desk-rules")
     assert [x["id"] for x in r["items"]] == ["PDA-1", "PDA-2", "PDA-3", "PDA-4", "PDA-5", "PDA-6"]
     assert r["items"][0]["compensation_levels"][0] == {"role": "claims officer", "limit_usd": 750}
+    for words in ("except one with every rule of the charter met and an amount to accept",
+                  "While a rule of the charter cannot be told, a claim is neither accepted nor declined."):
+        assert words in str(r["items"][0]), words
 
 
 # ------------------------------------------------------------------ the dates

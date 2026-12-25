@@ -18,7 +18,8 @@ from ..common import Ctx, ForgivingModel, reg
 from . import ps_baggage, ps_compensation
 from .decisions import (DraftVersion, StaffName, WrittenText, applied, check_authority, refuse, register_rules, saved_draft,
                         stamp, taken_before, tidy)
-from .shared import as_received, join, money, plural
+from .ps_baggage import usd
+from .shared import as_received, join, plural
 
 RECEIVED, TO_PAY, DECLINED, PAID = "received, awaiting assessment", "accepted, to be paid", "declined", "paid"
 
@@ -51,7 +52,7 @@ def accepted_of(c: dict) -> dict | None:
 
 def not_decided_before(c: dict) -> None:
     if c.get("decision"):
-        raise taken_before(f"{c['id']} was {c['decision']['decision']}", c["decision"])
+        raise taken_before(f"A claim is decided once under PDA-1, and {c['id']} was {c['decision']['decision']}", c["decision"])
 
 
 def rule_ids(rows: list[dict], standing: str) -> list[str]:
@@ -69,7 +70,7 @@ def are(ids: list[str]) -> str:
 def told(c: dict, rows: list[dict]) -> None:
     unknown = rule_ids(rows, "cannot tell")
     if unknown:
-        raise refuse(f"{c['id']} can be neither accepted nor declined while {join(unknown)} cannot be told. "
+        raise refuse(f"{c['id']} can be neither accepted nor declined under PDA-1 while {join(unknown)} cannot be told. "
                      f"{sentences(rows, unknown)}")
 
 
@@ -104,9 +105,9 @@ def supported(d: dict, c: dict) -> dict:
             counted, why = True, "a receipt is held"
         elif i["amount_usd"] <= free:
             edge = "exactly" if i["amount_usd"] == free else "not more than"
-            counted, why = True, f"no receipt is needed at {edge} {money(free)} (PDA-2)"
+            counted, why = True, f"no receipt is needed at {edge} {usd(free)} (PDA-2)"
         else:
-            counted, why = False, f"claimed at more than {money(free)} with no receipt (PDA-2)"
+            counted, why = False, f"claimed at more than {usd(free)} with no receipt (PDA-2)"
         items.append({"item": i["item"], "amount_usd": i["amount_usd"], "counted": counted, "why": why})
     total = sum(i["amount_usd"] for i in items if i["counted"])
     on_tag = sum(x["decision"]["amount_usd"] for x in others)
@@ -117,13 +118,13 @@ def supported(d: dict, c: dict) -> dict:
 
 
 def items_sentence(s: dict) -> str:
-    out = [f"{i['item']}, {money(i['amount_usd'])}: {i['why']}" for i in s["items"] if not i["counted"]]
+    out = [f"{i['item']}, {usd(i['amount_usd'])}: {i['why']}" for i in s["items"] if not i["counted"]]
     text = f"Left out: {'; '.join(out)}." if out else "Every item counts."
     if s["amount_usd"] < s["counted_usd"]:
-        text += (f" The items that count come to {money(s['counted_usd'])}; "
-                 + (f"one claim is accepted for at most {money(s['claim_limit_usd'])} (PDA-2)."
+        text += (f" The items that count come to {usd(s['counted_usd'])}; "
+                 + (f"one claim is accepted for at most {usd(s['claim_limit_usd'])} (PDA-2)."
                     if s["claim_limit_usd"] <= s["left_on_the_tag_usd"] else
-                    f"{money(s['left_on_the_tag_usd'])} is left for the tag after {join(s['claims_accepted_before_on_the_tag'])} "
+                    f"{usd(s['left_on_the_tag_usd'])} is left for the tag after {join(s['claims_accepted_before_on_the_tag'])} "
                     "(PDA-3)."))
     return text
 
@@ -142,14 +143,15 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "post", "/compensation-claims/{claim_id}/decision", "decide_compensation_claim",
          "Record the claims officer's decision on a compensation claim (change)",
          "Record the decision of a named claims officer or claims manager on one compensation claim, made on a saved "
-         "assessment. The rules CE-1 to CE-6 are measured again on the records as they stand, and the amount of an accepted "
-         "claim is worked out by CE-6. The status becomes accepted, to be paid, or declined, and the claim keeps the "
-         "decision with its amount, reason, person, role, day and draft version. It pays nothing. An id the system does "
-         "not hold answers 404. Refused with 409, and nothing changed: a claim decided before; no saved assessment with "
-         "that version; accepting or declining while a rule cannot be told; accepting with a rule not met; accepting when "
-         "another claim is accepted for the same flight of the same booking (PDA-6); declining with every rule met and no "
-         "such other claim; accepting more than the role may (PDA-1: a claims officer up to USD 750, exactly USD 750 "
-         "included; above it the claims manager). A blank name or reason answers 422.")
+         "assessment. The rules CE-1 to CE-6 are measured again on the records as they stand, and the amount of an "
+         "accepted claim is worked out by CE-6. The status becomes accepted, to be paid, or declined, and the claim "
+         "keeps the decision with its amount, reason, person, role, day and draft version. It pays nothing. An id the "
+         "system does not hold answers 404. Refused with 409, and nothing changed: a claim decided before (PDA-1); no "
+         "saved assessment with that version; accepting or declining while a rule cannot be told (PDA-1); accepting "
+         "with a rule not met; accepting when another claim is accepted for the same flight of the same booking "
+         "(PDA-6); declining with every rule met and no such other claim (PDA-1); accepting more than the role may "
+         "(PDA-1: a claims officer up to USD 750, exactly USD 750 included; above it the claims manager). A blank name "
+         "or reason answers 422.")
     def decide_compensation_claim(body: CompensationDecision,
                                   claim_id: str = Path(..., description="The claim's id, for example CMC-5101.")):
         with st.lock:
@@ -169,34 +171,36 @@ def register(app, ctx: Ctx) -> None:
                     raise refuse(f"{c['id']} cannot be accepted: {same}")
                 amount = next(r["facts"]["amount_usd"] for r in rows if r["item"].startswith("CE-6 "))
                 rule = d()["ps_desk_rules"]["PDA-1"]
-                words = check_authority(amount, body.role, rule["compensation_levels"], rule, f"Accepting {c['id']}")
+                words = check_authority(amount, body.role, rule["compensation_levels"], rule, c["id"], may="accept", form=usd)
             elif not failed and not other:
-                raise refuse(f"{c['id']} cannot be declined: every rule of the charter is met. {sentences(rows, ['CE-6'])}")
+                raise refuse(f"{c['id']} cannot be declined under PDA-1: every rule of the charter is met. "
+                             f"{sentences(rows, ['CE-6'])}")
             c["decision"] = stamp(ctx, body.decided_by, body.role, decision=body.decision, amount_usd=amount,
                                   reason=body.reason, draft_version=body.draft_version)
             c["status"] = TO_PAY if body.decision == "accepted" else DECLINED
             st.save()
             why = sentences(rows, ["CE-6"]) if body.decision == "accepted" else (sentences(rows, failed) or f"{same}.")
-            said = f"{c['id']} is accepted for {money(amount)}, to be paid." if amount else f"{c['id']} is declined."
+            said = f"{c['id']} is accepted for {usd(amount)}, to be paid." if amount else f"{c['id']} is declined."
             return applied(c["id"], f"{said} {why}{' ' + words if words else ''} Nothing was paid.",
                            claim=as_received(c, ps_compensation.OWN), amount_usd=amount,
                            standing_by_item={r["item"]: r["standing"] for r in rows})
 
     @reg(app, "post", "/baggage-claims/{claim_id}/decision", "decide_baggage_claim",
          "Record the baggage claims officer's decision on a baggage claim (change)",
-         "Record the decision of a named baggage claims officer or baggage claims manager on one baggage claim, made on a "
-         "saved assessment. The rules BG-1 to BG-5 are measured again on the records as they stand, and the answer lists "
-         "each item as counted or left out, with the reason. An accepted claim needs BG-1, BG-2 and BG-3 met. BG-4 or BG-5 "
-         "not met does not stop an acceptance: PDA-2 lets the claim be accepted for the items that count (with a receipt, or "
-         "at USD 100 or less without one), up to USD 1,800, and PDA-3 for what is left of USD 1,800 on the bag's tag. A part "
-         "of what was claimed is an acceptance. With BG-4 or BG-5 not met the claim may also be declined. The status "
-         "becomes accepted, to be paid, or declined, and the claim keeps the decision with its amount, items, reason, "
-         "person, role, day and draft version. It pays nothing. An id the system does not hold answers 404. Refused with "
-         "409, and nothing changed: a claim decided before; no saved assessment with that version; accepting or declining "
-         "while a rule cannot be told; accepting with BG-1, BG-2 or BG-3 not met; accepting when nothing is left for the "
-         "tag or no item counts; declining with every rule met and an amount to accept; accepting more than the role may "
-         "(PDA-1: a baggage claims officer up to USD 750, exactly USD 750 included; above it the baggage claims manager). A "
-         "blank name or reason answers 422.")
+         "Record the decision of a named baggage claims officer or baggage claims manager on one baggage claim, made "
+         "on a saved assessment. The rules BG-1 to BG-5 are measured again on the records as they stand, and the "
+         "answer lists each item as counted or left out, with the reason. An accepted claim needs BG-1, BG-2 and BG-3 "
+         "met. BG-4 or BG-5 not met does not stop an acceptance: PDA-2 lets the claim be accepted for the items that "
+         "count (with a receipt, or at USD 100 or less without one), up to USD 1,800, and PDA-3 for what is left of "
+         "USD 1,800 on the bag's tag. A part of what was claimed is an acceptance. With BG-4 or BG-5 not met the "
+         "claim may also be declined. The status becomes accepted, to be paid, or declined, and the claim keeps the "
+         "decision with its amount, items, reason, person, role, day and draft version. It pays nothing. An id the "
+         "system does not hold answers 404. Refused with 409, and nothing changed: a claim decided before (PDA-1); no "
+         "saved assessment with that version; accepting or declining while a rule cannot be told (PDA-1); accepting "
+         "with BG-1, BG-2 or BG-3 not met; accepting when nothing is left for the tag or no item counts; declining "
+         "with every rule met and an amount to accept (PDA-1); accepting more than the role may (PDA-1: a baggage "
+         "claims officer up to USD 750, exactly USD 750 included; above it the baggage claims manager). A blank name "
+         "or reason answers 422.")
     def decide_baggage_claim(body: BaggageDecision,
                              claim_id: str = Path(..., description="The claim's id, for example BGC-5201.")):
         with st.lock:
@@ -210,8 +214,8 @@ def register(app, ctx: Ctx) -> None:
             before = join(s["claims_accepted_before_on_the_tag"])
             if s["left_on_the_tag_usd"] == 0:
                 none = (f"the claims accepted on tag {c['tag']} ({before}) come to "
-                        f"{money(s['accepted_before_on_the_tag_usd'])}, and nothing is left of the "
-                        f"{money(d()['ps_desk_rules']['PDA-3']['tag_limit_usd'])} PDA-3 allows for one tag")
+                        f"{usd(s['accepted_before_on_the_tag_usd'])}, and nothing is left of the "
+                        f"{usd(d()['ps_desk_rules']['PDA-3']['tag_limit_usd'])} PDA-3 allows for one tag")
             else:
                 none = "no item counts. " + items_sentence(s)
             amount, words = 0, ""
@@ -222,17 +226,17 @@ def register(app, ctx: Ctx) -> None:
                 if not amount:
                     raise refuse(f"{c['id']} cannot be accepted: {none}")
                 rule = d()["ps_desk_rules"]["PDA-1"]
-                words = check_authority(amount, body.role, rule["baggage_levels"], rule, f"Accepting {c['id']}")
+                words = check_authority(amount, body.role, rule["baggage_levels"], rule, c["id"], may="accept", form=usd)
             elif not failed and s["amount_usd"]:
-                raise refuse(f"{c['id']} cannot be declined: no rule of the charter stands against it, and "
-                             f"{money(s['amount_usd'])} can be accepted")
+                raise refuse(f"{c['id']} cannot be declined under PDA-1: no rule of the charter stands against it, and "
+                             f"{usd(s['amount_usd'])} can be accepted")
             c["decision"] = stamp(ctx, body.decided_by, body.role, decision=body.decision, amount_usd=amount,
                                   items=s["items"], reason=body.reason, draft_version=body.draft_version)
             c["status"] = TO_PAY if body.decision == "accepted" else DECLINED
             st.save()
             if body.decision == "accepted":
-                part = f" of the {money(s['claimed_usd'])} claimed" if amount < s["claimed_usd"] else ""
-                said = f"{c['id']} is accepted for {money(amount)}{part}, to be paid. {items_sentence(s)} {words}"
+                part = f" of the {usd(s['claimed_usd'])} claimed" if amount < s["claimed_usd"] else ""
+                said = f"{c['id']} is accepted for {usd(amount)}{part}, to be paid. {items_sentence(s)} {words}"
             else:
                 said = f"{c['id']} is declined. {sentences(rows, failed) or (none[0].upper() + none[1:]).rstrip('.') + '.'}"
             return applied(c["id"], f"{said} Nothing was paid.", claim=as_received(c, ps_baggage.OWN), amount_usd=amount,

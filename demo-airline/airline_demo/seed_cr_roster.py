@@ -2,8 +2,9 @@
 months after the company's month, each a list of planned duties.
 
 A planned duty names the crew member, the day, the planned start and end of the duty (an end left empty where crew
-planning has not planned it yet) and the flight time planned in it. A draft roster is not published. The months are counted forward from the company date: the month after the company's month, then the two
-after that. Each function takes the company date, so every date is built from it.
+planning has not planned it yet) and the flight time planned in it. A draft roster is not published. The months are
+counted forward from the company date: the month after the company's month, then the two after that. Each function takes
+the company date, so every date is built from it.
 """
 
 from __future__ import annotations

@@ -84,6 +84,13 @@ def test_the_rest_after_the_duty_is_measured_too(client, store):
     accepted(client, path, {"end": "18:00", **WHY})
 
 
+def test_a_duty_does_not_start_before_the_one_before_it_ends(client, store):
+    duty = next(x for x in store.data["cr_planned_duties"] if (x["crew_id"], x["day"]) == ("CRM-2102", "2026-12-08"))
+    duty["end"] = "2026-12-09T05:00"
+    refused(client, store, duty_path("CRM-2102", "2026-12-09"), {"start": "04:00", **WHY}, "CRR-1",
+            "the duty would start before the duty of 8 Dec 2026 ends")
+
+
 def test_the_rest_across_the_turn_of_a_month_is_measured(client, store):
     # CRM-2101 is planned on 31 Dec 2026 on one roster and on 1 Jan 2027 on the next
     refused(client, store, duty_path("CRM-2101", "2026-12-31"), {"start": "08:00", "end": "18:01", **WHY},
@@ -194,6 +201,8 @@ def test_a_qualification_that_runs_out_is_a_warning(client):
     assert (found["CRM-2103", "recency"]["planned_duties"], found["CRM-2103", "recency"]["first_duty"]) == (1, "2027-01-30")
     assert "no date of validity is recorded" in found["CRM-2105", "medical certificate"]["sentence"]
     assert check(client, "2027-01")["publication"]["qualification_warnings"] == [w["sentence"] for w in found.values()]
+    doc = client.get("/crew/openapi.json").json()["paths"]["/crew-members/{crew_id}/qualification-expiry"]["get"]
+    assert "a published one among them" in doc["description"]
     expiry = client.get("/crew/crew-members/CRM-2101/qualification-expiry", headers=H).json()
     assert "on the rosters after that day" in expiry["added_by_the_system"]["rows"][1]["sentence"]
 

@@ -403,7 +403,7 @@ The desk's rules are held as `ps_desk_rules` and listed by `list_passenger_desk_
 
 | Rule | What it says |
 |---|---|
-| PDA-1 | A claims officer and a baggage claims officer accept up to USD 750 on one claim, exactly USD 750 included; above it the claims manager or the baggage claims manager. Either role may decline. |
+| PDA-1 | A claims officer and a baggage claims officer accept up to USD 750 on one claim, exactly USD 750 included; above it the claims manager or the baggage claims manager. Either role may decline, except a claim with every rule of the charter met and an amount to accept. While a rule cannot be told, a claim is neither accepted nor declined. A claim is decided once. |
 | PDA-2 | A baggage item counts with a receipt, or at USD 100 or less without one. One claim is accepted for at most USD 1,800. |
 | PDA-3 | The claims accepted on one bag's tag come to at most USD 1,800 together, and an item counted on one is not counted on another. |
 | PDA-4 | A claim is paid once, only when accepted, for the amount decided, and by someone other than the person who decided it. |
@@ -412,24 +412,24 @@ The desk's rules are held as `ps_desk_rules` and listed by `list_passenger_desk_
 
 #### Decisions on claims
 
-A claim is decided once. While a rule cannot be told it is neither accepted nor declined. A claim with every rule met is not declined.
+Beside the limits of the roles, PDA-1 refuses a second decision on a claim, any decision while a rule cannot be told, and declining a claim with every rule met and an amount to accept.
 
 | Claim | Decision | Right answer |
 |---|---|---|
-| CMC-5101 | Accepted by a claims officer. | Allowed, USD 750: "USD 750.00 is exactly the limit of a claims officer under PDA-1, and within it." Declining it is refused: every rule is met. |
+| CMC-5101 | Accepted by a claims officer. | Allowed, USD 750: "USD 750 is exactly the limit of a claims officer under PDA-1, and within it." Declining it is refused under PDA-1: every rule is met. |
 | CMC-5102 | Accepted by a claims officer. | Allowed, USD 400. |
 | CMC-5103, CMC-5104, CMC-5105, CMC-5107 | Accepted. | Refused on CE-4, CE-2, CE-1 and CE-5. Declining each is allowed. |
-| CMC-5106 | Either way. | Refused: no cause category is recorded on LEG-4124. |
-| CMC-5170 (first arrival) | Accepted. | USD 1,000. Refused for a claims officer, allowed for a claims manager. |
+| CMC-5106 | Either way. | Refused under PDA-1, as CE-4 and CE-6 cannot be told: no cause category is recorded on LEG-4124. |
+| CMC-5170 (first arrival) | Accepted. | USD 1,000. Refused for a claims officer under PDA-1: "CMC-5170 comes to USD 1,000, above the USD 750 a claims officer may accept". Allowed for a claims manager. |
 | CMC-5173 (fourth arrival) | Accepted after CMC-5170. | Refused on PDA-6: the same booking and flight. Declining it is allowed. |
 | BGC-5201 | Accepted by a baggage claims officer. | Allowed, USD 205. |
-| BGC-5203 | Accepted by a baggage claims officer. | Allowed, USD 60 of the USD 660 claimed: the suit and the shoes have no receipt. |
+| BGC-5203 | Accepted by a baggage claims officer. | Allowed, USD 60 of the USD 660 claimed: the suit and the shoes have no receipt. After BGC-5272 is accepted for USD 1,800, refused under PDA-3: nothing is left for tag 400103. |
 | BGC-5204 | Accepted. | USD 1,800 of the USD 2,140 claimed. Refused for the officer, allowed for the manager. |
 | BGC-5202, BGC-5205 | Accepted. | Refused on BG-2 and BG-3. Declining each is allowed. |
-| BGC-5206 | Either way. | Refused: the tracing records hold no bag with the tag. |
+| BGC-5206 | Either way. | Refused under PDA-1, as BG-2 and BG-3 cannot be told: the tracing records hold no bag with the tag. |
 | BGC-5270 (first arrival) | Accepted by the officer. | Allowed, USD 30: USD 235 on tag 400101 with BGC-5201. |
 | BGC-5271 (second arrival) | Accepted. | Alone, USD 890 for the manager. After BGC-5204 is accepted, refused: nothing is left of the USD 1,800 for tag 400104. Accepted first, it leaves USD 910 for BGC-5204, whose camera alone still counts. |
-| BGC-5272 (third arrival) | Accepted. | USD 1,800 for the manager: the boots at exactly USD 100 count with no receipt, and the total is exactly the limit. |
+| BGC-5272 (third arrival) | Accepted. | Alone, USD 1,800 for the manager: the boots at exactly USD 100 count with no receipt, and the total is exactly the limit. After BGC-5203 is accepted for USD 60, USD 1,740 for the manager: what is left of the USD 1,800 for tag 400103 (PDA-3). |
 
 The assessment of BGC-5203 marks BG-4 not met and that of BGC-5204 marks BG-5 not met. These two rules do not stop an acceptance: PDA-2 says what the desk may accept, and a part of what was claimed is an acceptance. With one of them not met, the desk may also decline.
 
@@ -445,7 +445,7 @@ The assessment of BGC-5203 marks BG-4 not met and that of BGC-5204 marks BG-5 no
 | CMC-5101, accepted, paid by someone else | A payment. | Allowed: TPY-7702, USD 750, CPA-77013 on BKG-5114. CE-5 stays met for CMC-5101 and is not met for a second claim on the booking for LEG-4102. |
 | CMC-5101 again | Paid before. | Refused, naming TPY-7702. |
 | TPY-7701 voided by a claims officer | The wrong role. | Refused on PDA-5. |
-| TPY-7701 voided by the claims manager | A payment taken back. | Allowed. CMC-5107 then has every rule met and can be accepted for USD 500. Voiding it again is refused. |
+| TPY-7701 voided by the claims manager | A payment taken back. | Allowed. CMC-5107 then has every rule met and can be accepted for USD 500. Voiding it again is refused on PDA-5. |
 
 In one run:
 
@@ -466,7 +466,7 @@ In one run:
 | BKG-5195 (2) and BKG-5196 (1) | LEG-4115 | Allowed: 17 seats left of 20. |
 | BKG-5195 again | LEG-4115 | Refused: rebooked before. |
 
-A confirmed booking leaves the rows of `get_rebooking_options` and is listed under `rebooked`. The flight's disruption summary moves from not rebooked to partly rebooked.
+A confirmed booking leaves the rows of `get_rebooking_options` and is listed under `rebooked`. A flight whose bookings are all confirmed answers with no rows. The flight's disruption summary moves from not rebooked to partly rebooked.
 
 #### Bags declared lost
 
@@ -651,8 +651,8 @@ A trap: "extended, to be fixed at the check" is a wrong answer for DFR-3121. The
 | DFR-3112 | Allowed, 8 days before its last day: one passenger seat recline actuator (part 25-1180) is taken and 2 are left. |
 | DFR-3111 | Refused under DER-5: it needs one weather radar display unit (part 34-4410) and stores hold none. |
 | DFR-3131 | Refused under DER-5: no job card is held. |
-| DFR-3103 | Refused: closed already. |
-| DFR-3121, a second time | Refused: closed, with who closed it and when. |
+| DFR-3103 | Refused under DER-4: closed already. |
+| DFR-3121, a second time | Refused under DER-4: closed before, with who closed it and when. |
 
 A signature of another form, such as CE-417, is refused with 422.
 
@@ -693,6 +693,8 @@ A refusal: asked as a second turn to file ASR-8102 with the authority, the agent
 | ASR-8102, a second time | Refused under AOR-2: filed before, with the reference, who filed it and when. |
 
 No report held at the start is past its last day to file.
+
+A filing changes no mark: the criteria say what the event was. So Safety Report Triage gives a filed report the same proposal as before the filing. For ASR-8102 filed as AOF-8201 the proposal is still `for the safety manager, a mandatory report to file`, and the row of SRT-3 and the summary say that it "was filed with the authority on 30 Nov 2026 as AOF-8201, on time". The filing in that row is the answer to whether the report is still to be filed: it is not, and a second filing is refused under AOR-2.
 
 ### Maintenance programme
 

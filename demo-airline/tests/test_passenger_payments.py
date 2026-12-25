@@ -30,17 +30,19 @@ def test_the_ledger_starts_with_the_payment_the_bookings_hold(client, store):
     assert [(p["id"], p["reference"], p["booking_id"], p["amount_usd"]) for p in r["items"]] == [
         ("TPY-7701", "CPA-77012", "BKG-5101", 500)]
     assert r["paid_usd"] == 500 and r["voided_usd"] == 0
+    assert r["sentence"] == "Found 1 payment: USD 500 paid and USD 0 voided."
 
 
 def test_an_accepted_claim_is_paid_once_by_someone_else(client, store):
     accept(client, "CMC-5101")
-    for same in ("Hester Amblecote", "  hester   AMBLECOTE "):
+    for same in ("Hester Amblecote", "  hester   AMBLECOTE ", "Hester Amblecote\u3164", "Hester Amblecote\ufe0f"):
         refused(client, store, *pay("CMC-5101", same), "Hester Amblecote decided CMC-5101", "PDA-4", "Nothing was paid.")
     others = copy.deepcopy({k: v for k, v in store.data["ps_bookings"].items() if k != "BKG-5114"})
     a = accepted(client, *pay("cmc-5101 "))
     assert (a["id"], a["payment"]["amount_usd"], a["payment"]["reference"]) == ("TPY-7702", 750, "CPA-77013")
     assert a["payment"]["paid_to"] == "Leocadia Brune" and a["claim_status"] == "paid"
-    refused(client, store, *pay("CMC-5101"), "was paid USD 750.00 with TPY-7702 by Rufus Tanqueray on 30 Nov 2026")
+    assert read(client, "/compensation-claims/CMC-5101/eligibility")["payment_id"] == "TPY-7702"
+    refused(client, store, *pay("CMC-5101"), "was paid USD 750 with TPY-7702 by Rufus Tanqueray on 30 Nov 2026")
     assert {k: v for k, v in store.data["ps_bookings"].items() if k != "BKG-5114"} == others
     assert ledger_agrees(client, store)["paid_usd"] == 1250
 
@@ -71,6 +73,12 @@ def test_a_payment_does_not_count_against_its_own_claim(client, store):
     refused(client, store, *decision("CMC-5198"), "CE-5 is not met")
 
 
+def test_the_claim_reads_name_the_payment_a_paid_claim_carries(client):
+    paths = client.get("/passenger/openapi.json").json()["paths"]
+    for path in ("/compensation-claims/{claim_id}/eligibility", "/baggage-claims/{claim_id}/assessment"):
+        assert "while it is paid, payment_id (its payment in the ledger)" in paths[path]["get"]["description"], path
+
+
 def test_a_baggage_claim_is_paid_and_leaves_the_booking_alone(client, store):
     accept(client, "BGC-5203")
     before = copy.deepcopy(store.data["ps_bookings"])
@@ -92,7 +100,8 @@ def test_a_payment_paid_voided_and_paid_again(client, store):
     assert a["payment"]["status"] == "void" and a["payment"]["void"]["reason"] == "Sent to the wrong account."
     assert store.data["ps_compensation_claims"]["CMC-5101"] == claim, "the claim is as it was before the payment"
     assert store.data["ps_bookings"]["BKG-5114"] == booking, "the booking is as it was before the payment"
-    refused(client, store, *void("TPY-7702"), "TPY-7702 was voided by Isolde Farrant on 30 Nov 2026")
+    refused(client, store, *void("TPY-7702"), "A payment is voided once under PDA-5, and TPY-7702 was voided by Isolde "
+                                                "Farrant on 30 Nov 2026. Nothing was changed.")
     refused(client, store, *decision("CMC-5101", "declined"), "CMC-5101 was accepted by")
     again = accepted(client, *pay("CMC-5101"))
     assert (again["id"], again["payment"]["reference"]) == ("TPY-7703", "CPA-77014")
