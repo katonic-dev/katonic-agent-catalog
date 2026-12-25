@@ -28,21 +28,24 @@ AUTHORITY_RULES = [
     ("AR-7", "Renewing an override", ("operations",),
      "An area authority removes or renews an override. It is renewed only while in date, for a covered system, with a risk "
      "assessment and a measure, for no more than 7 days from the company date. Exactly 7 days is within the rule. An override "
-     "past its expiry is removed."),
+     "past its expiry is removed. A removal says how the system was put back in service."),
     ("AR-8", "Steps of a change", ("operations",),
      "The reviews of a change are recorded before the approvals still missing, each by the holder of the authority it is named "
      "for. A HAZOP is recorded by the process safety engineer and a pre-start-up review by the area supervisor, each with its "
      "reference."),
     ("AR-9", "Deciding a change", ("operations",),
-     "A change is approved by the last approver its risk class names in MC-3, who is not its owner."),
+     "A change is approved by the last approver its risk class names in MC-3, who is not its owner. The same approver "
+     "may reject it. A change with no risk class is only rejected, by any approver MC-3 names. A rejection gives its reason."),
     ("AR-10", "Granting a deferral", ("integrity",),
      "A deferral is granted only on a complete request and for no more than MDR-4 allows. A repeat deferral needs written "
-     "grounds."),
+     "grounds. The day granted is no later than the request asks, after the task's present due day and not before the company "
+     "date. A refusal gives its reason."),
     ("AR-11", "Accepting a well test", ("hydrocarbons",),
      "A well test is accepted only when the rules can judge it and every reading is there. A change of rate to query needs its "
-     "answer in writing."),
+     "answer in writing. A rejection gives its reason."),
     ("AR-12", "Accepting a nomination", ("hydrocarbons",),
-     "An accepted nomination takes its slot, its vessel for the laycan and its barrels. Another nomination counts them as gone."),
+     "An accepted nomination takes its slot, its vessel for the laycan and its barrels. Another nomination counts them as gone. "
+     "A rejection gives its reason."),
     ("AR-13", "Approving a billing", ("hydrocarbons",),
      "A billing is approved only with nothing to query. The joint venture accountant approves up to USD 150,000, exactly that "
      "included; the finance manager approves more. An approved line uses up its budget for every other billing."),

@@ -53,6 +53,17 @@ def test_a_permit_that_arrives_was_requested_on_the_company_date(client):
         assert p["requested_at"] == TODAY + "T08:10" and p["start_at"][:10] > TODAY
 
 
+def test_a_change_that_arrives_is_raised_on_the_company_date_with_no_review_or_approval(client):
+    for title, risk in (("Temporary clamp", "medium"), ("New chemical injection point", "high")) * 2:
+        made = client.post("/admin/simulate/change-raised", headers=H).json()
+        c = client.get(f"/operations/changes/{made['item_id']}", headers=H).json()
+        assert c["title"].startswith(title) and c["risk_class"] == risk and c["status"] == "in review"
+        assert c["raised_on"] == TODAY and c["reviews"] == [] and c["approvals"] == [] and c["starts_on"] > TODAY
+        worked = client.get(f"/operations/changes/{made['item_id']}/review", headers=H).json()["added_by_the_company"]
+        assert worked["proposal_the_rules_give"] == "for the change authority, items missing before decision"
+        assert "raised 30 Nov 2026" in worked["headline"]
+
+
 def test_every_hot_work_permit_that_arrives_is_ready_for_review(client):
     for n in range(60):
         made = client.post("/admin/simulate/permit-requested", headers=H).json()

@@ -10,11 +10,13 @@ system serves:
   list_<check>s       the drafts saved on the record, oldest first
   save_<check>        save a draft: rows, proposal, summary, author. A draft changes nothing else
 
-The system works out every figure, date and standing. Nothing here authorises, approves, files or pays anything.
+The system works out every figure, date and standing. A check decides nothing. The changes a named person makes rest on a
+saved draft of a check, and what they share is in decisions.py.
 """
 
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass
 from typing import Callable, Literal
 
@@ -31,6 +33,18 @@ def flat(text) -> str:
 
 def words(text) -> list[str]:
     return [w for w in "".join(c.lower() if c.isalnum() or c == "-" else " " for c in str(text or "")).split() if w]
+
+
+BLANK_SIGNS = frozenset("\u115f\u1160\u2800\u3164\uffa0")  # signs of a letter's or a symbol's kind that show nothing
+
+
+def seen(c: str) -> bool:
+    """A sign a reader sees: no space of any kind, no control or zero-width sign, and no accent with no letter under it."""
+    return unicodedata.category(c)[0] not in "CMZ" and c not in BLANK_SIGNS
+
+
+def is_blank(text: str) -> bool:
+    return not any(seen(c) for c in text)
 
 
 def join(items) -> str:
@@ -183,10 +197,10 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
         return clean(value, choices)
 
     def text_validator(cls, value):
-        return value.strip() if isinstance(value, str) else value
+        return ("" if is_blank(value) else value.strip()) if isinstance(value, str) else value
 
     def author_validator(cls, value):
-        return value.strip() or "agent" if isinstance(value, str) else value
+        return ("agent" if is_blank(value) else value.strip()) if isinstance(value, str) else value
 
     Row = create_model(
         f"{check.op.title().replace('_', '')}Row", __base__=ForgivingModel,

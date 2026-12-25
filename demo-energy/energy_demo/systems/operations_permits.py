@@ -3,19 +3,26 @@
 For a permit the system works out whether each isolation point is applied and verified, which gas test counts and whether
 it was in time and within the limits, whether each person holds the competence the permit needs on the day it starts,
 which other requested or live permits are on the same equipment in an overlapping window, whether a task risk assessment
-is attached, and how long the permit runs. It authorises nothing and declares nothing safe.
+is attached, and how long the permit runs. The review authorises nothing and declares nothing safe.
+
+Three changes are made in the name of an area authority: a permit is authorised, an isolation point is verified, and a
+permit is closed or withdrawn. An authorisation reads the review again and rests on a saved draft of it.
 """
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
+from typing import Annotated, Literal
 
-from fastapi import Path
+from fastapi import HTTPException, Path
+from pydantic import BeforeValidator, Field
 
-from ..common import reg
+from ..common import ForgivingModel, reg
 from ..seed_common import long_date, long_time, minutes_between
 from ..seed_operations import INSTALLATION
-from .decisions import held_or_404
+from .decisions import (AREA_AUTHORITY, OptionalText, PersonId, Whole, applied, held_or_404, holder_for, once, refusal,
+                        refuse_open_rows, saved_draft, signed, still_true)
 from .shared import Check, competence_on, join, measure, plural, register_check, who
 
 SILENT = "for the area authority, the rules are silent"
@@ -25,6 +32,9 @@ READY = "for the area authority, ready for review"
 MARKS = ("met", "missing", "expired", "not met", "conflict", "does not apply", "rules silent")
 GAS_TYPES = ("hot work", "confined space entry")
 KNOWN_TYPES = GAS_TYPES + ("cold work",)
+NOT_AUTHORISED = "Nothing was authorised."
+NOT_VERIFIED = "Nothing was verified."
+NOT_CLOSED = "Nothing was closed or withdrawn."
 LIMITS = "flammable gas below 10% LEL, oxygen from 19.5% to 23.5%, hydrogen sulphide below 5 ppm"
 
 
@@ -142,16 +152,185 @@ CHECK = Check(
     who="the area authority", rules_words="the control of work rules CW-1 to CW-6")
 
 
+def closure_said(d: dict, p: dict) -> str:
+    """The sentence a shift log adds for a permit closed or withdrawn after the shift. Empty when it is still open."""
+    c = p.get("closure")
+    if not c:
+        return ""
+    how = f"closed as completed, handed back by {who(d, c['handed_back_by'])}," if c["decision"] == "completed" else "withdrawn"
+    return f" It was {how} by {who(d, c['by'])} on {long_date(c['on'])}."
+
+
+def _clock(value):
+    if not isinstance(value, str):
+        return value
+    text = value.strip()
+    if not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", text):
+        raise ValueError("a time is written HH:MM, from 00:00 to 23:59, with no date and no zone. Nothing was done")
+    return text
+
+
+class AuthorisationBody(ForgivingModel):
+    authorised_by: PersonId = Field(..., description="The id of the area authority who authorises the permit, for example "
+                                                     "PER-3002.")
+    draft_version: Whole = Field(..., ge=1, description="The version of the saved permit review the decision rests on.")
+    grounds: OptionalText = Field(None, description="Why the permit is authorised where the rules are silent. Needed only then.")
+
+
+class VerificationBody(ForgivingModel):
+    verified_by: PersonId = Field(..., description="The id of the area authority who verified the point, for example PER-3002.")
+    time: Annotated[str, BeforeValidator(_clock)] = Field(..., description="The time of the verification on the company date, "
+                                                                           "as HH:MM, for example 14:30.")
+
+
+class ClosureBody(ForgivingModel):
+    outcome: Literal["completed", "withdrawn"] = Field(..., description="completed when the work is handed back; withdrawn when "
+                                                                        "the permit has not started.")
+    closed_by: PersonId = Field(..., description="The id of the area authority who closes the permit, for example PER-3002.")
+    handed_back_by: OptionalText = Field(None, description="For completed: the id of the performing authority who hands the "
+                                                           "permit back, for example PER-3001.")
+    reason: OptionalText = Field(None, description="For withdrawn: why the permit is withdrawn.")
+
+
 def register(app, ctx) -> None:
     st = ctx.store
+
+    def today() -> str:
+        return st.settings.energy_today.isoformat()
+
+    def permit_or_404(ident: str) -> dict:
+        return held_or_404(st.data, "op_permits", ident, "permit to work", "operations system")
+
+    permit_p = Path(..., description="The permit's id, for example PTW-4101.")
 
     @reg(app, "get", "/permits/{permit_id}", "get_permit", "Get one permit to work as held",
          "Read one permit to work as held: id, permit type, installation, asset, area, description, performing authority, gas "
          "tester, start and end, each isolation point with its certificate and who verified it and when, each gas test with "
-         "its readings, the task risk assessment and the status (requested or live). Nothing is worked out here: the review "
-         "read does that. An id the system does not hold answers 404 with the id written out.")
-    def get_permit(permit_id: str = Path(..., description="The permit's id, for example PTW-4101.")):
-        r = held_or_404(st.data, "op_permits", permit_id, "permit to work", "operations system")
+         "its readings, the task risk assessment and the status (requested, live, closed or withdrawn), with its authorisation "
+         "and its closure where one is recorded. Nothing is worked out here: the review read does that. An id the system does not hold answers 404 with the id written out.")
+    def get_permit(permit_id: str = permit_p):
+        r = permit_or_404(permit_id)
         return {k: v for k, v in r.items() if not k.endswith("_drafts")}
 
     register_check(app, st, CHECK, lambda: st.settings.energy_today.isoformat())
+
+    @reg(app, "post", "/permits/{permit_id}/authorisation", "authorise_permit", "Authorise a requested permit to work (change)",
+         "Authorise one requested permit to work in the name of an area authority. The permit becomes live and keeps who "
+         "authorised it, the company date, the version of the review and any grounds. It is a decision for a named person. The "
+         "review is read again when the call is made. Refused with 409, and nothing authorised, when the permit is not "
+         "requested: it is live, closed or withdrawn (AR-2); when the person is not held or holds no area authority "
+         "competence in date on the day the permit starts (AR-1); when no permit review with that version is saved, or its "
+         "proposal is not the one the rules give when read again (AR-3); when the person is the permit's performing authority, "
+         "or the rules are silent and no grounds are given (AR-4); and when any row of the review is missing, expired, not met "
+         "or in conflict (CW-1 to CW-6): the refusal gives each such row. An id the system does not hold answers 404. A blank "
+         "name or a field that is missing or not of its kind answers 422.")
+    def authorise_permit(body: AuthorisationBody, permit_id: str = permit_p):
+        with st.lock:
+            d = st.data
+            p = permit_or_404(permit_id)
+            if p["status"] == "live":
+                once(d, p, "authorisation", NOT_AUTHORISED)
+            if p["status"] != "requested":
+                raise refusal(f"{p['id']} is {p['status']}: only a requested permit is authorised.", "AR-2", NOT_AUTHORISED)
+            person = holder_for(d, body.authorised_by, AREA_AUTHORITY, NOT_AUTHORISED, on=p["start_at"])
+            draft = saved_draft(p, CHECK, body.draft_version, NOT_AUTHORISED)
+            rows = still_true(d, CHECK, p, draft, today(), NOT_AUTHORISED)
+            silent = [m for m in rows if m["standing"] == "rules silent"]
+            if body.authorised_by == p["performing_authority"]:
+                rows = rows + [measure("Authorising person", "AR-4", "not met", f"{who(d, body.authorised_by)} is the permit's "
+                                       "performing authority, who does not authorise it.", p["id"])]
+            if silent and not body.grounds:
+                rows = rows + [measure("Grounds", "AR-4", "missing", f"The rules are silent on the {lower(silent[0]['item'])} "
+                                       f"({silent[0]['rule']}) and the area authority gives no grounds.", p["id"])]
+            refuse_open_rows(p["id"], rows, ("met", "does not apply", "rules silent"), NOT_AUTHORISED)
+            p["authorisation"] = signed("authorised", body.authorised_by, today(), draft_version=draft["version"],
+                                        grounds=body.grounds)
+            p["status"] = "live"
+            st.save()
+            return applied("permit_id", p["id"], "permit", p, f"{p['id']} is authorised by {body.authorised_by} "
+                           f"{person['name']} on version {draft['version']} of the permit review, and is live from "
+                           f"{long_time(p['start_at'])} to {long_time(p['end_at'])}.")
+
+    @reg(app, "post", "/permits/{permit_id}/isolations/{point}/verification", "verify_isolation",
+         "Record that an isolation point is verified (change)",
+         "Record that one isolation point of a requested permit was verified, by an area authority, at a time on the company "
+         "date. A permit review saved before it may then propose something the rules no longer give, so the review is saved "
+         "again before the permit is authorised. It is a decision for a named person. Refused with 409, and nothing verified, "
+         "when the permit is not requested (CW-1); when the point is already verified (AR-2); when the person is the permit's "
+         "performing authority (AR-5); and when the person is not held or holds no area authority competence in date on the "
+         "company date (AR-1). A permit the system does not hold, or a point the permit does not list, answers 404. A blank "
+         "name, or a time not written HH:MM, answers 422.")
+    def verify_isolation(body: VerificationBody, permit_id: str = permit_p,
+                         point: str = Path(..., description="The isolation point as the permit lists it, for example IP-3.")):
+        with st.lock:
+            d = st.data
+            p = permit_or_404(permit_id)
+            key = point.strip().upper()
+            held = next((x for x in p["isolations"] if x["point"] == key), None)
+            if held is None:
+                lists = (f"It lists {join(x['point'] for x in p['isolations'])}." if p["isolations"]
+                         else "It lists no isolation point.")
+                raise HTTPException(404, f"{p['id']} lists no isolation point {key}. {lists} Nothing else was looked up and "
+                                         "nothing was saved.")
+            if p["status"] != "requested":
+                raise refusal(f"{p['id']} is {p['status']}: an isolation point is verified while the permit is requested, "
+                              "before it is authorised.", "CW-1", NOT_VERIFIED)
+            if held["verified_by"]:
+                raise refusal(f"{key} on {p['id']} is already verified by {who(d, held['verified_by'])} on "
+                              f"{long_time(held['verified_at'])}.", "AR-2", NOT_VERIFIED)
+            if body.verified_by == p["performing_authority"]:
+                raise refusal(f"{who(d, body.verified_by)} is the performing authority of {p['id']}, who does not verify its "
+                              "isolations.", "AR-5", NOT_VERIFIED)
+            person = holder_for(d, body.verified_by, AREA_AUTHORITY, NOT_VERIFIED, on=today())
+            held["verified_by"] = body.verified_by
+            held["verified_at"] = f"{today()}T{body.time}"
+            st.save()
+            open_ = [x["point"] for x in p["isolations"] if not x["verified_by"]]
+            return applied("permit_id", p["id"], "permit", p, f"{key} on {p['id']} ({held['certificate']}) is verified by "
+                           f"{body.verified_by} {person['name']} on {long_time(held['verified_at'])}. "
+                           + (f"Not verified: {join(open_)}." if open_ else "Every isolation point of the permit is verified."))
+
+    @reg(app, "post", "/permits/{permit_id}/closure", "close_permit", "Close or withdraw a permit to work (change)",
+         "Close one permit to work in the name of an area authority. completed: the work is over and the performing authority "
+         "hands the permit back; its status becomes closed. withdrawn: the permit is taken back before it starts, with a "
+         "reason; its status becomes withdrawn. Either way it is no conflicting work for another permit after it. It is a "
+         "decision for a named person. Refused with 409, and nothing closed or withdrawn, when the permit is closed or "
+         "withdrawn already (AR-2); when the person is not held or holds no area authority competence in date on the company "
+         "date (AR-1); and by AR-6 when completed is asked for a permit that is not live or whose start day is after the "
+         "company date, when nobody or someone other than its performing authority hands it back, when withdrawn is asked for "
+         "a live permit whose start day has come, or when a withdrawal gives no reason. An id the system does not hold "
+         "answers 404. A blank name of the person who closes it, or an outcome that is neither word, answers 422.")
+    def close_permit(body: ClosureBody, permit_id: str = permit_p):
+        with st.lock:
+            d = st.data
+            p = permit_or_404(permit_id)
+            once(d, p, "closure", NOT_CLOSED)
+            person = holder_for(d, body.closed_by, AREA_AUTHORITY, NOT_CLOSED, on=today())
+            started = p["start_at"][:10] <= today()
+            starts = f"{p['id']} starts on {long_time(p['start_at'])}"
+            if body.outcome == "completed":
+                if p["status"] != "live":
+                    raise refusal(f"{p['id']} is {p['status']}: only a live permit is closed as completed.", "AR-6", NOT_CLOSED)
+                if not started:
+                    raise refusal(f"{starts}, after the company date {long_date(today())}: a permit that has not started is "
+                                  "withdrawn, not completed.", "AR-6", NOT_CLOSED)
+                back = (body.handed_back_by or "").upper()
+                if back != p["performing_authority"]:
+                    said = f"{who(d, back)} hands it back" if back else "nobody hands it back"
+                    raise refusal(f"The performing authority of {p['id']} is {who(d, p['performing_authority'])}, and {said}.",
+                                  "AR-6", NOT_CLOSED)
+                more, status = {"handed_back_by": back}, "closed"
+                message = (f"{p['id']} is closed as completed by {body.closed_by} {person['name']}, handed back by "
+                           f"{who(d, back)}.")
+            else:
+                if p["status"] == "live" and started:
+                    raise refusal(f"{starts}, and the company date is {long_date(today())}: a live permit whose start day has "
+                                  "come is closed as completed, not withdrawn.", "AR-6", NOT_CLOSED)
+                if not body.reason:
+                    raise refusal(f"No reason is given for the withdrawal of {p['id']}.", "AR-6", NOT_CLOSED)
+                more, status = {"reason": body.reason}, "withdrawn"
+                message = f"{p['id']} is withdrawn by {body.closed_by} {person['name']}: {body.reason.rstrip('.')}."
+            p["closure"] = signed(body.outcome, body.closed_by, today(), **more)
+            p["status"] = status
+            st.save()
+            return applied("permit_id", p["id"], "permit", p, message)

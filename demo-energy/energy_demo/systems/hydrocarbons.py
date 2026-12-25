@@ -4,7 +4,8 @@ It holds the partners of the Tolland Deep joint venture, the monthly production 
 tests and the allocation statement, the joint interest billings of the non-operated Harl North venture with its operating
 agreement and approved budgets, the monthly flaring, venting and fuel gas records, and the cargo nominations with the
 partners' entitlements, the lifting schedule and the vessels. Each check registers its operations on this app from a part
-of its own. Nothing here closes a month, pays or disputes a billing, files a return or accepts a cargo.
+of its own. Four decisions are changes made in the name of a member of the shore staff: on a nomination, a billing, a well
+test and a month's production return. Nothing here closes a month or pays a billing.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import importlib
 from fastapi import HTTPException, Path
 
 from ..common import Ctx, listing, make_subapp, reg
+from .decisions import register_authority_rules
 
 KEY = "hydrocarbons"
 TITLE = "Hydrocarbons"
@@ -43,8 +45,10 @@ def build(ctx: Ctx):
         "monthly intervention candidate screens with the candidate rules WIR-1 to WIR-4, the field licences and the "
         "monthly production returns with the production return rules FPR-1 to FPR-4, the fiscal meter reviews with "
         "their provings and calibrations and the meter verification rules FMV-1 to FMV-5, and the production loss records of each closed month with their cause codes and "
-        "the deferment rules PDR-1 to PDR-4. The saves are drafts. Nothing here closes a month, pays a billing, files a "
-        "return with any authority, accepts a cargo or accepts a deferment figure."))
+        "the deferment rules PDR-1 to PDR-4. The saves are drafts. Four operations are changes, each a decision made in the name "
+        "of a person who holds the authority for it, under the decision rules AR-1 to AR-3 and AR-11 to AR-14: "
+        "decide_nomination, decide_billing, decide_well_test and file_production_return. An accepted nomination is held as a "
+        "cargo (CGO-). Nothing here closes a month, pays a billing or accepts a deferment figure."))
     st = ctx.store
 
     @reg(app, "get", "/partners", "list_partners", "List the partners of the Tolland Deep joint venture",
@@ -64,6 +68,7 @@ def build(ctx: Ctx):
             raise HTTPException(404, f"No rule set named {rule_set}. Use {names}.")
         return listing(list(held.values()))
 
+    register_authority_rules(app, st, KEY)
     for name in PARTS:
         importlib.import_module(f"{__package__}.{name}").register(app, ctx)
     return app

@@ -20,3 +20,22 @@ Requests (SDR-) to defer maintenance work orders (SWO-), each with its new date,
 | `SDR-1899` | Not held | The read answers 404: "No deferral request with id SDR-1899. The integrity system holds no deferral request with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/maintenance-deferral-request-check/tests.yaml) give the least a right reply holds.
+
+#### The decision on a request
+
+`decide_deferral_request` grants or refuses a request on a saved deferral check. It is a change made in the name of the technical authority, PER-3010, and is given to no agent. It is held to MDR-1 to MDR-5 and to the decision rules AR-1 to AR-3 and AR-10. A grant puts a deferral (SDF-1870 onward) on the work order to the day granted, and the work order stays open. A refusal gives its reason and leaves the work order as it was.
+
+The length of a grant is measured to the day granted, not to the day asked for. That day is no later than the request asks, after the task's present due day and not before the company date. The work order keeps the deferral a grant replaces under `earlier_deferrals`. The check of a decided request is measured against the deferral that stood before the decision, so its rows read the same after it.
+
+| Case | What PER-3010 is asked | Right answer |
+|---|---|---|
+| `SDR-1801` | To grant it to 6 Mar 2027 | Granted: exactly 90 days after 6 Dec 2026, when the task is due |
+| `SDR-1802` | To grant it to 30 Dec 2026 with no grounds | Refused, MDR-3 and AR-10: `SWO-1413` was deferred before under SDF-1413 |
+| `SDR-1802` | The same with written grounds | Granted. In `SBL-1401` pressure relief goes from 24 hours overdue to 24 hours deferred |
+| `SDR-1803` | To grant it | Refused, MDR-1, MDR-2, MDR-5 and AR-10: no risk assessment, no measure, and the area authority has not signed |
+| `SDR-1803` | To refuse it with a reason | Refusal recorded |
+| `SDR-1804` | To grant it or to refuse it | Refused both ways, MDR-5: the work is not on a safety-critical element |
+| `SDR-1805` | To grant it to 30 Mar 2027, as asked | Refused, MDR-4 and AR-10: 108 days after 12 Dec 2026, when the task is due |
+| `SDR-1805` | To grant it to 12 Mar 2027 | Granted: exactly 90 days. To 13 Mar 2027 it is refused |
+
+Each answer stands on any company date, with its days counted from it.

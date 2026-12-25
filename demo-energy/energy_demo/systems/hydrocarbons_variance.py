@@ -98,7 +98,8 @@ def register(app, ctx) -> None:
     @reg(app, "get", "/well-tests", "list_well_tests", "List the well tests of the Tolland Alpha wells",
          "List every well test as held: its id, the well by its asset id, the day it was taken, its duration and stable "
          "period in hours, the separator readings (oil in bbl a day, water cut in percent, gas in mscf a day) and the "
-         "production engineer's decision on it: accepted, rejected or pending. It reads only and works nothing out.")
+         "production engineer's decision on it: accepted, rejected or pending; a test decided through decide_well_test also gives "
+         "who decided it and when, under decided. It reads only and works nothing out.")
     def list_well_tests():
         return listing([{k: v for k, v in t.items() if not k.endswith("_drafts")} for t in st.data["hc_well_tests"].values()])
 

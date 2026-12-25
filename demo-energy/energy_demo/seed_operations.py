@@ -215,10 +215,11 @@ def permit_requested(store, n: int):
 
 
 def change_raised(store, n: int):
-    """A change is raised. Two templates in turn: the medium risk clamp of MOC-3101 (ready for decision) and the high risk
-    injection point of MOC-3102 (HAZOP and the technical authority missing)."""
+    """A change is raised. Two templates in turn: the medium risk clamp of MOC-3101 and the high risk injection point of
+    MOC-3102. It is raised on the company date, so no review and no approval is recorded on it yet."""
     template = ("MOC-3101", "MOC-3102")[n % 2]
-    new_id, r = _arrive(store, "changes", template, "MOC", 3170, n, {})
+    new_id, r = _arrive(store, "changes", template, "MOC", 3170, n,
+                        {"raised_on": d_ago(store.settings.energy_today, 0), "reviews": [], "approvals": []})
     return new_id, f"A change was raised: {new_id}, {r['title'].lower()}. Review change {new_id}."
 
 
