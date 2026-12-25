@@ -10,6 +10,7 @@ from pathlib import Path
 from port_demo.seed import build_all
 from port_demo.seed_registry import container_number
 from conftest import H, TODAY
+from operations_held import held
 
 
 def design_notes(path):
@@ -34,7 +35,9 @@ ALL_OPS |= {"get_route_cost_rules", "list_route_cost_months", "get_route_cost_mo
             "list_route_cost_reviews", "save_route_cost_review"}  # Route Cost Variance Review
 ALL_OPS |= {"get_cold_chain_rules", "list_reefer_shipments", "get_reefer_shipment", "get_cold_chain_excursion_review",
             "list_cold_chain_excursion_reviews", "save_cold_chain_excursion_review"}  # Cold Chain Excursion Review
-NEW_SAVES = {"save_cycle_count_review", "save_route_cost_review", "save_cold_chain_excursion_review"}
+NEW_SAVES = {"save_cycle_count_review", "save_route_cost_review", "save_cold_chain_excursion_review"} | held("freight", "drafts")
+CHANGES = held("freight", "changes")
+ALL_OPS |= {"get_freight_decision_rules"} | NEW_SAVES | CHANGES
 
 
 def get(client, path, status=200):
@@ -76,8 +79,8 @@ def test_the_operations_and_their_marks(client):
     assert set(ops) == ALL_OPS
     posts = {k for k, (m, _) in ops.items() if m == "post"}
     assert posts == {"save_exception_triage", "save_carrier_invoice_audit", "save_delivery_dispute_review",
-                     "save_driver_and_vehicle_check"} | NEW_SAVES
-    assert all(ops[k][1].endswith("(draft)") for k in posts)
+                     "save_driver_and_vehicle_check"} | NEW_SAVES | CHANGES
+    assert all(ops[k][1].endswith("(change)" if k in CHANGES else "(draft)") for k in posts)
 
 
 def test_the_register_additions(client):

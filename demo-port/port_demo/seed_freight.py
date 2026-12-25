@@ -325,9 +325,11 @@ def shipment_exception(store, n: int):
 
 
 def _arrivals():
+    from .seed_freight_coldchain import EVENTS as coldchain
     from .seed_freight_invoices import carrier_invoice
     from .seed_freight_pod import pod_dispute
-    return {"shipment-exception": shipment_exception, "pod-dispute": pod_dispute, "carrier-invoice": carrier_invoice}
+    return {"shipment-exception": shipment_exception, "pod-dispute": pod_dispute, "carrier-invoice": carrier_invoice,
+            **coldchain}
 
 
 EVENTS: dict = _arrivals()

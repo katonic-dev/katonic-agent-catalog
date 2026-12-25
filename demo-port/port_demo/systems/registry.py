@@ -1,7 +1,8 @@
 """Registry: the fixed register. Parties (shipping lines, the vessel operator, customers, customs brokers, carriers) with
 their kind; vessels with their operator, length overall and maximum draught; locations (the six berths with their limits,
 the ten yard blocks with their capacity and reefer plugs, the bonded warehouse, the depots) and the operator's simulated
-location codes; drivers with their employer and dangerous goods training; vehicles with their owner and weight.
+location codes; drivers with their employer and dangerous goods training; vehicles with their owner and weight; the members of
+staff who decide, each with a role.
 
 Every other system reads the register and none changes it. Every operation here reads.
 """
@@ -12,11 +13,11 @@ from fastapi import Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_registry import (QUAY_CRANES, country_of, driver_of, employer_text, location_code_of, location_of, named,
-                             party_of, read_container_number, vehicle_of, vessel_of)
+                             party_of, read_container_number, staff_of, vehicle_of, vessel_of)
 
 KEY = "registry"
 TITLE = "Registry"
-LINE = "The fixed register: parties, vessels, locations (berths, yard blocks, the warehouse, depots), drivers and vehicles."
+LINE = "The fixed register: parties, vessels, locations (berths, yard blocks, the warehouse, depots), drivers, vehicles and staff."
 
 
 def words(text) -> list[str]:
@@ -46,7 +47,8 @@ def build(ctx: Ctx):
         "type, length overall and maximum draught; the locations (the six berths with their maximum length, maximum draught "
         "and the cranes each takes, the ten yard blocks with their capacity in TEU and reefer plugs, the bonded warehouse, "
         "the depots) and the operator's own simulated location codes; the drivers with their employer and whether they are "
-        "trained for dangerous goods; and the vehicles with their owner, kind and weight. It also checks a container number's "
+        "trained for dangerous goods; the vehicles with their owner, kind and weight; and the members of staff who decide, each "
+        "with a role. It also checks a container number's "
         "check digit. Every other system reads the register and none changes it. Every operation here reads."))
     st = ctx.store
 
@@ -185,6 +187,29 @@ def build(ctx: Ctx):
         if x is None:
             raise not_found("vehicle", vehicle_id.strip().upper(), "The register holds no vehicle with that id. Nothing else was looked up.")
         return {**x, "added_by_the_operator": {"owner_in_words": employer_text(d(), x.get("owner"))}}
+
+    # ------------------------------------------------------------ staff
+    @reg(app, "get", "/staff", "list_staff", "List the members of staff who decide",
+         "List the members of staff the register holds: id, name, role, system (terminal, customs or freight) and decides, what "
+         "the role decides, with its limit where it has one. A change in any system names the person by this id. Filters, both "
+         "optional: a system, and a role or words of it (harbour finds the harbour duty officer and the harbour master). The "
+         "rules a decision follows are read in each system. A list that finds nothing answers 200 with an empty list and a "
+         "sentence. It reads only.")
+    def list_staff(system: str | None = Query(None, description="Only staff who decide in this system: terminal, customs or freight."),
+                   role: str | None = Query(None, description="A role or words of it, for example release desk officer.")):
+        items = [x for x in d().get("rg_staff", {}).values()
+                 if (not system or flat(x.get("system")) == flat(system)) and (not role or flat(role) in flat(x.get("role")))]
+        return answer(items, looked_for(set(), system=system, role=role), "member of staff")
+
+    @reg(app, "get", "/staff/{staff_id}", "get_staff_member", "Get one member of staff",
+         "Read one member of staff: id, name, role, system (terminal, customs or freight) and decides, what the role decides, "
+         "with its limit where it has one. An id the register does not hold answers 404 with the id written out. It reads only.")
+    def get_staff_member(staff_id: str = Path(..., description="The staff id, for example STF-901.")):
+        x = staff_of(d(), staff_id)
+        if x is None:
+            raise not_found("member of staff", staff_id.strip().upper(),
+                            "The register holds no member of staff with that id. Nothing else was looked up.")
+        return x
 
     # ------------------------------------------------------------ container numbers
     @reg(app, "get", "/container-numbers/{container_number}", "check_container_number", "Check a container number's check digit",

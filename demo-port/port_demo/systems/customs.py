@@ -21,7 +21,7 @@ from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_customs import (BROKER_TEAM, CU2_TOLERANCE, CU5_TOLERANCE, DATA_ELEMENTS, IMPORT_TAX_RATE, PREFERENCE_COUNTRY,
                             PREFERENCE_NAME, add_months)
 from ..seed_registry import named, party_of
-from . import customs_documents, customs_freezone, customs_guide, customs_holds
+from . import customs_documents, customs_freezone, customs_guide, customs_holds, decisions
 from .customs_shared import (cents, country_by_the_list, date_text, dec, is_blank, n, pct_text, per_cent, rate_text, usd,
                              within)
 from .terminal_shared import DraftModel, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
@@ -586,4 +586,5 @@ def build(ctx: Ctx):
     customs_freezone.register(app, ctx)
     customs_guide.register(app, ctx)
     customs_holds.register(app, ctx)
+    decisions.register(app, ctx, KEY)
     return app

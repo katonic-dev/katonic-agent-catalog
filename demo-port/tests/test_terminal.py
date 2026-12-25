@@ -9,6 +9,7 @@ from port_demo.events import KINDS
 from port_demo.seed import build_all
 from port_demo.seed_registry import read_container_number
 from conftest import H, TODAY
+from operations_held import held
 
 TODAY_D = date.fromisoformat(TODAY)
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,7 +28,9 @@ ALL_OPS |= {"get_release_rules", "list_release_requests", "get_release_request",
 DRAFTS = {"save_vessel_call_readiness", "save_berth_and_yard_plan_review", "save_dangerous_goods_check", "save_dispute_review"}
 ALL_OPS |= {"get_maintenance_rules", "list_equipment_groups", "get_equipment_group", "get_equipment_maintenance_check",
             "list_equipment_maintenance_checks", "save_equipment_maintenance_check"}  # Equipment Maintenance Due Check
-DRAFTS |= {"save_container_release_check", "save_equipment_maintenance_check"}
+DRAFTS |= {"save_container_release_check", "save_equipment_maintenance_check"} | held("terminal", "drafts")
+CHANGES = {"send_dispute_reply"} | held("terminal", "changes")
+ALL_OPS |= {"get_terminal_decision_rules"} | DRAFTS | CHANGES
 
 
 def get(client, path, status=200):
@@ -59,8 +62,8 @@ def test_the_operations_and_their_summaries(client):
     doc = client.get("/terminal/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | {"send_dispute_reply"}
-    assert all(ops[n][1].endswith("(draft)") for n in DRAFTS) and ops["send_dispute_reply"][1].endswith("(change)")
+    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | CHANGES
+    assert all(ops[n][1].endswith("(draft)") for n in DRAFTS) and all(ops[n][1].endswith("(change)") for n in CHANGES)
 
 
 def test_the_berth_rules(client):

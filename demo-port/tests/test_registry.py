@@ -9,7 +9,8 @@ from conftest import H, TODAY
 
 ROOT = Path(__file__).resolve().parent.parent
 ALL_OPS = {"list_parties", "get_party", "list_vessels", "get_vessel", "list_locations", "get_location", "list_drivers",
-           "get_driver", "list_vehicles", "get_vehicle", "check_container_number"}
+           "get_driver", "list_vehicles", "get_vehicle", "check_container_number",
+           "list_staff", "get_staff_member"}
 
 
 def get(client, path, status=200):

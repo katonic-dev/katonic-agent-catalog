@@ -408,5 +408,6 @@ def document_set_complete(store, n: int):
                  f"transport document are held. Review document set {sid}.")
 
 
-EVENTS = {"declaration-drafted": declaration_drafted, "document-set-complete": document_set_complete}
+EVENTS = {"declaration-drafted": declaration_drafted, "document-set-complete": document_set_complete,
+          **freezone.EVENTS}
 

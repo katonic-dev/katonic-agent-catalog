@@ -38,9 +38,9 @@ In Control Room, Tools, import `<operator>/<system>/openapi.json` once for each 
 
 | Connection | Tools |
 |---|---|
-| `Ilvane demo port: terminal` | 39 |
-| `Ilvane demo port: customs` | 27 |
-| `Ilvane demo port: freight` | 45 |
+| `Ilvane demo port: terminal` | 40 |
+| `Ilvane demo port: customs` | 28 |
+| `Ilvane demo port: freight` | 46 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 

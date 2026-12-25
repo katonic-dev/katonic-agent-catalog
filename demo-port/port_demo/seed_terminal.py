@@ -35,4 +35,5 @@ def counts(d: dict) -> dict:
                                                          if c.get("status") == "open")}
 
 
-EVENTS = {"pre-arrival-notice": calls.pre_arrival_notice, "dg-declaration": dg.dg_declaration, "dd-dispute": dnd.dd_dispute}
+EVENTS = {"pre-arrival-notice": calls.pre_arrival_notice, "dg-declaration": dg.dg_declaration, "dd-dispute": dnd.dd_dispute,
+          **release.EVENTS}

@@ -16,6 +16,7 @@ from port_demo.seed_customs_guide import COPIES
 from port_demo.seed_registry import container_number
 from port_demo.seed_terminal_dnd import CHARGE_RULES
 from conftest import H, TODAY, make_env
+from operations_held import held
 
 ROOT = Path(__file__).resolve().parent.parent
 AREA_FILE = ROOT.parent / "logistics" / "spec" / "02-customs-and-trade.md"
@@ -26,6 +27,8 @@ ALL_OPS = {"get_customs_rules", "get_tariff_heading", "list_declarations", "get_
            "save_stock_reconciliation", "search_customer_guide", "get_guide_section"}
 ALL_OPS |= {"get_hold_rules", "list_hold_accounts", "get_hold_account", "get_customs_hold_summary",
             "list_customs_hold_summaries", "save_customs_hold_summary"}  # Customs Hold Summary
+DRAFTS, CHANGES = held("customs", "drafts"), held("customs", "changes")
+ALL_OPS |= {"get_customs_decision_rules"} | DRAFTS | CHANGES
 
 
 def area_text():
@@ -74,8 +77,8 @@ def test_the_operations_and_their_marks(client):
     assert set(ops) == ALL_OPS
     posts = {k for k, (m, _) in ops.items() if m == "post"}
     assert posts == {"save_declaration_check", "save_document_review", "save_stock_reconciliation",
-                     "save_customs_hold_summary"}
-    assert all(ops[k][1].endswith("(draft)") for k in posts)
+                     "save_customs_hold_summary"} | DRAFTS | CHANGES
+    assert all(ops[k][1].endswith("(change)" if k in CHANGES else "(draft)") for k in posts)
 
 
 def test_the_register_additions(client):

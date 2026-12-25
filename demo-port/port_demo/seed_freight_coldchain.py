@@ -63,3 +63,6 @@ def reefer_shipments(t: date) -> dict:
 def build_coldchain(t: date) -> dict:
     return {"fr_reefer_shipments": reefer_shipments(t),
             "fr_cold_chain_rules": {rid: {"id": rid, "text": text} for rid, text in COLD_CHAIN_RULES}}
+
+
+EVENTS: dict = {}  # the arrivals of this part: kind -> maker; seed_freight adds them to the system's
