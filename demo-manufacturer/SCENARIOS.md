@@ -189,6 +189,19 @@ Table heading `Draft alternate component check. For the engineering change board
 | ALT-8106 | an alternate not in the item master | 6 rows. engineering approval (AS-1) cannot tell: The item master holds no item ITM-2499, so its engineering approval cannot be told.; part approval (AS-1) cannot tell: The item master holds no item ITM-2499, so its part approval cannot be told. | for the engineering change board, cannot tell: records missing |
 | ALT-8199 | not held | `get_substitution_check` answers 404: "No alternate component proposal with id ALT-8199. The ERP holds no alternate component proposal with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
+### Rules for changes in the ERP
+
+A change is made in the name of a member of staff, given by employee id, and is refused with 409 when a rule forbids it. The refusal gives the reason and the rule, and nothing is changed. `get_erp_decision_rules` gives the rules.
+
+| Rule | What it asks |
+|---|---|
+| DR-1 | A decision names the person who makes it by employee id. The person holds the role the decision belongs to and, where a plant is named, works at that plant. |
+| DR-2 | A decision is recorded once. A second one on the same record is refused, not written over. |
+| DR-3 | A decision that rests on a saved draft names its version. The facts are read again on the day. Where the rules give another proposal than the draft holds, a new draft is saved first. |
+| DR-12 | An order is released only when every row of its readiness check is ready. Release reserves its components for it. Stock reserved for one order is not available to another, and an order's own reservation is not counted against it. |
+| DR-13 | A planner acts only on a message that stands, of the planner's own run, and does what the message asks. A past due order is given a new due day, on or after the company date. |
+| DR-16 | A change is approved only with an effectivity date and only when each component it brings in has both approvals (AS-1). Each order in progress or affected, each stock left and each purchase order affected is answered in the decision. |
+
 ## QMS (system: qms)
 
 The QMS is the company's quality management system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the QMS sets a disposition, closes a record, accepts or rejects a supplier's answer or a warranty claim. The QMS also serves the plant procedures, twenty numbered sections PP-1 to PP-20, for the Plant Procedures Q&A chat agent; they hold no date and read the same on any company date.
@@ -474,6 +487,21 @@ Table heading `Draft declaration gap list. For the quality manager. Nothing sent
 | MCG-9003 | an incomplete declaration and an item fully declared | 2 rows. item ITM-2201 (MC-5) cannot tell: ITM-2201 CP-40 pump housing, bill D: 1 component; cannot tell: ITM-2312 Housing casting, CP-40, grey iron (MDC-9035 gives no result for hexavalent chromium). | for the quality manager, cannot tell: declarations incomplete |
 | MCG-9099 | not held | `get_declaration_gaps` answers 404: "No compliance scope with id MCG-9099. The QMS holds no compliance scope with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
+### Rules for changes in the QMS
+
+A change is made in the name of a member of staff, given by employee id, and is refused with 409 when a rule forbids it. The refusal gives the reason and the rule, and nothing is changed. `get_qms_decision_rules` gives the rules.
+
+| Rule | What it asks |
+|---|---|
+| DR-1 | A decision names the person who makes it by employee id. The person holds the role the decision belongs to and, where a plant is named, works at that plant. |
+| DR-2 | A decision is recorded once. A second one on the same record is refused, not written over. |
+| DR-3 | A decision that rests on a saved draft names its version. The facts are read again on the day. Where the rules give another proposal than the draft holds, a new draft is saved first. |
+| DR-4 | Containment comes before a disposition. Rework needs a released rework instruction. Return to supplier needs a supplier recorded. Use as is needs written grounds. With no measurement outside, the only disposition is release of the lot; with a measurement that cannot be told, there is none until it is taken again. |
+| DR-5 | On a critical characteristic the material review board decides, and the quality manager records the decision with the reference of the board's minute. |
+| DR-6 | A supplier notice is sent once, when nothing is missing. It opens one corrective action request, due on the day the notice gives. Where a measurement was taken with a gauge out of calibration, the sender writes why the evidence stands. The notice of a closed report may still be sent. |
+| DR-7 | A corrective action is verified only after the supplier has answered, on or after the day of the answer. Not effective keeps it open with a new due day, 10 working days on. |
+| DR-15 | A claim out of warranty, made late, or with no commissioning recorded is not accepted. A claim accepted with a non-conformance on the build names it. |
+
 ## CMMS (system: cmms)
 
 The CMMS is the company's maintenance management system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the CMMS schedules a job, issues a permit to work or reserves a spare part.
@@ -591,6 +619,19 @@ Table heading `Draft job debrief. For the maintenance planner. Nothing written t
 | MJD-8704 | a fault no code of the list fits | 4 rows. failure code (MD-1) no code: The answer says that no code of the 8 codes of the failure code list fits the notes of MJD-8704.; follow-up work (MD-2) follow-up noted: N3: "A new bracket is to be made and welded". | for the maintenance planner, no failure code fits the notes: code the work order by hand |
 | MJD-8799 | not held | `get_debrief_question` answers 404: "No finished maintenance job with id MJD-8799. The CMMS holds no finished maintenance job with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
+### Rules for changes in the CMMS
+
+A change is made in the name of a member of staff, given by employee id, and is refused with 409 when a rule forbids it. The refusal gives the reason and the rule, and nothing is changed. `get_cmms_decision_rules` gives the rules.
+
+| Rule | What it asks |
+|---|---|
+| DR-1 | A decision names the person who makes it by employee id. The person holds the role the decision belongs to and, where a plant is named, works at that plant. |
+| DR-2 | A decision is recorded once. A second one on the same record is refused, not written over. |
+| DR-3 | A decision that rests on a saved draft names its version. The facts are read again on the day. Where the rules give another proposal than the draft holds, a new draft is saved first. |
+| DR-9 | A permit is issued by the safety manager, once, for an open work order, with a validity that holds the planned day. |
+| DR-10 | A work order is scheduled only when the job pack for the day chosen is ready. A repeat failure needs a word from the planner. The technician named holds the maintenance skill. |
+| DR-11 | A request is accepted only with every detail recorded and no possible duplicate open, at the priority MX-5 gives. A decline gives its reason; a decline as duplicate names the open work order or request. |
+
 ## MES (system: mes)
 
 The MES is the company's manufacturing execution system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the MES changes a stoppage, a count, a batch record or a shift log.
@@ -705,6 +746,17 @@ Table heading `Draft lot trace and recall scope. For the quality manager. Nothin
 | LOT-7506 | nothing left in stock and nothing made with the lot | 2 rows. Every row recorded or none | for the quality manager, nothing to contain |
 | LOT-7599 | not held | `get_lot_trace` answers 404: "No lot with id LOT-7599. The MES holds no lot with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
+### Rules for changes in the MES
+
+A change is made in the name of a member of staff, given by employee id, and is refused with 409 when a rule forbids it. The refusal gives the reason and the rule, and nothing is changed. `get_mes_decision_rules` gives the rules.
+
+| Rule | What it asks |
+|---|---|
+| DR-1 | A decision names the person who makes it by employee id. The person holds the role the decision belongs to and, where a plant is named, works at that plant. |
+| DR-2 | A decision is recorded once. A second one on the same record is refused, not written over. |
+| DR-3 | A decision that rests on a saved draft names its version. The facts are read again on the day. Where the rules give another proposal than the draft holds, a new draft is saved first. |
+| DR-8 | A batch is released only on a complete record. A test outside its limits is rejected and never released. A record incomplete, or a result missing, goes back for correction and is neither released nor rejected. |
+
 ## EHS (system: ehs)
 
 The EHS system is the company's environment, health and safety system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the EHS system files a report with the regulator, classifies an incident or closes a report.
@@ -732,3 +784,13 @@ Table heading `Draft incident report review. For the safety manager. Nothing fil
 | SIR-2104 | a dangerous occurrence reported exactly 24 hours after it happened | 5 rows. reportable to the regulator (SI-2) reportable: A dangerous occurrence, which is reportable.; regulator report (SI-3) due: No report to the regulator is on file; it is due by 11 Dec 2026, 11 days after the company date. | for the safety manager, a regulator report to file by its due date |
 | SIR-2105 | a near miss reported late with no immediate action recorded | 3 rows. reported (SI-1) late: Happened 22 Nov 2026 at 07:30, reported 23 Nov 2026 at 13:30 by EMP-405 Wynne Okoro: 30 hours after, more than 24 hours.; immediate actions (SI-5) missing: No immediate action is recorded on the report. | for the safety manager, report incomplete |
 | SIR-2199 | not held | `get_incident_review` answers 404: "No safety incident report with id SIR-2199. The EHS system holds no safety incident report with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+### Rules for changes in the EHS system
+
+A change is made in the name of a member of staff, given by employee id, and is refused with 409 when a rule forbids it. The refusal gives the reason and the rule, and nothing is changed. `get_ehs_decision_rules` gives the rules.
+
+| Rule | What it asks |
+|---|---|
+| DR-1 | A decision names the person who makes it by employee id. The person holds the role the decision belongs to and, where a plant is named, works at that plant. |
+| DR-2 | A decision is recorded once. A second one on the same record is refused, not written over. |
+| DR-14 | Days lost are never more than the days since the incident and are only corrected upward. A regulator's report is recorded once, only for a reportable incident, with a filing day from the day it happened to the company date. |

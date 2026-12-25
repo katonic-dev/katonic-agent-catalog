@@ -14,11 +14,11 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 50 |
-| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 71 |
-| cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 32 |
-| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 36 |
-| ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 6 |
+| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 51 |
+| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 72 |
+| cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 33 |
+| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 37 |
+| ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 7 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -29,7 +29,7 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - The company has a pinned date and no clock. Every date and time in the data is built from `PLANT_TODAY`; the right answers are written for `2026-11-30`.
 - The system does the sums: quantities short, rates against an allowance, minutes of downtime, working days to a due date, days since a ship date. Each comes back as a figure, with a sentence where a rule turns on it.
 - One read gives each whole check: the record as held, then under `added_by_the_company` one row for each point with the rule, a standing in the words of the agent's marks, a sentence and a source, and `proposal_the_rules_give`.
-- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. There is no operation that releases, dispositions, approves, closes or sends anything.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A change is made in the name of a member of staff, given by employee id, and is refused when a rule of the company forbids it: each system lists those rules in one read, such as `get_erp_decision_rules`.
 - The master data of the ERP (plants, lines, work centres, people, items, suppliers, customers) is fixed: every other system reads it and none changes it.
 
 ### ERP
@@ -42,6 +42,7 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - Arrival: `production-order-completed` (PRO-7270 onwards), from two rotating templates.
 - An alternate component proposal ALT-8101 to ALT-8106 is read by `get_substitution_check`: the alternate's engineering and part approvals, each released bill of materials that uses the original, each open production and purchase order that needs it, and the stock of both (AS-1 to AS-5).
 - Arrival: `alternate-component-proposed` (ALT-8170 onwards), from two rotating templates.
+- `get_erp_decision_rules` gives the rules a change by a named member of staff is held to: who may decide, that a decision is recorded once, and the conditions of each decision (DR-1, DR-2, DR-3, DR-12, DR-13, DR-16).
 
 ### QMS
 
@@ -64,6 +65,7 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - Arrival: `first-article-submitted` (FAI-8070 onwards), from two rotating templates.
 - A warranty trend scope WFT-8801 to WFT-8803 is read by `get_warranty_trend_report`: the warranty claims of the six months up to the company date on one finished item, by failed component against the scope's threshold and by build lot against 2 per cent of the units built, each with the months in service; a claim with no failed component and a lot with no units built cannot be told (WT-1 to WT-5).
 - A compliance scope MCG-9001 to MCG-9003 is read by `get_declaration_gaps`: for each finished item, the components of its released bill of materials whose substance declaration is missing, expired, failing or incomplete against the restricted substance list RSL-9001 to RSL-9005, the item taking its first gap (MC-1 to MC-5).
+- `get_qms_decision_rules` gives the rules a change by a named member of staff is held to: who may decide, that a decision is recorded once, and the conditions of each decision (DR-1, DR-2, DR-3, DR-4, DR-5, DR-6, DR-7, DR-15).
 
 ### CMMS
 
@@ -76,6 +78,7 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - A reliability review scope RFR-8601 to RFR-8603 is read by `get_repeat_failure_review`: the corrective work orders of the 12 months up to the company date by asset and failure code, three failures making a repeat, each with the days between them, the downtime and the cost; a work order with no failure code cannot be told (RF-1 to RF-5).
 - A finished maintenance job MJD-8701 to MJD-8704 is debriefed in two reads: `get_debrief_question` gives the technician's notes line by line with the failure code list and the lines of the notes as closed lists, and `get_job_debrief_check` measures an answer, the code and the follow-up line picked with the words they rest on, and sets the parts issued against the parts planned and the labour booked against the estimate (MD-1 to MD-5).
 - Arrival: `maintenance-job-finished` (MJD-8770 onwards), from two rotating templates.
+- `get_cmms_decision_rules` gives the rules a change by a named member of staff is held to: who may decide, that a decision is recorded once, and the conditions of each decision (DR-1, DR-2, DR-3, DR-9, DR-10, DR-11).
 
 ### MES
 
@@ -87,12 +90,14 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - Arrival: `batch-record-closed` (BR-4170 onwards), from two rotating templates.
 - A suspect lot LOT-7501 to LOT-7506 is traced by `get_lot_trace` through the lots made from it to the stock left, the units in the plant and the units shipped to each customer (RY-1 to RY-5).
 - Arrival: `lot-held-as-suspect` (LOT-7570 onwards), from two rotating templates.
+- `get_mes_decision_rules` gives the rules a change by a named member of staff is held to: who may decide, that a decision is recorded once, and the conditions of each decision (DR-1, DR-2, DR-3, DR-8).
 
 ### EHS
 
 - One read gives each whole review, `get_incident_review`; `get_safety_incident` (the MCP read) gives the report as held.
 - Exactly 24 hours to report is in time; exactly 7 days lost is not reportable; the regulator's report is due up to and on the fifteenth day after the incident.
 - Arrival: `safety-incident-reported` (SIR-2170 onwards), from two rotating templates.
+- `get_ehs_decision_rules` gives the rules a change by a named member of staff is held to: who may decide, that a decision is recorded once, and the conditions of each decision (DR-1, DR-2, DR-14).
 
 ## Quick start
 
