@@ -24,6 +24,15 @@ SERVICING = {
     "LN-9103": (9.90, 0.0, [(64, 63), (34, None), (4, None)], 26, "Direct debit from ACC-1005-01"),
 }
 
+# The longest an arrangement may run, by its kind: the lengths the conduct rule CR-05 gives for its hardship options.
+ARRANGEMENT_LIMITS = {
+    "payment_deferral": {"kind": "payment_deferral", "most_months": 3, "rule_id": "CR-05",
+                         "text": "A payment holiday runs for up to 3 months: at most 3 monthly instalments of a loan are deferred, those "
+                                 "deferred by an earlier arrangement counted."},
+    "catch_up_plan": {"kind": "catch_up_plan", "most_months": 6, "rule_id": "CR-05",
+                      "text": "The amount overdue is paid in reduced parts for up to 6 months."},
+}
+
 # The instalment of LN-9002 due 20 days ago was deferred by agreement, and the nightly run still counts it as late.
 DEFERRED = ("LN-9002", 20)
 
@@ -91,8 +100,5 @@ def build_loan_servicing(today: date, loans: dict, accounts: dict, transactions:
                      "status": "unallocated", "allocated_to": None,
                      "note": "The reference names no loan, and the payer is not a borrower the run could find."},
     }
-    return {"ln_servicing": servicing, "ln_arrangements": arrangements, "ln_receipts": receipts}
-
-
-def add_cases(today: date, data: dict) -> None:
-    """Records for the arrangements and corrections decided in loan servicing, added to the whole bank once every system's data is built."""
+    return {"ln_servicing": servicing, "ln_arrangements": arrangements, "ln_receipts": receipts,
+            "ln_arrangement_limits": {kind: dict(row) for kind, row in ARRANGEMENT_LIMITS.items()}}

@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, not_found, reg
 from ..fields import FiniteNumber
 
+PAID_BY_THE_BANK = ("fee_refund", "payment_refund", "chargeback_credit", "redress")  # money the bank gives back is not money paid in
 FIGURE_MEASURES = ("fees_charged", "fees_refunded", "fees_net", "paid_in_counted", "paid_in_own_accounts", "paid_in_total")
 QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
 
@@ -109,7 +110,7 @@ def fee_sums(data: dict, account_id: str, date_from: str, date_to: str, today: s
         return {"fees_charged": charged, "fees_charged_count": len(fee_rows), "fees_refunded": back, "fees_refunded_count": len(refund_rows),
                 "fees_net": round(charged - back, 2), "paid_in_counted": counted, "paid_in_own_accounts": mine, "paid_in_total": round(counted + mine, 2)}
 
-    credits = [t for t in inside if t["direction"] == "credit" and t["type"] != "fee_refund"]
+    credits = [t for t in inside if t["direction"] == "credit" and t["type"] not in PAID_BY_THE_BANK]
     kinds = sorted({f["kind"] for f in fees} | {r["kind"] for r in refunds})
     by_kind = []
     for k in kinds:
@@ -225,8 +226,8 @@ def register_core_checks(app, ctx: Ctx) -> None:
          "charged (transaction id, date, kind, amount and the refunds of it), every refund of a fee with the fee it refunds, the "
          "totals by kind of fee (charged, refunded and net, each with its count), and for each calendar month of the period the "
          "fees charged and refunded and what was paid into the account: from others (paid_in_counted), from the customer's own "
-         "accounts with the bank (paid_in_own_accounts) and in all. whole_month_in_records says whether the records cover the "
-         "whole month. The kind of a fee is its narrative up to the first comma. sentences says the same in plain words. It reads "
+         "accounts with the bank (paid_in_own_accounts) and in all. What the bank gives back, a refund, a redress or the credit of a "
+         "chargeback, is not counted as paid in. whole_month_in_records says whether the records cover the whole month. The kind of a fee is its narrative up to the first comma. sentences says the same in plain words. It reads "
          "only, decides nothing about what is due and changes nothing. read_on is the bank's date today, the date of this reading.")
     def work_out_account_fees(account_id: str = Path(..., description="Account id, for example ACC-1016-01."),
                               date_from: str = Query("", description="First date to include, YYYY-MM-DD. Leave empty for the first record."),

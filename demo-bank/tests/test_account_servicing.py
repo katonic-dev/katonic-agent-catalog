@@ -249,7 +249,7 @@ def test_interest_by_tier_on_the_daily_balance(client, store):
 
 def test_the_readme_and_the_scenarios_describe_the_system(client, store):
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "| deposits | `/deposits` |" in readme and "| 18 |" in readme
+    assert "| deposits | `/deposits` |" in readme and "| 21 |" in readme
     for name in ("check_account_servicing", "get_account_balances", "save_direct_debit_refund_claim", "release_account_hold"):
         assert name in readme, name
     text = (ROOT / "SCENARIOS.md").read_text(encoding="utf-8")

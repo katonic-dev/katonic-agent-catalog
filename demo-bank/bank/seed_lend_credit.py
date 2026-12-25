@@ -270,6 +270,17 @@ CASES = {
     },
 }
 
+# The figures of the notes to the accounts that change a ratio at the decision (LEND-RULE-002 and LEND-RULE-003), as the
+# bank holds them: the line work_out_credit_ratios knows, and the words of the document each is read from. No operation
+# lists them; decide_loan_application names the ones it used.
+NOTE_FIGURES = {
+    "LAP-8004": [{"document_id": "DOC-8402", "line": "one-off items", "year": "latest year", "value": 96000.0,
+                  "quote": "Other income in the latest year is a gain of 96,000 on the sale of the company's old kitchen unit"}],
+    "LAP-8005": [{"document_id": "DOC-8502", "line": "due on demand in long-term debt", "year": "latest year", "value": 50000.0,
+                  "quote": "a loan of 50,000 from the director, Aurelia Brightwater. The director's loan carries interest at 4 percent a "
+                           "year and is repayable on demand"}],
+}
+
 # What a careful reader finds in each application, and the right answer for the credit officer. Every ratio is the
 # system's. Not served by any operation.
 RIGHT_ANSWERS = {

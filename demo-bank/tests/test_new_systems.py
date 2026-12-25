@@ -1103,7 +1103,7 @@ def test_scenarios_file_has_a_section_per_new_system_with_every_right_answer():
                    "MTG-1003", "2,743,079", "2,666,664", "338,325", "1,348,295", "1,388,881", "headcount", "FIL-6104", "398.9", "RSC-6003", "incident, contribution-batch"):
         assert needle in text, needle
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "twenty-two systems" in readme and "266 operations" in readme and "thirteen" not in readme.lower()
+    assert "twenty-two systems" in readme and "279 operations" in readme and "thirteen" not in readme.lower()
     for s in NEW:
         assert f"`/{s}`" in readme
 

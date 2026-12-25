@@ -46,9 +46,9 @@ def test_the_operations_of_the_system(client):
     assert DASH not in json.dumps(doc, ensure_ascii=False) and all(len(op["description"]) > 80 for op in ops.values())
 
 
-def test_the_seed_changes_no_card_payment_and_no_dispute(store):
+def test_the_seed_changes_no_card_payment_and_no_dispute_and_adds_one_payment(store):
     data = build_all(date.fromisoformat(TODAY))
-    assert len(data["card_transactions"]) == 66 and list(data["disputes"]) == ["DSP-6001"] and len(data["cards"]) == 11
+    assert len(data["card_transactions"]) == 67 and list(data["disputes"]) == ["DSP-6001"] and len(data["cards"]) == 11
     assert sum(1 for t in data["card_transactions"].values() if t["disputed"]) == 1
     assert DASH not in json.dumps({k: data[k] for k in NEW_SETS}, ensure_ascii=False)
     for a in data["cp_authorisations"].values():
@@ -83,7 +83,8 @@ def test_the_rules_and_the_time_limits_worked_out(client):
     rows = {c["chargeback_id"]: c for c in get(client, "/chargebacks")["items"]}
     assert {k: (v["stage"], v["waiting_for"], v["days_left"]) for k, v in rows.items()} == {
         "CBK-5001": ("raised", "the merchant", 13), "CBK-5002": ("represented", "the bank", 8), "CBK-5003": ("represented", "the bank", 9),
-        "CBK-5004": ("represented", "the bank", -3), "CBK-5005": ("raised", "the merchant", -7)}
+        "CBK-5004": ("represented", "the bank", -3), "CBK-5005": ("raised", "the merchant", -7),
+        "CBK-5006": ("closed_for_cardholder", None, None)}
     assert get(client, "/chargebacks", stage="represented")["count"] == 3 and get(client, "/chargebacks", card_id="CRD-2010")["count"] == 1
     c = get(client, "/chargebacks/CBK-5002")
     w = c["worked_out"]
@@ -95,22 +96,23 @@ def test_the_rules_and_the_time_limits_worked_out(client):
     get(client, "/chargebacks/CBK-0000", expect=404)
 
 
-def test_the_check_names_the_four_cases(client):
+def test_the_check_names_the_five_cases(client):
     c = get(client, "/processing-check")
-    assert c["count"] == 4 and c["saved"] is False
+    assert c["count"] == 5 and c["saved"] is False
     by = {f["kind"]: f for f in c["items"]}
     assert by["authorisation_cleared_twice"]["record_ids"] == ["AUT-8005", "CTX-2003-D01", "CTX-2003-D02"] and by["authorisation_cleared_twice"]["amount"] == 42.0
     assert by["authorisation_expired_hold_active"]["record_ids"] == ["AUT-8002", "HLD-7002"]
     assert by["bank_deadline_passed"]["record_ids"] == ["CBK-5004"] and "2026-11-21, 3 days before 2026-11-24" in by["bank_deadline_passed"]["sentence"]
     assert by["merchant_deadline_passed"]["record_ids"] == ["CBK-5005"] and "2026-11-17, 7 days before 2026-11-24" in by["merchant_deadline_passed"]["sentence"]
+    assert by["cardholder_not_credited"]["record_ids"] == ["CBK-5006"] and by["cardholder_not_credited"]["amount"] == 84.2
 
 
 @pytest.mark.parametrize("day", ["2026-11-24", "2027-03-02"])
 def test_the_cases_are_the_same_on_any_bank_date(day):
     from bank.systems.processing import deadlines, findings
     data = build_all(date.fromisoformat(day))
-    assert sorted(f["record_ids"][0] for f in findings(data, day)) == ["AUT-8002", "AUT-8005", "CBK-5004", "CBK-5005"]
-    assert [deadlines(c, day)["days_left"] for c in data["cp_chargebacks"].values()] == [13, 8, 9, -3, -7]
+    assert sorted(f["record_ids"][0] for f in findings(data, day)) == ["AUT-8002", "AUT-8005", "CBK-5004", "CBK-5005", "CBK-5006"]
+    assert [deadlines(c, day)["days_left"] for c in data["cp_chargebacks"].values()] == [13, 8, 9, -3, -7, None]
 
 
 def test_a_hold_released_in_account_servicing_clears_the_finding_here(client):
@@ -151,7 +153,8 @@ def test_answering_a_representment_and_its_refusals(client):
 def test_closing_an_unanswered_chargeback_and_raising_one(client, store):
     early = post(client, "/chargebacks/CBK-5001/close-unanswered", {"closed_by": "A. Officer"}, expect=409)
     assert "2026-12-07" in early["detail"] and "13 days" in early["detail"]
-    assert "not raised" in post(client, "/chargebacks/CBK-5002/close-unanswered", {"closed_by": "A. Officer"}, expect=409)["detail"]
+    waiting = post(client, "/chargebacks/CBK-5002/close-unanswered", {"closed_by": "A. Officer"}, expect=409)["detail"]
+    assert "The bank has until 2026-12-02 to answer CBK-5002, 8 days" in waiting and "Nothing was changed" in waiting
     r = post(client, "/chargebacks/CBK-5005/close-unanswered", {"closed_by": "A. Officer"})
     assert r["chargeback"]["stage"] == "closed_for_cardholder" and "CB-2" in r["chargeback"]["decision"]["reason"]
     assert "merchant_deadline_passed" not in get(client, "/processing-check")["by_kind"]

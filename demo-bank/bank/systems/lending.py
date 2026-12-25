@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..fields import FiniteNumber, NameOrAgent
-from . import lending_credit, lending_documents, lending_intake
+from . import lending_credit, lending_decision, lending_documents, lending_intake
 
 KEY = "lending"
 TITLE = "Lending"
@@ -159,7 +159,7 @@ def build(ctx: Ctx):
             raise not_found("approved loan", i, "Only approved loans with documents are held here, for example LN-9001.")
 
     @reg(app, "get", "/applications", "list_loan_applications", "List loan applications",
-         "List loan applications: id, status, applicant, product (personal_loan or business_loan_small), amount, currency, term and "
+         "List loan applications: id, status (received, in_review when the applicant was asked for something, approved or declined), applicant, product (personal_loan or business_loan_small), amount, currency, term and "
          "received date.")
     def list_loan_applications(status: str | None = Query(None, description="Only applications with this status, for example received.")):
         keys = ("application_id", "status", "customer_id", "applicant", "product", "amount", "currency", "term_months", "purpose", "received")
@@ -167,7 +167,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/applications/{application_id}", "get_loan_application", "Get one loan application",
          "Read one application: applicant, product, amount, term, purpose, the figures the applicant wrote on the form, and the "
-         "checklist of documents the product requires, each marked received (with the document id) or missing. Earlier drafts are included.")
+         "checklist of documents the product requires, each marked received (with the document id) or missing. Earlier drafts are included, "
+         "and so are questions_sent, what the applicant was asked, and decision, once there is one.")
     def get_loan_application(application_id: str = app_p):
         a = app_or_404(application_id)
         have = {x["doc_type"]: x["document_id"] for x in d()["application_docs"].get(application_id, {}).values()}
@@ -197,7 +198,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/policy", "get_credit_policy", "Get the credit policy",
          "Read the lending policy: for each product the required documents and the ratios the policy names, with their definition "
-         "and threshold.")
+         "and threshold, and in decision_rules the rules LEND-RULE-001 to LEND-RULE-005 that decide_loan_application holds an "
+         "application to.")
     def get_credit_policy():
         return d()["credit_policy"]
 
@@ -254,7 +256,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/loans/{loan_id}/approved-terms", "get_approved_terms", "Get the approved terms of a loan",
          "Read the terms the credit committee approved: amount, term, rate margin, repayment, fees, covenants, security, "
-         "governing law and the approval reference. Compare them with the signed contract.")
+         "governing law and the approval reference. Compare them with the signed contract. funds_released_on stands on a loan whose document "
+         "check is closed, and drawn_on on a loan that was drawn while its document check is still open.")
     def get_approved_terms(loan_id: str = loan_p):
         loan_or_404(loan_id)
         return d()["approved_terms"][loan_id]
@@ -310,4 +313,5 @@ def build(ctx: Ctx):
     lending_credit.register(app, ctx)
     lending_intake.register(app, ctx)
     lending_documents.register(app, ctx)
+    lending_decision.register(app, ctx)
     return app

@@ -1,8 +1,9 @@
 """Seed data, card processing: authorisations, how each one cleared, and the chargebacks raised with the card scheme.
 
-Nothing here adds or changes a card, a card payment, a dispute or a booked entry. An authorisation is the approval a
+Nothing here changes a card, a card payment, a dispute or a booked entry, and one card payment is added for a chargeback
+that closed for the cardholder and was never credited. An authorisation is the approval a
 merchant asked for before a payment; a chargeback is the case the bank raises with the card scheme for a payment a
-customer disputes. Four records need something done, each for a case of SCENARIOS.md. Every record is simulated,
+customer disputes. Five records need something done, each for a case of SCENARIOS.md. Every record is simulated,
 and the scheme rules are the simulated scheme's own.
 """
 
@@ -98,9 +99,30 @@ def build_processing(today: date, cards: dict, card_txns: dict) -> dict:
                       "customer_said": said.format(**days),
                       "evidence": [{"evidence_id": f"{cid}-E{n}", "kind": kind, "text": text.format(**days)}
                                    for n, (kind, text) in enumerate(evidence, start=1)],
-                      "events": events, "assessments": [], "decision": None}
+                      "events": events, "assessments": [], "decision": None, "cardholder_credit": None}
     return {"cp_authorisations": auths, "cp_chargebacks": cases, "cp_rules": {r["rule_id"]: dict(r) for r in RULES}}
 
 
 def add_cases(today: date, data: dict) -> None:
-    """Records for the cardholder credits and the compliance referrals decided in card processing and onboarding, added to the whole bank once every system's data is built."""
+    """CBK-5006: a chargeback the bank won and never credited, with an amount above what a disputes officer may approve."""
+    tid, cid, paid, raised, closed = "CTX-2007-K01", "CBK-5006", 58, 48, 26
+    card = data["cards"]["CRD-2007"]
+    data["card_transactions"][tid] = {
+        **data["card_transactions"]["CTX-2007-027"], "card_transaction_id": tid, "date": _d(today, paid), "time": "17:42", "amount": 84.20,
+        "merchant": "Kestrel Sports"}
+    last_day = _d(today, raised - MERCHANT_ANSWERS_WITHIN_DAYS)
+    note = f"No representment by {last_day} (rule CB-2)."
+    data["cp_chargebacks"][cid] = {
+        "chargeback_id": cid, "dispute_id": None, "card_id": card["card_id"], "customer_id": card["customer_id"], "card_transaction_id": tid,
+        "merchant": "Kestrel Sports", "amount": 84.20, "currency": "USD", "transaction_date": _d(today, paid), "category": "consumer_dispute",
+        "reason": "goods_not_received", "stage": "closed_for_cardholder", "raised_on": _d(today, raised), "represented_on": None,
+        "customer_said": "The customer paid in the shop for running shoes to be sent to his home. They never came and the shop stopped "
+                         "answering his calls.",
+        "evidence": [],
+        "events": [{"date": _d(today, raised), "event": "raised", "by": "Disputes team",
+                    "note": "Chargeback raised with the scheme for the card payment."},
+                   {"date": _d(today, closed), "event": "closed_for_cardholder", "by": "Quentin Larkrise", "note": note}],
+        "assessments": [],
+        "decision": {"decision": "closed_unanswered", "decided_by": "Quentin Larkrise", "decided_on": _d(today, closed),
+                     "decided_at": f"{_d(today, closed)}T10:20:00+00:00", "reason": note},
+        "cardholder_credit": None}

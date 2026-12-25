@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, public_scheme, listing, make_subapp, not_found, reg
-from ..fields import NameOrAgent, a_date
+from ..fields import NameOrAgent, PartyName, a_date
 from ..config import SIMULATED_NOTICE
 
 KEY = "news"
@@ -50,7 +50,7 @@ class Finding(BaseModel):
 
 
 class ScreeningDraft(BaseModel):
-    subject_name: str = Field(..., min_length=1, description="Name of the person or company that was screened.")
+    subject_name: PartyName = Field(..., description="Name of the person or company that was screened.")
     customer_id: str = Field("", description="Customer id of the subject if the subject is a customer, for example CUS-1007. Leave empty if not.")
     counterparty_id: str = Field("", description="Optional. Counterparty id of the subject if the subject is a counterparty of the "
                                                  "monitoring system, for example CPY-4005, so that its record can be compared.")

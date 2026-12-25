@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from typing import Literal
 
@@ -12,6 +13,7 @@ from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..fields import FiniteNumber, NameOrAgent, PersonName
 from ..seed_cmp import add_working_days, as_received_text, working_days_between, written
 from ..store import now_iso
+from .authority import credit_account
 
 KEY = "complaints"
 TITLE = "Complaints"
@@ -63,6 +65,9 @@ class ResponseDraft(BaseModel):
     redress_currency: str = Field("USD", description="Currency of the redress.")
     redress_account_id: str = Field("", description="Account of the customer to credit with the redress. Needed if redress_amount is above 0.")
     redress_description: str = Field("", description="What the redress is for, for example the second fee refunded.")
+    refund_transaction_ids: list[str] = Field(default_factory=list, description=(
+        "The ids of the transactions the redress pays back in full, for example TXN-100901-0019. The rest of the redress is a goodwill "
+        "payment. Leave it empty when it pays back none: the whole redress is then a goodwill payment. Optional."))
     late_acknowledgement_admitted: bool = Field(False, description="True if the response admits that the acknowledgement was late or never sent.")
     log_entry: str = Field(..., min_length=1, description="The entry for the complaints log: category, dates, outcome, redress.")
     drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
@@ -79,7 +84,7 @@ class SendBody(BaseModel):
     note: str = Field("", description="Optional note.")
 
 
-OPTIONAL_LISTS = ("findings", "statements", "instructions")
+OPTIONAL_LISTS = ("findings", "statements", "instructions", "refund_transaction_ids")
 RECORD_KINDS = (("ACC-", "account"), ("TXN-", "transaction"), ("CRD-", "card"), ("PAY-", "payment"),
                 ("INV-", "payment investigation"), ("LN-", "loan"), ("LAP-", "loan application"), ("CMP-", "complaint"),
                 ("CNT-", "contact"))
@@ -234,6 +239,35 @@ def redress_check(dd: dict, c: dict, procedure: dict, transaction_ids: list, goo
     return {"complaint_id": c["complaint_id"], "customer_id": c["customer_id"], "currency": "USD", "refunds": refunds,
             "refund_total": refund_total, "goodwill": goodwill, "goodwill_limit": limit, "redress_total": total,
             "account_id": account_id, "within_the_procedure": not problems, "problems": problems, "sentences": sentences}
+
+
+def redress_faults(dd: dict, c: dict, draft: dict) -> tuple[dict, list]:
+    """The sums of a saved response's redress and why it cannot be paid. What the response names under
+    refund_transaction_ids is a refund, and the rest is a goodwill payment, held to the procedure's limit."""
+    ids, amount, ccy = draft.get("refund_transaction_ids", []), draft["redress_amount"], draft["redress_currency"]
+    refund = round(sum(dd["transactions"][i]["amount"] for i in ids), 2)
+    sums = redress_check(dd, c, dd["complaints_procedure"], ids, round(amount - refund, 2), draft["redress_account_id"])
+    faults = list(sums["problems"])
+    if not ids and faults:
+        faults.append("The response names no transaction it pays back, so the whole redress is a goodwill payment.")
+    said = " ".join(draft.get(k) or "" for k in ("response_text", "log_entry", "redress_description"))
+    for tid in ids or dict.fromkeys([*c["linked"]["transaction_ids"], *re.findall(r"TXN-[0-9A-Z]+-[0-9A-Z]+", said)]):
+        t = dd["transactions"].get(tid)
+        if not t or not ids and t["amount"] != amount:
+            continue
+        paid = next((x for x in sorted(dd["complaints"].values(), key=lambda x: x["complaint_id"])
+                     if x is not c and (x["sent"] or {}).get("redress_amount", 0) > 0 and (
+                         tid in x["linked"]["transaction_ids"] or tid in " ".join(x["sent"].get(k) or "" for k in (
+                             "response_text", "log_entry", "redress_description")))), None)
+        if paid:
+            faults.append(f"{tid} is named by complaint {paid['complaint_id']}, answered on {paid['sent']['sent_on']} with a redress of "
+                          f"{paid['sent']['redress_currency']} {paid['sent']['redress_amount']:,.2f}.")
+        if not ids:  # a redress that names nothing and is the amount of an entry already paid back would pay it a second time
+            row = redress_check(dd, c, dd["complaints_procedure"], [tid], 0.0, "")["refunds"][0]
+            if row["direction"] == "debit" and row["reversed_by"] and not row["refundable"]:
+                faults.append(f"The redress is {ccy} {amount:,.2f}, the amount of {tid}, which was already paid back with "
+                              f"{', '.join(row['reversed_by'])}.")
+    return sums, faults
 
 
 def build(ctx: Ctx):
@@ -425,8 +459,10 @@ def build(ctx: Ctx):
     @reg(app, "post", "/complaints/{complaint_id}/response-draft", "save_complaint_response", "Save a complaint response (draft)",
          "Save your draft response to the customer, the outcome, any redress proposed (amount and the account to credit) and the log entry. This is a "
          "draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. Nothing is sent and no money moves until "
-         "send_complaint_response. The redress is kept to the cent. Refused with 409 if the response was already sent, and with 422 if the redress is "
-         "under one cent, or its account is not the customer's or is not in redress_currency.")
+         "send_complaint_response. A redress that pays back transactions names them in refund_transaction_ids; the rest of it is a goodwill "
+         "payment. The redress is kept to the cent. Refused with 409 if the response was already sent, and with 422 if the redress is "
+         "under one cent, if its account is not the customer's or is not in redress_currency, or if refund_transaction_ids names a "
+         "transaction that is not on that account, names one twice, or comes to more than the redress.")
     def save_complaint_response(body: ResponseDraft, complaint_id: str = cmp_p):
         c = cmp_or_404(complaint_id)
         if c["status"] != "open":
@@ -441,13 +477,29 @@ def build(ctx: Ctx):
                 raise HTTPException(422, f"redress_currency is {body.redress_currency}, and {body.redress_account_id} is held in "
                                          f"{acc['currency']}. Nothing was saved.")
             body.redress_amount, body.redress_currency = round(body.redress_amount, 2), acc["currency"]
+        ids = body.refund_transaction_ids = [i.strip().upper() for i in body.refund_transaction_ids]
+        rows = [d()["transactions"].get(i) for i in ids]
+        for i, t in zip(ids, rows):
+            if ids.count(i) > 1:
+                raise HTTPException(422, f"refund_transaction_ids names {i} twice. Nothing was saved.")
+            if not t or t["account_id"] != body.redress_account_id:
+                raise HTTPException(422, f"refund_transaction_ids names {i}, which is not a transaction of redress_account_id. Nothing was saved.")
+        refund = round(sum(t["amount"] for t in rows), 2)
+        if refund > round(body.redress_amount, 2):
+            raise HTTPException(422, f"The transactions of refund_transaction_ids come to {refund:,.2f}, more than redress_amount, "
+                                     f"{body.redress_amount:,.2f}. Nothing was saved.")
         payload = {k: val for k, val in body.model_dump().items() if k != "drafted_by" and (k not in OPTIONAL_LISTS or val)}
         v = st.add_draft(c, "response_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "complaint_status": c["status"], "draft": v}
 
     @reg(app, "post", "/complaints/{complaint_id}/send", "send_complaint_response", "Send the response (change)",
          "Send the latest saved response to the customer and credit any redress to the named account. This is a change and needs the name of the "
-         "person who approves. Refused with 409 if there is no saved response or if the response was already sent.")
+         "person who approves. Each transaction the response names in refund_transaction_ids is paid back with an entry that names it, a fee as "
+         "a refund of a fee, and the rest of the redress is one goodwill entry; redress_entries gives them all. Refused with 409, and nothing "
+         "changes, if there is no saved response or if the response was already sent; if the goodwill payment is above the limit of the complaints "
+         "procedure, USD 50.00; if a transaction it pays back was already paid back, was named by another answered complaint with redress, or is "
+         "not an entry taken more than once; if it names no transaction and is the amount of one that this complaint names and that was already "
+         "paid back; and if the account is not open.")
     def send_complaint_response(body: SendBody, complaint_id: str = cmp_p):
         c = cmp_or_404(complaint_id)
         today = ctx.settings.bank_today.isoformat()
@@ -457,20 +509,25 @@ def build(ctx: Ctx):
             if not c["response_drafts"]:
                 raise conflict(f"Complaint {complaint_id} has no saved response yet. Save one with save_complaint_response first. Nothing was changed.")
             draft = c["response_drafts"][-1]
-            credited = ""
+            entries = []
             if draft["redress_amount"] > 0:
-                acc = d()["accounts"][draft["redress_account_id"]]
-                n = st.next_number("redress", 1)
-                credited = f"TXN-{acc['account_id'].replace('ACC-', '').replace('-', '')}-R{n:03d}"
-                d()["transactions"][credited] = {
-                    "transaction_id": credited, "account_id": acc["account_id"], "date": today, "amount": round(draft["redress_amount"], 2),
-                    "currency": acc["currency"], "direction": "credit", "type": "redress", "counterparty": "Meridian Trust Bank",
-                    "counterparty_id": "", "counterparty_country": "XM", "narrative": f"Complaint redress {complaint_id}"}
-                acc["balance"] = round(acc["balance"] + draft["redress_amount"], 2)
+                sums, faults = redress_faults(d(), c, draft)
+                if faults:
+                    raise conflict(f"The redress of {complaint_id} cannot be paid under {d()['complaints_procedure']['procedure_id']}. "
+                                   f"{' '.join(faults)} Nothing was changed.")
+                acc = draft["redress_account_id"]
+                for t in sums["refunds"]:
+                    fee = d()["transactions"][t["transaction_id"]]["type"] == "fee"
+                    entries.append(credit_account(st, acc, t["amount"], "fee_refund" if fee else "payment_refund",
+                                                  f"Refund of {t['transaction_id']}, complaint {complaint_id}"))
+                if sums["goodwill"] > 0:
+                    entries.append(credit_account(st, acc, sums["goodwill"], "redress", f"Complaint redress {complaint_id}"))
             c["status"] = "responded"
             c["sent"] = {"sent_on": today, "approved_by": body.approved_by, "note": body.note, "outcome": draft["outcome"],
                          "response_text": draft["response_text"], "redress_amount": draft["redress_amount"],
-                         "redress_currency": draft["redress_currency"], "redress_transaction_id": credited,
+                         "redress_currency": draft["redress_currency"], "redress_description": draft.get("redress_description", ""),
+                         "redress_transaction_id": entries[0]["transaction_id"] if entries else "",
+                         "redress_entries": [{k: e[k] for k in ("transaction_id", "amount", "type", "narrative")} for e in entries],
                          "log_entry": draft["log_entry"], "draft_version": draft["version"], "sent_at": now_iso()}
             st.save()
         return {"applied": True, "kind": "change", "complaint_id": complaint_id, "status": c["status"], "sent": c["sent"]}

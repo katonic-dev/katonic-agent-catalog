@@ -1,4 +1,4 @@
-"""Kinds of field the systems share: the name of a person, the name of whoever wrote a draft, the version of a draft, and a figure. Also a date of a query."""
+"""Kinds of field the systems share: the name of a person, the name of a person or a company, the name of whoever wrote a draft, the version of a draft, and a figure. Also a date of a query."""
 
 from __future__ import annotations
 
@@ -26,6 +26,12 @@ def _named(text: str) -> str:
     return text
 
 
+def _party(text: str) -> str:
+    if not shows_a_name(text):
+        raise PydanticCustomError("blank_name", "It needs the name of a person or a company, and it holds no visible character. Nothing was changed.")
+    return text
+
+
 def _finite(value: Any) -> Any:
     if isinstance(value, float) and not math.isfinite(value):
         raise PydanticCustomError("finite_number", "Input should be a finite number")
@@ -45,6 +51,7 @@ def a_date(text: str | None, name: str) -> str:
 
 
 PersonName = Annotated[str, Field(min_length=1), AfterValidator(_named)]
+PartyName = Annotated[str, Field(min_length=1), AfterValidator(_party)]  # who a record is about, not who acts
 DraftVersion = Annotated[int, Field(ge=1)]  # the version number of a saved draft, as the save returned it
 NameOrAgent = Annotated[str, AfterValidator(lambda text: text if shows_a_name(text) else "agent")]
 FiniteNumber = Annotated[float, Field(allow_inf_nan=False)]  # JSON has no NaN and no Infinity, so neither is a figure
