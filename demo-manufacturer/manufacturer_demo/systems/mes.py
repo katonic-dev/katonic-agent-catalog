@@ -4,14 +4,14 @@ a module of its own (mes_<part>.py), listed in PARTS."""
 from __future__ import annotations
 
 from ..common import Ctx, make_subapp
-from . import mes_batch, mes_downtime, mes_scrap, mes_shift, mes_trace
+from . import mes_batch, mes_decisions, mes_downtime, mes_scrap, mes_shift, mes_trace
 
 KEY = "mes"
 TITLE = "MES"
 LINE = ("Manufacturing execution: stoppages with their reason codes, production counts, scrap and rework, batch records, shifts and holds, and the other "
         "shop-floor records the agents read.")
 
-PARTS: list = [mes_downtime, mes_scrap, mes_batch, mes_shift, mes_trace]
+PARTS: list = [mes_downtime, mes_scrap, mes_batch, mes_shift, mes_trace, mes_decisions]
 
 
 def build(ctx: Ctx):

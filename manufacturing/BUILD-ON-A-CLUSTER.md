@@ -38,11 +38,11 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tessmoor demo manufacturer: erp` | 50 |
-| `Tessmoor demo manufacturer: qms` | 71 |
-| `Tessmoor demo manufacturer: cmms` | 32 |
-| `Tessmoor demo manufacturer: mes` | 36 |
-| `Tessmoor demo manufacturer: ehs` | 6 |
+| `Tessmoor demo manufacturer: erp` | 51 |
+| `Tessmoor demo manufacturer: qms` | 72 |
+| `Tessmoor demo manufacturer: cmms` | 33 |
+| `Tessmoor demo manufacturer: mes` | 37 |
+| `Tessmoor demo manufacturer: ehs` | 7 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 

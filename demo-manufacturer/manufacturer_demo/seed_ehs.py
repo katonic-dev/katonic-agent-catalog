@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago, long_date
+from .seed_ehs_decisions import EVENTS as DECISION_EVENTS, build_decisions
 
 SI_RULES = [
     ("SI-1", "Reported in time",
@@ -65,10 +66,13 @@ def incidents(today: date) -> list[dict]:
 
 
 def build_ehs(today: date) -> dict:
-    return {
+    data = {
         "ehs_si_rules": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in SI_RULES},
         "ehs_incidents": {x["id"]: x for x in incidents(today)},
     }
+    for name, records in build_decisions(today).items():  # it may add records to a set made above
+        data.setdefault(name, {}).update(records)
+    return data
 
 
 def counts(d: dict) -> dict:
@@ -96,4 +100,4 @@ def incident_reported(store, n: int):
     return iid, f"Safety incident {iid} is reported on {long_date(d_ago(today, 0))}: {title}."
 
 
-EVENTS = {"safety-incident-reported": incident_reported}
+EVENTS = {"safety-incident-reported": incident_reported, **DECISION_EVENTS}

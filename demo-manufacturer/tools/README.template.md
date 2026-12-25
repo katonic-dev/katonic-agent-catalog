@@ -25,7 +25,7 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - The company has a pinned date and no clock. Every date and time in the data is built from `PLANT_TODAY`; the right answers are written for `2026-11-30`.
 - The system does the sums: quantities short, rates against an allowance, minutes of downtime, working days to a due date, days since a ship date. Each comes back as a figure, with a sentence where a rule turns on it.
 - One read gives each whole check: the record as held, then under `added_by_the_company` one row for each point with the rule, a standing in the words of the agent's marks, a sentence and a source, and `proposal_the_rules_give`.
-- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. There is no operation that releases, dispositions, approves, closes or sends anything.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A change is made in the name of a member of staff, given by employee id, and is refused when a rule of the company forbids it: each system lists those rules in one read, such as `get_erp_decision_rules`.
 - The master data of the ERP (plants, lines, work centres, people, items, suppliers, customers) is fixed: every other system reads it and none changes it.
 
 {things}

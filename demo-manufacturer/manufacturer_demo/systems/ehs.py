@@ -11,6 +11,7 @@ from ..common import Ctx, listing, make_subapp, reg
 from ..seed_common import days_between, long_date, long_time, minutes_between
 from ..seed_ehs import REGULATOR_DAYS
 from ..seed_erp import name_of, who
+from . import ehs_decisions
 from .checks import draft_models, measure, plural, register_check
 
 KEY = "ehs"
@@ -170,4 +171,5 @@ def build(ctx: Ctx):
                  "kept. It changes nothing else: nothing is filed with the regulator and the report stays as it was. Refused "
                  "with 422, and nothing saved, when a mark or the proposal is not one of the words above or no row is sent."),
         saved_sentence="Nothing was filed with the regulator and the report is as it was.")
+    ehs_decisions.register(app, ctx)
     return app
