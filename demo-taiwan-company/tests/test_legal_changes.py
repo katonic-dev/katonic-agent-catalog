@@ -127,7 +127,16 @@ def test_the_name_after_the_number_of_a_point_may_follow_in_any_way(company, dis
     assert [x["point"] for x in v["lines"]] == OPEN["RNC-3102"]
 
 
-@pytest.mark.parametrize("point", ["HYR-61", "HYR-", "第五十條", "第五", "第五條之一", "爭議解決", "見HYR-6"])
+@pytest.mark.parametrize("clause", ["第5條", "第５條", "第 五 條", "第 5 條", "第05條", "第5條（排他供應）", "第　五　條 排他供應"])
+def test_a_clause_number_may_be_written_in_figures_or_with_blanks(company, clause):
+    client, store = company
+    reviewed(client, "RNC-3102")
+    v = replied(client, "RNC-3102", ("HYR-6", ASK), ("HYR-7", ASK), (clause, ASK))
+    assert [x["point"] for x in v["lines"]] == OPEN["RNC-3102"]
+    refused(client, store, at("RNC-3102", "replies"), reply(("第五條", ASK), (clause, ASK)), 409, "第五條（排他供應）表明了兩次意見")
+
+
+@pytest.mark.parametrize("point", ["第15條", "第50條", "第5條之1", "第 五 條 之 一", "第條", "第 條", "HYR-61", "HYR-", "第五十條", "第五", "第五條之一", "爭議解決", "見HYR-6"])
 def test_a_number_that_only_begins_like_an_open_point_is_not_that_point(company, point):
     client, store = company
     reviewed(client, "RNC-3102")
@@ -179,6 +188,17 @@ def test_one_answer_lists_every_reason(company):
     reviewed(client, "RNC-3102")
     refused(client, store, at("RNC-3102", "replies"), reply(("HYR-6", ACCEPT), ("第九條", ASK)), 409,
             "HYR-6（爭議解決）為缺少的必備條款", "第九條", "HYR-7（保密）", "第五條（排他供應）")
+
+
+def test_the_description_of_a_reply_names_the_limits_that_answer_422(company):
+    paths = company[0].get("/legal/openapi.json", headers=H).json()
+    says = paths["paths"]["/contracts/{contract_id}/replies"]["post"]["description"]
+    parts = {k: v["properties"] for k, v in paths["components"]["schemas"].items() if k in ("Reply", "ReplyLine")}
+    for limit in (f"回覆文字超過{parts['Reply']['cover']['maxLength']:,}字", f"超過{parts['Reply']['note']['maxLength']:,}字",
+                  f"point 超過{parts['ReplyLine']['point']['maxLength']}字", f"超過{parts['Reply']['lines']['maxItems']}行",
+                  "版本號不是正整數"):
+        assert limit in says, limit
+    assert parts["ReplyLine"]["wording"]["maxLength"] == parts["Reply"]["note"]["maxLength"]
 
 
 def test_a_reply_rests_on_a_saved_review_and_answers_its_raised_findings(company):

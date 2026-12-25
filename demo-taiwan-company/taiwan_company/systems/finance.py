@@ -61,7 +61,13 @@ PREFIXES = {"FYD": "報銷單", "FYR": "費用報銷辦法條目", "FYC": "報�
 RULE_OF = {NO_INVOICE: "FYR-1", APART: "FYR-2", BUYER: "FYR-3", OUTSIDE: "FYR-4", OVER: "FYR-5"}
 DIGITS = str.maketrans("〇零一二三四五六七八九壹貳參肆伍陸柒捌玖拾", "00123456789123456789十")
 # A line number written in words, as in 第一行 or 第二、三行. The 一 of 那一行 or 第一次 is no line number.
-LINE_IN_WORDS = re.compile(r"(?<![^第行號、,;和及與至到\s])[〇零一二三四五六七八九十壹貳參肆伍陸柒捌玖拾]+(?=$|[行、,;:。.()和及與至到\s])")
+LINE_IN_WORDS = re.compile(r"(?<![^第行號、,;和或及與至到~–—\-\s])[〇零一二三四五六七八九十壹貳參肆伍陸柒捌玖拾]+(?=$|[行、,;:。.()和或及與至到~–—\-\s])")
+IN_BRACKETS = re.compile(r"\([^()]*\)")
+# Figures that are no line number: a record id, and a quantity, an amount or a date, as in 2晚, 1-3晚, 1,800元 or 11月3日.
+RECORD_ID = re.compile("(?:FY|RN)[A-Z]-[0-9]+")
+QUANTITY = re.compile(r"(?<![0-9])(?:[0-9]+\s*[至到~–—-]\s*)?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)"
+                      r"(?:[晚次個月日元年天](?![餐期])|\s+[晚次個月日元年天](?=$|\W))")
+LINE_RANGE = re.compile(r"(?<![0-9])([0-9]+)(?:\s*行)?\s*[至到~–—-]\s*(?:第\s*)?([0-9]+)")
 WAITING, RETURNED, APPROVED, BOOKED = "待審核", "已退回", "已核准", "已報銷"   # the status of a claim
 APPROVE, RETURN = OUTCOMES = ("核准", "退回")
 DEBIT, CREDIT = "借方", "貸方"
@@ -211,13 +217,25 @@ class VoucherReversal(TrimmedModel):
 
 
 def line_numbers(text: str) -> set:
-    """The line numbers a finding names, in figures or in words: 1, 第1行, 第一行, 第二、三行."""
+    """The line numbers a finding names, in figures or in words: 1, 第1行, 第一行, 第二、三行, 第一或第二行, and every line of
+    the range 1-3. What stands in brackets is read only when no line is named outside them."""
     text = unicodedata.normalize("NFKC", text)
+    return _line_numbers(IN_BRACKETS.sub(" ", text)) or _line_numbers(text)
+
+
+def _line_numbers(text: str) -> set:
+    text = LINE_IN_WORDS.sub(lambda m: _in_figures(m.group(0)), text)
+    text = QUANTITY.sub(" ", RECORD_ID.sub(" ", text))
     found = {n.lstrip("0") for n in re.findall("[0-9]+", text)}
-    for n in LINE_IN_WORDS.findall(text):
-        tens, ten, ones = n.translate(DIGITS).partition("十")
-        found.add((tens or "1") + (ones or "0") if ten else tens.lstrip("0"))
+    for first, last in LINE_RANGE.findall(text):
+        ends = [int(n.lstrip("0")[:4] or "0") for n in (first, last)]   # four figures are past every line of a claim
+        found |= {str(n) for n in range(ends[0], min(ends[1], MOST_LINES) + 1)}
     return found
+
+
+def _in_figures(words: str) -> str:
+    tens, ten, ones = words.translate(DIGITS).partition("十")
+    return (tens or "1") + (ones or "0") if ten else tens
 
 
 def _number(v) -> str:

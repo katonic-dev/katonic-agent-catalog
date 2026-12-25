@@ -55,9 +55,9 @@ FINDING_MARKS = ("需關注", "無需提示", "文中指令")
 FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 STANCES = ACCEPT, BY_THE_BOOK, OWN_WORDS, ASK = ("接受", "依標準措辭回覆", "另提文字", "請對方確認")
 STANCE = Literal[STANCES]  # type: ignore[valid-type]
-MOST_LINES = 40
-# The number a point begins with, HYR-6 or 第五條, whatever follows it.
-POINT = re.compile("HYR-[0-9]+|第[0-9〇零一二三四五六七八九十百]+條(?:之[0-9一二三四五六七八九十]+)?")
+MOST_LINES, MOST_COVER, MOST_NOTE, MOST_POINT = 40, 4000, 2000, 60
+# The number a point begins with, HYR-6, 第五條 or 第5條, whatever follows it. Blanks inside it do not count.
+POINT = re.compile(r"HYR-[0-9]+|第[0-9〇零一二三四五六七八九十百\s]+條(?:\s*之\s*[0-9一二三四五六七八九十]+)?")
 NOTHING_SENT = "未送出任何內容，" + NOTHING_CHANGED
 NEITHER = "系統不判斷哪一處為準。"
 MOST_IDS = 40
@@ -129,10 +129,10 @@ class Review(TrimmedModel):
 
 
 class ReplyLine(StrictPart):
-    point: Required = Field(..., max_length=60, description=(
-        "所回覆的主題或條款：手冊主題寫編號，例如 HYR-6；手冊未涉及的條款寫條款號，例如第五條。編號之後可以帶名稱。"))
+    point: Required = Field(..., max_length=MOST_POINT, description=(
+        "所回覆的主題或條款：手冊主題寫編號，例如 HYR-6；手冊未涉及的條款寫條款號，例如第五條或第5條。編號之後可以帶名稱。"))
     stance: STANCE = Field(..., description="對這一主題或條款的意見，取以下之一：" + "、".join(STANCES) + "。")
-    wording: Note = Field("", max_length=2000, description=(
+    wording: Note = Field("", max_length=MOST_NOTE, description=(
         "只在意見為「另提文字」時填寫，寫出我方所提的文字。意見為「依標準措辭回覆」時留空，由系統填入手冊的標準措辭。"))
 
     @field_validator("stance", mode="before")
@@ -153,8 +153,8 @@ class Reply(TrimmedModel):
     review_version: Version = Field(..., description="回覆所依據的審閱意見版本號，見 list_contract_reviews。")
     lines: list[ReplyLine] = Field(default_factory=list, max_length=MOST_LINES, description=(
         "每個非標準立場的主題一行，每個手冊未涉及的條款一行，見 get_contract_progress 的 open_points。沒有這些主題和條款時留空。"))
-    cover: Required = Field(..., max_length=4000, description="給交易對方的回覆文字。")
-    note: Note = Field("", max_length=2000, description="處理理由，供內部參考。所依據的審閱意見的發現標有需關注或文中指令時必填。")
+    cover: Required = Field(..., max_length=MOST_COVER, description="給交易對方的回覆文字。")
+    note: Note = Field("", max_length=MOST_NOTE, description="處理理由，供內部參考。所依據的審閱意見的發現標有需關注或文中指令時必填。")
     drafted_by: Note = Field("agent", max_length=100, description="起草人，自由填寫。")
 
 
@@ -168,6 +168,25 @@ class SealApproval(TrimmedModel):
     approved_by: Required = Field(..., description="核准人的員工編號，例如 RNE-1001。")
     note: Note = Field("", max_length=2000, description=(
         "核准理由。與交易對方有未結爭議，或所依據的審閱意見的發現標有需關注或文中指令時必填。"))
+
+
+def point_key(text: str) -> str:
+    """The number a point begins with, as the contract writes it: 第5條 and 第 五 條 are 第五條. Without one, the text."""
+    named_point = POINT.match(unicodedata.normalize("NFKC", text).upper())
+    if not named_point:
+        return text
+    key = re.sub(r"\s", "", named_point.group(0))
+    return key if key.startswith("HYR") else re.sub("[0-9]+", lambda m: _in_words(m.group(0)), key)
+
+
+def _in_words(figures: str) -> str:
+    """5 as 五 and 12 as 十二. No contract has a hundred clauses: a longer number stays as it is."""
+    n = figures.lstrip("0")
+    if not 0 < len(n) < 3:
+        return figures
+    tens, ones = divmod(int(n), 10)
+    words = "〇一二三四五六七八九"
+    return (words[tens] if tens > 1 else "") + ("十" if tens else "") + (words[ones] if ones else "")
 
 
 def _number(v) -> str:
@@ -592,7 +611,8 @@ def build(ctx: Ctx):
          "系統中沒有的合約返回 404。以下情形依 HYC-1 或 HYC-4 返回 409：合約或其另一版本已核准用印；對方已送來修正版；沒有該版本的審閱意見；"
          "有主題或條款沒有表明意見、表明兩次或不在待回覆之列；正文與附件不一致而意見不是請對方確認；接受缺少的必備條款；"
          "對手冊未涉及的條款依標準措辭回覆；審閱意見的發現標有需關注或文中指令而沒有寫明處理理由。意見不在上述用語之內、另提文字而沒有文字、"
-         "其他意見而帶有文字、或必填欄位空白時返回 422。這些情形都不儲存任何內容。")
+         f"其他意見而帶有文字、必填欄位空白、回覆文字超過{MOST_COVER:,}字、處理理由或所提文字超過{MOST_NOTE:,}字、point 超過{MOST_POINT}字、"
+         f"意見超過{MOST_LINES}行、版本號不是正整數或其他格式不符時返回 422。這些情形都不儲存任何內容。")
     def save_contract_reply(body: Reply, contract_id: str = cid_p):
         with st.lock:
             c = contract_or_404(contract_id)
@@ -602,8 +622,7 @@ def build(ctx: Ctx):
             points = {p["point"]: p for p in points_of(c)}
             reasons, lines = [], {}
             for line in body.lines:
-                named_point = POINT.match(unicodedata.normalize("NFKC", line.point).upper())
-                key = named_point.group(0) if named_point else line.point
+                key = point_key(line.point)
                 p = points.get(key)
                 if p is None:
                     reasons.append(f"「{line.point}」不是 {ident} 待回覆的主題或條款（HYC-1）")
