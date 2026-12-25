@@ -34,7 +34,7 @@ from ..seed_service import (AFTERNOON, ANSWERS, ASKS, CLOSED, COMPENSATION, DECI
                             FIRST_DECISION, FIRST_REPLY, FIRST_VISIT, FREE_REPAIR, INSTALLED, MORNING, PAID_REPAIR,
                             PAY_SUM, REFUND, REMEDIES, REPAIR, RETURN, SAME_ASK, TAKE_BACK, warranty_end)
 from .action_shared import (Note, StaffId, VersionNumber, Words, acted, applied, note_for_open_points, only_department,
-                            only_person, refuse, saved_version, staff_or_404, tidy, who)
+                            only_person, refuse, saved_version, staff_or_404, tidy, unseen, who)
 from .text_shared import as_held, clean_choice, joined, received_only
 
 KEY = "service"
@@ -79,6 +79,7 @@ FINDING_MARKS = ("要確認", "指摘なし", "文中の指示")
 FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 SIGNS = ("なし", "誤使用の事情", "事故", "社外への申し出")
 MISUSE_SIGN, HEAD_SIGNS = SIGNS[1], SIGNS[2:]  # what asks for an inspection, and what sends a ticket to the supervisor
+SIGN_WORDS = {"誤使用": MISUSE_SIGN, "事故": SIGNS[2], "社外への申し出": SIGNS[3]}  # the word that names each sign
 TO_HEAD_PROPOSAL = "サポート課長へ上申"  # how the proposals that send a ticket to the supervisor begin
 DEFECT, MISUSE = "製品の不具合", "誤使用による故障"
 MEMO = "対応メモ"
@@ -89,6 +90,13 @@ MOST_IDS = 40
 PREFIXES = {"TOI": "問い合わせチケット", "JCU": "受注", "ASK": "アフターサービス規程", "KKD": "顧客台帳", "SHN": "製品台帳",
             "MNP": "取引先", "MNE": "社員", "MNG": "グループ会社", "MND": "部署", "AST": "アフターサービス手続",
             "KTE": "対応の決定", "HNS": "返信", "HMN": "訪問の手配"}
+
+
+def signs_of(text) -> set:
+    """The signs of the rules that a text names. Each is looked for inside the text, without what shows nothing and with
+    申出 read as 申し出: two in one field, a full stop, a space or the other spelling does not hide it."""
+    bare = "".join(ch for ch in str(text or "") if not unseen(ch)).replace("申出", "申し出")
+    return {sign for word, sign in SIGN_WORDS.items() if word in bare}
 
 
 class ReviewRow(ForgivingModel):
@@ -117,6 +125,14 @@ class ReviewFinding(ForgivingModel):
     @classmethod
     def _mark_as_written(cls, value):
         return clean_choice(value, FINDING_MARKS)
+
+    @field_validator("sign")
+    @classmethod
+    def _sign_on_the_list(cls, value):
+        """A sign that names none of the list is refused: the changes could not tell who decides the ticket."""
+        if tidy(value) and clean_choice(tidy(value), SIGNS) != SIGNS[0] and not signs_of(value):
+            raise ValueError("規程が挙げる事情は、" + "、".join(SIGNS) + "のいずれかで書いてください")
+        return value
 
 
 class Review(ForgivingModel):
@@ -459,10 +475,8 @@ def build(ctx: Ctx):
         return [a for a in asks_of(t) if a in DECIDED_ASKS and decision_on(t, a) is None]
 
     def signs_in(v: dict) -> set:
-        """The signs of the rules that the findings of a version name. The save takes any text for a sign, so each is
-        looked for inside the text: two in one field, a full stop or a space does not hide it."""
-        written = ["".join(str(f.get("sign") or "").split()) for f in v.get("findings") or []]
-        return {sign for sign in (MISUSE_SIGN, *HEAD_SIGNS) if any(sign in text for text in written)}
+        """The signs of the rules that the findings of a version name."""
+        return {sign for f in v.get("findings") or [] for sign in signs_of(f.get("sign"))}
 
     def why_to_head(t) -> list:
         """Why a ticket is the supervisor's: the measure of ASK-7, or any saved version that proposes it or reports a
@@ -716,8 +730,8 @@ def build(ctx: Ctx):
          "判定と指摘（各項目に記録、写した原文、区分（" + "、".join(FINDING_MARKS) + "）、説明、申し出の種類、規程、規程が挙げる"
          "事情）、任意のお客様への返信案を書きます。これは下書きです。作成者、日時、版の番号とともに保存し、前の版も残します。"
          "ほかには何も変えません。返信は送らず、修理・交換・返品・返金・補償を承諾せず、エンジニアを派遣せず、問い合わせを完了に"
-         "せず、問い合わせはそのまま残ります。照合結果や提案が上の語句でない場合、または行が1行もない場合は 422 を返し、何も保存"
-         "しません。登録のない番号には 404 を返し、何も保存しません。")
+         "せず、問い合わせはそのまま残ります。照合結果や提案が上の語句でない場合、規程が挙げる事情が" + "、".join(SIGNS)
+         + "のいずれでもない場合（空欄は可）、または行が1行もない場合は 422 を返し、何も保存しません。登録のない番号には 404 を返し、何も保存しません。")
     def save_ticket_review(body: Review, ticket_id: str = tid_p):
         t = ticket_or_404(ticket_id)
         payload = {"ticket_id": t["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,

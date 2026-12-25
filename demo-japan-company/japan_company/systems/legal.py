@@ -594,7 +594,8 @@ def build(ctx: Ctx):
          "日付をその版に残します。送信は一つの契約書につき一度に限ります。送信は模擬で、このシステムの外には何も送りません。条項の"
          "合意、署名、押印はしません。次の場合は断り、何も送信しません。登録のない契約書または社員の番号は 404。リクエストに誤りがあるとき、"
          "社員番号が空欄のときは 422。次は 409（KST-1、KST-2）：回答済の契約書、改定版が届いた契約書、示した版の回答案がないとき、"
-         "照合し直した結果、回答案が KST-1 を満たさないとき、基準外の条項または相手方との未解決の係争がある契約書での法務部長以外の者、"
+         "照合し直した結果、回答案が KST-1 を満たさないとき、回答案が示した版またはそれより後の版のメモに要確認または文中の指示の"
+         "指摘があるのに回答案の note が空欄のとき、基準外の条項または相手方との未解決の係争がある契約書での法務部長以外の者、"
          "法務部以外の者。")
     def send_contract_reply(body: Sending, contract_id: str = cid_p):
         done = "送信"
@@ -604,6 +605,9 @@ def build(ctx: Ctx):
             still_to_answer(c, done)
             v = saved_version({"id": c["id"], REPLIES: replies_of(c)[REPLIES]}, REPLIES, body.reply_version, "回答案", done)
             answered(c, v["lines"], done)
+            review = saved_version(c, DRAFTS_FIELD, v["review_version"], "契約レビューメモ", done)
+            note_for_open_points(c, DRAFTS_FIELD, review, v["note"], "契約レビューメモ", done,
+                                 "note に書いて、回答案を保存し直してください")
             worked, department = whole(c)["added_by_the_company"], procedure("KST-2")["department"]
             beyond = [f"{m['topic']}（{m['title']}）" for m in worked["topic_measures"] if m["standing"] == BEYOND]
             disputes, head = [x["id"] for x in worked["open_disputes"]], head_of(d(), department)

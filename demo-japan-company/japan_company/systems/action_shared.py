@@ -25,14 +25,15 @@ OPEN_WORDING = "文面に要確認の指摘があります"  # how a proposal sa
 _UNSEEN = "\u115f\u1160\u2800\u3164\uffa0"  # characters that show nothing and that Unicode does not count as spaces
 
 
+def unseen(ch: str) -> bool:
+    """Whether a character shows nothing: a space of any width, a zero-width one, a line break, a control character."""
+    return ch.isspace() or ch in _UNSEEN or unicodedata.category(ch) in ("Cc", "Cf")
+
+
 def tidy(text) -> str:
     """The text without what shows nothing at either end: spaces of any width, tabs, line breaks, a non-breaking or a
     zero-width space, control characters. A text of nothing else gives an empty one."""
     text = str(text if text is not None else "")
-
-    def unseen(ch: str) -> bool:
-        return ch.isspace() or ch in _UNSEEN or unicodedata.category(ch) in ("Cc", "Cf")
-
     start, end = 0, len(text)
     while start < end and unseen(text[start]):
         start += 1
@@ -128,15 +129,17 @@ def open_points(version: dict) -> int:
     return marked or int(OPEN_WORDING in str(version.get("proposal") or ""))
 
 
-def note_for_open_points(record: dict, field: str, version: dict, note: str, kind: str, done: str) -> None:
+def note_for_open_points(record: dict, field: str, version: dict, note: str, kind: str, done: str,
+                         how: str = "note に書いてください") -> None:
     """Refuses a change when no note says how the findings to settle were settled: those of the version it names and of
-    every version saved after it. A finding belongs to the record, so naming an older version does not hide it."""
+    every version saved after it. A finding belongs to the record, so naming an older version does not hide it. how
+    ends the refusal: where the note is written."""
     counts = {v["version"]: open_points(v) for v in record.get(field) or [] if v["version"] >= version["version"]}
     found = [n for n, count in counts.items() if count]
     if found and not tidy(note):
         later = "" if version["version"] in found else f"示した第{version['version']}版より後の"
         raise refuse(f"{later}{joined([f'第{n}版' for n in found])}の{kind}には、文面の確認が必要な指摘が{sum(counts.values())}件あります。"
-                     "どのように確認したかを note に書いてください", done)
+                     f"どのように確認したかを {how}", done)
 
 
 def acted(st, person: dict) -> dict:
