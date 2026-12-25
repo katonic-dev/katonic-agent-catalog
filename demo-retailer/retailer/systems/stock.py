@@ -11,6 +11,7 @@ from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_range import STORE_IDS
 from ..seed_stock import RECALL_PROCEDURE, REPLENISHMENT_RULES, SHRINK_TOLERANCE, loss_by_line
 from ..store import now_iso
+from . import Drafter, Filled
 
 KEY = "stock"
 TITLE = "Stock"
@@ -37,23 +38,23 @@ class ReplenishmentPlan(BaseModel):
     overstocked: list[str] = Field(default_factory=list, description="The line ids that are overstocked under the rules. "
                                    "No order is drafted for them.")
     summary: str = Field("", description="A short summary in plain sentences. Every forecast in it is called a forecast. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class ApproveBody(BaseModel):
-    approved_by: str = Field(..., min_length=1, description="The buyer who approves the plan. Free text.")
+    approved_by: Filled = Field(..., min_length=1, description="The buyer who approves the plan. Free text.")
     note: str = Field("", description="Optional note kept with the record.")
 
 
 class ShrinkStore(BaseModel):
     site_id: str = Field(..., min_length=1, description="The store, for example S-106.")
-    loss_percent: float = Field(..., ge=0, description="The store's loss as a percent of its sales value, as the count gives it.")
+    loss_percent: float = Field(..., allow_inf_nan=False, ge=0, description="The store's loss as a percent of its sales value, as the count gives it.")
     note: str = Field("", description="What the figures show, in one plain sentence. Nothing about who or what caused it. Optional.")
 
 
 class ShrinkLine(BaseModel):
     sku: str = Field(..., min_length=1, description="The line, for example PC-6604.")
-    loss_percent: float = Field(..., ge=0, description="The line's loss as a percent of its sales value, all counted stores "
+    loss_percent: float = Field(..., allow_inf_nan=False, ge=0, description="The line's loss as a percent of its sales value, all counted stores "
                                                        "together, as the counts give it.")
     note: str = Field("", description="What the figures show, in one plain sentence. Nothing about who or what caused it. Optional.")
 
@@ -64,7 +65,7 @@ class ShrinkAnalysis(BaseModel):
     lines_beyond_tolerance: list[ShrinkLine] = Field(default_factory=list, description="Each line whose loss is beyond the "
                                                      "line tolerance. Empty when none is.")
     summary: str = Field("", description="A short summary in plain sentences. It names no person and gives no cause. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class PackStore(BaseModel):
@@ -84,11 +85,11 @@ class RecallPack(BaseModel):
                                  "the batch number and the best-before date and follows steps RC-3 and RC-4 of the recall "
                                  "procedure.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class IssueBody(BaseModel):
-    issued_by: str = Field(..., min_length=1, description="The Head of Quality, or the person acting for them, who issues "
+    issued_by: Filled = Field(..., min_length=1, description="The Head of Quality, or the person acting for them, who issues "
                                                           "the instruction and the notice. Free text.")
     note: str = Field("", description="Optional note kept with the record.")
 
@@ -245,8 +246,9 @@ def build(ctx: Ctx):
     @reg(app, "post", "/replenishment-plan/approve", "approve_replenishment_plan", "Approve the replenishment plan (change)",
          "Approve the latest saved replenishment plan. This is a change: the plan is recorded as approved by a named buyer, "
          "and its draft purchase orders take the status approved. Needs approved_by. Refused with 409 until a plan has been "
-         "saved with save_replenishment_plan, when the latest plan orders nothing, and when the latest plan is already "
-         "approved. Sending an order to a supplier is outside this service.")
+         "saved with save_replenishment_plan, when the latest plan orders nothing, when the latest plan is already "
+         "approved, and when a line of it already has an approved order in an earlier version. "
+         "Sending an order to a supplier is outside this service.")
     def approve_replenishment_plan(body: ApproveBody):
         item = d()["replenishment_plans"]
         with st.lock:
@@ -258,6 +260,12 @@ def build(ctx: Ctx):
                                f"{item['approval']['approved_by']}. Nothing was changed.")
             if not plan["lines"]:
                 raise conflict("The latest saved plan orders nothing, so there is nothing to approve. Nothing was changed.")
+            ordered = {x["sku"]: p["version"] for p in item["plans"] for o in p["draft_orders"] if o["status"] == "approved"
+                       for x in o["lines"]}
+            again = [f"{x['sku']} (version {ordered[x['sku']]})" for x in plan["lines"] if x["sku"] in ordered]
+            if again:
+                raise conflict(f"The latest saved plan orders lines that already have an approved order: {', '.join(again)}. "
+                               "Nothing was changed. Save a plan without those lines first.")
             for order in plan["draft_orders"]:
                 order["status"] = "approved"
             item["approval"] = {"approved_by": body.approved_by, "approved_at": now_iso(), "version": plan["version"],

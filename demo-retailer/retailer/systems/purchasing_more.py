@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, not_found, reg
 from ..store import now_iso
+from . import Drafter, Filled
 
 NOTE_FIELDS = ("note_number, po_number, supplier_id, supplier_name, delivered_on, delivered_to, receipt_id (the goods receipt "
                "made when it was booked in) and status (received or claim_sent)")
@@ -28,9 +29,9 @@ class ClaimLine(BaseModel):
     item: str = Field(..., min_length=1, description="The item as the delivery note or the purchase order names it.")
     note_says: str = Field(..., description="What the delivery note says for this item, for example 500 kg.")
     received: str = Field(..., description="What the goods receipt says was received, for example 300 kg.")
-    quantity_claimed: float = Field(..., gt=0, description="The quantity the claim is for.")
+    quantity_claimed: float = Field(..., allow_inf_nan=False, gt=0, description="The quantity the claim is for.")
     unit: str = Field(..., min_length=1, description="The unit of that quantity, for example kg or each.")
-    amount_claimed: float = Field(..., ge=0, description="The quantity claimed times the unit price on the purchase order, in "
+    amount_claimed: float = Field(..., allow_inf_nan=False, ge=0, description="The quantity claimed times the unit price on the purchase order, in "
                                                          "US dollars, net of tax.")
 
 
@@ -42,7 +43,7 @@ class DiscrepancyClaim(BaseModel):
                          "the order and the receipt agree. refer_to_the_buyer: the buyer must decide. A person decides.")
     message: str = Field("", description="The claim to the supplier, as a draft, in plain sentences. Needed with send_claim.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class SupplierReply(BaseModel):
@@ -56,11 +57,11 @@ class SupplierReply(BaseModel):
     proposed_next_step: Literal["send_reply", "refer_to_a_person"] = Field(
         ..., description="send_reply: ready for a person to send. refer_to_a_person: a colleague must answer, because the "
                          "records do not.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class SendBody(BaseModel):
-    sent_by: str = Field(..., min_length=1, description="The person who sends it. Free text.")
+    sent_by: Filled = Field(..., min_length=1, description="The person who sends it. Free text.")
     note: str = Field("", description="Optional note kept with the record.")
 
 

@@ -8,6 +8,7 @@ from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from . import Drafter
 from .care_desk import add_desk
 
 KEY = "care"
@@ -35,7 +36,7 @@ class FeedbackAnalysis(BaseModel):
     harm_comments: list[str] = Field(default_factory=list, description="The references of every comment that describes harm or a "
                                      "safety matter. Leave the list empty if there is none. A person must see each one.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):

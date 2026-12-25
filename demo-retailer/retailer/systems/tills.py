@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_base import period_of
 from ..seed_tills import RULES_DOCUMENT
+from . import Drafter
 
 KEY = "tills"
 TITLE = "Tills"
@@ -35,7 +36,7 @@ class TillAudit(BaseModel):
                                  "list means no row was found outside the rules.")
     site_id: str = Field("", description="Leave empty for an audit of every site. Give a site id when the audit covers one site only.")
     summary: str = Field("", description="A short summary in plain sentences. It names no person as at fault. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):

@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_loyalty import BRIEF_TEMPLATE, MAX_SUGGESTIONS, PERSONALISATION_RULES, PROGRAMME
+from . import Drafter
 
 KEY = "loyalty"
 TITLE = "Loyalty"
@@ -42,7 +43,7 @@ class ProductSuggestions(BaseModel):
         "", description="Needed when suggestions is empty, and empty otherwise. opted_out: the member has not opted in to "
                         "personalisation. nothing_viewed_and_not_bought: there is no candidate. all_blocked_by_rules: every "
                         "candidate was blocked.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class Audience(BaseModel):
@@ -70,13 +71,13 @@ class CampaignBrief(BaseModel):
         ..., min_length=1, description="The channels: email, app, in_store or website.")
     start_date: str = Field(..., pattern=DATE_RE, description="The first day, as YYYY-MM-DD.")
     end_date: str = Field(..., pattern=DATE_RE, description="The last day, as YYYY-MM-DD.")
-    budget: float = Field(..., gt=0, description="The whole cost in US dollars.")
+    budget: float = Field(..., allow_inf_nan=False, gt=0, description="The whole cost in US dollars.")
     measures_of_success: list[str] = Field(..., min_length=1, description="What will be counted afterwards, each with its target.")
     last_year: LastYear = Field(..., description="The past campaign most like this one, and what it showed.")
     rules_and_risks: list[str] = Field(..., min_length=1, description="Consent, age-restricted lines and anything else the "
                                                                       "marketing lead should weigh.")
     open_points: list[str] = Field(default_factory=list, description="What the brief could not settle from the records.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):

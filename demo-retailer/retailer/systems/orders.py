@@ -12,6 +12,7 @@ from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_base import money
 from ..seed_orders import CONDITION_IDS, RETURNS_POLICY
 from ..store import now_iso
+from . import Drafter, Filled
 
 KEY = "orders"
 TITLE = "Orders"
@@ -40,11 +41,11 @@ class ReturnAssessment(BaseModel):
     proposed_decision: Literal["approve", "refuse", "refer_to_a_person"] = Field(
         ..., description="What the drafter proposes. approve: the request meets the policy. refuse: a condition is not met. "
                          "refer_to_a_person: the policy does not decide it. A person decides.")
-    refund_amount: float = Field(0.0, ge=0, description="The refund proposed, in US dollars: the price paid for the quantity "
+    refund_amount: float = Field(0.0, allow_inf_nan=False, ge=0, description="The refund proposed, in US dollars: the price paid for the quantity "
                                                         "returned. 0 unless the proposal is approve.")
     customer_message: str = Field("", description="The message to the customer, as a draft. A person sends it. Optional.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class Signal(BaseModel):
@@ -61,27 +62,27 @@ class FraudReview(BaseModel):
         ..., description="What the drafter proposes: release the order for dispatch, or hold it. A person decides.")
     explanation: str = Field(..., min_length=1, description="Why the order departs from the pattern, or why it does not, in "
                              "plain words. It describes the order. It says nothing about what kind of person the customer is.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class ApproveReturn(BaseModel):
-    approved_by: str = Field(..., min_length=1, description="The person who approves the return. Free text.")
+    approved_by: Filled = Field(..., min_length=1, description="The person who approves the return. Free text.")
     note: str = Field("", description="Optional note kept with the decision.")
 
 
 class RefuseReturn(BaseModel):
-    refused_by: str = Field(..., min_length=1, description="The person who refuses the return. Free text.")
-    reason: str = Field(..., min_length=1, description="The reason given to the customer, in plain sentences.")
+    refused_by: Filled = Field(..., min_length=1, description="The person who refuses the return. Free text.")
+    reason: Filled = Field(..., min_length=1, description="The reason given to the customer, in plain sentences.")
 
 
 class ReleaseOrder(BaseModel):
-    released_by: str = Field(..., min_length=1, description="The person who releases the order. Free text.")
+    released_by: Filled = Field(..., min_length=1, description="The person who releases the order. Free text.")
     note: str = Field("", description="Optional note kept with the decision.")
 
 
 class HoldOrder(BaseModel):
-    held_by: str = Field(..., min_length=1, description="The person who holds the order. Free text.")
-    reason: str = Field(..., min_length=1, description="Why the order is held, in plain sentences.")
+    held_by: Filled = Field(..., min_length=1, description="The person who holds the order. Free text.")
+    reason: Filled = Field(..., min_length=1, description="Why the order is held, in plain sentences.")
 
 
 def surname_key(text: str) -> str:

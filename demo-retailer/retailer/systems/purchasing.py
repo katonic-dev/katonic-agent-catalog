@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..store import now_iso
+from . import Drafter, Filled
 from .purchasing_more import add_more
 
 KEY = "purchasing"
@@ -32,7 +33,7 @@ class MatchLine(BaseModel):
     received: str = Field("", description="What the goods receipts say was received, for example 600 bags. Leave empty if it does not apply.")
     mark: Literal["agrees", "price_differs", "quantity_differs", "not_on_order", "not_received"] = Field(
         ..., description="The result for this line.")
-    net_difference: float = Field(0.0, description="The difference in net amount in US dollars: what the invoice charges above what the "
+    net_difference: float = Field(0.0, allow_inf_nan=False, description="The difference in net amount in US dollars: what the invoice charges above what the "
                                                    "order and the goods received support. 0 when the line agrees.")
 
 
@@ -43,17 +44,17 @@ class InvoiceMatch(BaseModel):
                          "query_the_supplier: the invoice charges for something the order or the receipts do not support. "
                          "refer_to_the_buyer: the buyer must decide. A person decides.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class ApproveBody(BaseModel):
-    approved_by: str = Field(..., min_length=1, description="The person who approves the invoice for payment. Free text.")
+    approved_by: Filled = Field(..., min_length=1, description="The person who approves the invoice for payment. Free text.")
     note: str = Field("", description="Optional note kept with the approval.")
 
 
 class QueryBody(BaseModel):
-    raised_by: str = Field(..., min_length=1, description="The person who raises the query. Free text.")
-    message: str = Field(..., min_length=1, description="The message to the supplier, in plain sentences.")
+    raised_by: Filled = Field(..., min_length=1, description="The person who raises the query. Free text.")
+    message: Filled = Field(..., min_length=1, description="The message to the supplier, in plain sentences.")
 
 
 def build(ctx: Ctx):

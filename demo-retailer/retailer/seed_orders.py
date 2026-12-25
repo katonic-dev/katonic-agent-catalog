@@ -196,8 +196,9 @@ def make_order(today: date, number: str, cust: dict, placed_ago: int, time: str,
     carrier = "" if cc else CARRIERS[where]
     scans = []
     if not cc and status in ("dispatched", "out_for_delivery", "delivered"):
-        sent = placed_ago - 1
-        scans = [scan(today, sent, "09:10", CENTRE, f"Collected by {carrier} from the fulfilment centre."),
+        same_day = done_ago is not None and done_ago == placed_ago - 1  # delivered the day after the order: collected on its evening
+        sent = placed_ago if same_day else placed_ago - 1
+        scans = [scan(today, sent, "19:40" if same_day else "09:10", CENTRE, f"Collected by {carrier} from the fulfilment centre."),
                  scan(today, sent, "20:40", depot, f"Arrived at the {depot}.")]
         if status in ("out_for_delivery", "delivered"):
             day = done_ago if done_ago is not None else promised_ago
@@ -351,6 +352,10 @@ def build_orders(today: date, tills: dict) -> dict:
     c["earlier_orders"] = history(today, 57990, [70.98, 66.40, 52.10, 81.25, 74.60, 58.90, 88.00, 63.35, 69.70, 77.15, 60.45], 14, 20)
     first = c["earlier_orders"][0]
     if till:
+        # the refund is on the previous order: the orders before it move back when they would fall on its day or after it
+        back = max(0, (today - date.fromisoformat(till["date"])).days + 1 - (20 + 14))
+        for n, x in enumerate(c["earlier_orders"][1:], start=1):
+            x["placed_on"] = d_ago(today, 20 + n * 14 + back)
         first.update(placed_on=till["date"], total=money(till["amount"] + 18.40), delivery_method="click_and_collect",
                      service="click_and_collect", address_ref="", outcome="collected, then part refunded at the till",
                      refund={"where": "at the till", "site_id": till["site_id"], "till_row_id": till["row_id"],
