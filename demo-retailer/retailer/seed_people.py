@@ -249,7 +249,7 @@ def measure_breaches(roster: dict) -> list[dict]:
                 add("WT-1", cid, s["shift_id"], s["day"], f"{s['hours']} hours", (s["hours"],))
             if s["hours"] > BREAK_AFTER_HOURS and s["break_minutes"] < BREAK_MINUTES:
                 add("WT-4", cid, s["shift_id"], s["day"], f"{s['hours']} hours with a break of {s['break_minutes']} minutes",
-                    (-s["break_minutes"],))
+                    (-s["break_minutes"], s["hours"]))
             if young and s["hours"] > YOUNG_MAX_SHIFT_HOURS:
                 add("WT-5", cid, s["shift_id"], s["day"], f"{s['hours']} hours", (s["hours"],))
             if young and (minutes(s["start"]) < minutes(YOUNG_EARLIEST) or minutes(s["end"]) > minutes(YOUNG_LATEST)):

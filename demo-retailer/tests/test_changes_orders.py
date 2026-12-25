@@ -71,6 +71,24 @@ def test_the_refund_that_waits_is_paid_late_and_once(client, store):
     refused(client, store, pay("RM-58118"), body, "28.00 is already paid", TODAY, "P. Clerk")
 
 
+def test_get_order_says_which_fields_a_refund_has_and_when(client):
+    waits = {"amount", "for", "approved_on", "paid_on"}
+    parts, payment = {"goods", "delivery_charge"}, {"last_day", "late", "paid_to", "paid_by", "paid_at", "note"}
+    accepted(client, cancel("RM-58163"), {"asked_at": f"{TODAY}T10:00", **CLERK})
+    approved(client, "RR-2611-01")
+    assert set(order(client, "RM-58118")["refunds"][0]) == waits
+    assert set(order(client, "RM-58163")["refunds"][0]) == waits | parts
+    accepted(client, pay("RM-58118"), {"amount": 28.00, **PAYER})
+    accepted(client, pay("RM-58131"), of("RR-2611-01", 64.00))
+    assert set(order(client, "RM-58118")["refunds"][0]) == waits | parts | payment
+    assert set(order(client, "RM-58131")["refunds"][0]) == waits | parts | payment | {"request_id", "draft_version"}
+    says = read(client, "/orders/openapi.json")["paths"]["/orders/{order_number}"]["get"]["description"]
+    says = says.split("refunds (", 1)[1].split("); cancellation", 1)[0]
+    assert "a cancelled order has goods and delivery_charge from the start" in says
+    for field in waits | parts | payment | {"request_id", "draft_version"}:
+        assert field in says, field
+
+
 @pytest.mark.parametrize("rid, number, condition, goods, amount, wrong, status", [
     ("RR-2611-01", "RM-58131", "1.1", 64.00, 64.00, (63.99, 64.01, 68.95), "refunded"),
     ("RR-2611-05", "RM-58143", "5.2", 34.50, 39.45, (34.50, 39.44, 39.46), "refunded"),

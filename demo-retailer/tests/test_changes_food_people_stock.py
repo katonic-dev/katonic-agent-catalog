@@ -198,6 +198,8 @@ def test_a_breach_is_cleared_and_the_other_is_left(client, store, site, number, 
     ("R-047", "53", "17:30", "23:00", 0, ["SR-1", "16:00 to 17:30"]),    # a gap of an hour before: a longer one
     ("S-106", "50", "06:30", "15:00", 30, ["WT-3", "48.5 hours"]),
     ("R-014", "16", "12:30", "23:00", 30, ["WT-1", "10.5 hours"]),
+    ("R-014", "39", "14:00", "23:00", 0, ["WT-4", "9.0 hours with a break of 0 minutes"]),    # 7 hours with no break before
+    ("R-014", "39", "15:30", "23:00", 15, ["WT-4", "7.5 hours with a break of 15 minutes"]),
 ])
 def test_a_change_that_makes_a_breach_or_takes_one_further_is_refused(client, store, site, number, start, end, pause, words):
     said = refused(client, store, shift_path(store, site, number), times(start, end, pause), "Working Time and Staffing Rules, version 1.2",
@@ -210,6 +212,9 @@ def test_a_breach_that_gets_smaller_is_allowed_and_still_listed(client, store):
     assert answer["breaches_cleared"] == [] and [b["what_the_roster_shows"] for b in answer["breaches_left"] if b["rule"] == "WT-3"] == ["48.5 hours"]
     answer = accepted(client, shift_path(store, "R-047", "53"), times("16:30", "23:00", 30))
     assert [b["what_the_roster_shows"] for b in answer["breaches_left"] if b["rule"] == "SR-1"] == ["16:00 to 16:30"]
+    for start, pause, shows in (("16:00", 15, "7.0 hours with a break of 15 minutes"), ("16:30", 15, "6.5 hours with a break of 15 minutes")):
+        answer = accepted(client, shift_path(store, "R-014", "39"), times(start, "23:00", pause))
+        assert [b["what_the_roster_shows"] for b in answer["breaches_left"] if b["rule"] == "WT-4"] == [shows]
 
 
 def test_whose_shift_it_is_does_not_make_an_old_breach_a_new_one(store):
