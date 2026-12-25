@@ -10,6 +10,7 @@ from fastapi import Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..named import Name
 from ..seed_common import long_date, minutes_between
 from ..seed_customer import account_whole, contacts_of
 from ..seed_customer_contacts import CARE_AGENT, CLOSED, CUSTOMER, SPEAKERS, SYSTEM
@@ -158,7 +159,7 @@ class ContactSummary(ForgivingModel):
 
 
 class CaseNote(ForgivingModel):
-    confirmed_by: str = Field(..., min_length=1, description="The name of the care agent who took the contact and has read the "
+    confirmed_by: Name = Field(..., min_length=1, description="The name of the care agent who took the contact and has read the "
                               "note. Required. Never an agent that drafts.")
     transcript_id: str = Field(..., min_length=1, description="The id of the transcript the note is the case note of, for "
                                "example TRN-1401. It must be a transcript of this case.")

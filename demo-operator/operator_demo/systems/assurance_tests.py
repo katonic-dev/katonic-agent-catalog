@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 
 from .. import diagnosis_checks
 from ..common import ForgivingModel, conflict, listing, not_found, reg
+from ..named import Name
 from ..seed_assurance import NOT_OPEN_STATUSES
 from ..seed_assurance_tests import LINE_STATE_NOW, LINE_TEST, LINE_TEST_LIMIT_HOURS, SPEED_PASS_PERCENT, SPEED_TEST, TEST_KINDS
 from ..seed_common import long_date, long_time, minutes_between
@@ -105,7 +106,7 @@ class VisitRequest(ForgivingModel):
 
 
 class Approval(ForgivingModel):
-    approved_by: str = Field(..., min_length=1, description="The full name of the support engineer who approves.")
+    approved_by: Name = Field(..., min_length=1, description="The full name of the support engineer who approves.")
     role: str = Field("support engineer", description="The role of the person who approves.")
 
 
@@ -408,6 +409,13 @@ def register(app, ctx) -> None:
             raise conflict(f"An outage is open on {svc['id']}: {o['id']}, since {long_time(o['start'])}. No {what} is asked for while "
                            f"it is open ({step}). Nothing was requested.")
 
+    def report_with_address(sid: str, ticket: dict | None, end: str) -> dict:
+        report = (ticket or {}).get("fault_report") or {}
+        if not report.get("address") or not report.get("zone"):
+            raise conflict(f"No open ticket with a fault report gives the customer's address and zone for {sid}. A visit needs both: "
+                           f"the job in the field system is made from them. {end}")
+        return report
+
     def new_request(kind: str, svc: dict, ticket: dict | None, reason: str, who: str, extra: dict | None = None) -> dict:
         reqs = d().setdefault("as_fault_requests", {})
         rid = st.next_free("fault_request", 4151, reqs, lambda k: f"FRQ-{k}")
@@ -445,14 +453,16 @@ def register(app, ctx) -> None:
          "Ask for a technician's visit for one service. The call books nothing: it creates a request with the status 'waiting for "
          "approval' and does nothing else. No job is created in the field system and no technician is told until the support "
          "engineer approves the request. The answer gives the request with its id and says so in a sentence. Refused with 409, "
-         "and nothing is requested: when an outage is open on the service (DG-6), and when a visit request is already waiting on "
-         "the service. A service the system does not hold answers 404.")
+         "and nothing is requested: when an outage is open on the service (DG-6), when a visit request is already waiting on the "
+         "service, and when no open ticket with a fault report gives the customer's address and zone, as for the services of the "
+         "business customers. A service the system does not hold answers 404.")
     def request_field_visit(body: VisitRequest, service_id: str = svc_p):
         svc = service_or_404(service_id)
         refuse_if_outage(svc, "visit", "DG-6")
         if any(r["kind"] == "visit" for r in requests_on(svc["id"])):
             raise conflict(f"A visit request is already waiting for approval on {svc['id']}. Nothing was requested.")
         ticket, _ = handover(svc["id"])
+        report_with_address(svc["id"], ticket, "Nothing was requested.")
         r = new_request("visit", svc, ticket, body.reason, body.requested_by, {"skill": body.skill.strip() or "home installation"})
         return {"applied": True, "kind": "request", "status": WAITING, "request": copy.deepcopy(r),
                 "message": f"A visit was asked for on {svc['id']}: request {r['id']}, waiting for the approval of the support "
@@ -497,23 +507,23 @@ def register(app, ctx) -> None:
     @reg(app, "post", "/fault-requests/{request_id}/approve-visit", "approve_field_visit",
          "Approve a waiting visit request and create the job (change)",
          "For a named support engineer, and given to no agent. Approves a visit request that waits, and a job is then created in "
-         "the field system, open and not assigned to anyone, with the customer's address and zone, the skill, normal urgency, 60 "
-         "minutes of work and the operator date as the day it was raised. The dispatcher assigns it. Refused with 409, and nothing "
-         "is changed, when the request is not waiting, is not for a visit, when no person is named, or when an outage is now open "
-         "on the service.")
+         "the field system, open and not assigned to anyone, with the customer's address and zone, the region of the zone, the "
+         "skill, normal urgency, 60 minutes of work and the operator date as the day it was raised. The dispatcher assigns it. Refused with 409, and nothing "
+         "is changed, when the request is not waiting, is not for a visit, when no person is named, when an outage is now open on the "
+         "service, or when the request's ticket gives no address and zone.")
     def approve_field_visit(body: Approval, request_id: str = req_p):
         r = approvable(request_id, "visit", body)
         ticket = d()["as_tickets"].get(r["ticket_id"] or "")
-        report = (ticket or {}).get("fault_report") or {}
-        party = next((p for p in (ticket or {}).get("relatedParty", []) if p.get("@referredType") == "Customer"), {})
+        report = report_with_address(r["service_id"], ticket, "Nothing was changed.")
+        party = next((p for p in ticket["relatedParty"] if p.get("@referredType") == "Customer"), {})
         jobs = d().setdefault("fd_jobs", {})
         jid = st.next_free("field_job", 5131, jobs, lambda k: f"JOB-{k}")
-        zone = report.get("zone") or "Old Town"
-        jobs[jid] = {"id": jid, "what": f"Visit for a fault on {r['service_id']} at {report.get('address') or 'the customer'}",
+        jobs[jid] = {"id": jid, "what": f"Visit for a fault on {r['service_id']} at {report['address']}",
                      "skill": r.get("skill") or "home installation", "urgency": "normal", "raised": None, "raised_on": today(),
                      "minutes": 60, "site_id": None,
-                     "customer": {"id": party.get("id"), "name": party.get("name"), "address": report.get("address")},
-                     "zone": zone, "region": "Port Ilvane", "appointment_window": None, "status": "open", "technician_id": None,
+                     "customer": {"id": party.get("id"), "name": party.get("name"), "address": report["address"]},
+                     "zone": report["zone"], "region": d()["fd_zones"][report["zone"]]["region"],
+                     "appointment_window": None, "status": "open", "technician_id": None,
                      "day": None, "start": None, "end": None, "from_request": r["id"]}
         r.update({"status": APPROVED, "decided_by": body.approved_by.strip(), "decided_role": body.role.strip(),
                   "decided_on": today(), "job_id": jid})

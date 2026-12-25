@@ -12,6 +12,7 @@ from pydantic import Field, model_validator
 
 from . import assurance_security, assurance_tests
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..named import Name
 from ..seed_assurance import CAUSE_OPENINGS, NOT_OPEN_STATUSES, REVIEW_GAP_LIMIT_MINUTES
 from ..seed_common import clock, hours_between, long_time, minutes_between
 from ..seed_inventory import cut_off_by, dependents, region_of, resource_view, service_on, sites_of
@@ -250,14 +251,14 @@ class TicketNote(ForgivingModel):
                                       "returned it. The system then writes that version's own summary as the note, word for "
                                       "word, under a line that says which version of whose draft it is and who accepted it. "
                                       "Leave empty when text is given.")
-    added_by: str = Field(..., min_length=1, description="The name of the person who adds the note. Required.")
+    added_by: Name = Field(..., min_length=1, description="The name of the person who adds the note. Required.")
     author_role: str = Field("", description="That person's role, for example transmission engineer. Leave empty when not known.")
 
 
 class TicketStatus(Loose):
     status: TICKET_STATUS = Field(..., description="The new status, one of the values of the standard: acknowledged, rejected, "
                                   "pending, held, inProgress, cancelled, closed, resolved.")
-    changed_by: str = Field(..., min_length=1, description="The name of the person who changes the status. Required.")
+    changed_by: Name = Field(..., min_length=1, description="The name of the person who changes the status. Required.")
     reason: str = Field(..., min_length=1, description="Why, in a sentence.")
 
 
@@ -568,17 +569,22 @@ def build(ctx: Ctx):
                 ended = c["actualEndTime"] or c["actualStartTime"]
                 if not (c["actualStartTime"] <= created and ended >= limit):
                     continue
-                hours = hours_between(ended, first["alarmRaisedTime"]) if first else CANNOT
+                # a change still being carried out at that time did not end before it: no count of hours, and the sentence says so
+                hours = (hours_between(ended, first["alarmRaisedTime"]) if ended <= first["alarmRaisedTime"] else None) if first else CANNOT
+                to_ticket = hours_between(ended, created) if ended <= created else None
                 recent.append({**c, "on": on,
                                "hours_before_first_alarm": hours,
-                               "hours_before_the_ticket_was_created": hours_between(ended, created),
+                               "hours_before_the_ticket_was_created": to_ticket,
                                "sentence": (
                                    f"{c['id']} ({c['summary']}) was carried out on {', '.join(on)} from {long_time(c['actualStartTime'])} "
                                    + (f"to {long_time(c['actualEndTime'])}. " if c["actualEndTime"] else "and has no recorded end. ")
-                                   + (f"It ended {_n(hours, 'whole hour')} before the first alarm in the window on {about} "
-                                      f"({first['id']}, {long_time(first['alarmRaisedTime'])}). " if first else
+                                   + ((f"It ended {_n(hours, 'whole hour')} before the first alarm in the window on {about} "
+                                       f"({first['id']}, {long_time(first['alarmRaisedTime'])}). " if hours is not None else
+                                       f"It had not ended when the first alarm in the window on {about} was raised "
+                                       f"({first['id']}, {long_time(first['alarmRaisedTime'])}). ") if first else
                                       f"The window holds no alarm on {about}, so the hours before a first alarm cannot be told. "
-                                      f"It ended {_n(hours_between(ended, created), 'whole hour')} before the ticket was created. ")
+                                      + (f"It ended {_n(to_ticket, 'whole hour')} before the ticket was created. " if to_ticket is not None
+                                         else "It had not ended when the ticket was created. "))
                                    + "The records do not say that the change caused the fault.")})
             elif c["status"] in ("approved", "scheduled"):
                 waiting.append({**c, "on": on,
@@ -916,7 +922,7 @@ def build(ctx: Ctx):
         anchor = around.strip()
         if anchor:
             try:
-                anchor = datetime.fromisoformat(anchor).isoformat(timespec="minutes")
+                anchor = datetime.fromisoformat(anchor).replace(tzinfo=None).isoformat(timespec="minutes")
             except ValueError:
                 raise HTTPException(422, f"'{around}' is not a time. Write it as YYYY-MM-DDTHH:MM. Nothing was read.")
         else:
@@ -951,7 +957,7 @@ def build(ctx: Ctx):
 
     def when_or_422(value: str, name: str) -> str:
         try:
-            return datetime.fromisoformat(value.strip()).isoformat(timespec="minutes")
+            return datetime.fromisoformat(value.strip()).replace(tzinfo=None).isoformat(timespec="minutes")
         except ValueError:
             raise HTTPException(422, f"{name} '{value}' is not a time. Write it as YYYY-MM-DDTHH:MM. Nothing was read.")
 
@@ -1010,7 +1016,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/time-between", "count_time_between", "Count the time between two times",
          "Count the whole minutes and the whole hours from one time to another, each rounded down, as the system counts them "
-         "everywhere else. Negative when the second time is the earlier one. A time that cannot be read answers 422.")
+         "everywhere else. Negative when the second time is the earlier one. A time sent "
+         "with a zone (Z or an offset) is read as the time it writes, without the zone. A time that cannot be read answers 422.")
     def count_time_between(
             from_time: str = Query(..., description="The first time, as YYYY-MM-DDTHH:MM."),
             to_time: str = Query(..., description="The second time, as YYYY-MM-DDTHH:MM.")):
@@ -1068,7 +1075,8 @@ def build(ctx: Ctx):
          "records agree; when they do not it shows both and chooses neither. changes_carried_out_in_the_seven_days_before lists the "
          "changes on the same equipment that have an actual start and ran within the seven days before the ticket was created (a "
          "change that ended exactly seven days before is inside), each with hours_before_first_alarm, the whole hours from the end "
-         "of the change to the first alarm, rounded down. changes_approved_and_not_carried_out lists apart the changes that are "
+         "of the change to the first alarm, rounded down, or null with a sentence when the change had not ended at that time. "
+         "changes_approved_and_not_carried_out lists apart the changes that are "
          "approved and have no actual start: an approved change is not a change that happened. services_depending_worked_out gives, "
          "for each service that rests on the ticket's equipment, the ids of the alarms, outages and open tickets that name it, the "
          "planned work on its equipment in the window, and standing_worked_out, one of: affected (it has an alarm, an outage or an "
