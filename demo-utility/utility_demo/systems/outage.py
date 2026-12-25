@@ -38,9 +38,10 @@ ESTIMATE_DAYS = 14
 CONTROL_ROOM = ("control room engineer",)
 WRITTEN_RULES = {"NR-1": ("TPL-U3", "letter"), "NR-3": ("TPL-U1", "each customer's chosen channel"),
                  "NR-4": ("TPL-U2", "each customer's chosen channel")}
-# Words before a usage point id that make a row the group's, such as "the 37 other customers behind TX-641, not UP-4112". In
-# "the customers at UP-4101 and UP-4102" the ids themselves say who is told.
-GROUP_BEFORE_AN_ID = re.compile(r"\b(?:CUSTOMERS|PROPERTIES|HOUSEHOLDS|HOMES|EVERYONE|OTHERS)\b(?!(?: AT| OF)?\W*$)|\bEXCEPT\W*$")
+# Who a written notice is for is read by two fixed forms and never guessed: the group as the notice case words it, or one usage
+# point id with nothing beside it but its own premises and these words.
+AREA = "the area"
+WORDS_OF_ONE_CUSTOMER = {"THE", "CUSTOMER", "AT", "OF", "WHO", "ASKED", "LIFE", "SUPPORT", "PRIORITY"}
 
 TRIAGE_MARK = Literal["related", "worth a look", "checked", "nothing found", "disagree", "not checked"]
 TRIAGE_PROPOSAL = Literal["for the control room, one likely device", "for the control room, more than one device",
@@ -165,8 +166,10 @@ class OutageTriage(ForgivingModel):
 
 
 class NoticeRow(ForgivingModel):
-    who_is_told: str = Field(..., min_length=1, description="Who is told: a usage point with its id and premises, for example UP-4105 "
-                             "31 Kiln Street, or a group, for example the 410 other customers behind REC-1211.")
+    who_is_told: str = Field(..., min_length=1, description="Who is told, as the read of the notice case gave it: one usage point with "
+                             "its id and premises, for example UP-4105 31 Kiln Street, or the group in the words of the read, for "
+                             "example the 410 other customers behind REC-1211. One row holds one party: never two ids, and never a "
+                             "group with an id beside it.")
     how: str = Field("-", description="How they are told, as the read gave it: phone call, written notice, each customer's chosen "
                      "channel, a call from the customer care team. A hyphen when it cannot be named.")
     rule_id: NOTICE_RULE = Field(..., description="The notice rule the row is for: one of NR-1 to NR-6.")
@@ -557,6 +560,14 @@ def build(ctx: Ctx):
                 "sentence": overall}
 
     # ------------------------------------------------------------ notice case
+    def group_words(o: dict) -> str | None:
+        """The customers of an outage beside those owed a call, in the words of the notice case; none when no device is named."""
+        named = len(registered_off(o))
+        others = f"the {(o.get('customers_affected') or 0) - named:,}"
+        if o["service"] == "water":
+            return f"{others} other properties of {o.get('area_id')} off supply"
+        return f"{others} {'other ' if named else ''}customers behind {o['device_id']}" if o.get("device_id") else None
+
     def estimates_of(o: dict) -> list[dict]:
         out, prev = [], None
         for e in o.get("estimates", []):
@@ -684,7 +695,7 @@ def build(ctx: Ctx):
                     f"{u['id']} is registered for life support. {unanswered_words(o, u['id'])}"
                     f"A phone call as well under NR-2, by {long_date(last)}: {standing}.")
             others = n - len(ls)
-            written_row(f"the {others:,} {'other ' if ls else ''}customers behind {tx}", None,
+            written_row(group_words(o), None,
                         f"Written notice under NR-1 to {others:,} customers: {standing}.")
             overall = why
             return finish(o, rows, rules, ests, sent, templates, overall)
@@ -730,7 +741,6 @@ def build(ctx: Ctx):
                                                                                  else "no phone call recorded") for c in calls5)
                                           + f". The bottled water point: {point or 'none recorded'}." if calls5 else
                                           "No priority customer is named off supply. NR-5 asks for nothing.")}
-            group_words = f"the {(o.get('customers_affected') or 0) - len(priority):,} other properties of {o.get('area_id')} off supply"
         else:
             silent("NR-5", f"NR-5 is for water interruptions. {oid} is an electricity outage.")
             dev = o.get("device_id")
@@ -772,7 +782,6 @@ def build(ctx: Ctx):
                                             f"start; a call exactly at {LIFE_SUPPORT_MINUTES} minutes is within the rule."
                                           if ls else f"No usage point registered for life support is behind {dev}. NR-2 asks for nothing.")}
             priority = ls
-            group_words = f"the {(o.get('customers_affected') or 0) - len(ls):,} {'other ' if ls else ''}customers behind {dev}"
 
         # NR-3 and NR-4: the area notice. A notice to one customer does not stand for it.
         to_area = [n for n in sent if not n.get("usage_point_id")]
@@ -810,10 +819,10 @@ def build(ctx: Ctx):
             if since is not None and need == "update" and since != last_move:
                 rules["NR-3"]["minutes_from_the_estimate_customers_were_last_told"] = since
             if need:
-                row(group_words, None, "each customer's chosen channel", "NR-3", "now", "due now", "TPL-U1",
+                row(group_words(o), None, "each customer's chosen channel", "NR-3", "now", "due now", "TPL-U1",
                     words + (f" The system's figure: {abs(since)} minutes." if need == "update" else ""))
             else:
-                row(group_words, None, "each customer's chosen channel", "NR-3", "-", "no notice needed", None, words)
+                row(group_words(o), None, "each customer's chosen channel", "NR-3", "-", "no notice needed", None, words)
         else:
             silent("NR-3", f"No estimate of restoration is held on {oid}, so NR-4 applies and not NR-3.")
             nxt = o.get("next_update_at")
@@ -821,10 +830,10 @@ def build(ctx: Ctx):
                 words = (f"No estimate of restoration is held and no notice{area} is recorded. NR-4: the notice gives the time of the "
                          + (f"next update, {clock(nxt)} on {long_date(nxt)}, " if nxt else "next update (no time is recorded on the "
                             "outage), ") + "and no restoration time. It is due now.")
-                row(group_words, None, "each customer's chosen channel", "NR-4", "now", "due now", "TPL-U2", words)
+                row(group_words(o), None, "each customer's chosen channel", "NR-4", "now", "due now", "TPL-U2", words)
             else:
                 words = "A notice without a restoration time is recorded. NR-4 asks for nothing more now."
-                row(group_words, None, "each customer's chosen channel", "NR-4", "-", "no notice needed", None, words)
+                row(group_words(o), None, "each customer's chosen channel", "NR-4", "-", "no notice needed", None, words)
             rules["NR-4"] = {"rule_id": "NR-4", "applies": True, "next_update_at": nxt, "notices_recorded": sent, "sentence": words}
         due = sum(1 for r in rows if r["standing"] == "due now")
         overall = f"{_plural(due, 'row')} due now for {oid}."
@@ -1207,7 +1216,10 @@ def build(ctx: Ctx):
          "and a version number, with earlier versions kept, and with the estimate of restoration held at that time. It sends "
          "nothing, tells no customer and changes no status. Refused "
          "with 409, and nothing saved, when the outage is restored: no notice is prepared for a restored outage. Refused with 422, "
-         "and nothing saved, when a row marked due now, inside the term or term missed has no text.")
+         "and nothing saved, when a row marked due now, inside the term or term missed has no text, or when a written notice (a "
+         "row with a text under NR-1, NR-3 or NR-4 that is no phone call) is not clearly for one party. The two forms are one "
+         "usage point id, alone or with its premises, and the group in the words of the notice case, for example the 410 other "
+         "customers behind REC-1211. A group with an id beside it, two ids in one row, and a premises with no id are refused.")
     def save_outage_notices(body: OutageNotices, outage_id: str = out_p):
         o = outage_or_404(outage_id)
         if o["status"] == "restored":
@@ -1217,19 +1229,48 @@ def build(ctx: Ctx):
         if empty:
             raise HTTPException(422, "A row marked due now, inside the term or term missed holds the whole text of its notice or "
                                      f"call. No text for: {'; '.join(empty)}. Nothing was saved.")
+        unclear = rows_of_no_clear_party(o, body.model_dump()["rows"])
+        if unclear:
+            raise HTTPException(422, f"{unclear} Nothing was saved.")
         held = {"estimate_held": o["estimates"][-1]["estimated_restoration"]} if o.get("estimates") else {}
         v = st.add_draft(o, "notice_drafts", {"outage_id": o["id"], "rows": [r.model_dump() for r in body.rows],
                                               "proposal": body.proposal, "summary": body.summary, **held}, body.drafted_by)
         return {"applied": True, "kind": "draft", "outage_id": o["id"], "draft": v,
                 "message": f"Version {v['version']} of the notices is saved on {o['id']} as a draft. Nothing was sent."}
 
-    def customers_named(who: str) -> list[str]:
-        """The usage points a row is for, wherever in its words they stand; none when the words name a group."""
-        who = who.upper()
-        first = re.search(r"\bUP-[0-9]+\b", who)
-        if first is None or GROUP_BEFORE_AN_ID.search(who[:first.start()]):
-            return []
-        return re.findall(r"\bUP-[0-9]+\b", who)
+    def is_written_notice(r: dict) -> bool:
+        return bool(decisions.written(r["notice_text"]) and r["rule_id"] in WRITTEN_RULES and r["template_id"] != "TPL-U4"
+                    and "phone" not in r["how"].lower())
+
+    def words_of(text: str) -> list[str]:
+        """The words of a text in capitals, each usage point id as one word, with every kind of dash read as a hyphen."""
+        text = re.sub(r"(?<=[0-9]),(?=[0-9])", "", re.sub("[\u2010-\u2015\u2212]", "-", text.upper()))
+        return re.findall(r"UP-[0-9]+|[^\W_]+", text)
+
+    def party_of(o: dict, who: str) -> str | None:
+        """Who a row is for: the id of one usage point, AREA for the group, or none when the words are of neither form."""
+        words = words_of(who)
+        group = words_of(group_words(o) or "")
+        if group:
+            short = group[:next(i for i, w in enumerate(group) if w in ("CUSTOMERS", "PROPERTIES")) + 1]
+            if words in (group, group[1:], short, short[1:]):
+                return AREA
+        ids = {w for w in words if w.startswith("UP-")}
+        if len(ids) != 1:
+            return None
+        uid = ids.pop()
+        return uid if set(words) <= {uid, *WORDS_OF_ONE_CUSTOMER, *words_of(up(uid).get("premises", ""))} else None
+
+    def rows_of_no_clear_party(o: dict, rows: list[dict]) -> str:
+        """The reason a set is refused, empty when every written notice of it is for one customer or for the area."""
+        unclear = [r["who_is_told"] for r in rows if is_written_notice(r) and party_of(o, r["who_is_told"]) is None]
+        if not unclear:
+            return ""
+        group = group_words(o)
+        return ("Who is told is not clear for: " + "; ".join(f'"{w}"' for w in unclear) + ". A row of a written notice is for one party, in "
+                "one of two forms. One customer: one usage point id, alone or with its premises as the system names them, for example "
+                "UP-4105 31 Kiln Street. The area: " + (f'"{group}", with no id beside it.' if group else
+                f"the group as the notice case words it, and it words none for {o['id']} while no device is named."))
 
     def written_notices(o: dict, draft: dict) -> list[dict]:
         """The written notices of a saved set, as the outage's record holds a notice: one for each rule and each customer or
@@ -1239,7 +1280,7 @@ def build(ctx: Ctx):
         out, held_already = [], set()
         for r in draft["rows"]:
             rid = r["rule_id"]
-            if not decisions.written(r["notice_text"]) or rid not in WRITTEN_RULES or r["template_id"] == "TPL-U4" or "phone" in r["how"].lower():
+            if not is_written_notice(r):
                 continue
             template, channel = WRITTEN_RULES[rid]
             held = draft.get("estimate_held") if rid == "NR-3" else None
@@ -1247,15 +1288,16 @@ def build(ctx: Ctx):
             what = {"NR-1": f"Written notice of the planned interruption on {long_date(o['start'])}.",
                     "NR-3": f"Notice with the estimate of {clock(held)}." if held else "Notice of the loss of supply.",
                     "NR-4": "Notice with no restoration time" + (f" and the next update at {clock(nxt)}." if nxt else ".")}[rid]
-            for uid in customers_named(r["who_is_told"]) or [None]:
-                if (rid, uid) in held_already:
-                    continue
-                held_already.add((rid, uid))
-                out.append({"sent_at": sent_at, "rule_id": rid, "template_id": r["template_id"] or template,
-                            "channel": r["how"] if any(c.isalnum() for c in r["how"]) else channel,
-                            "customers": 1 if uid else (o.get("customers_affected") or 0) - len(registered_off(o)), "what": what,
-                            **({"usage_point_id": uid} if uid else {}),
-                            **({"estimated_restoration": held} if rid == "NR-3" else {})})
+            party = party_of(o, r["who_is_told"])
+            if (rid, party) in held_already:
+                continue
+            held_already.add((rid, party))
+            one = party != AREA
+            out.append({"sent_at": sent_at, "rule_id": rid, "template_id": r["template_id"] or template,
+                        "channel": r["how"] if any(c.isalnum() for c in r["how"]) else channel,
+                        "customers": 1 if one else (o.get("customers_affected") or 0) - len(registered_off(o)), "what": what,
+                        **({"usage_point_id": party} if one else {}),
+                        **({"estimated_restoration": held} if rid == "NR-3" else {})})
         return out
 
     @reg(app, "post", "/outages/{outage_id}/notices/send", "send_outage_notices",
@@ -1269,7 +1311,8 @@ def build(ctx: Ctx):
          "time on the outage's record, and for planned work the utility date at 00:00. A phone call in the set is not recorded as "
          "made: record_notice_call does that. With no version given, the latest saved version is sent. Refused with 409, and nothing "
          "changed, when the outage is restored, when no set of notices is saved, when no saved set has the version given, when that version is already "
-         "recorded as sent, when that version holds no notice to send, or when every written notice of it is already recorded: the "
+         "recorded as sent, when that version holds no notice to send, when a written notice of it is not clearly for one customer "
+         "or for the area, or when every written notice of it is already recorded: the "
          "last notice under the same rule to the same customers, and under NR-3 with the same estimate. Refused with 422, and nothing changed, "
          "when no name of a person is given: blanks are not a name, and neither is agent, AI agent or assistant. It "
          "changes no status and restores nothing.")
@@ -1296,6 +1339,9 @@ def build(ctx: Ctx):
             told = [r["who_is_told"] for r in draft["rows"] if decisions.written(r["notice_text"])]
             if not told:
                 raise conflict(f"Version {version} of the notices of {o['id']} holds no notice to send. Nothing was sent or changed.")
+            unclear = rows_of_no_clear_party(o, draft["rows"])
+            if unclear:
+                raise conflict(f"{unclear} Nothing was sent or changed.")
             notices = written_notices(o, draft)
             if notices and all(already_told(o, n) for n in notices):
                 raise conflict(f"Every written notice of version {version} is already recorded on {o['id']}, for the same rule and the "
