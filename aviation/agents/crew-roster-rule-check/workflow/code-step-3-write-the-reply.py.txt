@@ -12,7 +12,7 @@ DECIDES = "The crew planning manager decides what is changed on the roster and w
 SETTLE = "Planned duties to complete"
 HEADING = "Draft roster rule check. For the crew planning manager. Not a change to the roster."
 COLUMNS = "| # | Crew member | What the records show | Source | Mark |"
-SAVED = "as a draft roster rule check. The roster is unchanged and unpublished."
+SAVED = "as a draft roster rule check. This check changes and publishes nothing."
 
 
 def _loaded(value):

@@ -54,3 +54,15 @@ def test_an_id_not_held_is_a_404_that_writes_out_the_id(client):
                            "was looked up and nothing was saved.")
     assert get(client, "/stations/STN-99", 404)["applied"] is False
     assert get(client, "/aircraft/ACF-399", 404)["detail"].startswith("No aircraft with id ACF-399.")
+
+
+def test_an_aircraft_flies_one_flight_at_a_time(client):
+    flown: dict = {}
+    for f in get(client, "/flights")["items"]:
+        if f["status"] != "cancelled":
+            flown.setdefault(f["aircraft_id"], []).append(
+                (f["actual_departure"] or f["scheduled_departure"], f["actual_arrival"] or f["scheduled_arrival"], f["id"]))
+    for aircraft, legs in flown.items():
+        legs.sort()
+        for before, after in zip(legs, legs[1:]):
+            assert before[1] <= after[0], (aircraft, before, after)

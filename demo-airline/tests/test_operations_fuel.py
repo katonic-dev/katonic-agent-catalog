@@ -56,3 +56,10 @@ def test_a_draft_is_saved_and_changes_nothing(client):
     assert after["added_by_the_system"] == before["added_by_the_system"]
     bad = dict(body, proposal="pay the invoice")
     assert client.post("/operations/fuel-days/2026-11-28/uplift-reconciliations", json=bad, headers=H).status_code == 422
+
+
+def test_a_day_that_is_not_in_the_calendar_answers_404(client):
+    for day in ("2026-02-30", "2027-13-45"):
+        assert read(client, day, 404)["detail"] == (
+            f"No day with id {day}. The operations system holds no fuel uplifts for {day}. Nothing else was looked up and nothing was saved.")
+        assert client.get(f"/operations/fuel-days/{day}/uplift-reconciliations", headers=H).status_code == 404

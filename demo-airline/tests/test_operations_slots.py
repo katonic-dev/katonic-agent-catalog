@@ -1,5 +1,8 @@
 """The operations system, the part of Slot Usage Report: each slot-coordinated station's slot series measured against
 the usage threshold. The right answers of scenarios/operations.md proved against the service."""
+from datetime import date
+
+from airline_demo.seed_ops_slots import build_slots
 from conftest import H
 
 
@@ -34,6 +37,18 @@ def test_at_risk_comes_first(client):
 def test_a_station_not_held_or_not_coordinated_answers_404(client):
     assert read(client, "STN-99", 404)["detail"].startswith("No station with id STN-99.")
     assert "is not slot coordinated" in read(client, "STN-13", 404)["detail"]
+
+
+def test_a_coordinated_station_with_no_series_is_not_said_to_be_uncoordinated(client):
+    assert client.get("/operations/stations/STN-16", headers=H).json()["slot_coordinated"] is True
+    assert read(client, "STN-16", 404)["detail"] == (
+        "No slot series at the station with id STN-16. STN-16 Varnsea Airport is slot coordinated, but the operations "
+        "system holds no slot series for it this season. Nothing else was looked up and nothing was saved.")
+
+
+def test_the_season_is_named_for_the_month_it_began():
+    assert build_slots(date(2026, 11, 30))["op_slot_season"] == {"name": "winter season", "began": "2026-10-25"}
+    assert build_slots(date(2027, 7, 11))["op_slot_season"] == {"name": "summer season", "began": "2027-06-05"}
 
 
 def test_the_series_are_listed(client):

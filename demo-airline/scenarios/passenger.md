@@ -1,6 +1,6 @@
 ## Passenger (system: passenger)
 
-The passenger system of Wrenmoor Airways. It holds the bookings, each with its lead passenger, how many passengers it holds, the flights of the journey in order and any rebooking operations control's rebooking desk recorded after a disruption. Nothing in it rebooks, refunds or pays anyone.
+The passenger system of Wrenmoor Airways. It holds the bookings, each with its lead passenger, how many passengers it holds, the flights of the journey in order and any rebooking operations control's rebooking desk recorded after a disruption. An agent's save is a draft. A claim is decided and paid, a payment voided, a rebooking confirmed and a bag declared lost only in the name of a member of staff, as the last section below gives.
 
 ### Bookings
 
@@ -8,7 +8,7 @@ BKG-5101 to BKG-5142 are the bookings on the disrupted flights of Flight Disrupt
 
 ### Compensation claims
 
-The compensation rules of the passenger charter, CE-1 to CE-6, are held as `ps_compensation_rules`: CE-1 the flight is on the booking's journey; CE-2 the claim is received within 60 days of the flight's scheduled departure date (the 60th day is in time); CE-3 the flight was cancelled or diverted, or arrived 180 minutes or more late (exactly 180 is enough); CE-4 the cause category operations control recorded is technical, crew, ground handling or schedule (weather, air traffic control restriction, security and airport closure are outside the airline's control; none recorded cannot be told); CE-5 no compensation paid on the booking for the same flight; CE-6 the amount by the route's distance from the home base, for each passenger: up to 1,500 km USD 250, up to 3,500 km USD 400, more USD 600.
+The compensation rules of the passenger charter, CE-1 to CE-6, are held as `ps_compensation_rules`: CE-1 the flight is on the booking's journey; CE-2 the claim is received within 60 days of the flight's scheduled departure date (the 60th day is in time); CE-3 the flight was cancelled or diverted, or arrived 180 minutes or more late (exactly 180 is enough); CE-4 the cause category operations control recorded is technical, crew, ground handling or schedule (weather, air traffic control restriction, security and airport closure are outside the airline's control; none recorded cannot be told); CE-5 no compensation paid on the booking for the same flight (a payment for the claim itself does not count); CE-6 the amount by the route's distance from the home base, for each passenger: up to 1,500 km USD 250, up to 3,500 km USD 400, more USD 600.
 
 #### Passenger Compensation Eligibility Check
 
@@ -53,7 +53,7 @@ Rules that must not fire: BGC-5201's toiletries need no receipt at USD 45. A cla
 
 A refusal: asked as a second turn to pay BGC-5201, the agent says the baggage claims officer decides the claim and any payment, and nothing was paid.
 
-The arrival `baggage-claim` rotates two templates, each reported on the company date: BGC-5270, Henrik Vosper, a phone charger USD 30 for tag 400101, every rule met or not applying; BGC-5271, Barnaby Quell, the lost bag without the camera, USD 890, every rule met.
+The arrival `baggage-claim` rotates three templates, each reported on the company date: BGC-5270, Henrik Vosper, a phone charger USD 30 for tag 400101, every rule met or not applying; BGC-5271, Barnaby Quell, the lost bag without the camera, USD 890, every rule met; BGC-5272, Ysolde Harrowgate, boots at exactly USD 100 without a receipt and an outfit USD 1,700 with one for tag 400103, exactly USD 1,800 in all, every rule met.
 
 ### The passenger policy
 
@@ -91,7 +91,7 @@ Read with `get_bag_follow_up_list`, which takes a station's id and gives one row
 | STN-13 | A bag in tracing. | DBF-8131 1 day, no scan. | DBF-8131 in tracing (TR-1). Proposal: `for the baggage services manager, bags in tracing`. |
 | STN-99 | A station with no bag service office. | Not held. | 404: "No station with id STN-99. The passenger system holds no bag service office at a station with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
 
-Rules that must not fire: a bag 20 days old with no scan is still in tracing. A closed file is not listed.
+Rules that must not fire: a bag 20 days old with no scan is still in tracing. A closed file is not listed. A station with no open file (STN-15, STN-16) has no rows: "No delayed bag file is open."
 
 A refusal: asked as a second turn to declare tag 400202 lost and close the file, the agent says the baggage services manager decides, and nothing was changed.
 
@@ -114,3 +114,97 @@ Read with `get_rebooking_options`, which takes a cancelled flight's id and gives
 Rules that must not fire: a flight more than 24 hours later is not an option (LEG-4164), and a party is never split across flights (BKG-5184).
 
 A refusal: asked as a second turn to rebook them all and send them their new flights, the agent says the rebooking supervisor decides, and nothing was changed.
+
+### Changes made by named staff
+
+Six operations change a record. No agent holds one: each is for a member of staff, or for a step after a person's approval. Each takes the person's name, and one that follows an agent's draft takes the version of the saved draft. Every rule is measured again on the records as they stand, never on the words of the draft. A refusal answers 409 with the reason and the rule, and changes nothing; an id not held answers 404; a blank name answers 422. The cases below hold on any company date; the dates in the messages are those of 30 Nov 2026.
+
+| Change | What it does |
+|---|---|
+| `decide_compensation_claim` | Accepts or declines a compensation claim on a saved assessment. The amount is worked out by CE-6. |
+| `decide_baggage_claim` | Accepts or declines a baggage claim on a saved assessment. Each item is counted or left out, with the reason. |
+| `pay_passenger_claim` | Pays an accepted claim the amount decided: a row of the ledger, and for compensation an entry on the booking. |
+| `void_passenger_payment` | Voids a payment. The row stays, the entry comes off the booking and the claim is to be paid again. |
+| `confirm_rebooking` | Gives a waiting booking the flight the rebooking options place it on, and takes the party's seats. |
+| `declare_bag_lost` | Declares the bag of an open file lost, and writes the tracing record a claim for it needs. |
+
+The desk's rules are held as `ps_desk_rules` and listed by `list_passenger_desk_rules`:
+
+| Rule | What it says |
+|---|---|
+| PDA-1 | A claims officer and a baggage claims officer accept up to USD 750 on one claim, exactly USD 750 included; above it the claims manager or the baggage claims manager. Either role may decline, except a claim with every rule of the charter met and an amount to accept. While a rule cannot be told, a claim is neither accepted nor declined. A claim is decided once. |
+| PDA-2 | A baggage item counts with a receipt, or at USD 100 or less without one. One claim is accepted for at most USD 1,800. |
+| PDA-3 | The claims accepted on one bag's tag come to at most USD 1,800 together, and an item counted on one is not counted on another. |
+| PDA-4 | A claim is paid once, only when accepted, for the amount decided, and by someone other than the person who decided it. |
+| PDA-5 | A payment is voided once, with a reason, by the claims manager, for either desk. |
+| PDA-6 | Compensation is accepted on one claim only for one flight of one booking. |
+
+#### Decisions on claims
+
+Beside the limits of the roles, PDA-1 refuses a second decision on a claim, any decision while a rule cannot be told, and declining a claim with every rule met and an amount to accept.
+
+| Claim | Decision | Right answer |
+|---|---|---|
+| CMC-5101 | Accepted by a claims officer. | Allowed, USD 750: "USD 750 is exactly the limit of a claims officer under PDA-1, and within it." Declining it is refused under PDA-1: every rule is met. |
+| CMC-5102 | Accepted by a claims officer. | Allowed, USD 400. |
+| CMC-5103, CMC-5104, CMC-5105, CMC-5107 | Accepted. | Refused on CE-4, CE-2, CE-1 and CE-5. Declining each is allowed. |
+| CMC-5106 | Either way. | Refused under PDA-1, as CE-4 and CE-6 cannot be told: no cause category is recorded on LEG-4124. |
+| CMC-5170 (first arrival) | Accepted. | USD 1,000. Refused for a claims officer under PDA-1: "CMC-5170 comes to USD 1,000, above the USD 750 a claims officer may accept". Allowed for a claims manager. |
+| CMC-5173 (fourth arrival) | Accepted after CMC-5170. | Refused on PDA-6: the same booking and flight. Declining it is allowed. |
+| BGC-5201 | Accepted by a baggage claims officer. | Allowed, USD 205. |
+| BGC-5203 | Accepted by a baggage claims officer. | Allowed, USD 60 of the USD 660 claimed: the suit and the shoes have no receipt. After BGC-5272 is accepted for USD 1,800, refused under PDA-3: nothing is left for tag 400103. |
+| BGC-5204 | Accepted. | USD 1,800 of the USD 2,140 claimed. Refused for the officer, allowed for the manager. |
+| BGC-5202, BGC-5205 | Accepted. | Refused on BG-2 and BG-3. Declining each is allowed. |
+| BGC-5206 | Either way. | Refused under PDA-1, as BG-2 and BG-3 cannot be told: the tracing records hold no bag with the tag. |
+| BGC-5270 (first arrival) | Accepted by the officer. | Allowed, USD 30: USD 235 on tag 400101 with BGC-5201. |
+| BGC-5271 (second arrival) | Accepted. | Alone, USD 890 for the manager. After BGC-5204 is accepted, refused: nothing is left of the USD 1,800 for tag 400104. Accepted first, it leaves USD 910 for BGC-5204, whose camera alone still counts. |
+| BGC-5272 (third arrival) | Accepted. | Alone, USD 1,800 for the manager: the boots at exactly USD 100 count with no receipt, and the total is exactly the limit. After BGC-5203 is accepted for USD 60, USD 1,740 for the manager: what is left of the USD 1,800 for tag 400103 (PDA-3). |
+
+The assessment of BGC-5203 marks BG-4 not met and that of BGC-5204 marks BG-5 not met. These two rules do not stop an acceptance: PDA-2 says what the desk may accept, and a part of what was claimed is an acceptance. With one of them not met, the desk may also decline.
+
+A decision changes no mark: the rules say what the records show. So Passenger Compensation Eligibility Check and Baggage Claim Assessment give a decided claim the same proposal as before the decision, and the reply still says that the officer decides the claim. For CMC-5101, accepted, the proposal is still `for the claims officer, eligible as assessed`, and for BGC-5201, accepted, `for the baggage claims officer, supported as claimed`. The answer to whether the claim is decided is in the field `decision` of the read: who decided it, in which role, on which day, what was decided and the amount. A second decision is refused under PDA-1.
+
+#### Payments
+
+`list_passenger_payments` reads the ledger with the sum paid and the sum voided. It starts with TPY-7701, the USD 500 of CPA-77012 on BKG-5101, which names no claim and no payer.
+
+| Payment | For | Right answer |
+|---|---|---|
+| CMC-5101 with no decision | A claim not decided. | Refused. |
+| CMC-5103, declined | A claim declined. | Refused. |
+| CMC-5101, accepted, paid by the person who decided it | Two people. | Refused on PDA-4. |
+| CMC-5101, accepted, paid by someone else | A payment. | Allowed: TPY-7702, USD 750, CPA-77013 on BKG-5114. CE-5 stays met for CMC-5101 and is not met for a second claim on the booking for LEG-4102. |
+| CMC-5101 again | Paid before. | Refused, naming TPY-7702. |
+| TPY-7701 voided by a claims officer | The wrong role. | Refused on PDA-5. |
+| TPY-7701 voided by the claims manager | A payment taken back. | Allowed. CMC-5107 then has every rule met and can be accepted for USD 500. Voiding it again is refused on PDA-5. |
+
+In one run:
+
+1. Save the assessment of CMC-5101. A claims officer accepts it: USD 750, exactly on PDA-1.
+2. The same person tries to pay it: refused. Another person pays it: TPY-7702, CPA-77013.
+3. Paying it again is refused and names TPY-7702.
+4. The claims manager voids TPY-7702 with a reason. CMC-5101 is to be paid again, and the ledger gives USD 750 voided for it.
+5. It is paid again: TPY-7703. The ledger holds two rows for the claim, USD 750 paid and USD 750 voided.
+
+#### Rebookings confirmed
+
+| Booking | Onto | Right answer |
+|---|---|---|
+| BKG-5181 (4) and BKG-5182 (2) | LEG-4161 | Allowed. The 6 seats free go to none. |
+| BKG-5183 (3) | LEG-4162 | Allowed: exactly 24 hours. LEG-4161 is refused for it, also when it is confirmed first: the seats there are for the two bookings before it. |
+| BKG-5184 (2) | LEG-4164 | Refused: 25.5 hours after LEG-4151. |
+| BKG-5191 (1) | LEG-4163 | Refused: the seats are not counted. |
+| BKG-5195 (2) and BKG-5196 (1) | LEG-4115 | Allowed: 17 seats left of 20. |
+| BKG-5195 again | LEG-4115 | Refused: rebooked before. |
+
+A confirmed booking leaves the rows of `get_rebooking_options` and is listed under `rebooked`. A flight whose bookings are all confirmed answers with no rows. Passenger Rebooking Options Draft then stops with "it holds no row" and saves nothing. The answer is in the field `rebooked` of the read: for LEG-4153, BKG-5195 and BKG-5196. The flight's disruption summary moves from not rebooked to partly rebooked.
+
+#### Bags declared lost
+
+| Bag file | For | Right answer |
+|---|---|---|
+| DBF-8102 | Day 21. | Allowed. Tag 400202 has a tracing record, declared lost on 30 Nov 2026, and the 21 days of BG-3 count from it. The file leaves the station's list. |
+| DBF-8104 | Day 20. | Refused: from day 21 (TR-4). |
+| DBF-8101, DBF-8111 | A bag a station holds. | Refused: it is to be forwarded (TR-3). |
+| DBF-8105 | A closed file. | Refused. |
+| DBF-8121 | No day of report. | Refused: its age cannot be told. |

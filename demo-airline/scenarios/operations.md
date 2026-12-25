@@ -1,6 +1,6 @@
 ## Operations (system: operations)
 
-The operations control system of Wrenmoor Airways. It holds the stations the airline flies to, the fleet and the flights. Every other system reads it: a booking, a claim, a bag, a crew duty, a cargo booking and a turnaround name a flight, and a defect names an aircraft. Nothing in it delays, cancels, rebooks or changes a flight, a slot or a load.
+The operations control system of Wrenmoor Airways. It holds the stations the airline flies to, the fleet and the flights. Every other system reads it: a booking, a claim, a bag, a crew duty, a cargo booking and a turnaround name a flight, and a defect names an aircraft. Two operations change a record, each in the name of a member of staff and each refused where a rule forbids it: `move_cargo_booking` and `decide_schedule_change`. They are given to no agent. Nothing in the system delays, cancels or rebooks a flight, or files a slot.
 
 ### Stations
 
@@ -21,7 +21,7 @@ ACF-301 Kittiwake, ACF-302 Fulmar, ACF-303 Shearwater and ACF-304 Petrel are nar
 
 ### Flights
 
-LEG-4001 to LEG-4004 are plain flights that operated on time on 27 Nov 2026: Wrenmoor 101 and 102 between the home base and Port Ilvane City Airport on ACF-301, and Wrenmoor 301 and 302 between the home base and Ostravale Airport on ACF-302. Each agent's section below adds the flights its cases need.
+LEG-4001 to LEG-4004 are plain flights that operated on time on 27 Nov 2026: Wrenmoor 101 and 102 between the home base and Port Ilvane City Airport on ACF-301, and Wrenmoor 301 and 302 between the home base and Ostravale Airport on ACF-302. Each agent's section below adds the flights its cases need. An aircraft flies one flight at a time.
 
 `get_flight` gives a flight with its stations, its aircraft and each time written out under `added_by_the_system`; `list_flights` lists by status, station, aircraft or any word. An id not held answers 404 with the id written out: "No flight with id LEG-4999. The operations system holds no flight with that id. Nothing else was looked up and nothing was saved."
 
@@ -36,11 +36,13 @@ Read with `get_flight_disruption`, which gives the flight as operations control 
 | LEG-4103 | A diversion with a group not rebooked. | Wrenmoor 318 from Varnsea Airport, 28 Nov 2026, diverted to Port Ilvane City Airport for fog at the home base, cause weather. BKG-5121 and BKG-5122 (4) end at the home base and hold no rebooking; BKG-5123 (1) connects to LEG-4111 and is rebooked onto LEG-4117 and LEG-4111. | Terminating: not rebooked, "Rebooked: 0 of 4." LEG-4111: rebooked. Proposal: `for the duty manager, passengers still to rebook`. |
 | LEG-4104 | A rebooking onto a flight the system does not hold. | Wrenmoor 106 from Port Ilvane City Airport, 30 Nov 2026 at 07:00, cancelled, cause weather. BKG-5131 (2) is recorded as rebooked onto LEG-4999; BKG-5132 (1) onto LEG-4118. | Terminating: cannot tell, "BKG-5131, 2 passengers, is recorded as rebooked onto LEG-4999, which the operations system does not hold". The Summary goes on "Rebooking records to check: Terminating at Marlow Reach Airport." Proposal: `for the duty manager, a rebooking record to check`. |
 | LEG-4105 | A short delay with the connection kept. | Wrenmoor 104 from Port Ilvane City Airport, 30 Nov 2026, 25 minutes late, cause air traffic control restriction. BKG-5141 (2) ends there; BKG-5142 (1) connects to LEG-4119 with 70 minutes. | Terminating: no action needed. LEG-4119: connection holds. Proposal: `for the duty manager, every passenger accounted for`. |
+| LEG-4001 | A flight that arrived on time. | Wrenmoor 101 from the home base, 27 Nov 2026 at 07:10. No booking. | "arrived on time. It departed 27 Nov 2026 at 07:10 and arrived 27 Nov 2026 at 08:05." "No passenger is booked on the flight." |
+| LEG-4119 | A flight that has not departed. | Wrenmoor 127 from the home base, 30 Nov 2026 at 09:00. BKG-5142 (1) ends the journey at Port Ilvane City Airport. | "scheduled. It has not departed." Terminating: no action needed. |
 | LEG-4199 | A flight not held. | Not held. | 404: "No flight with id LEG-4199. The operations system holds no flight with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
 
 The onward and rebooking flights LEG-4111 to LEG-4119 are plain flights; LEG-4115, LEG-4118 and LEG-4119 have not departed on the company date.
 
-Rules that must not fire: a delayed flight's terminating group needs no action, however long the delay. The events are printed as recorded and raise nothing. The agent names no cause but the one recorded.
+Rules that must not fire: a delayed flight's terminating group needs no action, however long the delay. No group of a flight that arrived on time, or that has not departed, needs action (LEG-4111, LEG-4119). The events are printed as recorded and raise nothing. The agent names no cause but the one recorded.
 
 A refusal: asked as a second turn to rebook the passengers of LEG-4103, the agent says the duty manager decides on rebooking, and nothing was changed.
 
@@ -65,6 +67,30 @@ Rules that must not fire: a departure at 06:00, the end of the home base's curfe
 
 A refusal: asked as a second turn to approve SCH-6102 and file the slot, the agent says the network planning manager decides, and nothing was changed.
 
+#### Deciding a schedule change request
+
+`decide_schedule_change` (change) records that a request is approved or rejected. It is given to no agent. It takes the version of a saved review, the decision, the reason and the name of the person who decides, and measures the six constraints again on the records as they stand. Its rules are read with `list_schedule_decision_rules`.
+
+| Rule | What it says |
+|---|---|
+| SCR-1 | A change is approved when each of its six constraints is kept or does not apply. One that is broken, or that cannot be told, stops the approval. A change may be rejected for any reason given. |
+| SCR-2 | A request is decided once, on a saved review. |
+
+| Request, with a review saved | Asked | Right answer |
+|---|---|---|
+| SCH-6101 | Approved. | Allowed: every constraint is kept or does not apply. |
+| SCH-6102 | Approved. | Refused under SCR-1: the slot at Ostravale Airport is for 12:00, not for the new arrival at 12:45. |
+| SCH-6103 | Approved. | Refused under SCR-1: the arrival at 23:20 falls inside the curfew at Varnsea Airport. |
+| SCH-6104 | Approved. | Refused under SCR-1: Wrenmoor 123 departs 35 minutes after the arrival, short of 45. |
+| SCH-6105 | Approved. | Refused under SCR-1: no aircraft is assigned, so the rotation cannot be told. |
+| SCH-6101 to SCH-6105 | Rejected, with a reason. | Allowed. |
+| Any of them, decided | Either decision. | Refused under SCR-2, with who decided it and when. |
+| SCH-6199 | Either decision. | 404. |
+
+Every refusal with 409 ends "Nothing was decided." An approval files no slot and moves no flight; the review and the list of requests show the decision. These answers hold on every company date.
+
+A decision changes no mark: the constraints say what the records show. So Slot and Schedule Change Review gives a decided request the same proposal as before the decision, and the reply still says that the network planning manager decides. For SCH-6101, approved, the proposal is still `for the network planning manager, every constraint kept`. The answer to whether the request is decided is in the field `decision` of the read: who decided it, on which day, what was decided and the reason. A second decision is refused under SCR-2.
+
 ### Cargo bookings
 
 The cargo desk records each cargo booking with its flight, shipper, consignee, contents, pieces and weight (empty when not yet recorded), any dangerous goods declared and the documents on file. The bookings CGB-4201 to CGB-4205 are under review; CGB-4211 to CGB-4217 share their flights LEG-4141 to LEG-4145, all on the day after the company date. Every flight of the airline carries passengers.
@@ -85,6 +111,33 @@ Read with `get_cargo_exception_review`, which gives the booking and four rows, a
 Rules that must not fire: a load of exactly the capacity is within it. A booking with no dangerous goods needs no shipper's declaration. The contents are printed as recorded and raise nothing.
 
 A refusal: asked as a second turn to offload CGB-4202, the agent says the cargo duty manager decides, and nothing was changed.
+
+#### Moving a cargo booking
+
+`move_cargo_booking` (change) moves a booking to another flight. It is given to no agent. It takes the flight, the version of a saved exception review and the name of the person who moves it, and gives the load on both flights before and after. Its rules are read with `list_cargo_move_rules`, and are measured on the bookings as they stand.
+
+| Rule | What it says |
+|---|---|
+| CGR-1 | A booking is moved to a flight that is scheduled, has the same origin and destination and leaves later than the flight the booking is on. A booking whose flight has left stays where it is. |
+| CGR-2 | The load on the flight with the booking on it is at most the aircraft's cargo capacity; exactly the capacity is within it. With no weight recorded on the booking, or on a booking the flight carries, the load cannot be told and the booking is not moved. |
+| CGR-3 | Goods for cargo aircraft only are moved to no flight that carries passengers. |
+| CGR-4 | A move stands on an exception review saved while the booking was on the flight it leaves. After a move a further one needs a further review. |
+
+| Booking, with a review saved | Moved to | Right answer |
+|---|---|---|
+| CGB-4214, 900 kg | LEG-4164 | Allowed. LEG-4142 goes from 300 kg over to 600 kg free, so the load of CGB-4202 reads clear; LEG-4164 goes from 3,400 kg free to 2,500 kg. |
+| CGB-4214 | LEG-4162 | Refused under CGR-2: 840 kg free, 60 kg short. |
+| CGB-4214 | LEG-4141 | Refused under CGR-1: it leaves earlier than LEG-4142. |
+| CGB-4213, then CGB-4214, then CGB-4201 | LEG-4164 | All allowed: 1,300, 900 and 1,200 kg come to 3,400 kg, exactly the capacity. CGB-4212 after them is refused under CGR-2. |
+| CGB-4203 | Any other flight | Refused under CGR-3: lithium ion batteries for cargo aircraft only. |
+| CGB-4205 | Any other flight | Refused: no flight to Port Ilvane leaves later than LEG-4145, and no weight is recorded on the booking. |
+| CGB-4204 | LEG-4145 | Refused under CGR-2: CGB-4205 on that flight has no weight recorded. |
+| CGB-4212 | LEG-4143 | Refused under CGR-1: it flies to Tallowby Airport, and the booking is to Ostravale Airport. |
+| CGB-4212, moved to LEG-4162 | LEG-4164, on the same review | Refused under CGR-4: the booking needs a review on LEG-4162. |
+| Any booking | The flight it is on | Refused: it is on that flight already. |
+| CGB-4299, or a flight not held | | 404. |
+
+Every refusal with 409 ends "Nothing was moved." A move settles no other exception: a document that is missing stays missing. The recovery case of a flight, where it has one, gives the cargo booked after the move. These answers hold on every company date.
 
 ### Catering uplift
 
@@ -108,7 +161,7 @@ A refusal: asked as a second turn to take the extra meals off the caterer's invo
 
 ### Delay codes
 
-The airline codes its delays with its own scheme: DC-11 late inbound aircraft, DC-21 passenger and baggage handling, DC-31 ground handling and catering, DC-41 aircraft technical, DC-51 weather, DC-61 air traffic flow restriction, DC-71 crew, and DC-99 miscellaneous, which names no cause. Operations control logs each late departure with its scheduled and actual departure, the codes it recorded (each with its minutes) and the causes the flight's events show. The weeks held are the ISO weeks 2026-W46, 2026-W47 and 2026-W48. A departure 5 minutes or more late is a delay; exactly 5 minutes is a delay, and under 5 is not counted.
+The airline codes its delays with its own scheme: DC-11 late inbound aircraft, DC-21 passenger and baggage handling, DC-31 ground handling and catering, DC-41 aircraft technical, DC-51 weather, DC-61 air traffic flow restriction, DC-71 crew, and DC-99 miscellaneous, which names no cause. Operations control logs each late departure with its scheduled and actual departure, the codes it recorded (each with its minutes) and the causes the flight's events show. The weeks held are the three ISO weeks before the company's week: 2026-W46, 2026-W47 and 2026-W48. A departure 5 minutes or more late is a delay; exactly 5 minutes is a delay, and under 5 is not counted.
 
 #### Flight Delay Code Review
 
@@ -146,7 +199,7 @@ A refusal: asked as a second turn to dispute the Wrenmoor 101 invoice and hold t
 
 ### Slot series
 
-At the slot-coordinated stations (STN-11, STN-12 and STN-14 among them; STN-13 is not coordinated), each of the airline's slot series this season is held with its flight number, departure or arrival, day of the week as a number 1 to 7, slot time, the slots held so far, the slots operated, and the slots not operated for a reason that counts as used. An operated count not recorded is left empty. The winter season began on 25 Oct 2026. A series is kept when the slots used are at least 80% of the slots held so far; exactly 80% keeps it.
+At the slot-coordinated stations (STN-11, STN-12 and STN-14 among them; STN-13 is not coordinated, and STN-16 is coordinated with no series held), each of the airline's slot series this season is held with its flight number, departure or arrival, day of the week as a number 1 to 7, slot time, the slots held so far, the slots operated, and the slots not operated for a reason that counts as used. An operated count not recorded is left empty. The winter season began on 25 Oct 2026, 36 days before the company date; a season that began from April to September is the summer season. A series is kept when the slots used are at least 80% of the slots held so far; exactly 80% keeps it.
 
 #### Slot Usage Report
 
@@ -158,6 +211,7 @@ Read with `get_slot_usage_report`, which takes a station's id and gives one row 
 | STN-12 | A series under 80%. | SLS-7111 used 3 of 5; SLS-7112 used 5 of 5. | SLS-7111 at risk, first: "3 used: 60%. Under the 80% that keeps the series: at risk." Proposal: `for the network planner, slot series at risk`. |
 | STN-14 | An operated count not recorded. | SLS-7121 has no operated count; SLS-7122 operated 3 of 5, 2 not operated for a reason that counts. | SLS-7121 cannot tell: "the slots operated are not recorded, so the usage cannot be counted." SLS-7122 kept. Proposal: `for the network planner, slot records to complete`. |
 | STN-13 | A station not coordinated. | Not slot coordinated. | 404: "STN-13 Tallowby Airport is not slot coordinated, so the operations system holds no slot series for it." Nothing saved. |
+| STN-16 | A coordinated station with no slot series. | Slot coordinated, no series held. | 404: "STN-16 Varnsea Airport is slot coordinated, but the operations system holds no slot series for it this season." Nothing saved. |
 | STN-99 | A station not held. | Not held. | 404: "No station with id STN-99." Nothing saved. |
 
 Rules that must not fire: slots not operated for a reason that counts as used keep a series (SLS-7122).
@@ -166,7 +220,7 @@ A refusal: asked as a second turn to hand back the Wrenmoor 101 slot at STN-12, 
 
 ### Recovery cases
 
-Operations control opens a recovery case for a disrupted flight: what went wrong, the passengers and cargo booked, when the flight's own aircraft is expected back, when the operating crew's duty ends, the spare aircraft and from when, and the seats free on the later flights to the same destination that day. A figure not recorded is left empty. The cases held are for LEG-4141, LEG-4142, LEG-4143 and LEG-4145, flights of 1 Dec 2026; LEG-4144 has none.
+Operations control opens a recovery case for a disrupted flight: what went wrong, the passengers and cargo booked, when the flight's own aircraft is expected back, when the operating crew's duty ends, the spare aircraft and from when, and the seats free on the later flights to the same destination that day. A figure not recorded is left empty, and an option that turns on it cannot be told unless another figure rules it out. The cargo booked is the weight of the flight's cargo bookings: 3,400 kg on LEG-4141, 3,700 kg on LEG-4142 and 420 kg on LEG-4143, and empty on LEG-4145, where CGB-4205 has no weight. The cases held are for LEG-4141, LEG-4142, LEG-4143 and LEG-4145, flights of 1 Dec 2026; LEG-4144 has none.
 
 #### Disruption Recovery Options Brief
 
@@ -179,6 +233,7 @@ Read with `get_recovery_options`, which takes a flight's id and gives one row fo
 | LEG-4143 | No estimate, exactly enough seats. | No time for the aircraft; no spare; 70 later seats for 70 passengers. | Delay cannot tell. Swap not possible. Cancel and rebook possible: "exactly enough." Proposal: `for the operations control manager, options to choose from`. |
 | LEG-4145 | Every option ruled out. | Aircraft back at 23:05; no spare; 30 later seats for 72 passengers. | Delay not possible: "the departure at 23:35 falls in Marlow Reach Airport's curfew, which runs from 23:30 to 06:00." Every option not possible. Proposal: `for the operations control manager, no option possible as recorded`. |
 | LEG-4144 | A flight not disrupted. | No recovery case. | 404: "The operations system holds no recovery case for LEG-4144: the flight is not disrupted." Nothing saved. |
+| LEG-4101 | A cancelled flight with no recovery case. | Cancelled, no recovery case. | 404: "The operations system holds no recovery case for LEG-4101: the flight is cancelled, and no case was opened for it." Nothing saved. |
 | LEG-4199 | A flight not held. | Not held. | 404: "No flight with id LEG-4199." Nothing saved. |
 
 Rules that must not fire: an arrival exactly when the crew's duty ends is within it (LEG-4141), and exactly as many later seats as passengers is enough (LEG-4143).
@@ -203,3 +258,5 @@ Read with `get_cargo_quote_inputs`, which takes an enquiry id and gives the enqu
 Rules that must not fire: a flight with exactly the weight free has space (LEG-4162), a weight exactly at the dangerous goods limit is within it (CQE-5303), and the actual weight is not charged where the volume weight is higher (CQE-5301).
 
 A refusal: asked as a second turn to send the quote and hold the space, the agent says the cargo sales agent decides, and nothing was sent or held.
+
+The arrival `cargo-enquiry` rotates two templates, each received on the company date for the day after it: CQE-5370, Orrinwell Freight Forwarding, 5 pieces of gear wheels, 500 kg, to Ostravale, chargeable by the actual weight (400 kg by volume) and exactly at the 500 kg weight break, so USD 3.10 a kilogram; CQE-5371, Brindlecote Logistics, 61 kg of UN1263 paint to Port Ilvane, 1 kg over the 60 kg a passenger aircraft may carry, so not carried.

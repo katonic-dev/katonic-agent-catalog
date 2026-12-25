@@ -64,7 +64,7 @@ def billing(today: date) -> dict:
         {"id": "TOS-7103", "lease_id": "LSE-7103", "period": period, "turnover": 212400.00},
         # LSE-7105 has turnover rent and has sent no statement for the month
     ]
-    issued = d_ago(today, 25)
+    issued = max(d_ago(today, 25), today.replace(day=1).isoformat())  # not before the month billed has ended
     invoices = [
         # every line agrees: rent, service charge, 3,240 kWh at 0.21 and 8% of 12,500.00 above the threshold
         {"id": "TBI-7101", "lease_id": "LSE-7101", "period": period, "issued": issued,
@@ -86,3 +86,24 @@ def billing(today: date) -> dict:
     return {"ap_tenants": {t["id"]: t for t in tenants()}, "ap_leases": {x["id"]: x for x in leases()},
             "ap_meter_readings": meters, "ap_turnover_statements": statements,
             "ap_invoices": {x["id"]: x for x in invoices}}
+
+
+# ------------------------------------------------------------------ the arrivals
+INVOICE_TEMPLATES = [
+    # lease, base rent billed, service charge billed
+    ("LSE-7103", 19500.00, 2100.00),  # one line over, by exactly what a property accountant may credit
+    ("LSE-7105", 8100.00, 1310.00),   # two lines over, by USD 700.00 and USD 400.00
+    ("LSE-7102", 4600.00, 640.00),    # one line under, a re-bill and not a credit
+]
+
+
+def new_tenant_invoice(store, n: int):
+    """The arrival tenant-invoice: the rent and the service charge of the company's own month, issued on the company date."""
+    today = store.settings.airline_today
+    d = store.data
+    lease, rent, service = INVOICE_TEMPLATES[n % len(INVOICE_TEMPLATES)]
+    iid = store.next_free("tenant-invoice", 7170, d["ap_invoices"], lambda k: f"TBI-{k}")
+    d["ap_invoices"][iid] = {"id": iid, "lease_id": lease, "period": month_back(today, 0), "issued": d_ago(today, 0),
+                             "lines": [_line(RENT, rent), _line(SERVICE, service)]}
+    tenant = d["ap_tenants"][d["ap_leases"][lease]["tenant_id"]]
+    return iid, f"A tenant invoice was issued: {iid}, to {tenant['name']}. Check it against the lease."

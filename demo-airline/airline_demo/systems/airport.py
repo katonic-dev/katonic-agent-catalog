@@ -5,7 +5,8 @@ service level measured against its target, and the drafts of the report.
 
 A percentage exactly on its target meets it; the comparison is made on the whole figures, not on the rounded
 percentage. A figure the handler has not reported cannot be told. Nothing here pays, credits or penalises the handler.
-Every save is a draft.
+The property accountant or the property manager can issue a credit note to a tenant (ap_credit); every other save is a
+draft.
 """
 
 from __future__ import annotations
@@ -17,13 +18,14 @@ from fastapi import Path
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_date, long_month, month_back
-from . import ap_billing, ap_stands, ap_turnaround
+from . import ap_billing, ap_credit, ap_stands, ap_turnaround
 from .shared import as_received, register_drafts, row, tally
 
 KEY = "airport"
 TITLE = "Airport"
 LINE = "The home base: ground handling service levels with the handler's monthly records, and the tenants' billing."
-PARTS: list = [ap_billing, ap_turnaround, ap_stands]  # the modules that register an agent's operations on this app
+# the modules that register an agent's operations, and those of the named staff's changes, on this app
+PARTS: list = [ap_billing, ap_credit, ap_turnaround, ap_stands]
 OWN = {"report_drafts": "service_level_reports"}
 MARKS = ("met target", "below target", "cannot tell")
 PROPOSALS = ("for the ground operations manager, a service level below target",
@@ -81,9 +83,11 @@ def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The airport system of the simulated Marlow Reach Airport, the home base of the simulated airline Wrenmoor "
         "Airways. It holds the ground handling service levels SLA-1 to SLA-5 with the ground handler's monthly records, "
-        "and the airport's tenants with their leases, meter readings, turnover statements and invoices. What the system "
-        "works out sits under added_by_the_system. The saves are drafts for the ground operations manager or the "
-        "property accountant: nothing here pays, credits, penalises, bills or changes an invoice."))
+        "and the airport's tenants with their leases, meter readings, turnover statements, invoices and credit notes. "
+        "What the system works out sits under added_by_the_system. The saves are drafts for the ground operations manager, "
+        "the stand planner or the property accountant. One operation changes a record, in the name of a member of staff and "
+        "refused where a rule forbids it: a credit note is issued for one charge of a tenant invoice. Nothing here pays or "
+        "penalises the handler, bills a tenant or changes an invoice."))
     st = ctx.store
 
     def d() -> dict:

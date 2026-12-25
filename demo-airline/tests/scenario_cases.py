@@ -1,4 +1,9 @@
-"""The case ids SCENARIOS.md must show. Each agent adds its own."""
+"""The case ids SCENARIOS.md must show. Each agent adds its own, and the changes of each desk keep theirs in a file of
+their own."""
+from scenario_cases_crew import CASES as CREW
+from scenario_cases_engineering import CASES as ENGINEERING
+from scenario_cases_operations_airport import CASES as OPERATIONS_AIRPORT
+from scenario_cases_passenger import CASES as PASSENGER
 
 CASES: list[str] = [
     # the operations system
@@ -48,7 +53,7 @@ CASES: list[str] = [
     # Stand Allocation Plan Check
     "SAL-6101", "SAL-6102", "SAL-6111", "SAL-6112", "SAL-6113", "SAL-6114", "SAL-6115", "SAL-6121",
     # Slot Usage Report
-    "SLS-7101", "SLS-7102", "SLS-7103", "SLS-7111", "SLS-7112", "SLS-7121", "SLS-7122",
+    "SLS-7101", "SLS-7102", "SLS-7103", "SLS-7111", "SLS-7112", "SLS-7121", "SLS-7122", "STN-16",
     # Safety Occurrence Trend Report
     "2026-10", "2026-09", "2026-08", "2026-05",
     # Ground Damage Event Review
@@ -63,4 +68,6 @@ CASES: list[str] = [
     "CQE-5301", "CQE-5302", "CQE-5303", "CGB-4221",
     # Passenger Policy Q&A
     "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
+    # the changes made by named staff
+    *PASSENGER, *ENGINEERING, *CREW, *OPERATIONS_AIRPORT,
 ]

@@ -76,6 +76,23 @@ def test_compensation_each_row_is_the_systems_sentence_and_standing(client, valu
     assert "Saved:" not in args["summary"] and reply.splitlines()[-1] == "Proposal: " + args["proposal"]
 
 
+@pytest.mark.parametrize("value, decided, proposal", [
+    ("CMC-5101", "accepted", "for the claims officer, eligible as assessed"),
+    ("CMC-5103", "declined", "for the claims officer, not eligible as assessed")])
+def test_compensation_a_decided_claim_keeps_its_proposal_and_the_read_holds_the_decision(client, value, decided, proposal):
+    """The proposal follows the marks, and a decision changes no mark: scenarios/passenger.md says so."""
+    _, before, _, _ = compensation_run(client, message(value))
+    body = {"draft_version": 1, "decision": decided, "reason": "As the records show.", "decided_by": "Hester Amblecote", "role": "claims officer"}
+    path = "/passenger/compensation-claims/%s/decision" % value
+    assert client.post(path, json=body, headers=H).status_code == 200
+    case, args, _, reply = compensation_run(client, message(value))
+    assert "The claims officer decides the claim and any payment." in reply
+    assert args["proposal"] == before["proposal"] == proposal and args["rows"] == before["rows"]
+    assert (case["decision"]["decision"], case["decision"]["by"], case["decision"]["on"]) == (decided, "Hester Amblecote", "2026-11-30")
+    again = client.post(path, json={**body, "draft_version": 2}, headers=H)
+    assert again.status_code == 409 and "PDA-1" in again.json()["detail"]
+
+
 def test_compensation_a_claim_the_system_does_not_hold_ends_at_the_read(client):
     test = the_test(AGENT, message("CMC-5199"))
     assert step(AGENT).find_claim(message("CMC-5199")) == "CMC-5199"

@@ -2,7 +2,8 @@
 deferral scheme, and what each agent of the engineering and safety desk adds.
 
 A deferred defect names its aircraft, what was found, the deferral category the certifying engineer gave it (or none,
-when it was not recorded), the day it was deferred, its status and any extension the maintenance controller recorded.
+when it was not recorded), the day it was deferred, its status and any extension the maintenance controller recorded. One
+closed by the change that closes it also holds its closure.
 The last day it may stay deferred is the day it was deferred plus the category's interval, plus any extension. Each
 function takes the company date, so every date is built from it.
 """
@@ -12,6 +13,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import d_ago
+from .seed_eng_control import build_control
 from .seed_eng_due import build_due
 from .seed_eng_package import build_package
 from .seed_eng_repeats import build_repeats
@@ -71,7 +73,8 @@ def build_engineering(today: date) -> dict:
             **build_repeats(today),
             **build_trend(today),
             **build_damage(today),
-            **build_directives(today)}
+            **build_directives(today),
+            **build_control(DEFERRAL_CATEGORIES)}
 
 
 def counts(d: dict) -> dict:
