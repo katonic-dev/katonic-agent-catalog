@@ -9,28 +9,35 @@ signatory's level against the level the kind requires, and the date against the 
 number the register already holds is a control point. What it can see from those facts alone, minutes dated before the
 meeting they record, it lists as records that may disagree. It reads no word of the body: the paragraphs are given as
 submitted. The save keeps a draft check with the rows, the proposal, the summary, the findings of a reader of the words
-and the corrected draft. Nothing here numbers, signs, issues or sends a document, or changes one.
+and the corrected draft; it changes no document.
+
+Two changes are made in the name of a member of staff under the procedures GWL-1 and GWL-2. The signatory signs a
+document, which makes the day of signing its date: the rules are measured on the draft as it stands and again as dated
+that day. The office then numbers a signed document with the next number of the register and enters it there. Nothing
+here seals, prints or delivers a document.
 """
 
 from __future__ import annotations
 
-import re
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import cn_date, cn_time, days_between
 from ..seed_office import (COMPANY_HEAD, DEPARTMENT_HEAD, DRAFTS_FIELD, ELEMENT_FIELDS, LEVELS, MINUTES, NOTICE,
-                           REQUEST, STAFF)
+                           NUMBER, REGISTERED, REQUEST, SIGNED, STAFF, WAITING, last_in_register, number_of)
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .text_shared import as_held, clean_choice, joined, received_only
+from .action_shared import (BODY_CAUSES, PERSON_CAUSES, VERSION_CAUSES, Note, StaffId, Version, applied, called,
+                            done_by, entries, head_of, is_of, keep, latest_or_409, note_reasons, raised, refusal,
+                            refuse_if, staff_or_404, today_of)
+from .text_shared import KEEPS_INDENT, TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "office"
 ORDER = 4
 TITLE = "综合办公室"
-LINE = "公文管理办法 GWR-1 至 GWR-8 及规范用语、发文登记、待校核的公文草稿，以及保存为草稿的公文校核意见。"
+LINE = "公文管理办法 GWR-1 至 GWR-8 及规范用语、公文办理流程 GWL-1 和 GWL-2、发文登记、公文草稿，以及保存为草稿的公文校核意见。"
 SAMPLE_READ = ("get_document", {"document_id": "GWD-4101"}, "id", "GWD-4101")
 
 DRAFTS = {DRAFTS_FIELD: "document_checks"}
@@ -47,12 +54,14 @@ FINDING_MARKS = ("需关注", "无需提示", "文中指令")
 FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 NEITHER = "系统不判断哪一处为准。"
 MOST_IDS = 40
-PREFIXES = {"GWD": "公文草稿", "GWF": "发文登记", "GWR": "公文管理办法条目", "GWY": "规范用语", "LCE": "员工",
+PREFIXES = {"GWD": "公文草稿", "GWF": "发文登记", "GWR": "公文管理办法条目", "GWL": "公文办理流程条目", "GWY": "规范用语", "LCE": "员工",
             "LCD": "部门", "LCG": "法人主体"}
-NUMBER = re.compile(r"^(澜川[\u4e00-\u9fff]{1,2})〔(\d{4})〕([1-9]\d*)号$")
+FIRST_ENTRY = 310      # the first entry of the register a registration makes: GWF-310
+OFFICE = "LCD-6"
+WHAT = "校核意见"
 
 
-class CheckRow(ForgivingModel):
+class CheckRow(TrimmedModel):
     check: str = Field(..., min_length=1, description=(
         "这一行所说的校核项，写编号和名称，例如：GWR-2 发文字号。发文字号重号的控制点写发文登记的编号，例如：GWF-307 发文字号重号。"))
     what_the_records_show: str = Field(..., min_length=1, description="记录所示，一行，日期、字数和天数照系统所给的写。")
@@ -65,7 +74,7 @@ class CheckRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
-class CheckFinding(ForgivingModel):
+class CheckFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="发现所依据的记录编号，例如公文编号 GWD-4101。")
     quote: str = Field(..., min_length=1, description="该记录中发现所依据的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="标记，取以下之一：" + "、".join(FINDING_MARKS) + "。")
@@ -80,17 +89,17 @@ class CheckFinding(ForgivingModel):
         return clean_choice(value, FINDING_MARKS)
 
 
-class Check(ForgivingModel):
+class Check(TrimmedModel):
     rows: list[CheckRow] = Field(..., min_length=1, description=(
         "每个校核项一行（GWR-1 至 GWR-7，按顺序），然后每个发文字号重号的控制点一行。"))
     proposal: PROPOSAL = Field(..., description=(
         "取第一个适用的：" + "；".join(PROPOSALS[:4]) + "。各项校核均符合规定、而文字阅读者标出需关注的发现时："
         + PROPOSALS[4] + "。只写提议本身，前面不加“提议”二字。"))
-    summary: str = Field("", description="给办公室文秘的几行摘要，可以留空。")
+    summary: Annotated[str, KEEPS_INDENT] = Field("", description="给办公室文秘的几行摘要，可以留空。")
     findings: list[CheckFinding] | None = Field(None, description=(
         "可选：文字阅读者的发现，每项写明所依据的记录、照抄的原文、标记（" + "、".join(FINDING_MARKS) + "）、说明、校核项、"
         "问题类别和规范用语编号。不提供时，草稿不含发现。"))
-    corrected: str = Field("", description="校核稿：按校核意见整理的公文全文，供办公室文秘修改。未编号，未签发。可以留空。")
+    corrected: Annotated[str, KEEPS_INDENT] = Field("", description="校核稿：按校核意见整理的公文全文，供办公室文秘修改。未编号，未签发。可以留空。")
     drafted_by: str = Field("agent", description="起草人，自由填写。")
 
     @field_validator("proposal", mode="before")
@@ -99,12 +108,24 @@ class Check(ForgivingModel):
         return clean_choice(value, PROPOSALS)
 
 
+class Signing(TrimmedModel):
+    signed_by: StaffId = Field(..., description="签发人的员工编号，例如 LCE-1000。须为草稿所载签发人本人。")
+    check_version: Version = Field(..., description="签发所依据的校核意见版本号，例如 1。须为最新一版，并附有文字阅读者的发现。")
+    note: Note = Field("", description="签发人对校核意见中需关注的发现和文中指令的处理理由。有这类发现时必填，否则可以留空。")
+
+
+class Registration(TrimmedModel):
+    registered_by: StaffId = Field(..., description=(
+        "登记人的员工编号，例如 LCE-1402。须为综合办公室人员；编定的字号与草稿所载字号不同时，须为综合办公室主任。"))
+
+
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "澜川集团（模拟）的综合办公室系统。它保存公司的公文管理办法（GWR-1 至 GWR-8，每一条的要求和据以校核的数字）和规范用语"
         "（GWY-1 至 GWY-10），已印发公文的发文登记，以及各部门提交校核的公文草稿（通知、请示、报告、函、会议纪要：版头、标题、"
         "正文各段、附件说明、落款，以及拟稿人在发文稿纸上登记的事项）。对一份草稿，一次读取即按公文管理办法校核各项，结果放在 "
-        "added_by_the_company 之下。保存的校核意见都是草稿：这里没有任何操作会编发文字号、签发、印发、发出或修改公文。"))
+        "added_by_the_company 之下。保存的校核意见都是草稿，不改变公文。签发和编号登记是两项变更操作，以具名员工的名义作出，"
+        "不符合公文办理流程（GWL-1、GWL-2）的予以拒绝。这里没有任何操作会盖章、印发或向主送部门送达公文。"))
     st = ctx.store
 
     def d() -> dict:
@@ -135,7 +156,20 @@ def build(ctx: Ctx):
         value = x.get(ELEMENT_FIELDS[element])
         return bool(value) if not isinstance(value, list) else bool([v for v in value if str(v).strip()])
 
-    def measure(x: dict) -> tuple:
+    def entries_before(x: dict) -> list:
+        """The register a document is measured against: every entry, or for a registered document those made before its
+        own."""
+        out = []
+        for r in d().get("of_issued", {}).values():
+            if r.get("document_id") == x["id"]:
+                break
+            out.append(r)
+        return out
+
+    def measure(x: dict, signed_on: str = "") -> tuple:
+        """The rules measured on a document as it stands or, with a day, as if it were dated on that day."""
+        if signed_on:
+            x = {**x, "dated": signed_on}
         did, kind = x["id"], x["kind"]
         dep = department_of(d(), x["department_id"]) or {}
         out, duplicates, facts_of = [], [], {}
@@ -165,10 +199,9 @@ def build(ctx: Ctx):
                 faults.append(f"代字为“{used}”，而发文部门{dep.get('name')}的代字为“{code}”")
             if x.get("dated") and int(x["dated"][:4]) != year:
                 faults.append(f"年份为{year}，而成文日期为{cn_date(x['dated'])}")
-            same = [r for r in d().get("of_issued", {}).values() if NUMBER.match(r["number"])
-                    and NUMBER.match(r["number"]).group(1) == used and int(NUMBER.match(r["number"]).group(2)) == year]
-            last = max([int(NUMBER.match(r["number"]).group(3)) for r in same] or [0])
-            duplicates = [r for r in same if r["number"] == number]
+            before = entries_before(x)
+            last = last_in_register(before, used, year)
+            duplicates = [r for r in before if r["number"] == number]
             facts = {"number": number, "code": used, "year": year, "sequence": n, "last_issued": last}
             if duplicates:
                 seq = (f"发文登记中{used}{year}年度已登记至第{last}号，本文编为第{n}号，与发文登记中"
@@ -295,8 +328,10 @@ def build(ctx: Ctx):
                      "sentence": f"{r['id']}：发文登记中已有发文字号{r['number']}，为“{r['title']}”（{r['kind']}），成文日期"
                                  f"{cn_date(r['dated'])}，签发人{named(d(), r['signatory'])}。此为控制点，不指向任何人的过错。"}
                     for r in duplicates]
+        own = next((r["id"] for r in d().get("of_issued", {}).values() if r.get("document_id") == x["id"]), "")
+        besides = f"除本文自己的登记 {own} 外，" if own else ""
         control_sentence = (" ".join(c["sentence"] for c in controls) if controls else
-                            f"发文登记中没有与本文相同的发文字号。" if x.get("number") else "本文未写明发文字号。")
+                            f"{besides}发文登记中没有与本文相同的发文字号。" if x.get("number") else "本文未写明发文字号。")
         may_disagree = [{"check": m["check"], "records": [f"{x['id']} 正文", f"{x['id']} 落款"],
                          "sentence": m["sentence"] + "系统不阅读正文的文字。"} for m in measures if m["standing"] == DATES_APART]
         phrases = [p for p in d().get("of_phrases", {}).values() if x["kind"] in p["kinds"]]
@@ -327,6 +362,8 @@ def build(ctx: Ctx):
             return d().get("of_issued", {}).get(ident)
         if prefix == "GWR":
             return d().get("of_rules", {}).get(ident)
+        if prefix == "GWL":
+            return d().get("of_procedures", {}).get(ident)
         if prefix == "GWY":
             return d().get("of_phrases", {}).get(ident)
         if prefix == "LCE":
@@ -336,6 +373,95 @@ def build(ctx: Ctx):
         if prefix == "LCG":
             return entity_of(d(), ident)
         return None
+
+    # ------------------------------------------------------------ signing and registration
+    def signing_faults(x: dict, day: str) -> list:
+        """What of GWL-1 the document itself does not meet: the rules as drafted, then those met as drafted and not
+        when it is dated on the day of signing. The number (GWR-2) is settled at registration."""
+        did = x["id"]
+        broken = {m["check"]: m for m in measure(x)[0]
+                  if m["check"] != "GWR-2" and m["standing"] not in (MEETS, NOT_APPLICABLE)}
+        out = [f"{did} 的 {c} 为{m['standing']}：{m['sentence']}" for c, m in broken.items()]
+        for m in measure(x, day)[0]:
+            if m["check"] == "GWR-2" or m["check"] in broken or m["standing"] in (MEETS, NOT_APPLICABLE):
+                continue
+            facts = m["facts"]
+            if "days" in facts:
+                out.append(f"{did} 于{cn_date(day)}签发时，距办理期限{cn_date(facts['deadline'])}为{facts['days']}日，"
+                           f"少于 GWR-7 的下限{rule('GWR-7')['least_days']}日。请先修改办理期限")
+            else:
+                out.append(f"{did} 于{cn_date(day)}签发时，{m['check']} 为{m['standing']}：{m['sentence']}")
+        if out:
+            out.append("依 GWL-1 不得签发")
+        return out
+
+    def next_number(x: dict, day: str) -> str:
+        """The number the register gives next to the department of a document dated on this day."""
+        dep, year = x["department_id"], int(day[:4])
+        return number_of(dep, year, last_in_register(d()["of_issued"].values(), rule("GWR-2")["codes"][dep], year) + 1)
+
+    def number_differs(x: dict, number: str) -> str:
+        """Why the number to give is not the one the draft carries, or an empty text when they are the same."""
+        carried = x.get("number")
+        if carried == number:
+            return ""
+        same = [r["id"] for r in d()["of_issued"].values() if carried and r["number"] == carried]
+        said = (f"所载的{carried}与 {'、'.join(same)} 重号" if same else
+                f"所载的{carried}与发文登记的下一顺序号不同" if carried else "未写明发文字号")
+        return f"{x['id']} {said}，应编为{number}"
+
+    def last_entry(record_set: str, x: dict) -> dict:
+        found = entries(d(), record_set, x["id"])
+        return found[-1] if found else {}
+
+    def person(ident) -> str:
+        return called(employee_of(d(), ident))
+
+    def signed_already(x: dict) -> str:
+        done = last_entry("of_signings", x)
+        return f"{x['id']} 已于{cn_date(done['signed_on'])}由{person(done['signed_by'])}签发，状态为{x['status']}"
+
+    def registered_already(x: dict) -> str:
+        done = last_entry("of_registrations", x)
+        return (f"{x['id']} 已于{cn_date(done['registered_on'])}由{person(done['registered_by'])}登记为 "
+                f"{done['entry_id']}，发文字号{done['number']}")
+
+    def progress(x: dict) -> dict:
+        did, status, day = x["id"], x["status"], today_of(st)
+        versions = x.get(DRAFTS_FIELD, [])
+        last = versions[-1] if versions else None
+        found = raised(last) if last else []
+        signer = employee_of(d(), x.get("signatory"))
+        signing = registration = None
+        if status == WAITING:
+            blocked = signing_faults(x, day)
+            if last is None:
+                blocked.append(f"{did} 上还没有保存{WHAT}")
+            elif last.get("findings") is None:
+                blocked.append(f"{did} 的{WHAT}第{last['version']}版没有附文字阅读者的发现，依 GWL-1，不能作为依据")
+            signing = {"signed_by": called(signer) if signer else None, "if_signed_on": cn_date(day),
+                       "check_version": last["version"] if last else None, "raised_findings": len(found),
+                       "note_required": bool(found), "stands_in_the_way": blocked}
+            who = f"由草稿所载签发人{called(signer)}签发" if signer else "草稿未写明签发人"
+            sentence = f"{did} 待校核，{who}。" + (
+                f"按{cn_date(day)}签发核对，有以下情形：{'；'.join(b.rstrip('。') for b in blocked)}。" if blocked else
+                f"按{cn_date(day)}签发核对，可以依据{WHAT}第{last['version']}版签发" + ("，须写明处理理由。" if found else "。"))
+        elif status == SIGNED:
+            number = next_number(x, x["dated"])
+            differs = number_differs(x, number)
+            head = called(head_of(d(), OFFICE))
+            registration = {"number_to_give": number, "number_carried": x.get("number"), "differs": bool(differs),
+                            "registered_by": head if differs else "综合办公室人员"}
+            sentence = f"{signed_already(x)}。" + (
+                f"{differs}。依 GWL-2 由{head}登记。" if differs else f"依 GWL-2 由综合办公室人员登记，编为{number}。")
+        else:
+            sentence = f"{registered_already(x)}。登记不等于已送达主送部门。"
+        links = d()["of_corrections"]
+        return {"document_id": did, "title": x["title"], "status": status, "signing": signing,
+                "registration": registration, "signings": entries(d(), "of_signings", did),
+                "registrations": entries(d(), "of_registrations", did),
+                "corrects": links.get(did, {}).get("corrects"),
+                "corrected_by": [k for k, v in links.items() if v["corrects"] == did], "sentence": sentence}
 
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/document-rules", "get_document_rules", "读取公文管理办法及规范用语",
@@ -349,10 +475,18 @@ def build(ctx: Ctx):
         return listing(rules, phrases=phrases, sentence=(
             f"公文管理办法共{len(rules)}条，为 {rules[0]['id']} 至 {rules[-1]['id']}；规范用语共{len(phrases)}条。"))
 
-    @reg(app, "get", "/documents", "list_documents", "列出待校核的公文草稿",
-         "列出各部门提交综合办公室校核的公文草稿，按提交的原样给出：编号、文种、发文部门、拟稿人、提交时间、状态、发文字号、标题、"
+    @reg(app, "get", "/procedures", "get_document_procedures", "读取公文办理流程",
+         "读取公文办理流程的两条：GWL-1 签发和 GWL-2 编号登记，每一条给出编号、名称和条文，写明由谁签发、依据哪一版校核意见、"
+         "哪些情形不得签发，以及由谁编号登记、发文字号如何取得。签发和编号登记两项变更操作依据这两条，不符合的予以拒绝。"
+         "公文本身的要求在公文管理办法 GWR-1 至 GWR-8 中，不在此读取。只读，不改变任何记录。")
+    def get_document_procedures():
+        rules = list(d().get("of_procedures", {}).values())
+        return listing(rules, sentence=f"公文办理流程共{len(rules)}条，为 {' 和 '.join(r['id'] for r in rules)}。")
+
+    @reg(app, "get", "/documents", "list_documents", "列出公文草稿",
+         "列出各部门提交综合办公室校核的公文草稿，按提交的原样给出：编号、文种、发文部门、拟稿人、提交时间、状态（待校核、已签发或已登记）、发文字号、标题、"
          "主送部门、正文各段、附件说明和随文附件、落款署名、成文日期、签发人、联系人、出席人员和发文稿纸登记的事项。可按文种和发文部门"
-         "筛选。不校核任何内容，也不显示已保存的校核意见（drafts_on_file 只给出数量）。没有符合条件的草稿时返回空列表和一句说明。只读。")
+         "筛选。已签发和已登记的公文仍在列表中：已签发的，成文日期为签发之日；已登记的，发文字号为登记时所编的字号。不校核任何内容，也不显示已保存的校核意见（drafts_on_file 只给出数量）。没有符合条件的草稿时返回空列表和一句说明。只读。")
     def list_documents(kind: str | None = Query(None, description="只列出这一文种的草稿：通知、请示、报告、函或会议纪要。"),
                        department_id: str | None = Query(None, description="只列出这个部门提交的草稿，例如 LCD-6。")):
         k, dep = (kind or "").strip(), (department_id or "").strip().upper()
@@ -361,9 +495,10 @@ def build(ctx: Ctx):
         return listing(items, sentence=f"找到{len(items)}份公文草稿。" if items else "综合办公室系统中没有符合条件的公文草稿。")
 
     @reg(app, "get", "/documents/{document_id}", "get_document", "读取一份公文草稿（提交的原样）",
-         "按提交的原样读取一份公文草稿：编号、文种、发文部门、拟稿人、提交时间、状态、发文字号、标题、主送部门；paragraphs 中正文"
+         "按提交的原样读取一份公文草稿：编号、文种、发文部门、拟稿人、提交时间、状态（待校核、已签发或已登记）、发文字号、标题、主送部门；paragraphs 中正文"
          "各段的原文；attachment_note 中附件说明所列的附件，attachments_on_file 中实际随文的附件；落款署名、成文日期、签发人的员工"
-         "编号、联系人、出席人员；sheet 中拟稿人在发文稿纸上登记的请示事项、办理期限和会议召开日期。这里不校核任何内容：校核读取"
+         "编号、联系人、出席人员；sheet 中拟稿人在发文稿纸上登记的请示事项、办理期限和会议召开日期。已签发的公文，成文日期为签发之日；已登记的，发文字号为登记时所编的字号；"
+         "其余内容仍为提交的原样。这里不校核任何内容：校核读取"
          "才按公文管理办法校核。已保存的校核意见不在此读取中，drafts_on_file 只给出数量。系统中没有的编号返回 404，并写明该编号。")
     def get_document(document_id: str = did_p):
         return received_only(document_or_404(document_id), DRAFTS)
@@ -379,8 +514,17 @@ def build(ctx: Ctx):
     def get_document_check(document_id: str = did_p):
         return whole(document_or_404(document_id))
 
+    @reg(app, "get", "/documents/{document_id}/progress", "get_document_progress", "读取一份公文的办理进度",
+         "读取一份公文从校核到签发、编号登记的办理进度。status 为待校核、已签发或已登记。待校核的，signing 给出应由谁签发、最新一版"
+         "校核意见的版本号、其中需要写明处理理由的发现数，以及 stands_in_the_way，即按公司日期签发时存在的各项障碍；已签发的，"
+         "registration 给出应编的发文字号、草稿所载的字号、两者是否不同，以及应由谁登记。signings 和 registrations 是已作出的签发"
+         "和登记，写明由谁、于哪一天作出，以及原来的成文日期和字号。corrects 和 corrected_by 写明补正稿与原稿的对应关系。"
+         "只读，不签发、不编号。系统中没有的编号返回 404，并写明该编号。")
+    def get_document_progress(document_id: str = did_p):
+        return progress(document_or_404(document_id))
+
     @reg(app, "get", "/issued-documents", "list_issued_documents", "列出发文登记",
-         "列出已印发公文的发文登记：编号、发文字号、文种、标题、发文部门、成文日期和签发人。可按发文部门筛选。发文登记是核对"
+         "列出已印发公文的发文登记：编号、发文字号、文种、标题、发文部门、成文日期和签发人；由本系统编号登记的，另给出公文编号 document_id。可按发文部门筛选。发文登记是核对"
          "顺序号和重号的依据。没有符合条件的登记时返回空列表和一句说明。只读，不改变任何记录。")
     def list_issued_documents(department_id: str | None = Query(None, description="只列出这个部门的发文，例如 LCD-2。")):
         dep = (department_id or "").strip().upper()
@@ -389,7 +533,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/records/read", "read_office_records", "按编号读取综合办公室相关记录的原样",
          "按编号一次读取至多 40 条记录，每条按系统保存的原样给出，不做任何校核，也不含已保存的草稿：公文草稿（GWD-）、发文登记"
-         "（GWF-）、公文管理办法条目（GWR-）、规范用语（GWY-）、员工（LCE-）、部门（LCD-）和法人主体（LCG-）。每一项给出编号、"
+         "（GWF-）、公文管理办法条目（GWR-）、公文办理流程条目（GWL-）、规范用语（GWY-）、员工（LCE-）、部门（LCD-）和法人主体（LCG-）。每一项给出编号、"
          "记录类别和记录本身。系统中没有的编号列在 not_held 之下，其余编号照常读取。只读。")
     def read_office_records(ids: str = Query(..., min_length=1, description=(
             "要读取的编号，用逗号或空格分隔，例如 GWD-4101, GWF-307, GWY-1, LCE-1000。"))):
@@ -425,7 +569,8 @@ def build(ctx: Ctx):
          + "、".join(MARKS) + "）；然后是提议（" + "；".join(PROPOSALS) + "），可选的摘要，可选的文字阅读者的发现（每项写明记录、"
          "照抄的原文、标记（" + "、".join(FINDING_MARKS) + "）、说明、校核项、问题类别和规范用语编号），以及可选的校核稿全文。"
          "这是草稿：连同起草人、时间和版本号一起保存，较早的版本保留。它不改变任何其他内容：不编发文字号，不签发，不印发，"
-         "不发出，公文草稿保持原样。标记或提议不在上述用语之内、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的"
+         "不发出，公文草稿保持原样。"
+         + BODY_CAUSES + "，标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的"
          "编号返回 404，不保存任何内容。")
     def save_document_check(body: Check, document_id: str = did_p):
         x = document_or_404(document_id)
@@ -434,7 +579,71 @@ def build(ctx: Ctx):
         if body.findings is not None:
             payload["findings"] = [f.model_dump() for f in body.findings]
         v = st.add_draft(x, DRAFTS_FIELD, payload, body.drafted_by)
+        kept = ("公文草稿本身保持原样，未编号，未签发，未印发。" if x["status"] == WAITING else
+                f"公文本身保持原样，状态仍为{x['status']}。")
         return {"applied": True, "kind": "draft", "document_id": x["id"], "draft": v,
-                "message": f"第{v['version']}版校核意见已作为草稿保存在 {x['id']} 上。公文草稿本身保持原样，未编号，未签发，未印发。"}
+                "message": f"第{v['version']}版校核意见已作为草稿保存在 {x['id']} 上。{kept}"}
+
+    @reg(app, "post", "/documents/{document_id}/signing", "sign_document", "由签发人签发一份公文（变更）",
+         "以草稿所载签发人的名义签发一份待校核的公文：成文日期改为公司日期，状态改为已签发，原来的成文日期、所依据的校核意见版本和"
+         "处理理由留在签发记录中。发文字号不变，由编号登记核定。它不盖章、不印发、不发出。系统按公文管理办法重新校核，不以校核意见"
+         "所写的标记为准。以下情形返回 409，未变更任何内容：公文已经签发或登记；还没有保存校核意见，所依据的校核意见不是最新一版，或该版没有附文字阅读者的"
+         "发现；GWR-1 或 GWR-3 至 GWR-7 中任何一项按草稿原样不符合规定，或以公司日期为成文日期时不符合规定（例如距办理期限少于7日）；"
+         "签发的人不是草稿所载签发人；校核意见中有需关注的发现或文中指令而 note 为空。系统中没有的公文编号或员工编号返回 404，"
+         "未变更任何内容。"
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "，" + VERSION_CAUSES + "时返回 422，未变更任何内容。依据 GWL-1。")
+    def sign_document(body: Signing, document_id: str = did_p):
+        with st.lock:
+            x = document_or_404(document_id)
+            did, signer = x["id"], staff_or_404(d(), body.signed_by)
+            if x["status"] != WAITING:
+                raise refusal(f"{signed_already(x)}。依 GWL-1，每份公文签发一次")
+            version = latest_or_409(did, x.get(DRAFTS_FIELD, []), body.check_version, WHAT, rule="GWL-1")
+            day, named_one = today_of(st), employee_of(d(), x.get("signatory"))
+            reasons = signing_faults(x, day)
+            if named_one and named_one["id"] != signer["id"]:
+                reasons.append(f"{did} 所载签发人为{called(named_one)}。依 GWL-1 由签发人本人签发，"
+                               f"{called(signer)}不得签发")
+            refuse_if(reasons + note_reasons(did, version, body.note, WHAT, "GWL-1"))
+            entry = keep(d(), "of_signings", did, {
+                **done_by(st, "signed", signer), "check_version": body.check_version, "note": body.note,
+                "dated_before": x["dated"]})
+            x["dated"], x["status"] = day, SIGNED
+            return applied(st, f"{did} 已由{called(signer)}签发，成文日期为{cn_date(day)}，状态为已签发。"
+                               "发文字号待综合办公室编号登记时核定，未盖章，未印发。", document_id=did, signing=entry)
+
+    @reg(app, "post", "/documents/{document_id}/registration", "register_issued_document",
+         "为已签发的公文编号并登入发文登记（变更）",
+         "以综合办公室人员的名义，为一份已签发的公文编定发文字号，并在发文登记中增加一条（编号从 GWF-310 起）：状态改为已登记，"
+         "草稿原来所载的字号留在登记记录中。发文字号由系统按发文登记取该部门该年度的下一顺序号，年份为成文日期的年份，调用时不能指定。"
+         "登记不等于送达，它不印发、不发出。以下情形返回 409，未变更任何内容：公文尚未签发；公文已经登记；登记人不是综合办公室人员；"
+         "应编的字号与草稿所载字号不同，而登记人不是综合办公室主任。系统中没有的公文编号或员工编号返回 404，未变更任何内容。"
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "时返回 422，未变更任何内容。依据 GWL-2。")
+    def register_issued_document(body: Registration, document_id: str = did_p):
+        with st.lock:
+            x = document_or_404(document_id)
+            did, clerk = x["id"], staff_or_404(d(), body.registered_by)
+            if x["status"] == REGISTERED:
+                raise refusal(f"{registered_already(x)}。依 GWL-2，每份公文登记一次")
+            if x["status"] != SIGNED:
+                raise refusal(f"{did} 的状态为{x['status']}。依 GWL-2，只有已签发的公文可以编号登记")
+            number, head, reasons = next_number(x, x["dated"]), head_of(d(), OFFICE), []
+            differs = number_differs(x, number)
+            if not is_of(clerk, OFFICE):
+                reasons.append(f"{called(clerk)}不是综合办公室人员。依 GWL-2 由综合办公室人员编号登记")
+            if differs and clerk["id"] != head["id"]:
+                reasons.append(f"{differs}。依 GWL-2 由{called(head)}登记")
+            refuse_if(reasons)
+            held = d()["of_issued"]
+            ident = st.next_free("issued", FIRST_ENTRY, held, lambda k: f"GWF-{k}")
+            held[ident] = {"id": ident, "number": number, "kind": x["kind"], "title": x["title"],
+                           "department_id": x["department_id"], "dated": x["dated"], "signatory": x["signatory"],
+                           "document_id": did}
+            entry = keep(d(), "of_registrations", did, {
+                **done_by(st, "registered", clerk), "entry_id": ident, "number": number,
+                "number_before": x.get("number")})
+            x["number"], x["status"] = number, REGISTERED
+            return applied(st, f"{did} 已由{called(clerk)}编为{number}，登入发文登记 {ident}，状态为已登记。"
+                               "登记不等于已送达主送部门。", document_id=did, registration=entry, entry=held[ident])
 
     return app

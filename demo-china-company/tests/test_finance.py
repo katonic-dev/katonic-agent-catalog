@@ -74,7 +74,7 @@ def test_an_amount_over_the_limit_and_the_higher_levels_are_measured(client, sto
     assert review(client, "BXD-5101")["added_by_the_company"]["approval"]["level"] == "财务部经理"
     claim["lines"][1]["amount"] = claim["lines"][1]["invoice"]["total"] = 30000.0
     assert review(client, "BXD-5101")["added_by_the_company"]["approval"]["sentence"] == \
-        "报销总额30,900.00元，在20,000.00元以上，由总经理审批。"
+        "报销总额30,900.00元，超过20,000.00元，由总经理审批。"
 
 
 def test_an_invoice_outside_the_window_and_one_exactly_on_it(client, store):
@@ -115,7 +115,15 @@ def test_an_invoice_number_claimed_twice_is_listed_on_both_claims_and_points_at_
     claim = store.data["fn_claims"]["BXD-5101"]
     claim["lines"][1]["invoice"]["number"] = claim["lines"][0]["invoice"]["number"]
     dup = review(client, "BXD-5101")["added_by_the_company"]["duplicate_invoices"]
-    assert [(x["lines"], x["elsewhere"]) for x in dup] == [([1, 2], [])] and "也在本单第2行报销过" in dup[0]["sentence"]
+    number = claim["lines"][0]["invoice"]["number"]
+    assert [(x["lines"], x["elsewhere"]) for x in dup] == [([1, 2], [])]
+    assert dup[0]["sentence"] == f"发票号码 {number} 在本单第1行和第2行重复提交。此为控制点，不指向任何人。"
+    # Used twice on this claim and once on another.
+    for line in claim["lines"]:
+        line["invoice"]["number"] = "SIM00500101"
+    dup = review(client, "BXD-5101")["added_by_the_company"]["duplicate_invoices"]
+    assert dup[0]["sentence"].startswith("发票号码 SIM00500101 在本单第1行和第2行重复提交，同一号码也在BXD-5001 第1行（")
+    assert [(x["lines"], len(x["elsewhere"])) for x in dup] == [([1, 2], 2)]
 
 
 def test_the_review_read_is_the_claim_as_submitted_with_the_measures_beside_it(client):
@@ -237,3 +245,38 @@ def test_there_is_a_complete_and_an_incomplete_sample():
     if not AGENT.is_dir():
         pytest.skip("the agent folders of the china pack are not next to this copy of the company")
     assert sorted(p.name for p in AGENT.glob("sample-data/*.txt")) == ["BXD-5101-complete.txt", "BXD-5102-incomplete.txt"]
+
+
+def test_spaces_in_a_save_are_read_as_an_empty_value(client):
+    r = client.post("/finance/claims/BXD-5101/reviews", json={**good_body(), "drafted_by": "  "}, headers=H)
+    assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
+    for blank in ("  ", "\u3000", "\u200b"):
+        for field in ("item", "what_the_records_show"):
+            body = good_body()
+            body["rows"][0][field] = blank
+            r = client.post("/finance/claims/BXD-5101/reviews", json=body, headers=H)
+            assert r.status_code == 422 and r.json()["detail"].startswith("请求无效，未保存任何内容。"), field
+        for field in ("record", "quote", "finding"):
+            finding = {"record": "BXD-5101", "quote": "x", "mark": "无需提示", "finding": "x", field: blank}
+            assert client.post("/finance/claims/BXD-5101/reviews", json={**good_body(), "findings": [finding]},
+                               headers=H).status_code == 422, field
+    assert client.get("/finance/claims/BXD-5101/reviews", headers=H).json()["count"] == 1
+
+
+def test_the_total_on_the_upper_band_and_one_fen_over_it(client, store):
+    """BXZ-7: 20,000.00元 is the last sum of 财务部经理, and only a sum over it goes to 总经理."""
+    says = client.get("/finance/expense-rules", headers=H).json()["items"][6]["says"]
+    assert "超过20,000.00元的，由总经理审批" in says and "20,000.00元以上" not in says
+    line = store.data["fn_claims"]["BXD-5101"]["lines"][1]
+    rest = review(client, "BXD-5101")["added_by_the_company"]["claim_total"] - line["amount"]
+    for total, sentence in ((20000.0, "报销总额20,000.00元，恰为财务部经理审批的上限20,000.00元，由财务部经理审批。"),
+                            (20000.01, "报销总额20,000.01元，超过20,000.00元，由总经理审批。")):
+        line["amount"] = line["invoice"]["total"] = round(total - rest, 2)
+        assert review(client, "BXD-5101")["added_by_the_company"]["approval"]["sentence"] == sentence
+
+
+def test_a_number_also_on_a_claim_that_is_not_paid_is_said_to_be_submitted_there(client):
+    said = review(client, "BXD-5001")["added_by_the_company"]["duplicate_invoices"][0]["sentence"]
+    assert "同一号码也在BXD-5104 第1行（待审核，提交于2026年11月29日）提交报销。" in said and "报销过" not in said
+    said = review(client, "BXD-5104")["added_by_the_company"]["duplicate_invoices"][0]["sentence"]
+    assert "同一号码也在BXD-5001 第1行（已报销，提交于2026年10月21日）报销过。" in said

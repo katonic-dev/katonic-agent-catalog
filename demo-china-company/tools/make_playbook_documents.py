@@ -4,8 +4,9 @@
     python tools/make_playbook_documents.py --check   write nothing; exit 1 if a document differs
 
 The playbook HTC-1 to HTC-8 is held by the legal system of demo-china-company (china_company/seed_legal.py). The same
-positions are written here as one Markdown file for each topic, for a knowledge source a person can search. So the
-documents cannot drift from the records: change the seed and run the script.
+positions are written here as one Markdown file for each topic, for a knowledge source a person can search. The rules
+for a reply to the counterparty (合同回复规则), HTL-1 and HTL-2, are one file more, procedures.md. So the documents
+cannot drift from the records: change the seed and run the script.
 """
 import sys
 from pathlib import Path
@@ -14,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 SERVICE = HERE.parent
 sys.path.insert(0, str(SERVICE))
 
-from china_company.seed_legal import ACCEPTABLE, BEYOND, PLAYBOOK, PURCHASE, SALE, STANDARD  # noqa: E402
+from china_company.seed_legal import ACCEPTABLE, BEYOND, PLAYBOOK, PROCEDURES, PURCHASE, SALE, STANDARD  # noqa: E402
 
 OUT = SERVICE.parent / "china" / "library" / "playbook"
 NOTICE = ("> 澜川集团是模拟的公司，本文件也是模拟的，仅供演示。这里不描述任何真实的公司、规定、法律、法院或机构。"
@@ -51,22 +52,34 @@ def document(p: dict) -> str:
     return "\n".join(lines)
 
 
+def procedures() -> str:
+    lines = ["# 合同回复规则（模拟）", "", "澜川集团（模拟）法务部回复交易对方的规则，写明回复应当答复什么、由谁发出。各主题的立场见合同条款手册 "
+             "HTC-1 至 HTC-8。", "", NOTICE]
+    for r in PROCEDURES:
+        lines += ["", f"**{r['id']} {r['title']}。** {r['text']}"]
+    lines += ["", "法务系统在保存和发出回复时按这两条核对，不符合的予以拒绝，并写明原因和条目。", ""]
+    return "\n".join(lines)
+
+
 def index() -> str:
     lines = ["# 合同条款手册（模拟）", "",
              "**In English.** The contract clause playbook of Lanchuan Group, a simulated manufacturing and trading group: "
              "eight topics, HTC-1 to HTC-8, each with its standard position, its acceptable position, its bottom line and "
              "its standard wording for a purchase contract and a sales contract. The legal system holds the same records "
-             "and measures a contract against them. These documents are written from those records by "
+             "and measures a contract against them. Two rules, HTL-1 and HTL-2, say what a reply to the counterparty must "
+             "answer and who sends it. These documents are written from those records by "
              "`demo-china-company/tools/make_playbook_documents.py`. Nothing here describes a real company, rule or law.", "",
-             "澜川集团（模拟）的合同条款手册，每个主题一个文件。法务系统保存同样的记录，并据此衡量合同；"
+             "澜川集团（模拟）的合同条款手册，每个主题一个文件，合同回复规则另成一个文件。法务系统保存同样的记录，并据此衡量合同；"
              "这些文件由 `demo-china-company/tools/make_playbook_documents.py` 根据这些记录写出，可以作为知识来源供人查阅。", "",
              "| 主题 | 必备 | 文件 |", "|---|---|---|"]
     lines += [f"| {p['id']} {p['title']} | {'是' if p['required'] else '否'} | [{file_name(p)}]({file_name(p)}) |" for p in PLAYBOOK]
+    lines += ["", "| 回复规则 | 文件 |", "|---|---|",
+              "| " + "、".join(f"{r['id']} {r['title']}" for r in PROCEDURES) + " | [procedures.md](procedures.md) |"]
     return "\n".join(lines + [""])
 
 
 def wanted() -> dict:
-    out = {OUT / "README.md": index()}
+    out = {OUT / "README.md": index(), OUT / "procedures.md": procedures()}
     out.update({OUT / file_name(p): document(p) for p in PLAYBOOK})
     return out
 

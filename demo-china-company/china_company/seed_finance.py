@@ -1,5 +1,6 @@
-"""Seed of the finance system (财务): the company's expense rules (公司报销制度) BXZ-1 to BXZ-7 and the expense claims
-(报销单) BXD-, each with its lines, the invoices (发票) attached to them and the claimant's notes.
+"""Seed of the finance system (财务): the company's expense rules (公司报销制度) BXZ-1 to BXZ-7, the procedure of a claim
+(报销办理流程) BXL-1 to BXL-4, and the expense claims (报销单) BXD-, each with its lines, the invoices (发票) attached to
+them and the claimant's notes.
 
 A claim is held as submitted: the group entity that bears the cost (报销主体), the claimant, the department and the grade
 the claimant wrote on the form, when it was submitted, the purpose in the claimant's own words, each line with its
@@ -7,6 +8,9 @@ category, its quantity and its amount, the invoice attached to each line as the 
 seller, buyer, the item as the invoice names it, the total and any remark), and any note. The system measures the
 figures against the rules; no record of this file holds a standing. The purpose, the item names, the remarks and the
 notes are words a person wrote, and no system reads them.
+
+Three record sets are empty at the start: the decisions on a claim, the accounting vouchers (记账凭证) JZP- and the
+links from a corrected claim to the one it corrects.
 
 Invoice numbers and tax numbers start with SIM: they are simulated and follow no real numbering. Every date is built
 from the company date. No text counts time from the day it is read or names a day of the week.
@@ -54,10 +58,30 @@ RULES = [
      "says": "同一发票号码只能报销一次。与本单其他行或其他报销单的发票号码相同的，单列一行作为控制点，先行核对，不指向任何人。"},
     {"id": "BXZ-7", "title": "审批层级",
      "says": "报销总额在5,000.00元及以下的，由部门负责人审批；5,000.01元至20,000.00元的，由财务部经理审批；"
-             "20,000.00元以上的，由总经理审批。",
+             "超过20,000.00元的，由总经理审批。",
      "levels": [{"level": "部门负责人", "up_to": 5000}, {"level": "财务部经理", "up_to": 20000},
                 {"level": "总经理", "up_to": None}]},
 ]
+
+# ---------------------------------------------------------------- the procedure of a claim
+PROCEDURES = [
+    {"id": "BXL-1", "title": "审批",
+     "says": "报销单由 BXZ-7 所定审批层级的负责人依据最新一版审核意见审批，审核意见应附有文字阅读者的发现，有需关注的发现或"
+             "文中指令的，审批人应写明处理理由。任何一行不符合制度、有重复的发票号码、阅读者判断的类别与申报不同，或报销人填写的"
+             "职级与登记不一致的，不得批准。登记的职级以员工登记为准：部门负责人和总经理为经理级，其他员工为员工级。"},
+    {"id": "BXL-2", "title": "回避",
+     "says": "报销人不得批准或退回本人的报销单。审批层级的负责人即为报销人的，由其上级审批。总经理本人的报销单不在本系统审批。"},
+    {"id": "BXL-3", "title": "退回",
+     "says": "退回同样依据最新一版审核意见，应写明理由，由审批人或财务部人员作出。有重复发票号码的，由财务部经理退回；"
+             "财务部经理即为报销人的，由其上级退回。退回的报销单不再计入重复发票的核对，补正后作为新的报销单提交。"},
+    {"id": "BXL-4", "title": "入账",
+     "says": "已批准的报销单由财务部人员填制记账凭证，以一次为限，报销人和审批人不得填制。发票的购买方纳税人识别号应为报销主体的"
+             "识别号。销售部、品牌营销部和售后服务部的费用记入销售费用，生产部的记入制造费用，其他部门的记入管理费用；住宿费和"
+             "交通费记入差旅费明细，其他类别按类别名称记入明细。贷方记入其他应付款，明细为报销人。本系统按价税合计入账，不拆分税额。"},
+]
+SELLING, MAKING, RUNNING, OWED = "销售费用", "制造费用", "管理费用", "其他应付款"
+ACCOUNT_OF = {"LCD-4": SELLING, "LCD-9": SELLING, "LCD-10": SELLING, "LCD-7": MAKING}   # any other department: RUNNING
+DETAIL_OF = {LODGING: "差旅费", TRAVEL: "差旅费"}                                         # any other category: its own name
 
 # ---------------------------------------------------------------- sellers (simulated)
 HOTEL = ("汀岚酒店管理有限公司", "SIMTAX1000000301")
@@ -157,6 +181,10 @@ def build(today: date) -> dict:
     return {
         "fn_rules": {r["id"]: copy.deepcopy(r) for r in RULES},
         "fn_claims": {row[0]: claim_record(today, row) for row in CLAIMS},
+        "fn_procedures": {r["id"]: copy.deepcopy(r) for r in PROCEDURES},
+        "fn_decisions": {},     # claim id -> the decisions on it
+        "fn_vouchers": {},      # voucher id -> the voucher
+        "fn_corrections": {},   # id of a corrected claim -> the claim it corrects
     }
 
 
@@ -169,20 +197,78 @@ def counts(d: dict) -> dict:
 FIRST_ARRIVAL = 5170
 
 
-def _claim_submitted(store, n: int):
-    """An expense claim is submitted: a copy of the complete claim BXD-5101 under the next free id, submitted on the
-    company date, with invoice numbers of its own so that no number is claimed twice."""
+def _arrive(store, row, own_numbers: bool = True) -> str:
+    """Add the claim of this row under the next free id, submitted on the company date. With own_numbers its invoices
+    get numbers of their own, so that no number is claimed twice."""
     today = store.settings.company_today
     data = store.data.setdefault("fn_claims", {})
     ident = store.next_free("expense_claim", FIRST_ARRIVAL, data, lambda k: f"BXD-{k}")
-    row = list(CLAIMS[1])
+    row = list(row)
     row[0], row[5] = ident, 0
     record = claim_record(today, tuple(row))
-    for line in record["lines"]:
-        if line["invoice"]:
-            line["invoice"]["number"] = "SIM0%s%02d" % (ident.split("-")[1], line["line"])
+    if own_numbers:
+        for line in record["lines"]:
+            if line["invoice"]:
+                line["invoice"]["number"] = "SIM0%s%02d" % (ident.split("-")[1], line["line"])
     data[ident] = record
+    return ident
+
+
+def _claim_submitted(store, n: int):
+    """An expense claim is submitted: a copy of the complete claim BXD-5101."""
+    ident = _arrive(store, CLAIMS[1])
     return ident, f"报销单 {ident} 已提交，待财务审核。"
 
 
-EVENTS = {"expense-claim-submitted": _claim_submitted}
+CORRECTED = "BXD-5102"
+
+
+def _corrected_claim_submitted(store, n: int):
+    """The claim BXD-5102 is submitted again with the invoice it lacked. Its other invoice keeps its number and its
+    date, so that number is a duplicate for as long as BXD-5102 is not returned. The link is kept beside the claims."""
+    row = list(next(r for r in CLAIMS if r[0] == CORRECTED))
+    (category, quantity, amount, invoice), ride = row[9]
+    kept = {**invoice, "issued_before": invoice["issued_before"] + row[5]}
+    row[9] = [(category, quantity, amount, kept),
+              _line(TRAVEL, 1, ride[2], _invoice("SIM00510202", 4, CARS, "LCG-3", RIDE, ride[2]))]
+    row[10] = [(0, "返程出租车的发票已经补附，本单为补正后重新提交的报销单。")]
+    ident = _arrive(store, row, own_numbers=False)
+    store.data["fn_corrections"][ident] = {"claim_id": ident, "corrects": CORRECTED}
+    return ident, f"报销单 {ident} 已提交，待财务审核。它是 {CORRECTED} 补正后重新提交的报销单。"
+
+
+# The claims no seeded claim resembles: the two upper levels of BXZ-7, a level whose head is the claimant, and a grade
+# that is not the registered one. The id is given on arrival.
+UNUSUAL = [
+    ("", "LCG-3", "LCE-1202", "LCD-4", STAFF, 0, "10:20", "待审核",
+     "赴多家客户处走访，介绍缠绕膜新规格，住宿四晚，并宴请客户一次。", [
+         _line(LODGING, 4, 1600, _invoice("", 2, HOTEL, "LCG-3", ROOM, 1600, "入住四晚。")),
+         _line(HOSTING, 1, 800, _invoice("", 3, DINING, "LCG-3", MEAL, 800, "共六人用餐。")),
+         _line(TRAVEL, 1, 2600.01, _invoice("", 6, TICKETS, "LCG-3", RIDE, 2600.01)),
+     ], []),
+    ("", "LCG-1", "LCE-1301", "LCD-5", MANAGER, 0, "11:05", "待审核",
+     "带队赴集团下属企业开展年度财务检查，本人住宿十二晚，全队往返交通。", [
+         _line(LODGING, 12, 7200, _invoice("", 2, HOTEL, "LCG-1", ROOM, 7200, "入住十二晚。")),
+         _line(TRAVEL, 1, 12800, _invoice("", 14, TICKETS, "LCG-1", RIDE, 12800, "检查组全体成员往返。")),
+     ], []),
+    ("", "LCG-3", "LCE-1201", "LCD-4", MANAGER, 0, "15:30", "待审核",
+     "带队赴客户处开展年度供货谈判，本人住宿十晚，全队往返交通，并宴请客户一次。", [
+         _line(LODGING, 10, 6000, _invoice("", 2, HOTEL, "LCG-3", ROOM, 6000, "入住十晚。")),
+         _line(HOSTING, 1, 1500, _invoice("", 4, DINING, "LCG-3", MEAL, 1500, "宴请客户采购部门，共八人。")),
+         _line(TRAVEL, 1, 12500.01, _invoice("", 12, TICKETS, "LCG-3", RIDE, 12500.01, "谈判组全体成员往返。")),
+     ], []),
+    ("", "LCG-2", "LCE-1102", "LCD-3", MANAGER, 0, "16:45", "待审核",
+     "赴供应商工厂参加电子元器件的到货抽检，住宿两晚。", [
+         _line(LODGING, 2, 1100, _invoice("", 2, HOTEL, "LCG-2", ROOM, 1100, "入住两晚，含早餐。")),
+     ], []),
+]
+
+
+def _unusual_claim_submitted(store, n: int):
+    """One of the four claims of UNUSUAL, in turn."""
+    ident = _arrive(store, UNUSUAL[n % len(UNUSUAL)])
+    return ident, f"报销单 {ident} 已提交，待财务审核。"
+
+
+EVENTS = {"expense-claim-submitted": _claim_submitted, "corrected-claim-submitted": _corrected_claim_submitted,
+          "unusual-claim-submitted": _unusual_claim_submitted}
