@@ -11,7 +11,7 @@ from .company import C
 
 from datetime import date, timedelta
 
-from .seed_policy import d_ago
+from .seed_policy import d_ago, years_from
 
 TOWNS = ["Marlow Reach", "Tallowby", "Port Ilvane"]
 WEATHER_DAYS = 60
@@ -75,7 +75,7 @@ def build_vehicles(today: date, policies: dict, claims: dict) -> dict:
     # and the first roadworthiness test falls due three years on.
     bought = date.fromisoformat(policies["POL-2728"]["period_start"])
     by_policy["POL-2728"].update(keeper_since=bought.isoformat(), keepers_before=0,
-                                 roadworthiness_test_valid_until=bought.replace(year=bought.year + 3).isoformat())
+                                 roadworthiness_test_valid_until=years_from(bought, 3).isoformat())
     # A car first kept more than a year after it was made had a keeper before.
     for v in out.values():
         if v["keepers_before"] == 0 and int(v["keeper_since"][:4]) > v["year_of_manufacture"] + 1:
