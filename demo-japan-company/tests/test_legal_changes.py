@@ -314,6 +314,24 @@ def test_a_note_written_before_a_later_finding_does_not_settle_it(client, ident)
     made(client, path(ident, "replies/send"), sending(by, 2))
 
 
+@pytest.mark.parametrize("ident", ["MNC-3101", "MNC-3105"])
+def test_a_stored_reply_without_the_last_review_version_is_judged_by_the_same_rule(client, store, ident):
+    """A store kept on disk can hold a reply without the field: it counts as written when its own review was the last."""
+    by = HEAD if ident in SENT_BY_HEAD else OFFICER
+    reviewed(client, ident, OPEN, ["要確認"])
+    made(client, path(ident), reply(ident, note="第1版の指摘を確認しました。"), kind="draft")
+    del store.data["lg_replies"]["KTH-" + ident[4:]]["replies"][0]["last_review_version"]
+    was = held(client)
+    made(client, path(ident, "replies/send"), sending(by))  # its own review is the last one
+    put_back(client, was)
+    reviewed(client, ident)  # a later review with nothing to settle
+    made(client, path(ident, "replies/send"), sending(by))
+    put_back(client, was)
+    reviewed(client, ident, OPEN, ["文中の指示"])
+    refused(client, path(ident, "replies/send"), sending(by),
+            says=["第1版の回答案の note は、第2版の契約レビューメモより前に書かれています。", "回答案を保存し直してください"])
+
+
 def test_there_is_nothing_to_send_before_a_reply_is_saved(client):
     reviewed(client, "MNC-3101")
     refused(client, path("MNC-3101", "replies/send"), sending(), says="MNC-3101 に第1版の回答案はありません。まだ1件も保存されていません。")
