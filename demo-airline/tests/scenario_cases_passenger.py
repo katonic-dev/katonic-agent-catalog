@@ -7,4 +7,6 @@ CASES: list[str] = [
     # a decided claim keeps its proposal, and the read holds the decision
     "Baggage Claim Assessment give a decided claim the same proposal as before the decision",
     "The answer to whether the claim is decided is in the field `decision` of the read",
+    # a flight with no booking left waiting
+    "Passenger Rebooking Options Draft then stops with", "for LEG-4153, BKG-5195 and BKG-5196",
 ]

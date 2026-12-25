@@ -8,7 +8,7 @@ import json
 import pytest
 
 from conftest import H
-from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
+from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test, workflow
 
 AGENT = "crew-roster-rule-check"
 if AGENT not in FORMS:
@@ -74,6 +74,21 @@ def test_roster_each_row_is_the_systems_sentence_and_standing(client, value):
     lines = reply.split("\n\n")[0].splitlines()
     assert lines[0] == "Summary" and len(lines) - 1 <= 5 and lines[-1].startswith("Saved: version ")
     assert "Saved:" not in args["summary"] and reply.splitlines()[-1] == "Proposal: " + args["proposal"]
+
+
+def test_roster_the_reply_on_a_published_roster_agrees_with_its_headline(client):
+    """The Saved line speaks of the check and not of the roster, so it is true of a published roster too."""
+    s = step(AGENT)
+    _, before, _, _ = roster_run(client, message("2027-01"))
+    body = {"draft_version": 1, "published_by": "Maren Oakhurst"}
+    assert client.post("/crew/roster-months/2027-01/publication", json=body, headers=H).status_code == 200
+    _, args, _, reply = roster_run(client, message("2027-01"))
+    assert args["rows"] == before["rows"] and args["proposal"] == before["proposal"]
+    assert "The crew planning manager decides what is changed on the roster and when it is published" in reply
+    assert "published by Maren Oakhurst on 30 Nov 2026" in reply.splitlines()[1]
+    assert "Saved: version 2 as a draft roster rule check. This check changes and publishes nothing." in reply.splitlines()
+    assert "unpublished" not in reply and "not yet published" not in reply
+    assert s.SAVED in (workflow(AGENT).parent / "instructions.md").read_text(encoding="utf-8")
 
 
 def test_roster_a_month_the_system_does_not_hold_ends_at_the_read(client):

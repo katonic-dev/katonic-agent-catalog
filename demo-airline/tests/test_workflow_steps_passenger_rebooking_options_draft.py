@@ -7,7 +7,9 @@ import json
 
 import pytest
 
+from change_checks import accepted
 from conftest import H
+from passenger_steps import rebook
 from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
 
 AGENT = "passenger-rebooking-options-draft"
@@ -74,6 +76,18 @@ def test_rebook_each_row_is_the_systems_sentence_and_standing(client, value):
     lines = reply.split("\n\n")[0].splitlines()
     assert lines[0] == "Summary" and len(lines) - 1 <= 5 and lines[-1].startswith("Saved: version ")
     assert "Saved:" not in args["summary"] and reply.splitlines()[-1] == "Proposal: " + args["proposal"]
+
+
+def test_rebook_a_flight_with_no_booking_left_waiting_stops_and_the_read_holds_the_answer(client):
+    """scenarios/passenger.md says so: with every booking confirmed the read has no row, and the run saves nothing."""
+    rebook_run(client, message("LEG-4153"))
+    for booking in ("BKG-5195", "BKG-5196"):
+        accepted(client, *rebook(booking, "LEG-4153", "LEG-4115"))
+    case = read(client, case_path("LEG-4153"))
+    assert stopped(step(AGENT).checked_read, case, "LEG-4153") == "The read of LEG-4153 does not agree with itself: it holds no row. Nothing was saved."
+    worked = case["added_by_the_system"]
+    assert worked["rows"] == [] and [x["booking_id"] for x in worked["rebooked"]] == ["BKG-5195", "BKG-5196"]
+    assert sum(read(client, case_path("LEG-4153"))["drafts_on_file"].values()) == 1
 
 
 def test_rebook_a_flight_the_system_does_not_hold_ends_at_the_read(client):
