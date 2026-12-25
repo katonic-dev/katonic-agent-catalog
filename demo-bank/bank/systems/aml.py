@@ -10,12 +10,14 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import FiniteNumber, NameOrAgent
+from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, shows_a_name
 from ..seed_base import COUNTRIES
 from ..seed_scen1 import ALERT_PRIORITY_RULE, alert_priority
 from ..store import now_iso
+from .authority import draft_named, require, signed
 
 KEY = "aml"
+CLOSING_RULE = "MTB-AUTH-07"
 TITLE = "Transaction monitoring"
 LINE = "Transaction monitoring alerts, rules, counterparties and cases. It cannot file a report."
 
@@ -86,6 +88,13 @@ class Investigation(BaseModel):
     recommendation: Literal["open_case", "no_case"] = Field(..., description="open_case: the activity looks suspicious and a person should "
                                                            "open a case. no_case: the alert has an innocent explanation. A person decides.")
     drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
+
+
+class Closing(BaseModel):
+    draft_version: DraftVersion = Field(..., description="The version of the saved investigation the closing rests on, as get_monitoring_alert "
+                                                         "gives it in investigation_drafts. It must recommend no_case.")
+    decided_by: PersonName = Field(..., description="The person who closes the alert, by the name or the staff_id of list_bank_staff.")
+    note: str = Field(..., min_length=1, description="The innocent explanation, in a sentence. It stays in the customer's alert history.")
 
 
 def _words(text: str) -> str:
@@ -260,6 +269,36 @@ def build(ctx: Ctx):
         if checked:
             out["checked"] = counted
         return out
+
+    @reg(app, "post", "/alerts/{alert_id}/close", "close_monitoring_alert", "Close a monitoring alert without a case (change)",
+         "Close an open alert that has an innocent explanation, resting on one saved investigation that recommends no_case. This is a change "
+         "and needs the name of the person who closes it: under MTB-AUTH-07 a monitoring analyst or the Head of Financial Crime for a low or "
+         "medium priority, the Head of Financial Crime only for a high one, and not the person who wrote the investigation (MTB-AUTH-10). The "
+         "priority is the one the bank's alert priority rule gives the risk score. The alert moves to status closed with a closure that "
+         "list_customer_alert_history shows. No case is opened and no report is filed. Refused with 404 for an unknown alert, and with 422 "
+         "when the note is blank. Refused with 409, and nothing changes, when the alert is not open, when it has no investigation with that "
+         "version, when that version or a later one recommends open_case (use open_case), and when the person is not on the register, does "
+         "not hold the authority or wrote the investigation.")
+    def close_monitoring_alert(body: Closing, alert_id: str = alert_id):
+        a = alert_or_404(alert_id)
+        if not shows_a_name(body.note):
+            raise HTTPException(422, "The note holds no visible character. Nothing was changed.")
+        with st.lock:
+            if a["status"] != "open" or a["case_id"]:
+                raise conflict(f"Alert {alert_id} is {a['status']}, not open. Nothing was changed.")
+            draft = draft_named(a, "investigation_drafts", body.draft_version, f"investigation of alert {alert_id}")
+            against = next((v for v in reversed(a["investigation_drafts"])
+                            if v["version"] >= draft["version"] and v["recommendation"] == "open_case"), None)
+            if against:
+                raise conflict(f"Version {against['version']} of the investigation of {alert_id} recommends open_case, so the alert is not closed "
+                               "without a case. Use open_case. Nothing was changed.")
+            person = require(d(), body.decided_by, CLOSING_RULE, drafted_by=draft["drafted_by"], case=priority(a))
+            sign = signed(st, person, "decided", CLOSING_RULE)
+            a["closure"] = {"disposition": "no_further_action", "note": body.note, "closed_at": sign["decided_on"],
+                            "draft_version": draft["version"], **sign}
+            a["status"] = "closed"
+            st.save()
+            return {"applied": True, "kind": "change", "alert": {**row(a), "closure": a["closure"]}, "filed": "nothing"}
 
     def account_rows(a):
         return sorted((t for t in d()["transactions"].values() if t["account_id"] == a["account_id"]),

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Literal
 
@@ -9,12 +10,15 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import FiniteNumber, NameOrAgent, PersonName, a_date
+from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, a_date
+from ..seed_recon import MOST_ADJUSTED, MOST_DAYS_APART
 from ..store import now_iso
+from .authority import draft_named, require, signed
 
 KEY = "recon"
 TITLE = "Reconciliation"
-LINE = "Reconciliation breaks between the ledger and bank statements, the matching rules, proposals and postings."
+LINE = "Reconciliation breaks between the ledger and bank statements, the matching rules, proposals, postings and the team lead's decisions."
+LEAD_RULE = "MTB-AUTH-04"
 
 
 class ProposalFinding(BaseModel):
@@ -52,9 +56,94 @@ class PostBody(BaseModel):
     note: str = Field("", description="Optional note.")
 
 
+class LeadDecision(BaseModel):
+    draft_version: DraftVersion = Field(..., description="The version of the proposal that is decided: the latest one, which refers the break to a person.")
+    decision: Literal["match_net", "ask_the_other_bank", "keep_open"] = Field(
+        ..., description="match_net: match the statement item with the named ledger entries, whose net is exactly its amount. "
+                         "ask_the_other_bank: the break stays open while the correspondent bank is asked. keep_open: the break stays open.")
+    matched_entry_ids: list[str] = Field(default_factory=list, max_length=20, description="The ledger entries to match with the statement item, "
+                                         "for example LED-7601 and LED-7602. Needed for match_net, and left empty for the others.")
+    decided_by: PersonName = Field(..., description="The person who decides, by name or staff id as list_bank_staff gives it.")
+    reason: str = Field(..., min_length=1, description="Why, in a sentence.")
+
+
+def cents(x: float) -> int:
+    return int(round(float(x) * 100))
+
+
+def dollars(c: int) -> str:
+    return f"USD {abs(c) / 100:,.2f}"
+
+
+def net_of(item: dict, entries: list) -> int:
+    """The entries taken together in cents: one in the item's direction counts for it, one in the other direction against it."""
+    return sum(cents(e["amount"]) * (1 if e["direction"] == item["direction"] else -1) for e in entries)
+
+
+def one_character_apart(a: str, b: str) -> bool:
+    """Whether two references are the same or differ by one character, mistyped or missing."""
+    a, b = sorted((a.strip().upper(), b.strip().upper()), key=len)
+    if a == b:
+        return True
+    k = next((i for i, ch in enumerate(a) if ch != b[i]), len(a))
+    return a[k:] == b[k + 1:] or a[k + 1:] == b[k + 1:]
+
+
+def names_reference(item: dict, reference: str) -> bool:
+    """Whether the item's own reference or narrative names this reference, whole and not as a part of another."""
+    ref = reference.strip()
+    return bool(ref) and re.search(rf"(?<![\w-]){re.escape(ref)}(?![\w-])", f"{item['reference']} {item['narrative']}", re.I) is not None
+
+
+def rule_fault(item: dict, entries: list, prop: dict) -> str:
+    """Why the matching rules do not allow this match, or an empty text when they do. Read from the entries, never from the proposal's words."""
+    iid, amount = item["entry_id"], cents(item["amount"])
+    named = " and ".join(e["entry_id"] for e in entries)
+    other_way = next((e for e in entries if e["direction"] != item["direction"]), None)
+    if other_way:
+        return (f"{other_way['entry_id']} is a {other_way['direction']} and {iid} a {item['direction']}, and no matching rule nets them. "
+                "Refer the break to the Reconciliation Team lead, who decides it under RECON-RULE-006.")
+    if prop["resolution"] == "match_with_adjustment":
+        adjusted = prop["adjusting_amount"]
+        if len(entries) != 1:
+            return f"RECON-RULE-003 matches one ledger entry with one statement entry, and the proposal names {len(entries)}."
+        if adjusted > MOST_ADJUSTED:
+            return (f"An adjusting entry of USD {adjusted:,.2f} is above USD {MOST_ADJUSTED:,.2f}, the most RECON-RULE-003 allows. "
+                    "Refer the break to a person.")
+        ledger, statement = (item, entries[0]) if item["side"] == "ledger" else (entries[0], item)
+        charge = (cents(ledger["amount"]) - cents(statement["amount"])) * (1 if item["direction"] == "credit" else -1)
+        if charge <= 0:
+            return (f"{ledger['entry_id']} is {dollars(cents(ledger['amount']))} and {statement['entry_id']} "
+                    f"{dollars(cents(statement['amount']))}, both {item['direction']}: no charge was taken, so RECON-RULE-003 adjusts nothing.")
+        if adjusted != charge / 100:
+            return (f"{named} and {iid} are {dollars(charge)} apart, and the adjusting entry is USD {adjusted:,.10g}. RECON-RULE-003 posts "
+                    "exactly the difference.")
+        if (prop["adjusting_debit_account"], prop["adjusting_credit_account"]) != ("GL-6120", item["account_id"]):
+            return f"RECON-RULE-003 debits GL-6120 and credits the nostro account {item['account_id']}, and the proposal gives other accounts."
+        return ""
+    net = net_of(item, entries)
+    if net != amount:
+        return (f"{named} {'comes' if len(entries) == 1 else 'come'} to {dollars(net)} and {iid} is {dollars(amount)}: {dollars(net - amount)} "
+                f"apart. A match needs the same amount under RECON-RULE-00{1 if len(entries) == 1 else 2}.")
+    if len(entries) > 1:
+        batches = {e.get("batch_id", "") for e in entries}
+        return "" if len(batches) == 1 and "" not in batches else (
+            f"{named} were not posted in one batch, which RECON-RULE-002 needs. Refer the break to a person.")
+    e = entries[0]
+    apart = abs((date.fromisoformat(e["value_date"]) - date.fromisoformat(item["value_date"])).days)
+    if apart > MOST_DAYS_APART:
+        return f"The value dates of {named} and {iid} are {apart} days apart, and RECON-RULE-001 allows {MOST_DAYS_APART}."
+    if not one_character_apart(e["reference"], item["reference"]):
+        return (f"The references {e['reference']} of {named} and {item['reference']} of {iid} differ by more than one character, so "
+                "RECON-RULE-001 does not match them, and RECON-RULE-005 says not to force a match. Refer the break to a person.")
+    return ""
+
+
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="This system holds reconciliation breaks, ledger and statement entries and the bank's matching rules.")
+                      description="This system holds reconciliation breaks, ledger and statement entries and the bank's matching rules. "
+                                  "Posting a proposal is a change held to the matching rules, and a break referred to a person is "
+                                  "decided by the Reconciliation Team lead.")
     st = ctx.store
     d = lambda: st.data
     brk_p = Path(..., description="Break id, for example BRK-4001.")
@@ -97,8 +186,9 @@ def build(ctx: Ctx):
     @reg(app, "get", "/breaks/{break_id}", "get_reconciliation_break", "Get one break in full",
          "Read one break: the ledger side and the statement side (the entry, or which side is missing), the amount difference "
          "against the likely candidates, the value dates, the age in days, the candidate matches each with the reason it is a "
-         "candidate and whether it is likely, the checks the automatic matcher already ran, the rules that exist, and any "
-         "proposals. Use get_reconciliation_rule to read a rule.")
+         "candidate and whether it is likely, the checks the automatic matcher already ran, the rules that exist, any "
+         "proposals, and lead_decisions, what the Reconciliation Team lead decided on a referral. Use get_reconciliation_rule to "
+         "read a rule.")
     def get_reconciliation_break(break_id: str = brk_p):
         b = brk_or_404(break_id)
         item = entry(b["entry_id"])
@@ -120,7 +210,7 @@ def build(ctx: Ctx):
                 "amount_difference": diff, "difference_compared_with": [c["entry_id"] for c in likely],
                 "value_dates": dates, "candidates": cands, "auto_match_checks": b["auto_match_checks"],
                 "rules": [{"rule_id": r["rule_id"], "title": r["title"]} for r in d()["recon_rules"].values()],
-                "proposals": b["proposals"], "resolution": b["resolution"]}
+                "proposals": b["proposals"], "lead_decisions": b.get("lead_decisions", []), "resolution": b["resolution"]}
 
     @reg(app, "get", "/breaks/{break_id}/as-raised", "read_reconciliation_break", "Read a break as the run raised it",
          "Read one break as the reconciliation run raised it: the account with its correspondent bank, the status, the day "
@@ -162,7 +252,6 @@ def build(ctx: Ctx):
             raise HTTPException(422, f"{item['entry_id']} is the break's own item. Name the entries to take together against it.")
         if len(named) + len(others) > 20:
             raise HTTPException(422, "Name at most 20 entries.")
-        cents = lambda x: int(round(float(x) * 100))
         money = lambda c: format(abs(c) / 100, ",.2f")
         other_way = "debit" if item["direction"] == "credit" else "credit"
         iid, vd = item["entry_id"], date.fromisoformat(item["value_date"])
@@ -360,8 +449,14 @@ def build(ctx: Ctx):
     @reg(app, "post", "/breaks/{break_id}/post", "post_break_resolution", "Post the proposed resolution (change)",
          "Post the latest proposal: match the entries, and post the adjusting or reversing entry if the proposal has one. This "
          "is a change and needs the name of the person who approves. Refused with 409 if there is no proposal yet, if the "
-         "latest proposal refers the break to a person, if the break is already resolved, or if an entry of the proposal or the "
-         "break's item was matched or reversed since.")
+         "latest proposal refers the break to a person (decide_referred_break decides those), if the break is already resolved, or if an "
+         "entry of the proposal or the break's item was matched or reversed since. The matching rules are held to the entries "
+         "themselves, whatever the proposal says, and each of these is refused with 409 too. A match with one entry: another "
+         "amount or direction, value dates more than three days apart, or references that differ by more than one character "
+         "(RECON-RULE-001). A match with several: amounts that do not add up exactly, or entries not posted in one batch "
+         "(RECON-RULE-002). A match with an adjusting entry: more than one entry named, an adjusting entry above USD 25.00, one that is "
+         "not exactly the charge the statement is short of, or accounts other than GL-6120 and the nostro account (RECON-RULE-003). "
+         "Whether a narrative or an advice names the charge is for the person who approves to read.")
     def post_break_resolution(body: PostBody, break_id: str = brk_p):
         b = brk_or_404(break_id)
         with st.lock:
@@ -378,6 +473,10 @@ def build(ctx: Ctx):
                     [prop["reverse_entry_id"]] if prop["resolution"] == "reverse_duplicate" else []):
                 if entry(eid)["status"] != "unmatched":
                     raise not_free(eid)
+            if prop["matched_entry_ids"]:
+                fault = rule_fault(item, [entry(eid) for eid in prop["matched_entry_ids"]], prop)
+                if fault:
+                    raise conflict(f"{fault} Nothing was changed.")
             account = d()["recon_accounts"][b["account_id"]]
             created = []
             for eid in prop["matched_entry_ids"]:
@@ -416,5 +515,88 @@ def build(ctx: Ctx):
                                "matched_entry_ids": prop["matched_entry_ids"], "entries_created": created}
             st.save()
         return {"applied": True, "kind": "change", "break_id": break_id, "status": b["status"], "resolution": b["resolution"]}
+
+    @reg(app, "post", "/breaks/{break_id}/lead-decision", "decide_referred_break", "Decide a break referred to the team lead (change)",
+         "Decide a break whose latest proposal refers it to a person. This is a change and needs the name of the person who decides: "
+         "the Reconciliation Team lead of the register, under MTB-AUTH-04, and not the person who wrote the proposal (MTB-AUTH-10). "
+         "The decisions are those of RECON-RULE-006. match_net matches the statement item with the ledger entries named, those in "
+         "its direction less those in the other, and resolves the break. ask_the_other_bank and keep_open are kept on the break, "
+         "which stays open; nothing is sent to the other bank. Nothing can be written off or adjusted here. Refused with 404 for a "
+         "break or an entry the bank does not hold. Refused with 422 when match_net names no entry, names one twice or names a "
+         "statement entry, or when another decision names entries. Refused with 409, and nothing changes, when the break is already "
+         "resolved, when it has no proposal with this version, when a later version exists, when the proposal does not refer the "
+         "break to a person, when this version was already decided (save a further proposal first), when the break's item is a "
+         "ledger entry, when an entry is of another account or already matched or reversed, when the net is not exactly the item, "
+         "with the difference, when the item's reference and narrative do not name an entry's reference, and when the person is not "
+         "on the register, is not the Reconciliation Team lead or wrote the proposal.")
+    def decide_referred_break(body: LeadDecision, break_id: str = brk_p):
+        named = [e.strip().upper() for e in body.matched_entry_ids]
+        with st.lock:
+            b = brk_or_404(break_id)
+            if body.decision != "match_net" and named:
+                raise HTTPException(422, f"matched_entry_ids is left empty for {body.decision}: it matches nothing. Nothing was changed.")
+            if body.decision == "match_net" and not named:
+                raise HTTPException(422, "matched_entry_ids is needed for match_net. Nothing was changed.")
+            if b["status"] != "open":
+                raise conflict(f"Break {break_id} is already {b['status']}. Nothing was changed.")
+            prop = draft_named(b, "proposals", body.draft_version, f"proposal for break {break_id}")
+            latest = b["proposals"][-1]["version"]
+            if prop["version"] != latest:
+                raise conflict(f"Version {prop['version']} is not the latest proposal for {break_id}: version {latest} was saved after it. "
+                               "Decide on the latest. Nothing was changed.")
+            if prop["resolution"] != "refer_to_person":
+                raise conflict(f"The latest proposal for {break_id} is {prop['resolution']}, not a referral to a person. "
+                               "post_break_resolution posts it. Nothing was changed.")
+            before = next((x for x in b.get("lead_decisions", []) if x["draft_version"] == latest), None)
+            if before:
+                raise conflict(f"The referral in version {latest} for {break_id} was already decided on {before['decided_on']} by "
+                               f"{before['decided_by']}: {before['decision']}. Save a further proposal with what is known since. Nothing was changed.")
+            item, entries = entry(b["entry_id"]), []
+            if body.decision == "match_net":
+                if item["side"] != "statement":
+                    raise conflict(f"The item of {break_id}, {item['entry_id']}, is a ledger entry. match_net joins a statement item with "
+                                   "ledger entries. Nothing was changed.")
+                if item["status"] != "unmatched":
+                    raise not_free(item["entry_id"])
+                for eid in named:
+                    e = entry(eid)
+                    if not e:
+                        raise not_found("ledger entry", eid, "Use search_ledger_entries to find ids. Nothing was changed.")
+                    if named.count(eid) > 1:
+                        raise HTTPException(422, f"Entry {eid} is given twice. Name each entry once. Nothing was changed.")
+                    if e["side"] != "ledger":
+                        raise HTTPException(422, f"Entry {eid} is a statement entry. Name ledger entries to match with {item['entry_id']}. "
+                                                 "Nothing was changed.")
+                    if e["account_id"] != b["account_id"]:
+                        raise conflict(f"Entry {eid} is on {e['account_id']}, and {break_id} is on {b['account_id']}. Nothing was changed.")
+                    if e["status"] != "unmatched":
+                        raise not_free(eid)
+                    entries.append(e)
+                net, amount = net_of(item, entries), cents(item["amount"])
+                if net != amount:
+                    way = item["direction"] if net >= 0 else ("debit" if item["direction"] == "credit" else "credit")
+                    raise conflict(f"The net of {', '.join(named)} is {dollars(net)} {way} and {item['entry_id']} is {dollars(amount)} "
+                                   f"{item['direction']}: {dollars(net - amount)} apart. RECON-RULE-006 matches only what comes to exactly the item, "
+                                   "and no difference is adjusted or written off. Nothing was changed.")
+                unnamed = next((e for e in entries if not names_reference(item, e["reference"])), None)
+                if unnamed:
+                    raise conflict(f"The reference and the narrative of {item['entry_id']} do not name {unnamed['reference']}, the reference of "
+                                   f"{unnamed['entry_id']}. The same amount alone is no match under RECON-RULE-006. Nothing was changed.")
+            person = require(d(), body.decided_by, LEAD_RULE, drafted_by=prop["drafted_by"])
+            bank = d()["recon_accounts"][b["account_id"]]["correspondent_bank"]
+            record = {"decision": body.decision, "draft_version": latest, "matched_entry_ids": named,
+                      "bank_to_ask": bank if body.decision == "ask_the_other_bank" else "", "reason": body.reason,
+                      **signed(st, person, "decided", LEAD_RULE)}
+            b.setdefault("lead_decisions", []).append(record)
+            if body.decision == "match_net":
+                for e in entries:
+                    e.update(status="matched", matched_with=[item["entry_id"]])
+                item.update(status="matched", matched_with=sorted(named))
+                b["status"] = "resolved"
+                b["resolution"] = {"resolution": "match_net", "approved_by": person["name"], "note": body.reason, "posted_at": now_iso(),
+                                   "proposal_version": latest, "matched_entry_ids": named, "entries_created": []}
+            st.save()
+            return {"applied": True, "kind": "change", "break_id": break_id, "status": b["status"], "lead_decision": dict(record),
+                    "resolution": b["resolution"]}
 
     return app

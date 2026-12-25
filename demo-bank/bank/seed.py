@@ -8,7 +8,7 @@ from datetime import date
 from .config import SEED
 from .seed_base import (build_accounts, build_background_transactions, build_banks, build_customers,
                         finalise_balances)
-from . import seed_deposits, seed_lend, seed_loans, seed_processing, seed_recon, seed_suppliers
+from . import seed_lend, seed_processing
 from .seed_aud import build_audit
 from .seed_authority import build_authority
 from .seed_aml_text import add_reader_alerts
@@ -94,6 +94,6 @@ def build_all(today: date) -> dict:
         **build_deposits(today, accounts, tb.rows), **build_loan_servicing(today, loans, accounts, tb.rows),
         **build_processing(today, cards, card_txns), **build_authority(),
     }
-    for seed in (seed_deposits, seed_loans, seed_recon, seed_lend, seed_suppliers, seed_processing):
+    for seed in (seed_lend, seed_processing):
         seed.add_cases(today, data)
     return data

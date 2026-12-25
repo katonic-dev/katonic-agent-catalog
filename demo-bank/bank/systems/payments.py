@@ -11,12 +11,17 @@ from pydantic import BaseModel, Field, model_validator
 
 from .. import ibanutil
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import NameOrAgent, PersonName, a_date
+from ..fields import LARGEST_AMOUNT, DraftVersion, FiniteNumber, NameOrAgent, PersonName, a_date
 from ..store import now_iso
+from .authority import OWN_DRAFT_RULE, draft_named, find_staff, require, signed, wrote
 
 KEY = "payments"
 TITLE = "Payments"
 LINE = "Payments, investigations, the repair queue, rules and reference data."
+CLAIM_RULE = "MTB-AUTH-03"
+SENDING_TEAM = "Payments operations"  # the team of the register that answers a payment investigation
+NOT_SETTLED = {"held": "is held", "released": "is released and not yet sent", "in_transit": "is still in transit",
+               "recall_requested": "is under a recall that has no answer yet"}
 
 
 class Finding(BaseModel):
@@ -211,6 +216,19 @@ class ReleaseBody(BaseModel):
     note: str = Field("", description="Optional note.")
 
 
+class ChargeClaim(BaseModel):
+    amount: FiniteNumber = Field(..., gt=0, le=LARGEST_AMOUNT, description="The charge to claim back, as the message gives it, for example 37.50. "
+                                                                           "The bank holds it to the messages of the payment.")
+    approved_by: PersonName = Field(..., description="The person who approves the claim, by name or staff id as list_bank_staff gives it.")
+    reason: str = Field(..., min_length=1, description="Why the charge is claimed back, in a sentence.")
+
+
+class SendReply(BaseModel):
+    draft_version: DraftVersion = Field(..., description="The version of the saved reply to send, as get_payment_investigation gives it.")
+    sent_by: PersonName = Field(..., description="The person who sends the reply, by name or staff id as list_bank_staff gives it.")
+    note: str = Field("", description="Optional note.")
+
+
 class RecallBody(BaseModel):
     reason: Literal["duplicate", "fraud", "technical_error", "customer_request"] = Field(..., description="Why the payment is recalled.")
     requested_by: NameOrAgent = Field("agent", description="Who asks for the recall. Free text.")
@@ -219,7 +237,8 @@ class RecallBody(BaseModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="This system holds payments, investigations and held payments waiting for repair.")
+                      description="This system holds payments, investigations and held payments waiting for repair. Claiming a deducted charge back "
+                                  "and sending a saved reply are changes for a named person of Payments operations.")
     st = ctx.store
     d = lambda: st.data
     pid_p = Path(..., description="Payment id, for example PAY-6001.")
@@ -237,6 +256,21 @@ def build(ctx: Ctx):
         if not x:
             raise not_found("investigation", i, "Use list_payment_investigations to find ids.")
         return x
+
+    def sender_of(x):
+        """Who sent the message of an investigation, and to whom its reply goes: the customer, or another bank."""
+        return (x.get("as_raised") or {}).get("from") or {
+            "kind": "customer", "customer_id": x["customer_id"], "name": (d()["customers"].get(x["customer_id"]) or {}).get("name", "")}
+
+    def claim_for(payment_id):
+        """The investigation that holds the charge claim of a payment, or None. A payment's charge is claimed once, whichever
+        investigation asks."""
+        return next((x for x in d()["investigations"].values() if x["payment_id"] == payment_id and x.get("charge_claim")), None)
+
+    def refuse_if_closed(x):
+        if x["status"] != "open":
+            when = f": its reply was sent on {x['sent']['sent_on']} by {x['sent']['sent_by']}" if x.get("sent") else ""
+            raise conflict(f"Investigation {x['investigation_id']} is already {x['status']}{when}. Nothing was changed.")
 
     def rep_or_404(i):
         x = d()["repairs"].get(i)
@@ -302,11 +336,12 @@ def build(ctx: Ctx):
     @reg(app, "get", "/investigations/{investigation_id}", "get_payment_investigation", "Get one investigation in full",
          "Read one investigation with the customer's claim, the full payment (timeline and messages), any reply drafts and the bank "
          "rules that apply to it: rule_ids, the full text of each rule in rules, and rule_note, which says why they apply. A late "
-         "credit has no rule (an empty list). Cite the rule ids in the reply.")
+         "credit has no rule (an empty list). charge_claim is the claim for a deducted charge and sent is the reply that was sent, "
+         "each null until there is one. Cite the rule ids in the reply.")
     def get_payment_investigation(investigation_id: str = inv_p):
         x = inv_or_404(investigation_id)
         rule_ids = x.get("rule_ids", [])
-        return {**x, "rule_ids": rule_ids, "rules": [d()["payment_rules"][r] for r in rule_ids if r in d()["payment_rules"]],
+        return {**x, "charge_claim": x.get("charge_claim"), "sent": x.get("sent"), "rule_ids": rule_ids, "rules": [d()["payment_rules"][r] for r in rule_ids if r in d()["payment_rules"]],
                 "payment": d()["payments"][x["payment_id"]]}
 
     @reg(app, "get", "/investigations/{investigation_id}/as-raised", "get_investigation_as_raised",
@@ -319,11 +354,9 @@ def build(ctx: Ctx):
     def get_investigation_as_raised(investigation_id: str = inv_p):
         x = inv_or_404(investigation_id)
         held = x.get("as_raised") or {}
-        sender = held.get("from") or {"kind": "customer", "customer_id": x["customer_id"],
-                                      "name": (d()["customers"].get(x["customer_id"]) or {}).get("name", "")}
         return {"investigation_id": x["investigation_id"], "status": x["status"], "payment_id": x["payment_id"],
                 "customer_id": x["customer_id"], "received": x["raised"],
-                "channel": held.get("channel") or x.get("raised_by") or "", "from": sender,
+                "channel": held.get("channel") or x.get("raised_by") or "", "from": sender_of(x),
                 "text": held.get("text") or x.get("claim") or ""}
 
     @reg(app, "get", "/rules", "list_payment_rules", "List the bank's payment rules",
@@ -347,9 +380,11 @@ def build(ctx: Ctx):
     @reg(app, "post", "/investigations/{investigation_id}/reply-draft", "save_investigation_reply",
          "Save a reply to the customer (draft)",
          "Save a draft reply for an investigation, with the findings it rests on. This is a draft: stored with who wrote it, a "
-         "timestamp and a version number, earlier versions kept. Nothing is sent to the customer.")
+         "timestamp and a version number, earlier versions kept. Nothing is sent to the customer: a person sends a saved version with "
+         "send_investigation_reply. Refused with 409 when the investigation is closed.")
     def save_investigation_reply(body: ReplyDraft, investigation_id: str = inv_p):
         x = inv_or_404(investigation_id)
+        refuse_if_closed(x)
         payload = {"reply_text": body.reply_text, "key_findings": body.key_findings}
         for name in ("findings", "rules", "statements", "instructions"):
             items = getattr(body, name)
@@ -360,6 +395,92 @@ def build(ctx: Ctx):
                 payload[name] = getattr(body, name)
         v = st.add_draft(x, "reply_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}
+
+    @reg(app, "post", "/investigations/{investigation_id}/charge-claim", "claim_deducted_charge", "Claim a deducted charge back (change)",
+         "Record a claim on the bank that took a charge off a payment sent with charges OUR, as MTB-PAY-RULE-105 says. This is a change "
+         "and needs the name of the person who approves it: a person of the register whose role covers the amount under "
+         "MTB-AUTH-03. The claim is on the bank the payment's message names, or on the correspondent bank when the message names "
+         "none, and the answer says which. It moves no money and sends nothing. Refused with 404 for an investigation the bank does "
+         "not hold and with 422 for an amount that is not a sum of money in whole cents. Refused with 409, and nothing changes, when the "
+         "investigation is closed, when the charge of this payment was already claimed, with the date, when no message says a "
+         "charge was deducted, when the payment was sent with other charges than OUR (under SHA the beneficiary bears them, "
+         "MTB-PAY-RULE-107), when the amount is not the one the message gives, with both, and when the person is not on the register or "
+         "the role does not cover the amount.")
+    def claim_deducted_charge(body: ChargeClaim, investigation_id: str = inv_p):
+        if round(body.amount, 2) != body.amount:
+            raise HTTPException(422, "amount must be a sum of money in whole cents. Nothing was changed.")
+        with st.lock:
+            x = inv_or_404(investigation_id)
+            refuse_if_closed(x)
+            p = d()["payments"][x["payment_id"]]
+            pid, cur = p["payment_id"], p["currency"]
+            holder = claim_for(pid)
+            if holder:
+                c = holder["charge_claim"]
+                raise conflict(f"The charge of {pid} was already claimed on {c['approved_on']} by {c['approved_by']}, {cur} {c['amount']:,.2f} on "
+                               f"{holder['investigation_id']}. Nothing was changed.")
+            figures = payment_figures(with_entry_ids(p))
+            charges, total = figures["charges"], figures["charges_total"]
+            if not charges:
+                raise conflict(f"No message of {pid} says that a charge was deducted, so there is nothing to claim. Nothing was changed.")
+            if p["charges_bearer"] != "OUR":
+                rule = " Under MTB-PAY-RULE-107 the beneficiary bears that charge, and the bank does not claim it back." \
+                    if p["charges_bearer"] == "SHA" else ""
+                raise conflict(f"{pid} was sent with charges {p['charges_bearer']}, not OUR, and {cur} {total:,.2f} was deducted.{rule} Nothing was changed.")
+            if body.amount != total:
+                raise conflict(f"The charge deducted from {pid} is {cur} {total:,.2f} ({', '.join(c['message_id'] for c in charges)}), and the claim is for "
+                               f"{cur} {body.amount:,.2f}. Nothing was changed.")
+            person = require(d(), body.approved_by, CLAIM_RULE, total, currency=cur)
+            banks = list(dict.fromkeys(c["taken_by"] for c in charges if c["taken_by"]))
+            unnamed = any(not c["taken_by"] for c in charges)
+            claimed_from = banks + (["the correspondent bank"] if unnamed else [])
+            sentence = f"{cur} {total:,.2f} is claimed from {' and '.join(claimed_from)}." + (
+                " A message names no bank as taking the charge, so that claim goes to the correspondent bank the payment was sent through."
+                if unnamed else "")
+            x["charge_claim"] = {"payment_id": pid, "amount": total, "currency": cur, "claimed_from": claimed_from, "bank_named": not unnamed,
+                                 "message_ids": [c["message_id"] for c in charges], "rule": "MTB-PAY-RULE-105", "sentence": sentence,
+                                 "reason": body.reason, **signed(st, person, "approved", CLAIM_RULE)}
+            st.save()
+            return {"applied": True, "kind": "change", "investigation_id": investigation_id, "status": x["status"],
+                    "charge_claim": dict(x["charge_claim"])}
+
+    @reg(app, "post", "/investigations/{investigation_id}/send", "send_investigation_reply",
+         "Send a saved reply and close the investigation (change)",
+         "Send one saved version of the reply to whoever raised the investigation, the customer or another bank, and close it. This is a "
+         "change and needs the name of the person who sends it: a person of the team Payments operations on the register, and not the "
+         "person who wrote the reply (MTB-AUTH-10). Refused with 404 for an investigation the bank does not hold. Refused with 409, and "
+         "nothing changes, when the investigation is already closed, when it has no reply with this version, when the payment has not "
+         "come to an end (held, released, in transit, or under a recall), so the investigation cannot be closed, when a charge was "
+         "deducted from a payment sent with charges OUR and was not claimed back yet (MTB-PAY-RULE-105: claim_deducted_charge comes "
+         "first), and when the person is not on the register, is of another team or wrote the reply.")
+    def send_investigation_reply(body: SendReply, investigation_id: str = inv_p):
+        with st.lock:
+            x = inv_or_404(investigation_id)
+            refuse_if_closed(x)
+            draft = draft_named(x, "reply_drafts", body.draft_version, f"reply on investigation {investigation_id}")
+            p = d()["payments"][x["payment_id"]]
+            pid = p["payment_id"]
+            if p["status"] in NOT_SETTLED:
+                raise conflict(f"Payment {pid} {NOT_SETTLED[p['status']]}, so investigation {investigation_id} cannot be closed. Nothing was changed.")
+            figures = payment_figures(with_entry_ids(p))
+            if p["charges_bearer"] == "OUR" and figures["charges"] and not claim_for(pid):
+                raise conflict(f"{p['currency']} {figures['charges_total']:,.2f} was deducted from {pid}, which was sent with charges OUR, and it was not "
+                               "claimed back yet. Under MTB-PAY-RULE-105 the bank claims it first: use claim_deducted_charge. Nothing was changed.")
+            person = find_staff(d(), body.sent_by)
+            if person is None:
+                raise conflict(f"{body.sent_by.strip()} is not on the bank's register of staff who may decide. Use list_bank_staff to find who may. "
+                               "Nothing was changed.")
+            if person["team"] != SENDING_TEAM:
+                raise conflict(f"A reply on a payment investigation is sent by a person of {SENDING_TEAM}. {person['name']} is on the register as "
+                               f"{person['role']}, {person['team']}. Nothing was changed.")
+            if wrote(person, draft["drafted_by"]):
+                raise conflict(f"{person['name']} wrote version {draft['version']} of the reply, and under {OWN_DRAFT_RULE} another person sends it. "
+                               "Nothing was changed.")
+            x["sent"] = {"reply_version": draft["version"], "sent_to": sender_of(x)["name"], "reply_text": draft["reply_text"], "note": body.note,
+                         **signed(st, person, "sent", OWN_DRAFT_RULE)}
+            x["status"] = "closed"
+            st.save()
+            return {"applied": True, "kind": "change", "investigation_id": investigation_id, "status": "closed", "sent": dict(x["sent"])}
 
     @reg(app, "get", "/repairs", "list_repair_queue", "List the repair queue",
          "List held payments waiting for repair: repair_id, payment, status (held or released), held date, why it stopped and the rule.")
