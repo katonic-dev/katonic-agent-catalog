@@ -1,5 +1,5 @@
 """Seed of the workload part of the timetabling system: the workload model WM-1 to WM-4, and the draft workload
-allocations WLD-6001 to WLD-6005 of the School of Engineering and Computing for 2026-27, each with the hours allocated
+allocations WLD-6001 to WLD-6005 of the School of Engineering and Computing for the year, each with the hours allocated
 to each member of a team by activity.
 
 An allocation holds the hours a school manager put in. The system works out every total and share; nothing here is a
@@ -9,6 +9,8 @@ figure worked out by hand.
 from __future__ import annotations
 
 from datetime import date
+
+from .seed_common import academic_year, year_short
 
 FULL_TIME_HOURS = 1650
 LOW, HIGH = 90.0, 110.0
@@ -59,6 +61,7 @@ ALLOCATIONS = [
 
 def build_workload(today: date) -> dict:
     return {"tt_workload_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-            "tt_workload_allocations": {a: {"id": a, "school_id": "SCL-11", "team": team, "year": "2026-27",
+            "tt_workload_allocations": {a: {"id": a, "school_id": "SCL-11", "team": team,
+                                            "year": year_short(academic_year(today)),
                                             "status": "draft, not agreed", "staff": staff}
                                         for a, team, staff in ALLOCATIONS}}

@@ -35,7 +35,7 @@ RULES = [
 REQUESTS = [
     ("IRQ-7101", "STU-24012", "health", 10, 6, 2, "a letter from a doctor"),
     ("IRQ-7102", "STU-24025", "personal", -20, 12, 19, "a letter from a family support service"),
-    ("IRQ-7103", "STU-24014", "personal", 40, 18, 3, "a letter from a family support service"),
+    ("IRQ-7103", "STU-24014", "personal", 45, 18, 3, "a letter from a family support service"),
     ("IRQ-7104", "STU-24003", "work placement", -45, 2, 0, None),
     ("IRQ-7105", "STU-24024", "health", -25, 5, 24, "to follow"),
 ]

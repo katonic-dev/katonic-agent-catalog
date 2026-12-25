@@ -24,6 +24,10 @@ RULES = [
 EVIDENCE = {"illness": "a medical note", "bereavement": "a notice of the death",
             "a disability adjustment": "the student's support plan", "jury service": "the summons"}
 
+MOST_DAYS = 7  # the most days of EX-3
+# The status of a request as made, and while the evidence asked for has not come.
+RECEIVED, WAITING = "received, awaiting a decision", "waiting for evidence"
+
 # id, course, title, kind, deadline in days from the university date (negative: past)
 ASSESSMENTS = [
     ("ASM-71", "MOD-304", "Marketing plan report", "coursework", 0),
@@ -34,8 +38,7 @@ ASSESSMENTS = [
 ]
 
 
-def _exr(today, eid, student, assessment, days_asked, grounds, evidence, made_days_ago, status="received, awaiting "
-         "a decision"):
+def _exr(today, eid, student, assessment, days_asked, grounds, evidence, made_days_ago, status=RECEIVED):
     return {"id": eid, "student_id": student, "assessment_id": assessment, "days_asked": days_asked, "grounds": grounds,
             "evidence_attached": list(evidence), "made_at": at(today, made_days_ago, "09:40"), "status": status}
 

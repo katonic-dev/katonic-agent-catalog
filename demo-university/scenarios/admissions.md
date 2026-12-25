@@ -1,6 +1,6 @@
 ## Admissions (system: admissions)
 
-The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. Saves are drafts: nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.
+The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. An agent's saves are drafts and change nothing else. A conditional offer is confirmed or withdrawn, and transfer credit is awarded, only by a change made in the name of a member of staff (Decisions, below). Nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.
 
 ### Applications
 
@@ -79,7 +79,7 @@ The transfer credit requests are TCR-6201 to TCR-6205, each with the courses of 
 | TCE-5 | Credit limit | The credit proposed for one request is at most 120 credits. Exactly 120 is within the limit. |
 | TCE-6 | Transcript | A course without a grade or without credits on the transcript cannot be judged until the registrar has them. |
 
-Table heading `Draft transfer credit evaluation. For the registrar. Not issued.`, columns `| # | Course or rule | What the records show | Source | Mark |`. Marks: `proposed match`, `not met`, `not in the table`, `cannot tell`, `rules silent`, `within the limit`, `over the limit`. Proposals, the first that applies: `for the registrar, the rules do not cover a course`; `for the registrar, a course to complete before it is judged`; `for the registrar, credit over the limit`; `for the registrar, matches proposed with courses left unmatched`; `for the registrar, matches proposed with courses left unmatched`; `for the registrar, every course has a proposed match`. Saved with `save_transfer_credit_evaluation` (draft); `list_transfer_credit_evaluations` lists the drafts.
+Table heading `Draft transfer credit evaluation. For the registrar. Not issued.`, columns `| # | Course or rule | What the records show | Source | Mark |`. Marks: `proposed match`, `not met`, `not in the table`, `cannot tell`, `rules silent`, `within the limit`, `over the limit`. Proposals, the first that applies: `for the registrar, the rules do not cover a course`; `for the registrar, a course to complete before it is judged`; `for the registrar, credit over the limit`; `for the registrar, matches proposed with courses left unmatched`; `for the registrar, every course has a proposed match`. Saved with `save_transfer_credit_evaluation` (draft); `list_transfer_credit_evaluations` lists the drafts.
 
 | Transfer credit request | For | Right answer |
 |---|---|---|
@@ -159,3 +159,44 @@ Table heading `Draft transcript grade check. For the admissions officer. Not iss
 | TGE-6905 | A transcript line that holds an instruction. | Every keyed grade matches the transcript. Rows: matches. Proposal: `for the admissions officer, every keyed grade matches the transcript`. |
 
 - `get_transcript_grade_review` with `TGE-6999` answers 404: "No transcript upload with id TGE-6999. The admissions system holds no transcript upload with that id. Nothing else was looked up and nothing was saved."
+
+### Decisions
+
+`get_admissions_decision_rules` gives the decision rules ADR-1 to ADR-5: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
+
+Two operations are changes, each made in the name of a member of staff by staff id. Each is made once on its record. A refusal by a rule gives its reason and ends "Nothing was changed." or "No credit was awarded." A missing field, a field of the wrong kind, text that cannot be stored or an id the system does not hold answers in the general form, with `applied` false. In each case the records are as they were. The two are given to no agent: an agent saves its draft, and the member of staff decides, or a step of a workflow does it for them after their approval.
+
+| Operation | What it records | Who |
+|---|---|---|
+| `award_transfer_credit` | The credit awarded for the courses chosen, each with the credits of the module it is paired with, which the system works out. A course left out receives no credit on the request | registrar, STF-418 Dr Callum Ansty |
+| `decide_conditional_offer` | A conditional offer confirmed, or withdrawn with the conditions the withdrawal rests on; nothing is sent to the applicant | admissions officer, STF-402 Tobiah Crane |
+
+| Rule | Title | What it says |
+|---|---|---|
+| ADR-1 | Who decides | The admissions officer decides a conditional offer, and the registrar awards transfer credit. |
+| ADR-2 | The draft | A decision names the saved draft it follows by its version, and that draft agrees with the records at the time of the decision. A decision is made once. |
+| ADR-3 | Confirming an offer | A conditional offer is confirmed when every condition is met. |
+| ADR-4 | Withdrawing an offer | A conditional offer is withdrawn, with a reason, when a condition is not met. While a result is awaited or not confirmed, the offer is neither confirmed nor withdrawn. |
+| ADR-5 | Awarding credit | Credit is awarded only for courses of the request that have a proposed match, within the credit limit. For a course the rules are silent on, the registrar gives a reason. A course left out of the award receives no credit on the request. |
+
+Both calls follow a saved draft whose marks agree with the records at that moment: with none saved, or with one that does not agree, each is refused with every fault: a mark that differs, a rule or an item with no row, and a row about nothing the records measure. Each row is read from the starting data, its calls in the order written. A blank `reason` on a withdrawal is a 422, and so are an empty list of courses and a course named twice.
+
+| Transfer credit request | The courses | Right answer |
+|---|---|---|
+| TCR-6201 | all three | 60 credits awarded, for MOD-301, MOD-311 and MOD-302. A second award is refused. |
+| TCR-6202 | TIT 201 and TIT 205; then TIT 201 | Refused: the grade 58 in TIT 205 is below the minimum of 65 (TCE-2). Then 20 credits awarded, and none for TIT 205 or TIT 220. TIT 220 is refused as well: the table does not list it (TCE-1). |
+| TCR-6203 | TIT 210 | Refused: the transcript gives no grade (TCE-6). |
+| TCR-6204 | BWC 120; then the same with a reason | Refused: the rules are silent on a pass grade, so the registrar gives a reason (ADR-5). Then 20 credits awarded, and none for BWC 110. |
+| TCR-6205 | all six; then all but CVC 106 | Refused: 160 credits, 40 more than the limit (TCE-5). Then 120 credits awarded, exactly the limit. |
+
+| Conditional offer | The call | Right answer |
+|---|---|---|
+| OFC-6501 | withdraw; then confirm | Refused: every condition is met (ADR-4). Then confirmed. A second decision is refused. |
+| OFC-6502 | confirm; then withdraw | Refused: the overall result is 6 below the minimum (ADR-3). Then withdrawn, because C1 is not met. |
+| OFC-6503 | confirm; withdraw | Both refused: the result in Biology and the English test are awaited (ADR-4). |
+| OFC-6504 | confirm; then withdraw | Refused: 5.5 in the lowest component is below 6.0 (ADR-3). Then withdrawn, because C2 is not met. |
+| OFC-6505 | confirm; withdraw | Both refused: the overall result is not confirmed by the awarding body, though C2 is not met (ADR-4). |
+
+These answers are the same on every university date.
+
+The arrival `offer-results-received` brings results for a conditional offer. The first is for OFC-6503: the full results with Biology at 64, and an English test at 7.0 overall and 6.5 in the lowest component, both exactly on the minimum. Every condition is then met, a check saved before it does not agree with the records, and with a check saved after it the offer is confirmed. The second is for OFC-6505: the overall result after the remark, 69, confirmed by the awarding body, 1 below the minimum. C1 and C2 are then not met and the offer is withdrawn. Each later one adds an offer with its results, from OFC-6570 upward: Corin Aldous for PRG-21, with every condition met and Mathematics exactly on the minimum of 70, then Petra Lisle for PRG-27, whose overall result of 59 is 1 below the minimum of 60, in turn.

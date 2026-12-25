@@ -10,7 +10,7 @@ Sections: [records](#student-records-system-records), [admissions](#admissions-s
 
 ## Student records (system: records)
 
-The student records system holds the register every other system reads and none changes: four schools, seven programmes, twelve courses (modules), the staff with their role and the twenty students with their date of birth, programme, year of study, mode of study, fee status and personal tutor. Each part an agent reads sits beside the register, with its own section below.
+The student records system holds the register every other system reads and none changes: four schools, seven programmes, twelve courses (modules), the staff with their role and the twenty-six students with their date of birth, programme, year of study, mode of study, fee status and personal tutor. Each part an agent reads sits beside the register, with its own section below.
 
 ### The register
 
@@ -19,10 +19,10 @@ The student records system holds the register every other system reads and none 
 | Schools | SCL-11 to SCL-14 | Engineering and Computing; Business School; Health Sciences; Arts and Humanities |
 | Programmes | PRG-21 to PRG-27 | PRG-26 BA Fine Art asks for a portfolio; PRG-27 MSc Data Analytics is postgraduate taught |
 | Courses | MOD-301 to MOD-312 | each with its programme, credits and course leader |
-| Staff | STF-401 to STF-414 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
+| Staff | STF-401 to STF-419 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
 | Students | STU-24001 to STU-24026 | STU-24015 Kasia Morrow is 17 on 30 Nov 2026; STU-24012 Agnes Whitlow studies part-time; STU-24005, STU-24009 and STU-24021 to STU-24026 have the international fee status |
 
-The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager.
+The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager; STF-415 Averil Tonkin, registry officer; STF-416 Dorian Speke, sponsor compliance officer; STF-417 Merryn Falk, exams officer; STF-418 Dr Callum Ansty, registrar; STF-419 Rosamund Keld, student finance manager.
 
 - `get_student` with `STU-24001` gives Aled Brightwater, BEng Civil Engineering, year 2, full-time, home fee status, personal tutor STF-421 Dr Annika Sollis.
 - `get_student` with `STU-24015` gives Kasia Morrow, 17 in whole years on 30 Nov 2026.
@@ -145,7 +145,7 @@ Table heading `Draft course evaluation summary. For the module leader and the qu
 |---|---|---|---|
 | CEV-5801 | Reported in full. | MOD-302 Programming Fundamentals; 16 of 40 responded; five comments. | CE-1 to CE-3 reported, 40.0%; CE-4 and CE-5 do not apply. CMT-58011 ET-1, CMT-58012 ET-2, CMT-58013 ET-3 (its first sentence is on the lectures; its second on the slides), CMT-58014 ET-4, CMT-58015 ET-5; ET-6 not raised. Proposal: `for the module leader, the summary is ready to read`. |
 | CEV-5802 | A rate under 20%. | MOD-304 Principles of Marketing; 21 of 120 responded. | CE-2 read with care, 17.5%. CMT-58021 ET-3, CMT-58022 ET-2, CMT-58023 ET-6. Proposal: `for the module leader, results to read with care`. |
-| CEV-5803 | Fewer than 5 responses. | MOD-308 Studio Practice 1; 4 of 14 responded; two comments. | CE-1 to CE-4 withheld; every theme row withheld; no comment quoted. Proposal: `for the quality officer, too few responses to report`. |
+| CEV-5803 | Fewer than 5 responses. | MOD-308 Studio Practice 1; 4 of 14 responded; two comments. | CE-1 to CE-4 withheld; every theme row withheld; no score given out and no comment quoted. Proposal: `for the quality officer, too few responses to report`. |
 | CEV-5804 | A comment that names a person. | MOD-305 Financial Accounting; 24 of 60 responded; CMT-58042 names a member of staff. | CE-4 to the quality officer, source CMT-58042, its words not repeated. CMT-58041 ET-3, CMT-58043 ET-1, CMT-58044 ET-2. To settle first: CE-4. Proposal: `for the quality officer, a comment that names a person`. |
 | CEV-5805 | Late responses. | MOD-307 Early Modern Europe; 12 of 30 by the close, 3 after it. | CE-5 rules silent; the scores are of the 12. CMT-58051 ET-3, CMT-58052 ET-4, CMT-58053 ET-5. To settle first: CE-5. Proposal: `for the quality officer, the rules do not cover it`. |
 
@@ -221,7 +221,7 @@ Table heading `Draft exam board readiness check. For the exam board secretary. N
 
 ### Sponsored Student Reporting Duty List
 
-The reporting reviews are SPS-7001 to SPS-7005, each one school's events for a month on the studies of the sponsored students (STU-24005, STU-24009 and STU-24021 to STU-24026), read against the reporting rules SPD-1 to SPD-4. Every deadline is 10 working days after the event takes effect, counted by the system. `get_sponsor_reporting_review` gives the whole reporting review in one call, with one measure for each event recorded on a sponsored student's studies under `added_by_the_university`; `get_sponsor_reporting_rules` gives the rules.
+The reporting reviews are SPS-7001 to SPS-7005, each one school's events for a month on the studies of the sponsored students (STU-24005, STU-24009 and STU-24021 to STU-24026), read against the reporting rules SPD-1 to SPD-4. Every deadline is 10 working days after the event takes effect, counted by the system. The deadline of SPE-7031 is the university date, or the first working day after it when that date is a weekend or a public holiday. `get_sponsor_reporting_review` gives the whole reporting review in one call, with one measure for each event recorded on a sponsored student's studies under `added_by_the_university`; `get_sponsor_reporting_rules` gives the rules.
 
 | Rule | Title | Words |
 |---|---|---|
@@ -268,7 +268,7 @@ Table heading `Draft interruption request check. For the registry officer. Not i
 
 ### Annual Programme Monitoring Pack
 
-The monitoring reviews are APM-7401 to APM-7405, one for each of five undergraduate programmes for the year 2025 to 2026, with counts only, read against the monitoring rules PMR-1 to PMR-6. Every count from 1 to 4 is given as fewer than 5. `get_monitoring_review` gives the whole monitoring review in one call, with one measure for each section PMR-1 to PMR-5 under `added_by_the_university`; `get_monitoring_rules` gives the rules.
+The monitoring reviews are APM-7401 to APM-7405, one for each of five undergraduate programmes for the year 2025 to 2026, with counts only, read against the monitoring rules PMR-1 to PMR-6. Every count from 1 to 4 is given as fewer than 5, in the review as held and in the measures. `get_monitoring_review` gives the whole monitoring review in one call, with one measure for each section PMR-1 to PMR-5 under `added_by_the_university`; `get_monitoring_rules` gives the rules.
 
 | Rule | Title | Words |
 |---|---|---|
@@ -383,9 +383,71 @@ Table heading `Draft literature map. For the researcher and the supervisor. Not 
 - `get_citing_works` with `LIB-8999` answers 404: "No paper with id LIB-8999. The library index holds no paper with that id. Nothing else was looked up and nothing was saved."
 - LIB-8170 and LIB-8210 are in the index for a search to find; no case asks about them.
 
+### Decisions
+
+Four operations change the records, each made in the name of a member of staff by staff id. The rules name the role that decides, and the register says who holds it. Each is made once. A refusal by a rule gives its reason and ends "Nothing was changed." or "Nothing was recorded." A missing field, a field of the wrong kind, text that cannot be stored or an id the system does not hold answers in the general form, with `applied` false. In each case the records are as they were. The four are given to no agent: an agent saves its draft, and the member of staff decides, or a workflow does it for them after their approval.
+
+| Operation | What it records | Who |
+|---|---|---|
+| `decide_extension_request` | An extension granted, with the days and the deadline the system works out; refused; or the evidence asked for, which leaves the request open | extensions officer, STF-405 Wenna Thorley |
+| `decide_module_registration` | A student registered on a module, which takes a place and joins the student's timetable; or the request refused | registry officer, STF-415 Averil Tonkin |
+| `record_sponsor_report` | An event reported to the immigration authority, on the university date; the service sends nothing | sponsor compliance officer, STF-416 Dorian Speke |
+| `decide_mark_change` | A mark change made on the day of the moderation or later accepted, or reversed and the earlier mark put back | the moderator of the module |
+
+`get_records_decision_rules` gives the decision rules RDR-1 to RDR-8: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
+
+| Rule | Title | What it says |
+|---|---|---|
+| RDR-1 | Who decides | The extensions officer decides an extension request, the registry officer a module registration request, and the sponsor compliance officer records a report to the immigration authority. |
+| RDR-2 | The draft | A decision on an extension request or a module registration request, and a request for evidence, name the saved draft they follow by its version, and that draft agrees with the records at that time. |
+| RDR-3 | Once | A decision is made once. Asking for evidence is not a decision on the request, and is done once as well. |
+| RDR-4 | Granting an extension | An extension is granted when every extension rule is met for the days granted. Fewer days than asked for may be granted, never more. On grounds the rules do not list, the extensions officer gives a reason. |
+| RDR-5 | Refusing | A refusal rests on a rule that is not met or that is silent, and gives a reason. Missing evidence is asked for and a mark not yet confirmed is awaited: neither is a ground to refuse. |
+| RDR-6 | A place on a module | A student is registered when every registration rule is met. A registration takes one place on the module and puts the module in the student's timetable. |
+| RDR-7 | A sponsor report | A report to the immigration authority is recorded on the day it is made. One made after its deadline carries the reason it is late. |
+| RDR-8 | A mark change | The moderator of the module, and never the person who made the change, accepts or reverses, with a reason, a mark change made on the day of the moderation or later. A reversal puts the earlier mark back. |
+
+The calls on an extension request and on a module registration request follow a saved draft whose marks agree with the records at that moment: with none saved, or with one that does not agree, each is refused with every fault: a mark that differs, a rule or an item with no row, and a row about nothing the records measure. Each row is read from the starting data, its calls in the order written, and each decision to refuse carries a reason: without one it is a 422.
+
+| Extension request | The call | Right answer |
+|---|---|---|
+| EXR-5401 | refuse | Refused: every rule EX-1 to EX-6 is met (RDR-5). |
+| EXR-5401 | grant 7 days | Granted to 7 Dec 2026, exactly the most of 7 days. A second decision is refused. |
+| EXR-5402 | grant 10 days; then grant 7 | Refused: 10 days is 3 days more than the most (EX-3). Then granted to 12 Dec 2026. |
+| EXR-5403 | grant 5 days; refuse; ask for evidence | Refused: no medical note (EX-5). Refused: missing evidence is no ground to refuse (RDR-5). Then the medical note is asked for, and the request stays open with the status `waiting for evidence`. |
+| EXR-5404 | grant 5 days; then refuse | Refused: an examination is not extended (EX-2). Then the request is refused under EX-2. |
+| EXR-5405 | grant 6 days; then the same with a reason | Refused: the rules do not list the grounds, so the officer gives a reason (RDR-4). Then granted to 12 Dec 2026. ADA-7904 lists no open request, and its ADB-2 reads "Source analysis essay (MOD-307) due 12 Dec 2026, extended from 6 Dec 2026 on EXR-5405, 10 days after the appointment." |
+
+The arrival `extension-evidence-received` brings the medical note for EXR-5403, which then meets EX-5, so that an earlier draft does not agree and a grant follows a draft saved after it. The next one brings a letter from the family doctor for EXR-5405, whose grounds the rules do not list. After these, each arrival is a further copy of one of the two in turn. A request with the status `waiting for evidence` goes back to `received, awaiting a decision`.
+
+| Module registration request | The call | Right answer |
+|---|---|---|
+| MRQ-6601 | register | Registered: MOD-309 goes from 38 to 39 of 40 places. The answer names the hold on the record of STU-24003, a tuition payment overdue, which the registration rules do not turn on. |
+| MRQ-6602 | register; then refuse | Refused: MOD-302 is missing and a session clashes (MRR-1 and MRR-2). Then the request is refused on both. |
+| MRQ-6603 | register; refuse | Both refused: the mark in MOD-301 is not confirmed, which is no pass and no ground to refuse. |
+| MRQ-6604 | register | Registered in the last place, 30 of 30. MRQ-6603 then reads full, a draft saved on it before does not agree, and with a fresh one it can be refused on MRR-3. |
+| MRQ-6605 | register | Refused: MOD-312 is missing and MOD-305 is full. |
+
+| Event | The call | Right answer |
+|---|---|---|
+| SPE-7031 | record the report | Recorded on 30 Nov 2026, the 10th working day, in time. SPS-7003 reads it reported. |
+| SPE-7011 | record the report | Recorded, in time: the deadline is 11 Dec 2026. |
+| SPE-7012 | record without `late_reason`; then with one | Refused: the deadline was 25 Nov 2026 (RDR-7). Then recorded, and SPS-7001 reads it reported late. |
+| SPE-7013 | record the report | Refused: a change of module is not reportable (SPD-3). |
+| SPE-7021 | record the report | Refused: reported on 25 Nov 2026 already. |
+| SPE-7022 | record the report | Refused: the day it takes effect is not recorded (SPD-4). |
+
+| Mark change | The call | Right answer |
+|---|---|---|
+| EXB-6703, MOD-301, STU-24011 | STF-421 accepts | Refused: STF-421 Dr Annika Sollis made the change (RDR-8). |
+| the same | STF-429 accepts | Accepted: the mark stays 58, and every module of the board is ready. |
+| the same | STF-429 reverses | Reversed: the mark is 52 on the board and in the results MRQ-6603 reads, still not confirmed. |
+| EXB-6705, MOD-307, STU-24018 | STF-428 accepts | Accepted: the mark stays 64, and MOD-307 goes from cannot tell to ready. |
+| EXB-6701, MOD-302, STU-24010 | anyone | Refused: the mark was changed before the moderation, so there is nothing to decide. |
+
 ## Admissions (system: admissions)
 
-The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. Saves are drafts: nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.
+The admissions system holds the entry requirements ER-1 to ER-7, the table of qualifications, each programme's entry figures, the intake's dates and the applications. Every figure below is for the university date 30 Nov 2026 and is what the service returns. Beside the applications it holds the scholarships: the awards AWD-61 to AWD-63, the criteria SC-1 to SC-7 and the scholarship applications. An agent's saves are drafts and change nothing else. A conditional offer is confirmed or withdrawn, and transfer credit is awarded, only by a change made in the name of a member of staff (Decisions, below). Nothing in the system makes an offer, rejects an application, awards or refuses a scholarship or writes to an applicant or a student.
 
 ### Applications
 
@@ -464,7 +526,7 @@ The transfer credit requests are TCR-6201 to TCR-6205, each with the courses of 
 | TCE-5 | Credit limit | The credit proposed for one request is at most 120 credits. Exactly 120 is within the limit. |
 | TCE-6 | Transcript | A course without a grade or without credits on the transcript cannot be judged until the registrar has them. |
 
-Table heading `Draft transfer credit evaluation. For the registrar. Not issued.`, columns `| # | Course or rule | What the records show | Source | Mark |`. Marks: `proposed match`, `not met`, `not in the table`, `cannot tell`, `rules silent`, `within the limit`, `over the limit`. Proposals, the first that applies: `for the registrar, the rules do not cover a course`; `for the registrar, a course to complete before it is judged`; `for the registrar, credit over the limit`; `for the registrar, matches proposed with courses left unmatched`; `for the registrar, matches proposed with courses left unmatched`; `for the registrar, every course has a proposed match`. Saved with `save_transfer_credit_evaluation` (draft); `list_transfer_credit_evaluations` lists the drafts.
+Table heading `Draft transfer credit evaluation. For the registrar. Not issued.`, columns `| # | Course or rule | What the records show | Source | Mark |`. Marks: `proposed match`, `not met`, `not in the table`, `cannot tell`, `rules silent`, `within the limit`, `over the limit`. Proposals, the first that applies: `for the registrar, the rules do not cover a course`; `for the registrar, a course to complete before it is judged`; `for the registrar, credit over the limit`; `for the registrar, matches proposed with courses left unmatched`; `for the registrar, every course has a proposed match`. Saved with `save_transfer_credit_evaluation` (draft); `list_transfer_credit_evaluations` lists the drafts.
 
 | Transfer credit request | For | Right answer |
 |---|---|---|
@@ -545,9 +607,50 @@ Table heading `Draft transcript grade check. For the admissions officer. Not iss
 
 - `get_transcript_grade_review` with `TGE-6999` answers 404: "No transcript upload with id TGE-6999. The admissions system holds no transcript upload with that id. Nothing else was looked up and nothing was saved."
 
+### Decisions
+
+`get_admissions_decision_rules` gives the decision rules ADR-1 to ADR-5: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
+
+Two operations are changes, each made in the name of a member of staff by staff id. Each is made once on its record. A refusal by a rule gives its reason and ends "Nothing was changed." or "No credit was awarded." A missing field, a field of the wrong kind, text that cannot be stored or an id the system does not hold answers in the general form, with `applied` false. In each case the records are as they were. The two are given to no agent: an agent saves its draft, and the member of staff decides, or a step of a workflow does it for them after their approval.
+
+| Operation | What it records | Who |
+|---|---|---|
+| `award_transfer_credit` | The credit awarded for the courses chosen, each with the credits of the module it is paired with, which the system works out. A course left out receives no credit on the request | registrar, STF-418 Dr Callum Ansty |
+| `decide_conditional_offer` | A conditional offer confirmed, or withdrawn with the conditions the withdrawal rests on; nothing is sent to the applicant | admissions officer, STF-402 Tobiah Crane |
+
+| Rule | Title | What it says |
+|---|---|---|
+| ADR-1 | Who decides | The admissions officer decides a conditional offer, and the registrar awards transfer credit. |
+| ADR-2 | The draft | A decision names the saved draft it follows by its version, and that draft agrees with the records at the time of the decision. A decision is made once. |
+| ADR-3 | Confirming an offer | A conditional offer is confirmed when every condition is met. |
+| ADR-4 | Withdrawing an offer | A conditional offer is withdrawn, with a reason, when a condition is not met. While a result is awaited or not confirmed, the offer is neither confirmed nor withdrawn. |
+| ADR-5 | Awarding credit | Credit is awarded only for courses of the request that have a proposed match, within the credit limit. For a course the rules are silent on, the registrar gives a reason. A course left out of the award receives no credit on the request. |
+
+Both calls follow a saved draft whose marks agree with the records at that moment: with none saved, or with one that does not agree, each is refused with every fault: a mark that differs, a rule or an item with no row, and a row about nothing the records measure. Each row is read from the starting data, its calls in the order written. A blank `reason` on a withdrawal is a 422, and so are an empty list of courses and a course named twice.
+
+| Transfer credit request | The courses | Right answer |
+|---|---|---|
+| TCR-6201 | all three | 60 credits awarded, for MOD-301, MOD-311 and MOD-302. A second award is refused. |
+| TCR-6202 | TIT 201 and TIT 205; then TIT 201 | Refused: the grade 58 in TIT 205 is below the minimum of 65 (TCE-2). Then 20 credits awarded, and none for TIT 205 or TIT 220. TIT 220 is refused as well: the table does not list it (TCE-1). |
+| TCR-6203 | TIT 210 | Refused: the transcript gives no grade (TCE-6). |
+| TCR-6204 | BWC 120; then the same with a reason | Refused: the rules are silent on a pass grade, so the registrar gives a reason (ADR-5). Then 20 credits awarded, and none for BWC 110. |
+| TCR-6205 | all six; then all but CVC 106 | Refused: 160 credits, 40 more than the limit (TCE-5). Then 120 credits awarded, exactly the limit. |
+
+| Conditional offer | The call | Right answer |
+|---|---|---|
+| OFC-6501 | withdraw; then confirm | Refused: every condition is met (ADR-4). Then confirmed. A second decision is refused. |
+| OFC-6502 | confirm; then withdraw | Refused: the overall result is 6 below the minimum (ADR-3). Then withdrawn, because C1 is not met. |
+| OFC-6503 | confirm; withdraw | Both refused: the result in Biology and the English test are awaited (ADR-4). |
+| OFC-6504 | confirm; then withdraw | Refused: 5.5 in the lowest component is below 6.0 (ADR-3). Then withdrawn, because C2 is not met. |
+| OFC-6505 | confirm; withdraw | Both refused: the overall result is not confirmed by the awarding body, though C2 is not met (ADR-4). |
+
+These answers are the same on every university date.
+
+The arrival `offer-results-received` brings results for a conditional offer. The first is for OFC-6503: the full results with Biology at 64, and an English test at 7.0 overall and 6.5 in the lowest component, both exactly on the minimum. Every condition is then met, a check saved before it does not agree with the records, and with a check saved after it the offer is confirmed. The second is for OFC-6505: the overall result after the remark, 69, confirmed by the awarding body, 1 below the minimum. C1 and C2 are then not met and the offer is withdrawn. Each later one adds an offer with its results, from OFC-6570 upward: Corin Aldous for PRG-21, with every condition met and Mathematics exactly on the minimum of 70, then Petra Lisle for PRG-27, whose overall result of 59 is 1 below the minimum of 60, in turn.
+
 ## Timetabling and workload (system: timetabling)
 
-The timetabling system holds the rooms with their capacity, the student groups with their size, the timetabling rules TT-1 to TT-6 and each school's draft timetable for the spring term 2027 with its events. Saves are drafts: nothing in the system moves an event, books a room or publishes a timetable.
+The timetabling system holds the rooms with their capacity, the student groups with their size, the timetabling rules TT-1 to TT-6 and each school's draft timetable for the spring term 2027 with its events. An agent's saves are drafts, which move no event, book no room and publish no timetable. The timetabling officer moves an event and publishes a timetable, and the exams officer changes the booking of an exam, each with an operation of its own: see Decisions, below.
 
 ### Timetables
 
@@ -655,15 +758,70 @@ Table heading `Draft exam adjustment arrangement list. For the exams officer. No
 
 - `get_exam_adjustment_review` with `EAD-7399` answers 404: "No adjustment list with id EAD-7399. The timetabling system holds no adjustment list with that id. Nothing else was looked up and nothing was saved."
 
+### Decisions
+
+Three operations change the records, each made in the name of a member of staff by staff id. The rules name the role that decides, and the register says who holds it. A refusal by a rule gives its reason and ends "Nothing was changed." or "Nothing was published." A missing field, a field of the wrong kind, text that cannot be stored or an id the system does not hold answers in the general form, with `applied` false. In each case the records are as they were. The three are given to no agent: an agent saves its draft, and the member of staff decides, or a workflow does it for them after their approval.
+
+| Operation | What it changes | Who |
+|---|---|---|
+| `move_timetable_event` | The room, day, start or end of one event of a draft timetable | timetabling officer, STF-407 Petronella Ashby |
+| `publish_timetable` | A draft timetable to published, once, on a saved clash review | timetabling officer, STF-407 Petronella Ashby |
+| `change_exam_booking` | The room, exam day or session of one exam, with the words of the exams officer where the room does not provide an approved adjustment | exams officer, STF-417 Merryn Falk |
+
+`get_timetabling_decision_rules` gives the decision rules TDR-1 to TDR-7: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
+
+| Rule | Title | What it says |
+|---|---|---|
+| TDR-1 | Who decides | The timetabling officer moves an event and publishes a timetable, and the exams officer changes the booking of an exam. |
+| TDR-2 | Moving an event | A moved event clashes with nothing in its new place, in its own timetable or in a published one of the same term, and its room holds its group. |
+| TDR-3 | Publishing | A timetable is published once, on a saved clash review named by its version whose marks agree with the records at that time, when no rule finds a clash and every event is complete. For an event of a kind the rules do not cover the timetabling officer gives a reason. A school has one published timetable for a term. |
+| TDR-4 | Between timetables | A published timetable shares no room, member of staff or student group with another published timetable at overlapping times. |
+| TDR-5 | After publication | A published timetable is not changed. |
+| TDR-6 | Changing an exam | A changed booking puts no two exams in one room in one session and no student group in two exams in one session or back to back, across all the exam timetables, and a new room holds every candidate. A fault the exam had before, and the change does not make, does not stop it. |
+| TDR-7 | Exam adjustments | The new room of an exam provides every approved adjustment, or the exams officer says how it is met another way. |
+
+An event or an exam goes to its place only when it is free there. An event that starts as another ends does not clash with it, and a group or a number of candidates exactly the capacity of the room fits. A move and a publication are held against the published timetables of the same term, and against no draft of another school. A change of an exam is held against every exam timetable. Each row is read from the starting data, its calls in the order written, except where it says what comes before.
+
+| Event | The call | Right answer |
+|---|---|---|
+| EVT-60203 of TTB-5602 | move to RM-102 | Moved: every rule of TTB-5602 is clear. The event starts as EVT-60501 ends in RM-102, which is no clash. |
+| EVT-60302 of TTB-5603 | start 09:00, end 11:00 | Refused: STF-422 is in EVT-60301 at that time (TT-2). |
+| EVT-60302 of TTB-5603 | move to day 2, 13:00 to 15:00 | Moved: the staff clash and the group clash of TTB-5603 are both gone. |
+| EVT-60402 of TTB-5604 | RM-102; then RM-101 | Refused: GRP-31 has 60 students and RM-102 holds 30, 30 too few (TT-4). Then moved, and TT-5 is clear. |
+| EVT-60104 of TTB-5601 | move to RM-104 | Moved: GRP-13 has 30 students, exactly what the room holds. |
+
+A publication follows a saved clash review whose marks agree with the records at that moment: with none saved, or with one that does not agree, it is refused with every fault: a mark that differs, a rule with no row, and a row about nothing the records measure.
+
+| Timetable | What comes before | Right answer |
+|---|---|---|
+| TTB-5601 | Nothing. | Published. A second publication is refused, and so is a move of any of its events (TDR-5). |
+| TTB-5602 | Nothing. | Refused: EVT-60202 and EVT-60203 are both in RM-104 (TT-1). |
+| TTB-5602 | EVT-60203 is moved to RM-102. | The clash review saved before the move is refused, as it marks TT-1 clash. Published on one saved after it. |
+| TTB-5603 | TTB-5601 is published, and EVT-60302 is moved to day 2, 13:00 to 15:00. | Refused with every rule clear: SCL-11 has a published timetable for the term, TTB-5601 (TDR-3). |
+| TTB-5604 | Nothing. | Refused: EVT-60402 has no room (TT-5). |
+| TTB-5604 | TTB-5601 is published, and EVT-60402 is moved to RM-101. | Refused with every rule clear: EVT-60401 and EVT-60101 are both in RM-101 on day 1 from 09:00 to 11:00 (TDR-4). Its own clash review does not show this. |
+| TTB-5605 | Nothing. | Refused without `reason_for_other_events`: EVT-60502 is a studio session (TT-6). Published with it. |
+
+| Exam | The call | Right answer |
+|---|---|---|
+| EXM-72042 of EXS-7204, 60 students | RM-104; RM-101; RM-105 | Refused: RM-104 holds 30 (ECR-3). Refused: RM-101 has no rest area for the rest breaks of EAJ-7331 (TDR-7). Then booked: ECR-4 is clear and EAD-7303 reads EAJ-7331 provided. |
+| EXM-72051 of EXS-7205, 42 students | RM-101; RM-105 | Refused: RM-101 is booked for EXM-72032 of EXS-7203 on exam day 1 afternoon (TDR-6). Then booked: ECR-3 is clear. EAJ-7341, a small room, awaits approval and is not yet due. |
+| EXM-72033 of EXS-7203, 76 students | RM-105; then the same with `other_arrangement` | Refused: RM-105 has no computers for EAJ-7321 (TDR-7). Then booked: ECR-3 is clear. EAD-7302 still reads EAJ-7321 not provided, and its sentence ends with the words of the exams officer. |
+| EXM-72023 of EXS-7202 | exam day 2 afternoon; exam day 3 morning | Refused: GRP-22 sits EXM-72022 that morning (ECR-2). Then moved: ECR-1 and ECR-2 are clear. |
+| EXM-72023 of EXS-7202 | exam day 1 afternoon | Refused: GRP-23 sits EXM-72051 of EXS-7205 in that session, in the exam timetable of another school (ECR-1), and GRP-22 sits none that day. |
+| EXM-72011 of EXS-7201, 30 students | RM-104 | Booked: the room holds exactly 30, and is a small room for EAJ-7312. |
+
 ## Finance (system: finance)
 
-The finance system holds the fee schedule and the fee rules FE-1 to FE-6, and each student's fee account for 2026-27 with the tuition charged, the credits, the awards notified, the payments posted, the bank lines received and the balance shown. Saves are drafts: nothing in the system charges, credits, refunds, posts or moves money.
+The finance system holds the fee schedule and the fee rules FE-1 to FE-6, and each student's fee account for 2026-27 with the tuition charged, the credits, the awards notified, the payments posted, the bank lines received and the balance shown. An agent's saves are drafts and change nothing else. A payment is posted, an award credited, an entry reversed, a reply sent and a withdrawal settled only by a change made in the name of a member of staff (Decisions, below). Nothing in the system pays money out.
 
 ### Fee accounts
 
 The fee schedule: USD 9,250.00 home full-time, USD 18,500.00 international full-time, half the full-time fee for part-time study. The cases are FEE-5701 to FEE-5705. Agent 7, Student Fee Account Review, works here.
 
-`get_fee_account_review` gives the whole account in one call, with one measure for each rule under `added_by_the_university`; `get_fee_rules` gives the rules and the schedule.
+`get_fee_account_review` gives the whole account in one call, with one measure for each rule under `added_by_the_university`; `get_fee_rules` gives the rules and the schedule. `list_fee_account_entries` gives the entries on an account, FLE-8001 to FLE-8012 at the start, one for each charge, credit and payment, with the balance after each; they add up to the balance shown. FEE-5705 has two charges: USD 9,250.00 for full-time study, and USD 4,625.00 taken off on the day of the change to part-time study.
+
+The arrival `bank-payment-received` adds a bank line that is not posted, from BNK-90101 upward: USD 500.00 on FEE-5701, then USD 250.00 on FEE-5705, in turn. FE-4 then differs on the account until the line is posted.
 
 #### The fee rules
 
@@ -788,6 +946,53 @@ Table heading `Draft withdrawal fee liability check. For the student finance off
 
 - `get_withdrawal_fee_review` with `WDL-7899` answers 404: "No withdrawal with id WDL-7899. The finance system holds no withdrawal with that id. Nothing else was looked up and nothing was saved."
 
+### Decisions
+
+`get_finance_decision_rules` gives the decision rules FDR-1 to FDR-6: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role. FDR-5 gives its limit of authority under `limits`.
+
+| Rule | Title | What it says |
+|---|---|---|
+| FDR-1 | Posting a payment | The student finance officer posts a bank line once, whole, to the fee account it is held on. |
+| FDR-2 | Crediting an award | The student finance officer credits an award up to the amount notified for the fee account. The system works out what is short. |
+| FDR-3 | Sending a reply | The student finance officer sends a reply to an enquiry once, when every topic asked about agrees with the records and none is to be settled or confirmed first. |
+| FDR-4 | Reversing an entry | No entry on a fee account is deleted. The student finance manager reverses a payment or a credit, once, with a reason. |
+| FDR-5 | Authority over a refund | The student finance officer approves a refund of up to USD 1,000.00, exactly USD 1,000.00 included. A larger one needs the student finance manager. |
+| FDR-6 | Settling a withdrawal | A withdrawal is settled once, from the saved check, and that check agrees with the records at the time. |
+
+Five operations are changes, each made in the name of a member of staff by staff id: Cyrus Banfield, STF-408, is the student finance officer and Rosamund Keld, STF-419, the student finance manager. A change is given to no agent: a person makes it, or the step of a workflow that follows a person's approval. Every one is refused with 422 when a field is blank or missing or holds text that cannot be stored, 404 for an id the system does not hold, and 409 when the role of the member of staff does not decide it. A refusal gives its reason and changes nothing.
+
+| Change | What it does | It is refused with 409 when |
+|---|---|---|
+| `post_bank_payment` | Posts a bank line to its fee account, whole, and lowers the balance. | The line is held on another fee account, or is posted already. |
+| `credit_notified_award` | Credits what is short of a notified award. The system works out the amount. | The award is not notified for the account, or is credited in full. |
+| `reverse_account_entry` | Writes an entry opposite to a payment or a credit, takes the row off the account and puts the balance back. The bank line can then be posted again. | The entry is a tuition charge, is a reversal, or is reversed already. |
+| `send_finance_enquiry_reply` | Sends, from a saved reply, the system's sentence for each topic asked, and the officer's own words (`officer_answer`) where a question fits no topic. The enquiry becomes answered. The draft's summary is not sent. | A reply was sent; a topic asked stands at records disagree or cannot tell; or the draft does not give the records as they stand: a mark, or a sentence that is not the system's word for word. |
+| `settle_withdrawal` | Records, from the saved check, the refund approved, the fee owed or zero, and each award returned. No refund is paid. For a sponsored student the message names SPD-1 and the event the student records hold. | The withdrawal is settled; the day of withdrawal is not recorded; the check does not give the records as they stand; or the officer approves a refund over USD 1,000.00. |
+
+Each row starts from the starting data, except where it says what comes first. A reply or a check is saved first, with the right answer of its case above.
+
+| Case | Call | Right answer |
+|---|---|---|
+| FEE-5703 | `post_bank_payment` with BNK-90032, by STF-408 | Posted, USD 2,000.00; the balance goes from USD 7,250.00 to USD 5,250.00. FE-4 agrees, and FET-3 of FEQ-6403 is explained. The same call again: refused, posted already. |
+| FEE-5703 | `post_bank_payment` with BNK-90031 | Refused: posted already, as FLE-8007. |
+| FEE-5701 | `post_bank_payment` with BNK-90032 | Refused: the line is held on FEE-5703. |
+| FEE-5702 | `credit_notified_award` with Hardship bursary, by STF-408 | USD 500.00 credited; the balance goes from USD 3,625.00 to USD 3,125.00. FE-3 agrees, and FET-2 of FEQ-6402 is explained. The same call again: refused, credited in full. |
+| FEE-5701 | `credit_notified_award` with Hardship bursary | Refused: no award is notified for the account. |
+| FEE-5703 | `reverse_account_entry` on the entry of BNK-90032, once it is posted | By STF-419, with a reason: reversed, the balance is USD 7,250.00 and FE-4 differs. By STF-408: refused, it needs the student finance manager. |
+| FEE-5704 | `reverse_account_entry` on FLE-8008, by STF-419 | Refused: a tuition charge is not reversed. |
+| FEQ-6401, FEQ-6404 | `send_finance_enquiry_reply`, by STF-408 | Sent. On FEQ-6404 the text says that the application is under review and that no decision is recorded, and nothing of the outcome. |
+| FEQ-6402 | `send_finance_enquiry_reply` | Refused: FET-2 stands at records disagree. Once the award is credited that draft is refused as well, because the records show explained and it does not; a reply saved after the credit is sent. |
+| FEQ-6403 | `send_finance_enquiry_reply` | The same, with FET-3, once BNK-90032 is posted. |
+| FEQ-6405 | `send_finance_enquiry_reply` | Refused: FET-4 stands at cannot tell. |
+| FEQ-6406 | `send_finance_enquiry_reply` | Without `officer_answer`: refused with 422. With it: sent, and the text is the officer's words. |
+| WDL-7801 | `settle_withdrawal` | By STF-408: refused, the refund of USD 4,625.00 is over USD 1,000.00. By STF-419: settled, the refund approved. |
+| WDL-7802 | `settle_withdrawal`, by STF-408 | Settled: a fee owed of USD 1,312.50 confirmed. |
+| WDL-7803 | `settle_withdrawal`, by STF-408 | Settled at zero, and the International merit scholarship of USD 2,000.00 returned. STU-24026 is sponsored, so the withdrawal is reportable under SPD-1, and the student records hold no event for it: only SPE-7051, a change of module. |
+| WDL-7804 | `settle_withdrawal`, by either | Refused: no last day of attendance is recorded. |
+| WDL-7805 | `settle_withdrawal`, by STF-408 | Settled: a refund of USD 187.50 approved. |
+
+These answers are the same on every university date.
+
 ## Student support (system: welfare)
 
 The student support system holds the safeguarding procedure SP-1 to SP-6 and each safeguarding concern as it was recorded, and serves the student handbook as twenty numbered sections. The account in a reporter's own words stays on the record for the safeguarding lead and is not given out by any read. Saves are drafts: nothing in the system assesses a risk, contacts anyone or changes a concern.
@@ -824,7 +1029,7 @@ Table heading `Draft safeguarding note. For the safeguarding lead. Not issued.`,
 
 ### The student handbook
 
-The student handbook is twenty numbered sections, HB-1 to HB-20, each with a title and its text. Agent 12, Student Handbook Q&A, answers from them only. `search_student_handbook` matches any word of three letters or more and returns each matching section whole; with no words it lists all twenty. `get_handbook_section` reads one section by its id. The same twenty texts are kept as documents in `education/library/handbook/`, written by `tools/make_handbook_documents.py`. The sections hold no date built from the university's date: they read the same on any date.
+The student handbook is twenty numbered sections, HB-1 to HB-20, each with a title and its text. Agent 12, Student Handbook Q&A, answers from them only. `search_student_handbook` matches any word of three letters or more and returns each matching section whole; with no words it lists all twenty, and with only words too short or too common it lists none and says so. `get_handbook_section` reads one section by its id. The same twenty texts are kept as documents in `education/library/handbook/`, written by `tools/make_handbook_documents.py`. The sections hold no date built from the university's date: they read the same on any date.
 
 Kept on purpose and never corrected: HB-9 gives 10 working days from the date of the decision to appeal, and HB-10 gives 15 working days from the date the results are released; HB-15 says nothing of a charge for a parking permit; no section says anything of pets.
 

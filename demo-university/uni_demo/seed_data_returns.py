@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_common import academic_year, year_long
+
 FIELDS = ("programme_id", "year_of_study", "mode", "fee_status", "domicile", "entry_qualification", "credits")
 DOMICILES = {"D01": "home country", "D02": "overseas"}
 MODES = ("FT", "PT")
@@ -66,5 +68,6 @@ CHECKS = [
 
 def build_data_returns(today: date) -> dict:
     return {"rc_return_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-            "rc_return_checks": {i: {"id": i, "school_id": s, "return": "student data return 2026 to 2027",
+            "rc_return_checks": {i: {"id": i, "school_id": s,
+                                     "return": f"student data return {year_long(academic_year(today))}",
                                      "status": "extracted, not submitted", "records": rs} for i, s, rs in CHECKS}}

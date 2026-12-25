@@ -73,6 +73,11 @@ STAFF = [
     ("STF-412", "Bertrand Okonjo-Hale", "safeguarding lead", None),
     ("STF-413", "Sabine Quarrie", "school manager", "SCL-11"),
     ("STF-414", "Prof Lucan Dresser", "head of school", "SCL-12"),
+    ("STF-415", "Averil Tonkin", "registry officer", None),
+    ("STF-416", "Dorian Speke", "sponsor compliance officer", None),
+    ("STF-417", "Merryn Falk", "exams officer", None),
+    ("STF-418", "Dr Callum Ansty", "registrar", None),
+    ("STF-419", "Rosamund Keld", "student finance manager", None),
     ("STF-421", "Dr Annika Sollis", "lecturer", "SCL-11"),
     ("STF-422", "Dr Remy Kastell", "senior lecturer", "SCL-11"),
     ("STF-423", "Dr Priya Wendover", "lecturer", "SCL-11"),
@@ -201,9 +206,11 @@ from .seed_outcomes import build_outcomes  # noqa: E402
 from .seed_data_returns import build_data_returns  # noqa: E402
 from .seed_advising import build_advising  # noqa: E402
 from .seed_library import build_library  # noqa: E402
+from .seed_records_decisions import EVENTS, build_records_decisions  # noqa: E402, F401  (EVENTS: the arrivals)
 PARTS: list = [build_register, build_attendance, build_extensions, build_integrity, build_evaluations, build_graduation,
                build_registration, build_exam_boards, build_sponsorship, build_interruptions, build_monitoring,
-               build_outcomes, build_data_returns, build_advising, build_library]
+               build_outcomes, build_data_returns, build_advising, build_library,
+               build_records_decisions]
 
 
 def build_records(today: date) -> dict:
@@ -216,6 +223,3 @@ def build_records(today: date) -> dict:
 def counts(d: dict) -> dict:
     return {"students in the register": len(d.get("rc_students", {})),
             "staff in the register": len(d.get("rc_staff", {}))}
-
-
-EVENTS: dict = {}

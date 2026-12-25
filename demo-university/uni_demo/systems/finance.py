@@ -3,15 +3,17 @@ research grants with their budgets and spend.
 
 For a fee account the system measures each rule: the fee charged against the schedule, the fee status against the
 register, the awards notified against the credits, the bank's payments against those posted, the balance, and any
-change of mode. Nothing here changes an account, refunds or charges anyone.
+change of mode. That read changes nothing. The entries on an account, and the changes that write one, are in
+finance_ledger.
 """
 
 from fastapi import Path
 
-from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, reg
 from ..seed_common import long_date, usd
 from ..seed_finance import SCHEDULE
 from ..seed_records import student_of
+from .decisions import decision_rules_read
 from .shared import draft_operations, join, measure, received_only, worked
 
 KEY = "finance"
@@ -27,9 +29,9 @@ PROPOSALS = ("for the student finance officer, the rules do not cover it",
 DRAFTS = {"review_drafts": "fee_account_reviews"}
 
 # The parts of the finance system after fee accounts, each a module with install(app, ctx).
-from . import finance_enquiries, finance_grants, finance_proposals, finance_withdrawals  # noqa: E402
+from . import finance_enquiries, finance_grants, finance_ledger, finance_proposals, finance_withdrawals  # noqa: E402
 
-PARTS: list = [finance_grants, finance_enquiries, finance_proposals, finance_withdrawals]
+PARTS: list = [finance_ledger, finance_grants, finance_enquiries, finance_proposals, finance_withdrawals]
 
 
 def scheduled_fee(status: str, mode: str) -> float | None:
@@ -45,19 +47,17 @@ def build(ctx: Ctx):
         "each student's fee account for the year with the tuition charged, the credits, the awards notified, the payments "
         "posted, the bank lines received and the balance shown. For an account one read measures every rule, under "
         "added_by_the_university. Beside the accounts it holds the research grants with their approved budgets, the "
-        "transactions charged and the funders' rules. The saves are drafts for a named member of staff: nothing here "
-        "changes an account, refunds, charges or moves money."))
+        "transactions charged and the funders' rules. The saves are drafts for a named member of staff and change nothing "
+        "else. The student finance officer posts a bank payment, credits a notified award, sends a saved reply and "
+        "settles a withdrawal, and the student finance manager reverses an entry: each is a change made in the name of a "
+        "member of staff the register holds, under the decision rules FDR-1 to FDR-6. Nothing here pays money out."))
     st = ctx.store
 
     def d() -> dict:
         return st.data
 
     def acc_or_404(ident: str) -> dict:
-        a = d().get("fn_fee_accounts", {}).get(ident.strip().upper())
-        if a is None:
-            raise not_found("fee account", ident.strip().upper(), "The finance system holds no fee account with that "
-                                                                  "id. Nothing else was looked up and nothing was saved.")
-        return a
+        return finance_ledger.account_or_404(d(), ident)
 
     def m(rid, standing, sentence, source, **facts):
         return measure(rid, d()["fn_fee_rules"][rid]["title"], standing, sentence, source, **facts)
@@ -106,8 +106,8 @@ def build(ctx: Ctx):
                                    f"{join(b['reference'] + ' ' + usd(b['amount']) for b in a['bank_lines'])}.", a["id"])
 
     def fe5(a):
-        worked_out = a["tuition_charged"] - sum(c["amount"] for c in a["credits"]) - sum(
-            p["amount"] for p in a["payments_posted"])
+        worked_out = round(a["tuition_charged"] - sum(c["amount"] for c in a["credits"]) - sum(
+            p["amount"] for p in a["payments_posted"]), 2)
         if worked_out == a["balance_shown"]:
             return m("FE-5", "agrees", f"The balance shown on {a['id']}, {usd(a['balance_shown'])}, is the fee charged "
                                        "less the credits and the payments posted.", a["id"], balance=worked_out)
@@ -133,7 +133,7 @@ def build(ctx: Ctx):
         return {**received_only(a, DRAFTS), "added_by_the_university": worked(
             long_date(st.settings.university_today.isoformat()), facts, measures,
             student={k: stu.get(k) for k in ("id", "name", "mode", "fee_status")},
-            decision_note="The system changes no account and moves no money: the student finance officer decides.")}
+            decision_note="This read changes no account and moves no money: the student finance officer decides.")}
 
     @reg(app, "get", "/fees/rules", "get_fee_rules", "Get the fee rules and the fee schedule",
          "Read the fee rules FE-1 to FE-6, each with its id, title and words, and the fee schedule's full-time fee for "
@@ -164,6 +164,9 @@ def build(ctx: Ctx):
                      for_whom="student finance officer", marks=MARKS, proposals=PROPOSALS, item_words="a fee rule",
                      model_name="FeeAccountReview",
                      unchanged="The fee account is unchanged; nothing is charged, credited, refunded or posted.")
+
+    decision_rules_read(app, st, path="/decisions/rules", op="get_finance_decision_rules",
+                        rule_set="fn_decision_rules", of_what="finance")
 
     for part in PARTS:
         part.install(app, ctx)

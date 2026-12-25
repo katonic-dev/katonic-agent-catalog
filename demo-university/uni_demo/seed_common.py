@@ -17,6 +17,9 @@ MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "
 # The four public holidays of Meridia, each year, as (month, day).
 MERIDIA_HOLIDAYS = {(3, 9): "Founding Day", (6, 22): "Harbour Day", (10, 12): "Lantern Day", (11, 16): "Charter Day"}
 
+# The first day of the autumn and of the spring term, in days after the university date (negative is before).
+AUTUMN_STARTS, SPRING_STARTS = -70, 42
+
 
 def d_ago(today: date, n: int) -> str:
     """The date n days before the university date (a negative n is a day ahead), as YYYY-MM-DD."""
@@ -64,6 +67,26 @@ def period_of(today: date, months_back: int) -> str:
     while m > 12:
         y, m = y + 1, m - 12
     return f"{y:04d}-{m:02d}"
+
+
+def academic_year(today: date, later: int = 0) -> int:
+    """The calendar year the academic year's autumn term starts in; later=1 is the year after, later=-1 the year before."""
+    return (today + timedelta(days=AUTUMN_STARTS)).year + later
+
+
+def year_short(first: int) -> str:
+    """2026 -> 2026-27."""
+    return f"{first}-{(first + 1) % 100:02d}"
+
+
+def year_long(first: int) -> str:
+    """2026 -> 2026 to 2027."""
+    return f"{first} to {first + 1}"
+
+
+def spring_term(today: date) -> str:
+    """The spring term by the calendar year it starts in: spring term 2027."""
+    return f"spring term {(today + timedelta(days=SPRING_STARTS)).year}"
 
 
 def days_between(first: str, second: str) -> int:
@@ -126,6 +149,12 @@ def percent(part, whole) -> float | None:
     if not whole:
         return None
     return one_place(Decimal(str(part)) * 100 / Decimal(str(whole)))
+
+
+def rule_rows(rules: list) -> dict:
+    """A rule set by id. Each rule is written as (id, title, words), or as (id, title, words, facts) when an operation
+    reads something from it, such as the roles that decide or a limit."""
+    return {i: {"id": i, "title": t, "words": w, **(facts[0] if facts else {})} for i, t, w, *facts in rules}
 
 
 def usd(amount: float) -> str:

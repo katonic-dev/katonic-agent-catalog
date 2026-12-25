@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago
+from .seed_common import d_ago, spring_term
 
 PASS_MARK = 40
 
@@ -61,7 +61,7 @@ REQUESTS = [
 
 def build_registration(today: date) -> dict:
     return {"rc_registration_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-            "rc_module_offerings": {"spring offering of " + m: {"module_id": m, "term": "spring term 2027", "capacity": c,
+            "rc_module_offerings": {"spring offering of " + m: {"module_id": m, "term": spring_term(today), "capacity": c,
                                                                "registered": r, "prerequisites": p, "sessions": s}
                                     for m, (c, r, p, s) in OFFERINGS.items()},
             "rc_module_history": {"history of " + st: {"student_id": st,
@@ -70,5 +70,5 @@ def build_registration(today: date) -> dict:
                                                       "registered": reg}
                                   for st, (res, reg) in HISTORY.items()},
             "rc_registration_requests": {i: {"id": i, "student_id": st, "module_id": m, "received_on": d_ago(today, n),
-                                             "term": "spring term 2027", "status": "received, awaiting the registry"}
+                                             "term": spring_term(today), "status": "received, awaiting the registry"}
                                          for i, st, m, n in REQUESTS}}

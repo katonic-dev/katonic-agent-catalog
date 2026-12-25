@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_common import spring_term
+
 RULES = [
     ("TT-1", "Rooms", "No room holds two events at times that overlap on the same day of the teaching week, day 1 to day 5. An event that starts when another ends does not "
      "overlap it."),
@@ -73,19 +75,21 @@ TIMETABLES = [
 def build_timetabling(today: date) -> dict:
     from .seed_adjustments import build_adjustments
     from .seed_exams import build_exams
+    from .seed_timetabling_decisions import build_timetabling_decisions
     from .seed_workload import build_workload
     return {
         "tt_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
         "tt_rooms": {r: {"id": r, "name": n, "capacity": c} for r, (n, c) in ROOMS.items()},
         "tt_groups": {g: {"id": g, "name": n, "size": s} for g, (n, s) in GROUPS.items()},
-        "tt_timetables": {t: {"id": t, "school_id": s, "term": "spring term 2027", "status": "draft, not published",
+        "tt_timetables": {t: {"id": t, "school_id": s, "term": spring_term(today), "status": "draft, not published",
                               "events": events} for t, s, events in TIMETABLES},
         **build_workload(today),
         **build_exams(today),
         **build_adjustments(today),
+        **build_timetabling_decisions(today),
     }
 
 
 def counts(d: dict) -> dict:
-    return {"draft timetables": len(d.get("tt_timetables", {})),
+    return {"draft timetables": sum(1 for t in d.get("tt_timetables", {}).values() if not t.get("publication")),
             "draft workload allocations": len(d.get("tt_workload_allocations", {}))}

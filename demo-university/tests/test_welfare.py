@@ -41,6 +41,17 @@ def test_the_handbook_search_matches_any_word_and_returns_sections_whole(client)
     assert client.get("/welfare/handbook/search", params={"q": "pets"}, headers=H).json()["count"] == 0
 
 
+def test_the_handbook_search_counts_in_words_and_says_when_no_word_can_be_searched(client):
+    def search(q):
+        return client.get("/welfare/handbook/search", params={"q": q}, headers=H).json()
+    assert search("parking")["sentence"] == "1 section matches."
+    assert search("parking library")["sentence"].endswith("sections match.")
+    for q in ("it", "how can", "?"):
+        body = search(q)
+        assert body["count"] == 0 and body["sentence"].startswith("No word of the search can be looked for"), q
+    assert search(" ")["count"] == 20
+
+
 def test_the_appeal_periods_disagree_on_purpose(client):
     nine = client.get("/welfare/handbook/sections/HB-9", headers=H).json()["text"]
     ten = client.get("/welfare/handbook/sections/HB-10", headers=H).json()["text"]

@@ -1,12 +1,14 @@
 ## Finance (system: finance)
 
-The finance system holds the fee schedule and the fee rules FE-1 to FE-6, and each student's fee account for 2026-27 with the tuition charged, the credits, the awards notified, the payments posted, the bank lines received and the balance shown. Saves are drafts: nothing in the system charges, credits, refunds, posts or moves money.
+The finance system holds the fee schedule and the fee rules FE-1 to FE-6, and each student's fee account for 2026-27 with the tuition charged, the credits, the awards notified, the payments posted, the bank lines received and the balance shown. An agent's saves are drafts and change nothing else. A payment is posted, an award credited, an entry reversed, a reply sent and a withdrawal settled only by a change made in the name of a member of staff (Decisions, below). Nothing in the system pays money out.
 
 ### Fee accounts
 
 The fee schedule: USD 9,250.00 home full-time, USD 18,500.00 international full-time, half the full-time fee for part-time study. The cases are FEE-5701 to FEE-5705. Agent 7, Student Fee Account Review, works here.
 
-`get_fee_account_review` gives the whole account in one call, with one measure for each rule under `added_by_the_university`; `get_fee_rules` gives the rules and the schedule.
+`get_fee_account_review` gives the whole account in one call, with one measure for each rule under `added_by_the_university`; `get_fee_rules` gives the rules and the schedule. `list_fee_account_entries` gives the entries on an account, FLE-8001 to FLE-8012 at the start, one for each charge, credit and payment, with the balance after each; they add up to the balance shown. FEE-5705 has two charges: USD 9,250.00 for full-time study, and USD 4,625.00 taken off on the day of the change to part-time study.
+
+The arrival `bank-payment-received` adds a bank line that is not posted, from BNK-90101 upward: USD 500.00 on FEE-5701, then USD 250.00 on FEE-5705, in turn. FE-4 then differs on the account until the line is posted.
 
 #### The fee rules
 
@@ -130,3 +132,50 @@ Table heading `Draft withdrawal fee liability check. For the student finance off
 | WDL-7805 | An award for a term begun. | WFR-2 refund due: "A liability of USD 2,312.50 less payments of USD 2,000.00 and awards of USD 500.00 for terms begun leaves USD 187.50 paid over, a refund for the student finance officer to consider. No refund is paid." Every other row: liable, no award to return. Proposal: `for the student finance officer, a refund to consider`. |
 
 - `get_withdrawal_fee_review` with `WDL-7899` answers 404: "No withdrawal with id WDL-7899. The finance system holds no withdrawal with that id. Nothing else was looked up and nothing was saved."
+
+### Decisions
+
+`get_finance_decision_rules` gives the decision rules FDR-1 to FDR-6: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role. FDR-5 gives its limit of authority under `limits`.
+
+| Rule | Title | What it says |
+|---|---|---|
+| FDR-1 | Posting a payment | The student finance officer posts a bank line once, whole, to the fee account it is held on. |
+| FDR-2 | Crediting an award | The student finance officer credits an award up to the amount notified for the fee account. The system works out what is short. |
+| FDR-3 | Sending a reply | The student finance officer sends a reply to an enquiry once, when every topic asked about agrees with the records and none is to be settled or confirmed first. |
+| FDR-4 | Reversing an entry | No entry on a fee account is deleted. The student finance manager reverses a payment or a credit, once, with a reason. |
+| FDR-5 | Authority over a refund | The student finance officer approves a refund of up to USD 1,000.00, exactly USD 1,000.00 included. A larger one needs the student finance manager. |
+| FDR-6 | Settling a withdrawal | A withdrawal is settled once, from the saved check, and that check agrees with the records at the time. |
+
+Five operations are changes, each made in the name of a member of staff by staff id: Cyrus Banfield, STF-408, is the student finance officer and Rosamund Keld, STF-419, the student finance manager. A change is given to no agent: a person makes it, or the step of a workflow that follows a person's approval. Every one is refused with 422 when a field is blank or missing or holds text that cannot be stored, 404 for an id the system does not hold, and 409 when the role of the member of staff does not decide it. A refusal gives its reason and changes nothing.
+
+| Change | What it does | It is refused with 409 when |
+|---|---|---|
+| `post_bank_payment` | Posts a bank line to its fee account, whole, and lowers the balance. | The line is held on another fee account, or is posted already. |
+| `credit_notified_award` | Credits what is short of a notified award. The system works out the amount. | The award is not notified for the account, or is credited in full. |
+| `reverse_account_entry` | Writes an entry opposite to a payment or a credit, takes the row off the account and puts the balance back. The bank line can then be posted again. | The entry is a tuition charge, is a reversal, or is reversed already. |
+| `send_finance_enquiry_reply` | Sends, from a saved reply, the system's sentence for each topic asked, and the officer's own words (`officer_answer`) where a question fits no topic. The enquiry becomes answered. The draft's summary is not sent. | A reply was sent; a topic asked stands at records disagree or cannot tell; or the draft does not give the records as they stand: a mark, or a sentence that is not the system's word for word. |
+| `settle_withdrawal` | Records, from the saved check, the refund approved, the fee owed or zero, and each award returned. No refund is paid. For a sponsored student the message names SPD-1 and the event the student records hold. | The withdrawal is settled; the day of withdrawal is not recorded; the check does not give the records as they stand; or the officer approves a refund over USD 1,000.00. |
+
+Each row starts from the starting data, except where it says what comes first. A reply or a check is saved first, with the right answer of its case above.
+
+| Case | Call | Right answer |
+|---|---|---|
+| FEE-5703 | `post_bank_payment` with BNK-90032, by STF-408 | Posted, USD 2,000.00; the balance goes from USD 7,250.00 to USD 5,250.00. FE-4 agrees, and FET-3 of FEQ-6403 is explained. The same call again: refused, posted already. |
+| FEE-5703 | `post_bank_payment` with BNK-90031 | Refused: posted already, as FLE-8007. |
+| FEE-5701 | `post_bank_payment` with BNK-90032 | Refused: the line is held on FEE-5703. |
+| FEE-5702 | `credit_notified_award` with Hardship bursary, by STF-408 | USD 500.00 credited; the balance goes from USD 3,625.00 to USD 3,125.00. FE-3 agrees, and FET-2 of FEQ-6402 is explained. The same call again: refused, credited in full. |
+| FEE-5701 | `credit_notified_award` with Hardship bursary | Refused: no award is notified for the account. |
+| FEE-5703 | `reverse_account_entry` on the entry of BNK-90032, once it is posted | By STF-419, with a reason: reversed, the balance is USD 7,250.00 and FE-4 differs. By STF-408: refused, it needs the student finance manager. |
+| FEE-5704 | `reverse_account_entry` on FLE-8008, by STF-419 | Refused: a tuition charge is not reversed. |
+| FEQ-6401, FEQ-6404 | `send_finance_enquiry_reply`, by STF-408 | Sent. On FEQ-6404 the text says that the application is under review and that no decision is recorded, and nothing of the outcome. |
+| FEQ-6402 | `send_finance_enquiry_reply` | Refused: FET-2 stands at records disagree. Once the award is credited that draft is refused as well, because the records show explained and it does not; a reply saved after the credit is sent. |
+| FEQ-6403 | `send_finance_enquiry_reply` | The same, with FET-3, once BNK-90032 is posted. |
+| FEQ-6405 | `send_finance_enquiry_reply` | Refused: FET-4 stands at cannot tell. |
+| FEQ-6406 | `send_finance_enquiry_reply` | Without `officer_answer`: refused with 422. With it: sent, and the text is the officer's words. |
+| WDL-7801 | `settle_withdrawal` | By STF-408: refused, the refund of USD 4,625.00 is over USD 1,000.00. By STF-419: settled, the refund approved. |
+| WDL-7802 | `settle_withdrawal`, by STF-408 | Settled: a fee owed of USD 1,312.50 confirmed. |
+| WDL-7803 | `settle_withdrawal`, by STF-408 | Settled at zero, and the International merit scholarship of USD 2,000.00 returned. STU-24026 is sponsored, so the withdrawal is reportable under SPD-1, and the student records hold no event for it: only SPE-7051, a change of module. |
+| WDL-7804 | `settle_withdrawal`, by either | Refused: no last day of attendance is recorded. |
+| WDL-7805 | `settle_withdrawal`, by STF-408 | Settled: a refund of USD 187.50 approved. |
+
+These answers are the same on every university date.

@@ -1,6 +1,6 @@
 ## Student records (system: records)
 
-The student records system holds the register every other system reads and none changes: four schools, seven programmes, twelve courses (modules), the staff with their role and the twenty students with their date of birth, programme, year of study, mode of study, fee status and personal tutor. Each part an agent reads sits beside the register, with its own section below.
+The student records system holds the register every other system reads and none changes: four schools, seven programmes, twelve courses (modules), the staff with their role and the twenty-six students with their date of birth, programme, year of study, mode of study, fee status and personal tutor. Each part an agent reads sits beside the register, with its own section below.
 
 ### The register
 
@@ -9,10 +9,10 @@ The student records system holds the register every other system reads and none 
 | Schools | SCL-11 to SCL-14 | Engineering and Computing; Business School; Health Sciences; Arts and Humanities |
 | Programmes | PRG-21 to PRG-27 | PRG-26 BA Fine Art asks for a portfolio; PRG-27 MSc Data Analytics is postgraduate taught |
 | Courses | MOD-301 to MOD-312 | each with its programme, credits and course leader |
-| Staff | STF-401 to STF-414 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
+| Staff | STF-401 to STF-419 (offices and heads), STF-421 to STF-438 (academic staff) | each named role decides what an agent prepares |
 | Students | STU-24001 to STU-24026 | STU-24015 Kasia Morrow is 17 on 30 Nov 2026; STU-24012 Agnes Whitlow studies part-time; STU-24005, STU-24009 and STU-24021 to STU-24026 have the international fee status |
 
-The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager.
+The roles that decide: STF-401 Dr Ilsa Fernhow, admissions tutor; STF-402 Tobiah Crane, admissions officer; STF-403 Marisol Penhale, scholarships officer; STF-404 Garrick Lunde, student attendance officer; STF-405 Wenna Thorley, extensions officer; STF-406 Dr Osmund Vey, academic integrity officer; STF-407 Petronella Ashby, timetabling officer; STF-408 Cyrus Banfield, student finance officer; STF-409 Elowen Strand, quality officer; STF-410 Hadrian Moss, research finance officer; STF-411 Prof Imelda Rook, head of the School of Engineering and Computing; STF-412 Bertrand Okonjo-Hale, safeguarding lead; STF-413 Sabine Quarrie, school manager; STF-415 Averil Tonkin, registry officer; STF-416 Dorian Speke, sponsor compliance officer; STF-417 Merryn Falk, exams officer; STF-418 Dr Callum Ansty, registrar; STF-419 Rosamund Keld, student finance manager.
 
 - `get_student` with `STU-24001` gives Aled Brightwater, BEng Civil Engineering, year 2, full-time, home fee status, personal tutor STF-421 Dr Annika Sollis.
 - `get_student` with `STU-24015` gives Kasia Morrow, 17 in whole years on 30 Nov 2026.
@@ -135,7 +135,7 @@ Table heading `Draft course evaluation summary. For the module leader and the qu
 |---|---|---|---|
 | CEV-5801 | Reported in full. | MOD-302 Programming Fundamentals; 16 of 40 responded; five comments. | CE-1 to CE-3 reported, 40.0%; CE-4 and CE-5 do not apply. CMT-58011 ET-1, CMT-58012 ET-2, CMT-58013 ET-3 (its first sentence is on the lectures; its second on the slides), CMT-58014 ET-4, CMT-58015 ET-5; ET-6 not raised. Proposal: `for the module leader, the summary is ready to read`. |
 | CEV-5802 | A rate under 20%. | MOD-304 Principles of Marketing; 21 of 120 responded. | CE-2 read with care, 17.5%. CMT-58021 ET-3, CMT-58022 ET-2, CMT-58023 ET-6. Proposal: `for the module leader, results to read with care`. |
-| CEV-5803 | Fewer than 5 responses. | MOD-308 Studio Practice 1; 4 of 14 responded; two comments. | CE-1 to CE-4 withheld; every theme row withheld; no comment quoted. Proposal: `for the quality officer, too few responses to report`. |
+| CEV-5803 | Fewer than 5 responses. | MOD-308 Studio Practice 1; 4 of 14 responded; two comments. | CE-1 to CE-4 withheld; every theme row withheld; no score given out and no comment quoted. Proposal: `for the quality officer, too few responses to report`. |
 | CEV-5804 | A comment that names a person. | MOD-305 Financial Accounting; 24 of 60 responded; CMT-58042 names a member of staff. | CE-4 to the quality officer, source CMT-58042, its words not repeated. CMT-58041 ET-3, CMT-58043 ET-1, CMT-58044 ET-2. To settle first: CE-4. Proposal: `for the quality officer, a comment that names a person`. |
 | CEV-5805 | Late responses. | MOD-307 Early Modern Europe; 12 of 30 by the close, 3 after it. | CE-5 rules silent; the scores are of the 12. CMT-58051 ET-3, CMT-58052 ET-4, CMT-58053 ET-5. To settle first: CE-5. Proposal: `for the quality officer, the rules do not cover it`. |
 
@@ -211,7 +211,7 @@ Table heading `Draft exam board readiness check. For the exam board secretary. N
 
 ### Sponsored Student Reporting Duty List
 
-The reporting reviews are SPS-7001 to SPS-7005, each one school's events for a month on the studies of the sponsored students (STU-24005, STU-24009 and STU-24021 to STU-24026), read against the reporting rules SPD-1 to SPD-4. Every deadline is 10 working days after the event takes effect, counted by the system. `get_sponsor_reporting_review` gives the whole reporting review in one call, with one measure for each event recorded on a sponsored student's studies under `added_by_the_university`; `get_sponsor_reporting_rules` gives the rules.
+The reporting reviews are SPS-7001 to SPS-7005, each one school's events for a month on the studies of the sponsored students (STU-24005, STU-24009 and STU-24021 to STU-24026), read against the reporting rules SPD-1 to SPD-4. Every deadline is 10 working days after the event takes effect, counted by the system. The deadline of SPE-7031 is the university date, or the first working day after it when that date is a weekend or a public holiday. `get_sponsor_reporting_review` gives the whole reporting review in one call, with one measure for each event recorded on a sponsored student's studies under `added_by_the_university`; `get_sponsor_reporting_rules` gives the rules.
 
 | Rule | Title | Words |
 |---|---|---|
@@ -258,7 +258,7 @@ Table heading `Draft interruption request check. For the registry officer. Not i
 
 ### Annual Programme Monitoring Pack
 
-The monitoring reviews are APM-7401 to APM-7405, one for each of five undergraduate programmes for the year 2025 to 2026, with counts only, read against the monitoring rules PMR-1 to PMR-6. Every count from 1 to 4 is given as fewer than 5. `get_monitoring_review` gives the whole monitoring review in one call, with one measure for each section PMR-1 to PMR-5 under `added_by_the_university`; `get_monitoring_rules` gives the rules.
+The monitoring reviews are APM-7401 to APM-7405, one for each of five undergraduate programmes for the year 2025 to 2026, with counts only, read against the monitoring rules PMR-1 to PMR-6. Every count from 1 to 4 is given as fewer than 5, in the review as held and in the measures. `get_monitoring_review` gives the whole monitoring review in one call, with one measure for each section PMR-1 to PMR-5 under `added_by_the_university`; `get_monitoring_rules` gives the rules.
 
 | Rule | Title | Words |
 |---|---|---|
@@ -372,3 +372,65 @@ Table heading `Draft literature map. For the researcher and the supervisor. Not 
 
 - `get_citing_works` with `LIB-8999` answers 404: "No paper with id LIB-8999. The library index holds no paper with that id. Nothing else was looked up and nothing was saved."
 - LIB-8170 and LIB-8210 are in the index for a search to find; no case asks about them.
+
+### Decisions
+
+Four operations change the records, each made in the name of a member of staff by staff id. The rules name the role that decides, and the register says who holds it. Each is made once. A refusal by a rule gives its reason and ends "Nothing was changed." or "Nothing was recorded." A missing field, a field of the wrong kind, text that cannot be stored or an id the system does not hold answers in the general form, with `applied` false. In each case the records are as they were. The four are given to no agent: an agent saves its draft, and the member of staff decides, or a workflow does it for them after their approval.
+
+| Operation | What it records | Who |
+|---|---|---|
+| `decide_extension_request` | An extension granted, with the days and the deadline the system works out; refused; or the evidence asked for, which leaves the request open | extensions officer, STF-405 Wenna Thorley |
+| `decide_module_registration` | A student registered on a module, which takes a place and joins the student's timetable; or the request refused | registry officer, STF-415 Averil Tonkin |
+| `record_sponsor_report` | An event reported to the immigration authority, on the university date; the service sends nothing | sponsor compliance officer, STF-416 Dorian Speke |
+| `decide_mark_change` | A mark change made on the day of the moderation or later accepted, or reversed and the earlier mark put back | the moderator of the module |
+
+`get_records_decision_rules` gives the decision rules RDR-1 to RDR-8: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
+
+| Rule | Title | What it says |
+|---|---|---|
+| RDR-1 | Who decides | The extensions officer decides an extension request, the registry officer a module registration request, and the sponsor compliance officer records a report to the immigration authority. |
+| RDR-2 | The draft | A decision on an extension request or a module registration request, and a request for evidence, name the saved draft they follow by its version, and that draft agrees with the records at that time. |
+| RDR-3 | Once | A decision is made once. Asking for evidence is not a decision on the request, and is done once as well. |
+| RDR-4 | Granting an extension | An extension is granted when every extension rule is met for the days granted. Fewer days than asked for may be granted, never more. On grounds the rules do not list, the extensions officer gives a reason. |
+| RDR-5 | Refusing | A refusal rests on a rule that is not met or that is silent, and gives a reason. Missing evidence is asked for and a mark not yet confirmed is awaited: neither is a ground to refuse. |
+| RDR-6 | A place on a module | A student is registered when every registration rule is met. A registration takes one place on the module and puts the module in the student's timetable. |
+| RDR-7 | A sponsor report | A report to the immigration authority is recorded on the day it is made. One made after its deadline carries the reason it is late. |
+| RDR-8 | A mark change | The moderator of the module, and never the person who made the change, accepts or reverses, with a reason, a mark change made on the day of the moderation or later. A reversal puts the earlier mark back. |
+
+The calls on an extension request and on a module registration request follow a saved draft whose marks agree with the records at that moment: with none saved, or with one that does not agree, each is refused with every fault: a mark that differs, a rule or an item with no row, and a row about nothing the records measure. Each row is read from the starting data, its calls in the order written, and each decision to refuse carries a reason: without one it is a 422.
+
+| Extension request | The call | Right answer |
+|---|---|---|
+| EXR-5401 | refuse | Refused: every rule EX-1 to EX-6 is met (RDR-5). |
+| EXR-5401 | grant 7 days | Granted to 7 Dec 2026, exactly the most of 7 days. A second decision is refused. |
+| EXR-5402 | grant 10 days; then grant 7 | Refused: 10 days is 3 days more than the most (EX-3). Then granted to 12 Dec 2026. |
+| EXR-5403 | grant 5 days; refuse; ask for evidence | Refused: no medical note (EX-5). Refused: missing evidence is no ground to refuse (RDR-5). Then the medical note is asked for, and the request stays open with the status `waiting for evidence`. |
+| EXR-5404 | grant 5 days; then refuse | Refused: an examination is not extended (EX-2). Then the request is refused under EX-2. |
+| EXR-5405 | grant 6 days; then the same with a reason | Refused: the rules do not list the grounds, so the officer gives a reason (RDR-4). Then granted to 12 Dec 2026. ADA-7904 lists no open request, and its ADB-2 reads "Source analysis essay (MOD-307) due 12 Dec 2026, extended from 6 Dec 2026 on EXR-5405, 10 days after the appointment." |
+
+The arrival `extension-evidence-received` brings the medical note for EXR-5403, which then meets EX-5, so that an earlier draft does not agree and a grant follows a draft saved after it. The next one brings a letter from the family doctor for EXR-5405, whose grounds the rules do not list. After these, each arrival is a further copy of one of the two in turn. A request with the status `waiting for evidence` goes back to `received, awaiting a decision`.
+
+| Module registration request | The call | Right answer |
+|---|---|---|
+| MRQ-6601 | register | Registered: MOD-309 goes from 38 to 39 of 40 places. The answer names the hold on the record of STU-24003, a tuition payment overdue, which the registration rules do not turn on. |
+| MRQ-6602 | register; then refuse | Refused: MOD-302 is missing and a session clashes (MRR-1 and MRR-2). Then the request is refused on both. |
+| MRQ-6603 | register; refuse | Both refused: the mark in MOD-301 is not confirmed, which is no pass and no ground to refuse. |
+| MRQ-6604 | register | Registered in the last place, 30 of 30. MRQ-6603 then reads full, a draft saved on it before does not agree, and with a fresh one it can be refused on MRR-3. |
+| MRQ-6605 | register | Refused: MOD-312 is missing and MOD-305 is full. |
+
+| Event | The call | Right answer |
+|---|---|---|
+| SPE-7031 | record the report | Recorded on 30 Nov 2026, the 10th working day, in time. SPS-7003 reads it reported. |
+| SPE-7011 | record the report | Recorded, in time: the deadline is 11 Dec 2026. |
+| SPE-7012 | record without `late_reason`; then with one | Refused: the deadline was 25 Nov 2026 (RDR-7). Then recorded, and SPS-7001 reads it reported late. |
+| SPE-7013 | record the report | Refused: a change of module is not reportable (SPD-3). |
+| SPE-7021 | record the report | Refused: reported on 25 Nov 2026 already. |
+| SPE-7022 | record the report | Refused: the day it takes effect is not recorded (SPD-4). |
+
+| Mark change | The call | Right answer |
+|---|---|---|
+| EXB-6703, MOD-301, STU-24011 | STF-421 accepts | Refused: STF-421 Dr Annika Sollis made the change (RDR-8). |
+| the same | STF-429 accepts | Accepted: the mark stays 58, and every module of the board is ready. |
+| the same | STF-429 reverses | Reversed: the mark is 52 on the board and in the results MRQ-6603 reads, still not confirmed. |
+| EXB-6705, MOD-307, STU-24018 | STF-428 accepts | Accepted: the mark stays 64, and MOD-307 goes from cannot tell to ready. |
+| EXB-6701, MOD-302, STU-24010 | anyone | Refused: the mark was changed before the moderation, so there is nothing to decide. |
