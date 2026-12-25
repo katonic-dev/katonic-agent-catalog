@@ -8,7 +8,7 @@ Things to know:
 - NR-1's last day to send is the latest working day that leaves 4 working days after it, up to and including the day the work starts, with the holidays of Meridia passed over. A notice on the last day is inside the term.
 - NR-2: a call exactly 30 minutes after the start is within. NR-3: a move of exactly 60 minutes needs no update.
 - Customer minutes interrupted are the sum over the restoration steps of customers back times minutes from the start.
-- `send_outage_notices` is a change for a named duty manager, refused with 409 when the outage is restored, no draft is saved or the draft holds no notice, and with 422 when no name is given; it sends nothing real. Its written notices are recorded on the outage, so the notice case asks for them no more.
+- `send_outage_notices` is a change for a named duty manager, refused with 409 when the outage is restored, no draft is saved, the draft holds no notice or its written notices are all recorded already, and with 422 when no name is given; it sends nothing real. Its written notices are recorded on the outage, so the notice case asks for them no more.
 - `record_restoration_step`, `record_notice_call` and `set_outage_estimate` are changes for a control room engineer named by staff id (AU-12). The step that brings the last customers back restores the outage. A call nobody answered does not meet NR-2 or NR-5.
 - NR-3 measures an update from the estimate the last notice gave customers to the estimate held.
 - The network model holds only normal states; a device opened or closed in an outage is an outage record.

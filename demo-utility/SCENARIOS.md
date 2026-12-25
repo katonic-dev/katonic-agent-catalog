@@ -6,7 +6,7 @@ This page lists every case the simulated utility holds, what each is for, and th
 
 The right answers are written for the utility date **2026-11-30** (`UTILITY_TODAY=2026-11-30`). The utility has a pinned date and no clock. A time in the data is a day counted from the utility date and a time of day. Every count of minutes, hours, days and working days on this page is a figure the service returns. No agent works one out.
 
-Sections: [network](#network-system-network), [outage](#outage-system-outage), [assets](#assets-and-work-system-assets), [meter](#meter-data-system-meter), [customer](#customer-care-and-billing-system-customer).
+Sections: [staff and rules](#staff-and-the-rules-for-deciding), [network](#network-system-network), [outage](#outage-system-outage), [assets](#assets-and-work-system-assets), [meter](#meter-data-system-meter), [customer](#customer-care-and-billing-system-customer).
 
 ## Staff and the rules for deciding
 
@@ -40,7 +40,7 @@ Tomas Brennick, Halde Morrow, Oren Castell, Pia Lindqvane and Ruben Askely are a
 |---|---|---|
 | AU-1 | outage | A control engineer decides on a switching plan, and is not its author, its checker or its permit holder. |
 | AU-2 | outage | Where the switching rules are silent, the control manager decides and gives grounds. |
-| AU-3 | customer | A care agent agrees a payment arrangement when every policy rule is met. A team leader decides any other, with grounds. |
+| AU-3 | customer | A care agent agrees a payment arrangement when each policy rule is met or not stated: a rule that is not stated, such as no first payment date, does not stand in the way. A team leader decides any other, with grounds. |
 | AU-4 | customer | A billing officer approves a correction of up to USD 40.00. The billing manager approves a larger one. |
 | AU-5 | customer | The credit manager decides on a disconnection. A protected household is never disconnected. |
 | AU-6 | network | A connections engineer approves a load within the headroom that approved applications have left. |
@@ -76,7 +76,7 @@ No agent holds any of the operations below. A change is made by a named person. 
 | `decide_disconnection_proposal` | change | credit manager | AU-5, AU-10, DR-1 to DR-4 | DCN-4101 to DCN-4105 |
 | `save_bill_correction` | draft | whoever prepares it, for billing staff | TS-6 | BIL-5101 to BIL-5104, BIL-5162 |
 
-Each system has a read of its rules for deciding and of the staff who hold a role in them: `get_network_decision_rules`, `get_outage_decision_rules`, `get_assets_decision_rules`, `get_meter_decision_rules` and `get_customer_decision_rules`.
+Each system has a read of its rules for deciding and of the staff who hold a role in them: `get_network_decision_rules`, `get_outage_decision_rules`, `get_assets_decision_rules`, `get_meter_decision_rules` and `get_customer_decision_rules`. They cover the changes made by staff id. `send_outage_notices` takes the name of the duty manager instead, so no rule AU covers it and no member of staff above holds the role.
 
 ### Work that crosses records
 
@@ -229,7 +229,7 @@ Every other district of every month is within allowance with the same figures: D
 
 The outage system holds 12 outages (OUT-7001 to OUT-7012), 24 calls, 9 device events of the control system, the six notice rules NR-1 to NR-6, four notice templates, the post-outage review format RVF-1, and the switching plans with the switching rules (below, under Switching plans). Every figure below is for the utility date 30 Nov 2026 and is what the service returns.
 
-Four operations are changes, each made in the name of a person: `send_outage_notices` for the duty manager, and `record_restoration_step`, `record_notice_call` and `set_outage_estimate` for the control room engineer. No agent holds one. They have a section of their own below, and `get_outage_decision_rules` gives the rules for deciding with the staff who hold each role.
+Four operations are changes, each made in the name of a person: `send_outage_notices` for the duty manager, and `record_restoration_step`, `record_notice_call` and `set_outage_estimate` for the control room engineer. No agent holds one. They have a section of their own below, and `get_outage_decision_rules` gives the rules for deciding with the staff who hold each role, for the three made by staff id.
 
 Three reads give a whole case each, in one call:
 
@@ -396,6 +396,7 @@ Each is made by a control room engineer named by staff id (AU-12): STF-208, Perr
 | OUT-7001 | 413 back | 409: 412 are off |
 | OUT-7001 | a step at 06:51, a minute before the start | 409; a step at 06:52 is allowed |
 | OUT-7001 | all 412 back at 08:04 | 409: an estimate was given at 08:05. At 08:05 it is allowed |
+| OUT-7001 | a step sent a second time, with the same time, action, device and number of customers | 409: already recorded. A step that differs in one of them is another step |
 | OUT-7001 | the device TX-641 | 409: it is not on the path of REC-1211 or below it |
 | OUT-7002, OUT-7003 | any step | 409: no device is named, so the number of customers off is not known |
 | OUT-7004 | any step | 409: restored |
@@ -424,6 +425,7 @@ With the two steps and no other change, the timeline of OUT-7001 gives three gap
 | OUT-7001, once a notice with the estimate of 11:30 is recorded | 12:30 | recorded: 60 minutes from 11:30, NR-3 asks for nothing |
 | OUT-7001, once a notice with the estimate of 11:30 is recorded | 12:31 | recorded: 61 minutes, an update is due |
 | OUT-7001, with no notice since 09:30 was given | 11:35 | recorded: 5 minutes from the estimate before and 125 from the one customers were told, so an update is due |
+| OUT-7001, once 12:30 is recorded | 12:31 | recorded: 1 minute later than the one before |
 | OUT-7001 | any estimate given at 08:04 | 409: the last estimate was given at 08:05 |
 | OUT-7001 | an estimate before the time it is given | 409 |
 | OUT-7006 | a first estimate | recorded: the row of the 179 other properties stands under NR-3 in place of NR-4 |
@@ -438,17 +440,17 @@ With the two steps and no other change, the timeline of OUT-7001 gives three gap
 | `save_outage_triage` | 422 | no row, or a mark or proposal not among the choices |
 | `save_outage_notices` | 409 | the outage is restored: no notice is prepared for a restored outage |
 | `save_outage_notices` | 422 | a row marked due now, inside the term or term missed has no text; blanks, unseen characters and a dash are no text |
-| `send_outage_notices` (change) | 409 | the outage is restored; no set of notices is saved; no saved set has the version given; that version is already recorded as sent; that version holds no notice to send, such as the set of OUT-7003; a text of blanks, unseen characters or a dash is no notice |
+| `send_outage_notices` (change) | 409 | the outage is restored; no set of notices is saved; no saved set has the version given; that version is already recorded as sent; that version holds no notice to send, such as the set of OUT-7003; every written notice of that version is already recorded, for the same rule and the same customers and, under NR-3, with the same estimate; a text of blanks, unseen characters or a dash is no notice |
 | `send_outage_notices` (change) | 422 | no `sent_by`, or one that is not the name of a person: blanks or unseen characters alone, a dash, or a word such as agent, AI agent or assistant |
 | `save_post_outage_review` | 409 | the outage is not restored |
 | `record_restoration_step`, `record_notice_call`, `set_outage_estimate` (changes) | 404 | the outage, the member of staff, the device or the usage point is not held |
 | `record_restoration_step`, `record_notice_call`, `set_outage_estimate` (changes) | 422 | a field is missing or not of its form, a time has a zone or is not in the calendar, or the staff id is blank |
 | `record_restoration_step`, `record_notice_call`, `set_outage_estimate` (changes) | 409 | the person is not a control room engineer; the outage is restored; the time is before the start or after the utility date |
-| `record_restoration_step` (change) | 409 | the outage is planned; no device is named, so the number of customers off is not known; the device is not one of the outage; the time is before the last step; more customers than are still off; the last customers back before the last entry on the record |
+| `record_restoration_step` (change) | 409 | the outage is planned; no device is named, so the number of customers off is not known; the device is not one of the outage; the same step is already recorded; the time is before the last step; more customers than are still off; the last customers back before the last entry on the record |
 | `record_notice_call` (change) | 409 | no device is named; the usage point is not off supply in the outage, or is on neither register; an answered call is already recorded; the time is not after the last call; no saved set has the version given; for planned work, the time is not on the utility date |
 | `set_outage_estimate` (change) | 409 | the outage is planned; the time given is before the last estimate or the last step; the estimate or the next update is before that time or more than 14 days after it; the same estimate given at the same time is already recorded |
 
-Every save is a draft with a version number; a second save is version 2 and the first is kept. A draft changes nothing else and is not part of a read: the reads give only `drafts_on_file`, and the lists (`list_outage_triages`, `list_outage_notices`, `list_post_outage_reviews`) give the drafts. Proposals are read as the agent writes them, with the word Proposal in front or a full stop at the end. `send_outage_notices` records which version was sent, by whom and to whom; it needs a named duty manager, sends nothing real and changes no status. With no version given it sends the latest saved version. Each written notice of the set, under NR-1, NR-3 or NR-4, is recorded among the outage's notices with the estimate it gave, so the notice case asks for it no more. After the three rows of OUT-7001 are saved and sent, the 410 other customers read no notice needed and the two phone calls are still due now: a call counts once `record_notice_call` records it. The utility has a date and no clock, so a notice carries the latest time on the outage's record (08:05 for OUT-7001), and for planned work the utility date at 00:00.
+Every save is a draft with a version number; a second save is version 2 and the first is kept. A draft changes nothing else and is not part of a read: the reads give only `drafts_on_file`, and the lists (`list_outage_triages`, `list_outage_notices`, `list_post_outage_reviews`) give the drafts. Proposals are read as the agent writes them, with the word Proposal in front or a full stop at the end. `send_outage_notices` records which version was sent, by whom and to whom; it needs a named duty manager, sends nothing real and changes no status. With no version given it sends the latest saved version. Each written notice of the set, under NR-1, NR-3 or NR-4, is recorded among the outage's notices with the estimate it gave, so the notice case asks for it no more. A notice to one customer, named by usage point, counts for that customer only: the row of the area stays due. The same notices saved again are refused with 409: on OUT-7008 the letter to the 61 customers is recorded once. A set with another estimate than the one last told goes. After the three rows of OUT-7001 are saved and sent, the 410 other customers read no notice needed and the two phone calls are still due now: a call counts once `record_notice_call` records it. The utility has a date and no clock, so a notice carries the latest time on the outage's record (08:05 for OUT-7001), and for planned work the utility date at 00:00.
 
 ### Arrivals
 
@@ -1190,6 +1192,7 @@ Three operations of this part, on accounts, bills and requests, change a record,
 | ACC-3005, USD 642.10 | taken: exactly the balance |
 | ACC-3005, USD 642.11 | 409: more than the balance |
 | ACC-3005, USD 300.00 received on 18 Nov 2026 | 409: it would reach BIL-5131, issued on 19 Nov 2026 |
+| ACC-3005, USD 300.00 received on 1 Dec 2026 | 409: after the utility date |
 | ACC-3011, USD 0.01, after the arrival of PAR-7151 | USD 49.99 is left: PAR-7151 has no options and is agreed by no one (PA-1) |
 | ACC-3012 | 409: a closed account that owes nothing |
 | the same reference a second time, on any account | 409: a payment is recorded once |
@@ -1281,8 +1284,8 @@ The arrival `register-answer` brings the life support register's answer for DCN-
 | Refusal of the decision | Status |
 |---|---|
 | The proposal or the staff id is not held | 404 |
-| No decision or a word not in the three; a blank staff id; no reasons for a later date or a withdrawal; no new date for a later date; a new date that is not a date in the form YYYY-MM-DD, is more than 365 days after the utility date or comes with another decision | 422 |
-| Not the credit manager; already decided; no saved review with the version given; a new date not after the proposed date; a rule that is not clear; a new date that is not a working day | 409 |
+| No decision or a word not in the three; a blank staff id; no reasons for a later date or a withdrawal; no new date for a later date; a new date that is not a date in the form YYYY-MM-DD or comes with another decision | 422 |
+| Not the credit manager; already decided; no saved review with the version given; a new date more than 365 days after the utility date or not after the proposed date; a rule that is not clear; a new date that is not a working day | 409 |
 
 #### Refusals and things to know
 

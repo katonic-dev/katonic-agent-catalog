@@ -275,10 +275,10 @@ def register(app, ctx: Ctx) -> None:
          "for a new date only: not a Saturday, not a Sunday and not a public holiday of Meridia. Refused, and nothing changed. "
          "With 404: the system does not hold the proposal, or does not hold the staff id. With 422: the decision is missing or is "
          "not one of the three; the staff id is missing or blank; a later date or a withdrawal is asked with no reasons; a later "
-         "date is asked with no new_date, or new_date is not a date in the form YYYY-MM-DD, is more than 365 days after the "
-         "utility date, or is sent with another decision; or a field is unknown or of the wrong form. With 409: the member of "
+         "date is asked with no new_date, or new_date is not a date in the form YYYY-MM-DD or "
+         "is sent with another decision; or a field is unknown or of the wrong form. With 409: the member of "
          "staff is not the credit manager; the proposal is already decided (AU-10); no saved review has the version given; the "
-         "new date is not after the proposed date; a rule protects the household, cannot be told or finds the notice short, and "
+         "new date is more than 365 days after the utility date or not after the proposed date; a rule protects the household, cannot be told or finds the notice short, and "
          "the refusal gives each such rule with the system's sentence; or the new date is not a working day.")
     def decide_disconnection_proposal(body: DisconnectionDecision, proposal_id: str = prop_p):
         with st.lock:
@@ -298,7 +298,7 @@ def register(app, ctx: Ctx) -> None:
                                           "The new date")
                 last = ctx.settings.utility_today + timedelta(days=DATE_AHEAD)
                 if date.fromisoformat(when) > last:
-                    raise decisions.refused(422, f"The new date of {long_date(when)} is more than {DATE_AHEAD} days after the utility date.")
+                    raise decisions.refused(409, f"The new date of {long_date(when)} is more than {DATE_AHEAD} days after the utility date.")
             elif body.new_date is not None:
                 raise decisions.refused(422, f"A new date goes with the decision to give a later date, and the decision sent is to "
                                              f"{body.decision}.")

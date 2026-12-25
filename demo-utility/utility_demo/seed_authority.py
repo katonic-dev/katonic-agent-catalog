@@ -37,7 +37,8 @@ RULES = [  # id, systems, title, roles, the rule
     ("AU-2", ["outage"], "Where the switching rules are silent", ["control manager"],
      "Where the switching rules are silent, the control manager decides and gives grounds."),
     ("AU-3", ["customer"], "Who decides on a payment arrangement", ["care agent", "team leader"],
-     "A care agent agrees a payment arrangement when every policy rule is met. A team leader decides any other, with grounds."),
+     "A care agent agrees a payment arrangement when each policy rule is met or not stated: a rule that is not stated, such as "
+     "no first payment date, does not stand in the way. A team leader decides any other, with grounds."),
     ("AU-4", ["customer"], "Who approves a corrected bill", ["billing officer", "billing manager"],
      "A billing officer approves a correction of up to USD 40.00. The billing manager approves a larger one."),
     ("AU-5", ["customer"], "Who decides on a disconnection", ["credit manager"],

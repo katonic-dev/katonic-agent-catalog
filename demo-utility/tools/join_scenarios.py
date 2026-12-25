@@ -31,6 +31,11 @@ Sections: {links}.
 """
 
 
+def anchor_of(title: str) -> str:
+    """The link to a section from its title line, which starts with ##."""
+    return "".join(c for c in title[3:].lower().replace(" ", "-") if c.isalnum() or c == "-")
+
+
 def joined() -> str:
     sections, links = [], []
     for system in ORDER:
@@ -39,10 +44,10 @@ def joined() -> str:
         title = text.splitlines()[0]
         if not title.startswith("## ") or f"(system: {system})" not in title:
             raise ValueError(f"scenarios/{system}.md must start with a line of the form '## <Title> (system: {system})'")
-        anchor = "".join(c for c in title[3:].lower().replace(" ", "-") if c.isalnum() or c == "-")
-        links.append(f"[{system}](#{anchor})")
+        links.append(f"[{system}](#{anchor_of(title)})")
         sections.append(text)
     shared = (PARTS / f"{SHARED}.md").read_text(encoding="utf-8").strip()
+    links.insert(0, f"[staff and rules](#{anchor_of(shared.splitlines()[0])})")
     return HEAD.format(links=", ".join(links)) + "\n" + "\n\n".join([shared, *sections]) + "\n"
 
 

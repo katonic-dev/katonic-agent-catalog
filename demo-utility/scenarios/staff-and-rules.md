@@ -30,7 +30,7 @@ Tomas Brennick, Halde Morrow, Oren Castell, Pia Lindqvane and Ruben Askely are a
 |---|---|---|
 | AU-1 | outage | A control engineer decides on a switching plan, and is not its author, its checker or its permit holder. |
 | AU-2 | outage | Where the switching rules are silent, the control manager decides and gives grounds. |
-| AU-3 | customer | A care agent agrees a payment arrangement when every policy rule is met. A team leader decides any other, with grounds. |
+| AU-3 | customer | A care agent agrees a payment arrangement when each policy rule is met or not stated: a rule that is not stated, such as no first payment date, does not stand in the way. A team leader decides any other, with grounds. |
 | AU-4 | customer | A billing officer approves a correction of up to USD 40.00. The billing manager approves a larger one. |
 | AU-5 | customer | The credit manager decides on a disconnection. A protected household is never disconnected. |
 | AU-6 | network | A connections engineer approves a load within the headroom that approved applications have left. |
@@ -66,7 +66,7 @@ No agent holds any of the operations below. A change is made by a named person. 
 | `decide_disconnection_proposal` | change | credit manager | AU-5, AU-10, DR-1 to DR-4 | DCN-4101 to DCN-4105 |
 | `save_bill_correction` | draft | whoever prepares it, for billing staff | TS-6 | BIL-5101 to BIL-5104, BIL-5162 |
 
-Each system has a read of its rules for deciding and of the staff who hold a role in them: `get_network_decision_rules`, `get_outage_decision_rules`, `get_assets_decision_rules`, `get_meter_decision_rules` and `get_customer_decision_rules`.
+Each system has a read of its rules for deciding and of the staff who hold a role in them: `get_network_decision_rules`, `get_outage_decision_rules`, `get_assets_decision_rules`, `get_meter_decision_rules` and `get_customer_decision_rules`. They cover the changes made by staff id. `send_outage_notices` takes the name of the duty manager instead, so no rule AU covers it and no member of staff above holds the role.
 
 ### Work that crosses records
 

@@ -302,6 +302,25 @@ def test_the_index_links_every_folder_and_nothing_that_is_not_there():
         assert (PACK / target).exists(), f"the index links {target}, which is not in the pack"
 
 
+def test_the_page_for_a_cluster_names_every_draft_of_the_operator(operator_ops):
+    """Held by an agent, a draft has its row; held by none, it is named above the table."""
+    text = (PACK / "BUILD-ON-A-CLUSTER.md").read_text(encoding="utf-8")
+    held = {op for path in AGENT_FILES for op in named_operations(load(path))}
+    for op, facts in operator_ops.items():
+        if facts["writes"] and not facts["changes_a_record"]:
+            assert (f"| `{op}` | " in text) is (op in held) and f"`{op}`" in text, f"{op}: run python tools/make_cluster_page.py"
+
+
+@pytest.mark.parametrize("agent, change", [
+    ("contractor-permit-to-work-check", "issue_contractor_permit"), ("disconnection-review", "decide_disconnection_proposal"),
+    ("new-connection-application-check", "decide_connection_application"),
+    ("payment-arrangement-assessment", "decide_arrangement_request")])
+def test_a_workflow_does_not_deny_the_change_a_member_of_staff_makes(agent, change, operator_ops):
+    text = (AGENTS / agent / "workflow.yaml").read_text(encoding="utf-8")
+    assert operator_ops[change]["changes_a_record"] and "no operation of the utility" not in text
+    assert "is a change of the utility made by a named member of staff" in text or "recorded by a change of the utility" in text
+
+
 def test_the_health_route_answers(operator_ops):
     client = TestClient(create_app(make_env()))
     assert client.get("/health").status_code == 200 and client.get("/network/feeders", headers=H).status_code == 200

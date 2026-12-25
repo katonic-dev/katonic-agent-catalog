@@ -211,8 +211,8 @@ def test_a_new_date_out_of_form_or_out_of_range_is_refused(on):
     client, store = on()
     for bad in ("2026-12-07T09:00", "2026-12-07Z", "20261207", "2027-02-29", "7 Dec 2026", "0000-01-01", "9" * 300):
         refused(client, store, path_of("DCN-4104"), body("give a later date", new_date=bad), 422, "The new date is a date of the calendar")
-    refused(client, store, path_of("DCN-4104"), body("give a later date", new_date="9999-12-31"), 422, "more than 365 days")
-    refused(client, store, path_of("DCN-4104"), body("give a later date", new_date="2027-12-01"), 422, "more than 365 days")
+    refused(client, store, path_of("DCN-4104"), body("give a later date", new_date="9999-12-31"), 409, "more than 365 days")
+    refused(client, store, path_of("DCN-4104"), body("give a later date", new_date="2027-12-01"), 409, "more than 365 days")
     for early in ("0001-01-01", "2026-12-02", "2026-12-03"):
         refused(client, store, path_of("DCN-4104"), body("give a later date", new_date=early), 409, "is not after the proposed date of 3 Dec 2026")
     done(client, "DCN-4104", body("give a later date", new_date="2027-11-30"))

@@ -28,6 +28,13 @@ def test_the_page_is_what_the_script_writes():
     assert page() == module.joined(), "run: python tools/join_scenarios.py"
 
 
+def test_the_list_of_sections_links_every_section_in_its_order():
+    text = page()
+    links = re.findall(r"\(#([^)]+)\)", next(line for line in text.splitlines() if line.startswith("Sections: ")))
+    assert links == [joiner().anchor_of(line) for line in text.splitlines() if line.startswith("## ")]
+    assert links[0] == "staff-and-the-rules-for-deciding"
+
+
 def test_every_case_of_a_built_area_is_on_the_page():
     text = page()
     for case in CASES:

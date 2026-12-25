@@ -141,6 +141,7 @@ Three operations of this part, on accounts, bills and requests, change a record,
 | ACC-3005, USD 642.10 | taken: exactly the balance |
 | ACC-3005, USD 642.11 | 409: more than the balance |
 | ACC-3005, USD 300.00 received on 18 Nov 2026 | 409: it would reach BIL-5131, issued on 19 Nov 2026 |
+| ACC-3005, USD 300.00 received on 1 Dec 2026 | 409: after the utility date |
 | ACC-3011, USD 0.01, after the arrival of PAR-7151 | USD 49.99 is left: PAR-7151 has no options and is agreed by no one (PA-1) |
 | ACC-3012 | 409: a closed account that owes nothing |
 | the same reference a second time, on any account | 409: a payment is recorded once |

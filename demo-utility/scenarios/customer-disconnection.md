@@ -51,8 +51,8 @@ The arrival `register-answer` brings the life support register's answer for DCN-
 | Refusal of the decision | Status |
 |---|---|
 | The proposal or the staff id is not held | 404 |
-| No decision or a word not in the three; a blank staff id; no reasons for a later date or a withdrawal; no new date for a later date; a new date that is not a date in the form YYYY-MM-DD, is more than 365 days after the utility date or comes with another decision | 422 |
-| Not the credit manager; already decided; no saved review with the version given; a new date not after the proposed date; a rule that is not clear; a new date that is not a working day | 409 |
+| No decision or a word not in the three; a blank staff id; no reasons for a later date or a withdrawal; no new date for a later date; a new date that is not a date in the form YYYY-MM-DD or comes with another decision | 422 |
+| Not the credit manager; already decided; no saved review with the version given; a new date more than 365 days after the utility date or not after the proposed date; a rule that is not clear; a new date that is not a working day | 409 |
 
 #### Refusals and things to know
 

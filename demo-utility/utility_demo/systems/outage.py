@@ -104,7 +104,7 @@ def read_time(text: str, what: str) -> str:
 
 
 def from_start(minutes: int) -> str:
-    return f"{minutes} minutes after the start" if minutes >= 0 else f"{-minutes} minutes before the start"
+    return f"{_minutes(minutes)} after the start" if minutes >= 0 else f"{_minutes(-minutes)} before the start"
 
 
 def was_answered(call: dict) -> bool:
@@ -118,6 +118,15 @@ def _and(items: list[str]) -> str:
 
 def _plural(n: int, word: str) -> str:
     return f"{n:,} {word}{'' if n == 1 else 's'}"
+
+
+def _minutes(n: int) -> str:
+    return f"{n} minute{'' if n == 1 else 's'}"
+
+
+def moved_words(moved: int) -> str:
+    """How far an estimate stands from the one before it."""
+    return f"{_minutes(abs(moved))} {'later' if moved > 0 else 'earlier'}" if moved else "the same as the one before"
 
 
 # ------------------------------------------------------------------ request bodies
@@ -553,22 +562,35 @@ def build(ctx: Ctx):
             out.append({**e, "moved_minutes_from_the_one_before": moved, "moved_by_more_than_60_minutes": big,
                         "sentence": (f"Estimate {clock(e['estimated_restoration'])} on {long_date(e['estimated_restoration'])}, "
                                      f"given at {clock(e['given_at'])}." if moved is None else
+                                     f"Estimate {clock(e['estimated_restoration'])} given again at {clock(e['given_at'])}, "
+                                     f"{moved_words(0)}. NR-3 asks for no update." if not moved else
                                      f"Estimate moved from {clock(prev['estimated_restoration'])} to "
-                                     f"{clock(e['estimated_restoration'])} at {clock(e['given_at'])}: {abs(moved)} minutes "
-                                     f"{'later' if moved >= 0 else 'earlier'}. "
+                                     f"{clock(e['estimated_restoration'])} at {clock(e['given_at'])}: "
+                                     f"{moved_words(moved)}. "
                                      + (f"That is more than {UPDATE_MINUTES} minutes, so NR-3 asks for an update." if big else
                                         f"That is not more than {UPDATE_MINUTES} minutes, so NR-3 asks for no update."))})
             prev = e
         return out
 
-    def estimate_told(o: dict) -> str | None:
-        """The estimate the last notice under NR-3 gave customers: the one kept with the notice, else the one in force when it went."""
-        last = next((n for n in reversed(sorted(o.get("notices_sent", []), key=lambda n: n["sent_at"])) if n["rule_id"] == "NR-3"), None)
+    def last_notice(o: dict, rule_id: str, uid: str | None = None) -> dict | None:
+        """The last notice recorded under a rule: to the area, or to the one customer whose usage point is given."""
+        return next((n for n in reversed(sorted(o.get("notices_sent", []), key=lambda n: n["sent_at"]))
+                     if n["rule_id"] == rule_id and n.get("usage_point_id") == uid), None)
+
+    def estimate_told(o: dict, uid: str | None = None) -> str | None:
+        """The estimate the last notice under NR-3 gave the area, or one customer: the one kept with the notice, else the one in
+        force when it went. A notice to one customer tells nobody else."""
+        last = last_notice(o, "NR-3", uid)
         if last is None:
             return None
         if "estimated_restoration" in last:
             return last["estimated_restoration"]
         return next((e["estimated_restoration"] for e in reversed(o.get("estimates", [])) if e["given_at"] <= last["sent_at"]), None)
+
+    def already_told(o: dict, notice: dict) -> bool:
+        """Whether the last notice under the same rule to the same customers says what this one says: under NR-3, the same estimate."""
+        rid, uid = notice["rule_id"], notice.get("usage_point_id")
+        return last_notice(o, rid, uid) is not None and (rid != "NR-3" or estimate_told(o, uid) == notice["estimated_restoration"])
 
     def notice_case(o: dict) -> dict:
         start, oid = o["start"], o["id"]
@@ -727,7 +749,7 @@ def build(ctx: Ctx):
                                "last_time_to_call": limit})
                 if made:
                     called(u, "NR-2", "phone call", f"{u['id']} is registered for life support. The phone call under NR-2 was made at "
-                           f"{clock(made['called_at'])}, {mins} minutes after the start, "
+                           f"{clock(made['called_at'])}, {from_start(mins)}, "
                            + (f"within the {LIFE_SUPPORT_MINUTES} minutes." if mins <= LIFE_SUPPORT_MINUTES else
                               f"later than the {LIFE_SUPPORT_MINUTES} minutes.") + " No other is asked for.")
                 else:
@@ -740,7 +762,7 @@ def build(ctx: Ctx):
                              "life_support_usage_points": calls2,
                              "sentence": ("Registered for life support behind " + dev + ": " + "; ".join(
                                  f"{c['usage_point_id']} ({c['premises']}), " + (
-                                     f"called at {clock(c['called_at'])}, {c['minutes_from_the_start']} minutes after the start"
+                                     f"called at {clock(c['called_at'])}, {from_start(c['minutes_from_the_start'])}"
                                      if c["called_at"] else "no answered phone call recorded" if unanswered_at(o, c["usage_point_id"])
                                      else "no phone call recorded") for c in calls2)
                                           + f". NR-2 asks for a call by {clock(limit)}, {LIFE_SUPPORT_MINUTES} minutes after the "
@@ -749,29 +771,32 @@ def build(ctx: Ctx):
             priority = ls
             group_words = f"the {(o.get('customers_affected') or 0) - len(ls):,} {'other ' if ls else ''}customers behind {dev}"
 
-        # NR-3 and NR-4: the area notice
+        # NR-3 and NR-4: the area notice. A notice to one customer does not stand for it.
+        to_area = [n for n in sent if not n.get("usage_point_id")]
+        area = " to the area" if len(to_area) < len(sent) else ""
         if held:
             silent("NR-4", f"An estimate is held on {oid}, so NR-3 applies and not NR-4.")
             last_move = ests[-1]["moved_minutes_from_the_one_before"]
             told = estimate_told(o)
             since = minutes_between(told, held["estimated_restoration"]) if told else None
-            if not sent:
-                need, words = "first notice", (f"An estimate of {clock(held['estimated_restoration'])} is held and no notice is "
+            if not to_area:
+                need, words = "first notice", (f"An estimate of {clock(held['estimated_restoration'])} is held and no notice{area} is "
                                                 "recorded. NR-3: a notice by each customer's chosen channel is due now.")
             elif told is None:
-                need, words = "first notice", (f"An estimate of {clock(held['estimated_restoration'])} is held and no notice recorded "
+                need, words = "first notice", (f"An estimate of {clock(held['estimated_restoration'])} is held and no notice{area} recorded "
                                                 "gives a restoration time. NR-3: a notice by each customer's chosen channel is due now.")
             elif abs(since) > UPDATE_MINUTES and since == last_move:
                 need, words = "update", (f"The estimate moved by {abs(since)} minutes at {clock(ests[-1]['given_at'])}, more "
-                                         f"than {UPDATE_MINUTES}, and no notice is recorded since. NR-3: an update by each "
+                                         f"than {UPDATE_MINUTES}, and no notice{area} is recorded since. NR-3: an update by each "
                                          "customer's chosen channel is due now.")
             elif abs(since) > UPDATE_MINUTES:
                 away = (f"{abs(since)} minutes from {clock(told)} on {long_date(told)}, the estimate customers were last told")
                 need, words = "update", (f"The estimate held, {clock(held['estimated_restoration'])}, is {away}: more than "
                                          f"{UPDATE_MINUTES}. NR-3: an update by each customer's chosen channel is due now.")
                 if not ests[-1]["moved_by_more_than_60_minutes"]:
-                    ests[-1]["sentence"] = (f"Estimate moved to {clock(held['estimated_restoration'])} at {clock(held['given_at'])}: "
-                                            f"{abs(last_move)} minutes {'later' if last_move >= 0 else 'earlier'}. It is {away}. That is "
+                    ests[-1]["sentence"] = (f"Estimate {'moved to ' if last_move else ''}{clock(held['estimated_restoration'])} "
+                                            f"{'' if last_move else 'given again '}at {clock(held['given_at'])}"
+                                            f"{':' if last_move else ','} {moved_words(last_move)}. It is {away}. That is "
                                             f"more than {UPDATE_MINUTES} minutes, so NR-3 asks for an update.")
             else:
                 need, words = None, ("A notice is recorded and the estimate has not moved by more than "
@@ -789,8 +814,8 @@ def build(ctx: Ctx):
         else:
             silent("NR-3", f"No estimate of restoration is held on {oid}, so NR-4 applies and not NR-3.")
             nxt = o.get("next_update_at")
-            if not sent:
-                words = (f"No estimate of restoration is held and no notice is recorded. NR-4: the notice gives the time of the "
+            if not to_area:
+                words = (f"No estimate of restoration is held and no notice{area} is recorded. NR-4: the notice gives the time of the "
                          + (f"next update, {clock(nxt)} on {long_date(nxt)}, " if nxt else "next update (no time is recorded on the "
                             "outage), ") + "and no restoration time. It is due now.")
                 row(group_words, None, "each customer's chosen channel", "NR-4", "now", "due now", "TPL-U2", words)
@@ -916,7 +941,7 @@ def build(ctx: Ctx):
             add(e["given_at"], f"Estimate of restoration {clock(e['estimated_restoration'])} given by {e['given_by']}.",
                 f"{oid} estimates", "estimate")
         for n in o.get("notices_sent", []):
-            add(n["sent_at"], f"Notice under {n['rule_id']} ({n['template_id']}) to {n['customers']:,} customers by "
+            add(n["sent_at"], f"Notice under {n['rule_id']} ({n['template_id']}) to {_plural(n['customers'], 'customer')} by "
                               f"{n['channel']}, {from_start(minutes_between(start, n['sent_at']))}. {n['what']}",
                 f"{oid} notices", "notice")
 
@@ -964,12 +989,12 @@ def build(ctx: Ctx):
             against = minutes_between(est, s["at"]) if est else None
             gap = None
             if est and s["customers_restored"] and against > 0:
-                gap = (f"Supply to {s['customers_restored']:,} customers came back at {clock(s['at'])}, {against} minutes after the "
+                gap = (f"Supply to {_plural(s['customers_restored'], 'customer')} came back at {clock(s['at'])}, {_minutes(against)} after the "
                        f"estimate of {clock(est)}.")
                 gaps.append({"rule_id": None, "figure": against, "sentence": gap})
             step_rows.append({**s, "minutes_from_the_start": mins, "customer_minutes": cm, "estimate_in_force": est,
                               "minutes_after_the_estimate": against})
-            what = s["action"] + (f"; {s['customers_restored']:,} customers back, {mins} minutes after the start"
+            what = s["action"] + (f"; {_plural(s['customers_restored'], 'customer')} back, {from_start(mins)}"
                                   if s["customers_restored"] else "; no customer back at this step")
             add(s["at"], what + ".", s.get("device_event_id") or s["recorded_by"], "restoration step", gap)
 
@@ -980,9 +1005,9 @@ def build(ctx: Ctx):
                      if last_back else None,
                      "sentence": (f"Estimate {clock(e['estimated_restoration'])}, given at {clock(e['given_at'])}. The last "
                                   f"customers were back at {clock(last_back)}: "
-                                  + (f"{minutes_between(e['estimated_restoration'], last_back)} minutes after the estimate."
+                                  + (f"{_minutes(minutes_between(e['estimated_restoration'], last_back))} after the estimate."
                                      if minutes_between(e["estimated_restoration"], last_back) > 0 else
-                                     f"{-minutes_between(e['estimated_restoration'], last_back)} minutes before the estimate."
+                                     f"{_minutes(-minutes_between(e['estimated_restoration'], last_back))} before the estimate."
                                      if minutes_between(e["estimated_restoration"], last_back) < 0 else "at the estimate.")
                                   if last_back else "No customer is recorded back yet.")} for e in ests]
         notices = sorted(o.get("notices_sent", []), key=lambda n: n["sent_at"])
@@ -1001,8 +1026,8 @@ def build(ctx: Ctx):
                 "sentence": (f"{oid} is not restored. A post-outage review is prepared once it is. The timeline so far is given; "
                              "the customer minutes interrupted cannot be told until supply is back.")},
                 "review_format": fmt}
-        steps_words = "; ".join(f"{s['customers_restored']:,} customers back at {clock(s['at'])} after {s['minutes_from_the_start']} "
-                                f"minutes, {s['customer_minutes']:,} customer minutes" for s in step_rows if s["customers_restored"])
+        steps_words = "; ".join(f"{_plural(s['customers_restored'], 'customer')} back at {clock(s['at'])} after "
+                                f"{_minutes(s['minutes_from_the_start'])}, {_plural(s['customer_minutes'], 'customer minute')}" for s in step_rows if s["customers_restored"])
         return {**received(o), "added_by_the_utility": {
             "utility_date": today().isoformat(), "restored": True, "minutes_from_start_to_end": minutes_between(start, end),
             "timeline": rows, "restoration_steps_worked_out": step_rows,
@@ -1222,11 +1247,13 @@ def build(ctx: Ctx):
          "held for the duty manager and not for an agent; the wrapper of Customer Outage Notification calls it only after the duty "
          "manager approves. The simulated utility sends nothing real: it records on the outage which version was sent, by whom, "
          "when, and to which parties. Each written notice of the set, under NR-1, NR-3 or NR-4, is also recorded among the notices "
-         "of the outage, so the notice case asks for it no more. The utility has a date and no clock: a notice carries the latest "
+         "of the outage, so the notice case asks for it no more. A notice to one customer, named by usage point, counts for that "
+         "customer only. The utility has a date and no clock: a notice carries the latest "
          "time on the outage's record, and for planned work the utility date at 00:00. A phone call in the set is not recorded as "
          "made: record_notice_call does that. With no version given, the latest saved version is sent. Refused with 409, and nothing "
          "changed, when the outage is restored, when no set of notices is saved, when no saved set has the version given, when that version is already "
-         "recorded as sent, or when that version holds no notice to send. Refused with 422, and nothing changed, "
+         "recorded as sent, when that version holds no notice to send, or when every written notice of it is already recorded: the "
+         "last notice under the same rule to the same customers, and under NR-3 with the same estimate. Refused with 422, and nothing changed, "
          "when no name of a person is given: blanks are not a name, and neither is agent, AI agent or assistant. It "
          "changes no status and restores nothing.")
     def send_outage_notices(body: SendNotices, outage_id: str = out_p):
@@ -1253,6 +1280,10 @@ def build(ctx: Ctx):
             if not told:
                 raise conflict(f"Version {version} of the notices of {o['id']} holds no notice to send. Nothing was sent or changed.")
             notices = written_notices(o, draft)
+            if notices and all(already_told(o, n) for n in notices):
+                raise conflict(f"Every written notice of version {version} is already recorded on {o['id']}, for the same rule and the "
+                               "same customers" + (", with the same estimate" if any(n["rule_id"] == "NR-3" for n in notices) else "")
+                               + ". A phone call is recorded with record_notice_call. Nothing was sent or changed.")
             record = {"draft_version": version, "sent_by": sent_by, "role": "duty manager", "sent_at": now_iso(),
                       "parties_told": told, "notice_count": len(told), "written_notices_recorded": len(notices)}
             o.setdefault("notice_sets_sent", []).append(record)
@@ -1299,7 +1330,8 @@ def build(ctx: Ctx):
          "status. Refused, and nothing changed: with 404 when the outage, the member of staff or the device is not held; with 422 "
          "when a field is missing or not of its form, or the action is blank; with 409 when the person is not a control room "
          "engineer, when the outage is restored or planned, when the number of customers off is not known (no device is named on "
-         "the outage), when the device is not on the outage's path or below it, when the time is before the start or the last step "
+         "the outage), when the device is not on the outage's path or below it, when a step with the same time, action, device and "
+         "number of customers is already recorded, when the time is before the start or the last step "
          "or after the utility date, when more customers are given than are still off, and when the last customers would be back "
          "before a call, an estimate or a notice already on the outage's record.")
     def record_restoration_step(body: RestorationStep, outage_id: str = out_p):
@@ -1319,6 +1351,10 @@ def build(ctx: Ctx):
             if device:
                 check_device(o, device)
             steps = o["restoration_steps"]
+            if any((s["at"], _flat(s["action"]), s.get("device_id"), s["customers_restored"])
+                   == (when, _flat(action), device, body.customers_restored) for s in steps):
+                raise decisions.refused(409, f"The step at {long_time(when)}, {action}, with {_plural(body.customers_restored, 'customer')} "
+                                             f"back, is already recorded on {oid}. A step is recorded once.")
             not_before(when, "The step", o["start"], f"the start of {oid}")
             if steps:
                 not_before(when, "The step", max(s["at"] for s in steps), f"the last step on {oid}")
@@ -1420,7 +1456,7 @@ def build(ctx: Ctx):
             words = f"NR-2's last day for the call is {long_date(last)}: " + ("the call is inside the term." if within else "the term was missed.")
         else:
             within = mins <= LIFE_SUPPORT_MINUTES
-            words = f"That is {mins} minutes after the start: " + (
+            words = f"That is {from_start(mins)}: " + (
                 f"within the {LIFE_SUPPORT_MINUTES} minutes of NR-2." if within else f"later than the {LIFE_SUPPORT_MINUTES} minutes of NR-2.")
         return {"applied": True, "kind": "change", "outage_id": oid, "phone_call": call, "rule_id": rule,
                 "minutes_from_the_start": None if planned else mins, "within_the_term": within,
@@ -1475,8 +1511,8 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "change", "outage_id": oid, "estimate": record, "next_update_at": o["next_update_at"],
                 "moved_minutes_from_the_one_before": moved, "notice_due": nr3.get("notice_due"),
                 "message": (f"The estimate of {clock(estimate)} on {long_date(estimate)}, given at {clock(given)}, is recorded on {oid} by "
-                            f"{person['name']}. " + (f"It is {abs(moved)} minutes {'later' if moved >= 0 else 'earlier'} than the one "
-                                                     "before. " if moved is not None else "") + nr3["sentence"] + " No customer was told.")}
+                            f"{person['name']}. " + ("" if moved is None else f"It is {moved_words(moved)}. " if not moved else
+                                                     f"It is {moved_words(moved)} than the one before. ") + nr3["sentence"] + " No customer was told.")}
 
     # ------------------------------------------------------------ timeline and review
     @reg(app, "get", "/outages/{outage_id}/timeline", "get_outage_timeline", "Get the timeline of an outage for its review",
@@ -1531,7 +1567,8 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "draft", "outage_id": o["id"], "draft": v,
                 "message": f"Review version {v['version']} is saved on {o['id']} as a draft. The outage itself is unchanged."}
 
-    decisions.rules_read(app, ctx, KEY)
+    decisions.rules_read(app, ctx, KEY, "One change is not among them: send_outage_notices takes the name of the duty manager who "
+                                        "approved the notices, and no staff id. ")
     outage_switching.register(app, ctx)
     outage_reliability.register(app, ctx)
     return app
