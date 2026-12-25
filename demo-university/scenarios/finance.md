@@ -130,3 +130,16 @@ Table heading `Draft withdrawal fee liability check. For the student finance off
 | WDL-7805 | An award for a term begun. | WFR-2 refund due: "A liability of USD 2,312.50 less payments of USD 2,000.00 and awards of USD 500.00 for terms begun leaves USD 187.50 paid over, a refund for the student finance officer to consider. No refund is paid." Every other row: liable, no award to return. Proposal: `for the student finance officer, a refund to consider`. |
 
 - `get_withdrawal_fee_review` with `WDL-7899` answers 404: "No withdrawal with id WDL-7899. The finance system holds no withdrawal with that id. Nothing else was looked up and nothing was saved."
+
+### Decisions
+
+`get_finance_decision_rules` gives the decision rules FDR-1 to FDR-6: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role. FDR-5 gives its limit of authority under `limits`.
+
+| Rule | Title | What it says |
+|---|---|---|
+| FDR-1 | Posting a payment | The student finance officer posts a bank line once, whole, to the fee account it is held on. |
+| FDR-2 | Crediting an award | The student finance officer credits an award up to the amount notified for the fee account. The system works out what is short. |
+| FDR-3 | Sending a reply | The student finance officer sends a reply to an enquiry once, when every topic asked about agrees with the records and none is to be settled or confirmed first. |
+| FDR-4 | Reversing an entry | No entry on a fee account is deleted. The student finance manager reverses a payment or a credit, once, with a reason. |
+| FDR-5 | Authority over a refund | The student finance officer approves a refund of up to USD 1,000.00, exactly USD 1,000.00 included. A larger one needs the student finance manager. |
+| FDR-6 | Settling a withdrawal | A withdrawal is settled once, from the saved check, and that check agrees with the records at the time. |

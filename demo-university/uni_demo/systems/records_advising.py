@@ -15,7 +15,7 @@ MARKS = ("on track", "credits short", "deadlines due", "none due", "hold", "no h
          "cannot tell")
 PROPOSALS = ("for the advisor, a record to confirm", "for the advisor, the brief ready")
 DRAFTS = {"brief_drafts": "advising_briefs"}
-DECIDED = ("approved", "refused", "withdrawn", "closed")
+DECIDED = ("approved", "granted", "refused", "withdrawn", "closed")
 
 
 def install(app, ctx: Ctx):

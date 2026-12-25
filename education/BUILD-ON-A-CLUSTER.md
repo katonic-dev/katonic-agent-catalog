@@ -38,10 +38,10 @@ In Control Room, Tools, import `<university>/<system>/openapi.json` once for eac
 
 | Connection | Tools |
 |---|---|
-| `Corrowdale demo university: records` | 63 |
-| `Corrowdale demo university: admissions` | 25 |
-| `Corrowdale demo university: timetabling` | 16 |
-| `Corrowdale demo university: finance` | 20 |
+| `Corrowdale demo university: records` | 64 |
+| `Corrowdale demo university: admissions` | 26 |
+| `Corrowdale demo university: timetabling` | 17 |
+| `Corrowdale demo university: finance` | 21 |
 | `Corrowdale demo university: welfare` | 6 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.

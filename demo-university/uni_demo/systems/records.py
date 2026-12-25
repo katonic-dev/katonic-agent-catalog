@@ -8,6 +8,7 @@ from fastapi import Path, Query
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_date, whole_years_on
 from ..seed_records import name_of, programme_of, school_of, staff_of, student_of
+from .decisions import decision_rules_read
 from .shared import flat, words
 
 KEY = "records"
@@ -107,6 +108,9 @@ def build(ctx: Ctx):
                             "The register holds no member of staff with that id. Nothing else was looked up.")
         school = school_of(d(), x.get("school_id"))
         return {**x, "added_by_the_university": {"school": school["name"] if school else "a central office"}}
+
+    decision_rules_read(app, st, path="/decisions/rules", op="get_records_decision_rules",
+                        rule_set="rc_decision_rules", of_what="student records")
 
     for part in PARTS:
         part.install(app, ctx)

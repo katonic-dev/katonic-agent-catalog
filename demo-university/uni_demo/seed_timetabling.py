@@ -75,6 +75,7 @@ TIMETABLES = [
 def build_timetabling(today: date) -> dict:
     from .seed_adjustments import build_adjustments
     from .seed_exams import build_exams
+    from .seed_timetabling_decisions import build_timetabling_decisions
     from .seed_workload import build_workload
     return {
         "tt_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
@@ -85,6 +86,7 @@ def build_timetabling(today: date) -> dict:
         **build_workload(today),
         **build_exams(today),
         **build_adjustments(today),
+        **build_timetabling_decisions(today),
     }
 
 

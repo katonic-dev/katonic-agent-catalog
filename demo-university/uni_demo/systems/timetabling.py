@@ -10,6 +10,7 @@ from fastapi import Path
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_date
 from ..seed_records import school_of, who
+from .decisions import decision_rules_read
 from .shared import draft_operations, join, measure, plural, received_only, worked
 
 KEY = "timetabling"
@@ -167,6 +168,9 @@ def build(ctx: Ctx):
                      for_whom="timetabling officer", marks=MARKS, proposals=PROPOSALS,
                      item_words="a timetabling rule", model_name="ClashReview",
                      unchanged="The timetable is unchanged; no event is moved and no room is booked.")
+
+    decision_rules_read(app, st, path="/decisions/rules", op="get_timetabling_decision_rules",
+                        rule_set="tt_decision_rules", of_what="timetabling")
 
     for part in PARTS:
         part.install(app, ctx)

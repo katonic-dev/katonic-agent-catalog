@@ -11,6 +11,7 @@ from fastapi import Path
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date, long_time, one_place, whole_years_on
 from ..seed_records import programme_of
+from .decisions import decision_rules_read
 from .shared import draft_operations, join, measure, received_only, worked
 
 KEY = "admissions"
@@ -217,6 +218,9 @@ def build(ctx: Ctx):
                      for_whom="admissions tutor", marks=CHECK_MARKS, proposals=CHECK_PROPOSALS,
                      item_words="an entry requirement", model_name="ApplicationCheck",
                      unchanged="The application and its status are unchanged; no offer is made and nothing is rejected.")
+
+    decision_rules_read(app, st, path="/decisions/rules", op="get_admissions_decision_rules",
+                        rule_set="ad_decision_rules", of_what="admissions")
 
     for part in PARTS:
         part.install(app, ctx)
