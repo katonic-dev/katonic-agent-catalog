@@ -8,7 +8,7 @@ import json
 import pytest
 
 from conftest import H
-from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
+from test_workflow_steps import AGENTS, FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
 
 DND = "demurrage-and-detention-review"
 if DND not in FORMS:
@@ -158,6 +158,20 @@ def test_dnd_a_contract_silent_on_public_holidays_gives_both_figures(client):
     *_, args, saved, reply = dnd_run(client, "DND-5304")
     text = args["reply_text"]
     assert "The contract says nothing about public holidays" in text and "USD 200.00" in text and "USD 160.00" in text
+
+
+def test_dnd_a_figure_above_the_invoice_is_settled_by_the_commercial_manager(client, store):
+    """Not a test of tests.yaml: no case held bills less than its days give. The run writes the review with the held words."""
+    store.data["tm_dispute_cases"]["DND-5302"]["invoice"]["total"] = 600.0
+    *_, args, saved, reply = dnd_run(client, "DND-5302")
+    assert args["proposal"] == "for the commercial manager, the rules do not cover it"
+    assert "To settle first: a figure above the invoice, rules silent." in args["summary"]
+    assert "USD 100.00 more than the invoice" in args["reply_text"]
+
+
+def test_dnd_the_send_step_names_every_refusal_of_the_operator():
+    text = " ".join((AGENTS / DND / "workflow.yaml").read_text(encoding="utf-8").replace("#", " ").split())
+    assert "a send with no draft saved, and any send on a case already answered" in text
 
 
 def test_dnd_the_reply_is_recorded_as_sent_only_after_the_approval_with_the_version_this_run_saved(client):

@@ -34,8 +34,8 @@ steps:
     tool: send_dispute_reply
     # What this step needs: the version of the saved draft. The Code step "Take the version" reads it from the save's
     # own answer and prints it as JSON, and the send takes it from there. The operator refuses with 409 a version no
-    # saved draft has, a version already recorded as sent, and a send with no draft saved, and with 422 a send with no
-    # name.
+    # saved draft has, a version already recorded as sent, a send with no draft saved, and any send on a case already
+    # answered, and with 422 a send with no name.
     needs_from_work: 'The version of the saved draft: draft_version printed by the Code step "Take the version", from the save''s answer.'
     inputs:
       case: The form's field, the case's id.

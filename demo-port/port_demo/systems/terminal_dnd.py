@@ -311,6 +311,14 @@ def register(app, ctx: Ctx) -> None:
                                 item="public holidays"))
         # the invoice and the claim
         inv_total, claimed = invoice.get("total", 0.0), claim.get("amount", 0.0)
+        above = not many and readings[0]["total"] > inv_total
+        if above:
+            rows.append(measure("DD-9", "rules silent", f"The system's figure, {usd(readings[0]['total'])}, is above the invoice "
+                                                        f"{invoice.get('number')}, {usd(inv_total)}, by "
+                                                        f"{usd(readings[0]['total'] - inv_total)}. The charge rules say nothing "
+                                                        "about an invoice that asks less than the system's figure: what follows is "
+                                                        "the commercial manager's.", "the charge rules",
+                                item="a figure above the invoice"))
         if many:
             text = "; ".join(f"{r['reading']}, {usd(r['total'])}" for r in readings)
             rows.append(measure("DD-8" if not silent_matters else "DD-5", split_mark,
@@ -341,7 +349,7 @@ def register(app, ctx: Ctx) -> None:
                                                                     f"{usd(abs(r['total'] - claimed))} "
                                                                     f"{'more' if r['total'] > claimed else 'less'}.{week}",
                                     "the customer's claim", item="the customer's claim"))
-        if silent_matters:
+        if silent_matters or above:
             proposal = SILENT
         elif many:
             proposal = DISAGREE
@@ -440,8 +448,8 @@ def register(app, ctx: Ctx) -> None:
          "day not counted with its reasons (a closure or a hold at any time that day, for demurrage; a public holiday the "
          "contract does not count; a day with two reasons taken out once), the free days used from the first day left, the "
          "chargeable days, the charge by band and the amount, then the total and its difference from the invoice and from the "
-         "claim; rule_measures, one row per container and charge, per hold, closure or holiday not counted, the invoice and the "
-         "claim, each with a standing in the words of the marks (as invoiced, differs from the invoice, not counted, claim "
+         "claim; rule_measures, one row per container and charge, per hold, closure or holiday not counted, a system's figure above "
+         "the invoice (rules silent: the charge rules say nothing about it), the invoice and the claim, each with a standing in the words of the marks (as invoiced, differs from the invoice, not counted, claim "
          "matches, claim does not match, disagree, rules silent), a sentence and a source; proposal_the_rules_give. It sends "
          "nothing and waives nothing. An id the terminal does not hold answers 404 with the id written out.")
     def get_dispute_review(case_id: str = dnd_p):
