@@ -7,7 +7,8 @@ For a declaration the system works out each required data element held or blank,
 freight plus insurance) against the declared value, the heading's row in the tariff, the package count, quantity and gross
 weight against the packing list and the issued transport document, the origin on each document by the country list, whether
 a certificate of origin is in date on the date drafted, whether a restricted heading has a permit, and the duty and import
-tax. The check is saved as a draft. Nothing here changes a heading, files, amends or releases anything.
+tax. The check is saved as a draft. The customs broker supervisor's filing is the one change here: it rests on a saved check and
+on the same measures. Nothing changes a heading, amends a declaration or releases anything.
 """
 
 from __future__ import annotations
@@ -20,11 +21,12 @@ from pydantic import Field, field_validator
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_customs import (BROKER_TEAM, CU2_TOLERANCE, CU5_TOLERANCE, DATA_ELEMENTS, IMPORT_TAX_RATE, PREFERENCE_COUNTRY,
                             PREFERENCE_NAME, add_months)
+from ..seed_authority import BROKER_SUPERVISOR
 from ..seed_registry import named, party_of
 from . import customs_documents, customs_freezone, customs_guide, customs_holds, decisions
 from .customs_shared import (cents, country_by_the_list, date_text, dec, is_blank, n, pct_text, per_cent, rate_text, usd,
                              within)
-from .terminal_shared import DraftModel, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
+from .terminal_shared import DraftModel, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, visible, words
 
 KEY = "customs"
 TITLE = "Customs"
@@ -42,6 +44,7 @@ PROPOSAL = Literal["for the customs broker supervisor, ready to file", "back to 
                    "for the customs broker supervisor, the records disagree",
                    "for the customs broker supervisor, warnings to weigh",
                    "for the customs broker supervisor, the rules are silent"]
+NOT_FILED = "Nothing was filed."
 
 
 class CheckRow(DraftModel):
@@ -77,6 +80,22 @@ class DeclarationCheck(DraftModel):
     @classmethod
     def _proposal_as_written(cls, value):
         return clean_proposal(value, PROPOSAL.__args__)
+
+
+class Filing(decisions.DecisionModel):
+    filed_by: str = decisions.staff_field(BROKER_SUPERVISOR)
+    draft_version: int | None = decisions.version_field()
+    rate_basis: Literal["general", "preference"] | None = Field(None, description=(
+        "The rate the declaration is filed at: general or preference. Needed where the check works the duty out at both, a "
+        "preference claimed and not supported (CU-6). Elsewhere one rate applies: leave it empty."))
+    grounds: str = Field("", description="Why it is filed although the check gives a warning. Needed with any warning. May be "
+                                         "left empty where the check gives none.")
+    note: str = decisions.note_field()
+
+    @field_validator("rate_basis", mode="before")
+    @classmethod
+    def _blank_is_none_given(cls, value):
+        return None if isinstance(value, str) and not visible(value) else value
 
 
 # where the value of each data element stands on the other documents: (document, how to read it)
@@ -116,12 +135,16 @@ def build(ctx: Ctx):
         "Zone Bonded Warehouse (WHS-41) with its stock lines, movements, count calendar and the stock rules FZ-1 to FZ-9; and "
         "the customer service guide, forty numbered sections CG-1 to CG-40. It reads the fixed register and the terminal's "
         "dangerous goods class table, and changes neither. The system does the sums: every customs value, difference, per cent, "
-        "duty, tax, weight and balance is a figure it returns. Saves are drafts. Nothing here changes a heading, files or amends "
-        "a declaration, corrects a document, adjusts stock, approves a loss or sends anything."))
+        "duty, tax, weight and balance is a figure it returns. Saves are drafts. Two operations are changes, each made in the name "
+        "of a member of staff: the filing of a declaration, and the decision on a recorded loss in the free zone. Nothing here "
+        "changes a heading, amends a declaration, corrects a document, changes a counted balance or sends anything."))
     st = ctx.store
 
     def d() -> dict:
         return st.data
+
+    def today() -> str:
+        return st.settings.port_today.isoformat()
 
     dec_p = Path(..., description="The declaration's id, for example DEC-6101.")
 
@@ -454,7 +477,7 @@ def build(ctx: Ctx):
             "rule_measures": m["rows"],
             "standings_sentence": standings_sentence(m["rows"]),
             "proposal_the_rules_give": m["proposal"],
-            "note": "The system never changes, chooses or suggests a heading, and files or amends nothing. The customs broker "
+            "note": "The check never changes, chooses or suggests a heading, and files or amends nothing. The customs broker "
                     "supervisor decides.",
         }}
 
@@ -494,7 +517,8 @@ def build(ctx: Ctx):
          "List the import declarations as held: id, state (drafted or filed), declarant, importer_id, consignor_id, "
          "country_of_origin as written, description, tariff_heading (empty when blank), packages, quantity, gross_weight_kg, "
          "invoice, freight, insurance, terms_of_sale, transport_document_reference, customs_value_declared, procedure, "
-         "preference_claimed, certificate_of_origin, import_permit, dangerous_goods, drafted_on, filed_on and document_set_id. "
+         "preference_claimed, certificate_of_origin, import_permit, dangerous_goods, drafted_on, filed_on, document_set_id and, "
+         "on a declaration filed through file_import_declaration, filing: who filed it, the rate, the duty and the import tax. "
          "Filters, all optional: an importer (party id or words of its name), a heading, a state (drafted or filed) and words "
          "over the id and the description, matching any word. With no filter everything is listed. A search that finds nothing "
          "answers 200 with an empty list and a sentence. Saved checks are not listed: drafts_on_file counts them. It reads only.")
@@ -581,6 +605,67 @@ def build(ctx: Ctx):
                                              "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "declaration_id": x["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {x['id']}. Nothing was changed or filed."}
+
+    @reg(app, "post", "/declarations/{declaration_id}/filing", "file_import_declaration",
+         "Record that an import declaration was filed (change)",
+         "Record that the customs broker supervisor filed one import declaration. It sets the state to filed with the day, and "
+         "keeps under filing who filed it, the saved check it rests on, the rate, the customs value, the duty and the import tax, "
+         "each figure as the check works it out: the caller types none. rate_basis (general or preference) is needed where a "
+         "preference is claimed and not supported and the duty is worked out at both rates; grounds are needed with any warning. "
+         "Refused with 404 when the declaration or the member of staff is not held. Refused with 409 when the person is not the "
+         "customs broker supervisor (DA-1); when the declaration is filed already (DA-2); when no check is saved, no saved check "
+         "has the version given, or its proposal is not the one the rules give at that moment (DA-3); when the check gives an "
+         "error, records that disagree or a rule that is silent, each named with its rule, or the duty is not worked out (DA-9); "
+         "and when rate_basis is not the one rate that applies. Refused with 422 when a warning comes without grounds, two rates "
+         "without rate_basis, or filed_by is missing or blank. A refusal changes nothing. It changes no heading and no other "
+         "field of the declaration, and sends nothing real: the operator is simulated.")
+    def file_import_declaration(body: Filing, declaration_id: str = dec_p):
+        with st.lock:
+            x = d().get("cu_declarations", {}).get(declaration_id.strip().upper())
+            if x is None:
+                raise not_found("import declaration", declaration_id.strip().upper(),
+                                f"The customs system holds no import declaration with that id. {NOT_FILED}")
+            did = x["id"]
+            person = decisions.holder(d(), body.filed_by, BROKER_SUPERVISOR, NOT_FILED)
+            decisions.once(did, x.get("filing"), "filed", NOT_FILED)
+            if x.get("state") != "drafted":
+                raise decisions.refused(f"{did} is already {x.get('state')}, on {date_text(x.get('filed_on'))} (DA-2).", NOT_FILED)
+            m = check_of(x)
+            draft = decisions.standing_draft(did, x.get("check_drafts", []), body.draft_version, m["proposal"],
+                                             "declaration check", NOT_FILED)
+            stops = [f"{r['rule']}, {what}: {r['sentence']}" for what in ("rules silent", "error", "disagree")
+                     for r in m["rows"] if r["standing"] == what]
+            duty = m["duty"]
+            if duty is None and m["proposal"] != SILENT:  # where the rules are silent, CU-8's own row says so
+                stops.append("The duty and the import tax are not worked out.")
+            if stops:
+                raise decisions.refused(f"{did} is not to be filed (DA-9). {' '.join(stops)}", NOT_FILED)
+
+            warnings = [r for r in m["rows"] if r["standing"] == "warning"]
+            two_rates = duty["rate_that_applies"] is None
+            missing = (["the grounds"] if warnings and not visible(body.grounds) else []) + \
+                      (["the rate, rate_basis general or preference"] if two_rates and not body.rate_basis else [])
+            if missing:
+                decisions.needed("", f"{did} has a warning. " + " ".join(f"{r['rule']}: {r['sentence']}" for r in warnings)
+                                 + f" The supervisor gives {join(missing)} (DA-9).", NOT_FILED)
+            if two_rates:
+                basis = body.rate_basis
+                at = duty["at_the_rate_claimed" if basis == "preference" else "at_the_general_rate"]
+            else:
+                basis, at = "preference" if duty["at_the_general_rate"] is None else "general", duty["applies"]
+                if body.rate_basis and body.rate_basis != basis:
+                    raise decisions.refused(f"{did} is filed at the {basis} rate, {rate_text(at['rate'])}: it is the one rate that "
+                                            f"applies (CU-8), not the {body.rate_basis} rate.", NOT_FILED)
+
+            entry = decisions.signed(person, "filed", today(), draft_version=draft["version"], rate_basis=basis, rate=at["rate"],
+                                     customs_value=x["customs_value_declared"], duty=at["duty"], import_tax=at["import_tax"],
+                                     grounds=body.grounds, note=body.note)
+            x.update(state="filed", filed_on=today(), filing=entry)
+            st.save()
+        return {"applied": True, "kind": "change", "declaration_id": did, "state": "filed", "filing": entry,
+                "message": f"{did} is recorded as filed by {decisions.person_text(person)} on {date_text(today())} at the {basis} "
+                           f"rate, {rate_text(at['rate'])}: duty {at['duty_written_out']} and import tax "
+                           f"{at['import_tax_written_out']}. Nothing real was filed: the operator is simulated."}
 
     customs_documents.register(app, ctx)
     customs_freezone.register(app, ctx)

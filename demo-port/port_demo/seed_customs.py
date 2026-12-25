@@ -15,7 +15,7 @@ from datetime import date
 from . import seed_customs_freezone as freezone
 from . import seed_customs_guide as guide
 from . import seed_customs_holds as holds
-from .seed_common import at
+from .seed_common import NEVER_HELD, at
 from .seed_registry import container_number
 
 BROKER_TEAM = "the operator's customs broker team"
@@ -376,8 +376,8 @@ def declaration_drafted(store, n: int):
     sets = store.data.setdefault("cu_document_sets", {})
     importer, consignor, goods, heading, origin, pk, qty, unit, gross, total, freight, ins, carrier = \
         DECLARATION_TEMPLATES[n % len(DECLARATION_TEMPLATES)]
-    did = store.next_free("declaration", 6170, decs, lambda k: f"DEC-{k}")
-    sid = store.next_free("declaration-set", 6270, sets, lambda k: f"DOC-{k}")
+    did = store.next_free("declaration", 6170, {*decs, *NEVER_HELD}, lambda k: f"DEC-{k}")
+    sid = store.next_free("declaration-set", 6270, {*sets, *NEVER_HELD}, lambda k: f"DOC-{k}")
     serial = _serial(store)
     s = doc_set(today, sid, consignee=importer, consignor=consignor, goods=goods, packages=pk, kind="cartons", quantity=qty,
                 unit=unit, gross=gross, net=round(gross * 0.95), invoice_no=f"INV-{did[4:]}", total=total, serials=[serial],
@@ -394,7 +394,7 @@ def document_set_complete(store, n: int):
     today = store.settings.port_today
     sets = store.data.setdefault("cu_document_sets", {})
     consignee, consignor, goods, pk, gross, bill_gross, carrier, status = SET_TEMPLATES[n % len(SET_TEMPLATES)]
-    sid = store.next_free("document-set", 6280, sets, lambda k: f"DOC-{k}")
+    sid = store.next_free("document-set", 6280, {*sets, *NEVER_HELD}, lambda k: f"DOC-{k}")
     serial = _serial(store)
     s = doc_set(today, sid, consignee=consignee, consignor=consignor, goods=goods, packages=pk, kind="cartons", quantity=pk,
                 unit="pieces", gross=gross, net=round(gross * 0.94), invoice_no=f"INV-{sid[4:]}", total=float(pk * 40),

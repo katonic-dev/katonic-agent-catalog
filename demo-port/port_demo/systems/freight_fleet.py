@@ -7,8 +7,9 @@ log entry, a document, an inspection record or a defect that came later is not i
 the driving in the 24 hours and in the 7 days up to 05:00, the unbroken rest before the planned start, each gap of 30 minutes
 or more with no log entry (and the rest with the gap, where FL-3 turns on it), each licence and medical certificate against
 the day by each record held; for each vehicle the inspection due date against the day by each record held and its open
-defects; and the dangerous goods training and equipment against each load. The check is saved as a draft. Nothing here takes
-a driver off duty, swaps a vehicle or changes the plan.
+defects; and the dangerous goods training and equipment against each load. The check is saved as a draft. On the day itself the
+fleet manager's decision on a duty record, dispatch or stand down, is recorded on it, gated on the same check. Nothing here
+swaps a vehicle or changes the plan.
 """
 
 from __future__ import annotations
@@ -20,9 +21,11 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, listing, not_found, reg
+from ..seed_authority import FLEET_MANAGER as FLEET_MANAGER_ROLE
 from ..seed_common import clock, long_date, minutes_between
 from ..seed_freight_fleet import CHECK_CLOCK, FLEET_MANAGER, SAFETY_CATEGORIES
 from ..seed_registry import driver_of, named, vehicle_of
+from . import decisions as dc
 from .freight_shared import h_mm, when
 from .terminal_shared import DraftModel, clean_proposal, flat, join, plural
 
@@ -34,6 +37,8 @@ SETTLE = "for the fleet manager, a record to settle first"
 PROPOSAL = Literal["for the fleet manager, nothing to act on", "for the fleet manager, a safety point first",
                    "for the fleet manager, a driver's log to query", "for the fleet manager, a record to settle first"]
 LIMIT_24, LIMIT_7, REST, GAP = 10 * 60, 56 * 60, 11 * 60, 30
+STOPS_A_DISPATCH = ("safety point not met", "record to settle", "rule silent")  # what a row counts as
+NOT_DECIDED = "Nothing was dispatched or stood down."
 
 
 class CheckRow(DraftModel):
@@ -70,6 +75,21 @@ class DayCheck(DraftModel):
     @classmethod
     def _proposal_as_written(cls, value):
         return clean_proposal(value, PROPOSAL.__args__)
+
+
+class DutyDecision(dc.DecisionModel):
+    decision: Literal["dispatch", "stand down"] = Field(..., description=(
+        "dispatch: the driver and the vehicle go. stand down: they do not."))
+    reasons: str = Field("", description="Why they are stood down. Needed to stand down; may be left empty for a dispatch.")
+    answer_from_the_driver: str = Field("", description=(
+        "What the driver says of a gap in the log, in the driver's words. Needed to dispatch a driver whose log has a gap "
+        "(FL-4). Leave empty when the log has none."))
+    gap_was: Literal["rest", "other duty", "driving"] | None = Field(None, description=(
+        "What the gap was, by the driver's answer: rest, other duty or driving. Needed with the answer to dispatch; the hours "
+        "and the rest are then worked out again with the gap counted so. Leave empty when the log has no gap."))
+    draft_version: int | None = dc.version_field()
+    note: str = dc.note_field()
+    decided_by: str = dc.staff_field("fleet manager")
 
 
 def _dt(iso: str) -> datetime:
@@ -138,7 +158,8 @@ def register(app, ctx: Ctx) -> None:
         return found
 
     # ------------------------------------------------------------ one duty record
-    def check_duty(x: dict) -> dict:
+    def check_duty(x: dict, told: tuple | list = ()) -> dict:
+        """One duty record against every fleet rule. told: entries the driver's answer gives for the gaps in the log."""
         day = x["date"]
         t = _dt(f"{day}T{CHECK_CLOCK}")
         start = x["planned_start"]
@@ -146,7 +167,7 @@ def register(app, ctx: Ctx) -> None:
         veh = vehicle_of(d(), x["vehicle_id"]) or {}
         who = f"{x['driver_id']} {drv.get('name', '')}".strip()
         log = d().get("fr_driver_logs", {}).get(f"LOG-{x['driver_id'][4:]}", {}).get("entries", [])
-        seen = sorted((e for e in log if _dt(e["entered_at"]) <= t), key=lambda e: e["start"])
+        seen = sorted([*(e for e in log if _dt(e["entered_at"]) <= t), *told], key=lambda e: e["start"])
         d24 = overlap(seen, "driving", t - timedelta(hours=24), t)
         d7 = overlap(seen, "driving", t - timedelta(days=7), t)
 
@@ -383,8 +404,9 @@ def register(app, ctx: Ctx) -> None:
                        check_reads_the_records_as_they_stood_at=CHECK_CLOCK)
 
     @reg(app, "get", "/duty-records", "list_duty_records", "List the driver duty records",
-         "List the driver duty records as held: id, date, driver_id, vehicle_id, planned_start, shipment_id and the load with "
-         "any dangerous goods class. Filters, all optional: a day (2026-11-30, 30 Nov 2026 or the word today), a driver id and a "
+         "List the driver duty records as held: id, date, driver_id, vehicle_id, planned_start, shipment_id, the load with any "
+         "dangerous goods class and, once the fleet manager has decided, the decision. Filters, all optional: a day "
+         "(2026-11-30, 30 Nov 2026 or the word today), a driver id and a "
          "vehicle id. A search that finds nothing answers 200 with an empty list and a sentence. It works nothing out and "
          "changes nothing.")
     def list_duty_records(day: str | None = Query(None, description="A day: 2026-11-30, 30 Nov 2026 or today."),
@@ -401,7 +423,8 @@ def register(app, ctx: Ctx) -> None:
                                         f"Looked for: {what}. The freight system holds no duty record that matches."))
 
     @reg(app, "get", "/duty-records/{duty_id}", "get_duty_record", "Get one driver duty record as held",
-         "Read one duty record as held: date, driver_id, vehicle_id, planned_start, shipment_id and the load. Under "
+         "Read one duty record as held: date, driver_id, vehicle_id, planned_start, shipment_id, the load and, once the fleet "
+         "manager has decided, the decision. Under "
          "added_by_the_operator: the driver and the vehicle from the register. Nothing is checked here: the day check does "
          "that, and reads the whole day of the record. An id the freight system does not hold answers 404 with the id written "
          "out.")
@@ -449,7 +472,7 @@ def register(app, ctx: Ctx) -> None:
                     "counts_sentence": m["counts_sentence"],
                     "rules_silent_sentence": " ".join(silent) if silent else "The rules hold something for every row of this day.",
                     "proposal_the_rules_give": m["proposal"],
-                    "note": f"The system takes no driver off duty, swaps no vehicle and changes no plan. "
+                    "note": f"This read takes no driver off duty, swaps no vehicle and changes no plan. "
                             f"{FLEET_MANAGER[0].upper()}{FLEET_MANAGER[1:]} decides who drives and which vehicle runs.",
                 }}
         if parts == "measures":
@@ -489,3 +512,65 @@ def register(app, ctx: Ctx) -> None:
         return {"applied": True, "kind": "draft", "date": day, "draft": v,
                 "message": f"Check version {v['version']} is saved on {long_date(day)}. No driver was taken off duty and "
                            "nothing was changed."}
+
+    @reg(app, "post", "/duty-records/{duty_id}/decision", "decide_duty_record",
+         "Dispatch a driver and vehicle or stand them down (change)",
+         "Record the fleet manager's decision on one duty record of the operator's date: dispatch, or stand down with reasons. This "
+         "is a change made in the name of the fleet manager. It rests on the day's saved driver hours and vehicle check, the latest "
+         "or the version named, whose proposal must be the one the rules give at that moment. It keeps the decision on the duty "
+         "record with who decided, the day and the draft version. It swaps no vehicle and changes no plan. Answers 404 when the duty "
+         "record or the member of staff is not held. Refused with 409 when the person is not the fleet manager (DA-1); when the "
+         "duty record is already decided (DA-2); when its day is not the operator's date; when no check is saved on the day, none "
+         "has the version named or the rules give another proposal (DA-3); when a gap is answered for and the log has none; and, for "
+         "a dispatch, when that driver, vehicle or load has a safety point not met, a record to settle or a rule that is silent "
+         "(FL-1 to FL-9), each named, also with the gap counted as the driver's answer gives it. A recorded defect outside the "
+         "safety categories does not stop a dispatch. Refused with 422 when a driver with a gap in the log is dispatched without "
+         "answer_from_the_driver and gap_was (FL-4), when a stand down has no reasons, or when a field is missing, blank, unknown or "
+         "not one of its words. After a refusal nothing is changed.")
+    def decide_duty_record(body: DutyDecision, duty_id: str = Path(..., description="The duty record, by id, for example "
+                                                                                    "DTY-7401.")):
+        with st.lock:
+            x = d().get("fr_duty_records", {}).get(duty_id.strip().upper())
+            if x is None:
+                raise not_found("duty record", duty_id.strip().upper(), f"The freight system holds no duty record with that id. "
+                                                                        f"{NOT_DECIDED}")
+            person = dc.holder(d(), body.decided_by, FLEET_MANAGER_ROLE, NOT_DECIDED)
+            dc.once(x["id"], x.get("decision"), "decided", NOT_DECIDED)
+            today = st.settings.port_today.isoformat()
+            if x["date"] != today:
+                raise dc.refused(f"{x['id']} is on the day of {long_date(x['date'])} and the operator's date is "
+                                 f"{long_date(today)}: a duty record is decided on its own day.", NOT_DECIDED)
+            draft = dc.standing_draft(long_date(today), drafts_of(today), body.draft_version, day_case(today, "")["proposal"],
+                                      "driver hours and vehicle check", NOT_DECIDED)
+            check = check_duty(x)
+            gaps = check["gaps"]
+            if (body.answer_from_the_driver or body.gap_was) and not gaps:
+                raise dc.refused(f"The log of {x['driver_id']} has no gap of 30 minutes or more (FL-4), so there is no answer to "
+                                 "record.", NOT_DECIDED)
+
+            def stop_at(rows: list[dict], first: str) -> None:
+                stops = [f"{r['item']}: {r['sentence']} ({r['rule']})" for r in rows if r["counts_as"] in STOPS_A_DISPATCH]
+                if stops:
+                    raise dc.refused(f"{x['id']} cannot be dispatched{first}. {' '.join(stops)}", NOT_DECIDED)
+
+            if body.decision == "dispatch":
+                stop_at(check["rows"], "")
+                if gaps:
+                    where = join([f"{h_mm(g['minutes'])}, {span(g['from'], g['to'])}" for g in gaps])
+                    ask = f"The log of {x['driver_id']} has a gap of {where}, a question for the driver (FL-4)."
+                    dc.needed(body.answer_from_the_driver, f"{ask} answer_from_the_driver is needed to dispatch.", NOT_DECIDED)
+                    dc.needed(body.gap_was, f"{ask} gap_was is needed to dispatch: rest, other duty or driving, by the driver's "
+                                            "answer.", NOT_DECIDED)
+                    told = [{"kind": body.gap_was, "start": g["from"], "end": g["to"]} for g in gaps]
+                    stop_at(check_duty(x, told)["rows"], f" with the gap of {where} counted as {body.gap_was}, by the driver's "
+                                                         "answer")
+            else:
+                dc.needed(body.reasons, f"Reasons are needed to stand {x['driver_id']} and {x['vehicle_id']} down.", NOT_DECIDED)
+            x["decision"] = dc.signed(person, "decided", today, decision=body.decision, draft_version=draft["version"],
+                                      reasons=body.reasons, answer_from_the_driver=body.answer_from_the_driver,
+                                      gap_was=body.gap_was, note=body.note)
+            st.save()
+            return {"applied": True, "kind": "change", "duty_id": x["id"], "decision": x["decision"],
+                    "message": f"{named(d(), x['driver_id'])} and {x['vehicle_id']} are recorded as "
+                               f"{'dispatched' if body.decision == 'dispatch' else 'stood down'} on {x['id']} by "
+                               f"{dc.person_text(person)}. No vehicle was swapped and no plan was changed."}

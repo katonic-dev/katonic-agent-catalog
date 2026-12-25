@@ -65,20 +65,26 @@ DECISION_RULES = [
     ("DA-4", ("terminal",), "A container is released when nothing blocks release. Where the release rules are silent, the terminal "
                             "duty manager decides and gives grounds. A charge with no amount recorded is never passed over."),
     ("DA-5", ("terminal",), "A hold is lifted on the reference of whoever placed it: customs, the line, port health, or the "
-                            "terminal's own check record."),
-    ("DA-6", ("terminal",), "A payment on a container's charge is at most what is outstanding on that charge."),
+                            "terminal's own check record. The lift is not before the hold was placed and not after the "
+                            "operator date."),
+    ("DA-6", ("terminal",), "A payment on a container's charge is at most what is outstanding on that charge. One payment "
+                            "reference is recorded once."),
     ("DA-7", ("freight",), "A carrier is paid the lines the audit supports. A line as expected, within the tolerance or "
                            "undercharged is paid at the amount invoiced; a line overcharged is paid at the amount expected; every "
-                           "other line is withheld."),
+                           "other line is withheld. A charge of a shipment that is approved on another invoice is not "
+                           "paid again: it is withheld."),
     ("DA-8", ("freight",), f"The freight payables officer approves a carrier invoice up to {usd(APPROVAL_LIMITS[PAYABLES_OFFICER])}, "
                            "exactly that included; the freight finance manager approves any amount. Whoever approved an invoice "
                            "does not pay it."),
     ("DA-9", ("customs",), "An import declaration is filed with no error, no disagreement between the records and its duty worked "
-                           "out. With a warning, the customs broker supervisor names the rate and gives grounds."),
+                           "out. With a warning, the customs broker supervisor gives grounds and, where the duty is worked out at "
+                          "two rates, names the rate."),
     ("DA-10", ("terminal",), "Dangerous goods are accepted only when every rule is met or does not apply. A class the table does "
-                             "not hold is not accepted: it is held for a ruling."),
+                             "not hold is not accepted: it is held for a ruling. A declaration with every rule met is "
+                             "neither returned nor held."),
     ("DA-11", ("terminal",), "A vessel is cleared before it arrives, with every rule met or not applying. Where the rules are "
-                             "silent, the harbour master decides and gives grounds."),
+                             "silent, the harbour master decides and gives grounds. A call with every rule met is not "
+                             "returned."),
     ("DA-12", ("freight",), "A delivery dispute is settled as the records answer it. Where a disputed fact is unknown, the records "
                             "disagree or the rules are silent, the customer service manager settles it and gives grounds."),
     ("DA-13", ("freight",), "Goods with an excursion beyond the allowance, or with a gap in the temperature log, are not released. "

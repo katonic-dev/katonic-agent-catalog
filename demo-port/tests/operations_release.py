@@ -2,6 +2,6 @@
 the page names for them. operations_held.py joins the lists for the tests of the whole service."""
 
 SYSTEMS: dict[str, dict[str, set[str]]] = {
-    "terminal": {"changes": set(), "drafts": set()},
+    "terminal": {"changes": {"decide_release_request", "lift_container_hold", "record_container_charge_payment"}, "drafts": set()},
 }
-CASES: list[str] = []
+CASES: list[str] = ["HLD-5402", "HLD-5403", "HLD-5406", "RRQ-5470", "RRQ-5471"]

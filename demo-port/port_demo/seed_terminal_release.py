@@ -1,6 +1,6 @@
 """Seed of the terminal's release requests (Container Release Check): a haulier asks for an import container to be released
 for collection, and the terminal holds the line's delivery order, the holds placed on the container and the charges due on
-it. The rules CR-1 to CR-7. RRQ-5401 to RRQ-5406 are the cases; RRQ-5499 is never held.
+it. The rules CR-1 to CR-7. RRQ-5401 to RRQ-5406 are the cases, RRQ-5470 upward arrive; RRQ-5499 is never held.
 
 Every date is counted from the operator date: the collection of every case is planned for the operator date itself.
 """
@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at, d_ago
-from .seed_registry import container_number
+from .seed_common import NEVER_HELD, at, d_ago, long_date
+from .seed_registry import container_number, named
+from .seed_terminal_calls import arriving_serial
 
 RELEASE_DESK = "the release desk officer"
 HOLD_KINDS = ("customs", "terminal", "line")
@@ -82,4 +83,29 @@ def build_release(t: date) -> dict:
             "tm_release_rules": {rid: {"id": rid, "text": text} for rid, text in RELEASE_RULES}}
 
 
-EVENTS: dict = {}  # the arrivals of this part: kind -> maker; seed_terminal adds them to the system's
+# ------------------------------------------------------------------ the arrival
+REQUEST_TEMPLATES = [
+    # consignee, haulier, line, the line's letters, a customs hold released or none, storage due, storage paid
+    ("PTY-1114", "PTY-1130", "PTY-1101", "CVL", True, 60.0, 60.0),
+    ("PTY-1120", "PTY-1131", "PTY-1104", "TSK", False, 360.0, 0.0),
+]
+
+
+def release_request(store, n: int):
+    today = store.settings.port_today
+    held = store.data.setdefault("tm_release_requests", {})
+    consignee, haulier, line, letters, hold, due, paid = REQUEST_TEMPLATES[n % len(REQUEST_TEMPLATES)]
+    rid = store.next_free("release-request", 5470, {*held, *NEVER_HELD}, lambda k: f"RRQ-{k}")
+    number = rid[4:]
+    rec = _request(today, rid, arriving_serial(store, "release-container", 540170), consignee, haulier,
+                   _do(today, f"{letters}-DO-9{number}", consignee, None, -2, line),
+                   [_hold(today, f"HLD-{number}", "customs", 3, "10:20", "a documentary check", 1, "15:45")] if hold else [],
+                   [_charge(today, "storage", due, paid, 0 if paid else None), _charge(today, "terminal handling", 95.0, 95.0, 0)])
+    rec["requested_at"] = at(today, 0, "08:30")
+    held[rid] = rec
+    return rid, (f"A haulier asks to collect an import container: {named(store.data, haulier)} for "
+                 f"{named(store.data, consignee)}, {rec['container']}, collection planned for "
+                 f"{long_date(rec['collection_planned_on'])}. Check container release request {rid}.")
+
+
+EVENTS: dict = {"release-request": release_request}  # kind -> maker; seed_terminal adds them to the system's

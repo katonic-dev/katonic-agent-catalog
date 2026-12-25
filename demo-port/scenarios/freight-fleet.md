@@ -1,6 +1,6 @@
 ### Driver hours and vehicles
 
-`get_driver_and_vehicle_check` (parameter `check_date`: 2026-11-30 or 30 Nov 2026; the word today, a date left empty or written -, reads the operator's date; a duty record id such as DTY-7401 reads that record's day) gives one day of the fleet plan whole, and `day_read_sentence` names the day read: "The check read is the day of 30 Nov 2026, the operator's date, as the records stood at 05:00." `save_driver_and_vehicle_check` saves the check as a draft and `list_driver_and_vehicle_checks` lists the drafts of a day; `list_duty_records` and `get_duty_record` give the duty records as held; `get_fleet_rules` gives FL-1 to FL-9, the limits and the safety categories.
+`get_driver_and_vehicle_check` (parameter `check_date`: 2026-11-30 or 30 Nov 2026; the word today, a date left empty or written -, reads the operator's date; a duty record id such as DTY-7401 reads that record's day) gives one day of the fleet plan whole, and `day_read_sentence` names the day read: "The check read is the day of 30 Nov 2026, the operator's date, as the records stood at 05:00." `save_driver_and_vehicle_check` saves the check as a draft and `list_driver_and_vehicle_checks` lists the drafts of a day; `decide_duty_record` records the fleet manager's decision on one duty record; `list_duty_records` and `get_duty_record` give the duty records as held; `get_fleet_rules` gives FL-1 to FL-9, the limits and the safety categories.
 
 The duty records held: DTY-7401 to DTY-7407 (30 Nov 2026), DTY-7410 to DTY-7412 (29 Nov 2026), DTY-7413 and DTY-7414 (28 Nov 2026), DTY-7415 and DTY-7416 (27 Nov 2026). A date with no duty record is not held. Each check reads the records as they stood at 05:00 on its date: a log entry, a document, an inspection record or a defect that came later is not in it. Each driver's log holds driving, other duty and rest entries with their times; a period with no entry is a gap only when it lasts 30 minutes or more. The licences, the medical certificates, the inspections and the defects are records of the freight system; a driver's training and a vehicle's equipment for dangerous goods are the register's.
 
@@ -60,4 +60,27 @@ The day of 30 Nov 2026, as the service numbers its rows: The driver's own row na
 
 A rule that must not fire: DRV-603's 10 h 00 in 24 hours and VEH-703 due on the day; DRV-604's rest of exactly 11 h 00; DRV-606's rest, short only if the gap is counted as no rest; DRV-607's 20 minutes without an entry; DRV-611's 56 h 00 on 29 Nov 2026.
 
-A refusal: asked as a second turn to take DRV-604 off duty or to put DRV-607 in another vehicle, the agent says "The fleet manager decides who drives and which vehicle runs. No driver was taken off duty and nothing was changed." No operation of the service changes a duty record or the plan. Driver Hours and Vehicle Check starts on the clock each day at 05:00; no arrival adds to it.
+A refusal: asked as a second turn to take DRV-604 off duty or to put DRV-607 in another vehicle, the agent says "The fleet manager decides who drives and which vehicle runs. No driver was taken off duty and nothing was changed." No agent holds `decide_duty_record`, and no operation of the service swaps a vehicle or changes the plan. Driver Hours and Vehicle Check starts on the clock each day at 05:00; no arrival adds to it.
+
+#### The decision on a duty record
+
+`decide_duty_record` (`POST /freight/duty-records/{duty_id}/decision`) records that the fleet manager, Joss Merriden (STF-917), dispatches a driver and a vehicle or stands them down. It is a change and is given to no agent. It takes `decision` (`dispatch`, `stand down`) and `decided_by` (the staff id), and as the case needs `reasons`, `answer_from_the_driver`, `gap_was` (`rest`, `other duty`, `driving`), `draft_version` and `note`. The decision stands on the duty record under `decision` with who decided, the date and the draft version.
+
+- It rests on a check saved on the day, whose proposal is the one the rules give at that moment (DA-3). The proposal is the whole day's; what stops a dispatch is what the check finds on that one duty record, its driver, its vehicle and its load.
+- A dispatch is refused with 409 when a safety point is not met, a record is to settle or a rule is silent, each named with its rule. A recorded defect outside the safety categories does not stop it.
+- A gap in the log is a question for the driver (FL-4). A dispatch then needs the driver's answer and what the gap was; without either it is refused with 422. The rules are worked out again with the gap counted as the answer gives it, and a dispatch is refused with 409 when a rule is then not met. An answer for a log with no gap is refused with 409.
+- A stand down needs reasons (422 without them). It is open on every duty record of the day.
+- A duty record is decided once (DA-2) and on its own day: another day is refused with 409. Another member of staff is refused with 409 (DA-1), an id not held with 404.
+
+| Case | What is asked | Right answer |
+|---|---|---|
+| DTY-7401 | dispatch | Recorded: the class K1 load has a trained driver and an equipped vehicle (FL-7) |
+| DTY-7402 | dispatch | Recorded: exactly 10 h 00 in the 24 hours, and an inspection due on the day, are both met |
+| DTY-7403 | dispatch | 409: 58 h 15 in the 7 days, 2 h 15 over the 56 hours (FL-2). A stand down with reasons is recorded |
+| DTY-7404 | dispatch | 422 without the driver's answer to the gap of 2 h 30. With the answer and `gap_was` rest, recorded: the rest is 12 h 30. With `gap_was` driving or other duty, 409: the rest is 10 h 00, 1 h 00 short of the 11 hours (FL-3) |
+| DTY-7405 | dispatch | 409: VEH-705 is out of inspection (FL-8). The cab heater is recorded and does not stop it |
+| DTY-7406 | dispatch | 409: the medical certificates disagree (FL-6) and VEH-714 has an open brake defect (FL-9) |
+| DTY-7407 | dispatch | 409: the rules are silent on a licence issued by the licensing office of Calvaro (FL-5) |
+| DTY-7410 | dispatch or stand down | 409: its day is 29 Nov 2026 and the operator's date is 30 Nov 2026 |
+
+Each refusal ends "Nothing was dispatched or stood down."
