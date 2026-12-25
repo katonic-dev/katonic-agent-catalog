@@ -18,6 +18,7 @@ from pydantic import AfterValidator, Field
 
 from ..common import conflict, not_found
 from ..seed_registry import department_of, employee_of, named
+from .text_shared import joined
 
 OPEN_MARKS = ("要確認", "文中の指示")  # the marks of a finding a person has to settle
 OPEN_WORDING = "文面に要確認の指摘があります"  # how a proposal says that such a finding is there
@@ -127,11 +128,14 @@ def open_points(version: dict) -> int:
     return marked or int(OPEN_WORDING in str(version.get("proposal") or ""))
 
 
-def note_for_open_points(version: dict, note: str, kind: str, done: str) -> None:
-    """Refuses a version with findings to settle when no note says how they were settled."""
-    count = open_points(version)
-    if count and not tidy(note):
-        raise refuse(f"第{version['version']}版の{kind}には、文面の確認が必要な指摘が{count}件あります。"
+def note_for_open_points(record: dict, field: str, version: dict, note: str, kind: str, done: str) -> None:
+    """Refuses a change when no note says how the findings to settle were settled: those of the version it names and of
+    every version saved after it. A finding belongs to the record, so naming an older version does not hide it."""
+    counts = {v["version"]: open_points(v) for v in record.get(field) or [] if v["version"] >= version["version"]}
+    found = [n for n, count in counts.items() if count]
+    if found and not tidy(note):
+        later = "" if version["version"] in found else f"示した第{version['version']}版より後の"
+        raise refuse(f"{later}{joined([f'第{n}版' for n in found])}の{kind}には、文面の確認が必要な指摘が{sum(counts.values())}件あります。"
                      "どのように確認したかを note に書いてください", done)
 
 

@@ -194,7 +194,8 @@ def test_nobody_grants_a_sum_over_the_ceiling_and_only_the_supervisor_one_under_
         refused(client, path("TOI-7105"), remedy("補償", "補償", by, amount=80000), says=(
             "補償の額80,000円は補償の上限32,560円を47,440円超えています。ASK-6 により、だれが決定する場合も上限を超えられません。"))
     refused(client, path("TOI-7105"), remedy("補償", "補償", HEAD, amount=32561), says="1円超えて")
-    refused(client, path("TOI-7105"), remedy("補償", "補償", amount=32560), says=("ASK-7", "矢野達也（MNE-1802）", "今井千晴（MNE-1803）"))
+    refused(client, path("TOI-7105"), remedy("補償", "補償", amount=32560), says=(
+        "（ASK-7 の照合結果が「上申が必要」", "矢野達也（MNE-1802）", "今井千晴（MNE-1803）"))
     made(client, path("TOI-7105"), remedy("補償", "補償", HEAD, amount=32560))
 
 
@@ -225,6 +226,24 @@ def test_a_sign_the_rules_name_sends_a_ticket_up_even_under_another_proposal(cli
     noted(client, "TOI-7101", WITHIN, sign="社外への申し出")
     refused(client, path("TOI-7101"), remedy("無償修理"), says=("社外への申し出の指摘", "MNE-1802"))
     made(client, path("TOI-7101"), remedy("無償修理", by=HEAD))
+
+
+@pytest.mark.parametrize("sign", ["事故、社外への申し出", "事故。", "社外への 申し出", "「事故」の疑い"])
+def test_a_sign_written_off_the_list_still_sends_a_ticket_up(client, sign):
+    noted(client, "TOI-7101", WITHIN, sign=sign, mark="要確認")
+    body = remedy("無償修理", note="お客様に確認した。")
+    refused(client, path("TOI-7101"), body, says=("の指摘", "MNE-1802", "AST-2"))
+    refused(client, path("TOI-7101", "replies"), reply(), says=("MNE-1802", "AST-1"))
+    made(client, path("TOI-7101"), {**body, "decided_by": HEAD})
+    made(client, path("TOI-7101", "replies"), reply(HEAD))
+    refused(client, path("TOI-7101", "closing"), {"closed_by": OFFICER}, says=("MNE-1802", "AST-5"))
+
+
+@pytest.mark.parametrize("sign", ["誤使用の事情。", "誤使用の 事情", "誤使用の事情、事故"])
+def test_misuse_written_off_the_list_still_waits_for_the_inspection(client, sign):
+    noted(client, "TOI-7109", sign=sign)
+    refused(client, path("TOI-7109"), remedy("無償修理", by=HEAD), says=("誤使用の事情", "AST-3", "inspection"))
+    made(client, path("TOI-7109"), remedy("無償修理", by=HEAD, inspection=DEFECT))
 
 
 def test_possible_misuse_waits_for_the_engineers_inspection(client):
@@ -276,6 +295,13 @@ def test_an_open_point_or_an_instruction_in_the_words_needs_a_note(client):
         made(client, path(ident), remedy("無償修理", note="お客様に電話で確認した。"))
 
 
+def test_naming_a_clean_version_does_not_hide_the_open_point_of_a_later_one(client):
+    noted(client, "TOI-7108")
+    noted(client, "TOI-7108", TO_SETTLE, mark="文中の指示")
+    refused(client, path("TOI-7108"), remedy("無償修理"), says=("示した第1版より後の第2版の対応メモ", "1件", "note"))
+    made(client, path("TOI-7108"), remedy("無償修理", note="お客様に電話で確認した。"))
+
+
 def test_only_the_support_department_decides(client):
     noted(client, "TOI-7101")
     refused(client, path("TOI-7101"), remedy("無償修理", by=OUTSIDER), says=("カスタマーサポート部", "相沢美咲（MNE-1303）", "AST-2"))
@@ -306,6 +332,14 @@ def test_a_reply_is_never_before_the_reception(client):
     refused(client, path("TOI-7107", "replies"), reply(clock="08:30"), says=("08:50", "08:30", "受付より前"))
     refused(client, path("TOI-7107", "replies"), reply(clock="08:49"), says="受付より前")
     made(client, path("TOI-7107", "replies"), reply(clock="08:50"))
+
+
+def test_a_reply_is_never_before_the_first_answer_the_ticket_already_has(client):
+    """TOI-7110 was answered at 09:10 on the company date, before any reply was sent here."""
+    noted(client, "TOI-7110")
+    refused(client, path("TOI-7110", "replies"), reply(clock="09:09"), says=("09:10", "09:09", "前の返信より前", "AST-1"))
+    r = made(client, path("TOI-7110", "replies"), reply(clock="09:10"))["reply"]
+    assert r["first_answer"] is False and get(client, "/tickets/TOI-7110")["first_answer_at"] == r["sent_at"] == "2026-11-30T09:10"
 
 
 def test_a_note_with_no_reply_sends_nothing(client):
@@ -478,6 +512,7 @@ def planted(client):
     refused(client, path("TOI-7109"), remedy("無償修理"), says="AST-3")
     made(client, path("TOI-7109"), remedy("無償修理", inspection=DEFECT))
     refused(client, path("TOI-7110"), remedy("有償修理"), says="MNP-211")
+    refused(client, path("TOI-7110", "replies"), reply(clock="09:09"), says="09:10")
     made(client, path("TOI-7110", "replies"), reply())
 
 

@@ -163,11 +163,11 @@ class ReplyLine(ForgivingModel):
 class Reply(ForgivingModel):
     review_version: VersionNumber = Field(..., description="根拠とする保存済みの契約レビューメモの版番号。例：1。")
     lines: list[ReplyLine] = Field(..., description=(
-        "答える項目ごとに1行。標準でも定めなしでもない項目と、基準にない条項のすべてに書きます。答える項目がない契約書では空の一覧に"
-        "します。"))
+        "答える項目ごとに1行。区分が標準または定めなしである項目を除くすべての項目と、基準にない条項のそれぞれに書きます。答える項目が"
+        "ない契約書では空の一覧にします。"))
     cover: Words = Field(..., description="相手方への送付状の文面。空欄は認めません。")
     note: Note = Field("", description=(
-        "示した契約レビューメモに要確認または文中の指示の指摘があるときに、どのように確認したかを書きます（必須）。社内の記録で、"
+        "示した版またはそれより後の版の契約レビューメモに要確認または文中の指示の指摘があるときに、どのように確認したかを書きます（必須）。社内の記録で、"
         "相手方には示しません。それ以外は空でもかまいません。"))
     drafted_by: Note = Field("agent", description="作成者。自由に書きます。")
 
@@ -200,7 +200,7 @@ def build(ctx: Ctx):
         "標準文言）、取引先から届いた審査待ちの購買契約・販売契約（各条項の原文、法務部が登録した項目と数値、別紙の見積明細と"
         "注記、相手方の送付状）、および当社と取引先との係争案件を保存しています。契約書を1回読み取ると、基準の各項目を照合した"
         "結果が added_by_the_company に付きます。保存する契約レビューメモと相手方への回答案はすべて下書きです。契約回答手続（KST-1 と "
-        "KST-2）により、法務部の社員の名で保存済みの回答案を送信し、契約書を回答済とすることができます。手続に反するものは断り、"
+        "KST-2）により、法務部の社員の名前で保存済みの回答案を送信し、契約書を回答済とすることができます。手続に反するものは断り、"
         "何も変更しません。送信は模擬で、このシステムの外には何も送りません。署名、押印、契約の締結、契約書の条項を書き換える操作は"
         "ありません。"))
     st = ctx.store
@@ -407,8 +407,8 @@ def build(ctx: Ctx):
                           "wording": wording}
         left = [p for p, x in points.items() if x["standing"] not in (STANDARD, NOT_AGREED) and p not in out]
         if left:
-            raise refuse(f"{joined([said_of(p, points) for p in left])}への回答がありません。KST-1 により、標準でない項目と基準にない"
-                         "条項のすべてに答えます", done)
+            raise refuse(f"{joined([said_of(p, points) for p in left])}への回答がありません。KST-1 により、区分が標準または定めなし"
+                         "である項目を除くすべての項目と、基準にない条項のそれぞれに答えます", done)
         return [out[p] for p in points if p in out]
 
     def record_as_held(ident: str) -> dict | None:
@@ -448,17 +448,18 @@ def build(ctx: Ctx):
         items = list(d().get("lg_procedures", {}).values())
         return listing(items, sentence=f"契約回答手続は{len(items)}項目（{joined([p['id'] for p in items])}）です。")
 
-    @reg(app, "get", "/contracts", "list_contracts", "審査待ちの契約書の一覧",
+    @reg(app, "get", "/contracts", "list_contracts", "契約書の一覧",
          "法務システムが受け付けた契約書を、受領時のまま一覧にします。番号、件名、契約の種類（購買契約または販売契約）、"
          "締結主体、相手方、審査の依頼者、受付日時、状態（審査待ちまたは回答済）、本文の契約金額、各条項、別紙、送付状を示します。"
-         "改定版として届いた契約書では、revises に前の版の契約書番号を示します。相手方と契約の種類で"
+         "改定版として届いた契約書では、revises に前の版の契約書番号を示します。相手方、契約の種類、状態で"
          "絞り込めます。条項の照合は行わず、保存済みの契約レビューメモも示しません（drafts_on_file は件数だけを示します）。"
          "条件に合う契約書がない場合は、空の一覧と一文の説明を返します。読み取りのみです。")
     def list_contracts(counterparty_id: str | None = Query(None, description="この取引先との契約書だけを一覧にします。例：MNP-201。"),
-                       kind: str | None = Query(None, description="この種類の契約書だけを一覧にします。購買契約または販売契約。")):
-        cp, k = (counterparty_id or "").strip().upper(), (kind or "").strip()
+                       kind: str | None = Query(None, description="この種類の契約書だけを一覧にします。購買契約または販売契約。"),
+                       status: str | None = Query(None, description="この状態の契約書だけを一覧にします。審査待ちまたは回答済。")):
+        cp, k, s = (counterparty_id or "").strip().upper(), (kind or "").strip(), (status or "").strip()
         items = [received_only(c, DRAFTS) for c in d().get("lg_contracts", {}).values()
-                 if (not cp or c["counterparty_id"] == cp) and (not k or c["kind"] == k)]
+                 if (not cp or c["counterparty_id"] == cp) and (not k or c["kind"] == k) and (not s or c["status"] == s)]
         return listing(items, sentence=f"契約書が{len(items)}件見つかりました。" if items else "条件に合う契約書はありません。")
 
     @reg(app, "get", "/contracts/{contract_id}", "get_contract", "契約書の読み取り（受領時のまま）",
@@ -567,12 +568,12 @@ def build(ctx: Ctx):
          "契約書1件について、相手方への回答案を保存します。答える項目ごとに1行で、各行に項目の番号、答え方（" + "、".join(STANCES)
          + "）、相手方に示す文言を書き、送付状の文面を付けます。これは下書きで、作成者、日時、版番号とともに保存し、前の版も残ります。"
          "何も送信せず、契約書の状態も条項も変えません。システムは示した契約レビューメモの判定によらず、契約書を照合し直します。次の"
-         "場合は何も保存しません。登録のない契約書番号は 404。本文に誤りがあるとき、答え方が上の語のいずれでもないとき、送付状が空欄の"
+         "場合は何も保存しません。登録のない契約書番号は 404。リクエストに誤りがあるとき、答え方が上の語のいずれでもないとき、送付状が空欄の"
          "とき、別案を示す行または確認を求める行の文言が空欄のときは 422。次は 409（KST-1、KST-2）：回答済の契約書、改定版が届いた"
          "契約書、示した版の契約レビューメモがないとき、契約書の条項にも基準の項目にもない番号、一つの項目への二つの回答、本文と別紙"
          "が一致しない項目に確認を求める以外の答え方をしたとき、契約書にない条項を受け入れるとしたとき、標準文言で回答する行の文言が"
-         "標準文言と異なるとき、または標準文言がない条項のとき、標準でない項目または基準にない条項への回答が欠けているとき（欠けて"
-         "いる項目をすべて示します）、示したメモに要確認または文中の指示の指摘があるのに note が空欄のとき。")
+         "標準文言と異なるとき、または標準文言がない条項のとき、区分が標準または定めなしである項目を除く項目または基準に"
+         "ない条項への回答が欠けているとき（欠けている項目をすべて示します）、示した版またはそれより後の版のメモに要確認または文中の指示の指摘があるのに note が空欄のとき。")
     def save_contract_reply(body: Reply, contract_id: str = cid_p):
         done = "保存"
         with st.lock:
@@ -580,7 +581,7 @@ def build(ctx: Ctx):
             still_to_answer(c, done)
             version = saved_version(c, DRAFTS_FIELD, body.review_version, "契約レビューメモ", done)
             lines = answered(c, [x.model_dump() for x in body.lines], done)
-            note_for_open_points(version, body.note, "契約レビューメモ", done)
+            note_for_open_points(c, DRAFTS_FIELD, version, body.note, "契約レビューメモ", done)
             holder = replies_of(c)
             d().setdefault("lg_replies", {})[holder["id"]] = holder
             v = st.add_draft(holder, REPLIES, {"contract_id": c["id"], "review_version": version["version"], "lines": lines,
@@ -589,9 +590,9 @@ def build(ctx: Ctx):
                     "message": f"第{v['version']}版の回答案（回答{len(lines)}件）を {c['id']} に下書きとして保存しました。相手方には送信していません。"}
 
     @reg(app, "post", "/contracts/{contract_id}/replies/send", "send_contract_reply", "保存済みの回答案を相手方に送信する（変更）",
-         "契約書1件に保存された回答案の一つの版を、法務部の社員の名で相手方に送信し、契約書の状態を回答済に変えます。送信した社員と"
+         "契約書1件に保存された回答案の一つの版を、法務部の社員の名前で相手方に送信し、契約書の状態を回答済に変えます。送信した社員と"
          "日付をその版に残します。送信は一つの契約書につき一度に限ります。送信は模擬で、このシステムの外には何も送りません。条項の"
-         "合意、署名、押印はしません。次の場合は断り、何も送信しません。登録のない契約書または社員の番号は 404。本文に誤りがあるとき、"
+         "合意、署名、押印はしません。次の場合は断り、何も送信しません。登録のない契約書または社員の番号は 404。リクエストに誤りがあるとき、"
          "社員番号が空欄のときは 422。次は 409（KST-1、KST-2）：回答済の契約書、改定版が届いた契約書、示した版の回答案がないとき、"
          "照合し直した結果、回答案が KST-1 を満たさないとき、基準外の条項または相手方との未解決の係争がある契約書での法務部長以外の者、"
          "法務部以外の者。")
@@ -614,7 +615,7 @@ def build(ctx: Ctx):
             v["sent"], c["status"] = acted(st, person), ANSWERED
             st.save()
             cp = counterparty_of(d(), c["counterparty_id"]) or {}
-            return applied(f"{c['id']} の第{v['version']}版の回答案を{who(person)}の名で{cp.get('name')}（{c['counterparty_id']}）に送信し、"
+            return applied(f"{c['id']} の第{v['version']}版の回答案を{who(person)}の名前で{cp.get('name')}（{c['counterparty_id']}）に送信し、"
                            "回答済としました。送信は模擬で、システムの外には何も送っていません。署名と押印はしていません。",
                            contract_id=c["id"], status=c["status"], reply=v)
 
