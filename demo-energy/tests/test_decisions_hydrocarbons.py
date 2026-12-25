@@ -102,6 +102,8 @@ def test_the_billings_on_every_date(day):
             save(c, ident)
         clear = "for the joint venture accountant, nothing to query"
         assert worked(c, first)["proposal_the_rules_give"] == worked(c, second)["proposal_the_rules_give"] == clear
+        assert "; 1 line; USD 102,000.00 billed" in worked(c, first)["headline"]
+        assert "; 2 lines; USD 178,500.00 billed" in worked(c, "JIB-5101")["headline"]
         # JIB-5101 is over the accountant's limit, and exactly USD 150,000.00 is within it.
         refused(c, path("JIB-5101"), {**body("JIB-5101", "approve"), "decided_by": "PER-3101"}, "USD 150,000.00",
                 "USD 178,500.00", "AR-13")
@@ -177,6 +179,22 @@ def test_the_returns_on_every_date(day):
         assert ("late_reason" in got) == bool(days_late)
         assert got["figures"]["field_total_bbl"] == sum(x["oil_bbl"] for x in got["figures"]["well_lines"]) == 300000
         assert got["figures"]["flared_gas_ksm3"] == 1500.0
+
+
+def test_the_figures_filed_are_the_records_whatever_the_rows_of_the_draft_say(client):
+    rows = [{"check": m["item"], "what_the_records_show": "1 barrel of oil", "mark": m["standing"]}
+            for m in worked(client, "2026-10")["rule_measures"]]
+    saved = client.post(f"{SYS}/returns/2026-10/draft/drafts", headers=H, json={
+        "rows": rows, "proposal": worked(client, "2026-10")["proposal_the_rules_give"]})
+    assert saved.status_code == 200, saved.text
+    got = done(client, "2026-10", {"filed_by": "PER-3104", "draft_version": 1, "late_reason": "Read again."})
+    assert got["production_return"]["filing"]["figures"]["well_lines"][0]["oil_bbl"] == 151500
+    assert "with the figures the closed records give" in got["message"]
+    document = client.get(f"{SYS}/openapi.json").json()
+    op = document["paths"]["/returns/{period}/filing"]["post"]
+    field = document["components"]["schemas"]["ReturnFiling"]["properties"]["draft_version"]["description"]
+    assert "the figures filed are read again from the closed records" in field
+    assert "The rows of the saved return are not compared" in op["description"]
 
 
 def test_a_return_filed_on_its_due_day_is_in_time_and_the_day_after_is_not():

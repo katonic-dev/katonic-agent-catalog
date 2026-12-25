@@ -46,6 +46,18 @@ def test_the_pages_count_the_operations_that_are_served(served):
         assert all(f"`{name}`" in text for name in drafts)
 
 
+def test_the_readme_names_the_decision_rules_each_system_serves():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    with company(TODAY) as c:
+        for system in ALL_SYSTEMS:
+            ids = [r["id"] for r in c.get(f"/{system}/authority-rules", headers=H).json()["items"]]
+            row = next(x for x in readme.splitlines() if x.startswith(f"| {system} | `/{system}` |"))
+            named = set()
+            for first, last in re.findall(r"AR-([0-9]+)(?: to AR-([0-9]+))?", row):
+                named |= {f"AR-{n}" for n in range(int(first), int(last or first) + 1)}
+            assert named == set(ids) and "with who holds each authority" in row, system
+
+
 def test_the_page_lists_every_change_with_its_system_and_no_other(served):
     page = (ROOT / "scenarios" / "decisions.md").read_text(encoding="utf-8")
     listed = dict(re.findall(r"^\| `([a-z_]+)` \| ([a-z]+) \| change \|", page, re.MULTILINE))

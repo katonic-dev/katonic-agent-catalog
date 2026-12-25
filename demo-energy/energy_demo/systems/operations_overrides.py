@@ -127,8 +127,8 @@ class OverrideDecisionBody(ForgivingModel):
     decision: Literal["removed", "renewed"] = Field(..., description="removed when the system is back in service; renewed when "
                                                                      "the override stands for longer.")
     decided_by: PersonId = Field(..., description="The id of the area authority who decides, for example PER-3002.")
-    expires_on: Day | None = Field(None, description="For renewed: the last day the override stands, as YYYY-MM-DD, no more than "
-                                                     "7 days from the company date.")
+    expires_on: Day | None = Field(None, description="For renewed: the last day the override stands, as YYYY-MM-DD, after the "
+                                                     "expiry date it has and no more than 7 days from the company date.")
     risk_assessment: OptionalText = Field(None, description="For renewed: the risk assessment it stands under, for example "
                                                             "TRA-4212.")
     compensating_measures: list[Text] | None = Field(None, description="For renewed: each compensating measure in place while it "
@@ -160,8 +160,9 @@ def register(app, ctx) -> None:
          "in date on the company date (AR-1); when a removal gives no restored note (AR-7); and a renewal when the override "
          "rules do not cover its system (SBR-5), when it is past its expiry date (SBR-4), when it gives no expiry date (SBR-4), "
          "no risk assessment (SBR-2) or no compensating measure (SBR-3), and when the new expiry date is before the company "
-         "date or more than 7 days after it (AR-7). Exactly 7 days is within the rule. An id no register holds answers 404. A "
-         "blank name or measure, a date the calendar does not have, or a decision that is neither word, answers 422.")
+         "date, is not after the expiry date the override has, or is more than 7 days after the company date (AR-7). Exactly 7 "
+         "days is within the rule. An id no register holds answers 404. A blank name or measure, a date "
+         "the calendar does not have, or a decision that is neither word, answers 422.")
     def decide_override(body: OverrideDecisionBody, override_id: str = Path(..., description="The override's id, for example "
                                                                                              "SOV-1212.")):
         with st.lock:
@@ -208,6 +209,9 @@ def _renewal_day(o: dict, body: OverrideDecisionBody, today: str) -> str:
     if days < 0:
         raise refusal(f"A renewal of {o['id']} to {long_date(body.expires_on)} ends before the company date {long_date(today)}.",
                       "AR-7", NOTHING)
+    if body.expires_on <= o["expires_on"]:
+        raise refusal(f"A renewal of {o['id']} to {long_date(body.expires_on)} does not run past {long_date(o['expires_on'])}, the "
+                      "expiry date it has.", "AR-7", NOTHING)
     if days > RENEWAL_DAYS:
         raise refusal(f"A renewal of {o['id']} to {long_date(body.expires_on)} is {days} days from the company date "
                       f"{long_date(today)}, more than {RENEWAL_DAYS} days.", "AR-7", NOTHING)

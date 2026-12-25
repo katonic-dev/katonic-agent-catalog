@@ -27,8 +27,9 @@ AUTHORITY_RULES = [
      "hands it back. A permit that has not started is withdrawn, with a reason."),
     ("AR-7", "Renewing an override", ("operations",),
      "An area authority removes or renews an override. It is renewed only while in date, for a covered system, with a risk "
-     "assessment and a measure, for no more than 7 days from the company date. Exactly 7 days is within the rule. An override "
-     "past its expiry is removed. A removal says how the system was put back in service."),
+     "assessment and a measure, to a day after the expiry date it has and no more than 7 days from the company date. Exactly "
+     "7 days is within the rule. An override past its expiry is removed. A removal says how the system was put back in "
+     "service."),
     ("AR-8", "Steps of a change", ("operations",),
      "The reviews of a change are recorded before the approvals still missing, each by the holder of the authority it is named "
      "for. A HAZOP is recorded by the process safety engineer and a pre-start-up review by the area supervisor, each with its "

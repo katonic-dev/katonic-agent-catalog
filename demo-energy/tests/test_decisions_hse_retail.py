@@ -119,7 +119,9 @@ def test_the_planted_incidents_on_every_date(day):
         last = long_date((date.fromisoformat(day) - timedelta(days=3)).isoformat())
         for iid, words in {"IR-9101": "The potential severity is medium", "IR-9102": "The potential severity is low",
                            "IR-9105": "\"cyber intrusion\" is not one the classification covers"}.items():
-            refused(c, NOTICE % iid, send(late_reason="x"), words, "Rules IS-5 and AR-15. Nothing was sent.")
+            first = ("The rules do not say whether IR-9105 is to be notified." if iid == "IR-9105" else
+                     f"{iid} is not to be notified under the rules.")
+            refused(c, NOTICE % iid, send(late_reason="x"), first + " The", words, "Rules IS-5 and AR-15. Nothing was sent.")
         refused(c, NOTICE % "IR-9103", send(late_reason="x"), "already notified of IR-9103", "Rules AR-2 and AR-15.")
         refused(c, NOTICE % "IR-9104", send(late_reason="x"), "no saved regulator notice with version 1", "Rule AR-3.")
         assert save_notice(c, "IR-9104") == 1

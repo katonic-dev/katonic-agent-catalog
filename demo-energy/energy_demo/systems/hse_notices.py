@@ -138,7 +138,9 @@ def register(app, ctx) -> None:
             holder_for(d, body.sent_by, "investigation lead", NOTHING)
             row = notification(i, today)
             if row["standing"] not in ("missing", "overdue"):
-                raise refusal(f"{i['id']} is not to be notified under the rules. {row['sentence']}", ("IS-5", "AR-15"), NOTHING)
+                said = (f"The rules do not say whether {i['id']} is to be notified." if row["standing"] == "rules silent" else
+                        f"{i['id']} is not to be notified under the rules.")
+                raise refusal(f"{said} {row['sentence']}", ("IS-5", "AR-15"), NOTHING)
             draft = saved_version(saved_on(i["id"]), FIELD, "regulator notice", body.draft_version, NOTHING)
             last = days_after(i["occurred_at"], NOTIFY_DAYS)
             late = max(0, days_between(last, today))

@@ -326,13 +326,24 @@ def test_a_register_with_nothing_in_force_is_in_order_and_can_be_reviewed(client
     save_as_the_rules_give(client, "/operations/override-registers/SOR-1201/review")
 
 
-def test_a_renewal_runs_from_the_company_date_to_seven_days_on(client):
+def test_a_renewal_ends_after_the_present_expiry_and_no_more_than_seven_days_on(client):
     refused(client, decision("SOV-1211"), renewal(TODAY, -1), "ends before the company date", "Rule AR-7.")
     refused(client, decision("SOV-1211"), {"decision": "renewed", "decided_by": AREA},
             "no expiry date, no risk assessment and no compensating measure", "Rules SBR-4, SBR-2, SBR-3 and AR-7.")
     refused(client, decision("SOV-1211"), renewal(TODAY, compensating_measures=[]), "Rules SBR-3 and AR-7.")
-    done(client, decision("SOV-1211"), renewal(TODAY, 0))
-    assert "It expires on the day of the check" in register(client, "SOR-1201")["rule_measures"][0]["sentence"]
+    for n, day in ((0, "30 Nov 2026"), (1, "1 Dec 2026"), (2, "2 Dec 2026")):  # it is in force to 2 Dec 2026
+        refused(client, decision("SOV-1211"), renewal(TODAY, n), f"to {day} does not run past 2 Dec 2026, the expiry date it has",
+                "Rule AR-7. Nothing was removed or renewed.")
+    done(client, decision("SOV-1211"), renewal(TODAY, 3))
+    assert "in date to 3 Dec 2026" in register(client, "SOR-1201")["rule_measures"][0]["sentence"]
+
+
+@pytest.mark.parametrize("day", MORE_DATES)
+def test_an_override_is_not_renewed_to_the_expiry_date_it_has_or_before(day):
+    with company(day) as c:
+        for oid, left in (("SOV-1212", 0), ("SOV-1222", 5), ("SOV-1231", 4), ("SOV-1232", 3), ("SOV-1241", 1)):
+            refused(c, decision(oid), renewal(day, left), "does not run past", "Rule AR-7.")
+            done(c, decision(oid), renewal(day, left + 1))
 
 
 def test_a_removal_says_how_the_system_was_restored(client):

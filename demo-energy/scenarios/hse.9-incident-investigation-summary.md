@@ -33,7 +33,7 @@ A notice is saved only when its text gives the incident's id, the day it happene
 | `IR-9103` | Refused: the regulator was notified on 23 Nov 2026. | AR-2, AR-15 |
 | `IR-9104`, no reason given | Refused: the last day was 27 Nov 2026, 3 days before 30 Nov 2026. | IS-5, AR-15 |
 | `IR-9104`, with a reason | Sent. The incident holds 30 Nov 2026 as the day the regulator was notified, 3 days late, with the reason. The IS-5 row stays overdue and ends "notified 30 Nov 2026, 3 days after the last day." A second send is refused under AR-2. | AR-15 |
-| `IR-9105` | Refused: the classification does not cover a cyber intrusion. | IS-5, AR-15 |
+| `IR-9105` | Refused: the classification does not cover a cyber intrusion, so the rules do not say whether it is to be notified. | IS-5, AR-15 |
 
 A person who is not held or is not the investigation lead is refused under AR-1, and a version that is not saved under AR-3. Every refusal ends "Nothing was sent."
 
