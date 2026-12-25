@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, first_free, long_date
 
 MX_RULES = [
     ("MX-1", "The asset",
@@ -84,6 +84,6 @@ def request_raised(store, n: int):
     """A maintenance request is raised: MNR-5470 onward, from the two templates in turn."""
     today = store.settings.plant_today
     asset, symptom, impact, safety = REQUEST_TEMPLATES[n % len(REQUEST_TEMPLATES)]
-    rid = f"MNR-{5470 + n}"
+    rid = f"MNR-{first_free(store.data['cmms_requests'], 'MNR-', 5470, passed_over=(5499,))}"
     store.data["cmms_requests"][rid] = _rq(rid, asset, 0, "EMP-421", symptom, impact, safety, today)
     return rid, f"Maintenance request {rid} is raised on {asset} on {long_date(d_ago(today, 0))}: {symptom}"

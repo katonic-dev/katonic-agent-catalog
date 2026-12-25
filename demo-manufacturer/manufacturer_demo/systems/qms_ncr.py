@@ -4,7 +4,7 @@ Non-Conformance Review), with the rules NC-1 to NC-8. Registered on the QMS app 
 For a report the system works out one row for each measurement (within, outside, or cannot tell when the gauge was out
 of calibration), the class of the characteristic, the quantity, the containment, the rework instruction and the earlier
 reports on the same part and characteristic, each with a standing in the words of the marks, and the proposal the rules
-give. Nothing here dispositions, closes or changes a report.
+give. A review dispositions nothing: the disposition and the containment are recorded in qms_decisions.py.
 """
 
 from __future__ import annotations
@@ -35,6 +35,12 @@ def limits(spec: dict) -> tuple[Decimal, Decimal]:
     return n - Decimal(spec["minus"]), n + Decimal(spec["plus"])
 
 
+def gauge_of(d: dict, m: dict) -> tuple[bool, str]:
+    """Whether the gauge of a measurement was in calibration on the day, and the day its calibration was due, in words."""
+    g = d.get("qms_gauges", {}).get(m["gauge_id"])
+    return (g["calibration_due"] >= m["measured_on"], long_date(g["calibration_due"])) if g else (False, "not recorded")
+
+
 def review_of(d: dict, r: dict) -> dict:
     rows: list[dict] = []
     nid = r["id"]
@@ -53,12 +59,10 @@ def review_of(d: dict, r: dict) -> dict:
                                 f"{m['gauge_id']}. {gone} the value cannot be held to it.", m["id"], value=m["value"],
                                 spec_held=False))
             continue
-        g = d.get("qms_gauges", {}).get(m["gauge_id"]) or {}
-        ok_gauge = bool(g) and g["calibration_due"] >= m["measured_on"]
+        ok_gauge, due = gauge_of(d, m)
         v = Decimal(m["value"])
         head = f"{m['sample']}: {m['value']} {unit} by {who(d, m['by'])} on {long_date(m['measured_on'])} with {m['gauge_id']}"
         if not ok_gauge:
-            due = long_date(g["calibration_due"]) if g else "not recorded"
             rows.append(measure(f"measurement {m['id']}", "NC-2", "cannot tell",
                                 f"{head}; the gauge was due for calibration on {due}, before the measurement, so the value "
                                 f"cannot be held to {band} either way.", m["id"], value=m["value"], low=str(low),
@@ -92,7 +96,7 @@ def review_of(d: dict, r: dict) -> dict:
     # NC-5 containment
     c = r.get("containment")
     if c:
-        rows.append(measure("containment", "NC-5", "recorded", f"Containment recorded: {c['action']}, by {who(d, c['by'])}.",
+        rows.append(measure("containment", "NC-5", "recorded", f"Containment recorded: {c['action'].rstrip('.')}, by {who(d, c['by'])}.",
                             nid, containment=True))
     else:
         rows.append(measure("containment", "NC-5", "missing", "No containment is recorded on the report.", nid,
@@ -150,6 +154,7 @@ def review_of(d: dict, r: dict) -> dict:
         proposal = REWORK
     else:
         proposal = DECIDE
+    done = r.get("disposition")
     about = (f"{spec['characteristic']} ({spec['id']}, {band})" if spec
              else f"specification {r['specification_id']}, which the QMS does not hold")
     return {
@@ -158,7 +163,9 @@ def review_of(d: dict, r: dict) -> dict:
         "check_rows": rows,
         "standing_by_row": {x["item"]: x["standing"] for x in rows},
         "proposal_the_rules_give": proposal,
-        "decides": f"The quality engineer {who(d, r['raised_by'])} decides the disposition.",
+        "decides": (f"The disposition is recorded: {done['disposition']}, by {who(d, done['by'])} on "
+                    f"{long_date(done['on'])}." if done else
+                    f"The quality engineer {who(d, r['raised_by'])} decides the disposition."),
         "specification": spec,
         "earlier_window_starts": long_date(start),
         "reporter_words": r["description"],
@@ -187,7 +194,8 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/non-conformances", "list_non_conformances", "List the non-conformance reports",
          "List the non-conformance reports as held: id, item_id, specification_id, lot, quantities, raised_on, raised_by, "
-         "work_centre_id, status (open, closed), description, containment and measurements. Filters, both optional: an item "
+         "work_centre_id, status (open, closed), description, containment and measurements, and the disposition and the "
+         "supplier notice once recorded. Filters, both optional: an item "
          "and a status. Saved reviews are not listed. It reads only.")
     def list_non_conformances(item_id: str | None = Query(None, description="Only this item, for example ITM-2201."),
                               status: str | None = Query(None, description="open or closed.")):
@@ -210,7 +218,8 @@ def register(app, ctx: Ctx) -> None:
         get_op=("get_non_conformance", "Get one non-conformance report as held",
                 "Read one non-conformance report as held: id, item_id, specification_id, lot, quantity_affected, lot_quantity, "
                 "raised_on, raised_by, work_centre_id, status, description, containment (empty when none is recorded) and the "
-                "measurements, each with its sample, value, gauge, day and who took it. Nothing is worked out here. Saved "
+                "measurements, each with its sample, value, gauge, day and who took it. The disposition and the supplier "
+                "notice are there once recorded. Nothing is worked out here. Saved "
                 "reviews are not part of this read: drafts_on_file only counts them. An id the QMS does not hold answers 404 "
                 "with the id written out."),
         case_op=("get_non_conformance_review", "Get one non-conformance report with its review worked out",

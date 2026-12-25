@@ -1,6 +1,7 @@
 """CMMS: the company's maintenance management system. Assets with their criticality and isolation points, spare parts,
 permits to work and maintenance work orders, with the job pack of a work order worked out against the rules MW-1 to
-MW-6 (Maintenance Work Order Enrichment). Nothing here schedules a job, issues a permit or reserves a part.
+MW-6 (Maintenance Work Order Enrichment). Nothing in this module schedules a job, issues a permit or reserves a part: the
+changes named staff make are in cmms_decisions.py.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ NOT_READY = "for the maintenance planner, not ready to schedule"
 ISOLATION = "for the maintenance planner, cannot tell: isolation points missing"
 REPEAT = "for the maintenance planner, ready, with a repeat failure to look at"
 READY = "for the maintenance planner, ready to schedule"
+NOT_READY_MARKS = ("short", "not issued", "cannot tell")  # a row with one of these keeps a job from being scheduled
 PROPOSALS = (NOT_READY, ISOLATION, REPEAT, READY)
 HISTORY_DAYS = 90
 
@@ -71,24 +73,26 @@ def job_pack_of(d: dict, w: dict) -> dict:
     day = w["planned_day"]
     for hazard in w["hazards"]:
         kind = PERMIT_KINDS[hazard]
+        needs = f"{hazard.capitalize()} needs a {kind}"
         found = [p for p in d["cmms_permits"].values() if p["work_order_id"] == wid and p["kind"] == kind]
         good = [p for p in found if day and p["status"] == "issued" and p["valid_from"] <= day <= p["valid_to"]]
         if good:
             p = good[0]
             rows.append(measure(f"permit {kind}", "MW-4", "issued",
-                                f"{hazard.capitalize()} needs a {kind}: {p['id']} issued by {who(d, p['issued_by'])}, valid "
-                                f"{long_date(p['valid_from'])} to {long_date(p['valid_to'])}, which holds the planned day "
-                                f"{long_date(day)}.", p["id"], issued=True))
+                                f"{needs}: {p['id']} issued by {who(d, p['issued_by'])}, valid {long_date(p['valid_from'])} to "
+                                f"{long_date(p['valid_to'])}, which holds the planned day {long_date(day)}.", p["id"],
+                                issued=True))
         elif found:
             p = found[0]
             why = (f"{p['id']} is {p['status']}, not issued" if p["status"] != "issued" else
                    "no planned day is recorded for a permit to hold" if not day else
+                   f"{p['id']} begins on {long_date(p['valid_from'])}, after the planned day {long_date(day)}"
+                   if p["valid_from"] > day else
                    f"{p['id']} runs to {long_date(p['valid_to'])}, before the planned day {long_date(day)}")
-            rows.append(measure(f"permit {kind}", "MW-4", "not issued", f"{hazard.capitalize()} needs a {kind}: {why}.",
-                                p["id"], issued=False))
+            rows.append(measure(f"permit {kind}", "MW-4", "not issued", f"{needs}: {why}.", p["id"], issued=False))
         else:
-            rows.append(measure(f"permit {kind}", "MW-4", "not issued",
-                                f"{hazard.capitalize()} needs a {kind}: none is held for {wid}.", wid, issued=False))
+            rows.append(measure(f"permit {kind}", "MW-4", "not issued", f"{needs}: none is held for {wid}.", wid,
+                                issued=False))
 
     if a["isolation_points"]:
         rows.append(measure("isolation", "MW-5", "recorded", f"Isolation points of {a['id']}: {join(a['isolation_points'])}.",
@@ -107,11 +111,13 @@ def job_pack_of(d: dict, w: dict) -> dict:
         proposal = REPEAT
     else:
         proposal = READY
+    set_for = w.get("scheduled")
     return {
         "headline": (f"{wid}: {w['title']} on {a['id']} {a['name']}, failure code {w['failure_code']}, raised by "
                      f"{who(d, w['raised_by'])} on {long_date(w['raised_on'])}, "
                      f"{f'planned for {long_date(day)}' if day else 'no planned day recorded'}; the fault as "
-                     f"recorded: \"{w['fault_words']}\"; status {w['status']}."),
+                     f"recorded: \"{w['fault_words']}\"; status {w['status']}"
+                     f"{f', scheduled, technician ' + who(d, set_for['technician']) if set_for else ''}."),
         "check_rows": rows,
         "standing_by_row": {r["item"]: r["standing"] for r in rows},
         "proposal_the_rules_give": proposal,
@@ -126,7 +132,9 @@ def build(ctx: Ctx):
         "criticality, safety-critical mark and isolation points; the spare parts with the quantity on hand; the permits to "
         "work with their kind, status and validity; and the maintenance work orders with their failure code, hazards, parts "
         "and planned day. For a work order one read gives its job pack with every rule worked out under "
-        "added_by_the_company. The save is a draft. Nothing here schedules a job, issues a permit or reserves a part."))
+        "added_by_the_company. The save is a draft. Three operations change a record in the name of a member of staff: a "
+        "permit is issued, a work order is scheduled, a maintenance request is accepted or declined. Nothing here reserves a "
+        "part."))
     st = ctx.store
 
     def d() -> dict:
@@ -146,7 +154,9 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/work-orders", "list_maintenance_work_orders", "List the maintenance work orders",
          "List the maintenance work orders as held: id, asset_id, title, failure_code, raised_on, planned_day, hazards, "
-         "parts, status (open, closed), raised_by and fault_words. Saved job packs are not listed. It reads only.")
+         "parts, status (open, closed), raised_by and fault_words. A work order raised from a maintenance request gives its "
+         "priority and request_id as well, and a scheduled one gives, under scheduled, the technician, the planner's note, who "
+         "scheduled it and the day. Saved job packs are not listed. It reads only.")
     def list_maintenance_work_orders():
         items = [{k: v for k, v in w.items() if k != "pack_drafts"} for w in d().get("cmms_work_orders", {}).values()]
         return listing(items, sentence=f"{plural(len(items), 'work order')}.")
@@ -166,8 +176,9 @@ def build(ctx: Ctx):
         get_op=("get_maintenance_work_order", "Get one maintenance work order as held",
                 "Read one maintenance work order as held: id, asset_id, title, failure_code, raised_on, planned_day, hazards "
                 "(electrical isolation, hot work, work at height, confined space), parts (each a spare part and a quantity), "
-                "status, raised_by and fault_words. Nothing is worked out here. Saved job packs are not part of this read: "
-                "drafts_on_file only counts them. An id the CMMS does not hold answers 404 with the id written out."),
+                "status, raised_by and fault_words; priority and request_id when it was raised from a maintenance request; and, "
+                "once it is scheduled, the technician and who scheduled it, under scheduled. Nothing is worked out here. Saved "
+                "job packs are not part of this read: drafts_on_file only counts them. An id the CMMS does not hold answers 404 with the id written out."),
         case_op=("get_job_pack", "Get one maintenance work order with its job pack worked out",
                  "Read one maintenance work order whole, in one call. First the work order as held. Then, under "
                  "added_by_the_company: the headline sentence; check_rows: the asset (MW-1), the earlier maintenance work "

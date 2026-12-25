@@ -89,7 +89,7 @@ StaffId = Annotated[str, BeforeValidator(_staff_id), Field(max_length=40)]  # wh
 WrittenText = Annotated[str, BeforeValidator(_written), Field(max_length=2000)]  # words that must be there
 OptionalText = Annotated[str, BeforeValidator(_readable), Field(max_length=2000)]  # words that may be left out: a blank is ""
 Day = Annotated[str, BeforeValidator(_day)]  # YYYY-MM-DD, a day the calendar holds
-DraftVersion = Annotated[int, BeforeValidator(_version), Field(ge=1, le=1_000_000)]
+DraftVersion = Annotated[int, Field(ge=1, le=1_000_000), BeforeValidator(_version)]
 
 
 # ---------------------------------------------------------------- refusals

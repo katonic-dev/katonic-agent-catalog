@@ -6,7 +6,7 @@ Planning groups PLG-6101 to PLG-6105; PLG-6199 is not held. Each group plans mad
 |---|---|
 | KS-1 | The orders in the outlook: the group's open orders (planned or released) of its items at its plant starting from the company date to the tenth working day after it. |
 | KS-2 | Each component is needed in the order quantity times the quantity per; orders take what they need in start order. |
-| KS-3 | Available is on hand less allocated; an open purchase order adds its quantity on its due day, counted for an order that starts on or after it. |
+| KS-3 | Available is on hand less allocated, and less what is reserved for a released order that is not in the outlook; an open purchase order adds its quantity on its due day, counted for an order that starts on or after it. |
 | KS-4 | Covered by stock alone; covered by a purchase order; short, with the orders held up and the earliest supply after the first of them, or none on order; cannot tell without a stock record. |
 | KS-5 | The proposal: shortages to act on for any short; otherwise records missing for any cannot tell; otherwise no shortage in the ten working days. |
 
@@ -20,3 +20,7 @@ Table heading `Draft shortage outlook. For the production planner. Not acted on.
 | PLG-6104 | a component short for the second order, with no purchase order open | 2 rows. component ITM-2457 (KS-4) short: ITM-2457 Gland packing, braided, 12 mm: 75 m needed (PRO-7205 45 on 4 Dec 2026 and PRO-7206 30 on 9 Dec 2026); 70 on hand, 10 allocated, 60 available; holds up PRO-7206 short by 15; no purchase order is open for it. | for the production planner, shortages to act on |
 | PLG-6105 | a component with no stock record, so it cannot be told | 2 rows. component ITM-2460 (KS-4) cannot tell: ITM-2460 Anchor bolt set, M20: 6 sets needed (PRO-7207 6 on 4 Dec 2026); the ERP holds no stock record for it, so whether it is covered cannot be told. | for the production planner, cannot tell: records missing |
 | PLG-6199 | not held | `get_shortage_outlook` answers 404: "No planning group with id PLG-6199. The ERP holds no planning group with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+#### The outlook after a release
+
+An order in the outlook counts as need whether it is planned or released, so its own reservation is not taken off the stock a second time. PRO-7202 is released by EMP-401 with 15 guard mesh panels ITM-2453 reserved: the outlook of PLG-6102 reads the same as before, ITM-2453 covered by POR-6301 due 4 Dec 2026. The readiness check of PRO-7203 reads the stock of the day alone: ITM-2453 short by 7, with 15 reserved for PRO-7202.

@@ -1,6 +1,6 @@
 ## ERP (system: erp)
 
-The ERP holds the company's master data, which every other system reads and none changes, and the planning records the agents of the planning desk work on. Every figure below is for the company date 30 Nov 2026 and is what the service returns.
+The ERP holds the company's master data, which every other system reads and none changes, and the planning records the agents of the planning desk work on. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Three changes are made in the name of a member of staff: a production order is released, an exception message is acted on, and the decision of the change board is recorded.
 
 ### The master data
 

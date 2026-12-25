@@ -1,4 +1,5 @@
-"""Write SCENARIOS.md from the sections in scenarios/, one section for each system, in the order the systems are listed.
+"""Write SCENARIOS.md from the sections in scenarios/, one section for each system, in the order the systems are listed,
+and last the work that crosses the systems.
 
 Each system's section is kept in its own file so that a system can be changed without touching the others.
 A system not yet built has no file; the page then carries a short placeholder section for it.
@@ -14,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
 ORDER = ["erp", "qms", "cmms", "mes", "ehs"]
+CROSSING = "crossing"  # the last section: the chains of steps that cross the checks and the systems
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
 PART_FILES: dict = {
     "erp": ["erp", "erp-1-readiness", "erp-2-bom-change", "erp-3-shortage", "erp-4-late", "erp-5-exceptions", "erp-6-variance",
@@ -56,6 +58,9 @@ def joined() -> str:
         anchor = "".join(c for c in title[3:].lower().replace(" ", "-") if c.isalnum() or c == "-")
         links.append(f"[{system}](#{anchor})")
         sections.append(text)
+    text = (PARTS / f"{CROSSING}.md").read_text(encoding="utf-8").strip()
+    links.append(f"[{text.splitlines()[0][3:].lower()}](#{text.splitlines()[0][3:].lower().replace(' ', '-')})")
+    sections.append(text)
     return HEAD.format(links=", ".join(links)) + "\n" + "\n\n".join(sections) + "\n"
 
 

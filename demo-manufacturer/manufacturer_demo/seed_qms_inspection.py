@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ahead, long_date
+from .seed_common import d_ahead, first_free, long_date
 
 IK_RULES = [
     ("IK-1", "The inspection plan",
@@ -109,6 +109,6 @@ def inspection_lot_created(store, n: int):
     """An inspection lot is created: ILT-7670 onward, due two days later, from the two templates in turn."""
     today = store.settings.plant_today
     item, q, plan, rev, who = LOT_TEMPLATES[n % len(LOT_TEMPLATES)]
-    lid = f"ILT-{7670 + n}"
+    lid = f"ILT-{first_free(store.data['qms_inspection_lots'], 'ILT-', 7670, passed_over=(7699,))}"
     store.data["qms_inspection_lots"][lid] = _lot(lid, item, f"LOT-{7680 + n}", q, 2, plan, rev, who, today)
     return lid, f"Inspection lot {lid} of {q} {item} is created, due {long_date(d_ahead(today, 2))}."

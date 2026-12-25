@@ -1,6 +1,6 @@
 ### Maintenance Request Review
 
-Maintenance requests MNR-5401 to MNR-5406; MNR-5499 is not held. MNR-5411 is an earlier open request on AST-5010. The assets AST-5008 to AST-5011 are added beside those of the job pack. The arrival `maintenance-request-raised` adds one from MNR-5470 upward, from two templates in turn. `get_request_review` gives the whole case in one call; `get_request_rules` gives MX-1 to MX-6 and `list_maintenance_requests` lists the requests.
+Maintenance requests MNR-5401 to MNR-5406; MNR-5499 is not held. MNR-5411 is an earlier open request on AST-5010. The assets AST-5008 to AST-5011 are added beside those of the job pack. The arrival `maintenance-request-raised` adds one from MNR-5470 upward, from two templates in turn. `get_request_review` gives the whole case in one call; `get_request_rules` gives MX-1 to MX-6 and `list_maintenance_requests` lists the requests. The planner's decision is made with `decide_maintenance_request`: see Rules for changes in the CMMS. The work order an accepted request raises is not counted as its duplicate or in its history.
 
 | Rule | What is worked out |
 |---|---|

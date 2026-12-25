@@ -7,7 +7,7 @@ Alternate component proposals ALT-8101 to ALT-8106; ALT-8199 is not held. The al
 | AS-1 | The alternate approved by engineering and in part approval; anything else is not approved; not in the item master cannot be told. |
 | AS-2 | Each released bill of materials that uses the original, with the quantity per assembly. |
 | AS-3 | Each production order not completed on such a bill, and each open purchase order for the original. |
-| AS-4 | On hand and allocated of the original and the alternate; no stock record is none held. |
+| AS-4 | On hand, allocated and, once an order that needs it is released, reserved, of the original and the alternate; no stock record is none held. |
 | AS-5 | The proposal: approvals missing; otherwise cannot tell; otherwise ready to decide. |
 
 Table heading `Draft alternate component check. For the engineering change board. Nothing changed.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `approved`, `not approved`, `touched`, `recorded`, `none`, `cannot tell`. Proposals, the first that applies: `for the engineering change board, approvals missing before substitution`; `for the engineering change board, cannot tell: records missing`; `for the engineering change board, ready to decide, with what the substitution touches`. Saved with `save_substitution_check` (draft); `list_substitution_checks` lists the drafts; `get_alternate_proposal` gives the record as held.

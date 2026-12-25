@@ -2,7 +2,7 @@
 
 For a batch record the system holds each step of the master recipe to its signatures, each raw material lot used to its
 release on the day of the batch, and each test of the master recipe to its limits, and gives the proposal the rules give.
-Nothing here releases a batch, signs a step or changes a result.
+The reviewer's decision on the batch is recorded in mes_decisions.py. Nothing signs a step or changes a result.
 """
 
 from __future__ import annotations
@@ -18,10 +18,20 @@ INCOMPLETE = "for the quality assurance reviewer, record incomplete"
 MISSING = "for the quality assurance reviewer, cannot tell: test results missing"
 COMPLETE = "for the quality assurance reviewer, record complete, ready for review"
 PROPOSALS = (OUTSIDE, INCOMPLETE, MISSING, COMPLETE)
+AGAINST = ("unsigned", "not released", "outside", "cannot tell")  # the standings that keep a batch from its release
+DONE = {"release": "released", "reject": "rejected", "send back": "sent back for correction"}  # a decision, once taken
 
 
 def _unit(t: dict) -> str:
     return f" {t['unit']}" if t["unit"] else ""
+
+
+def decided(d: dict, b: dict) -> str:
+    """The decision held on a batch record, in a sentence."""
+    x = b["batch_decision"]
+    reason = f" The reason given: \"{x['reason']}\"" if x["reason"] else ""
+    return (f"{b['id']} is {DONE[x['decision']]} by {who(d, x['by'])} on {long_date(x['on'])}, on version "
+            f"{x['draft_version']} of the check.{reason}")
 
 
 def check_of(d: dict, b: dict) -> dict:
@@ -93,7 +103,8 @@ def check_of(d: dict, b: dict) -> dict:
         "check_rows": rows,
         "standing_by_row": {r["item"]: r["standing"] for r in rows},
         "proposal_the_rules_give": proposal,
-        "decides": f"The quality assurance reviewer {who(d, 'EMP-413')} decides whether the batch is released.",
+        "decides": (decided(d, b) if b.get("batch_decision") else
+                    f"The quality assurance reviewer {who(d, 'EMP-413')} decides whether the batch is released."),
     }
 
 
@@ -136,16 +147,17 @@ def register(app, ctx: Ctx) -> None:
         get_op=("get_batch_record", "Get one batch record as held",
                 "Read one batch record as held: id, item_id, recipe_id, batch_lot, work_centre_id, made_on, quantity_kg, "
                 "steps (each with its number, done_by, checked_by and signed_at), lots_used, results (by test name; empty "
-                "when not recorded), closed_by and status. Nothing is worked out here. Saved checks are not part of this "
-                "read: drafts_on_file only counts them. An id the MES does not hold answers 404 with the id written out."),
+                "when not recorded), closed_by, status and, once the reviewer has decided, batch_decision (decision, "
+                "draft_version, reason, by, on). Nothing is worked out here. Saved checks are not part of this read: "
+                "drafts_on_file only counts them. An id the MES does not hold answers 404 with the id written out."),
         case_op=("get_batch_record_check", "Get one batch record with its check worked out",
                  "Read one batch record whole, in one call. First the record as held. Then, under added_by_the_company: the "
                  "headline sentence; check_rows: each step of the master recipe against its signatures (BR-1; a critical step "
                  "needs a second person), each lot used against its release on the day of the batch (BR-2; released that "
                  "day counts), and each test against its limits (BR-3; exactly on a limit is within; no result cannot be "
                  "told), each with the rule, a standing, a sentence, a source and the facts; standing_by_row; "
-                 "proposal_the_rules_give; and the sentence on who decides. An id the MES does not hold answers 404 with the "
-                 "id written out."),
+                 "proposal_the_rules_give; and the sentence on who decides, or on the decision once it is recorded. An id "
+                 "the MES does not hold answers 404 with the id written out."),
         list_op=("list_batch_record_checks", "List the checks saved on a batch record",
                  "Read every check saved on one batch record, oldest first, each with its version number, who wrote it and "
                  "when, its rows, its proposal and its summary. With none saved the list is empty and a sentence says so."),

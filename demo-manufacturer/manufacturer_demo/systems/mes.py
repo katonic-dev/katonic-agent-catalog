@@ -21,7 +21,8 @@ def build(ctx: Ctx):
         "target, the scrap and rework entries, the master recipe with the batch records and raw material lots, the shifts with each line's plan and count and the "
         "quality holds on the lines, and the other shop-floor records the agents read. It reads "
         "the ERP's master data and changes none of it. For each case one read gives the whole case with every rule worked "
-        "out under added_by_the_company. The saves are drafts. Nothing here changes a stoppage, a count or a record."))
+        "out under added_by_the_company. The saves are drafts. A change is made in the name of a member "
+        "of staff: the reviewer's decision on a batch record. Nothing changes a stoppage, a count, a signature or a test result."))
     for part in PARTS:
         part.register(app, ctx)
     return app
