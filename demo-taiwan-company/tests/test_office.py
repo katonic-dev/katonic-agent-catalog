@@ -85,6 +85,23 @@ def test_the_quarter_and_the_season_a_document_names_follow_its_dates(day, own, 
         assert f"起調整{season}上下班時間。" in notice["paragraphs"][0]
 
 
+@pytest.mark.parametrize("day, held, entry", [
+    ("2026-11-30", ("年終", "年底"), ("年終", "歲末")), ("2026-12-25", ("第一季", "第一季底"), ("年終", "歲末")),
+    ("2027-01-20", ("第一季", "第一季底"), ("第一季", "第一季")), ("2027-05-10", ("第二季", "第二季底"), ("第二季", "第二季")),
+    ("2027-07-03", ("第三季", "第三季底"), ("第二季", "第二季")), ("2028-10-20", ("年終", "年底"), ("年終", "歲末"))])
+def test_the_period_that_closes_follows_the_dates_of_the_document(day, held, entry):
+    """No text speaks of the year's end in another quarter than the fourth."""
+    with TestClient(create_app(make_env(TAIWAN_TODAY=day))) as c:
+        notice = c.get("/office/documents/WSD-4101", headers=H).json()
+        assert notice["title"] == f"公告本集團{held[0]}工安檢查實施事項，請各部門及各子公司配合辦理。"
+        assert notice["paragraphs"][0].endswith(f"確保{held[0]}生產及營運平穩，本集團訂於{held[1]}前辦理{held[0]}工安檢查。")
+        minutes = c.get("/office/documents/WSD-4105", headers=H).json()
+        assert minutes["paragraphs"][2].startswith(f"三、主軸生產線於{held[1]}前分兩批停線檢修")
+        issued = {x["id"]: x["title"] for x in c.get("/office/issued-documents", headers=H).json()["items"]}
+        assert issued["WSF-304"] == f"公告本集團{entry[0]}結帳作業事項，請查照辦理。"
+        assert issued["WSF-309"] == f"公告本集團{entry[1]}安全維護工作事項，請查照辦理。"
+
+
 def test_a_value_exactly_on_a_limit_falls_one_way_and_the_sentence_says_which(client):
     m = {x["check"]: x for x in check(client, "WSD-4104")["added_by_the_company"]["check_measures"]}
     assert "共50字，恰為上限50字，符合規定。" in m["WSR-3"]["sentence"]
