@@ -11,6 +11,8 @@ from pydantic import field_validator
 from ..common import ForgivingModel
 
 FILLERS = "\u115f\u1160\u2800\u3164\uffa0"  # Hangul fillers and the empty Braille cell: a letter or a sign that shows nothing
+JOINERS = "\u200c\u200d"
+SELECTORS = frozenset(map(chr, (0x34f, 0x17b4, 0x17b5, *range(0x180b, 0x1810), *range(0xfe00, 0xfe10), *range(0xe0100, 0xe01f0))))
 
 
 def can_be_read(text: str) -> bool:
@@ -23,17 +25,47 @@ def is_a_name(text: str) -> bool:
     return any(c.isalpha() and c not in FILLERS for c in text)
 
 
+def _shapes(before: str, c: str, after: str) -> bool:
+    """Whether a joiner or a selector, which shows nothing itself, changes how the character beside it is drawn: a joiner
+    after an Indic virama, between Arabic letters or between two signs, a selector after a CJK character or a sign."""
+    if c in JOINERS:
+        return bool(unicodedata.combining(before) == 9
+                    or unicodedata.bidirectional(before) in ("AL", "NSM") and unicodedata.bidirectional(after or " ") == "AL"
+                    or (unicodedata.category(before) in ("So", "Sk") or before in SELECTORS)
+                    and unicodedata.category(after or " ") == "So")
+    return unicodedata.category(before) == "So" or unicodedata.name(before, "").startswith("CJK")
+
+
+def as_shown(text: str) -> str:
+    """A name as a reader sees it: no character that shows nothing at its ends or inside it, and one plain space for each
+    gap. An accent stays with its letter, and a joiner or selector stays where it changes how a character is drawn."""
+    seen = "".join(" " if c in FILLERS or c.isspace() else c for c in text
+                   if c.isspace() or c in JOINERS or unicodedata.category(c) not in ("Cc", "Cf"))
+    out = ""
+    for n, c in enumerate(seen):
+        before = out[-1:] or " "
+        if c in JOINERS or c in SELECTORS:
+            if not _shapes(before, c, seen[n + 1:n + 2]):
+                continue
+        elif before == " " and unicodedata.category(c)[0] == "M":  # an accent with no letter under it
+            continue
+        out += c
+    return " ".join(out.split())
+
+
 class DraftModel(ForgivingModel):
-    """The body of a save, or a row of it: a required text that shows nothing is refused, and a draft whose author shows
-    nothing is the agent's. A text that may be left empty is kept as sent."""
+    """The body of a save, or a row of it: a required text that shows nothing is refused, a draft whose author shows
+    nothing is the agent's, and an author is kept as a reader sees the name. A text that may be left empty is kept as sent."""
 
     @field_validator("*")
     @classmethod
     def _words_that_can_be_read(cls, value, info):
-        if not isinstance(value, str) or can_be_read(value):
+        if not isinstance(value, str):
             return value
         if info.field_name == "drafted_by":
-            return "agent"
+            return as_shown(value) if can_be_read(value) else "agent"
+        if can_be_read(value):
+            return value
         if cls.model_fields[info.field_name].is_required():
             raise ValueError("the text is blank. Nothing was saved.")
         return value

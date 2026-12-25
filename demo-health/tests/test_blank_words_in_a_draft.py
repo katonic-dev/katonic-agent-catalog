@@ -13,6 +13,26 @@ IDS = {"referral_id": "REF-6101", "service": "orthopaedics", "encounter_id": "EN
 WEEKS = {"save_rota_gap_review": "2026-12-07", "save_outpatient_no_show_review": "2026-11-16"}
 
 
+NAMES = {  # as sent -> as a reader sees it
+    "\u200bIlka Warren\u200b": "Ilka Warren", "Il\u200bka\u00adWarren": "IlkaWarren", "\ufeffIlka\u2060 Warren\u200e": "Ilka Warren",
+    "Ilka\u00a0\u200b Warren": "Ilka Warren", "Ilka\u3164Warren\u2800": "Ilka Warren", "\u202eIlka\n Warren\x00": "Ilka Warren",
+    "\u0301Ilka Warren\ufe0f": "Ilka Warren", "Il\u200dka Warren\u200d": "Ilka Warren", "Ilka\u034f Warren": "Ilka Warren",
+    " O'Brien-Lee ": "O'Brien-Lee", "Jose\u0301 Mari\u0301a": "Jose\u0301 Mari\u0301a", "\u738b\u3000\u5c0f\u660e": "\u738b \u5c0f\u660e",
+    # a joiner or a selector that changes how the name is drawn is seen, and stays
+    "\u0645\u0647\u200c\u0631\u062e": "\u0645\u0647\u200c\u0631\u062e", "\u0915\u094d\u200d\u0937": "\u0915\u094d\u200d\u0937",
+    "\u845b\U000e0100\u57ce": "\u845b\U000e0100\u57ce"}
+
+
+def test_a_name_is_kept_as_a_reader_sees_it(client):
+    body = {"rows": [{"what_the_letter_must_hold": "the balance", "what_the_record_shows": "USD 400.00", "mark": "recorded"}],
+            "letter_text": "Dear Ms Morrow.", "proposal": "for the billing team leader to approve and send"}
+    for sent, seen in NAMES.items():
+        draft = client.post("/revenue/bills/BIL-8501/letters", headers=H, json={**body, "drafted_by": sent}).json()["draft"]
+        assert draft["drafted_by"] == seen, ascii(sent)
+        b = client.post("/revenue/bills/BIL-8501/letters/send", headers=H, json={"sent_by": sent}).json()
+        assert b["letter"]["sent_by"] == seen and f"recorded as sent by {seen}, from draft" in b["message"], ascii(sent)
+
+
 def example(schema, doc, name=""):
     """A body with a word in every field, from the save's own schema."""
     if "allOf" in schema:
@@ -61,6 +81,8 @@ def test_every_save_refuses_blank_words_and_names_the_author(client):
             saved = client.post(url, headers=H, json={**body, "drafted_by": blank})
             assert saved.status_code == 200, (url, saved.text)
             assert saved.json()["draft"]["drafted_by"] == "agent", (url, blank)
+        saved = client.post(url, headers=H, json={**body, "drafted_by": "\u200b Ann\u200b Lee\u3164"})
+        assert saved.json()["draft"]["drafted_by"] == "Ann Lee", url
         places = list(required_texts(schema, doc))
         assert places, url
         for place in places:

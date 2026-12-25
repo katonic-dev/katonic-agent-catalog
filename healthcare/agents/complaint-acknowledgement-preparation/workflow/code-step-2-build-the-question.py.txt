@@ -11,6 +11,7 @@ READ_KEYS = ("id", "received_on", "received_by", "complainant", "relationship_to
 WORKED_KEYS = ("heading", "complainant_name", "patient_name", "received_written_out", "full_response_due", "topics",
                "sentences", "rows", "standing_by_item")
 ROW_KEYS = ("item", "standing", "sentence", "source", "facts")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 def _loaded(value):
@@ -36,6 +37,18 @@ def _rows(case):
     return _worked(case)["rows"]
 
 
+def _is_late(case, facts):
+    """Whether the acknowledgement is late: the system's own fact where the read gives it. Where it gives none, the day it
+    is due stands before the day of the check, written as 30 Nov 2026, and none was sent."""
+    if facts.get("late") is not None:
+        return bool(facts["late"])
+    day = str(_worked(case).get("day_of_the_check") or "").split()
+    if len(day) != 3 or day[1] not in MONTHS:
+        return (facts.get("working_days_late") or 0) > 0
+    checked = "%s-%02d-%s" % (day[2], MONTHS.index(day[1]) + 1, day[0].zfill(2))
+    return not facts.get("acknowledged_on") and str(facts.get("due_on") or checked) < checked
+
+
 def _row_faults(case):
     """Each standing of CH-1, CH-2 and CH-5 is the one the complaint as received gives."""
     faults = []
@@ -47,7 +60,7 @@ def _row_faults(case):
             faults.append('%s has the standing "%s", which is not one of: %s' % (r["item"], r["standing"], ", ".join(allowed)))
             continue
         if r["item"] == "CH-1 Acknowledgement":
-            wanted = "cannot tell" if not contact else "late" if r["facts"].get("late") else "due"
+            wanted = "cannot tell" if not contact else "late" if _is_late(case, r["facts"]) else "due"
         elif r["item"] == "CH-2 Consent":
             wanted = "not needed" if not on_behalf else "held" if case["consent_on_file"] else "missing"
         else:
