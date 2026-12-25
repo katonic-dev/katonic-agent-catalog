@@ -526,8 +526,9 @@ def add_site_operations(app, st):
          "latest; and with go_forward a site that breaks a rule, with the figure, a rule that has no record, an assessment "
          "whose standing of the site does not fit the records or its own findings, a finding nobody has checked, and a check "
          "that says the site does not meet the rule. Refused with 422: go_forward without a site, or with a site of another "
-         "proposal; a site with another decision; a meeting_date that does not exist, is after today or is before the "
-         "proposal was raised; and a finding_number that is given twice or is not a finding that bears on a rule.")
+         "proposal; a site with another decision; a meeting_date that does not exist, is after today, is before the "
+         "proposal was raised or is before the meeting that asked for records; and a finding_number that is given twice or is "
+         "not a finding that bears on a rule.")
     def record_site_decision(body: SiteDecision, proposal_id: str = proposal_p):
         p = proposal_or_404(proposal_id)
         with st.lock:
@@ -542,6 +543,8 @@ def add_site_operations(app, st):
                 raise refuse(f"The property committee already decided on {proposal_id} on {last['meeting_date']}: "
                              f"{last['decision']}{' ' + last['site_id'] if last['site_id'] else ''}, recorded by "
                              f"{last['decided_by']}")
+            if last:
+                day_done(st, body.meeting_date, "meeting_date", last["meeting_date"], "the day of the meeting that asked for records")
             assessment = latest_draft(p["assessments"], body.draft_version, "assessment", f"proposal {proposal_id}",
                                       "save_site_assessment")
             checked = {}

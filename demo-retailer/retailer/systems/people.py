@@ -207,9 +207,9 @@ def build(ctx: Ctx):
          "what to do next: a check saved before the change is about the roster as it was, so a new one is saved before the "
          "roster is published. Refused with 404 for an unknown roster or shift. Refused with 409: a roster that is "
          "published; times and a break that are the ones the shift has; and a change that makes a breach that was not "
-         "there or takes one further past its limit, with the rule and the figure. A figure exactly on a limit keeps the "
-         "rule. Refused with 422: a start or an end that is not a time on the hour or the half hour, an end that is not "
-         "after the start, and a break that is not shorter than the shift.")
+         "there or takes one further past its limit, with the rule and the figure. A longer shift whose break is still too "
+         "short is further past WT-4. A figure exactly on a limit keeps the rule. Refused with 422: a start or an end that is "
+         "not a time on the hour or the half hour, an end that is not after the start, and a break that is not shorter than the shift.")
     def record_shift_change(body: ShiftChange, roster_id: str = roster_p,
                             shift_id: str = Path(..., description="Shift id, for example SH-R014-39. get_draft_roster gives them.")):
         with st.lock:

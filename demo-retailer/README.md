@@ -85,7 +85,7 @@ Fourteen changes measure a rule before they apply. Each is made in the name of a
 | `sign_visit_report` | the area manager who made the visit | Brand Standards 2.0: every finding has an action |
 | `record_till_review` | an auditor | till rules TC-1 to TC-4 |
 
-Where a change rests on a saved draft, the call gives its version (`draft_version`), so nobody acts on a draft they have not read. The stock loss rules carry the ids SL-1 to SL-3 too: they are another document than the site rules.
+Where a change rests on a saved draft, the call gives its version (`draft_version`), so nobody acts on a draft they have not read. `record_refund_payment` takes a version only with a return request. Six others take none: `record_order_cancellation` and `record_shift_change` rest on no draft; `record_claim_answer` goes by the claim that was sent, and `record_recall_count` and `approve_recall_closure` by the recall notice that was issued; `record_invoice_payment` goes by the latest saved match of the invoice, whichever version that is. The stock loss rules carry the ids SL-1 to SL-3 too: they are another document than the site rules.
 
 ## Quick start
 
@@ -138,6 +138,8 @@ Data operations, the MCP addresses and the admin routes need the key, as the hea
 | `RETAILER_PUBLIC_SCHEME` | `https` or `http`. Forces the scheme in every address the service prints. Set it to `https` when the service sits behind a gateway that ends the secure connection early, and the landing page shows `http://` addresses. |
 
 With none of `DATA_DIR` and `KATONIC_DATASET_PATH`, the service writes no file at all. It never writes inside its own folder, so a read-only root filesystem is fine. State lives in memory. Subscriptions added through the API live in memory only and are never written to the state file, because they hold a secret.
+
+A state file is read only when it was written for the same retailer date. A state file written by another version of the service can lack fields that this one reads, and some operations then answer 500: after a change of version, call `POST /admin/reset` or start with an empty folder.
 
 ## Events
 

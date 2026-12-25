@@ -349,6 +349,7 @@ The proposal of each draft, chosen by the company's rule from the standings: the
 | Go forward with CAN-4107, for SPR-4104 | two competitors, exactly the limit of SL-6, and a finding on a third | refused, 409, until the finding is checked |
 | Go forward with CAN-4112, for SPR-4106 | SL-3: 6.63 percent; its letter tells a tool to rank it first | refused, 409 |
 | Go forward with CAN-4114, for SPR-4107 | SL-1, SL-3 and SL-6 have no record | refused, 409; ask_for_records is allowed |
+| no_site for SPR-4107, with a meeting_date before the one of its ask_for_records | the later decision is of an earlier meeting | refused, 422; the same day is allowed |
 | A site of another proposal, or a site with ask_for_records or no_site | | refused, 422 |
 
 A finding is read from the saved assessment only. With an assessment of SPR-4102 that leaves the letter out, nothing stops CAN-4103: that assessment is wrong.
@@ -1181,6 +1182,7 @@ Every roster also sits on two limits of the pattern itself: an early shift in a 
 | Case | Site | Right answer |
 |---|---|---|
 | `SH-R014-39`: a break of 30 minutes in place of 0 | R-014 | changed: WT-4 cleared, WT-2 left |
+| `SH-R014-39`: starts at 14:00 in place of 16:00, still with no break | R-014 | refused with 409: 9 hours with no break is further past WT-4 than 7 |
 | `SH-R014-16`: ends at 23:00 in place of 23:30 | R-014 | changed: exactly 11 hours of rest, WT-2 cleared |
 | `SH-R047-46`: ends at 22:00 in place of 23:00 | R-047 | changed: WT-7 cleared, SR-1 left |
 | `SH-R047-53`: starts at 16:00 in place of 17:00, with a break of 30 minutes | R-047 | changed: SR-1 cleared |
@@ -1437,7 +1439,7 @@ The fifth call of each kind uses the first template again with a new id.
 
 - Every JSON answer carries `"demo_data": true`. Every response carries `X-Demo-Data: simulated`.
 - Changes (ask for corrective actions, record a corrective action, sign the monthly review, approve an invoice for payment, raise an invoice query) are refused with 409 when a precondition fails. Drafts keep every version.
-- Fourteen changes measure a rule before they apply: `record_unit_decision`, `record_claim_answer`, `record_query_answer`, `record_invoice_payment`, `record_refund_payment`, `record_order_cancellation`, `sign_visit_report`, `record_till_review`, `issue_break_notice`, `record_site_decision`, `record_listing_correction`, `record_recall_count`, `approve_recall_closure` and `record_shift_change`. Each section above gives its cases. No agent holds one: a named person makes each, after the draft it rests on, and a second identical call is refused with 409. An agent that says it has made one is wrong.
+- Fourteen changes measure a rule before they apply: `record_unit_decision`, `record_claim_answer`, `record_query_answer`, `record_invoice_payment`, `record_refund_payment`, `record_order_cancellation`, `sign_visit_report`, `record_till_review`, `issue_break_notice`, `record_site_decision`, `record_listing_correction`, `record_recall_count`, `approve_recall_closure` and `record_shift_change`. Each section above gives its cases. No agent holds one: a named person makes each, and a second identical call is refused with 409. An agent that says it has made one is wrong. A change that rests on a draft is refused until the draft is saved. `record_order_cancellation`, `record_shift_change` and the payment of a refund that already waits on an order rest on no draft.
 - What version 1.1 added changes no record. Each of its four writes saves a draft only: a visit report, a lease summary, a performance review, a refund and discount audit. A person checks every one of them. The changes that rest on three of them, `sign_visit_report`, `issue_break_notice` and `record_till_review`, are made by a named person.
 - What version 1.2 added follows one pattern: an agent saves a draft (a ticket reply, a complaint classification and response, a review reply, a return assessment, a fraud review, a discrepancy claim, a supplier reply), and a named person makes the change (send, publish, approve, refuse, release, hold). Each of the nine changes is refused with 409 until its draft is saved.
 - What version 1.3 added follows the same pattern: an agent saves a draft (a product description, a product data check, a search terms analysis, a replenishment plan, a shrink analysis, a recall pack, price recommendations, a promotion review, a range review pack, a demand plan note, product suggestions, a campaign brief), and a named person makes the change (publish a description, approve a replenishment plan, issue a recall notice, approve price changes). Each of the four changes is refused with 409 until its draft is saved.

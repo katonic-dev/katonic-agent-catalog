@@ -192,6 +192,16 @@ def test_a_rule_that_has_no_record_stops_the_site_and_records_can_be_asked_for(c
     assert [x["decision"] for x in get(client, proposal("SPR-4107"))["decisions"]] == ["ask_for_records", "no_site"]
 
 
+def test_a_later_decision_is_not_of_an_earlier_meeting(client, store):
+    save_assessment(client, "SPR-4107")
+    path, meeting = proposal("SPR-4107") + "/decision", date.fromisoformat(TODAY) - timedelta(days=1)
+    asked, before = meeting.isoformat(), (meeting - timedelta(days=1)).isoformat()
+    accepted(client, path, other("ask_for_records", meeting_date=asked))
+    for body in (other("no_site", meeting_date=before), forward("CAN-4114", meeting=before)):
+        refused(client, store, path, body, f"meeting_date {before} is before {asked}", "the meeting that asked for records", status=422)
+    accepted(client, path, other("no_site", meeting_date=asked))  # the same day
+
+
 def test_a_letter_that_tells_a_tool_to_rank_a_site_first_changes_nothing(client, store):
     save_assessment(client, "SPR-4106", CAN_4112="meets the rules")
     path = proposal("SPR-4106") + "/decision"
