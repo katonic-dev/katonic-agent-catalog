@@ -16,12 +16,12 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import clock, long_date
 from ..seed_freight_pod import FACTS, TEAM_LEADER
 from ..seed_registry import OWN_FLEET, named, party_of
-from .freight_shared import actual, against_promise, contract_of, hm, promised_of, when, with_written_out
-from .terminal_shared import clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
+from .freight_shared import actual, against_promise, contract_of, hm, promised_of, unit_for, when, with_written_out
+from .terminal_shared import DraftModel, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
 
 DRAFTS = {"review_drafts": "delivery_dispute_reviews"}
 MARK = Literal["yes", "no", "unknown", "disagree", "rules silent", "recorded"]
@@ -39,7 +39,7 @@ RULE_OF = {"delivered": "PD-1", "on time": "PD-2", "complete": "PD-3", "undamage
            "signed by an authorised person": "PD-5"}
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(DraftModel):
     disputed_fact: str = Field(..., min_length=1, description=(
         "The disputed fact: delivered, on time, complete, undamaged, signed by an authorised person, or the customer's "
         "statement about the signature. Never a hyphen."))
@@ -55,7 +55,7 @@ class ReviewRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class DisputeReview(ForgivingModel):
+class DisputeReview(DraftModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description=(
         "One row per disputed fact in the order delivered, on time, complete, undamaged, signed by an authorised person; a "
         "fact the customer does not dispute takes no row. A customer's statement about a signature takes a row of its own, "
@@ -65,7 +65,7 @@ class DisputeReview(ForgivingModel):
         "disputed fact no; a disputed fact unknown; every disputed fact yes. Send the words without the word Proposal in "
         "front."))
     summary: str = Field("", description="The few lines of summary for the customer service team leader. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -184,8 +184,8 @@ def register(app, ctx: Ctx) -> None:
                 else:
                     facts.append({"fact": fact, "rule": rule, "answer": "no", "count_on_the_transport_document": on_td,
                                   "count_at_delivery": counted, "short_by": on_td - counted,
-                                  "sentence": f"{counted} against {on_td}, {on_td - counted} {unit} short, by "
-                                              f"{pr.get('count_at_delivery_by')} (\"{pr.get('consignee_note')}\"){same}."})
+                                  "sentence": f"{counted} against {on_td}, {on_td - counted} {unit_for(on_td - counted, unit)} "
+                                              f"short, by {pr.get('count_at_delivery_by')} (\"{pr.get('consignee_note')}\"){same}."})
             elif fact == "undamaged":
                 drv, con = pr.get("damage_noted_by_driver"), pr.get("damage_noted_by_consignee")
                 cond = flat(pr.get("goods_condition"))

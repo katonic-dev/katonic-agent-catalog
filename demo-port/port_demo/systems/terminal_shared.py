@@ -1,11 +1,18 @@
 """Small pieces the parts of the terminal share: words, proposals as an agent writes them, a record as received without its
-drafts, a rule measured, times written out, lists written out."""
+drafts, a rule measured, times written out, lists written out, and the texts a draft may not leave blank."""
 
 from __future__ import annotations
 
+import unicodedata
 from datetime import datetime
 
+from pydantic import field_validator
+
+from ..common import ForgivingModel
 from ..seed_common import long_date, long_time
+
+# signs that print as nothing though they are counted as letters or symbols: the Hangul fillers and the empty braille sign
+PRINT_NOTHING = "\u115f\u1160\u3164\uffa0\u2800"
 
 
 def flat(text) -> str:
@@ -14,6 +21,27 @@ def flat(text) -> str:
 
 def words(text) -> list[str]:
     return [w for w in "".join(c.lower() if c.isalnum() or c == "-" else " " for c in str(text or "")).split() if w]
+
+
+def visible(text) -> str:
+    """The characters of a text that a reader can see: no space, no control or zero-width sign, no filler."""
+    return "".join(c for c in str(text or "") if unicodedata.category(c)[0] in "LNPS" and c not in PRINT_NOTHING)
+
+
+class DraftModel(ForgivingModel):
+    """The body of a saved draft, or one of its rows. A needed text with nothing to see in it is refused as an empty one is;
+    a writer's name with nothing to see in it is read as none given."""
+
+    @field_validator("*")
+    @classmethod
+    def _something_to_see(cls, value, info):
+        if not isinstance(value, str) or visible(value):
+            return value
+        if info.field_name == "drafted_by":
+            return "agent"
+        if cls.model_fields[info.field_name].is_required():
+            raise ValueError("a text is needed: this one is blank")
+        return value
 
 
 def join(items) -> str:

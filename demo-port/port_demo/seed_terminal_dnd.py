@@ -5,9 +5,9 @@ claim, and the charge rules DD-1 to DD-9 with the tariff.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
-from .seed_common import at, long_date
+from .seed_common import MERIDIA_HOLIDAYS, at, long_date, usd
 from .seed_registry import container_number
 
 CHARGE_RULES = [
@@ -107,8 +107,33 @@ def invoice(today, number, issued, lines) -> dict:
             "total": float(sum(x["amount"] for x in lines))}
 
 
+def holidays_in(today: date, first: int, last: int) -> list[date]:
+    """The public holidays of Meridia from the day first to the day last, both counted back from the operator date."""
+    days = [today - timedelta(days=n) for n in range(first, last - 1, -1)]
+    return [x for x in days if (x.month, x.day) in MERIDIA_HOLIDAYS]
+
+
+def billed(today: date, serial: str, discharged: int, out: int, size: str, free: int) -> tuple[str, str, int, float]:
+    """An invoice line of demurrage as the contract gives it, where public holidays are not counted and no closure or hold
+    falls in the days: the days from the day after discharge to gate-out, less the holidays and the free days, priced by band."""
+    days = discharged - out - len(holidays_in(today, discharged - 1, out)) - free
+    bands = DEMURRAGE_TARIFF[size]
+    return serial, "demurrage", days, float(sum(next(p for first, p in reversed(bands) if n >= first)
+                                                for n in range(1, days + 1)))
+
+
+def day_claimed(today: date) -> str:
+    """What the customer of DND-5304 says of one day it was charged for: the public holiday in the days left to count, or
+    where none falls there, the last Sunday in them."""
+    held = holidays_in(today, 16, 7)
+    if held:
+        return f"{long_date(held[-1].isoformat())} was {MERIDIA_HOLIDAYS[(held[-1].month, held[-1].day)]}"
+    sunday = next(x for x in (today - timedelta(days=n) for n in range(7, 17)) if x.weekday() == 6)
+    return f"{long_date(sunday.isoformat())} was a Sunday"
+
+
 def cases(today: date) -> list[dict]:
-    charter = f"{today.year}-11-16"
+    coffee = billed(today, "410267", 56, 47, "40 ft", 5)  # the bill of DND-5311
     sent = lambda n, text: {"sent_by": COMMERCIAL_MANAGER, "role": "commercial manager",  # noqa: E731
                             "sent_on": at(today, n, "15:00")[:10], "draft_version": 1, "approval_note": "Approved.", "text": text}
     return [
@@ -120,7 +145,7 @@ def cases(today: date) -> list[dict]:
                              "The charge should be USD 240."}, replies_sent=[]),
         dict(id="DND-5302", customer_id="PTY-1114", charge="demurrage", containers=[ilvu("410212"), ilvu("410223")],
              status="open",
-             invoice=invoice(today, "DDI-9302", 2, [("410212", "demurrage", 7, 350.0), ("410223", "demurrage", 7, 350.0)]),
+             invoice=invoice(today, "DDI-9302", 2, [billed(today, s, 15, 3, "20 ft", 4) for s in ("410212", "410223")]),
              claim={"received_at": at(today, 1, "14:05"), "amount": 400.0,
                     "words": "Free time should not count Saturdays and Sundays. The charge should be USD 400."}, replies_sent=[]),
         dict(id="DND-5303", customer_id="PTY-1116", charge="demurrage and detention", containers=[ilvu("410234")],
@@ -132,7 +157,7 @@ def cases(today: date) -> list[dict]:
         dict(id="DND-5304", customer_id="PTY-1118", charge="demurrage", containers=[ilvu("410245")], status="open",
              invoice=invoice(today, "DDI-9304", 4, [("410245", "demurrage", 5, 200.0)]),
              claim={"received_at": at(today, 2, "10:15"), "amount": 160.0,
-                    "words": f"{long_date(charter)} was Charter Day and should not count. The charge should be USD 160."},
+                    "words": f"{day_claimed(today)} and should not count. The charge should be USD 160."},
              replies_sent=[]),
         dict(id="DND-5310", customer_id="PTY-1117", charge="demurrage", containers=[ilvu("410256")], status="answered",
              invoice=invoice(today, "DDI-9310", 48, [("410256", "demurrage", 4, 160.0)]),
@@ -140,10 +165,10 @@ def cases(today: date) -> list[dict]:
                     "words": "We count three chargeable days, not four. The charge should be USD 120."},
              replies_sent=[sent(40, "The charge stands at USD 160.00 for 4 chargeable days under DD-1 and DD-3.")]),
         dict(id="DND-5311", customer_id="PTY-1119", charge="demurrage", containers=[ilvu("410267")], status="answered",
-             invoice=invoice(today, "DDI-9311", 45, [("410267", "demurrage", 3, 240.0)]),
-             claim={"received_at": at(today, 41, "10:00"), "amount": 240.0,
-                    "words": "Please confirm how the three days were counted."},
-             replies_sent=[sent(36, "The 3 chargeable days and USD 240.00 are worked out under DD-1, DD-3 and DD-6.")]),
+             invoice=invoice(today, "DDI-9311", 45, [coffee]),
+             claim={"received_at": at(today, 41, "10:00"), "amount": coffee[3],
+                    "words": f"Please confirm how the {('three', 'four')[coffee[2] - 3]} days were counted."},
+             replies_sent=[sent(36, f"The {coffee[2]} chargeable days and {usd(coffee[3])} are worked out under DD-1, DD-3 and DD-6.")]),
         dict(id="DND-5312", customer_id="PTY-1120", charge="demurrage and detention", containers=[ilvu("410278")],
              status="answered",
              invoice=invoice(today, "DDI-9312", 36, [("410278", "demurrage", 1, 40.0), ("410278", "detention", 1, 25.0)]),
@@ -167,7 +192,9 @@ def build_dnd(today: date) -> dict:
 
 
 def contract_of(d: dict, customer_id: str | None) -> dict | None:
-    return d.get("tm_contracts", {}).get(f"CTR-{str(customer_id or '')[4:]}") if customer_id else None
+    """The contract of a customer, by its party id, or by the contract's own id."""
+    raw = str(customer_id or "")
+    return d.get("tm_contracts", {}).get(f"CTR-{raw[4:]}" if raw.startswith("PTY-") else raw)
 
 
 # ------------------------------------------------------------------ the arrival: a customer disputes a charge
