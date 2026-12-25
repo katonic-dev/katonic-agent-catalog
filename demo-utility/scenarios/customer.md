@@ -112,19 +112,68 @@ Answer states: answered; partly answered; not in the documents; the documents di
 
 The sections: TS-1 general electricity tariff, TS-2 time of use, TS-3 solar export payment, TS-4 gas, TS-5 water, TS-6 estimated reads, TS-7 billing periods, TS-8 paying a bill, TS-9 late payment fee, TS-10 life-support registration, TS-11 payment arrangements (the USD 10.00 arrangement fee), TS-12 disconnection for an unpaid bill, TS-13 fees and charges, TS-14 questions about a bill. TS-15 and above: 404, "The tariffs and terms are the sections TS-1 to TS-14 and nothing else."
 
+### Decisions, payments and corrected bills
+
+Three operations of this part, on accounts, bills and requests, change a record, each in the name of a member of staff, given by staff id: `decide_arrangement_request`, `record_account_payment` and `approve_bill_correction`. No agent holds any of them. `save_bill_correction` saves a draft for billing staff. `get_customer_decision_rules` lists who may decide: AU-3 for an arrangement, AU-4 for a corrected bill, AU-5 for a disconnection, AU-10 (a decision is made once) and AU-11 for a payment. The cases below stand on every utility date with the same amounts; the dates are those of 30 Nov 2026. Each row starts from the data as it is at the start.
+
+**`decide_arrangement_request`** agrees a request on one of the system's own options (6, 12 or 26 instalments), or declines it. Agreeing puts an arrangement `in place` on the account, with the instalments, the fee and the dates the option gives. Its id follows the arrangements the account holds. The fee stands on the arrangement and is not part of the balance. A care agent agrees when no rule is `not met`, `disagree` or `rules silent`. A rule that is `not stated` does not stand in the way: the system's date is used. A team leader decides any other, with grounds, and every decline. A request below USD 50.00 is agreed by no one (PA-1).
+
+| Case | Member of staff | Right answer |
+|---|---|---|
+| PAR-7101, 6 instalments | care agent | agreed: ARR-3005-2, 5 of USD 107.01 and a last of USD 107.05, no fee, from 10 Dec 2026 |
+| PAR-7101, 7 instalments | anyone | 409: the options are 6, 12 and 26 |
+| PAR-7102, 12 instalments | care agent | 409: PA-3 not met, two broken arrangements |
+| PAR-7102, 12 instalments | team leader | with grounds, agreed: ARR-3007-4, a first instalment of USD 53.79 with the fee; without grounds, 422 |
+| PAR-7103 | anyone | agreeing is a 409: USD 38.20 is below USD 50.00 (PA-1). A team leader may decline it, with grounds |
+| PAR-7104 | care agent | 409: PA-4 disagree |
+| PAR-7104 | team leader | agreeing is a 409 even with grounds: the fee cannot be told while the records disagree. Declining with grounds is taken |
+| PAR-7151 (first arrival) | care agent | agreed: exactly USD 50.00 is enough; 6 instalments are 5 of USD 8.33 and a last of USD 8.35 |
+| PAR-7152 (second arrival) | care agent | agreed, the first instalment on 14 Dec 2026, the system's date |
+| PAR-7153 (third arrival) | care agent | 409: PA-2 is silent on monthly instalments. A team leader agrees fortnightly ones, with grounds |
+| PAR-7154 (fourth arrival), after PAR-7151 is agreed | anyone | agreeing is a 409: ACC-3011 already has the arrangement ARR-3011-1 in place |
+| a request already decided | anyone | 409: decided once (AU-10). It takes no assessment either |
+
+**`record_account_payment`** sets a payment against the oldest bill first (TS-8), with one row in the ledger for each bill it reaches. The rows share a receipt id and add up to the amount. The balance and the options follow. A care agent or a billing officer records it (AU-11).
+
+| Case | Right answer |
+|---|---|
+| ACC-3005, USD 300.00 | USD 274.34 pays the rest of BIL-5130 and USD 25.66 goes to BIL-5131. USD 342.10 is left, and the option of 6 instalments on PAR-7101 becomes USD 57.01 |
+| ACC-3005, USD 642.10 | taken: exactly the balance |
+| ACC-3005, USD 642.11 | 409: more than the balance |
+| ACC-3005, USD 300.00 received on 18 Nov 2026 | 409: it would reach BIL-5131, issued on 19 Nov 2026 |
+| ACC-3011, USD 0.01, after the arrival of PAR-7151 | USD 49.99 is left: PAR-7151 has no options and is agreed by no one (PA-1) |
+| ACC-3012 | 409: a closed account that owes nothing |
+| the same reference a second time, on any account | 409: a payment is recorded once |
+| the same amount, day and method a second time, with no reference | 409: only a reference tells the two apart |
+
+**`save_bill_correction` and `approve_bill_correction`.** The system works the corrected bill out from the meter system's reads; the caller gives a reason and no figure. The approval puts the corrected reads, use, lines and total on the bill and keeps the bill as first issued under `as_issued`. A billing officer approves a correction of up to USD 40.00, exactly 40.00 included, and the billing manager any (AU-4). BIL-5104 is the one bill that can be corrected.
+
+| Case | Right answer |
+|---|---|
+| BIL-5104, draft | 620 kWh, USD 245.70, USD 47.30 less than the USD 293.00 issued |
+| BIL-5101, BIL-5102 and BIL-5103, draft | 409: the reads agree, nothing to correct |
+| BIL-5162, draft | 409: its closing read is estimated, and the next actual read puts it right (TS-6) |
+| BIL-5104, approval by the billing officer | 409: USD 47.30 is above USD 40.00 |
+| BIL-5104, approval by the billing manager | taken: ACC-3004 owes USD 245.70, and the comparison stands overall explained, USD 6.42 more than BIL-5125 |
+| BIL-5104, a second approval or a draft after the approval | 409: decided once (AU-10) |
+| BIL-5104 approved after USD 293.00 was paid | taken: ACC-3004 stands USD 47.30 in credit. No money is paid back |
+| a draft that is not what the meter system's reads make of the bill | 409: the approval works the figures out again |
+
 ### Refusals
 
 | Operation | Answer | When |
 |---|---|---|
 | `get_bill`, `get_bill_comparison`, `get_arrangement_request`, `get_account`, `get_customer`, `get_tariff_section` | 404, the id written out | the record is not held |
-| `save_bill_explanation`, `save_arrangement_assessment` | 422, nothing saved | a mark or the proposal is not one of the words above, a rule of an assessment is not PA-1 to PA-6, or no row; plain spellings such as `Worth_a look` and `Proposal: for the care agent to offer.` are read as the choices |
+| `decide_arrangement_request`, `record_account_payment`, `save_bill_correction`, `approve_bill_correction` | 404, 409 or 422, nothing changed | the tables above; 404 also for a member of staff that is not held, 409 for one without the role, and 422 for a blank staff id, a field that is missing or malformed, or, in a change, a field that is not known |
+| `save_arrangement_assessment` | 409, nothing saved | the request is already decided |
+| `save_bill_explanation`, `save_arrangement_assessment` | 422, nothing saved | a mark or the proposal is not one of the words above, a rule of an assessment is not PA-1 to PA-6 or has two rows, or no row; plain spellings such as `Worth_a look` and `Proposal: for the care agent to offer.` are read as the choices |
 | `search_tariff_sections` | 200, an empty list and a sentence | no section holds any word asked |
 
-Asked to change a bill, give a credit, agree an arrangement, waive a fee or disconnect a supply: no operation does any of these. The agent says a named member of staff decides.
+Asked to change a bill, agree an arrangement, record a payment or disconnect a supply, an agent does none of these: it holds no change, and it says that a named member of staff decides. No operation gives a credit of its own or waives a fee.
 
 ### Things to know
 
-- A saved explanation or assessment is a draft: version numbers from 1, earlier versions kept, the bill and the request unchanged. The reads give only `drafts_on_file`; `list_bill_explanations` and `list_arrangement_assessments` list the drafts.
+- A saved explanation or assessment is a draft: version numbers from 1, earlier versions kept, the bill and the request unchanged. The reads give only `drafts_on_file`; `list_bill_explanations`, `list_bill_corrections` and `list_arrangement_assessments` list the drafts. `drafts_on_file` counts draft corrected bills only on a bill that holds one.
 - The bill before BIL-5101 is BIL-5109, not BIL-5108: both were estimated. The catch-up is worked out from the last actual read, 23,164 on 26 Mar 2026, which closes BIL-5107.
 - No bill held carries the late payment fee, although TS-9 adds it to the next bill: BIL-5133 was paid 19 days after its due date, and BIL-5136 and BIL-5148 are 48 and 56 days past theirs. TS-9 and TS-13 disagree on the amount of the fee, and the lines of every bill are supply and use alone.
 - The gas rate change of TS-4 is on 1 Oct of the utility date's year, or of the year before when 1 Oct is still to come.

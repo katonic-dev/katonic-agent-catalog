@@ -72,9 +72,23 @@ def test_a_review_that_does_not_fit_is_refused(client, bad):
     assert get(client, "/disconnection-proposals/DCN-4101/reviews")["count"] == 0
 
 
+def test_a_review_names_the_protection_rules(client):
+    path = "/disconnection-proposals/DCN-4101/reviews"
+    sent = body()
+    sent["rows"][0]["rule"] = " dr-1 "
+    assert post(client, path, sent)["draft"]["rows"][0]["rule"] == "DR-1"
+    for rule in ("DR-5", "TS-12", "life support"):
+        sent["rows"][0]["rule"] = rule
+        assert post(client, path, sent, status=422)["detail"] == (
+            f"The review names {rule.upper()}, which is not a protection rule. Use DR-1 to DR-4. Nothing was saved.")
+    assert get(client, path)["count"] == 1
+
+
 def test_every_case_is_on_the_scenarios_page():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert all(c in text for c in CASES)
+    for words in ("decide_disconnection_proposal", "register-answer", "STF-213", "(AU-5)", "The first working day after the proposed date that keeps DR-4 is 7 Dec 2026."):
+        assert words in text, words
 
 
 def test_the_page_says_what_of_the_service_terms_the_rules_do_not_check(client):

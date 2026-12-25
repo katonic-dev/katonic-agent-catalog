@@ -1,19 +1,22 @@
 """Customer care and billing: customers, accounts, bills with their lines and reads, payments, the tariffs and service
-terms as numbered sections, payment arrangement requests, the arrangement policy and the hardship register."""
+terms as numbered sections, payment arrangement requests, the arrangement policy and the hardship register.
+
+A bill is corrected, a payment recorded and an arrangement request decided only in the name of a member of staff."""
 
 from __future__ import annotations
 
+import copy
 from datetime import date, timedelta
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
-from pydantic import Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date, long_time, usd
-from ..seed_customer import rate_text, twelve_months_before
-from . import customer_disconnection
+from ..seed_customer import price_lines, rate_text, twelve_months_before
+from . import customer_disconnection, decisions
 
 KEY = "customer"
 TITLE = "Customer care and billing"
@@ -179,6 +182,59 @@ class ArrangementAssessment(ForgivingModel):
         return _clean_proposal(value, ASSESSMENT_PROPOSAL.__args__)
 
 
+# ------------------------------------------------------------------ what a change asks for
+PAYMENT_METHOD = Literal["direct debit", "card", "bank transfer", "customer desk"]
+NOTE = Field(None, description="A note to keep beside it. May be left empty.")
+
+
+class NamedChange(decisions.ChangeRequest):
+    """The body of a change: a field it does not know is refused, so a misspelt one is not passed over."""
+    model_config = ConfigDict(extra="forbid")
+
+
+class ArrangementDecision(NamedChange):
+    decision: Literal["agree", "decline"] = Field(..., description="agree or decline.")
+    decided_by: str = decisions.staff_field("the care agent or the team leader who decides", KEY)
+    instalments: int | None = Field(None, ge=1, description=(
+        "The number of fortnightly instalments agreed: one of the options the read of the request gives. Required to agree. "
+        "Left empty to decline."))
+    grounds: str | None = Field(None, description="Why the request is declined, or why a team leader agrees one that is outside the "
+                                                  "policy. Required for both.")
+    draft_version: int | None = Field(None, ge=1, description="The version of the saved assessment the decision rests on. May be "
+                                                              "left empty.")
+    note: str | None = NOTE
+
+
+class AccountPayment(NamedChange):
+    amount_usd: float = Field(..., allow_inf_nan=False, description="The amount received in USD, more than zero, with at most two "
+                                                                    "decimals, for example 107.01.")
+    method: PAYMENT_METHOD = Field(..., description="How it was paid: direct debit, card, bank transfer or customer desk.")
+    received_on: str = Field(..., description="The day the payment was received, as YYYY-MM-DD. Not after the utility date.")
+    received_by: str = decisions.staff_field("the care agent or the billing officer who records the payment", KEY)
+    reference: str | None = Field(None, description="The reference of the payment, for example the one on the bank transfer. One "
+                                                    "reference stands for one payment. May be left empty.")
+    note: str | None = NOTE
+
+    @field_validator("amount_usd", mode="before")
+    @classmethod
+    def _a_number(cls, value):
+        if isinstance(value, bool):
+            raise ValueError("an amount in USD is a number")
+        return value
+
+
+class BillCorrection(decisions.ChangeRequest):
+    reason: str = Field(..., description="Why the bill is to be corrected, in one or two lines. Required.")
+    summary: str = Field("", description="The few lines of summary for billing staff. May be left empty.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+
+
+class CorrectionApproval(NamedChange):
+    approved_by: str = decisions.staff_field("the billing officer or the billing manager who approves", KEY)
+    draft_version: int = Field(..., ge=1, description="The version of the saved draft corrected bill to approve. Required.")
+    note: str | None = NOTE
+
+
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The customer system of the simulated utility. It holds the customers; their accounts, each on a usage point of the "
@@ -189,8 +245,11 @@ def build(ctx: Ctx):
         "bills missed, the split of a period across a change of rate, and the meter's flags from the meter system. For an "
         "arrangement request it works out the balance and how long each part has been owed, the missed payments and broken "
         "arrangements of the last 12 months, each policy rule with a sentence, and the instalment options. A bill explanation "
-        "and an arrangement assessment are saved as drafts. Nothing here changes a bill, offers a credit, agrees an "
-        "arrangement, waives a fee or disconnects anyone." + customer_disconnection.ABOUT))
+        "and an arrangement assessment are saved as drafts, and so is a corrected bill that the system works out from the "
+        "meter system's reads. A change is made in the name of a member of staff, and never of an agent: deciding an "
+        "arrangement request, recording a payment and approving a corrected bill. The rules for deciding say "
+        "who may make them. No operation waives a fee, gives a credit of its own or disconnects anyone."
+        + customer_disconnection.ABOUT))
     st = ctx.store
 
     def d() -> dict:
@@ -219,7 +278,10 @@ def build(ctx: Ctx):
                                                                           "nothing was saved.")
 
     def strip(rec: dict, drafts: str, label: str) -> dict:
-        return {**{k: v for k, v in rec.items() if k != drafts}, "drafts_on_file": {label: len(rec.get(drafts, []))}}
+        on_file = {label: len(rec.get(drafts, []))}
+        if rec.get("correction_drafts"):
+            on_file["bill_corrections"] = len(rec["correction_drafts"])
+        return {**{k: v for k, v in rec.items() if k not in (drafts, "correction_drafts")}, "drafts_on_file": on_file}
 
     # ------------------------------------------------------------ money on a bill
     def payments_of(acc: str) -> list[dict]:
@@ -496,6 +558,9 @@ def build(ctx: Ctx):
                                     else "Every point the system checks is explained. Overall: explained.") + year_note}
 
     # ------------------------------------------------------------ the arrangement measure
+    def arrangement_in_place(acc: str) -> dict | None:
+        return next((a for a in d().get("cu_accounts", {}).get(acc, {}).get("arrangements", []) if a["outcome"] == "in place"), None)
+
     def life_support_of(acc: dict) -> list[dict]:
         ups = d().get("nw_usage_points", {})
         return [{"usage_point_id": u, "premises": ups[u]["premises"]} for u in acc.get("usage_point_ids", [])
@@ -597,9 +662,17 @@ def build(ctx: Ctx):
         pa5 = (f"{_join(x['usage_point_id'] + ' (' + x['premises'] + ')' for x in life)} "
                f"{'is' if len(life) == 1 else 'are'} registered for life support: no disconnection. " if life else
                "No usage point of the account is registered for life support. ")
-        pa5 += "While this request is being considered no one is disconnected."
+        made = r.get("decision")
+        if not made:
+            pa5 += "While this request is being considered no one is disconnected."
+        elif made["decision"] == "agreed":
+            pa5 += "The request is agreed: while the arrangement is kept no one is disconnected (TS-12)."
+        else:
+            pa5 += "The request is declined and holds back no disconnection."
         if warn:
-            pa5 += f" A disconnection warning was sent on {long_date(warn[0]['at'])}; it does not go ahead while the request is considered."
+            pa5 += f" A disconnection warning was sent on {long_date(warn[0]['at'])}" + (
+                "; it does not go ahead while the request is considered." if not made else
+                "; it does not go ahead while the arrangement is kept." if made["decision"] == "agreed" else ".")
         rule("PA-5", "met", pa5, life_support=life, disconnection_warning=bool(warn))
         first = r.get("first_payment_asked_on")
         latest = (today + timedelta(days=within)).isoformat()
@@ -615,7 +688,14 @@ def build(ctx: Ctx):
             rule("PA-6", "not stated", f"The request does not say when the first instalment is to be paid. Agreed on "
                                        f"{long_date(today_iso)}, it falls on {long_date(latest)} at the latest.",
                  first_asked_on=None, days_after_agreement=None, within_days=within)
-        if not needed:
+        in_place = arrangement_in_place(r["account_id"])
+        if made:
+            options, opt_sentence = [], (f"No options: {r['id']} is already decided: {made['decision']}, by {made['name']} on "
+                                         f"{long_date(made['on'])}.")
+        elif in_place:
+            options, opt_sentence = [], (f"No options: {r['account_id']} already has the arrangement {in_place['id']} in place, agreed "
+                                         f"on {long_date(in_place['agreed_on'])}, for what it owes.")
+        elif not needed:
             options, opt_sentence = [], f"No options: the balance of {usd(balance)} is below {usd(least)}, so no arrangement is needed (PA-1)."
         else:
             start_on = first if first and 0 <= days_between(today_iso, first) <= within else latest
@@ -645,6 +725,41 @@ def build(ctx: Ctx):
                                                                                        if x["standing"] != "met") + "."
                                    if any(x["standing"] != "met" for x in rules) else "Every policy rule is met.")}
 
+    # ------------------------------------------------------------ what the changes rest on
+    def balance_of(acc: str) -> float:
+        return _m(sum(_d(outstanding(b)) for b in bills_of(acc)))
+
+    def owed_text(amount: float) -> str:
+        return usd(amount) if amount >= 0 else f"{usd(-amount)} in credit"
+
+    def corrected(b: dict) -> tuple[dict | None, str]:
+        """The bill as the meter system's reads make it, or None, and a sentence. The save and the approval both call it."""
+        issued = b["reads"]
+        held = {side: d().get("md_reads", {}).get(issued[side].get("read_id"), {}) for side in ("opening", "closing")}
+        if "estimated" in (issued["closing"]["kind"], held["closing"].get("kind")):
+            return None, (f"The closing read of {b['id']} is estimated. The next actual read puts an estimated read right on the bill "
+                          "made from it (TS-6), so no corrected bill is drafted.")
+        for side, read in held.items():
+            if read.get("value") is None:
+                return None, (f"The meter system holds no value for the {side} read of {b['id']}, so a corrected bill cannot be "
+                              "worked out.")
+        differ = meter_flags(b)["reads_that_differ"]
+        if not differ:
+            return None, f"The reads of {b['id']} are the reads the meter system holds, so there is nothing to correct."
+        reads = {side: {**issued[side], "value": held[side]["value"], "kind": held[side]["kind"]} for side in issued}
+        units = reads["closing"]["value"] - reads["opening"]["value"]
+        lines = price_lines(d()["cu_tariff_sections"][b["tariff_section_id"]]["rates"], b["service"], b["period_start"],
+                            b["period_end"], units)
+        total = _m(sum(_d(ln["amount_usd"]) for ln in lines))
+        change = _m(_d(total) - _d(b["total_usd"]))
+        said = "; ".join(f"the {x['read']} read is {x['meter_system_holds']:,} in the meter system ({x['meter_read_id']}) and "
+                         f"{x['bill_says']:,} on the bill" for x in differ)
+        size = f"{usd(abs(change))} {'less' if change < 0 else 'more'} than" if change else "the same as"
+        return ({"reads": reads, "consumption": units, "unit": b["unit"], "lines": lines, "total_usd": total,
+                 "total_as_issued_usd": b["total_usd"], "difference_usd": change},
+                f"{b['id']}: {said}. On the meter system's reads the use is {_units(units, b['unit'])} and the bill is {usd(total)}, "
+                f"{size} the {usd(b['total_usd'])} issued.")
+
     # ------------------------------------------------------------ operations: customers and accounts
     @reg(app, "get", "/customers/{customer_id}", "get_customer", "Get one customer with their accounts",
          "Read one customer: id, name, kind (residential or business), how they like to be contacted, the date they became a "
@@ -657,7 +772,7 @@ def build(ctx: Ctx):
                                                          "looked up.")
         accs = [d()["cu_accounts"][a] for a in c["account_ids"] if a in d().get("cu_accounts", {})]
         rows = [{"id": a["id"], "usage_point_ids": a["usage_point_ids"], "service": a["service"], "premises": a["premises"],
-                 "status": a["status"], "balance_usd": _m(sum(_d(outstanding(b)) for b in bills_of(a["id"])))} for a in accs]
+                 "status": a["status"], "balance_usd": balance_of(a["id"])} for a in accs]
         life = [x for a in accs for x in life_support_of(a)]
         entry = hardship_of(c["id"])
         return {**c, "added_by_the_utility": {
@@ -669,8 +784,8 @@ def build(ctx: Ctx):
     @reg(app, "get", "/accounts/{account_id}", "get_account", "Get one account with its bills, payments and balance",
          "Read one account: id, customer, usage points, service, premises, tariff section, status (open or closed), the move-in "
          "and move-out dates, how often it is billed, the payment method, the notes care and billing wrote on it, and its "
-         "payment arrangements with their outcome (completed or broken). Under added_by_the_utility: the customer; each usage "
-         "point as the network model holds it, with its life-support registration; every bill, oldest first, with its period, "
+         "payment arrangements with their outcome (completed, broken, or in place where it is being kept). Under "
+         "added_by_the_utility: the customer; each usage point as the network model holds it, with its life-support registration; every bill, oldest first, with its period, "
          "total, what was paid and what is outstanding; every payment; the balance (the sum of what is outstanding); whether "
          "the customer is on the hardship register; and a sentence. It reads only and changes no balance. An id the system does "
          "not hold answers 404 with the id written out.")
@@ -678,7 +793,7 @@ def build(ctx: Ctx):
         a = one("cu_accounts", "account", account_id, "The customer system holds no account with that id. Nothing else was "
                                                       "looked up.")
         bills = [brief(b) for b in bills_of(a["id"])]
-        balance = _m(sum(_d(b["outstanding_usd"]) for b in bills))
+        balance = balance_of(a["id"])
         ups = d().get("nw_usage_points", {})
         entry = hardship_of(a["customer_id"])
         return {**a, "added_by_the_utility": {
@@ -687,7 +802,79 @@ def build(ctx: Ctx):
             "bills": bills, "payments": payments_of(a["id"]), "balance_usd": balance,
             "on_the_hardship_register": bool(entry),
             "sentence": (f"{a['id']} is the {a['status']} {a['service']} account of {a['customer_id']} at {a['premises']}, on "
-                         f"{a['tariff_section_id']}. {_plural(len(bills), 'bill', 'bills')} held; balance {usd(balance)}.")}}
+                         f"{a['tariff_section_id']}. {_plural(len(bills), 'bill', 'bills')} held; balance {owed_text(balance)}.")}}
+
+    @reg(app, "post", "/accounts/{account_id}/payments", "record_account_payment", "Record a payment on an account (change)",
+         "Record a payment received on one account, in the name of a member of staff. This is a change for a named person and not "
+         "for an agent, and no real money moves. The payment is set against the oldest bill first (TS-8), and what is left goes "
+         "to the next: the ledger gets one row for each bill it reaches, all with the same receipt id, and the rows add up to the "
+         "amount. The balance, the days past due and the options of an arrangement request follow, because the reads add up the "
+         "ledger. The balance is the sum of the bills: an arrangement fee is not part of it, and a payment marks no instalment "
+         "as paid. Refused with 404 for an account or a member of staff that is not held. Refused with 422 for an amount that is "
+         "zero, negative, not a number or has more than two decimals, a day that is not a date of the calendar as YYYY-MM-DD or "
+         "is after the utility date, a method that is not one of the four, no staff id, and a field that is missing or not known. "
+         "Refused with 409 when the person is neither a care agent nor a billing officer (AU-11); when a payment with the same "
+         "reference is already recorded on any account; when no reference is given and the account already has a payment of the "
+         "same amount, day and method, since only a reference tells the two apart; when the account owes nothing; when the amount "
+         "is more than the balance (exactly the balance is taken); and when the payment was received before a bill it would "
+         "reach was issued. After a refusal nothing is changed.")
+    def record_account_payment(body: AccountPayment, account_id: str = acc_p):
+        with st.lock:
+            a = one("cu_accounts", "account", account_id, "The customer system holds no account with that id. Nothing was changed.")
+            amount = _d(body.amount_usd)
+            if amount <= 0 or amount.normalize().as_tuple().exponent < -2:
+                raise decisions.refused(422, "A payment is an amount in USD of more than zero, with at most two decimals.")
+            day = decisions.read_day(body.received_on, "The day the payment was received")
+            if day > today_iso:
+                raise decisions.refused(422, f"The payment cannot have been received on {long_date(day)}, after the utility date of "
+                                             f"{long_date(today_iso)}.")
+            reference = " ".join(decisions.written(body.reference).split())
+            who = decisions.holder(st, body.received_by, ("billing officer", "care agent"))
+            receipts: dict = {}
+            for p in d()["cu_payments"].values():
+                if reference and (p.get("reference") or "").casefold() == reference.casefold():
+                    raise decisions.refused(409, f"A payment with the reference {reference} is already recorded on {p['account_id']}, "
+                                                 f"received on {long_date(p['paid_on'])}. A payment is recorded once.")
+                if p["account_id"] == a["id"] and (p["paid_on"], p["method"]) == (day, body.method):
+                    key = p.get("receipt_id") or p["id"]
+                    receipts[key] = receipts.get(key, Decimal(0)) + _d(p["amount_usd"])
+            if not reference and amount in receipts.values():
+                raise decisions.refused(409, f"{a['id']} already has a payment of {usd(amount)} by {body.method} received on "
+                                             f"{long_date(day)}. If this is another one, give the reference that tells the two apart.")
+            owed = [b for b in bills_of(a["id"]) if outstanding(b) > 0]
+            balance = _m(sum(_d(outstanding(b)) for b in owed))
+            if not owed:
+                raise decisions.refused(409, f"{a['id']} owes nothing, so there is no bill to set a payment against.")
+            if amount > _d(balance):
+                raise decisions.refused(409, f"The payment of {usd(amount)} is more than the {usd(balance)} that {a['id']} owes. A "
+                                             "payment is not more than the balance owed (AU-11).")
+            left, shares = amount, []
+            for b in owed:
+                if left <= 0:
+                    break
+                if b["issued_on"] > day:
+                    raise decisions.refused(409, f"The payment would reach {b['id']}, issued on {long_date(b['issued_on'])}, after "
+                                                 f"the day it was received, {long_date(day)}.")
+                share = min(left, _d(outstanding(b)))
+                shares.append((b, share))
+                left -= share
+            receipt = f"RCP-{st.next_number('receipt', 6501)}"
+            rows = []
+            for b, share in shares:
+                pid = st.next_free("payment", 6101, d()["cu_payments"], lambda k: f"PMT-{k}")
+                rows.append({"id": pid, "account_id": a["id"], "bill_id": b["id"], "amount_usd": _m(share), "paid_on": day,
+                             "method": body.method, "received_by": who["name"], "receipt_id": receipt,
+                             "reference": reference or None, "recorded_by": dict(who), "note": decisions.written(body.note) or None})
+                d()["cu_payments"][pid] = rows[-1]
+            st.save()
+            now_owed = balance_of(a["id"])
+            return {"applied": True, "kind": "change", "account_id": a["id"],
+                    "payment": {"receipt_id": receipt, "amount_usd": _m(amount), "received_on": day, "method": body.method,
+                                "reference": reference or None, "recorded_by": who, "rows": rows},
+                    "balance_before_usd": balance, "balance_usd": now_owed,
+                    "message": f"{usd(amount)} is recorded on {a['id']} by {who['name']}: "
+                               + _join(f"{usd(r['amount_usd'])} on {r['bill_id']}" for r in rows)
+                               + f". The balance is {owed_text(now_owed)}. No real money moved."}
 
     @reg(app, "get", "/bills", "list_bills", "List bills",
          "List the bills the customer system holds, oldest first: id, account, period, issued and due dates, total, what was paid, "
@@ -702,14 +889,16 @@ def build(ctx: Ctx):
         return listing(items, sentence=(f"Looked for: {looked}. Found {len(items)}." if items
                                         else f"Looked for: {looked}. The customer system holds no bill that matches."))
 
-    @reg(app, "get", "/bills/{bill_id}", "get_bill", "Get one bill as issued, with its payments",
-         "Read one bill as it was issued: id, account, customer, usage point, meter, service, tariff section, the period (from the "
-         "opening read date to the closing read date), issued and due dates, the two reads it was made from (each with its id in "
-         "the meter system, date, value and kind: actual or estimated), the consumption and its unit, each line (charge, "
-         "description, quantity, unit, rate, amount; a use line split by a change of rate gives the days at each rate), the total, "
-         "and the enquiries care logged on it. Under added_by_the_utility: the days in the period, the payments against it, "
-         "what was paid and what is outstanding. The comparison is a separate read. Saved explanations are not part of this "
-         "read: drafts_on_file only counts them. An id the system does not hold answers 404 with the id written out.")
+    @reg(app, "get", "/bills/{bill_id}", "get_bill", "Get one bill with its lines, its reads and its payments",
+         "Read one bill as it was issued, or as billing staff corrected it: id, account, customer, usage point, meter, "
+         "service, tariff section, the period (from the opening read date to the closing read date), issued and "
+         "due dates, the two reads it was made from (each with its id in the meter system, date, value and kind: actual "
+         "or estimated), the consumption and its unit, each line (charge, description, quantity, unit, rate, amount; a use line split by a change of rate gives the days at each rate), the total, "
+         "and the enquiries care logged on it. A corrected bill also gives correction (who approved it, when and the difference) "
+         "and as_issued (the reads, consumption, lines and total of the bill as first issued). Under added_by_the_utility: "
+         "the days in the period, the payments against it, what was paid and what is outstanding. The "
+         "comparison is a separate read. Saved explanations and draft corrected bills are not part of this read: drafts_on_file "
+         "only counts them. An id the system does not hold answers 404 with the id written out.")
     def get_bill(bill_id: str = bill_p):
         b = bill_or_404(bill_id)
         pays = [p for p in d().get("cu_payments", {}).values() if p["bill_id"] == b["id"]]
@@ -717,11 +906,13 @@ def build(ctx: Ctx):
             "days_in_the_period": days_between(b["period_start"], b["period_end"]), "payments": pays,
             "paid_usd": paid_on(b), "outstanding_usd": outstanding(b),
             "sentence": f"{b['id']}: {usd(b['total_usd'])} for {long_date(b['period_start'])} to {long_date(b['period_end'])}, "
-                        f"{usd(outstanding(b))} outstanding."}}
+                        + (f"{owed_text(outstanding(b))}" + ("." if outstanding(b) < 0 else " outstanding."))
+                        + (f" Corrected from {usd(b['as_issued']['total_usd'])} on {long_date(b['correction']['on'])}, approved by "
+                           f"{b['correction']['name']}." if b.get("correction") else "")}}
 
     @reg(app, "get", "/bills/{bill_id}/comparison", "get_bill_comparison",
          "Get one bill with the system's comparison against the bill before and a year before",
-         "Read one bill and everything a high bill explanation needs, in one call. First the bill as issued (as the read of the "
+         "Read one bill and everything a high bill explanation needs, in one call. First the bill (as the read of the "
          "bill gives it). Then, under added_by_the_utility: this_bill, with the days in the period, the consumption, the daily "
          "average (consumption over days), the amount by charge and the two reads with their kind; against_the_bill_before and "
          "against_the_same_period_a_year_before (the bill of the same account whose period starts nearest a year before this "
@@ -778,11 +969,84 @@ def build(ctx: Ctx):
                 "message": f"Explanation version {v['version']} is saved on {b['id']} as a draft. The bill is unchanged and no "
                            "letter was sent."}
 
+    @reg(app, "get", "/bills/{bill_id}/corrections", "list_bill_corrections", "List the draft corrected bills saved on a bill",
+         "Read every draft corrected bill saved on one bill, oldest first, each with its version number, who wrote it and when, "
+         "the reason and the summary, and what the system worked out: the reads, the consumption, the lines, the total, the total "
+         "as issued, the difference and a sentence. A draft changes no bill: billing staff approve it or leave it. With none "
+         "saved the list is empty and a sentence says so. An id the system does not hold answers 404 with the id written out.")
+    def list_bill_corrections(bill_id: str = bill_p):
+        b = bill_or_404(bill_id)
+        items = b.get("correction_drafts", [])
+        return listing(items, bill_id=b["id"], sentence=(
+            f"{_plural(len(items), 'saved draft corrected bill', 'saved draft corrected bills')} on {b['id']}." if items
+            else f"No draft corrected bill is saved on {b['id']}."))
+
+    @reg(app, "post", "/bills/{bill_id}/corrections", "save_bill_correction", "Save a draft corrected bill (draft)",
+         "Save a corrected bill as a draft for billing staff, for a bill whose read differs from the read the meter system holds "
+         "for the same day. The caller gives the reason and no figure: the system takes the meter system's reads, works out the "
+         "consumption, prices the lines from the tariff section and gives the total and the difference from the bill as issued. "
+         "This is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. The bill, its reads "
+         "and the balance stay as they were. Refused with 404 for a bill that is not held. Refused with 422 when no reason is "
+         "given: blanks are not a reason. Refused with 409 when the bill is already corrected; when its closing read is "
+         "estimated, since the next actual read puts it right (TS-6); when the meter system holds no value for one of its reads; "
+         "and when its reads are the reads the meter system holds. After a refusal nothing is saved.")
+    def save_bill_correction(body: BillCorrection, bill_id: str = bill_p):
+        with st.lock:
+            b = bill_or_404(bill_id)
+            reason = decisions.needed(body.reason, "A draft corrected bill needs a reason: say why the bill is to be corrected.",
+                                      "Nothing was saved.")
+            decisions.decided_once(b, "correction", "Nothing was saved.")
+            figures, sentence = corrected(b)
+            if figures is None:
+                raise decisions.refused(409, sentence, "Nothing was saved.")
+            v = st.add_draft(b, "correction_drafts", {"bill_id": b["id"], "reason": reason, "summary": body.summary, **figures,
+                                                      "sentence": sentence}, body.drafted_by)
+        return {"applied": True, "kind": "draft", "bill_id": b["id"], "draft": v,
+                "message": f"Corrected bill version {v['version']} is saved on {b['id']} as a draft. {sentence} The bill is unchanged."}
+
+    @reg(app, "post", "/bills/{bill_id}/corrections/approve", "approve_bill_correction", "Approve a corrected bill (change)",
+         "Approve one saved draft corrected bill in the name of a member of staff. This is a change for a named person and not "
+         "for an agent. The corrected reads, consumption, lines and total stand on the bill, the bill as first issued is kept "
+         "beside them under as_issued, and the balance of the account follows. A billing officer approves a correction of up to "
+         "USD 40.00, exactly 40.00 included, whether the bill becomes smaller or larger; the billing manager approves any (AU-4). "
+         "No letter is sent and no money is paid back: where more was paid than the corrected bill, the account stands in credit. "
+         "Refused with 404 for a bill or a member of staff that is not held. Refused with 422 when no staff id or no draft "
+         "version is given, and for a field that is malformed or not known. Refused with 409 when the person is neither a "
+         "billing officer nor the billing manager; when the bill is already corrected (AU-10); when no draft corrected bill has "
+         "the version given; when the draft is not what the meter system's reads make of the bill at the approval; and when the "
+         "correction is above the billing officer's limit. After a refusal nothing is changed.")
+    def approve_bill_correction(body: CorrectionApproval, bill_id: str = bill_p):
+        with st.lock:
+            b = one("cu_bills", "bill", bill_id, "The customer system holds no bill with that id. Nothing was changed.")
+            who = decisions.holder(st, body.approved_by, ("billing manager", "billing officer"))
+            decisions.decided_once(b, "correction")
+            draft = decisions.saved_draft(b, "correction_drafts", body.draft_version, "draft corrected bill")
+            figures, sentence = corrected(b)
+            if figures is None or any(draft[k] != figures[k] for k in figures):
+                raise decisions.refused(409, f"Version {draft['version']} of the draft corrected bill does not match the reads the "
+                                             f"meter system holds. {sentence}")
+            limit = decisions.rule(st, "AU-4")["figure"]
+            size = abs(figures["difference_usd"])
+            if who["role"] != "billing manager" and size > limit:
+                raise decisions.refused(409, f"The correction of {b['id']} is {usd(size)}, above the {usd(limit)} a billing officer "
+                                             "approves. The billing manager approves it (AU-4).")
+            made = {"decision": "corrected", **who, "draft_version": draft["version"], "reason": draft["reason"],
+                    "difference_usd": figures["difference_usd"], "note": decisions.written(body.note) or None}
+            b["as_issued"] = {k: b[k] for k in ("reads", "consumption", "lines", "total_usd")}
+            b.update({k: copy.deepcopy(draft[k]) for k in ("reads", "consumption", "lines", "total_usd")})
+            b["correction"] = made
+            st.save()
+            return {"applied": True, "kind": "change", "bill_id": b["id"], "correction": made, "bill": brief(b),
+                    "message": f"{b['id']} is corrected from {usd(b['as_issued']['total_usd'])} to {usd(b['total_usd'])}, approved by "
+                               f"{who['name']}. The balance of {b['account_id']} is {owed_text(balance_of(b['account_id']))}. "
+                               "No letter was sent."}
+
     # ------------------------------------------------------------ operations: arrangements
     @reg(app, "get", "/arrangement-requests", "list_arrangement_requests", "List payment arrangement requests",
          "List the payment arrangement requests, by id: account, customer, when and how it was received, who logged it, what "
          "the customer said, the instalments and frequency asked, the first payment date asked (empty when not stated) and the "
-         "status. One filter, optional: a status (being considered). It holds nothing worked out and no saved assessment: "
+         "status (being considered, agreed or declined). One filter, optional: a status. A decided request also gives its decision: "
+         "who decided, on what day and with what grounds. It holds nothing worked out and no saved assessment: "
          "drafts_on_file only counts them. A list that finds nothing answers 200 with an empty list and a sentence.")
     def list_arrangement_requests(status: str | None = Query(None, description="Only requests with this status, for example "
                                                                                 "being considered.")):
@@ -798,7 +1062,8 @@ def build(ctx: Ctx):
          "Get one payment arrangement request with the account measured against the policy",
          "Read one payment arrangement request, whole, in one call. First the request as logged: id, account, customer, when "
          "and how it was received, who logged it, what the customer said, the instalments and the frequency asked, the first "
-         "payment date asked and the status. Then, under added_by_the_utility: the account and the customer; the balance (the "
+         "payment date asked and the status (being considered, agreed or declined, a decided one with its decision). Then, under "
+         "added_by_the_utility: the account and the customer; the balance (the "
          "sum of what is outstanding on its bills) and owed, each unpaid bill with what is outstanding, its issued and due "
          "dates, the days since it was issued and the days past its due date (0 when not yet due); the payments of the last 12 "
          "months (from the same date a year before the utility date, that day included); the count of missed payments (bills "
@@ -814,8 +1079,9 @@ def build(ctx: Ctx):
          "none asked is not stated. Then options: for 6, 12 and 26 fortnightly instalments, each with the regular instalment "
          "(the balance divided and rounded down to the cent), the last instalment (which takes the rounding), the first "
          "instalment with the arrangement fee of TS-11 added where it applies, the fee, the dates of the first and last "
-         "instalments and the total; no options when the balance is below USD 50.00. The first instalment falls on the date the "
-         "customer asked when that is within 14 days of the utility date, otherwise on the 14th day. The read agrees nothing, "
+         "instalments and the total; no options when the balance is below USD 50.00, when the request is already decided "
+         "or when the account already has an arrangement in place. The first instalment falls on the date the customer asked when "
+         "that is within 14 days of the utility date, otherwise on the 14th day. The read agrees nothing, "
          "waives no fee and disconnects no one. Saved assessments are not part of this read: drafts_on_file only counts them. "
          "An id the system does not hold answers 404 with the id written out.")
     def get_arrangement_request(request_id: str = par_p):
@@ -842,7 +1108,8 @@ def build(ctx: Ctx):
          "an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions "
          "kept. It changes nothing else: the request stays being considered, no arrangement is agreed, no fee is waived and no "
          "one is disconnected. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, "
-         "a rule is not PA-1 to PA-6, or no row is sent. An id the system does not hold answers 404 and nothing is saved.")
+         "a rule is not PA-1 to PA-6 or has two rows, or no row is sent. Refused with 409, and nothing saved, when the request is already "
+         "decided. An id the system does not hold answers 404 and nothing is saved.")
     def save_arrangement_assessment(body: ArrangementAssessment, request_id: str = par_p):
         r = request_or_404(request_id)
         rows = [x.model_dump() for x in body.rows]
@@ -851,11 +1118,97 @@ def build(ctx: Ctx):
         bad = list(dict.fromkeys(x["rule_id"] for x in rows if x["rule_id"] not in d().get("cu_arrangement_policy", {})))
         if bad:
             raise HTTPException(422, f"The assessment names {_join(bad)}, which is not a policy rule. Use PA-1 to PA-6. Nothing was saved.")
+        named = [x["rule_id"] for x in rows]
+        twice = list(dict.fromkeys(x for x in named if named.count(x) > 1))
+        if twice:
+            raise HTTPException(422, f"The assessment has more than one row for {_join(twice)}. Each policy rule has one row. Nothing was saved.")
+        decisions.decided_once(r, nothing="Nothing was saved.")
         v = st.add_draft(r, "assessment_drafts", {"request_id": r["id"], "rows": rows, "options_to_offer": body.options_to_offer,
                                                   "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "request_id": r["id"], "draft": v,
                 "message": f"Assessment version {v['version']} is saved on {r['id']} as a draft. The request is still being "
                            "considered and nothing was agreed."}
+
+    @reg(app, "post", "/arrangement-requests/{request_id}/decision", "decide_arrangement_request",
+         "Agree or decline a payment arrangement request (change)",
+         "Agree one payment arrangement request on one of the options the system works out for it, or decline it, in the name of "
+         "a member of staff. This is a change for a named person and not for an agent. Agreeing writes the arrangement on the "
+         "account with the system's own instalments, fee, first and last dates, and the request becomes agreed; declining makes "
+         "it declined. The fee stands on the arrangement and is not part of the balance, which is the sum of the bills. "
+         "Nothing is collected and no letter is sent. A care agent agrees a request when no policy rule is not met, "
+         "in disagreement or silent (AU-3); a rule that is not stated, such as no first payment date, does not stand in the way, "
+         "and the system's date is used. A team leader decides any other, with grounds, and every decline. Refused with 404 for "
+         "a request or a member of staff that is not held. Refused with 422 when no staff id is given, when agreeing names no "
+         "number of instalments, when declining names one or gives no grounds, when a team leader agrees a request outside the "
+         "policy without grounds, and for a field that is missing, malformed or not known. Refused with 409 when the person is "
+         "neither a care agent nor a team leader; when the request is already decided (AU-10); when no saved assessment has the "
+         "version given; when a care agent declines, or agrees a request with a rule of PA-2 to PA-6 not met, in disagreement or "
+         "silent; when anyone agrees a request with a balance below USD 50.00 (PA-1), a request of an account that already has an "
+         "arrangement in place, or a request whose arrangement fee cannot be told because the records disagree on hardship; and "
+         "when the number of instalments is not one of the options. After a refusal nothing is changed.")
+    def decide_arrangement_request(body: ArrangementDecision, request_id: str = par_p):
+        with st.lock:
+            r = one("cu_arrangement_requests", "arrangement request", request_id,
+                    "The customer system holds no payment arrangement request with that id. Nothing was changed.")
+            agree, grounds = body.decision == "agree", decisions.written(body.grounds) or None
+            if agree and body.instalments is None:
+                raise decisions.refused(422, f"Agreeing {r['id']} needs the number of instalments, one of the options its read gives.")
+            if not agree:
+                if body.instalments is not None:
+                    raise decisions.refused(422, "A decline names no number of instalments.")
+                decisions.needed(grounds, "A decline needs grounds: say why the request is declined.")
+            who = decisions.holder(st, body.decided_by, ("team leader", "care agent"))
+            decisions.decided_once(r)
+            decisions.saved_draft(r, "assessment_drafts", body.draft_version, "assessment")
+            leader = who["role"] == "team leader"
+            found = assessment(r)
+            by_rule = {x["rule_id"]: x for x in found["policy_rules"]}
+            made = {"decision": "agreed" if agree else "declined", **who, "grounds": grounds, "draft_version": body.draft_version,
+                    "note": decisions.written(body.note) or None}
+            if not agree:
+                if not leader:
+                    raise decisions.refused(409, f"{who['name']} ({who['staff_id']}) is a care agent. A care agent agrees a request "
+                                                 "that meets every policy rule, and a team leader decides any other, with grounds (AU-3).")
+                r["decision"], r["status"] = made, "declined"
+                st.save()
+                return {"applied": True, "kind": "change", "request_id": r["id"], "decision": made,
+                        "message": f"{r['id']} is declined by {who['name']}. No arrangement was made and no letter was sent."}
+            if by_rule["PA-1"]["standing"] != "met":
+                raise decisions.refused(409, by_rule["PA-1"]["sentence"] + " The care agent agrees a date to pay instead (PA-1).")
+            if arrangement_in_place(r["account_id"]):
+                raise decisions.refused(409, found["options_sentence"])
+            outside = found["rules_outside_the_policy"]
+            if outside and not leader:
+                raise decisions.refused(409, f"{r['id']} is outside the policy. "
+                                        + " ".join(f"{x} {by_rule[x]['standing']}: {by_rule[x]['sentence']}" for x in outside)
+                                        + " A team leader decides it, with grounds (AU-3).")
+            if any(o["fee_usd"] is None for o in found["options"]):
+                raise decisions.refused(409, by_rule["PA-4"]["sentence"] + " Until they agree, the arrangement fee cannot be told and no "
+                                                                          "arrangement is agreed (PA-4, TS-11).")
+            if outside:
+                decisions.needed(grounds, f"{r['id']} is outside the policy ({_join(outside)}), and a team leader agrees it only with "
+                                          "grounds (AU-3).")
+            option = next((o for o in found["options"] if o["instalments"] == body.instalments), None)
+            if option is None:
+                raise decisions.refused(409, f"{body.instalments} instalments is not an option for {r['id']}. The options are "
+                                             f"{_join(str(o['instalments']) for o in found['options'])} fortnightly instalments.")
+            held = d()["cu_accounts"][r["account_id"]].setdefault("arrangements", [])
+            taken, n = {a["id"] for a in held}, 1
+            while f"ARR-{r['account_id'][4:]}-{n}" in taken:
+                n += 1
+            arrangement = {"id": f"ARR-{r['account_id'][4:]}-{n}", "agreed_on": who["on"], "instalments": option["instalments"],
+                           "frequency": option["frequency"], "instalment_usd": option["regular_instalment_usd"], "outcome": "in place",
+                           "ended_on": None, "note": f"Agreed on request {r['id']}.", "request_id": r["id"],
+                           "first_instalment_usd": option["first_instalment_usd"], "last_instalment_usd": option["last_instalment_usd"],
+                           "fee_usd": option["fee_usd"], "total_usd": option["total_usd"], "first_on": option["first_on"],
+                           "last_on": option["last_on"]}
+            made["arrangement_id"] = arrangement["id"]
+            held.append(arrangement)
+            r["decision"], r["status"] = made, "agreed"
+            st.save()
+            return {"applied": True, "kind": "change", "request_id": r["id"], "decision": made, "arrangement": arrangement,
+                    "message": f"{r['id']} is agreed by {who['name']}. {arrangement['id']} is in place on {r['account_id']}: "
+                               f"{option['sentence']} Nothing was collected and no letter was sent."}
 
     @reg(app, "get", "/arrangement-policy", "get_arrangement_policy", "Get the arrangement policy PA-1 to PA-6",
          "Read the arrangement policy: the rules PA-1 to PA-6 in order, each with its id, title, text and the figures the system "
@@ -921,5 +1274,6 @@ def build(ctx: Ctx):
         return {**s, "added_by_the_utility": {"sentence": f"{s['id']} {s['title']}, for {s['applies_to'] if s['applies_to'] != 'all' else 'every service'}.",
                                               "what_the_sections_do_not_say": SILENCE}}
 
+    decisions.rules_read(app, ctx, KEY)
     customer_disconnection.register(app, ctx)
     return app

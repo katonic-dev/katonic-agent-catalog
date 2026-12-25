@@ -28,5 +28,5 @@ Table heading `Draft rollout exception review. For the rollout manager. Not issu
 
 #### Refusals and things to know
 
-- A mark or a proposal not in the words above, or no row: 422, nothing saved. A batch not held: 404.
+- A mark or a proposal not in the words above, no row, a row that names an installation that is not one of the batch's failed installations, or a rule that is not SM-1 to SM-5: 422, nothing saved. A hyphen stands as the rule only on the batch's own row. Ids sent in small letters are read as the ids. A batch not held: 404.
 - An exception review is a draft (`save_rollout_exception_review`) with earlier versions kept. Nothing books a revisit, changes a meter or contacts a customer.

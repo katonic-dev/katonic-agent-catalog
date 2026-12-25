@@ -47,10 +47,11 @@ RULES = [  # id, systems, title, roles, the rule
     ("AU-7", ["assets"], "Who issues a contractor's permit", ["permit issuer"],
      "A permit issuer issues a permit only when no check has a gap and every check can be told."),
     ("AU-8", ["assets"], "Who schedules a work order", ["work planner"],
-     "A work planner schedules a work order when its points are ready. A crew has one work order a day."),
+     "A work planner schedules a work order when its points are ready, for a working day from the utility date to 365 days "
+     "after it. A crew has one work order a day."),
     ("AU-9", ["meter"], "Who settles a read exception", ["meter data analyst"],
      "A meter data analyst settles a read exception. A read lower than the last actual read is not accepted, nor a third read "
-     "in a row with no use."),
+     "in a row with no use, nor a read while the records disagree on its meter. Only a read with no value is estimated."),
     ("AU-10", ALL, "A decision is made once", [],
      "A decision is made once. A record already decided is not decided again."),
     ("AU-11", ["customer"], "Who records a payment", ["care agent", "billing officer"],

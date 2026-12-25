@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, d_ahead
+from .seed_common import at, d_ago, d_ahead, long_time
 
 RULES = [  # id, title, what is checked
     ("DR-1", "No disconnection of a premises registered for life support",
@@ -61,4 +61,16 @@ def counts(d: dict) -> dict:
     return {"disconnection proposals": len(d.get("cu_disconnection_proposals", {}))}
 
 
-EVENTS: dict = {}  # the arrivals of this part: kind -> maker; seed_customer lists them with its own
+def _register_answer(store, n: int) -> tuple[str, str]:
+    """The life support register answers for DCN-4105: the premises is not registered. Sent again, the answer is the same."""
+    p = store.data["cu_disconnection_proposals"]["DCN-4105"]
+    when = at(store.settings.utility_today, 0, "09:10")
+    p["life_support_registered"] = False
+    answers = p.setdefault("register_answers", [])
+    answers.append({"answer": len(answers) + 1, "answered_at": when, "answered_by": "the life support register", "registered": False})
+    return p["id"], (f"The life support register answered for disconnection proposal {p['id']} on {long_time(when)}: {p['premises']} "
+                     "is not registered for life support.")
+
+
+# The arrivals of this part: kind -> maker. seed_customer lists them with its own.
+EVENTS = {"register-answer": _register_answer}

@@ -38,11 +38,11 @@ In Control Room, Tools, import `<utility>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Quillmoor demo utility: network` | 14 |
-| `Quillmoor demo utility: outage` | 24 |
-| `Quillmoor demo utility: assets` | 25 |
-| `Quillmoor demo utility: meter` | 12 |
-| `Quillmoor demo utility: customer` | 18 |
+| `Quillmoor demo utility: network` | 16 |
+| `Quillmoor demo utility: outage` | 30 |
+| `Quillmoor demo utility: assets` | 28 |
+| `Quillmoor demo utility: meter` | 14 |
+| `Quillmoor demo utility: customer` | 25 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
@@ -70,7 +70,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_reliability_return` | Reliability Return Preparation |
 | `save_cutting_list` | Vegetation Work Prioritisation |
 
-Tools that change a record: `send_outage_notices`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_outage_notices` is a step of one workflow, after that workflow's approval by the duty manager.
+Tools that change a record: `approve_bill_correction`, `decide_arrangement_request`, `decide_connection_application`, `decide_disconnection_proposal`, `decide_switching_plan`, `issue_contractor_permit`, `record_account_payment`, `record_notice_call`, `record_restoration_step`, `schedule_planned_outage`, `schedule_work_order`, `send_outage_notices`, `set_outage_estimate`, `settle_read_exception`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_outage_notices` is a step of one workflow, after that workflow's approval by the duty manager. The others are made by a named member of staff and are in no workflow.
 
 ## Step 4: build and test the chat agent
 

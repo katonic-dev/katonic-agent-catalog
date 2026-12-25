@@ -401,7 +401,7 @@ def build_customer(today: date) -> dict:
                          "programme": "the hardship programme", "entered_on": d_ago(today, entered),
                          "review_on": d_ahead(today, review), "entered_by": "the hardship officer", "note": note}
 
-    policy = {pid: {"id": pid, "title": title, "text": text, "figures": figures} for pid, title, text, figures in POLICY}
+    policy = {pid: {"id": pid, "title": title, "text": text, "figures": dict(figures)} for pid, title, text, figures in POLICY}
 
     requests = {}
     for rid, acc, n, hm, channel, words, inst, freq, first in REQUESTS:
