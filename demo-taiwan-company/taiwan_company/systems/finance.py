@@ -64,21 +64,23 @@ DIGITS = str.maketrans("〇零一二三四五六七八九壹貳參肆伍陸柒�
 LINE_IN_WORDS = re.compile(r"(?<![^第行號、,;和或及與至到~–—\-\s])[〇零一二三四五六七八九十壹貳參肆伍陸柒捌玖拾]+(?=$|[行、,;:。.()和或及與至到~–—\-\s])")
 IN_BRACKETS = re.compile(r"\([^()]*\)")
 # Figures that are no line number: a record id, a date, an amount and a quantity, as in 2026-11-02, 11 月 3 日, 新臺幣500,
-# 1,800, 1.5萬元, 1-3晚 or 2 晚住宿. After a blank the unit may open the word for what the line is about, as in 1 晚餐 or
-# 1 日用品: the figure is a line number there.
+# 1,800, 1.5萬元, 1-3晚 or 2 晚.
 RECORD_ID = re.compile("(?:FY|RN)[A-Z]-[0-9]+")
-WORD_AFTER_BLANK = (r"晚[餐宴會間班]|夜[市間班宵車]|次[要日]|個[人別]|元[宵旦件]|天[然線母津]|日(?:[期本常支租式文語商系曆誌班]|用品|月潭)"
-                    r"|月(?:[期票餅刊薪曆卡]|費(?!用)|租(?!金)|台票|結(?![帳算])|會(?!議)|報(?!銷))"
-                    r"|年(?:[期度終節菜票鑑貨]|費(?!用)|會(?!議)|報(?!銷))")
 DATE = (r"[0-9]{4}([-/.])[0-9]{1,2}(?:\1[0-9]{1,2})?(?![0-9])(?:\s*[至到~–—-]\s*(?:[0-9]{1,2}\1)?[0-9]{1,2}(?![0-9]|\s*行))?"
         r"|[0-9]{3}([-/.])[0-9]{1,2}\2[0-9]{1,2}(?![0-9])"
         r"|[0-9]{1,2}\s*月\s*[0-9]{1,2}(?:\s*[、,至到~–—-]\s*[0-9]{1,2})*\s*[日號]")
-AMOUNT = (r"(?:[臺台日]幣|人民幣|美[金元]|NTD?|TWD|USD|\$)\s*[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?"
-          r"(?:\s*[至到~–—-]\s*[0-9]+(?:,[0-9]{3})*(?![0-9,]|\s*行))?"
-          r"|(?<![0-9])[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?(?![0-9]|\s*行)"
-          r"|(?<![0-9])[0-9]+(?:\.[0-9]+)?\s*[百千萬億]+\s*[元圓]")
-QUANTITY = re.compile(rf"(?<![0-9])(?:{DATE})|{AMOUNT}|(?<![0-9])(?:[0-9]+\s*[至到~–—-]\s*)?(?:[0-9]{{1,3}}(?:,[0-9]{{3}})+|[0-9]+)"
-                      rf"(?:[晚夜次個月日元圓年天](?![餐期])|\s+(?!{WORD_AFTER_BLANK})[晚夜次個月日元圓年天]|\s*美元)")
+CURRENCY = r"(?:新?[臺台]幣|日幣|人民幣|美[金元]|(?:NT|US)?\$|NTD?|TWD|USD)"
+SUM = r"[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?(?:\s*[至到~–—-]\s*[0-9]+(?:,[0-9]{3})*(?![0-9,]|\s*行))?"
+AMOUNT = rf"{CURRENCY}{SUM}|(?<![0-9])[0-9]{{1,3}}(?:,[0-9]{{3}})+(?:\.[0-9]+)?(?![0-9]|\s*行)"
+COUNTED = (r"(?<![0-9])(?:[0-9]+(?:\.[0-9]+)?\s*[百千萬億]+\s*[元圓]整?"
+           r"|(?:[0-9]+\s*[至到~–—-]\s*)?[0-9]+\s*(?:[元圓]整?|美元|個月|[晚夜次個月日年天]))")
+QUANTITY = rf"(?<![0-9])(?:{DATE})|{AMOUNT}|{COUNTED}(?![^\W\d])"
+# A doubtful figure: text follows the unit at once, so that the unit may open a word, as in 2 晚住宿 or 1 次數不符; or a blank
+# stands between a currency and the figure. No list of words settles it. It is a line number, which at worst refuses an
+# approval, unless it stands right after a line named as 第1行, as in 第1行，2 晚住宿.
+DOUBTFUL = rf"{COUNTED}|{CURRENCY}\s+{SUM}"
+NO_LINE_OR_DOUBTFUL = re.compile(rf"{QUANTITY}|(?P<doubtful>{DOUBTFUL})")
+NAMED_LINE = re.compile(r"第\s*[0-9]+(?:\s*[、,;和或及與至到~–—-]\s*[0-9]+)*(?:行|\s+行(?!\w))")
 LINE_RANGE = re.compile(r"(?<![0-9])([0-9]+)(?:\s*行)?\s*[至到~–—-]\s*(?:第\s*)?([0-9]+)")
 WAITING, RETURNED, APPROVED, BOOKED = "待審核", "已退回", "已核准", "已報銷"   # the status of a claim
 APPROVE, RETURN = OUTCOMES = ("核准", "退回")
@@ -230,19 +232,39 @@ class VoucherReversal(TrimmedModel):
 
 def line_numbers(text: str) -> set:
     """The line numbers a finding names, in figures or in words: 1, 第1行, 第一行, 第二、三行, 第一或第二行, and every line of
-    the range 1-3. What stands in brackets is read only when no line is named outside them."""
+    the range 1-3. What stands in brackets is read only when no line is named outside them. A doubtful figure counts as a
+    line number unless it stands right after a line named as 第1行 (DOUBTFUL)."""
     text = unicodedata.normalize("NFKC", text)
-    return _line_numbers(IN_BRACKETS.sub(" ", text)) or _line_numbers(text)
+    outside, text = (RECORD_ID.sub(" ", LINE_IN_WORDS.sub(lambda m: _in_figures(m.group(0)), x))
+                     for x in (IN_BRACKETS.sub(" ", text), text))
+    found = _line_numbers(outside)
+    if not found:
+        return _line_numbers(text)
+    if NAMED_LINE.search(text) and not re.search("[0-9]", NO_LINE_OR_DOUBTFUL.sub(" ", outside)):
+        found |= _line_numbers(text)   # only doubtful figures outside the brackets, and a line named inside them
+    return found
 
 
 def _line_numbers(text: str) -> set:
-    text = LINE_IN_WORDS.sub(lambda m: _in_figures(m.group(0)), text)
-    text = QUANTITY.sub(" ", RECORD_ID.sub(" ", text))
+    text = _without_quantities(text)
     found = {n.lstrip("0") for n in re.findall("[0-9]+", text)}
     for first, last in LINE_RANGE.findall(text):
         ends = [int(n.lstrip("0")[:4] or "0") for n in (first, last)]   # four figures are past every line of a claim
         found |= {str(n) for n in range(ends[0], min(ends[1], MOST_LINES) + 1)}
     return found
+
+
+def _without_quantities(text: str) -> str:
+    out, end, right_after = [], 0, False   # right_after: only quantities, blanks, commas or colons since 第1行
+    for m in NO_LINE_OR_DOUBTFUL.finditer(text):
+        before = text[end:m.start()]
+        named = [x.end() for x in NAMED_LINE.finditer(before)]
+        right_after = (right_after or bool(named)) and not before[named[-1] if named else 0:].strip(" ,:\t\r\n")
+        # A meal or a date is what a line is about, also right after 第1行: 第1行，2 晚餐 or 第1行，2 日期不符.
+        is_line = m["doubtful"] and (not right_after or text[m.end():m.end() + 1] in tuple("餐期"))
+        out += [before, m.group(0) if is_line else " "]
+        end = m.end()
+    return "".join(out) + text[end:]
 
 
 def _in_figures(words: str) -> str:
