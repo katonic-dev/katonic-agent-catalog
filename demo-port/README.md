@@ -45,7 +45,7 @@ Where a public standard has words for the records, the systems use them: the DCS
 - A plan is the snapshot built at 05:30 on its date; it assigns its own cranes, so the same call can carry different cranes in two plans. A dangerous goods pair takes a row of its own when it is short or exactly on the table's distance; a pair further apart is counted in a sentence.
 - Distances are straight lines between positions in metres (east and north in a yard block, along and across on board), measured by the system to one decimal place; SG-4 measures against containers in the same block and in the yard now.
 - A dispute read gives one reading per way the records can be read: each gate record where the two differ, and both ways on public holidays where the contract says nothing and a day would be taken out for a holiday alone. A figure above the invoice goes to the commercial manager as not covered by the rules.
-- DND-5304, the dispute on a contract silent on public holidays, has one in its days on every operator date. Where none falls 7 to 16 days before the date, the container's stay lies up to five months back, with the call VC-5148 and the closure TCL-10.
+- DND-5304, the dispute on a contract silent on public holidays, has one in its days on every operator date. Where none falls 7 to 16 days before the date, the container's stay lies up to five and a half months back, with the call VC-5148 and the closure TCL-10.
 
 ### Customs
 
