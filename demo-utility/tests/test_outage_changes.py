@@ -388,16 +388,48 @@ def test_a_notice_to_one_customer_leaves_the_area_notice_due(desk):
 @pytest.mark.parametrize("oid, rule, uid", [("OUT-7001", "NR-3", "UP-4101"), ("OUT-7005", "NR-1", "UP-4113"), ("OUT-7006", "NR-4", "UP-4122")])
 def test_a_customer_is_found_wherever_the_row_names_the_usage_point(desk, oid, rule, uid):
     before, others = desk.rows(oid), {"OUT-7001": 410, "OUT-7005": 37, "OUT-7006": 179}[oid]
-    for who in (f"Customer {uid}", f"31 Kiln Street, {uid.lower()}", f"The customer at 31 Kiln Street ({uid})", f"The customers at {uid}"):
+    address = desk.store.data["nw_usage_points"][uid]["premises"]
+    for who in (uid, f"Customer {uid}", f"{address}, {uid.lower()}", f"The customer at {address} ({uid})", uid.replace("-", "\u2011")):
         note = one_notice(desk, oid, who, rule, None)
         assert (note["usage_point_id"], note["customers"]) == (uid, 1) and desk.rows(oid) == before, who
         desk.client.post("/admin/reset/outage", headers=H)
-    one_notice(desk, oid, f"Customers {uid} and UP-4199", rule, None)
-    assert [n["usage_point_id"] for n in desk.get(f"/outages/{oid}")["notices_sent"][-2:]] == [uid, "UP-4199"] and desk.rows(oid) == before
-    for who in (f"The {others} other customers, not {uid}", f"All customers except {uid}", f"The area except {uid}"):
-        desk.client.post("/admin/reset/outage", headers=H)
+    group = desk.case(oid)["rows"][-1]["who_is_told"]
+    noun = "properties" if oid == "OUT-7006" else "customers"
+    for who in (group, group.upper(), group[4:], f"The {others} other {noun}"):
         note = one_notice(desk, oid, who, rule, None)
         assert "usage_point_id" not in note and note["customers"] == others and desk.rows(oid)[-1] == (None, rule, "no notice needed"), who
+        desk.client.post("/admin/reset/outage", headers=H)
+
+
+NO_CLEAR_PARTY = ("{group} ({uid} and UP-4117 are called by phone)", "{group}, not {uid}", "The area, not {uid}", "The other {n} premises, not {uid}",
+                  "All customers except {uid}", "The area except {uid}", "All but {uid}", "{uid} and everyone behind the device",
+                  "The customers of 31 Kiln Street, {uid}", "The customers at {uid}", "Customers {uid} and UP-4199", "UP 4101", "31 Kiln Street",
+                  "The customer who asked", "The area", "The 2 other customers", "{group} at Kiln Street", "{uid} 1 Nowhere Lane")
+
+
+@pytest.mark.parametrize("oid, rule, uid", [("OUT-7001", "NR-3", "UP-4101"), ("OUT-7005", "NR-1", "UP-4113"), ("OUT-7006", "NR-4", "UP-4122")])
+def test_a_written_notice_that_is_not_clearly_for_one_party_is_not_saved(desk, oid, rule, uid):
+    group = desk.case(oid)["rows"][-1]["who_is_told"]
+    n = {"OUT-7001": 410, "OUT-7005": 37, "OUT-7006": 179}[oid]
+    row = {"how": "text message", "rule_id": rule, "mark": "due now", "notice_text": "Supply is off."}
+    for form in NO_CLEAR_PARTY:
+        who = form.format(group=group, uid=uid, n=n)
+        body = {"rows": [{**row, "who_is_told": who}], "proposal": "for the duty manager to approve and send"}
+        says(desk.post(f"/outages/{oid}/notices", body, 422), f'"{who}"', "UP-4105 31 Kiln Street", f'"{group}"', end="Nothing was saved.")
+        # A phone call, and a row with no text, are never recorded as a notice, so their words are not read.
+        call = {**row, "who_is_told": who, "how": "phone call"}
+        none = {**row, "who_is_told": who, "mark": "no notice needed", "notice_text": ""}
+        assert desk.post(f"/outages/{oid}/notices", {**body, "rows": [call, none]})["applied"] is True
+    assert len(desk.get(f"/outages/{oid}/notices")["items"]) == len(NO_CLEAR_PARTY)
+
+
+def test_a_stored_set_with_a_row_of_no_clear_party_is_not_sent(desk):
+    desk.draft("OUT-7001")
+    draft = desk.store.data["ou_outages"]["OUT-7001"]["notice_drafts"][0]
+    draft["rows"][-1]["who_is_told"] = "The area, not UP-4105"
+    before = desk.get("/outages/OUT-7001")["notices_sent"]
+    says(desk.send("OUT-7001", 409), '"The area, not UP-4105"', "the 410 other customers behind REC-1211", end="Nothing was sent or changed.")
+    assert desk.get("/outages/OUT-7001")["notices_sent"] == before and desk.get("/outages/OUT-7001/notices")["notice_sets_sent"] == []
 
 
 @pytest.mark.parametrize("oid, recorded", [("OUT-7001", 1), ("OUT-7005", 2), ("OUT-7006", 1), ("OUT-7008", 1)])
