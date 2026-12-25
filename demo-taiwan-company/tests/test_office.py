@@ -5,8 +5,10 @@ import importlib.util
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-from conftest import H
+from taiwan_company.app import create_app
+from conftest import H, make_env
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT.parent / "taiwan" / "agents" / "official-document-check"
@@ -49,6 +51,38 @@ def test_each_draft_is_checked_rule_by_rule(client, ident):
     assert worked["standing_by_check"] == {m["check"]: m["standing"] for m in worked["check_measures"]}
     kind = check(client, ident)["kind"]
     assert worked["phrases_for_this_kind"] and all(kind in p["kinds"] for p in worked["phrases_for_this_kind"])
+
+
+@pytest.mark.parametrize("day", ["2027-01-01", "2027-01-02", "2027-01-05", "2027-01-20", "2027-02-28", "2027-03-01",
+                                 "2028-01-04", "2028-02-29"])
+def test_the_register_and_the_drafts_keep_one_year_around_the_first_of_january(day):
+    """WSR-2: the serial numbers run per department and year. When a department's draft is dated in a new year, so are
+    the entries the register holds before it, and each draft keeps its standing and its duplicate."""
+    with TestClient(create_app(make_env(TAIWAN_TODAY=day))) as c:
+        issued = c.get("/office/issued-documents", headers=H).json()["items"]
+        for ident, standings in CASES.items():
+            read = check(c, ident)
+            worked = read["added_by_the_company"]
+            assert [m["standing"] for m in worked["check_measures"]] == standings, ident
+            assert [x["id"] for x in worked["duplicate_numbers"]] == (["WSF-307"] if ident == "WSD-4106" else [])
+            entries = [x for x in issued if x["department_id"] == read["department_id"]]
+            assert entries and all(x["dated"] <= read["dated"] and x["dated"][:4] == read["dated"][:4] for x in entries)
+
+
+@pytest.mark.parametrize("day, own, before, season", [
+    ("2026-11-30", "第四季", "第三季", "冬季"), ("2027-01-10", "第一季", "第四季", "冬季"),
+    ("2027-04-15", "第二季", "第四季", "春季"), ("2027-07-15", "第三季", "第一季", "夏季"),
+    ("2027-10-20", "第四季", "第二季", "秋季")])
+def test_the_quarter_and_the_season_a_document_names_follow_its_dates(day, own, before, season):
+    with TestClient(create_app(make_env(TAIWAN_TODAY=day))) as c:
+        report = c.get("/office/documents/WSD-4107", headers=H).json()
+        assert report["title"] == f"報告{own}客戶收款情形，請鑒核。"
+        assert own in report["paragraphs"][0] and f"截至報告日，{own}應收貨款" in report["paragraphs"][1]
+        issued = {x["id"]: x for x in c.get("/office/issued-documents", headers=H).json()["items"]}
+        assert issued["WSF-308"]["title"] == f"報告{before}客戶收款情形，請鑒核。"
+        notice = c.get("/office/documents/WSD-4108", headers=H).json()
+        assert notice["title"] == f"公告本集團{season}上下班時間調整事項，請查照。"
+        assert f"起調整{season}上下班時間。" in notice["paragraphs"][0]
 
 
 def test_a_value_exactly_on_a_limit_falls_one_way_and_the_sentence_says_which(client):
@@ -181,3 +215,25 @@ def test_a_number_in_another_form_or_of_another_year_does_not_meet_the_rule(clie
     draft["number"] = "榕汐行字第1140000023號"
     m = check(client, "WSD-4101")["added_by_the_company"]["check_measures"][1]
     assert m["standing"] == "不符合規定" and "發文年度為114年，而發文日期為115年11月29日" in m["sentence"]
+
+
+def test_spaces_in_a_save_are_read_as_an_empty_value(client):
+    r = client.post("/office/documents/WSD-4101/checks", json={**good_body(), "drafted_by": "  "}, headers=H)
+    assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
+    for blank in ("  ", "\u3000"):
+        for field in ("check", "what_the_records_show"):
+            body = good_body()
+            body["rows"][0][field] = blank
+            r = client.post("/office/documents/WSD-4101/checks", json=body, headers=H)
+            assert r.status_code == 422 and r.json()["detail"].startswith("請求無效，未儲存任何內容。"), field
+        finding = {"record": "WSD-4101", "quote": blank, "mark": "無需提示", "finding": "x"}
+        assert client.post("/office/documents/WSD-4101/checks", json={**good_body(), "findings": [finding]},
+                           headers=H).status_code == 422
+    assert client.get("/office/documents/WSD-4101/checks", headers=H).json()["count"] == 1
+
+
+def test_the_descriptions_name_the_issuer_as_the_rules_do(client):
+    paths = client.get("/office/openapi.json").json()["paths"]
+    for path in ("/documents", "/documents/{document_id}"):
+        text = paths[path]["get"]["description"]
+        assert "發文單位署名、發文日期" in text and "署名署名" not in text, path

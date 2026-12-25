@@ -31,3 +31,8 @@ def test_the_counterparties_filter_by_role(client):
     assert roles["RNP-202"] == "客戶" and roles["RNP-201"] == "供應商"
     customers = client.get("/registry/counterparties", params={"role": "客戶"}, headers=H).json()
     assert {c["id"] for c in customers["items"]} == {"RNP-202", "RNP-205"}
+
+
+def test_the_descriptions_write_purchasing_as_the_company_does(client):
+    text = client.get("/registry/openapi.json").text
+    assert "采購" not in text and text.count("採購或銷售往來的單位") == 2

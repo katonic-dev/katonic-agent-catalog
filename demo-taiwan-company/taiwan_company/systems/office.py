@@ -20,12 +20,12 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import roc_date, roc_time, days_between
 from ..seed_office import (COMPANY_HEAD, DEPARTMENT_HEAD, DRAFTS_FIELD, ELEMENT_FIELDS, LEVELS, MINUTES, NOTICE,
                            REQUEST, STAFF)
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .text_shared import as_held, clean_choice, joined, received_only
+from .text_shared import TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "office"
 ORDER = 4
@@ -52,7 +52,7 @@ PREFIXES = {"WSD": "公文草稿", "WSF": "發文登記", "WSR": "公文處理�
 NUMBER = re.compile(r"^(榕汐[\u4e00-\u9fff]{1,2})字第(\d{3})(\d{7})號$")
 
 
-class CheckRow(ForgivingModel):
+class CheckRow(TrimmedModel):
     check: str = Field(..., min_length=1, description=(
         "這一行所說的校核項，寫編號和名稱，例如：WSR-2 發文字號。發文字號重號的控制點寫發文登記的編號，例如：WSF-307 發文字號重號。"))
     what_the_records_show: str = Field(..., min_length=1, description="記錄所示，一行，日期、字數和天數照系統所給的寫。")
@@ -65,7 +65,7 @@ class CheckRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
-class CheckFinding(ForgivingModel):
+class CheckFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="發現所依據的記錄編號，例如公文編號 WSD-4101。")
     quote: str = Field(..., min_length=1, description="該記錄中發現所依據的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="標記，取以下之一：" + "、".join(FINDING_MARKS) + "。")
@@ -80,7 +80,7 @@ class CheckFinding(ForgivingModel):
         return clean_choice(value, FINDING_MARKS)
 
 
-class Check(ForgivingModel):
+class Check(TrimmedModel):
     rows: list[CheckRow] = Field(..., min_length=1, description=(
         "每個校核項一行（WSR-1 至 WSR-7，按順序），然後每個發文字號重號的控制點一行。"))
     proposal: PROPOSAL = Field(..., description=(
@@ -354,7 +354,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/documents", "list_documents", "列出待校核的公文草稿",
          "列出各部門提交行政部校核的公文草稿，按提交的原樣給出：編號、文別、發文部門、擬稿人、提交時間、狀態、發文字號、主旨、"
-         "受文者、說明各段、附件說明和隨文附件、署名署名、發文日期、決行人、承辦人、出席人員和公文稿面登記的事項。可按文別和發文部門"
+         "受文者、說明各段、附件說明和隨文附件、發文單位署名、發文日期、決行人、承辦人、出席人員和公文稿面登記的事項。可按文別和發文部門"
          "篩選。不校核任何內容，也不顯示已儲存的校核意見（drafts_on_file 只給出數量）。沒有符合條件的草稿時返回空列表和一句說明。只讀。")
     def list_documents(kind: str | None = Query(None, description="只列出這一文別的草稿：公告、簽、報告、函或會議紀錄。"),
                        department_id: str | None = Query(None, description="只列出這個部門提交的草稿，例如 RND-6。")):
@@ -365,7 +365,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/documents/{document_id}", "get_document", "讀取一份公文草稿（提交的原樣）",
          "按提交的原樣讀取一份公文草稿：編號、文別、發文部門、擬稿人、提交時間、狀態、發文字號、主旨、受文者；paragraphs 中說明"
-         "各段的原文；attachment_note 中附件說明所列的附件，attachments_on_file 中實際隨文的附件；署名署名、發文日期、決行人的員工"
+         "各段的原文；attachment_note 中附件說明所列的附件，attachments_on_file 中實際隨文的附件；發文單位署名、發文日期、決行人的員工"
          "編號、承辦人、出席人員；sheet 中擬稿人在公文稿面上登記的陳核事項、辦理期限和會議召開日期。這裡不校核任何內容：校核讀取"
          "才按公文處理規定校核。已儲存的校核意見不在此讀取中，drafts_on_file 只給出數量。系統中沒有的編號返回 404，並寫明該編號。")
     def get_document(document_id: str = did_p):
@@ -428,7 +428,7 @@ def build(ctx: Ctx):
          + "、".join(MARKS) + "）；然後是提議（" + "；".join(PROPOSALS) + "），可選的摘要，可選的文字閱讀者的發現（每項寫明記錄、"
          "照抄的原文、標記（" + "、".join(FINDING_MARKS) + "）、說明、校核項、問題類別和公文用語編號），以及可選的校核稿全文。"
          "這是草稿：連同起草人、時間和版本號一起儲存，較早的版本保留。它不改變任何其他內容：不編發文字號，不決行，不印發，"
-         "不發出，公文草稿保持原樣。標記或提議不在上述用語之內、或一行也沒有傳送時，返回 422，不儲存任何內容。系統中沒有的"
+         "不發出，公文草稿保持原樣。標記或提議不在上述用語之內、必填欄位空白、或一行也沒有傳送時，返回 422，不儲存任何內容。系統中沒有的"
          "編號返回 404，不儲存任何內容。")
     def save_document_check(body: Check, document_id: str = did_p):
         x = document_or_404(document_id)
