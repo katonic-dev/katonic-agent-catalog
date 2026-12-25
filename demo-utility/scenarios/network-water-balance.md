@@ -29,5 +29,5 @@ Every other district of every month is within allowance with the same figures: D
 
 #### Refusals and things to know
 
-- A review that leaves out a district, names one twice or names one the balance does not hold, a mark or a proposal not in the words above, or no row: 422, nothing saved. A month not held: 404.
+- A review that leaves out a district, names one twice or names one the balance does not hold, a rule that is not LL-1 to LL-4, a mark or a proposal not in the words above, or no row: 422, nothing saved. A month not held: 404.
 - A loss review is a draft (`save_loss_review`) with earlier versions kept. Nothing raises a leak job or changes a bill or the balance.

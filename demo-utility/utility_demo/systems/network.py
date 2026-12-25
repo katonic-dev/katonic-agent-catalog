@@ -7,6 +7,7 @@ from fastapi import Path
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_network import customers_behind, transformers_behind, upstream_path, usage_points_behind
+from . import decisions
 from . import network_connections
 from . import network_water_balance
 
@@ -26,7 +27,9 @@ def build(ctx: Ctx):
         "distribution transformers, with the number of customers behind each transformer; the usage points a case needs by name; "
         "the water supply zones with their mains; and the gas pressure areas with their governors. For a device it works out "
         "the path up to the substation, every transformer fed through it and the customers behind it, so that nobody has to "
-        "count. Every operation here reads, except the draft check of a connection application, which a later part adds. " + WORDS_NOTE))
+        "count. The system saves two drafts, the check of a connection application (save_connection_check) and the loss review "
+        "of a month's water balance (save_loss_review). It makes one change, the decision of a named connections engineer on an "
+        "application (decide_connection_application). None of them changes the network model. " + WORDS_NOTE))
     st = ctx.store
 
     def d() -> dict:
@@ -104,6 +107,7 @@ def build(ctx: Ctx):
                for a in d()["nw_gas_areas"].values()]
         return listing(out, sentence=f"Gas pressure areas listed: {len(out)}.")
 
+    decisions.rules_read(app, ctx, KEY)
     network_connections.register(app, ctx)
     network_water_balance.register(app, ctx)
     return app

@@ -2,8 +2,11 @@
 
 For an application the system measures each checklist item: each document supplied or missing, the load asked against the
 headroom of the transformer named to supply it (rating less peak load; a load exactly equal to the headroom fits), and any
-usage point the network model already holds at the address. Nothing here approves a connection, quotes a charge or changes
-the network model.
+usage point the network model already holds at the address.
+
+One change is made in the name of a member of staff: the decision on an application. It calls the same measure of the
+checklist that the read gives. The load of an approved application is held against its transformer for the decisions that
+follow, and is added up from the approved applications each time. Nothing here quotes a charge or changes the network model.
 """
 
 from __future__ import annotations
@@ -16,6 +19,8 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_network_connections import DOCUMENT_ITEMS
+from . import decisions
+from .decisions import NOTE, ChangeRequest, draft_version
 
 DRAFT_SETS = ("check_drafts",)
 CHECK_MARK = Literal["met", "not met", "not stated", "disagree"]
@@ -85,6 +90,20 @@ class ConnectionCheck(ForgivingModel):
     @classmethod
     def _proposal_as_written(cls, value):
         return _clean_proposal(value, CHECK_PROPOSAL.__args__)
+
+
+class ApplicationDecision(ChangeRequest):
+    decision: Literal["approve", "network study", "return to applicant"] = Field(..., description=(
+        "approve: the connection may go ahead for the load asked. network study: the load does not fit, and the network is studied "
+        "first. return to applicant: the application goes back to the applicant."))
+    decided_by: str = decisions.staff_field("the connections engineer who decides", "network")
+    reasons: str | None = Field(None, description="Why the application goes back, or why it is studied or approved. Required for "
+                                                  "return to applicant.")
+    draft_version: int | None = draft_version("check of the application")
+    note: str | None = NOTE
+
+
+DECIDED = {"approve": "approved", "network study": "sent to a network study", "return to applicant": "returned to the applicant"}
 
 
 def register(app, ctx: Ctx) -> None:
@@ -187,10 +206,29 @@ def register(app, ctx: Ctx) -> None:
         return measure("CL-6", "met", f"The network model holds no electricity usage point at {a['address']}.{other_text}",
                        "the network model", electricity_usage_points=[], other_usage_points=[u["id"] for u in others])
 
+    def measures_of(a) -> list[dict]:
+        """The measure of CL-1 to CL-6: what the read of the application gives, and what a decision on it turns on."""
+        return documents(a) + [load_measure(a, transformer(a)), connected_measure(a, usage_points_at(a))]
+
+    def approved_loads(tx) -> dict | None:
+        """The loads of the approved applications on a transformer and the headroom they leave. None when there is none."""
+        held = [] if tx is None else [x for x in d().get("nw_connection_applications", {}).values()
+                                      if x.get("supplying_transformer_id") == tx["id"]
+                                      and (x.get("decision") or {}).get("decision") == "approved"]
+        if not held:
+            return None
+        total = sum(x["load_kva"] for x in held)
+        left = tx["headroom_kva"] - total
+        return {"applications": [{"id": x["id"], "load_kva": x["load_kva"]} for x in held], "approved_load_kva": total,
+                "headroom_left_kva": left,
+                "sentence": f"{tx['id']} has {tx['headroom_kva']} kVA of headroom. Approved applications hold {total} kVA of it "
+                            f"({_join([x['id'] + ', ' + str(x['load_kva']) + ' kVA' for x in held])}), which leaves {left} kVA."}
+
     def whole(a: dict) -> dict:
         tx = transformer(a)
         ups = usage_points_at(a)
-        items = documents(a) + [load_measure(a, tx), connected_measure(a, ups)]
+        items = measures_of(a)
+        held = approved_loads(tx)
         by: dict = {}
         for m in items:
             by.setdefault(m["standing"], []).append(m["checklist_item"])
@@ -200,6 +238,7 @@ def register(app, ctx: Ctx) -> None:
             "transformer_sentence": (f"{tx['id']} at {tx['place']}: rated {tx['rating_kva']} kVA, peak load {tx['peak_load_kva']} "
                                      f"kVA, headroom {tx['headroom_kva']} kVA (rating less peak load)." if tx else
                                      "The transformer to supply the premises cannot be told."),
+            **({"approved_loads_on_the_transformer": held} if held else {}),
             "usage_points_at_the_address": [{"id": u["id"], "service": u["service"], "premises": u["premises"],
                                              "connected_to": u["connected_to"], "meter_id": u["meter_id"],
                                              "life_support_registered": u.get("life_support_registered")} for u in ups],
@@ -221,7 +260,8 @@ def register(app, ctx: Ctx) -> None:
         return listing(items, sentence="The connection checklist is CL-1 to CL-6: four documents and two network checks.")
 
     @reg(app, "get", "/connection-applications", "list_connection_applications", "List connection applications",
-         "List the applications for a new electricity connection, as received: id, status, the date received, the applicant, the "
+         "List the applications for a new electricity connection, as received: id, status (awaiting check, approved, sent to a "
+         "network study or returned to the applicant), the date received, the applicant, the "
          "kind of premises, the address, the region, the load asked in kVA, the transformer named to supply it and the documents "
          "supplied. Two filters, both optional: a status and words. The words match any word, never all of them, over the id, "
          "the applicant, the kind of premises and the address; with no words everything is listed. A list that finds nothing "
@@ -261,7 +301,10 @@ def register(app, ctx: Ctx) -> None:
          "is met; a larger load is not met, with the kVA over. CL-6: an electricity usage point at the address stands as "
          "disagree, because the application asks for a new connection; a usage point of another service is listed and does not "
          "count. The headroom is measured against the recorded peak load alone: other applications not yet connected are not "
-         "taken off it. The read approves nothing, quotes no charge and changes nothing in the network model. Saved checks are "
+         "taken off it. Where approved applications name the same transformer, approved_loads_on_the_transformer gives their loads "
+         "and the headroom they leave, which a decision to approve turns on. An application that was decided on also holds "
+         "decision: what was decided, by whom, the role, the date and the reasons given. The read approves "
+         "nothing, quotes no charge and changes nothing in the network model. Saved checks are "
          "not part of this read: drafts_on_file only counts them. An id the system does not hold answers 404 with the id "
          "written out.")
     def get_connection_application(application_id: str = app_p):
@@ -295,3 +338,75 @@ def register(app, ctx: Ctx) -> None:
                                              "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "application_id": a["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {a['id']} as a draft. The application itself is unchanged."}
+
+    @reg(app, "post", "/connection-applications/{application_id}/decision", "decide_connection_application",
+         "Approve a connection application, send it to study or return it (change)",
+         "Record the decision of a named connections engineer (AU-6) on one connection application: approve, send it to a network "
+         "study, or return it to the applicant. This is a change, made by a person and never by an agent. The status becomes "
+         "approved, sent to a network study or returned to the applicant, and the application keeps the decision with who made "
+         "it, the role, the utility date, the reasons and the version of the saved check it rests on where one is given. The load "
+         "of an approved application is held against its transformer: a later application is approved only within the headroom "
+         "that approved applications have left, and a load exactly equal to what is left fits. CL-5 itself still measures against "
+         "the recorded peak load alone. It connects nothing, quotes no charge and leaves the network model as it is. To approve, "
+         "the system measures CL-1 to CL-6 as the read does, and each must be met. A study is for a load that does not fit the "
+         "headroom, or does not fit what approved applications have left of it, once every other item is met. An application may "
+         "be returned whatever the measures say. Refused, and nothing changed. With 404: the system does not hold the "
+         "application, or does not hold the staff id. With 422: the decision is missing or not one of the three; the staff id is "
+         "missing or blank; a return has no reasons; or a field is unknown or of the wrong form. With 409: the member of staff is "
+         "not a connections engineer; the application is already decided (AU-10); no saved check has the version given; approve "
+         "is asked while an item is not met, not stated or in disagreement, or while the headroom left is too small; or a study is "
+         "asked while an item other than CL-5 is not met, not stated or in disagreement, while whether the load fits cannot be "
+         "told, or while the load fits.")
+    def decide_connection_application(body: ApplicationDecision, application_id: str = app_p):
+        with st.lock:
+            ident = application_id.strip().upper()
+            a = d().get("nw_connection_applications", {}).get(ident)
+            if a is None:
+                raise decisions.refused(404, f"No connection application with id {ident}. The network system holds no connection "
+                                             "application with that id.")
+            reasons = decisions.written(body.reasons)
+            if body.decision == "return to applicant":
+                reasons = decisions.needed(body.reasons, f"{a['id']} goes back to the applicant with the reasons, and no reasons are "
+                                                         "given.")
+            who = decisions.holder(st, body.decided_by, ("connections engineer",))
+            decisions.decided_once(a)
+            check = decisions.saved_draft(a, "check_drafts", body.draft_version, "check")
+            measures, tx = measures_of(a), transformer(a)
+            against = [m for m in measures if m["standing"] != "met"]
+            held = approved_loads(tx)
+            left = None if tx is None else held["headroom_left_kva"] if held else tx["headroom_kva"]
+            words = lambda ms: " ".join(f"{m['checklist_item']}, {m['standing']}: {m['sentence']}" for m in ms)  # noqa: E731
+            if body.decision == "approve":
+                if against:
+                    raise decisions.refused(409, f"{a['id']} cannot be approved: {_join([m['checklist_item'] for m in against])} "
+                                                 f"{'stands' if len(against) == 1 else 'stand'} against it. {words(against)}")
+                if a["load_kva"] > left:
+                    raise decisions.refused(409, f"{a['id']} cannot be approved: {held['sentence']} The load asked, {a['load_kva']} "
+                                                 f"kVA, is more than that by {a['load_kva'] - left} kVA. "
+                                                 f"{decisions.rule(st, 'AU-6')['text']} (AU-6)")
+            elif body.decision == "network study":
+                others = [m for m in against if m["checklist_item"] != "CL-5"]
+                if others:
+                    raise decisions.refused(409, f"{a['id']} is not ready for a network study: "
+                                                 f"{_join([m['checklist_item'] for m in others])} "
+                                                 f"{'stands' if len(others) == 1 else 'stand'} against it. {words(others)}")
+                cl5 = next(m for m in measures if m["checklist_item"] == "CL-5")
+                if cl5["standing"] == "not stated":
+                    raise decisions.refused(409, f"Whether {a['id']} needs a network study cannot be told. {words([cl5])}")
+                if a["load_kva"] <= left:
+                    raise decisions.refused(409, f"{a['id']} needs no network study: its load fits. {words([cl5])}"
+                                                 + (f" {held['sentence']}" if held else ""))
+            decided = DECIDED[body.decision]
+            record = {"decision": decided, **who}
+            for name, value in (("reasons", reasons), ("note", decisions.written(body.note)),
+                                ("check_version", check and check["version"])):
+                if value:
+                    record[name] = value
+            a["decision"], a["status"] = record, decided
+            st.save()
+            after = approved_loads(tx) if body.decision == "approve" else None
+            return {"applied": True, "kind": "change", "application_id": a["id"], "status": a["status"], "decision": record,
+                    **({"approved_loads_on_the_transformer": after} if after else {}),
+                    "message": f"{a['id']} is {decided} by {who['name']}, {who['role']}, on {long_date(who['on'])}."
+                               + (f" {after['sentence']}" if after else "")
+                               + " Nothing was connected and the network model is unchanged."}

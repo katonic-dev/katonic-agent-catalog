@@ -199,7 +199,7 @@ def price_lines(rates: list[dict], service: str, start: str, end: str, units: in
         if len(parts) > 1:
             span = (f"up to and including {long_date((date.fromisoformat(seg_end) - timedelta(days=1)).isoformat())}"
                     if r["until"] else f"from {long_date(seg_start)}")
-            label += f" {span} ({part_days} days)"
+            label += f" {span} ({part_days} day{'' if part_days == 1 else 's'})"
         plural = unit if q == 1 or unit == "kWh" else unit + "s"
         lines.append({"charge": USE_CHARGE[service], "description": f"{label}, {q:,} {plural} at {rate_text(r['usd'])} a {unit}",
                       "quantity": q, "unit": unit, "rate_usd": r["usd"], "amount_usd": money(Decimal(str(r["usd"])) * q),
@@ -401,7 +401,7 @@ def build_customer(today: date) -> dict:
                          "programme": "the hardship programme", "entered_on": d_ago(today, entered),
                          "review_on": d_ahead(today, review), "entered_by": "the hardship officer", "note": note}
 
-    policy = {pid: {"id": pid, "title": title, "text": text, "figures": figures} for pid, title, text, figures in POLICY}
+    policy = {pid: {"id": pid, "title": title, "text": text, "figures": dict(figures)} for pid, title, text, figures in POLICY}
 
     requests = {}
     for rid, acc, n, hm, channel, words, inst, freq, first in REQUESTS:
@@ -466,4 +466,4 @@ def _new_request(store, n: int) -> tuple[str, str]:
                  f"{long_time(at(today, 0, '08:45'))}. The customer said: {words}")
 
 
-EVENTS = {"high-bill-enquiry": _new_enquiry, "arrangement-request": _new_request}
+EVENTS = {"high-bill-enquiry": _new_enquiry, "arrangement-request": _new_request, **seed_customer_disconnection.EVENTS}

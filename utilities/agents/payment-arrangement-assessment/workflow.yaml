@@ -20,7 +20,8 @@ form:
 message: "Assess payment arrangement request {{request_id}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft
 # The care agent offers and agrees an arrangement, and a team leader decides a request outside the policy: neither
-# is a step of this workflow, and no operation of the utility agrees an arrangement, waives a fee or disconnects anyone.
+# is a step of this workflow. The decision is a change of the utility made by a named member of staff, and no agent holds it.
+# No operation of the utility waives a fee or disconnects anyone.
 result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 checks_on_a_cluster:
   - Started five times for each right-answer test of tests.yaml (PAR-7101, PAR-7102, PAR-7103, PAR-7104). A test passes at five passes in a row when each result passes that test's checks.

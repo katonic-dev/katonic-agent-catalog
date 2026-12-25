@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
-from fastapi import Path
+from fastapi import HTTPException, Path
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
@@ -196,11 +196,16 @@ def register(app, ctx: Ctx) -> None:
          "then the proposal (for the project sponsor, on track; slippage or overspend to review; a record to settle first) "
          "and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier "
          "versions kept. It changes no plan, budget or order and leaves the project as it was. Refused with 422, and nothing "
-         "saved, when a mark or the proposal is not one of the words above or no row is sent. An id the system does not hold "
-         "answers 404 and nothing is saved.")
+         "saved, when a mark or the proposal is not one of the words above, a rule is not CP-1 to CP-4, or no row is sent. An id "
+         "the system does not hold answers 404 and nothing is saved.")
     def save_project_status_report(body: StatusReport, project_id: str = proj_p):
         p = project_or_404(project_id)
         rows = [r.model_dump() for r in body.rows]
+        for r in rows:
+            r["rule"] = r["rule"].strip().upper()
+        bad = list(dict.fromkeys(r["rule"] for r in rows if r["rule"] not in d().get("am_capital_rules", {})))
+        if bad:
+            raise HTTPException(422, f"The report names {_join(bad)}, which is not a status rule. Use CP-1 to CP-4. Nothing was saved.")
         v = st.add_draft(p, "status_report_drafts", {"project_id": p["id"], "rows": rows, "proposal": body.proposal,
                                                      "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "project_id": p["id"], "draft": v,

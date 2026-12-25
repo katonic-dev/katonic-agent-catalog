@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
 from fastapi import HTTPException, Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_time
+from . import decisions
 from . import meter_reads
 from . import meter_rollout
 
@@ -31,7 +33,11 @@ def build(ctx: Ctx):
         "meter's kind, its premises and the date it was fitted, and the events the meters sent through the head-end system: "
         "last gasp (the meter lost supply), power restored (supply came back), power present (the meter answered a poll and "
         "has supply) and, for water meters, continuous flow (water has run for 24 hours without stopping). A meter that sent "
-        "nothing has no events: that says nothing either way about its supply. The meters and their events only read; the readings part adds one draft, the review of a batch of read exceptions. " + WORDS_NOTE))
+        "nothing has no events: that says nothing either way about its supply. The meters and their events only read. The "
+        "system saves two drafts, the review of a batch of read exceptions (save_read_exception_review) and the review of a batch of rollout "
+        "exceptions (save_rollout_exception_review); neither changes a meter, an event or a read. It makes one change, in the "
+        "name of a meter data analyst: the outcome of a read exception (settle_read_exception), which accepts a read, estimates one "
+        "or orders a visit or a check. get_meter_decision_rules gives who may do so. " + WORDS_NOTE))
     st = ctx.store
 
     def d() -> dict:
@@ -81,29 +87,33 @@ def build(ctx: Ctx):
     @reg(app, "get", "/events", "list_meter_events", "List meter events",
          "List the events the meters sent, oldest first, each with its id, meter, usage point, kind (last gasp, power restored, "
          "power present, continuous flow), time, text and a sentence with the time written out. Four filters, all optional: a "
-         "meter id, a usage point id, a kind, and the first time to list from (YYYY-MM-DDTHH:MM, that time included). With no "
-         "filter every event is listed. A list that finds nothing answers with an empty list and a sentence; no event from a "
+         "meter id, a usage point id, a kind, and the first time to list from (YYYY-MM-DDTHH:MM, that time included; "
+         "a date alone counts from 00:00). A time "
+         "in another form is refused with 422, and nothing is listed. With no filter every event is "
+         "listed. A list that finds nothing answers with an empty list and a sentence; no event from a "
          "meter is not a reading of zero and says nothing about its supply. It reads only.")
     def list_meter_events(
             meter_id: str | None = Query(None, description="Only events of this meter, for example MTR-5101."),
             usage_point_id: str | None = Query(None, description="Only events of the meter on this usage point, for example UP-4101."),
             kind: str | None = Query(None, description="Only events of this kind: last gasp, power restored, power present or continuous flow."),
-            since: str | None = Query(None, description="Only events at or after this time, YYYY-MM-DDTHH:MM.")):
+            since: str | None = Query(None, description="Only events at or after this time, YYYY-MM-DDTHH:MM. A date alone counts from 00:00.")):
         mid, up, k, s = (meter_id or "").strip().upper(), (usage_point_id or "").strip().upper(), _flat(kind or ""), (since or "").strip()
         if s:
             try:
-                datetime.fromisoformat(s[:16])
+                if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?", s):
+                    raise ValueError(s)
+                s = datetime.fromisoformat(s).isoformat(timespec="minutes")
             except ValueError:
                 raise HTTPException(422, f"The time {s} is not of the form YYYY-MM-DDTHH:MM. Nothing was listed.")
-            s = datetime.fromisoformat(s[:16]).isoformat(timespec="minutes") if "T" in s else s[:10] + "T00:00"
         items = [described(e) for e in sorted(d()["md_events"].values(), key=lambda e: (e["at"], e["id"]))
                  if (not mid or e["meter_id"] == mid) and (not up or e["usage_point_id"] == up)
-                 and (not k or e["kind"] == k) and (not s or e["at"] >= s[:16])]
+                 and (not k or e["kind"] == k) and (not s or e["at"] >= s)]
         looked = "; ".join(x for x in (f"meter {mid}" if mid else "", f"usage point {up}" if up else "",
-                                       f"kind {k}" if k else "", f"from {long_time(s)}" if len(s) >= 16 else "") if x) or "every event"
+                                       f"kind {k}" if k else "", f"from {long_time(s)}" if s else "") if x) or "every event"
         return listing(items, sentence=(f"Looked for: {looked}. Found {len(items)}." if items
                                         else f"Looked for: {looked}. The meter system holds no event that matches."))
 
     meter_reads.register(app, ctx)
     meter_rollout.register(app, ctx)
+    decisions.rules_read(app, ctx, "meter")
     return app

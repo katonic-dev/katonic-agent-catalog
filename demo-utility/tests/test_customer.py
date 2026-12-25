@@ -243,6 +243,21 @@ def test_counts_in_sentences_read_as_singular_or_plural(client):
     assert "No section holds any of the words battery, kettle." in found["sentence"]
 
 
+@pytest.mark.parametrize("day, bill_id", [("2027-02-13", "BIL-5119"), ("2027-02-15", "BIL-5118")])
+def test_one_day_at_a_rate_reads_as_one_day(day, bill_id):
+    with TestClient(create_app(make_env(UTILITY_TODAY=day))) as other:
+        added = comparison(other, bill_id)
+        text = str(get(other, f"/bills/{bill_id}")["lines"]) + str(added["rates"]["sentence"])
+    assert "(1 day)" in text and "1 day, " in text and "(1 days" not in text and " 1 days" not in text
+
+
+def test_no_bill_held_carries_a_late_payment_fee_and_the_page_says_so(client, store):
+    late = {"BIL-5133", "BIL-5136", "BIL-5148"}
+    assert all(line["charge"] == "supply charge" or line["charge"].endswith("use") for b in store.data["cu_bills"].values() for line in b["lines"])
+    line = next(x for x in SCENARIOS.read_text(encoding="utf-8").splitlines() if x.startswith("- No bill held carries the late payment fee"))
+    assert "TS-9" in line and "TS-13" in line and all(b in line for b in late)
+
+
 # ------------------------------------------------------------------ Payment Arrangement Assessment
 
 def test_par_7101_every_rule_met_hardship_referral_life_support_and_three_options(client):
@@ -388,16 +403,41 @@ def test_an_assessment_is_a_draft_that_agrees_nothing(client):
     assert get(client, "/arrangement-requests/PAR-7102/assessments")["count"] == 0
 
 
-def test_the_system_has_its_operations_and_no_change_for_an_agent(client):
+def test_an_assessment_names_policy_rules_that_exist(client):
+    sent = assessment()
+    sent["rows"][0]["rule_id"] = " pa-1 "
+    assert post(client, "/arrangement-requests/PAR-7101/assessments", sent)["draft"]["rows"][0]["rule_id"] == "PA-1"
+    for unknown in ("PA-9", "text"):
+        sent["rows"][0]["rule_id"] = unknown
+        detail = post(client, "/arrangement-requests/PAR-7101/assessments", sent, 422)["detail"]
+        assert detail == f"The assessment names {unknown.upper()}, which is not a policy rule. Use PA-1 to PA-6. Nothing was saved."
+    assert get(client, "/arrangement-requests/PAR-7101/assessments")["count"] == 1
+
+
+def test_an_assessment_has_one_row_for_a_policy_rule(client):
+    sent = assessment()
+    sent["rows"] = [{**sent["rows"][0], "rule_id": rule} for rule in ("PA-1", "PA-2", " pa-1")]
+    detail = post(client, "/arrangement-requests/PAR-7101/assessments", sent, 422)["detail"]
+    assert detail == "The assessment has more than one row for PA-1. Each policy rule has one row. Nothing was saved."
+    assert get(client, "/arrangement-requests/PAR-7101/assessments")["count"] == 0
+
+
+def test_the_system_has_its_operations_and_says_which_are_drafts_and_which_are_changes(client):
     doc = client.get("/customer/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == {"get_customer", "get_account", "list_bills", "get_bill", "get_bill_comparison", "save_bill_explanation",
                         "list_bill_explanations", "list_arrangement_requests", "get_arrangement_request",
                         "save_arrangement_assessment", "list_arrangement_assessments", "get_arrangement_policy",
                         "search_tariff_sections", "get_tariff_section", "list_disconnection_proposals",
-                        "get_disconnection_proposal", "list_disconnection_reviews", "save_disconnection_review"}
-    posts = sorted(n for n, (m, _) in ops.items() if m == "post")
-    assert posts == ["save_arrangement_assessment", "save_bill_explanation", "save_disconnection_review"] and all(ops[n][1].endswith("(draft)") for n in posts)
+                        "get_disconnection_proposal", "list_disconnection_reviews", "save_disconnection_review",
+                        "get_customer_decision_rules", "list_bill_corrections", "save_bill_correction", "approve_bill_correction",
+                        "decide_arrangement_request", "record_account_payment", "decide_disconnection_proposal"}
+    ending = {n: s.rsplit(" ", 1)[-1] for n, (m, s) in ops.items() if m == "post"}
+    assert {n for n, e in ending.items() if e == "(draft)"} == {
+        "save_arrangement_assessment", "save_bill_correction", "save_bill_explanation", "save_disconnection_review"}
+    assert {n for n, e in ending.items() if e == "(change)"} == {
+        "approve_bill_correction", "decide_arrangement_request", "decide_disconnection_proposal", "record_account_payment"}
+    assert set(ending.values()) == {"(draft)", "(change)"}
 
 
 # ------------------------------------------------------------------ reset, arrivals, another date, the scenarios file

@@ -185,14 +185,14 @@ def test_a_check_takes_the_words_an_agent_writes_and_refuses_others(client):
     assert get(client, "/connection-applications/NC-8103/checks")["count"] == 0
 
 
-def test_the_part_has_its_operations_and_approves_nothing(client):
+def test_the_part_has_its_operations_one_draft_and_one_change(client):
     doc = client.get("/network/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     mine = {"get_connection_checklist", "list_connection_applications", "get_connection_application",
-            "list_connection_checks", "save_connection_check"}
+            "list_connection_checks", "save_connection_check", "decide_connection_application"}
     assert mine <= set(ops)
-    assert [n for n, (m, _) in ops.items() if m == "post" and n in mine] == ["save_connection_check"]
-    assert ops["save_connection_check"][1].endswith("(draft)")
+    assert [n for n, (m, _) in ops.items() if m == "post" and n in mine] == ["save_connection_check", "decide_connection_application"]
+    assert ops["save_connection_check"][1].endswith("(draft)") and ops["decide_connection_application"][1].endswith("(change)")
 
 
 # ------------------------------------------------------------------ reset, arrivals, the scenarios file

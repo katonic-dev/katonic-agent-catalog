@@ -302,6 +302,37 @@ def test_the_index_links_every_folder_and_nothing_that_is_not_there():
         assert (PACK / target).exists(), f"the index links {target}, which is not in the pack"
 
 
+def test_the_page_for_a_cluster_names_every_draft_of_the_operator(operator_ops):
+    """Held by an agent, a draft has its row; held by none, it is named above the table."""
+    text = (PACK / "BUILD-ON-A-CLUSTER.md").read_text(encoding="utf-8")
+    held = {op for path in AGENT_FILES for op in named_operations(load(path))}
+    for op, facts in operator_ops.items():
+        if facts["writes"] and not facts["changes_a_record"]:
+            assert (f"| `{op}` | " in text) is (op in held) and f"`{op}`" in text, f"{op}: run python tools/make_cluster_page.py"
+
+
+def test_the_page_for_a_cluster_is_the_one_its_script_writes(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parent.parent / "tools"))
+    import make_cluster_page as maker
+    assert (PACK / "BUILD-ON-A-CLUSTER.md").read_text(encoding="utf-8") == maker.main(), "run: python tools/make_cluster_page.py"
+
+
+def test_the_page_and_the_workflow_say_what_an_approved_send_leaves_behind():
+    flow = load(AGENTS / "customer-outage-notification" / "workflow.yaml")
+    for text in ((PACK / "BUILD-ON-A-CLUSTER.md").read_text(encoding="utf-8"), " ".join(flow["checks_on_a_cluster"])):
+        assert "needs no reset" not in text and "POST /admin/reset/outage" in text and "changes what later runs read" in text
+
+
+@pytest.mark.parametrize("agent, change", [
+    ("contractor-permit-to-work-check", "issue_contractor_permit"), ("disconnection-review", "decide_disconnection_proposal"),
+    ("new-connection-application-check", "decide_connection_application"),
+    ("payment-arrangement-assessment", "decide_arrangement_request")])
+def test_a_workflow_does_not_deny_the_change_a_member_of_staff_makes(agent, change, operator_ops):
+    text = (AGENTS / agent / "workflow.yaml").read_text(encoding="utf-8")
+    assert operator_ops[change]["changes_a_record"] and "no operation of the utility" not in text
+    assert "is a change of the utility made by a named member of staff" in text or "recorded by a change of the utility" in text
+
+
 def test_the_health_route_answers(operator_ops):
     client = TestClient(create_app(make_env()))
     assert client.get("/health").status_code == 200 and client.get("/network/feeders", headers=H).status_code == 200

@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
+SHARED = "staff-and-rules"  # what every system reads and none owns: it stands before the first system
 ORDER = ["network", "outage", "assets", "meter", "customer"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
 PART_FILES = {"network": ["network", "network-connections", "network-water-balance"], "outage": ["outage", "outage-switching", "outage-reliability"],
@@ -30,6 +31,11 @@ Sections: {links}.
 """
 
 
+def anchor_of(title: str) -> str:
+    """The link to a section from its title line, which starts with ##."""
+    return "".join(c for c in title[3:].lower().replace(" ", "-") if c.isalnum() or c == "-")
+
+
 def joined() -> str:
     sections, links = [], []
     for system in ORDER:
@@ -38,10 +44,11 @@ def joined() -> str:
         title = text.splitlines()[0]
         if not title.startswith("## ") or f"(system: {system})" not in title:
             raise ValueError(f"scenarios/{system}.md must start with a line of the form '## <Title> (system: {system})'")
-        anchor = "".join(c for c in title[3:].lower().replace(" ", "-") if c.isalnum() or c == "-")
-        links.append(f"[{system}](#{anchor})")
+        links.append(f"[{system}](#{anchor_of(title)})")
         sections.append(text)
-    return HEAD.format(links=", ".join(links)) + "\n" + "\n\n".join(sections) + "\n"
+    shared = (PARTS / f"{SHARED}.md").read_text(encoding="utf-8").strip()
+    links.insert(0, f"[staff and rules](#{anchor_of(shared.splitlines()[0])})")
+    return HEAD.format(links=", ".join(links)) + "\n" + "\n\n".join([shared, *sections]) + "\n"
 
 
 if __name__ == "__main__":

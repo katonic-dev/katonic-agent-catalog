@@ -3,8 +3,8 @@ records they are checked against, and the permit rules PW-1 to PW-4.
 
 A request names the work, the planned start, the points of isolation the work needs, the permit holder and the
 workers. An isolation record says whether a point is locked off and earthed. A competency record holds a worker's cards,
-each with the date it expires; a card that expires on the planned start is still in date that day. Nothing here issues a
-permit, applies an isolation or changes a record.
+each with the date it expires; a card that expires on the planned start is still in date that day. A named permit issuer
+issues or refuses the permit; nothing here applies an isolation or changes a competency record.
 
 Every contractor and worker named here is simulated.
 """

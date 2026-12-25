@@ -85,6 +85,16 @@ def test_a_record_the_system_does_not_hold_is_a_404_that_writes_out_the_id(clien
     assert "WO-9099" in refused["detail"] and "nothing was saved" in refused["detail"]
 
 
+def test_the_materials_of_a_depot_and_of_a_depot_the_system_does_not_hold(client):
+    held = get(client, "/materials?depot=marlow reach")
+    assert held["count"] == 10 and all("stock_at_the_depot_asked" in m for m in held["items"])
+    none = get(client, "/materials?depot=zzz")
+    assert none["count"] == 0 and none["items"] == [] and none["sentence"] == (
+        "Looked for: the depot zzz. The assets system holds no depot of that name. The depots are Port Ilvane, Marlow Reach "
+        "and Tallowby.")
+    assert get(client, "/materials?depot= ")["count"] == 10
+
+
 # ------------------------------------------------------------------ the cases
 
 def test_wo_9001_crew_and_materials_ready_no_switching_plan_and_history_worth_a_look(client, store):
@@ -232,11 +242,13 @@ def test_a_summary_takes_the_words_an_agent_writes_and_refuses_others(client):
     assert get(client, "/work-orders/WO-9002/summaries")["count"] == 0
 
 
-def test_the_system_has_its_operations_and_no_change_for_an_agent(client):
+def test_the_system_has_its_operations_and_two_changes(client):
     doc = client.get("/assets/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == {"list_work_orders", "get_work_order", "list_work_order_summaries", "save_work_order_summary",
                         "list_crews", "get_crew", "get_asset", "list_materials",
+                        # the changes of the two parts, and the rules for deciding
+                        "schedule_work_order", "issue_contractor_permit", "get_assets_decision_rules",
                         # the inspection rounds, a part added with group 3
                         "get_condition_rules", "list_inspection_rounds", "get_inspection_round", "list_condition_reviews",
                         "save_condition_review",
@@ -246,8 +258,10 @@ def test_the_system_has_its_operations_and_no_change_for_an_agent(client):
                         "list_permit_requests", "get_permit_request", "list_permit_checks", "save_permit_check",
                         # the capital projects
                         "list_capital_projects", "get_capital_project", "list_project_status_reports", "save_project_status_report"}
-    assert sorted(n for n, (m, _) in ops.items() if m == "post") == ["save_condition_review", "save_cutting_list", "save_permit_check",
-                                                                     "save_project_status_report", "save_work_order_summary"]
+    assert sorted(n for n, (m, _) in ops.items() if m == "post") == [
+        "issue_contractor_permit", "save_condition_review", "save_cutting_list", "save_permit_check", "save_project_status_report",
+        "save_work_order_summary", "schedule_work_order"]
+    assert sorted(n for n, (_, s) in ops.items() if s.endswith("(change)")) == ["issue_contractor_permit", "schedule_work_order"]
     assert ops["save_work_order_summary"][1].endswith("(draft)")
 
 

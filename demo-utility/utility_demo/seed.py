@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_assets, seed_customer, seed_meter, seed_network, seed_outage
+from . import seed_assets, seed_authority, seed_customer, seed_meter, seed_network, seed_outage
 
 # One seed module for each system, in the order the systems are listed. Each gives build_<system>(today) and counts(d).
 SEEDS = {
@@ -17,7 +17,8 @@ SEEDS = {
 
 def build_all(today: date) -> dict:
     data: dict = {}
-    for _, build in SEEDS.values():
+    # The staff and the rules for deciding belong to no one system, so they are not in SEEDS.
+    for build in [build for _, build in SEEDS.values()] + [seed_authority.build_authority]:
         part = build(today)
         clash = set(part) & set(data)
         if clash:

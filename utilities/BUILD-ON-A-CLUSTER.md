@@ -38,17 +38,17 @@ In Control Room, Tools, import `<utility>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Quillmoor demo utility: network` | 14 |
-| `Quillmoor demo utility: outage` | 24 |
-| `Quillmoor demo utility: assets` | 25 |
-| `Quillmoor demo utility: meter` | 12 |
-| `Quillmoor demo utility: customer` | 18 |
+| `Quillmoor demo utility: network` | 16 |
+| `Quillmoor demo utility: outage` | 30 |
+| `Quillmoor demo utility: assets` | 28 |
+| `Quillmoor demo utility: meter` | 14 |
+| `Quillmoor demo utility: customer` | 25 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-17 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+17 of the tools the agents hold save a draft or are a look-up sent as a POST. No agent holds `save_bill_correction`, which saves a draft too: no row is needed for it. Each of the 17 needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -70,7 +70,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_reliability_return` | Reliability Return Preparation |
 | `save_cutting_list` | Vegetation Work Prioritisation |
 
-Tools that change a record: `send_outage_notices`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_outage_notices` is a step of one workflow, after that workflow's approval by the duty manager.
+Tools that change a record: `approve_bill_correction`, `decide_arrangement_request`, `decide_connection_application`, `decide_disconnection_proposal`, `decide_switching_plan`, `issue_contractor_permit`, `record_account_payment`, `record_notice_call`, `record_restoration_step`, `schedule_planned_outage`, `schedule_work_order`, `send_outage_notices`, `set_outage_estimate`, `settle_read_exception`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_outage_notices` is a step of one workflow, after that workflow's approval by the duty manager. The others are made by a named member of staff and are in no workflow.
 
 ## Step 4: build and test the chat agent
 
@@ -82,10 +82,11 @@ Build it as a blank chat agent with its name, a description of at most 160 chara
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
-### The utility is shared, and needs no reset
+### The utility is shared, and what a run leaves behind
 
-A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version. Do not send `POST /admin/reset` while anyone is testing.
+A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version: runs that only save need no reset. Do not send `POST /admin/reset` while anyone is testing.
 
+- A send of notices that the duty manager approved, or any change made by a member of staff, changes what later runs read. After the notices of OUT-7001 are sent, its area row reads no notice needed, and the test of OUT-7001 fails. Do the approved run of Customer Outage Notification after all its test runs, or send `POST /admin/reset/outage` after it when nobody is testing: it puts the outage system back to the start, its saved drafts included.
 - After a run that should save, read the drafts from the utility with the operation that lists them (each system has one beside each save, named `list_...`) and record what the newest holds. Judge "saved, with the version the system gave" against what the utility holds after the run, not against "version 1".
 - After a run that must not save, prove that the count of drafts is unchanged. After a refusal, prove that nothing was sent or changed: for Customer Outage Notification, the notices recorded as sent on the outage are as they were.
 

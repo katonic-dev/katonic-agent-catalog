@@ -76,6 +76,24 @@ def test_a_review_that_does_not_fit_is_refused(client, bad):
     assert get(client, "/rollout-batches/SMB-7101/exception-reviews")["count"] == 0
 
 
+def test_a_review_names_the_batchs_installations_and_the_rollout_rules(client):
+    path = "/rollout-batches/SMB-7102/exception-reviews"
+
+    def row(job, rule):
+        sent = body(mark="revisit", proposal="for the rollout manager, revisits to book")
+        sent["rows"][0].update({"job_id": job, "rule": rule})
+        return sent
+
+    kept = post(client, path, row(" smj-71021 ", " sm-1 "))["draft"]["rows"][0]
+    assert (kept["job_id"], kept["rule"]) == ("SMJ-71021", "SM-1")
+    for job, rule, words in (("SMJ-71031", "SM-1", "SMJ-71031 is not in SMB-7102"), ("SMB-7101", "-", "SMB-7101 is not in SMB-7102"),
+                             ("SMJ-71021", "SM-9", "SM-9, which is not a rollout rule"), ("SMJ-71021", "DR-1", "DR-1, which is not a rollout rule"),
+                             ("SMJ-71021", "-", "-, which is not a rollout rule"), ("SMJ-71021", " ", "no rule, which is not a rollout rule")):
+        detail = post(client, path, row(job, rule), status=422)["detail"]
+        assert words in detail and detail.endswith("Nothing was saved."), (job, rule)
+    assert get(client, path)["count"] == 1
+
+
 def test_every_case_is_on_the_scenarios_page():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert all(c in text for c in CASES)

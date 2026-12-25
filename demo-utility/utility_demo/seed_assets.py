@@ -166,4 +166,16 @@ def _new_work_order(store, n: int) -> tuple[str, str]:
     return wid, f"A new work order arrived: {wid}, {work}, raised {long_time(wos[wid]['raised_at'])}, for crew {crew}."
 
 
-EVENTS = {"work-order": _new_work_order, **seed_assets_condition.EVENTS}
+def _material_delivery(store, n: int) -> tuple[str, str]:
+    """One repair clamp for a 100 mm main at the Marlow Reach depot, the material WO-9003 is short of."""
+    depot, quantity = "Marlow Reach", 1
+    m = store.data["am_materials"]["MAT-14"]
+    held = m.setdefault("deliveries", [])
+    did = store.next_free("material_delivery", 4401, {x["id"] for x in held}, lambda k: f"DLV-{k}")
+    held.append({"id": did, "depot": depot, "quantity": quantity, "received_on": store.settings.utility_today.isoformat()})
+    m["stock_by_depot"][depot] += quantity
+    return did, (f"A delivery arrived: {did}, {quantity} of {m['id']} {m['name']} at the {depot} depot, received on "
+                 f"{long_date(held[-1]['received_on'])}. The depot has {m['stock_by_depot'][depot]} in stock.")
+
+
+EVENTS = {"work-order": _new_work_order, "material-delivery": _material_delivery, **seed_assets_condition.EVENTS}
