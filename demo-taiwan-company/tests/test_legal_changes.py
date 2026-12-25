@@ -73,7 +73,7 @@ def test_the_procedure_is_read_as_a_set_and_by_id(company):
     assert [p["id"] for p in items] == ["HYC-1", "HYC-2", "HYC-3", "HYC-4"]
     assert all(set(p) == {"id", "title", "figures", "says"} and not word_problems(p["says"]) for p in items)
     by_id = client.get("/legal/records/read", params={"ids": "hyc-3 HYC-9"}, headers=H).json()
-    assert by_id["items"][0]["record"] == "合約作業程序" and by_id["not_held"] == ["HYC-9"]
+    assert by_id["items"][0]["record"] == "合約作業程序條目" and by_id["not_held"] == ["HYC-9"]
 
 
 @pytest.mark.parametrize("ident", CASES)
@@ -115,6 +115,32 @@ def test_a_reply_answers_every_open_point_and_is_kept_as_a_draft(company):
     assert listed["count"] == 1 and listed["items"][0] == {**v, "sent_by": None, "sent_on": None}
     assert replied(client, "RNC-3102", ("HYR-6", ASK), ("HYR-7", OWN, "三年。"), ("第五條", ACCEPT))["version"] == 2
     assert read(client, "RNC-3102")["next_step"] == "第2版回覆待法務部人員送出（HYC-2）。"
+
+
+@pytest.mark.parametrize("dispute, clause", [
+    ("HYR-6：爭議解決", "第五條：排他供應"), ("HYR-6:爭議解決", "第五條排他供應"), ("HYR-6爭議解決", "第五條、排他供應"),
+    ("hyr-6-爭議解決", "第五條-排他供應"), ("ＨＹＲ－６　爭議解決", "第五條（排他供應）"), ("HYR-6。", "第五條。")])
+def test_the_name_after_the_number_of_a_point_may_follow_in_any_way(company, dispute, clause):
+    client, store = company
+    reviewed(client, "RNC-3102")
+    v = replied(client, "RNC-3102", (dispute, ASK), (clause, ASK), ("HYR-7", BOOK))
+    assert [x["point"] for x in v["lines"]] == OPEN["RNC-3102"]
+
+
+@pytest.mark.parametrize("point", ["HYR-61", "HYR-", "第五十條", "第五", "第五條之一", "爭議解決", "見HYR-6"])
+def test_a_number_that_only_begins_like_an_open_point_is_not_that_point(company, point):
+    client, store = company
+    reviewed(client, "RNC-3102")
+    refused(client, store, at("RNC-3102", "replies"), reply((point, ASK), ("HYR-7", BOOK)), 409,
+            f"「{point}」不是 RNC-3102 待回覆的主題或條款", "HYR-6（爭議解決）", "第五條（排他供應）")
+
+
+def test_the_reads_say_which_values_the_status_takes(company):
+    client, _ = company
+    says = {op["operationId"]: op["description"] for ops in client.get("/legal/openapi.json", headers=H).json()["paths"].values()
+            for op in ops.values()}
+    for name in ("list_contracts", "get_contract", "get_contract_progress"):
+        assert "狀態（待審閱、已回覆或已核准用印）" in says[name], name
 
 
 @pytest.mark.parametrize("ident, points", [("RNC-3103", ["HYR-2", "HYR-3"]), ("RNC-3105", ["HYR-4"]),

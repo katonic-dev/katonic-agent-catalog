@@ -19,6 +19,7 @@ a contract, sends anything outside the service or changes a clause.
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
@@ -55,11 +56,13 @@ FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 STANCES = ACCEPT, BY_THE_BOOK, OWN_WORDS, ASK = ("接受", "依標準措辭回覆", "另提文字", "請對方確認")
 STANCE = Literal[STANCES]  # type: ignore[valid-type]
 MOST_LINES = 40
+# The number a point begins with, HYR-6 or 第五條, whatever follows it.
+POINT = re.compile("HYR-[0-9]+|第[0-9〇零一二三四五六七八九十百]+條(?:之[0-9一二三四五六七八九十]+)?")
 NOTHING_SENT = "未送出任何內容，" + NOTHING_CHANGED
 NEITHER = "系統不判斷哪一處為準。"
 MOST_IDS = 40
 PREFIXES = {"RNC": "合約", "RNP": "往來單位", "RNZ": "爭議案件", "RNE": "員工", "RNB": "法人主體", "HYR": "合約條款手冊條目",
-            "HYC": "合約作業程序"}
+            "HYC": "合約作業程序條目"}
 
 # How a figure of each topic is said, and how each choice of a topic of choices is said.
 SAID = {
@@ -460,7 +463,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/contracts", "list_contracts", "列出待審閱的合約",
          "列出法務系統收到的合約，按收到的原樣給出：編號、名稱、合約類型（採購合約或銷售合約）、簽約主體、交易對方、"
-         "申請審閱的員工、收到時間、狀態、正文所寫合約總價、各條款、附件和來函。可按交易對方和合約類型篩選。"
+         "申請審閱的員工、收到時間、狀態（待審閱、已回覆或已核准用印）、正文所寫合約總價、各條款、附件和來函。可按交易對方和合約類型篩選。"
          "不衡量任何條款，也不顯示已儲存的審閱意見（drafts_on_file 只給出數量）。沒有符合條件的合約時返回空列表和一句說明。只讀。")
     def list_contracts(counterparty_id: str | None = Query(None, description="只列出與這家往來單位的合約，例如 RNP-201。"),
                        kind: str | None = Query(None, description="只列出這一類型的合約：採購合約或銷售合約。")):
@@ -470,7 +473,7 @@ def build(ctx: Ctx):
         return listing(items, sentence=f"找到{len(items)}份合約。" if items else "法務系統中沒有符合條件的合約。")
 
     @reg(app, "get", "/contracts/{contract_id}", "get_contract", "讀取一份合約（收到的原樣）",
-         "按收到的原樣讀取一份合約：編號、名稱、合約類型、簽約主體、交易對方、申請審閱的員工、收到時間、狀態、幣種、"
+         "按收到的原樣讀取一份合約：編號、名稱、合約類型、簽約主體、交易對方、申請審閱的員工、收到時間、狀態（待審閱、已回覆或已核准用印）、幣種、"
          "正文所寫合約總價；clauses 中每一條款的條款號、標題、法務登記的手冊主題和數字、原文（不在手冊主題之內的條款帶有 topic_words）；"
          "annex 中附件的標題、各行報價明細和附註原文；cover_letter 中對方來函的日期和原文。這裡不衡量任何條款："
          "審閱讀取才按手冊衡量。已儲存的審閱意見不在此讀取中，drafts_on_file 只給出數量。系統中沒有的編號返回 404，並寫明該編號。")
@@ -501,7 +504,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/records/read", "read_legal_records", "按編號讀取法務相關記錄的原樣",
          "按編號一次讀取至多 40 條記錄，每條按系統儲存的原樣給出，不做任何衡量，也不含已儲存的草稿：合約（RNC-）、"
-         "往來單位（RNP-）、爭議案件（RNZ-）、員工（RNE-）、法人主體（RNB-）、合約條款手冊條目（HYR-）和合約作業程序（HYC-）。每一項給出編號、"
+         "往來單位（RNP-）、爭議案件（RNZ-）、員工（RNE-）、法人主體（RNB-）、合約條款手冊條目（HYR-）和合約作業程序條目（HYC-）。每一項給出編號、"
          "記錄類別和記錄本身。系統中沒有的編號列在 not_held 之下，其餘編號照常讀取。只讀。")
     def read_legal_records(ids: str = Query(..., min_length=1, description=(
             "要讀取的編號，用逗號或空格分隔，例如 RNC-3101, RNP-201, HYR-2。"))):
@@ -557,7 +560,7 @@ def build(ctx: Ctx):
         return listing(items, sentence=f"合約作業程序共{len(items)}條，為 {items[0]['id']} 至 {items[-1]['id']}。")
 
     @reg(app, "get", "/contracts/{contract_id}/progress", "get_contract_progress", "讀取一份合約的辦理進度",
-         "讀取一份合約從審閱到用印的辦理進度：狀態；open_points，即回覆應表明意見的每個非標準立場的主題和每個手冊未涉及的條款，"
+         "讀取一份合約從審閱到用印的辦理進度：狀態（待審閱、已回覆或已核准用印）；open_points，即回覆應表明意見的每個非標準立場的主題和每個手冊未涉及的條款，"
          "含立場、一句說明和 HYC-1 容許的意見（stances）；未結爭議的編號；已儲存的審閱意見和回覆的份數；每次送出的版本、送出人和日期；"
          "核准用印的記錄（seal_approval）；行政部用印登記中的記錄（seal_register_entry）；同一合約先後收到的各版本（versions_received）；"
          "以及 next_step，用一句說明寫明合約接著等待什麼、由誰辦理。沒有的項目為 null 或空列表。只讀，不改變任何記錄。"
@@ -599,7 +602,8 @@ def build(ctx: Ctx):
             points = {p["point"]: p for p in points_of(c)}
             reasons, lines = [], {}
             for line in body.lines:
-                key = re.split(r"[\s（(]", line.point, maxsplit=1)[0].upper()
+                named_point = POINT.match(unicodedata.normalize("NFKC", line.point).upper())
+                key = named_point.group(0) if named_point else line.point
                 p = points.get(key)
                 if p is None:
                     reasons.append(f"「{line.point}」不是 {ident} 待回覆的主題或條款（HYC-1）")

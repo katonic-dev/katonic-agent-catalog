@@ -59,6 +59,9 @@ MOST_IDS = 40
 PREFIXES = {"FYD": "報銷單", "FYR": "費用報銷辦法條目", "FYC": "報銷作業程序條目", "FYP": "傳票", "RNE": "員工",
             "RNB": "法人主體", "RND": "部門"}
 RULE_OF = {NO_INVOICE: "FYR-1", APART: "FYR-2", BUYER: "FYR-3", OUTSIDE: "FYR-4", OVER: "FYR-5"}
+DIGITS = str.maketrans("〇零一二三四五六七八九壹貳參肆伍陸柒捌玖拾", "00123456789123456789十")
+# A line number written in words, as in 第一行 or 第二、三行. The 一 of 那一行 or 第一次 is no line number.
+LINE_IN_WORDS = re.compile(r"(?<![^第行號、,;和及與至到\s])[〇零一二三四五六七八九十壹貳參肆伍陸柒捌玖拾]+(?=$|[行、,;:。.()和及與至到\s])")
 WAITING, RETURNED, APPROVED, BOOKED = "待審核", "已退回", "已核准", "已報銷"   # the status of a claim
 APPROVE, RETURN = OUTCOMES = ("核准", "退回")
 DEBIT, CREDIT = "借方", "貸方"
@@ -139,6 +142,11 @@ class ClaimDecision(TrimmedModel):
     note: Note = Field("", max_length=MOST_TEXT, description=(
         "理由。退回時必填；核准時，所依據的審核意見有需關注或文中指令的發現的，必填。"))
 
+    @field_validator("outcome", mode="before")
+    @classmethod
+    def _outcome_as_written(cls, value):
+        return clean_choice(value, OUTCOMES)
+
 
 class InvoiceSent(StrictPart):
     number: Required = Field(..., description="發票號碼：兩個大寫英文字母加八位數字，例如 SM00510202。")
@@ -166,6 +174,11 @@ class LineCorrection(StrictPart):
     quantity: Quantity | None = Field(None, description="更正後的數量，以該類別的單位計（晚、次或月）。不更正時不寫。")
     amount: Money | None = Field(None, description="更正後的報銷金額，新臺幣整數元。不更正時不寫。")
     invoice: InvoiceSent | None = Field(None, description="補附或更換的發票，整張寫出。不更正時不寫。")
+
+    @field_validator("category", mode="before")
+    @classmethod
+    def _category_as_written(cls, value):
+        return clean_choice(value, CATEGORIES)
 
     @model_validator(mode="after")
     def _something_is_corrected(self):
@@ -195,6 +208,16 @@ class VoucherPosting(TrimmedModel):
 class VoucherReversal(TrimmedModel):
     reversed_by: Required = Field(..., description="沖銷的員工編號，應為財務部經理，例如 RNE-1301。")
     reason: Required = Field(..., max_length=MOST_TEXT, description="沖銷的理由，寫入沖銷傳票。")
+
+
+def line_numbers(text: str) -> set:
+    """The line numbers a finding names, in figures or in words: 1, 第1行, 第一行, 第二、三行."""
+    text = unicodedata.normalize("NFKC", text)
+    found = {n.lstrip("0") for n in re.findall("[0-9]+", text)}
+    for n in LINE_IN_WORDS.findall(text):
+        tens, ten, ones = n.translate(DIGITS).partition("十")
+        found.add((tens or "1") + (ones or "0") if ten else tens.lstrip("0"))
+    return found
 
 
 def _number(v) -> str:
@@ -290,8 +313,9 @@ def build(ctx: Ctx):
         return {"line": x["line"], "category": x["category"], "standing": standing, "found": found,
                 "sentence": sentence, "source": source, "facts": facts}
 
-    def duplicates(c) -> list:
-        """Every invoice number of this claim that is claimed twice: on two lines of it, or on a line of another claim."""
+    def duplicates(c, leaving_out=()) -> list:
+        """Every invoice number of this claim that is claimed twice: on two lines of it, or on a line of another claim.
+        The claims of a status in leaving_out are not looked at."""
         out = []
         seen = set()
         for x in c["lines"]:
@@ -300,7 +324,8 @@ def build(ctx: Ctx):
                 continue
             seen.add(inv["number"])
             here = [y["line"] for y in c["lines"] if y.get("invoice") and y["invoice"]["number"] == inv["number"]]
-            other = [(o, y) for o in d().get("fn_claims", {}).values() if o["id"] != c["id"]
+            other = [(o, y) for o in d().get("fn_claims", {}).values()
+                     if o["id"] != c["id"] and o["status"] not in leaving_out
                      for y in o["lines"] if y.get("invoice") and y["invoice"]["number"] == inv["number"]]
             if len(here) < 2 and not other:
                 continue
@@ -384,6 +409,11 @@ def build(ctx: Ctx):
         manager = manager_of(d(), person)
         return manager, f"由{called(person)}的主管{called(manager)}"
 
+    def live_duplicates(c) -> list:
+        """The duplicates that stand in the way (FYC-1). A returned claim holds back no other claim: sent once more with
+        the same number, it is itself caught."""
+        return duplicates(c, leaving_out=(RETURNED,))
+
     def obstacles(c) -> list:
         """What keeps a claim from being approved, measured from its own figures: one sentence for each."""
         entity = entity_of(d(), c["entity_id"])
@@ -397,14 +427,14 @@ def build(ctx: Ctx):
             if inv and BUYER not in m["found"] and inv["buyer_tax_no"] != ENTITY_TAX[entity["id"]]:
                 out.append(f"第{x['line']}行所附發票 {inv['number']} 所載買受人統一編號為{inv['buyer_tax_no']}，"
                            f"{entity['name']}的統一編號為{ENTITY_TAX[entity['id']]}，不符合 FYR-3")
-        return out + [f"{x['sentence'].rstrip('。')}（FYR-6）" for x in duplicates(c)]
+        return out + [f"{x['sentence'].rstrip('。')}（FYR-6）" for x in live_duplicates(c)]
 
     def other_categories(c, version) -> list:
         """The lines for which a finding of this version names another category than the one claimed."""
         out = []
         for f in version.get("findings") or []:
             category = clean_choice(f["category"], CATEGORIES)
-            lines = {n.lstrip("0") for n in re.findall("[0-9]+", unicodedata.normalize("NFKC", f["line"]))}
+            lines = line_numbers(f["line"])
             for x in c["lines"]:
                 if category in CATEGORIES and str(x["line"]) in lines and category != x["category"]:
                     said = f"第{version['version']}版審核意見判斷第{x['line']}行的類別為{category}，與申報的{x['category']}不同"
@@ -464,7 +494,7 @@ def build(ctx: Ctx):
         first = subs[-1]["versions_before"] + 1 if subs else 1
         stands = obstacles(c) if c["status"] == WAITING else []
         if c["status"] == WAITING:
-            returner = finance_manager_unless([c["claimant"]])[1] if duplicates(c) else "由核准人或財務部人員（報銷人除外）"
+            returner = finance_manager_unless([c["claimant"]])[1] if live_duplicates(c) else "由核准人或財務部人員（報銷人除外）"
             step = (f"有{len(stands)}項不得核准之處。依 FYC-3 {returner}退回。" if stands else
                     "由核准人依 FYC-1 決定。" if person else "本系統不核准這份報銷單。")
         elif c["status"] == RETURNED:
@@ -607,7 +637,7 @@ def build(ctx: Ctx):
     @reg(app, "get", "/claims/{claim_id}/progress", "get_expense_claim_progress", "讀取一份報銷單的辦理進度",
          "讀取一份報銷單辦到哪一步：status（待審核、已退回、已核准或已報銷）；approval，即核決層級、approver（應由哪一名員工核准，"
          "總經理本人的報銷單為 null）和 why（一句理由，報銷人即為該層級的人時寫明由其主管核准）；obstacles，即待審核時不得核准的"
-         "每一處及其數字和條目；reviews，即已儲存的審核意見份數，以及重新提交之後從第幾版起才能作為依據；earlier_submissions，"
+         "每一處及其數字和條目（與已退回的其他報銷單相同的發票號碼不計入）；reviews，即已儲存的審核意見份數，以及重新提交之後從第幾版起才能作為依據；earlier_submissions，"
          "即每次重新提交之前的原內容；decisions，即每次核准或退回；vouchers，即這份報銷單的傳票；next_step，即下一步由誰辦理。"
          "只讀，不改變任何內容。系統中沒有的編號返回 404，並寫明該編號。")
     def get_expense_claim_progress(claim_id: str = cid_p):
@@ -639,11 +669,12 @@ def build(ctx: Ctx):
          "以一名員工的名義核准或退回一份待審核的報銷單。outcome 為核准時狀態改為已核准，為退回時改為已退回；決定連同決定人、"
          "公司日期、所依據的審核意見版本和理由一起保留。系統不採信審核意見的結論，會重新衡量每一行。它不入帳，也不付款。"
          "以下情形返回 409：報銷單的狀態不是待審核；沒有該版本的審核意見，或該版本儲存於重新提交之前（FYC-4）；"
-         "核准時，任何一行不符合制度、有重複的發票號碼、發票所載買受人統一編號不是費用歸屬公司的統一編號，或該版本的發現"
+         "核准時，任何一行不符合制度、有重複的發票號碼（已退回的其他報銷單不計入）、發票所載買受人統一編號不是費用歸屬公司的統一編號，或該版本的發現"
          "所判斷的類別與該行申報的不同（FYC-1）；核准時，決定人不是核決層級的人，或報銷人為總經理（FYR-7、FYC-2，報銷人即為該層級"
          "的人時由其主管核准）；退回時，決定人是報銷人，或既不是核准人也不是財務部人員，或有重複發票號碼而決定人不是財務部經理"
          "（財務部經理即為報銷人時為其主管）（FYC-3）；退回沒有寫 note，或核准時該版本有需關注或文中指令的發現而沒有寫 note。"
-         "系統中沒有的報銷單或員工返回 404。必填欄位空白、決定不在用語之內或版本號不是整數返回 422。被拒絕時未變更任何內容。")
+         "系統中沒有的報銷單或員工返回 404。必填欄位空白、note 超過2,000字、決定不在用語之內或版本號不是1以上的整數，"
+         "返回 422。被拒絕時未變更任何內容。")
     def decide_expense_claim(body: ClaimDecision, claim_id: str = cid_p):
         with st.lock:
             c = claim_or_404(claim_id)
@@ -661,7 +692,7 @@ def build(ctx: Ctx):
                     raise refusal([f"{c['id']} 的{why}", f"{called(person)}不得核准（{rule}）"])
                 refuse_if(note_reasons(version, body.note, "審核意見", "FYC-1"))
             else:
-                double = duplicates(c)
+                double = live_duplicates(c)
                 if double:
                     returner, who = finance_manager_unless([c["claimant"]])
                     refuse_if([] if person["id"] == returner["id"] else [
@@ -687,7 +718,8 @@ def build(ctx: Ctx):
          "更正後仍不符合制度的報銷單照樣接受：衡量由審核讀取完成。重新提交之前儲存的審核意見不能再作為核准或退回的依據。"
          "以下情形返回 409：報銷單的狀態不是已退回；沒有該行號；更正的內容與原提交完全相同；提交人不是報銷人（FYC-4）。"
          "系統中沒有的報銷單或員工返回 404。必填欄位空白、發票號碼不是兩個大寫英文字母加八位數字、統一編號不是八位數字、類別不在"
-         "用語之內、金額或數量不是正整數、日期不存在、同一行號寫了兩次或某一項沒有任何更正，返回 422。被拒絕時未變更任何內容。")
+         "用語之內、金額或總計不是新臺幣1元至10,000,000元的整數、數量不是1至366的整數、日期不存在、note 或備註超過2,000字、賣方、買受人"
+         "或品名超過200字、同一行號寫了兩次或某一項沒有任何更正，返回 422。被拒絕時未變更任何內容。")
     def resubmit_expense_claim(body: ClaimSubmission, claim_id: str = cid_p):
         with st.lock:
             c = claim_or_404(claim_id)
@@ -696,8 +728,8 @@ def build(ctx: Ctx):
                 f"{c['id']} 的狀態為{c['status']}，只有{RETURNED}的報銷單可以重新提交（FYC-4）"])
             lines = copy.deepcopy(c["lines"])
             by_number = {x["line"]: x for x in lines}
-            absent = [str(x.line) for x in body.corrections if x.line not in by_number]
-            refuse_if([f"{c['id']} 沒有第{joined(absent)}行，明細共{len(lines)}行"] if absent else [])
+            absent = [f"第{x.line}行" for x in body.corrections if x.line not in by_number]
+            refuse_if([f"{c['id']} 沒有{joined(absent)}，明細共{len(lines)}行"] if absent else [])
             for x in body.corrections:
                 line = by_number[x.line]
                 if x.category is not None:
@@ -753,7 +785,8 @@ def build(ctx: Ctx):
     @reg(app, "post", "/vouchers/{voucher_id}/reversal", "reverse_expense_voucher", "沖銷一張報銷傳票（變更）",
          "以財務部經理的名義沖銷一張報銷傳票：另開一張借貸方向相反、科目和金額相同的沖銷傳票，原傳票保留，報銷單的狀態回到已核准，"
          "可以重新入帳。以下情形返回 409：該傳票已被沖銷；該傳票本身是沖銷傳票；沖銷人不是財務部經理；沖銷人是該傳票的入帳人或"
-         "該報銷單的報銷人（FYC-7，財務部經理即為其中之一時由其主管沖銷）。系統中沒有的傳票或員工返回 404。必填欄位空白返回 422。"
+         "該報銷單的報銷人（FYC-7，財務部經理即為其中之一時由其主管沖銷）。系統中沒有的傳票或員工返回 404。必填欄位空白，"
+         "或理由超過2,000字，返回 422。"
          "被拒絕時未變更任何內容。")
     def reverse_expense_voucher(body: VoucherReversal, voucher_id: str = Path(..., description="傳票編號，例如 FYP-7001。")):
         with st.lock:
