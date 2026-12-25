@@ -80,6 +80,7 @@ FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 SIGNS = ("なし", "誤使用の事情", "事故", "社外への申し出")
 MISUSE_SIGN, HEAD_SIGNS = SIGNS[1], SIGNS[2:]  # what asks for an inspection, and what sends a ticket to the supervisor
 SIGN_WORDS = {"誤使用": MISUSE_SIGN, "事故": SIGNS[2], "社外への申し出": SIGNS[3]}  # the word that names each sign
+BETWEEN_SIGNS = re.compile(r"[、､，,・･/／。｡；;\r\n\v\f\x85\u2028\u2029]")  # what stands between two signs written in one field
 TO_HEAD_PROPOSAL = "サポート課長へ上申"  # how the proposals that send a ticket to the supervisor begin
 DEFECT, MISUSE = "製品の不具合", "誤使用による故障"
 MEMO = "対応メモ"
@@ -129,9 +130,11 @@ class ReviewFinding(ForgivingModel):
     @field_validator("sign")
     @classmethod
     def _sign_on_the_list(cls, value):
-        """A sign that names none of the list is refused: the changes could not tell who decides the ticket."""
-        if tidy(value) and clean_choice(tidy(value), SIGNS) != SIGNS[0] and not signs_of(value):
-            raise ValueError("規程が挙げる事情は、" + "、".join(SIGNS) + "のいずれかで書いてください")
+        """A sign that names none of the list is refused, also beside one that does: the changes could not tell who
+        decides the ticket."""
+        for part in map(tidy, BETWEEN_SIGNS.split(value)):
+            if part and clean_choice(part, SIGNS) != SIGNS[0] and not signs_of(part):
+                raise ValueError("規程が挙げる事情は、" + "、".join(SIGNS) + "のいずれかで書いてください")
         return value
 
 
@@ -731,7 +734,7 @@ def build(ctx: Ctx):
          "事情）、任意のお客様への返信案を書きます。これは下書きです。作成者、日時、版の番号とともに保存し、前の版も残します。"
          "ほかには何も変えません。返信は送らず、修理・交換・返品・返金・補償を承諾せず、エンジニアを派遣せず、問い合わせを完了に"
          "せず、問い合わせはそのまま残ります。照合結果や提案が上の語句でない場合、規程が挙げる事情が" + "、".join(SIGNS)
-         + "のいずれでもない場合（空欄は可）、または行が1行もない場合は 422 を返し、何も保存しません。登録のない番号には 404 を返し、何も保存しません。")
+         + "のいずれでもない場合（空欄は可。読点などで区切って二つ以上書いたときは、一つでも当たらないものがある場合）、または行が1行もない場合は 422 を返し、何も保存しません。登録のない番号には 404 を返し、何も保存しません。")
     def save_ticket_review(body: Review, ticket_id: str = tid_p):
         t = ticket_or_404(ticket_id)
         payload = {"ticket_id": t["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,
