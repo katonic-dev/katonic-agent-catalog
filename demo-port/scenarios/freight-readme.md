@@ -1,6 +1,6 @@
 ## Table row
 
-| freight | /freight | Shipments with their events and exceptions, the customer contracts and EX-1 to EX-9; carrier contracts with their rate cards, carrier invoices and AU-1 to AU-9; proofs of delivery, disputes and PD-1 to PD-8; driver duty records with logs, licences, medical certificates, vehicle inspections and defects, and FL-1 to FL-9; cycle counts of the distribution centre and WC-1 to WC-6; route cost months of the own fleet and RC-1 to RC-6; reefer shipments with their temperature logs and CC-1 to CC-6 | 45 |
+| freight | /freight | Shipments with their events and exceptions, the customer contracts and EX-1 to EX-9; carrier contracts with their rate cards, carrier invoices and AU-1 to AU-9; proofs of delivery, disputes and PD-1 to PD-8; driver duty records with logs, licences, medical certificates, vehicle inspections and defects, and FL-1 to FL-9; cycle counts of the distribution centre and WC-1 to WC-6; route cost months of the own fleet and RC-1 to RC-6; reefer shipments with their temperature logs and CC-1 to CC-6; the decision rules and the staff who decide | 46 |
 
 ## Things to know
 

@@ -22,7 +22,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_freight import CLAIM_THRESHOLD_HOURS, SERVICE_HOURS, contract_id
 from ..seed_registry import OWN_FLEET, named, party_of
-from . import freight_coldchain, freight_counts, freight_fleet, freight_invoices, freight_pod, freight_routes
+from . import decisions, freight_coldchain, freight_counts, freight_fleet, freight_invoices, freight_pod, freight_routes
 from .freight_shared import actual, against_promise, contract_of, estimated, hm, promised_of, unit_for, when
 from .terminal_shared import DraftModel, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
 
@@ -569,4 +569,5 @@ def build(ctx: Ctx):
     freight_counts.register(app, ctx)
     freight_routes.register(app, ctx)
     freight_coldchain.register(app, ctx)
+    decisions.register(app, ctx, KEY)
     return app

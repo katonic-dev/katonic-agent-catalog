@@ -156,3 +156,6 @@ def build_freezone(today: date) -> dict:
         "cu_stock_movements": {row[0]: movement(today, row) for row in MOVEMENTS},
         "cu_stock_rules": {rid: {"id": rid, "text": text} for rid, text in STOCK_RULES},
     }
+
+
+EVENTS: dict = {}  # the arrivals of this part: kind -> maker; seed_customs adds them to the system's

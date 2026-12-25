@@ -80,3 +80,6 @@ def release_requests(t: date) -> dict:
 def build_release(t: date) -> dict:
     return {"tm_release_requests": release_requests(t),
             "tm_release_rules": {rid: {"id": rid, "text": text} for rid, text in RELEASE_RULES}}
+
+
+EVENTS: dict = {}  # the arrivals of this part: kind -> maker; seed_terminal adds them to the system's

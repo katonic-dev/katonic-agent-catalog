@@ -1,6 +1,6 @@
 ## Table row
 
-| customs | /customs | Import declarations with their document sets and certificates, the simulated tariff, import tax and country list with CU-1 to CU-9; document sets with DR-1 to DR-6; the free zone stock of WHS-41 with its lines, movements, count calendar and FZ-1 to FZ-9; the customer service guide CG-1 to CG-40; the customs holds on each consignee's shipments and HS-1 to HS-6 | 27 |
+| customs | /customs | Import declarations with their document sets and certificates, the simulated tariff, import tax and country list with CU-1 to CU-9; document sets with DR-1 to DR-6; the free zone stock of WHS-41 with its lines, movements, count calendar and FZ-1 to FZ-9; the customer service guide CG-1 to CG-40; the customs holds on each consignee's shipments and HS-1 to HS-6; the decision rules and the staff who decide | 28 |
 
 ## Things to know
 
