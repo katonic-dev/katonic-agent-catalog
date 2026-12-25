@@ -128,6 +128,10 @@ FAULTS = {
     "R-063": dict(delivery_chilled={13: 6.5}),
 }
 
+# The month before the period, for one restaurant: site -> faults. The freezer is above its limit exactly three times, on
+# the 22nd by a tenth of a degree, and the reading on the 15th is exactly on the limit.
+MONTH_BEFORE = {"R-031": dict(fz={7: -15.8, 8: -17.2, 15: -18.0, 22: -17.9})}
+
 # What arrives with the event "food-safety-records": four templates, in turn. Days are inside every month.
 TEMPLATES = [
     dict(),  # 0: everything inside the plan
@@ -178,7 +182,30 @@ def build_records(site_id: str, period: str, spec: dict) -> dict:
 
 def new_review(site_id: str, period: str) -> dict:
     return {"site_id": site_id, "period": period, "status": "not_reviewed", "checks": [], "corrective_actions": [],
-            "corrective_actions_request": None, "signed_by": "", "signed_at": None}
+            "corrective_actions_request": None, "unit_decisions": [], "signed_by": "", "signed_at": None}
+
+
+# the units of section 6.2: unit -> the limit of the plan it is held to, and the columns of its own readings. Limit 2.1
+# covers every chiller of a restaurant, and 6.2 counts one unit.
+UNITS = {
+    "walk_in_chiller": ("2.1", ["walk_in_chiller_opening_c", "walk_in_chiller_afternoon_c"]),
+    "make_line_chiller": ("2.1", ["make_line_chiller_opening_c", "make_line_chiller_afternoon_c"]),
+    "freezer": ("2.2", ["freezer_opening_c"]),
+    "hot_holding_cabinet": ("3.2", ["hot_holding_12h_c", "hot_holding_14h_c", "hot_holding_16h_c", "hot_holding_18h_c",
+                                    "hot_holding_20h_c"]),
+}
+
+
+def readings_outside(plan: dict, records: dict, unit: str) -> list[dict]:
+    """The readings of one unit outside its limit in one month, in the order they were taken. A reading exactly on the
+    limit is inside it. A check recorded as MISSED is no reading."""
+    ref, columns = UNITS[unit]
+    limit = next(x for x in plan["limits"] if x["ref"] == ref)
+    low, high = limit["minimum"], limit["maximum"]
+    return [{"date": row["date"], "reading": column, "value": row[column]}
+            for row in records["temperature_log"] for column in columns
+            if isinstance(row[column], (int, float))
+            and ((low is not None and row[column] < low) or (high is not None and row[column] > high))]
 
 
 def build_food(today: date) -> dict:
@@ -188,6 +215,11 @@ def build_food(today: date) -> dict:
         key = f"{site_id}:{period}"
         records[key] = build_records(site_id, period, spec)
         reviews[key] = new_review(site_id, period)
+    before = period_of(today, back=1)
+    for site_id, spec in MONTH_BEFORE.items():
+        key = f"{site_id}:{before}"
+        records[key] = build_records(site_id, before, spec)
+        reviews[key] = new_review(site_id, before)
     return {"food_plan": build_plan(), "fs_records": records, "fs_reviews": reviews}
 
 

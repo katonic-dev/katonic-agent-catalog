@@ -12,34 +12,26 @@ from datetime import date, timedelta
 from typing import Annotated
 
 from fastapi import HTTPException
-from pydantic import AfterValidator, BeforeValidator, Field
+from pydantic import BeforeValidator, Field
 
 from .common import conflict
 from .store import Store, now_iso
-from .systems import MOST, is_date
+from .systems import MOST, Text, as_given, is_date  # Text: for the systems, beside the types below
 
 NOTHING = "Nothing was changed."
 
 
 # ---------------------------------------------------------------- the types of a body's fields
-def _can_be_written(text: str) -> str:
-    try:
-        text.encode("utf-8")
-    except UnicodeEncodeError:
-        raise ValueError(f"it holds half of a character, which no answer can carry. {NOTHING}") from None
-    return text
-
-
 def _not_a_yes_or_no(value):
     if isinstance(value, bool):  # true would pass as 1
         raise ValueError(f"it needs a number, not true or false. {NOTHING}")
     return value
 
 
-# A name, or words that a change rests on, is Filled of retailer/systems/__init__.py. Every other text is Text.
-Text = Annotated[str, AfterValidator(_can_be_written)]  # a text that may be empty: a note, a date, an id
+# A name, or words that a change rests on, is Filled of retailer/systems/__init__.py. Every other text is Text of that file.
 # The limits stand before the validator: behind it, they do not reach the OpenAPI document in its own words.
 DraftVersion = Annotated[int, Field(ge=1, le=MOST), BeforeValidator(_not_a_yes_or_no)]
+Whole = Annotated[int, Field(ge=0, le=MOST), BeforeValidator(_not_a_yes_or_no)]  # units, minutes
 Amount = Annotated[float, Field(allow_inf_nan=False, ge=0, le=MOST), BeforeValidator(_not_a_yes_or_no)]  # US dollars
 
 
@@ -77,7 +69,7 @@ def latest_draft(versions: list[dict], version: int, noun: str, record: str, sav
 def real_day(text: str, field: str) -> str:
     """The day as YYYY-MM-DD, or a refusal with 422 when it is written another way or does not exist."""
     if not is_date(text):
-        raise does_not_fit(f"{field} {text} is not a date. Write it as YYYY-MM-DD")
+        raise does_not_fit(f"{field} {as_given(text)} is not a date. Write it as YYYY-MM-DD")
     return text
 
 

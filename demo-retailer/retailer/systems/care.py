@@ -8,7 +8,7 @@ from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
-from . import MOST, PERIOD_RE, Count, Drafter
+from . import MOST, PERIOD_RE, Count, Drafter, Filled, Text
 from .care_desk import add_desk
 
 KEY = "care"
@@ -20,11 +20,11 @@ FIELDS = "reference, date, site_id, channel (call centre, app review, survey or 
 
 
 class Theme(BaseModel):
-    name: str = Field(..., min_length=1, description="The theme in plain words, for example late delivery.")
+    name: Filled = Field(..., min_length=1, description="The theme in plain words, for example late delivery.")
     count: int = Field(..., ge=0, le=MOST, description="How many comments belong to this theme.")
-    counts_by_site: dict[str, Count] = Field(default_factory=dict, description="How many of those comments came from each site, "
+    counts_by_site: dict[Text, Count] = Field(default_factory=dict, description="How many of those comments came from each site, "
                                            "for example {\"R-047\": 20}. The keys are site ids.")
-    quoted_references: list[str] = Field(default_factory=list, description="The references of the comments quoted for this theme, "
+    quoted_references: list[Text] = Field(default_factory=list, description="The references of the comments quoted for this theme, "
                                          "for example GF-2610-0042. Each must be a comment of the same period.")
 
 
@@ -32,9 +32,9 @@ class FeedbackAnalysis(BaseModel):
     period: str = Field(..., pattern=PERIOD_RE, description="The month the analysis covers, as YYYY-MM, for example 2026-10.")
     themes: list[Theme] = Field(..., min_length=1, description="The themes found, each with a name, a count, counts by site and "
                                 "the references of the comments quoted.")
-    harm_comments: list[str] = Field(default_factory=list, description="The references of every comment that describes harm or a "
+    harm_comments: list[Text] = Field(default_factory=list, description="The references of every comment that describes harm or a "
                                      "safety matter. Leave the list empty if there is none. A person must see each one.")
-    summary: str = Field("", description="A short summary in plain sentences. Optional.")
+    summary: Text = Field("", description="A short summary in plain sentences. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 

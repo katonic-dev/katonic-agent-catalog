@@ -50,7 +50,8 @@ def make_note(number: str, po: dict, receipt: dict, delivered: list, remarks: st
             "receipt_id": receipt["receipt_id"],
             "lines": [{"line_no": x["line_no"], "item": x["item"], "unit": x["unit"], "quantity_delivered": q}
                       for x, q in zip(po["lines"], delivered)],
-            "remarks_at_delivery": remarks, "status": "received", "claims": [], "claim_sent": None}
+            "remarks_at_delivery": remarks, "status": "received", "claims": [], "claim_sent": None,
+            "claim_answer": None}
     note["text"] = note_text(note)
     return note
 
@@ -70,23 +71,30 @@ _PAYMENTS = [
 ]
 
 
+def with_tax(net: float) -> dict:
+    """A net difference with its tax and the two together: what a debit note, a credit or a deduction comes to."""
+    return {"net": money(net), "tax": money(net * VAT_RATE), "amount": money(net * (1 + VAT_RATE))}
+
+
+def payment_row(pay_id: str, sid: str, invoice: str, invoice_date: str, total: float, due: str, deduction: dict | None,
+                paid: bool) -> dict:
+    """One payment to a supplier: the invoice total, less what the deduction takes off, on the due date."""
+    return {"payment_id": pay_id, "supplier_id": sid, "supplier_name": SUPPLIERS[sid]["name"], "invoice_number": invoice,
+            "invoice_date": invoice_date, "invoice_total": total, "due_date": due, "status": "paid" if paid else "scheduled",
+            "paid_on": due if paid else None, "scheduled_for": None if paid else due,
+            "amount": money(total - (deduction["amount"] if deduction else 0)), "currency": "USD", "method": "bank transfer",
+            "remittance_advice": pay_id.replace("PAY", "RA") if paid else "", "deduction": deduction}
+
+
 def make_payment(today: date, pay_id: str, sid: str, invoice: str, inv_ago: int, net: float, deduction) -> dict:
     total = money(net * (1 + VAT_RATE))
     invoice_date = today - timedelta(days=inv_ago)
     due = invoice_date + timedelta(days=PAYMENT_TERMS_DAYS)
     ded = None
-    amount = total
     if deduction:
         d_net, reason, debit_note = deduction
-        ded = {"net": d_net, "tax": money(d_net * VAT_RATE), "amount": money(d_net * (1 + VAT_RATE)), "reason": reason,
-               "debit_note": debit_note}
-        amount = money(total - ded["amount"])
-    paid = due <= today
-    return {"payment_id": pay_id, "supplier_id": sid, "supplier_name": SUPPLIERS[sid]["name"], "invoice_number": invoice,
-            "invoice_date": invoice_date.isoformat(), "invoice_total": total, "due_date": due.isoformat(),
-            "status": "paid" if paid else "scheduled", "paid_on": due.isoformat() if paid else None,
-            "scheduled_for": None if paid else due.isoformat(), "amount": amount, "currency": "USD", "method": "bank transfer",
-            "remittance_advice": pay_id.replace("PAY", "RA") if paid else "", "deduction": ded}
+        ded = {**with_tax(d_net), "reason": reason, "debit_note": debit_note}
+    return payment_row(pay_id, sid, invoice, invoice_date.isoformat(), total, due.isoformat(), ded, due <= today)
 
 
 # number, supplier, received days ago, subject, message, then the right answer: answer status, the records that answer it

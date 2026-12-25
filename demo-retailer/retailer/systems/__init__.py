@@ -26,9 +26,24 @@ def _filled(text: str) -> str:
     return text
 
 
-Filled = Annotated[str, AfterValidator(_filled)]  # the name of a person, or the words a change rests on
-Drafter = Annotated[str, AfterValidator(lambda text: text if has_words(text) else "agent")]  # who wrote a draft
+def _can_be_written(text: str) -> str:
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("it holds half of a character, which no answer can carry. Nothing was saved or changed") from None
+    return text
+
+
+Filled = Annotated[str, AfterValidator(_can_be_written), AfterValidator(_filled)]  # a person, or words that are needed
+Text = Annotated[str, AfterValidator(_can_be_written)]  # a text that may be empty: a note, a summary, a date, an id
+Drafter = Annotated[str, AfterValidator(_can_be_written),
+                    AfterValidator(lambda text: text if has_words(text) else "agent")]  # who wrote a draft
 Count = Annotated[int, Field(ge=0, le=MOST)]  # one of a set of counts
+
+
+def as_given(text: str) -> str:
+    """A value in the words of a refusal: a blank would show as a gap."""
+    return text if text.strip() else "(empty)"
 
 
 def is_date(text: str) -> bool:

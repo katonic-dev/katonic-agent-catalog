@@ -497,12 +497,15 @@ def test_ranges_stay_inside_the_plan_for_every_other_reading(store):
 
 def test_list_record_periods_and_filter(client):
     r = get(client, f"{FS}/records")
-    assert r["count"] == 6 and {x["period"] for x in r["items"]} == {PERIOD}
-    assert sorted(x["site_id"] for x in r["items"]) == ["R-014", "R-022", "R-031", "R-047", "R-058", "R-063"]
+    assert r["count"] == 7 and (r["items"][-1]["site_id"], r["items"][-1]["period"]) == ("R-031", "2026-09")
+    assert (r["items"][-1]["days_recorded"], r["items"][-1]["deliveries_recorded"]) == (30, 9)
+    of_period = r["items"][:-1]
+    assert {x["period"] for x in of_period} == {PERIOD}
+    assert [x["site_id"] for x in of_period] == ["R-014", "R-022", "R-031", "R-047", "R-058", "R-063"]
     assert {x["review_status"] for x in r["items"]} == {"not_reviewed"}
-    assert all(x["days_recorded"] == 31 and x["deliveries_recorded"] == 9 for x in r["items"])
+    assert all(x["days_recorded"] == 31 and x["deliveries_recorded"] == 9 for x in of_period)
     one = get(client, f"{FS}/records", site_id="R-031")
-    assert [x["site_id"] for x in one["items"]] == ["R-031"] and one["items"][0]["site_name"].startswith("Rowanmere Kitchen")
+    assert [(x["site_id"], x["period"]) for x in one["items"]] == [("R-031", PERIOD), ("R-031", "2026-09")] and one["items"][0]["site_name"].startswith("Rowanmere Kitchen")
     assert get(client, f"{FS}/records", site_id="R-071")["count"] == 0
 
 
@@ -557,7 +560,8 @@ def test_a_reading_has_a_real_date_of_the_month_that_is_checked(client, day, wor
     first = DRAFT_CHECK["rows"][0]
     late = {**first, "readings": [*first["readings"], {"date": day, "value": -15.0}]}  # the second reading of the second row
     detail = post(client, path, {**DRAFT_CHECK, "rows": [first, late]}, 422)["detail"]
-    assert words in detail and first["unit_or_check"] in detail and "Nothing was saved." in detail
+    assert words in detail and first["unit_or_check"] in detail and detail.endswith(" Nothing was saved.")
+    assert f"the reading date {day or '(empty)'} is" in detail
     assert get(client, f"{FS}/reviews/R-031/{PERIOD}")["checks"] == []
     for held in ("2026-10-01", "2026-10-31"):
         post(client, path, {**DRAFT_CHECK, "rows": [{**first, "readings": [{"date": held, "value": -15.0}]}]})
@@ -947,6 +951,6 @@ def test_counts_follow_the_changes(client):
     post(client, f"{FS}/reviews/R-022/{PERIOD}/sign", {"signed_by": "A"})
     c = get(client, "/admin/state")["counts"]
     assert c["supplier_invoices_received"] == 4 and c["supplier_invoices_queried"] == 1 and c["supplier_invoices_approved"] == 1
-    assert c["record_periods_not_reviewed"] == 5 and c["stores"] == 8 and c["restaurants"] == 12
+    assert c["record_periods_not_reviewed"] == 6 and c["stores"] == 8 and c["restaurants"] == 12
     assert c["guest_feedback_comments"] == 260 and c["purchase_orders"] == 8 and c["goods_receipts"] == 8 and c["suppliers"] == 4
 

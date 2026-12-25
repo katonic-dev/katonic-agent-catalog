@@ -8,9 +8,10 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..decisions import DraftVersion, Text, applied, does_not_fit, latest_draft, refuse, who_and_when
 from ..seed_base import period_of
-from ..seed_tills import RULES_DOCUMENT
-from . import MOST, PERIOD_RE, Drafter
+from ..seed_tills import ENTRY_ASKED, RULES_DOCUMENT, breaks, why_within
+from . import MOST, PERIOD_RE, Drafter, Filled, has_words
 
 KEY = "tills"
 TITLE = "Tills"
@@ -19,30 +20,47 @@ LINE = "Refunds, voids and discounts from the tills of the stores and restaurant
 ROW_FIELDS = ("row_id, date, time, site_id, till, cashier_id, kind (refund, void or discount), amount in US dollars, reason, "
               "approver_id (the manager who approved, or the second person at a void; empty when there is none), "
               "original_receipt (refunds: the receipt number of the sale; empty when none was recorded), sale_amount and "
-              "discount_percent (discounts only), reason_code (discounts: D1 to D5; empty when none was recorded) and "
-              "after_payment (voids only: true when the sale was voided after it had been paid)")
+              "discount_percent (discounts only), reason_code (discounts: D1 to D5; empty when none was recorded), "
+              "after_payment (voids only: true when the sale was voided after it had been paid) and review (what the auditor "
+              "recorded on the row with record_till_review; null until then)")
 
 
 class AuditRow(BaseModel):
-    row_id: str = Field(..., min_length=1, description="The id of a row that is outside a rule, for example TR-2610-0042.")
+    row_id: Filled = Field(..., min_length=1, description="The id of a row that is outside a rule, for example TR-2610-0042.")
     rules: list[Literal["TC-1", "TC-2", "TC-3", "TC-4"]] = Field(
         ..., min_length=1, description="The rule or rules the row is outside, by rule id: TC-1, TC-2, TC-3 or TC-4.")
-    note: str = Field("", description="What the row shows, in one plain sentence. Nothing about who is at fault. Optional.")
+    note: Text = Field("", description="What the row shows, in one plain sentence. Nothing about who is at fault. Optional.")
 
 
 class TillAudit(BaseModel):
     rows: list[AuditRow] = Field(default_factory=list, description="One entry for each row that is outside a rule. An empty "
                                  "list means no row was found outside the rules.")
-    site_id: str = Field("", description="Leave empty for an audit of every site. Give a site id when the audit covers one site only.")
-    summary: str = Field("", description="A short summary in plain sentences. It names no person as at fault. Optional.")
+    site_id: Text = Field("", description="Leave empty for an audit of every site. Give a site id when the audit covers one site only.")
+    summary: Text = Field("", description="A short summary in plain sentences. It names no person as at fault. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
+
+
+class RowReview(BaseModel):
+    outcome: Literal["explained", "record_completed", "passed_to_loss_prevention"] = Field(
+        ..., description="How the auditor closes the row. explained: what was found accounts for it. record_completed: the "
+                         "entry the row does not hold was found. passed_to_loss_prevention: the loss prevention team looks "
+                         "at it next.")
+    draft_version: DraftVersion = Field(..., description="The version number of the audit that lists the row: the latest one "
+                                                         "saved for its month that covers its site.")
+    what_was_found: Filled = Field(..., min_length=1, description="What the auditor found, in plain sentences. It names no "
+                                                                  "person as at fault.")
+    missing_entry: Text = Field("", description="Only with record_completed: the entry that was found, for example the "
+                                                "approver's id or the original receipt number. For a row outside two rules, "
+                                                "both entries. Empty with any other outcome.")
+    reviewed_by: Filled = Field(..., min_length=1, description="The name of the auditor who reviewed the row.")
+    note: Text = Field("", description="An optional note.")
 
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
                       description="This system holds the refunds, voids and discounts rung up on the tills of the eight stores "
                                   "and twelve restaurants, and the company's till rules. Colleagues appear by id only. Saving "
-                                  "an audit is a draft: an auditor reviews every row.")
+                                  "an audit is a draft: an auditor reviews every row, and record_till_review records the review.")
     st = ctx.store
     d = lambda: st.data
 
@@ -126,5 +144,48 @@ def build(ctx: Ctx):
             payload = {"site_id": body.site_id, "rows": [x.model_dump() for x in body.rows], "summary": body.summary}
             v = st.add_draft(item, "audits", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v, "period": period}
+
+    @reg(app, "post", "/entries/{row_id}/review", "record_till_review", "Record an auditor's review of a till row (change)",
+         "Record how an auditor closes one row that is outside a till rule. This is a change, and the auditor's decision. "
+         "Send outcome (explained, record_completed or passed_to_loss_prevention), draft_version (the latest audit saved for "
+         "the month of the row that covers its site: an audit of every site or of that one), what_was_found, missing_entry "
+         "(only with record_completed), reviewed_by and an optional note. An unknown row answers 404. Refused with 409 when "
+         "the row is already reviewed, when it is within every rule, when no audit that covers its site is saved, when "
+         "draft_version is not the latest of them, and when that audit does not list the row. Refused with 422 when "
+         "record_completed comes with no missing_entry, and when a missing_entry comes with another outcome. A refusal "
+         "changes nothing. The review is kept on the row with the rules the row is outside and the entries they ask for. What "
+         "the till recorded stays as it was, so the row is still outside its rules in an audit. The review names no person "
+         "as at fault: it says what was found, and a person decides any step that follows. Returns the row with its review.")
+    def record_till_review(body: RowReview, row_id: str = Path(..., description="Till row id, for example TR-2610-0016.")):
+        with st.lock:
+            row = d()["till_rows"].get(row_id)
+            if not row:
+                raise not_found("till row", row_id, "Use list_till_entries to find row ids.")
+            if row["review"]:
+                raise refuse(f"Row {row_id} is already reviewed, by {row['review']['reviewed_by']} on "
+                             f"{row['review']['reviewed_on']}")
+            rules = breaks(row)
+            if not rules:
+                raise refuse(f"Row {row_id} is within every rule of {RULES_DOCUMENT['document']}, version "
+                             f"{RULES_DOCUMENT['version']}: {why_within(row)}")
+            period, site_id = row["date"][:7], row["site_id"]
+            audits = [a for a in d()["till_audits"].get(period, {"audits": []})["audits"] if a["site_id"] in ("", site_id)]
+            audit = latest_draft(audits, body.draft_version, "audit", f"{site_id} in {period}", "save_till_audit")
+            if row_id not in {x["row_id"] for x in audit["rows"]}:
+                raise refuse(f"Version {audit['version']} of the audit for {period} does not list row {row_id}, which is outside "
+                             f"{' and '.join(rules)}", "Save an audit that lists it with save_till_audit first.")
+            asked = [ENTRY_ASKED[rule] for rule in rules]
+            given = has_words(body.missing_entry)
+            if body.outcome == "record_completed" and not given:
+                raise does_not_fit(f"record_completed needs missing_entry: {' and '.join(asked)} that {' and '.join(rules)} "
+                                   f"{'asks' if len(rules) == 1 else 'ask'} for")
+            if body.outcome != "record_completed" and body.missing_entry.strip():
+                raise does_not_fit(f"missing_entry goes with record_completed only, not with {body.outcome}",
+                                   "Leave it empty, or send record_completed.")
+            row["review"] = who_and_when(st, "reviewed", body.reviewed_by, outcome=body.outcome, audit_version=audit["version"],
+                                         rules=rules, entries_asked_for=asked, what_was_found=body.what_was_found,
+                                         missing_entry=body.missing_entry if given else "", note=body.note)
+            st.save()
+            return applied("reviewed", row=row)
 
     return app

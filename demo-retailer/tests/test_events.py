@@ -60,7 +60,7 @@ TEMPLATE_FAULTS = [
 
 
 def test_food_safety_records_four_templates_for_four_new_restaurants(client, store):
-    assert get(client, "/foodsafety/records")["count"] == 6
+    assert get(client, "/foodsafety/records")["count"] == 7
     for n, site in enumerate(["R-071", "R-076", "R-082", "R-090"]):
         r = simulate(client, "food-safety-records")
         assert r["event_type"] == "food-safety-records" and r["system"] == "foodsafety"
@@ -71,8 +71,8 @@ def test_food_safety_records_four_templates_for_four_new_restaurants(client, sto
         rev = get(client, f"/foodsafety/reviews/{site}/{PERIOD}")
         assert rev["status"] == "not_reviewed" and rev["checks"] == []
     listed = get(client, "/foodsafety/records")
-    assert listed["count"] == 10 and {x["review_status"] for x in listed["items"]} == {"not_reviewed"}
-    assert get(client, "/admin/state")["counts"]["record_periods_not_reviewed"] == 10
+    assert listed["count"] == 11 and {x["review_status"] for x in listed["items"]} == {"not_reviewed"}
+    assert get(client, "/admin/state")["counts"]["record_periods_not_reviewed"] == 11
 
 
 def test_after_six_restaurants_the_records_are_for_the_month_before(client):

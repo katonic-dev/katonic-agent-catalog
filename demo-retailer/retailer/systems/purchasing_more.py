@@ -11,26 +11,28 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, not_found, reg
+from ..decisions import Text
 from ..store import now_iso
 from . import MOST, Drafter, Filled, has_words
 
 NOTE_FIELDS = ("note_number, po_number, supplier_id, supplier_name, delivered_on, delivered_to, receipt_id (the goods receipt "
-               "made when it was booked in) and status (received or claim_sent)")
+               "made when it was booked in) and status (received, claim_sent, claim_accepted, claim_part_accepted or "
+               "claim_refused)")
 PAYMENT_FIELDS = ("payment_id, supplier_id, supplier_name, invoice_number, invoice_date, invoice_total, due_date, status (paid "
                   "or scheduled), paid_on (empty until paid), scheduled_for (empty once paid), amount (what was or will be "
                   "paid, in US dollars), method, remittance_advice and deduction (net, tax, amount, reason and debit_note when "
-                  "something was taken off the invoice, otherwise empty)")
+                  "something was taken off the invoice, otherwise empty. debit_note is empty when the supplier gave a credit)")
 
 
 class ClaimLine(BaseModel):
     kind: Literal["short_delivery", "wrong_item", "damaged"] = Field(
         ..., description="short_delivery: fewer were received than the note says. wrong_item: an item on the note was not "
                          "received and another came in its place. damaged: goods were refused at the dock as damaged.")
-    item: str = Field(..., min_length=1, description="The item as the delivery note or the purchase order names it.")
-    note_says: str = Field(..., description="What the delivery note says for this item, for example 500 kg.")
-    received: str = Field(..., description="What the goods receipt says was received, for example 300 kg.")
+    item: Filled = Field(..., min_length=1, description="The item as the delivery note or the purchase order names it.")
+    note_says: Text = Field(..., description="What the delivery note says for this item, for example 500 kg.")
+    received: Text = Field(..., description="What the goods receipt says was received, for example 300 kg.")
     quantity_claimed: float = Field(..., allow_inf_nan=False, gt=0, le=MOST, description="The quantity the claim is for.")
-    unit: str = Field(..., min_length=1, description="The unit of that quantity, for example kg or each.")
+    unit: Filled = Field(..., min_length=1, description="The unit of that quantity, for example kg or each.")
     amount_claimed: float = Field(..., allow_inf_nan=False, ge=0, le=MOST, description="The quantity claimed times the unit price on the purchase order, in "
                                                          "US dollars, net of tax.")
 
@@ -41,17 +43,17 @@ class DiscrepancyClaim(BaseModel):
     proposed_next_step: Literal["send_claim", "no_claim", "refer_to_the_buyer"] = Field(
         ..., description="send_claim: there is a difference and the claim is ready for a person to send. no_claim: the note, "
                          "the order and the receipt agree. refer_to_the_buyer: the buyer must decide. A person decides.")
-    message: str = Field("", description="The claim to the supplier, as a draft, in plain sentences. Needed with send_claim.")
-    summary: str = Field("", description="A short summary in plain sentences. Optional.")
+    message: Text = Field("", description="The claim to the supplier, as a draft, in plain sentences. Needed with send_claim.")
+    summary: Text = Field("", description="A short summary in plain sentences. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class SupplierReply(BaseModel):
     answer_status: Literal["answered_from_records", "records_do_not_answer"] = Field(
         ..., description="answered_from_records: the records answer the question. records_do_not_answer: they do not.")
-    reply: str = Field(..., min_length=1, description="The reply to the supplier, as a draft, in plain sentences. A person "
+    reply: Filled = Field(..., min_length=1, description="The reply to the supplier, as a draft, in plain sentences. A person "
                                                       "sends it.")
-    records_cited: list[str] = Field(default_factory=list, description="The ids of the records the reply rests on: a payment "
+    records_cited: list[Text] = Field(default_factory=list, description="The ids of the records the reply rests on: a payment "
                                      "id, an invoice number, a purchase order number, a receipt id or a delivery note number. "
                                      "At least one with answered_from_records. Empty with records_do_not_answer.")
     proposed_next_step: Literal["send_reply", "refer_to_a_person"] = Field(
@@ -62,7 +64,7 @@ class SupplierReply(BaseModel):
 
 class SendBody(BaseModel):
     sent_by: Filled = Field(..., min_length=1, description="The person who sends it. Free text.")
-    note: str = Field("", description="Optional note kept with the record.")
+    note: Text = Field("", description="Optional note kept with the record.")
 
 
 def add_more(app, ctx: Ctx) -> None:
@@ -97,7 +99,8 @@ def add_more(app, ctx: Ctx) -> None:
          "get_delivery_note.")
     def list_delivery_notes(po_number: str | None = Query(None, description="Only notes for this purchase order, for example PO-450158."),
                             supplier_id: str | None = Query(None, description="Only notes of this supplier, for example SUP-304."),
-                            status: Literal["received", "claim_sent"] | None = Query(None, description="Only notes with this status.")):
+                            status: Literal["received", "claim_sent", "claim_accepted", "claim_part_accepted",
+                                           "claim_refused"] | None = Query(None, description="Only notes with this status.")):
         if po_number and po_number not in d()["purchase_orders"]:
             raise not_found("purchase order", po_number, "Use list_purchase_orders to find purchase order numbers.")
         keys = ("note_number", "po_number", "supplier_id", "supplier_name", "delivered_on", "delivered_to", "receipt_id", "status")
@@ -109,8 +112,9 @@ def add_more(app, ctx: Ctx) -> None:
     @reg(app, "get", "/delivery-notes/{note_number}", "get_delivery_note", "Get one delivery note",
          f"Read one delivery note: {NOTE_FIELDS}; lines (line_no, item, unit, quantity_delivered: what the supplier's note says "
          "was delivered); remarks_at_delivery (what was written on the note at the dock, empty when nothing was); text (the "
-         "note as printed); claims (every saved claim draft, each a version) and claim_sent (who sent the claim and when, "
-         "empty until it is sent). Compare it with get_purchase_order for the po_number, with list_goods_receipts for what "
+         "note as printed); claims (every saved claim draft, each a version), claim_sent (who sent the claim and when, "
+         "empty until it is sent) and claim_answer (what the supplier accepted, with the debit note, empty until it is recorded). "
+         "Compare it with get_purchase_order for the po_number, with list_goods_receipts for what "
          "was booked in, and with the supplier's invoice for the order if there is one.")
     def get_delivery_note(note_number: str = note_p):
         return note_or_404(note_number)
@@ -150,7 +154,7 @@ def add_more(app, ctx: Ctx) -> None:
     def send_discrepancy_claim(body: SendBody, note_number: str = note_p):
         note = note_or_404(note_number)
         with st.lock:
-            if note["status"] == "claim_sent":
+            if note["claim_sent"]:
                 raise conflict(f"A claim for delivery note {note_number} was already sent by {note['claim_sent']['sent_by']}. "
                                "Nothing was changed.")
             if not note["claims"]:
@@ -160,7 +164,8 @@ def add_more(app, ctx: Ctx) -> None:
                 raise conflict(f"The latest saved claim for delivery note {note_number} holds no line, so there is nothing to "
                                "claim. Nothing was changed.")
             note["status"] = "claim_sent"
-            note["claim_sent"] = {"sent_by": body.sent_by, "sent_at": now_iso(), "version": note["claims"][-1]["version"],
+            note["claim_sent"] = {"sent_by": body.sent_by, "sent_on": st.settings.retailer_today.isoformat(), "sent_at": now_iso(),
+                                  "version": note["claims"][-1]["version"],
                                   "to": d()["suppliers"][note["supplier_id"]]["contact_email"], "note": body.note}
             st.save()
         return {"applied": True, "kind": "change", "status": "claim_sent", "delivery_note": note}
