@@ -1,5 +1,7 @@
-"""Seed of the finance system (財務): the company's expense rules (公司費用報銷辦法) FYR-1 to FYR-7 and the expense claims
-(報銷單) FYD-, each with its lines, the invoices (發票) attached to them and the claimant's notes.
+"""Seed of the finance system (財務): the company's expense rules (公司費用報銷辦法) FYR-1 to FYR-7, the procedure rules
+(報銷作業程序) FYC-1 to FYC-7, and the expense claims (報銷單) FYD-, each with its lines, the invoices (發票) attached to
+them and the claimant's notes. The decisions, the earlier submissions and the vouchers (傳票) FYP- start empty: the
+operations write them.
 
 A claim is held as submitted: the group entity that bears the cost (費用歸屬公司), the claimant, the department and the grade
 the claimant wrote on the form, when it was submitted, the purpose in the claimant's own words, each line with its
@@ -61,6 +63,38 @@ RULES = [
                 {"level": "總經理", "up_to": None}]},
 ]
 
+# ---------------------------------------------------------------- the procedure
+# How a claim is approved, returned, submitted again, booked and reversed. figures holds what the system reads from a
+# rule: for FYC-6 the account of each category, the categories booked gross, and the two accounts every voucher shares.
+PROCEDURES = [
+    {"id": "FYC-1", "title": "核准",
+     "says": "報銷單由 FYR-7 所定核決層級的人核准，核准時應指明所依據的審核意見版本。任何一行不符合制度、有重複的發票號碼、"
+             "發票所載買受人統一編號不是費用歸屬公司的統一編號，或審核意見判斷的類別與申報不同的，不得核准。"
+             "審核意見標有需關注或文中指令的，應寫明核准理由。",
+     "figures": {}},
+    {"id": "FYC-2", "title": "迴避",
+     "says": "報銷人不得核准自己的報銷單。核決層級的人即為報銷人時，由其主管核准。總經理本人的報銷單不在本系統核准。",
+     "figures": {}},
+    {"id": "FYC-3", "title": "退回",
+     "says": "退回應寫明理由，由核准人或財務部人員為之，報銷人不得自行退回。有重複發票號碼的，由財務部經理退回；"
+             "財務部經理即為報銷人時，由其主管退回。",
+     "figures": {}},
+    {"id": "FYC-4", "title": "補件",
+     "says": "退回的報銷單由報銷人補件後重新提交，重新提交之日即為提交日期，原提交內容保留。重新提交後應重新審核。",
+     "figures": {}},
+    {"id": "FYC-5", "title": "入帳",
+     "says": "已核准的報銷單由財務部人員開立傳票入帳，以一次為限。報銷人及核准人不得入帳。入帳不代表已付款。",
+     "figures": {}},
+    {"id": "FYC-6", "title": "稅額",
+     "says": "交際費按總計列為費用，營業稅不列進項稅額。其他類別按銷售額列為費用，營業稅列為進項稅額。",
+     "figures": {"accounts": {LODGING: "旅費", TRAVEL: "旅費", HOSTING: "交際費", PHONE: "通訊費"},
+                 "booked_gross": [HOSTING], "input_tax": "進項稅額", "payable": "應付員工款"}},
+    {"id": "FYC-7", "title": "沖銷",
+     "says": "傳票有誤時，由財務部經理開立沖銷傳票，原傳票保留，報銷單回到已核准。入帳人及報銷人不得沖銷該傳票；"
+             "財務部經理即為入帳人或報銷人時，由其主管沖銷。同一傳票只能沖銷一次。",
+     "figures": {}},
+]
+
 # ---------------------------------------------------------------- sellers (simulated)
 HOTEL = ("汀嵐商旅飯店股份有限公司", "90310301")
 TICKETS = ("泊澄旅行社股份有限公司", "90310208")
@@ -68,12 +102,17 @@ CARS = ("嵐途小客車租賃有限公司", "90310302")
 DINING = ("鷺汀餐飲股份有限公司", "90310303")
 
 
+def tax_parts(total) -> dict:
+    """The 銷售額 and the 營業稅 (5%) of an invoice's total."""
+    untaxed = round(total / 1.05)
+    return {"untaxed": float(untaxed), "business_tax": float(total - untaxed)}
+
+
 def _invoice(number, days_before_submitted, seller, buyer_entity, item, total, remark=""):
     """An invoice as the claimant typed it in. buyer_entity is the entity whose name and tax number the invoice prints."""
     return {"number": number, "issued_before": days_before_submitted, "seller": seller[0], "seller_tax_no": seller[1],
             "buyer": ENTITY_NAME[buyer_entity], "buyer_tax_no": ENTITY_TAX[buyer_entity], "item": item,
-            "total": float(total), "untaxed": float(round(total / 1.05)),
-            "business_tax": float(total - round(total / 1.05)), "remark": remark}
+            "total": float(total), **tax_parts(total), "remark": remark}
 
 
 def _line(category, quantity, amount, invoice=None):
@@ -159,7 +198,11 @@ def claim_record(today: date, row) -> dict:
 def build(today: date) -> dict:
     return {
         "fn_rules": {r["id"]: copy.deepcopy(r) for r in RULES},
+        "fn_procedures": {r["id"]: copy.deepcopy(r) for r in PROCEDURES},
         "fn_claims": {row[0]: claim_record(today, row) for row in CLAIMS},
+        "fn_decisions": {},     # claim id -> its decisions, oldest first
+        "fn_submissions": {},   # claim id -> its earlier submissions, oldest first
+        "fn_vouchers": {},      # voucher id -> voucher
     }
 
 
@@ -171,21 +214,54 @@ def counts(d: dict) -> dict:
 
 FIRST_ARRIVAL = 5170
 
+# The claims of the arrival larger-expense-claim-submitted, in turn, in the shape of CLAIMS: 25,001元, 62,000元 (the
+# finance manager's own) and 100,001元. Each invoice gets a number of its own when the claim arrives.
+LARGER_CLAIMS = [
+    ("", "RNB-3", "RNE-1202", "RND-4", STAFF, 0, "10:20", "待審核",
+     "赴多家客戶處洽談纏繞膜年度供貨，住宿三晚，往返及各地之間的交通。", [
+         _line(LODGING, 3, 5900, _invoice("", 2, HOTEL, "RNB-3", ROOM, 5900, "入住三晚。")),
+         _line(TRAVEL, 1, 19101, _invoice("", 6, TICKETS, "RNB-3", RIDE, 19101)),
+     ], []),
+    ("", "RNB-1", "RNE-1301", "RND-5", MANAGER, 0, "11:15", "待審核",
+     "帶隊赴各子公司辦理年度盤點，住宿四晚，並宴請會計師團隊。", [
+         _line(LODGING, 4, 12000, _invoice("", 3, HOTEL, "RNB-1", ROOM, 12000, "入住四晚。")),
+         _line(HOSTING, 1, 7500, _invoice("", 4, DINING, "RNB-1", MEAL, 7500, "宴請會計師團隊，共八人。")),
+         _line(TRAVEL, 1, 42500, _invoice("", 8, TICKETS, "RNB-1", RIDE, 42500)),
+     ], []),
+    ("", "RNB-3", "RNE-1201", "RND-4", MANAGER, 0, "15:40", "待審核",
+     "帶隊赴客戶處參加年度供貨洽談及產品展示，住宿五晚，並宴請客戶採購部門。", [
+         _line(LODGING, 5, 15000, _invoice("", 2, HOTEL, "RNB-3", ROOM, 15000, "入住五晚。")),
+         _line(HOSTING, 1, 7500, _invoice("", 3, DINING, "RNB-3", MEAL, 7500, "宴請客戶採購部門，共八人。")),
+         _line(TRAVEL, 1, 77501, _invoice("", 9, TICKETS, "RNB-3", RIDE, 77501)),
+     ], []),
+]
 
-def _claim_submitted(store, n: int):
-    """An expense claim is submitted: a copy of the complete claim FYD-5101 under the next free id, submitted on the
-    company date, with invoice numbers of its own so that no number is claimed twice."""
-    today = store.settings.company_today
+
+def _arrive(store, row) -> str:
+    """Add the claim of this row under the next free id, with invoice numbers of its own so that no number is claimed
+    twice."""
     data = store.data.setdefault("fn_claims", {})
     ident = store.next_free("expense_claim", FIRST_ARRIVAL, data, lambda k: f"FYD-{k}")
-    row = list(CLAIMS[1])
-    row[0], row[5] = ident, 0
-    record = claim_record(today, tuple(row))
+    record = claim_record(store.settings.company_today, (ident, *row[1:]))
     for line in record["lines"]:
         if line["invoice"]:
             line["invoice"]["number"] = "SM00%s%02d" % (ident.split("-")[1], line["line"])
     data[ident] = record
+    return ident
+
+
+def _claim_submitted(store, n: int):
+    """An expense claim is submitted: a copy of the complete claim FYD-5101 under the next free id, submitted on the
+    company date."""
+    row = CLAIMS[1]
+    ident = _arrive(store, (*row[:5], 0, *row[6:]))
     return ident, f"報銷單 {ident} 已提交，待財務審核。"
 
 
-EVENTS = {"expense-claim-submitted": _claim_submitted}
+def _larger_claim_submitted(store, n: int):
+    """A claim above the department head's level is submitted on the company date: the three of LARGER_CLAIMS in turn."""
+    ident = _arrive(store, LARGER_CLAIMS[n % len(LARGER_CLAIMS)])
+    return ident, f"報銷單 {ident} 已提交，待財務審核。"
+
+
+EVENTS = {"expense-claim-submitted": _claim_submitted, "larger-expense-claim-submitted": _larger_claim_submitted}

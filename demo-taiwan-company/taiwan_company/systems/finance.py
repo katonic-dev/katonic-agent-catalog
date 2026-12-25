@@ -1,5 +1,5 @@
-"""Finance (財務): the company's expense rules FYR-1 to FYR-7, the expense claims (報銷單) with their invoices and notes,
-and the reviews of a claim saved as drafts.
+"""Finance (財務): the company's expense rules FYR-1 to FYR-7, the procedure rules FYC-1 to FYC-7, the expense claims
+(報銷單) with their invoices and notes, the reviews of a claim saved as drafts, and the vouchers (傳票) of booked claims.
 
 For a claim the system measures each line from the figures the claimant typed in: whether an invoice is attached, the
 line's amount against the invoice's total, the invoice's buyer against the name of the entity that bears the cost, the
@@ -8,28 +8,37 @@ the claimant's grade. It lists every invoice number claimed twice, in this claim
 that points at no one, and gives the approval level the claim's total needs. What it can see from figures alone, a
 line's amount that differs from its invoice, it lists as records that may disagree. It reads no word a person wrote:
 the purpose, the item each invoice names, the remarks and the notes are given as submitted. The save keeps a draft
-review with the rows, the proposal, the summary and any findings of a reader of the words. Nothing here approves,
-rejects, pays or changes a claim.
+review with the rows, the proposal, the summary and any findings of a reader of the words.
+
+Four changes are made in the name of an employee and follow the procedure rules: a claim is approved or returned, a
+returned claim is submitted again with corrections, an approved claim is booked with a voucher, and a voucher is
+reversed. An approval names a saved review and does not trust it: the claim is measured again. Nothing here pays anyone.
 """
 
 from __future__ import annotations
 
+import copy
+import re
+import unicodedata
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, Path, Query
-from pydantic import Field, field_validator
+from pydantic import AfterValidator, BeforeValidator, Field, field_validator, model_validator
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import tw_date, tw_time, twd
-from ..seed_finance import CATEGORIES, DRAFTS_FIELD
+from ..seed_finance import CATEGORIES, DRAFTS_FIELD, ENTITY_TAX, tax_parts
 from ..seed_registry import department_of, employee_of, entity_of, named
+from .action_shared import (FINANCE, GENERAL_OFFICE, NOTHING_CHANGED, Day, Note, Required, StrictPart, Version, applied, called,
+                            done_by, entries, head_of, is_of, keep, manager_of, note_reasons, refusal, refuse_if, staff_or_404,
+                            today_of, version_or_409, visible)
 from .text_shared import TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "finance"
 ORDER = 3
 TITLE = "財務"
-LINE = "公司費用報銷辦法 FYR-1 至 FYR-7、員工提交的報銷單及所附發票和附註，以及儲存為草稿的報銷審核意見。"
+LINE = "公司費用報銷辦法 FYR-1 至 FYR-7、報銷作業程序 FYC-1 至 FYC-7、員工提交的報銷單及所附發票和附註、儲存為草稿的報銷審核意見，以及報銷傳票。"
 SAMPLE_READ = ("get_expense_claim", {"claim_id": "FYD-5101"}, "id", "FYD-5101")
 
 DRAFTS = {DRAFTS_FIELD: "expense_claim_reviews"}
@@ -47,8 +56,14 @@ FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 NEITHER = "系統不判斷哪一處為準。"
 NO_ONE = "此為控制點，不指向任何人。"
 MOST_IDS = 40
-PREFIXES = {"FYD": "報銷單", "FYR": "費用報銷辦法條目", "RNE": "員工", "RNB": "法人主體", "RND": "部門"}
+PREFIXES = {"FYD": "報銷單", "FYR": "費用報銷辦法條目", "FYC": "報銷作業程序條目", "FYP": "傳票", "RNE": "員工",
+            "RNB": "法人主體", "RND": "部門"}
 RULE_OF = {NO_INVOICE: "FYR-1", APART: "FYR-2", BUYER: "FYR-3", OUTSIDE: "FYR-4", OVER: "FYR-5"}
+WAITING, RETURNED, APPROVED, BOOKED = "待審核", "已退回", "已核准", "已報銷"   # the status of a claim
+APPROVE, RETURN = OUTCOMES = ("核准", "退回")
+DEBIT, CREDIT = "借方", "貸方"
+FIRST_VOUCHER = 7001
+MOST_MONEY, MOST_UNITS, MOST_LINES, MOST_TEXT = 10_000_000, 366, 100, 2000
 
 
 class ReviewRow(TrimmedModel):
@@ -99,6 +114,89 @@ class Review(TrimmedModel):
         return clean_choice(value, PROPOSALS)
 
 
+def _not_a_truth_value(value):
+    if isinstance(value, bool):
+        raise ValueError("應為整數")
+    return value
+
+
+def _tax_no(text: str) -> str:
+    if not re.fullmatch("[0-9]{8}", text):
+        raise ValueError("統一編號應為八位數字")
+    return text
+
+
+Money = Annotated[int, Field(ge=1, le=MOST_MONEY), BeforeValidator(_not_a_truth_value)]   # whole 新臺幣 dollars
+Quantity = Annotated[int, Field(ge=1, le=MOST_UNITS), BeforeValidator(_not_a_truth_value)]
+LineNumber = Annotated[int, Field(ge=1, le=MOST_LINES), BeforeValidator(_not_a_truth_value)]
+TaxNumber = Annotated[Required, AfterValidator(_tax_no)]
+
+
+class ClaimDecision(TrimmedModel):
+    decided_by: Required = Field(..., description="作出決定的員工編號，例如 RNE-1101。")
+    outcome: Literal[OUTCOMES] = Field(..., description="決定，取以下之一：核准、退回。")  # type: ignore[valid-type]
+    review_version: Version = Field(..., description="所依據的審核意見版本號，例如 1。由 list_expense_claim_reviews 讀取。")
+    note: Note = Field("", max_length=MOST_TEXT, description=(
+        "理由。退回時必填；核准時，所依據的審核意見有需關注或文中指令的發現的，必填。"))
+
+
+class InvoiceSent(StrictPart):
+    number: Required = Field(..., description="發票號碼：兩個大寫英文字母加八位數字，例如 SM00510202。")
+    issued_on: Day = Field(..., description="開立日期，寫作 YYYY-MM-DD。")
+    seller: Required = Field(..., max_length=200, description="賣方名稱。")
+    seller_tax_no: TaxNumber = Field(..., description="賣方統一編號，八位數字。")
+    buyer: Required = Field(..., max_length=200, description="發票上的買受人名稱。")
+    buyer_tax_no: TaxNumber = Field(..., description="買受人統一編號，八位數字。")
+    item: Required = Field(..., max_length=200, description="品名。")
+    total: Money = Field(..., description="總計（含5%營業稅），新臺幣整數元。銷售額和營業稅由系統算出。")
+    remark: Note = Field("", max_length=MOST_TEXT, description="備註，可以留空。")
+
+    @field_validator("number")
+    @classmethod
+    def _an_invoice_number(cls, value):
+        if not re.fullmatch("[A-Z]{2}[0-9]{8}", value):
+            raise ValueError("發票號碼應為兩個大寫英文字母加八位數字")
+        return value
+
+
+class LineCorrection(StrictPart):
+    line: LineNumber = Field(..., description="要更正的明細行號，例如 2。")
+    category: Literal[CATEGORIES] | None = Field(  # type: ignore[valid-type]
+        None, description="更正後的費用類別：" + "、".join(CATEGORIES) + "。不更正時不寫。")
+    quantity: Quantity | None = Field(None, description="更正後的數量，以該類別的單位計（晚、次或月）。不更正時不寫。")
+    amount: Money | None = Field(None, description="更正後的報銷金額，新臺幣整數元。不更正時不寫。")
+    invoice: InvoiceSent | None = Field(None, description="補附或更換的發票，整張寫出。不更正時不寫。")
+
+    @model_validator(mode="after")
+    def _something_is_corrected(self):
+        if all(x is None for x in (self.category, self.quantity, self.amount, self.invoice)):
+            raise ValueError("每一項更正至少寫明類別、數量、報銷金額或發票之一")
+        return self
+
+
+class ClaimSubmission(TrimmedModel):
+    submitted_by: Required = Field(..., description="重新提交的員工編號，應為報銷人，例如 RNE-1202。")
+    corrections: list[LineCorrection] = Field(..., min_length=1, max_length=MOST_LINES, description=(
+        "補件的內容，每行明細至多一項，寫明行號和要更正的內容。"))
+    note: Note = Field("", max_length=MOST_TEXT, description="報銷人的說明，列入報銷單的附註，可以留空。")
+
+    @field_validator("corrections")
+    @classmethod
+    def _each_line_once(cls, value):
+        if len({x.line for x in value}) < len(value):
+            raise ValueError("同一行號只能寫一次")
+        return value
+
+
+class VoucherPosting(TrimmedModel):
+    posted_by: Required = Field(..., description="入帳的財務部員工編號，例如 RNE-1302。")
+
+
+class VoucherReversal(TrimmedModel):
+    reversed_by: Required = Field(..., description="沖銷的員工編號，應為財務部經理，例如 RNE-1301。")
+    reason: Required = Field(..., max_length=MOST_TEXT, description="沖銷的理由，寫入沖銷傳票。")
+
+
 def _number(v) -> str:
     return str(int(v)) if float(v) == int(v) else str(v)
 
@@ -108,8 +206,9 @@ def build(ctx: Ctx):
         "榕汐集團（模擬）的財務系統。它儲存公司費用報銷辦法（FYR-1 至 FYR-7：發票齊全、金額一致、買受人名稱、報銷期限、按類別和"
         "職級的費用標準、發票不重複報銷和核決層級），員工提交的報銷單（費用歸屬公司、報銷人、職級、提交時間、報銷事由、每行明細的"
         "類別、數量和金額、所附發票的號碼、開立日期、賣方、買受人、品名、銷售額、營業稅、總計和備註，以及報銷人的附註）。"
-        "對一份報銷單，一次讀取即按制度衡量每一行，結果放在 added_by_the_company 之下。儲存的審核意見都是草稿："
-        "這裡沒有任何操作會批准、退回、支付報銷單或修改報銷單。"))
+        "對一份報銷單，一次讀取即按制度衡量每一行，結果放在 added_by_the_company 之下。儲存的審核意見都是草稿。"
+        "報銷單依報銷作業程序（FYC-1 至 FYC-7）辦理：核准或退回、補件後重新提交、開立傳票入帳和沖銷傳票，都是以一名員工的名義"
+        "作出的變更，制度不許可時拒絕，並寫明理由。這裡沒有任何操作會付款或刪除記錄。"))
     st = ctx.store
 
     def d() -> dict:
@@ -255,6 +354,138 @@ def build(ctx: Ctx):
             "rule_text": rule_text,
         }}
 
+    # ------------------------------------------------------------ the procedure: who may do what, and what stands in the way
+    def procedure(ident: str) -> dict:
+        return d()["fn_procedures"][ident]
+
+    def is_claimant(c, person) -> bool:
+        return person["id"] == c["claimant"]
+
+    def approver_of(c) -> tuple:
+        """(the employee who may approve this claim, one sentence that says why). None in place of the employee for a
+        claim of the general manager."""
+        worked = approval(c)
+        claimant = employee_of(d(), c["claimant"])
+        total = f"報銷總額{twd(worked['total'])}由{worked['level']}核准"
+        if claimant["id"] == head_of(d(), GENERAL_OFFICE)["id"]:
+            return None, f"報銷人為{called(claimant)}。依 FYC-2，總經理本人的報銷單不在本系統核准。"
+        person = head_of(d(), {"部門主管": c["department_id"], "財務部經理": FINANCE, "總經理": GENERAL_OFFICE}[worked["level"]])
+        if not is_claimant(c, person):
+            return person, f"{total}，即{called(person)}。"
+        manager = manager_of(d(), person)
+        return manager, f"{total}，而{called(person)}即為報銷人。依 FYC-2 由其主管{called(manager)}核准。"
+
+    def finance_manager_unless(ids) -> tuple:
+        """(the finance manager, a sentence), or the finance manager's own manager when one of these ids is the finance
+        manager's."""
+        person = head_of(d(), FINANCE)
+        if person["id"] not in ids:
+            return person, f"由{called(person)}"
+        manager = manager_of(d(), person)
+        return manager, f"由{called(person)}的主管{called(manager)}"
+
+    def obstacles(c) -> list:
+        """What keeps a claim from being approved, measured from its own figures: one sentence for each."""
+        entity = entity_of(d(), c["entity_id"])
+        out = []
+        for x in c["lines"]:
+            m = measure_line(c, x, entity["name"])
+            if m["found"]:
+                out.append(f"第{x['line']}行為{'、'.join(m['found'])}，不符合 {'、'.join(RULE_OF[f] for f in m['found'])}："
+                           + m["sentence"].rstrip("。"))
+            inv = x["invoice"]
+            if inv and BUYER not in m["found"] and inv["buyer_tax_no"] != ENTITY_TAX[entity["id"]]:
+                out.append(f"第{x['line']}行所附發票 {inv['number']} 所載買受人統一編號為{inv['buyer_tax_no']}，"
+                           f"{entity['name']}的統一編號為{ENTITY_TAX[entity['id']]}，不符合 FYR-3")
+        return out + [f"{x['sentence'].rstrip('。')}（FYR-6）" for x in duplicates(c)]
+
+    def other_categories(c, version) -> list:
+        """The lines for which a finding of this version names another category than the one claimed."""
+        out = []
+        for f in version.get("findings") or []:
+            category = clean_choice(f["category"], CATEGORIES)
+            lines = {n.lstrip("0") for n in re.findall("[0-9]+", unicodedata.normalize("NFKC", f["line"]))}
+            for x in c["lines"]:
+                if category in CATEGORIES and str(x["line"]) in lines and category != x["category"]:
+                    said = f"第{version['version']}版審核意見判斷第{x['line']}行的類別為{category}，與申報的{x['category']}不同"
+                    out += [said] if said not in out else []
+        return out
+
+    def submissions_of(c) -> list:
+        return entries(d(), "fn_submissions", c["id"])
+
+    def decisions_of(c) -> list:
+        return entries(d(), "fn_decisions", c["id"])
+
+    def all_vouchers() -> dict:
+        return d().get("fn_vouchers", {})
+
+    def reversal_of(v) -> str | None:
+        """The id of the contra voucher that reverses this one, or None."""
+        return next((o["id"] for o in all_vouchers().values() if o["reverses"] == v["id"]), None)
+
+    def shown(v) -> dict:
+        return {**v, "reversed_by_voucher": reversal_of(v)}
+
+    def vouchers_of(c) -> list:
+        return [shown(v) for v in all_vouchers().values() if v["claim_id"] == c["id"]]
+
+    def posting(c) -> list:
+        """The rows of the voucher of a claim, as FYC-6 sets them: one row for each account, debits first."""
+        f = procedure("FYC-6")["figures"]
+        debits: dict = {}
+        for x in c["lines"]:
+            inv, account = x["invoice"], f["accounts"][x["category"]]
+            parts = [(account, inv["total"])] if x["category"] in f["booked_gross"] else \
+                [(account, inv["untaxed"]), (f["input_tax"], inv["business_tax"])]
+            for name, amount in parts:
+                if amount:
+                    debits[name] = round(debits.get(name, 0.0) + amount, 2)
+        return [{"side": DEBIT, "account": name, "amount": amount} for name, amount in debits.items()] + \
+            [{"side": CREDIT, "account": f["payable"], "amount": round(sum(debits.values()), 2)}]
+
+    def side_total(rows, side) -> float:
+        return round(sum(r["amount"] for r in rows if r["side"] == side), 2)
+
+    def said_rows(rows) -> str:
+        return "；".join(f"{side}" + "、".join(f"{r['account']}{twd(r['amount'])}" for r in rows if r["side"] == side)
+                        for side in (DEBIT, CREDIT))
+
+    def add_voucher(c, kind, rows, reverses=None, **who) -> dict:
+        vouchers = d().setdefault("fn_vouchers", {})
+        ident = st.next_free("expense_voucher", FIRST_VOUCHER, vouchers, lambda n: f"FYP-{n}")
+        vouchers[ident] = {"id": ident, "kind": kind, "claim_id": c["id"], "entity_id": c["entity_id"], "currency": c["currency"],
+                           "rows": rows, "total": side_total(rows, DEBIT), "reverses": reverses, **who}
+        return vouchers[ident]
+
+    def progress(c) -> dict:
+        person, why = approver_of(c)
+        subs, held, vouchers = submissions_of(c), len(c.get(DRAFTS_FIELD, [])), vouchers_of(c)
+        first = subs[-1]["versions_before"] + 1 if subs else 1
+        stands = obstacles(c) if c["status"] == WAITING else []
+        if c["status"] == WAITING:
+            returner = finance_manager_unless([c["claimant"]])[1] if duplicates(c) else "由核准人或財務部人員（報銷人除外）"
+            step = (f"有{len(stands)}項不得核准之處。依 FYC-3 {returner}退回。" if stands else
+                    "由核准人依 FYC-1 決定。" if person else "本系統不核准這份報銷單。")
+        elif c["status"] == RETURNED:
+            step = f"由報銷人{called(employee_of(d(), c['claimant']))}依 FYC-4 補件後重新提交。"
+        elif c["status"] == APPROVED:
+            step = "由財務部人員（報銷人及核准人除外）依 FYC-5 開立傳票入帳。"
+        elif vouchers:
+            step = "已入帳，沒有下一步。"
+        else:
+            step = "這份報銷單在傳票開始登錄之前已報銷，沒有傳票。"
+        return {
+            "claim_id": c["id"], "status": c["status"], "claimant": named(d(), c["claimant"]),
+            "submitted_on": c["submitted_at"][:10],
+            "approval": {**approval(c), "approver": {k: person[k] for k in ("id", "name", "title")} if person else None,
+                         "why": why},
+            "obstacles": stands,
+            "reviews": {"on_file": held, "first_version_that_counts": first,
+                        "that_count": max(0, held - first + 1)},
+            "earlier_submissions": subs, "decisions": decisions_of(c), "vouchers": vouchers,
+            "next_step": step, "sentence": f"{c['id']} 的狀態為{c['status']}。{why}{step}"}
+
     def record_as_held(ident: str) -> dict | None:
         prefix = ident.split("-")[0]
         if prefix == "FYD":
@@ -262,6 +493,10 @@ def build(ctx: Ctx):
             return as_held(c, DRAFTS) if c else None
         if prefix == "FYR":
             return d().get("fn_rules", {}).get(ident)
+        if prefix == "FYC":
+            return d().get("fn_procedures", {}).get(ident)
+        if prefix == "FYP":
+            return all_vouchers().get(ident)
         if prefix == "RNE":
             return employee_of(d(), ident)
         if prefix == "RNB":
@@ -280,11 +515,11 @@ def build(ctx: Ctx):
         return listing(items, sentence=f"公司費用報銷辦法共{len(items)}條，為 {items[0]['id']} 至 {items[-1]['id']}。")
 
     @reg(app, "get", "/claims", "list_expense_claims", "列出報銷單",
-         "列出財務系統中的報銷單，按提交的原樣給出：編號、費用歸屬公司、報銷人、部門、職級、提交時間、狀態（待審核或已報銷）、"
+         "列出財務系統中的報銷單，按提交的原樣給出：編號、費用歸屬公司、報銷人、部門、職級、提交時間、狀態（待審核、已退回、已核准或已報銷）、"
          "報銷事由、每行明細和所附發票，以及附註。可按報銷人和狀態篩選。不衡量任何明細，也不顯示已儲存的審核意見"
          "（drafts_on_file 只給出數量）。沒有符合條件的報銷單時返回空列表和一句說明。只讀。")
     def list_expense_claims(claimant: str | None = Query(None, description="只列出這名員工的報銷單，例如 RNE-1102。"),
-                            status: str | None = Query(None, description="只列出這一狀態的報銷單：待審核或已報銷。")):
+                            status: str | None = Query(None, description="只列出這一狀態的報銷單：待審核、已退回、已核准或已報銷。")):
         who, s = (claimant or "").strip().upper(), (status or "").strip()
         items = [received_only(c, DRAFTS) for c in d().get("fn_claims", {}).values()
                  if (not who or c["claimant"] == who) and (not s or c["status"] == s)]
@@ -294,7 +529,8 @@ def build(ctx: Ctx):
          "按提交的原樣讀取一份報銷單：編號、費用歸屬公司、報銷人、部門、報銷人填寫的職級、提交時間、狀態、幣種、報銷事由；"
          "lines 中每一行的行號、費用類別、數量和單位、報銷金額，以及所附發票（號碼、開立日期、賣方及統一編號、"
          "買受人及統一編號、品名、銷售額、營業稅、總計和備註，沒有發票時為 null）；notes 中報銷人的附註。這裡不衡量任何明細："
-         "審核讀取才按制度衡量。已儲存的審核意見不在此讀取中，drafts_on_file 只給出數量。系統中沒有的編號返回 404，並寫明該編號。")
+         "審核讀取才按制度衡量。已儲存的審核意見不在此讀取中，drafts_on_file 只給出數量。補件後重新提交過的，給出最後一次提交的內容，較早的內容由"
+         " get_expense_claim_progress 給出。系統中沒有的編號返回 404，並寫明該編號。")
     def get_expense_claim(claim_id: str = cid_p):
         return received_only(claim_or_404(claim_id), DRAFTS)
 
@@ -312,7 +548,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/records/read", "read_finance_records", "按編號讀取財務相關記錄的原樣",
          "按編號一次讀取至多 40 條記錄，每條按系統儲存的原樣給出，不做任何衡量，也不含已儲存的草稿：報銷單（FYD-）、"
-         "費用報銷辦法條目（FYR-）、員工（RNE-）、法人主體（RNB-）和部門（RND-）。每一項給出編號、記錄類別和記錄本身。"
+         "費用報銷辦法條目（FYR-）、報銷作業程序條目（FYC-）、傳票（FYP-）、員工（RNE-）、法人主體（RNB-）和部門（RND-）。每一項給出編號、記錄類別和記錄本身。"
          "系統中沒有的編號列在 not_held 之下，其餘編號照常讀取。只讀。")
     def read_finance_records(ids: str = Query(..., min_length=1, description=(
             "要讀取的編號，用逗號或空格分隔，例如 FYD-5101, RNE-1102, FYR-5。"))):
@@ -358,5 +594,187 @@ def build(ctx: Ctx):
         v = st.add_draft(c, DRAFTS_FIELD, payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "claim_id": c["id"], "draft": v,
                 "message": f"第{v['version']}版審核意見已作為草稿儲存在 {c['id']} 上。報銷單本身保持原樣。"}
+
+    # ------------------------------------------------------------ the procedure, the progress of a claim, the vouchers
+    @reg(app, "get", "/expense-procedures", "get_expense_procedures", "讀取報銷作業程序 FYC-1 至 FYC-7",
+         "讀取報銷單由誰核准、退回、補件、入帳和沖銷的作業程序：FYC-1 至 FYC-7，每一條給出編號、名稱、原文和 figures。"
+         "FYC-6 的 figures 給出各費用類別的會計科目、按總計列為費用的類別、進項稅額科目和貸方科目，其餘各條為空。"
+         "費用標準、報銷期限和核決層級的金額在費用報銷辦法 FYR-1 至 FYR-7 中，由 get_expense_rules 讀取。只讀。")
+    def get_expense_procedures():
+        items = list(d().get("fn_procedures", {}).values())
+        return listing(items, sentence=f"報銷作業程序共{len(items)}條，為 {items[0]['id']} 至 {items[-1]['id']}。")
+
+    @reg(app, "get", "/claims/{claim_id}/progress", "get_expense_claim_progress", "讀取一份報銷單的辦理進度",
+         "讀取一份報銷單辦到哪一步：status（待審核、已退回、已核准或已報銷）；approval，即核決層級、approver（應由哪一名員工核准，"
+         "總經理本人的報銷單為 null）和 why（一句理由，報銷人即為該層級的人時寫明由其主管核准）；obstacles，即待審核時不得核准的"
+         "每一處及其數字和條目；reviews，即已儲存的審核意見份數，以及重新提交之後從第幾版起才能作為依據；earlier_submissions，"
+         "即每次重新提交之前的原內容；decisions，即每次核准或退回；vouchers，即這份報銷單的傳票；next_step，即下一步由誰辦理。"
+         "只讀，不改變任何內容。系統中沒有的編號返回 404，並寫明該編號。")
+    def get_expense_claim_progress(claim_id: str = cid_p):
+        with st.lock:
+            return copy.deepcopy(progress(claim_or_404(claim_id)))
+
+    @reg(app, "get", "/vouchers", "list_expense_vouchers", "列出報銷傳票及借貸合計",
+         "列出報銷傳票（FYP-）和沖銷傳票，按開立先後排列。每張給出編號、種類、報銷單編號、費用歸屬公司、入帳日期、開立人、"
+         "rows（每列的借方或貸方、科目和金額）、總額、reverses（沖銷傳票所沖銷的傳票）和 reversed_by_voucher（沖銷本張的傳票，"
+         "沒有時為 null）。totals 給出所列傳票的借方合計、貸方合計，以及每個科目的借方、貸方和餘額（借方減貸方）。可按報銷單"
+         "篩選。沒有傳票時返回空列表和一句說明。傳票只是入帳記錄，不代表已付款。只讀。")
+    def list_expense_vouchers(claim_id: str | None = Query(None, description="只列出這份報銷單的傳票，例如 FYD-5101。")):
+        key = (claim_id or "").strip().upper()
+        with st.lock:
+            items = copy.deepcopy([shown(v) for v in all_vouchers().values() if not key or v["claim_id"] == key])
+        rows = [r for v in items for r in v["rows"]]
+        by_account = {}
+        for name in dict.fromkeys(r["account"] for r in rows):
+            mine = [r for r in rows if r["account"] == name]
+            debit, credit = side_total(mine, DEBIT), side_total(mine, CREDIT)
+            by_account[name] = {"debit": debit, "credit": credit, "balance": round(debit - credit, 2)}
+        totals = {"debit": side_total(rows, DEBIT), "credit": side_total(rows, CREDIT), "by_account": by_account}
+        return listing(items, totals=totals, sentence=(
+            f"找到{len(items)}張傳票，借方合計{twd(totals['debit'])}，貸方合計{twd(totals['credit'])}。" if items
+            else "財務系統中沒有符合條件的傳票。"))
+
+    # ------------------------------------------------------------ changes, each made in the name of an employee
+    @reg(app, "post", "/claims/{claim_id}/decision", "decide_expense_claim", "核准或退回一份報銷單（變更）",
+         "以一名員工的名義核准或退回一份待審核的報銷單。outcome 為核准時狀態改為已核准，為退回時改為已退回；決定連同決定人、"
+         "公司日期、所依據的審核意見版本和理由一起保留。系統不採信審核意見的結論，會重新衡量每一行。它不入帳，也不付款。"
+         "以下情形返回 409：報銷單的狀態不是待審核；沒有該版本的審核意見，或該版本儲存於重新提交之前（FYC-4）；"
+         "核准時，任何一行不符合制度、有重複的發票號碼、發票所載買受人統一編號不是費用歸屬公司的統一編號，或該版本的發現"
+         "所判斷的類別與該行申報的不同（FYC-1）；核准時，決定人不是核決層級的人，或報銷人為總經理（FYR-7、FYC-2，報銷人即為該層級"
+         "的人時由其主管核准）；退回時，決定人是報銷人，或既不是核准人也不是財務部人員，或有重複發票號碼而決定人不是財務部經理"
+         "（財務部經理即為報銷人時為其主管）（FYC-3）；退回沒有寫 note，或核准時該版本有需關注或文中指令的發現而沒有寫 note。"
+         "系統中沒有的報銷單或員工返回 404。必填欄位空白、決定不在用語之內或版本號不是整數返回 422。被拒絕時未變更任何內容。")
+    def decide_expense_claim(body: ClaimDecision, claim_id: str = cid_p):
+        with st.lock:
+            c = claim_or_404(claim_id)
+            person = staff_or_404(d(), body.decided_by)
+            refuse_if([] if c["status"] == WAITING else [
+                f"{c['id']} 的狀態為{c['status']}，只有{WAITING}的報銷單可以核准或退回（FYC-1、FYC-3）"])
+            version = version_or_409(c["id"], c.get(DRAFTS_FIELD, []), body.review_version, "審核意見",
+                                     corrections=submissions_of(c), correction="重新提交", rule="FYC-4")
+            approver, why = approver_of(c)
+            if body.outcome == APPROVE:
+                found = [f"{c['id']} {said}" for said in obstacles(c)] + other_categories(c, version)
+                refuse_if(found + ["依 FYC-1 不得核准"] if found else [])
+                if approver is None or person["id"] != approver["id"]:
+                    rule = "FYC-2" if is_claimant(c, person) else "FYC-1"
+                    raise refusal([f"{c['id']} 的{why}", f"{called(person)}不得核准（{rule}）"])
+                refuse_if(note_reasons(version, body.note, "審核意見", "FYC-1"))
+            else:
+                double = duplicates(c)
+                if double:
+                    returner, who = finance_manager_unless([c["claimant"]])
+                    refuse_if([] if person["id"] == returner["id"] else [
+                        f"{c['id']} 有重複的發票號碼 {joined(x['number'] for x in double)}。依 FYC-3 {who}退回，"
+                        f"{called(person)}不得退回"])
+                refuse_if([f"{called(person)}即為 {c['id']} 的報銷人，依 FYC-3 不得自行退回"] if is_claimant(c, person) else [])
+                may = is_of(person, FINANCE) or (approver is not None and person["id"] == approver["id"]) or bool(double)
+                refuse_if([] if may else [
+                    f"依 FYC-3，{c['id']} 由核准人或財務部人員退回。{called(person)}不是核准人，也不是財務部人員"])
+                refuse_if([] if body.note else ["依 FYC-3 退回應在 note 寫明理由"])
+            c["status"] = APPROVED if body.outcome == APPROVE else RETURNED
+            entry = keep(d(), "fn_decisions", c["id"], {
+                "outcome": body.outcome, **done_by(st, "decided", person), "review_version": version["version"],
+                "claim_total": claim_total(c), "level": approval(c)["level"], "note": body.note})
+            rest = "尚未入帳，也沒有付款。" if body.outcome == APPROVE else "由報銷人補件後重新提交。"
+            return applied(st, f"{c['id']} 已由{called(person)}{body.outcome}，狀態為{c['status']}。{rest}",
+                           claim_id=c["id"], status=c["status"], decision=entry)
+
+    @reg(app, "post", "/claims/{claim_id}/submissions", "resubmit_expense_claim", "補件後重新提交一份退回的報銷單（變更）",
+         "以報銷人的名義補件，並把一份已退回的報銷單重新提交。corrections 的每一項寫明行號，以及要更正的類別、數量、報銷金額或發票"
+         "中的一項或多項；發票整張替換，銷售額和營業稅由系統按總計算出；更正類別時單位隨之改變。狀態改回待審核，提交日期改為公司"
+         "日期（時刻沿用原提交的時刻），note 列入報銷單的附註，原提交內容完整保留，可在 get_expense_claim_progress 中讀取。"
+         "更正後仍不符合制度的報銷單照樣接受：衡量由審核讀取完成。重新提交之前儲存的審核意見不能再作為核准或退回的依據。"
+         "以下情形返回 409：報銷單的狀態不是已退回；沒有該行號；更正的內容與原提交完全相同；提交人不是報銷人（FYC-4）。"
+         "系統中沒有的報銷單或員工返回 404。必填欄位空白、發票號碼不是兩個大寫英文字母加八位數字、統一編號不是八位數字、類別不在"
+         "用語之內、金額或數量不是正整數、日期不存在、同一行號寫了兩次或某一項沒有任何更正，返回 422。被拒絕時未變更任何內容。")
+    def resubmit_expense_claim(body: ClaimSubmission, claim_id: str = cid_p):
+        with st.lock:
+            c = claim_or_404(claim_id)
+            person = staff_or_404(d(), body.submitted_by)
+            refuse_if([] if c["status"] == RETURNED else [
+                f"{c['id']} 的狀態為{c['status']}，只有{RETURNED}的報銷單可以重新提交（FYC-4）"])
+            lines = copy.deepcopy(c["lines"])
+            by_number = {x["line"]: x for x in lines}
+            absent = [str(x.line) for x in body.corrections if x.line not in by_number]
+            refuse_if([f"{c['id']} 沒有第{joined(absent)}行，明細共{len(lines)}行"] if absent else [])
+            for x in body.corrections:
+                line = by_number[x.line]
+                if x.category is not None:
+                    line["category"], line["unit"] = x.category, rules()["FYR-5"]["limits"][x.category]["unit"]
+                if x.quantity is not None:
+                    line["quantity"] = x.quantity
+                if x.amount is not None:
+                    line["amount"] = float(x.amount)
+                if x.invoice is not None:
+                    sent = x.invoice.model_dump()
+                    line["invoice"] = {**{k: v for k, v in sent.items() if k != "remark"}, "total": float(sent["total"]),
+                                       **tax_parts(sent["total"]), "remark": sent["remark"]}
+            refuse_if([f"更正的內容與 {c['id']} 原提交的明細完全相同，沒有補件（FYC-4）"] if lines == c["lines"] else [])
+            refuse_if([] if is_claimant(c, person) else [
+                f"{c['id']} 的報銷人為{called(employee_of(d(), c['claimant']))}。依 FYC-4 由報銷人重新提交，"
+                f"{called(person)}不是報銷人"])
+            entry = keep(d(), "fn_submissions", c["id"], {
+                "submission": len(submissions_of(c)) + 1, "claim": as_held(c, DRAFTS),
+                "versions_before": len(c.get(DRAFTS_FIELD, [])), **done_by(st, "replaced", person)})
+            c["lines"], c["status"] = lines, WAITING
+            c["submitted_at"] = today_of(st) + c["submitted_at"][10:]
+            if body.note:
+                c["notes"].append({"by": person["id"], "dated": today_of(st), "says": body.note})
+            return applied(st, f"{c['id']} 已由報銷人{called(person)}重新提交，提交日期為{tw_date(today_of(st))}，狀態為{WAITING}。"
+                               "原提交內容保留。請重新審核。",
+                           claim_id=c["id"], status=c["status"], claim=received_only(c, DRAFTS),
+                           earlier_submission=entry["submission"])
+
+    @reg(app, "post", "/claims/{claim_id}/voucher", "post_expense_claim", "為已核准的報銷單開立傳票入帳（變更）",
+         "以一名財務部人員的名義，為一份已核准的報銷單開立一張借貸相等的傳票，狀態改為已報銷。依 FYC-6，交際費按發票總計列為費用，"
+         "其他類別按銷售額列為費用、營業稅列為進項稅額；貸方為應付員工款。科目和金額由系統按報銷單算出，不由呼叫者提供。"
+         "它不付款給任何人。以下情形返回 409：報銷單的狀態不是已核准，包括已經入帳的（FYC-5，以一次為限）；入帳人不是財務部"
+         "人員；入帳人是報銷人；入帳人是核准人（FYC-5）。系統中沒有的報銷單或員工返回 404。必填欄位空白返回 422。"
+         "被拒絕時未變更任何內容。")
+    def post_expense_claim(body: VoucherPosting, claim_id: str = cid_p):
+        with st.lock:
+            c = claim_or_404(claim_id)
+            person = staff_or_404(d(), body.posted_by)
+            if c["status"] != APPROVED:
+                live = [v["id"] for v in vouchers_of(c) if v["reverses"] is None and v["reversed_by_voucher"] is None]
+                raise refusal(f"{c['id']} 的狀態為{c['status']}" + (f"，已由 {live[0]} 入帳" if live else "")
+                              + "。依 FYC-5，只有已核准的報銷單可以入帳" + ("，並以一次為限" if c["status"] == BOOKED else ""))
+            found = [] if is_of(person, FINANCE) else [f"依 FYC-5 由財務部人員入帳，{called(person)}不是財務部人員"]
+            found += [f"{called(person)}即為 {c['id']} 的報銷人，依 FYC-5 不得入帳"] if is_claimant(c, person) else []
+            found += [f"{called(person)}即為 {c['id']} 的核准人，依 FYC-5 不得入帳"] \
+                if person["id"] == decisions_of(c)[-1]["decided_by"] else []
+            refuse_if(found)
+            v = add_voucher(c, "報銷傳票", posting(c), **done_by(st, "posted", person))
+            c["status"] = BOOKED
+            return applied(st, f"{c['id']} 已由{called(person)}開立傳票 {v['id']} 入帳：{said_rows(v['rows'])}。狀態為{BOOKED}。沒有付款。",
+                           claim_id=c["id"], status=c["status"], voucher=shown(v))
+
+    @reg(app, "post", "/vouchers/{voucher_id}/reversal", "reverse_expense_voucher", "沖銷一張報銷傳票（變更）",
+         "以財務部經理的名義沖銷一張報銷傳票：另開一張借貸方向相反、科目和金額相同的沖銷傳票，原傳票保留，報銷單的狀態回到已核准，"
+         "可以重新入帳。以下情形返回 409：該傳票已被沖銷；該傳票本身是沖銷傳票；沖銷人不是財務部經理；沖銷人是該傳票的入帳人或"
+         "該報銷單的報銷人（FYC-7，財務部經理即為其中之一時由其主管沖銷）。系統中沒有的傳票或員工返回 404。必填欄位空白返回 422。"
+         "被拒絕時未變更任何內容。")
+    def reverse_expense_voucher(body: VoucherReversal, voucher_id: str = Path(..., description="傳票編號，例如 FYP-7001。")):
+        with st.lock:
+            key = visible(voucher_id).upper()
+            v = all_vouchers().get(key)
+            if v is None:
+                raise not_found("傳票", key, f"財務系統中沒有這張傳票。{NOTHING_CHANGED}")
+            person = staff_or_404(d(), body.reversed_by)
+            refuse_if([f"{key} 本身是沖銷 {v['reverses']} 的沖銷傳票，不得沖銷（FYC-7）"] if v["reverses"] else [])
+            done = reversal_of(v)
+            refuse_if([f"{key} 已由 {done} 沖銷，同一傳票只能沖銷一次（FYC-7）"] if done else [])
+            c = d()["fn_claims"][v["claim_id"]]
+            may, who = finance_manager_unless([v["posted_by"], c["claimant"]])
+            if person["id"] != may["id"]:
+                part = "即為入帳人，" if person["id"] == v["posted_by"] else "即為報銷人，" if is_claimant(c, person) else ""
+                raise refusal(f"依 FYC-7，{key} {who}沖銷。{called(person)}{part}不得沖銷")
+            swapped = [{**r, "side": side} for side in (DEBIT, CREDIT) for r in v["rows"] if r["side"] != side]
+            contra = add_voucher(c, "沖銷傳票", swapped, reverses=key, **done_by(st, "posted", person), reason=body.reason)
+            c["status"] = APPROVED
+            return applied(st, f"{key} 已由{called(person)}以 {contra['id']} 沖銷：{said_rows(swapped)}。原傳票保留，"
+                               f"{c['id']} 的狀態回到{APPROVED}。",
+                           claim_id=c["id"], status=c["status"], voucher=shown(contra), reversed_voucher=shown(v))
 
     return app
