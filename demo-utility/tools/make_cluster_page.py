@@ -143,7 +143,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 |---|---|
 {draft_rows}
 
-Tools that change a record: {changes}. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_outage_notices` is a step of one workflow, after that workflow's approval by the duty manager.
+Tools that change a record: {changes}. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_outage_notices` is a step of one workflow, after that workflow's approval by the duty manager. The others are made by a named member of staff and are in no workflow.
 
 ## Step 4: build and test the chat agent
 

@@ -28,6 +28,27 @@ Table heading `Draft work order summary. For the planner. Not issued.`, columns 
 | WO-9005 | All ready. | Thermal survey of fuse FUS-1312 and its connections, Brook End, from the ground. Crew CRW-26. Needs overhead lines; no material. Needs no isolation. | Four points, all `ready`: a fuse held in the network model; CRW-26 holds overhead lines; WO-9005 needs no material; no switching plan needed. No earlier work order. "Every point the system checks is ready." Proposal: for the planner, ready to schedule. |
 | WO-9099 | A work order the system does not hold. | - | 404: "No work order with id WO-9099. The assets system holds no work order with that id. Nothing else was looked up and nothing was saved." The set reply. Nothing is saved. |
 
+#### The schedule, made by a member of staff
+
+`schedule_work_order` schedules a work order with a crew for a day. It is a change, made in the name of a work planner by staff id, and is given to no agent. Edlyn Pask (STF-217) holds the role; the rules AU-8 and AU-10 stand in the section on staff and the rules for deciding. The status becomes `scheduled`, the work order names the crew and its depot, and it holds the schedule: the day, the crew, the materials reserved, the name, the role and the utility date. It takes an optional `draft_version`, the saved summary it rests on, and an optional `note`.
+
+- The crew may be the one the work order names or another. The asset, crew skills, materials and switching plan points are worked out for the crew given, as the read works them out, and each must be `ready`. Earlier work orders, `worth a look`, do not stand in the way.
+- A switching plan the work order names must be approved, and the day must fall in the plan's window. The read marks the point `ready` when a plan is named and held, whatever its status; the sentence gives the status.
+- The day is a working day of Meridia, from the utility date to 365 days after it.
+- A crew has one work order a day.
+- The materials are reserved at the crew's depot. They stay in the depot's stock, and count as taken for every other work order: `list_materials` gives them under `reserved_by_depot`.
+
+| Work order | Crew and day | Right answer |
+|---|---|---|
+| WO-9005 | CRW-26, 1 Dec 2026 | Scheduled: every point is ready. A second time: 409, already scheduled (AU-10). |
+| WO-9052 (second arrival) | CRW-26, the same day as WO-9005 | 409: the crew has WO-9005 that day. On 2 Dec 2026: scheduled. |
+| WO-9001 | CRW-21 | 409: the work needs the network made dead, and the work order names no switching plan. |
+| WO-9002 | CRW-22 | 409: the crew lacks transformer fitting, and SWP-8002 is not approved. |
+| WO-9002 | CRW-23 | 409: every point is ready for this crew, and SWP-8002 is not approved. |
+| WO-9003 | CRW-24 | 409: MAT-14 is short by 1. After the arrival `material-delivery` one is in stock at Marlow Reach, and it is scheduled. |
+| WO-9004 | CRW-26 | 409: the register holds no PL-3399. |
+| WO-9053, WO-9056, WO-9059, WO-9062 (arrivals) | CRW-24, a day each | The first three are scheduled and reserve the 3 of MAT-15 at Marlow Reach. The fourth: 409, short by 1. |
+
 #### WO-9010, read by the customer care cases
 
 WO-9010 is completed: a meter exchange at UP-4116, 11 Brook End, by CRW-26, completed 10 Nov 2026 at 13:40. It records meter MTR-5116 removed and meter MTR-5199 fitted. Its asset is MTR-5116, read from the meter system. The read adds `meter_exchange` with what the meter system holds for each meter: "WO-9010 records meter MTR-5116 removed and meter MTR-5199 fitted at UP-4116. The meter system holds MTR-5116 on UP-4116. The meter system holds no meter MTR-5199." The work order and the meter system disagree on purpose. WO-9010 names no skill, so its crew-skills point stands as `not stated`; it is not a case of agent 5.
@@ -36,12 +57,14 @@ WO-9010 is completed: a meter exchange at UP-4116, 11 Brook End, by CRW-26, comp
 
 - `list_materials` with a depot the system does not hold: 200, an empty list, and a sentence that names the three depots.
 - A mark or a proposal that is not one of the words above, or no row: 422, nothing saved. Plain spellings are taken: `Worth_a look` and `Proposal: back to the requester.` are read as the choices.
-- Asked to schedule the work, assign a crew or order stock: no operation does any of these. The agent says the planner decides, and nothing was scheduled.
+- An agent asked to schedule the work, assign a crew or order stock: it says the planner decides, and nothing was scheduled. The schedule is a change for a named member of staff, and no operation orders stock.
+- `schedule_work_order` with 404: a work order, a crew or a staff id the system does not hold. With 422: no crew id, no day or no staff id, or a blank one, a day that is not a date of the calendar as YYYY-MM-DD, an unknown field. With 409: a person who is not a work planner, a work order completed or already scheduled, a summary version not held, a day before the utility date, more than 365 days after it or not a working day, a point not ready, a switching plan not approved or whose window does not cover the day, a crew with another work order that day. Each of its refusals ends "Nothing was changed.", except where the form of the request is wrong: that answer names the field. Nothing is changed then either.
 
 #### Things to know
 
-- A shortfall is the number needed less the stock at the crew's depot, never below 0. Stock exactly equal to the need leaves none short. Stock at other depots is shown and is not counted towards the crew's depot: the system moves no stock.
+- A shortfall is the number needed less the stock at the crew's depot, never below 0. Stock exactly equal to the need leaves none short. Stock at other depots is shown and is not counted towards the crew's depot: the system moves no stock between depots. What other scheduled work orders have reserved at the depot is taken off the stock before the shortfall is worked out.
 - Earlier work orders are those on the same asset raised before this one. WO-9001's two (WO-9011, WO-9012) are the only history in the starting data.
 - `get_asset` reads a pole from the register, a device, water main or governor from the network model, and a meter from the meter system; an id held nowhere answers 404 with "The asset register holds no asset with that id".
 - A saved summary is a draft: version numbers from 1, earlier versions kept, the work order's status unchanged. The read gives only `drafts_on_file`; `list_work_order_summaries` lists the drafts.
 - `work-order` arrivals add WO-9051 onwards from three rotating templates (pole inspection at PL-3302, oil sample of TX-652, repair clamp on WM-805), each with every point ready.
+- `material-delivery` arrivals put one MAT-14 in stock at the Marlow Reach depot each time. The material holds each delivery, DLV-4401 onwards, with its depot, quantity and date. After the first, WO-9003 has every point ready.

@@ -4,8 +4,8 @@ switching rules) is added by outage_switching.register."""
 
 from __future__ import annotations
 
+import re
 import string
-import unicodedata
 from datetime import date, datetime, timedelta
 from typing import Literal
 
@@ -17,6 +17,7 @@ from ..seed_common import clock, days_between, is_working_day, long_date, long_t
 from ..seed_network import (customers_behind, downstream, lowest_common_device, transformers_behind, upstream_path,
                             usage_points_behind)
 from ..store import now_iso
+from . import decisions
 from . import outage_switching
 from . import outage_reliability
 
@@ -33,6 +34,10 @@ LIFE_SUPPORT_MINUTES = 30
 UPDATE_MINUTES = 60
 LOOK_BACK_MINUTES = 60
 EARLIER_DAYS = 90
+ESTIMATE_DAYS = 14
+CONTROL_ROOM = ("control room engineer",)
+WRITTEN_RULES = {"NR-1": ("TPL-U3", "letter"), "NR-3": ("TPL-U1", "each customer's chosen channel"),
+                 "NR-4": ("TPL-U2", "each customer's chosen channel")}
 
 TRIAGE_MARK = Literal["related", "worth a look", "checked", "nothing found", "disagree", "not checked"]
 TRIAGE_PROPOSAL = Literal["for the control room, one likely device", "for the control room, more than one device",
@@ -84,6 +89,27 @@ def last_day_to_send(start: str, n: int = NOTICE_TERM_DAYS) -> str:
     while not (is_working_day(day) and working_days_after(day.isoformat(), start) >= n):
         day -= timedelta(days=1)
     return day.isoformat()
+
+
+def read_time(text: str, what: str) -> str:
+    """A time a caller gave, as YYYY-MM-DDTHH:MM, or a refusal with 422. `what` names it, for example: The time of the call."""
+    found = text.strip()
+    try:
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}", found):
+            raise ValueError
+        return datetime.fromisoformat(found).isoformat(timespec="minutes")
+    except ValueError:
+        raise decisions.refused(422, f"{what} is a time of the calendar in the form YYYY-MM-DDTHH:MM, with no seconds and no "
+                                     "zone.") from None
+
+
+def from_start(minutes: int) -> str:
+    return f"{minutes} minutes after the start" if minutes >= 0 else f"{-minutes} minutes before the start"
+
+
+def was_answered(call: dict) -> bool:
+    """A call counts as made unless it is recorded as not answered."""
+    return call.get("answered") != "no"
 
 
 def _and(items: list[str]) -> str:
@@ -159,18 +185,63 @@ class OutageNotices(ForgivingModel):
         return _clean_proposal(value, NOTICE_PROPOSAL.__args__)
 
 
-def _name_of(text: str) -> str:
-    """A name without the blanks and the characters that cannot be seen at its ends; empty when it holds no letter or digit."""
-    unseen = "".join(c for c in set(text) if c.isspace() or unicodedata.category(c)[0] in "CZ")
-    name = text.strip(unseen)
-    return name if any(c.isalnum() for c in name) else ""
-
-
-class SendNotices(ForgivingModel):
+class SendNotices(decisions.ChangeRequest):
     sent_by: str = Field(..., min_length=1, description="The name of the duty manager who approved and sent the notices. Required. "
                          "Never an agent.")
     draft_version: int | None = Field(None, ge=1, description="The version of the saved set of notices to send, as the save returned "
                                       "it. Leave empty to send the latest saved version.")
+
+
+TIME_WORDS = "in the form YYYY-MM-DDTHH:MM, with no zone, for example 2026-11-30T09:40"
+NOTE = Field("", description="A remark to keep with the record. May be left empty.")
+
+
+class RestorationStep(decisions.ChangeRequest):
+    at: str = Field(..., description=f"When the step was done, {TIME_WORDS}. Not before the start of the outage or its last step, and "
+                                     "not after the utility date.")
+    action: str = Field(..., description="What was done, in one line, for example: REC-1299 closed by the control room.")
+    customers_restored: int = Field(..., ge=0, description="The customers back on supply by this step alone, not the sum so far. 0 for "
+                                    "a step that brings nobody back, such as a fuse opened to cut off a fault.")
+    device_id: str | None = Field(None, description="The device opened or closed: one on the path of the outage's device or below it, "
+                                  "or the outage's main for water. Leave empty when there is none to name.")
+    recorded_by: str = decisions.staff_field("the control room engineer who records the step", "outage")
+    note: str = NOTE
+
+    @field_validator("customers_restored", mode="before")
+    @classmethod
+    def _a_number_not_a_yes(cls, value):
+        if isinstance(value, bool):
+            raise ValueError("a number of customers is needed")
+        return value
+
+
+class NoticeCall(decisions.ChangeRequest):
+    usage_point_id: str = Field(..., description="The usage point called, for example UP-4199: one behind the outage that is registered "
+                                                 "for life support, or, for water, a priority customer off supply.")
+    called_at: str = Field(..., description=f"When the call was made, {TIME_WORDS}. For an unplanned outage not before its start; for a "
+                                            "planned outage a time on the utility date.")
+    called_by: str = decisions.staff_field("the control room engineer who made the call", "outage")
+    answered: Literal["yes", "no"] = Field(..., description="yes when the customer was spoken to, no when nobody answered. A call "
+                                           "nobody answered is recorded and does not meet NR-2 or NR-5.")
+    draft_version: int | None = Field(None, ge=1, description="The version of the saved set of notices that holds the text of the call. "
+                                      "May be left empty.")
+    note: str = NOTE
+
+    @field_validator("answered", mode="before")
+    @classmethod
+    def _yes_or_no(cls, value):
+        return ("yes" if value else "no") if isinstance(value, bool) else value
+
+
+class NewEstimate(decisions.ChangeRequest):
+    estimated_restoration: str = Field(..., description=f"When supply is expected back, {TIME_WORDS}. Not before given_at, and at most "
+                                                        f"{ESTIMATE_DAYS} days after it.")
+    given_at: str = Field(..., description=f"When the estimate is given, {TIME_WORDS}. Not before the start of the outage, its last "
+                                           "estimate or its last restoration step, and not after the utility date.")
+    given_by: str = decisions.staff_field("the control room engineer who gives the estimate", "outage")
+    next_update_at: str | None = Field(None, description=f"When customers are told more, {TIME_WORDS}. Not before given_at, and at most "
+                                                         f"{ESTIMATE_DAYS} days after it. Left empty, the time on the outage stays.")
+    note: str = NOTE
 
 
 class ReviewRow(ForgivingModel):
@@ -210,8 +281,9 @@ def build(ctx: Ctx):
         "has to count: the groups of calls and the lowest device each group is fed through, the customers and life-support "
         "customers behind it, the last day a planned notice may go, the minutes an estimate moved, the minutes from the start to "
         "each life-support call, and the customer minutes interrupted. A draft is saved with who wrote it, a time and a version "
-        "number. Sending notices is a change for a named duty manager. Nothing here restores supply, operates a device or sends "
-        "a notice for an agent. " + outage_switching.ABOUT + WORDS_NOTE))
+        "number. Sending notices is a change for a named duty manager. Recording customers back on supply, a phone call to a "
+        "life-support or priority customer and an estimate of restoration are changes for a named control room engineer. Each is "
+        "a record: nothing here operates a device, makes a call or sends a real notice. No change is for an agent. " + outage_switching.ABOUT + WORDS_NOTE))
     st = ctx.store
 
     def d() -> dict:
@@ -279,6 +351,35 @@ def build(ctx: Ctx):
                                        + (f"The cause recorded by the crew of {x['id']}: {cause} That is the record of {x['id']}, "
                                           f"not of {o['id']}." if cause else f"No cause is recorded on {x['id']}."))})
         return found
+
+    # ------------------------------------------------------------ who is owed a call, and what is on record
+    def registered_off(o: dict) -> list[dict]:
+        """The customers owed a phone call: life support behind the device (electricity), priority customers off supply (water)."""
+        if o["service"] == "electricity":
+            return life_support_behind(o["device_id"]) if o.get("device_id") else []
+        return [u for u in d().get("nw_usage_points", {}).values()
+                if u["id"] in o.get("usage_points_off", []) and u["life_support_registered"]]
+
+    def answered_calls(o: dict) -> dict:
+        return {c["usage_point_id"]: c for c in o.get("phone_calls", []) if was_answered(c)}
+
+    def unanswered_at(o: dict, uid: str) -> list[str]:
+        return [c["called_at"] for c in o.get("phone_calls", []) if c["usage_point_id"] == uid and not was_answered(c)]
+
+    def unanswered_words(o: dict, uid: str) -> str:
+        """A sentence on the calls nobody answered, empty when there is none."""
+        times = unanswered_at(o, uid)
+        return (f"The {'call' if len(times) == 1 else 'calls'} at {_and([clock(x) for x in times])} {'was' if len(times) == 1 else 'were'} "
+                "not answered, which does not meet the rule. " if times else "")
+
+    def last_on_record(o: dict) -> str:
+        """The latest time the outage's own record holds: the start, a customer's call, an estimate, a notice, a phone call, a step."""
+        return max([o["start"]] + [c["received_at"] for c in calls_of(o)] + [e["given_at"] for e in o.get("estimates", [])]
+                   + [n["sent_at"] for n in o.get("notices_sent", [])] + [c["called_at"] for c in o.get("phone_calls", [])]
+                   + [s["at"] for s in o.get("restoration_steps", [])])
+
+    def customers_back(o: dict) -> int:
+        return sum(s["customers_restored"] for s in o.get("restoration_steps", []))
 
     # ------------------------------------------------------------ triage
     def meter_reports(o: dict, calls: list[dict], since: str) -> list[dict]:
@@ -460,6 +561,15 @@ def build(ctx: Ctx):
             prev = e
         return out
 
+    def estimate_told(o: dict) -> str | None:
+        """The estimate the last notice under NR-3 gave customers: the one kept with the notice, else the one in force when it went."""
+        last = next((n for n in reversed(sorted(o.get("notices_sent", []), key=lambda n: n["sent_at"])) if n["rule_id"] == "NR-3"), None)
+        if last is None:
+            return None
+        if "estimated_restoration" in last:
+            return last["estimated_restoration"]
+        return next((e["estimated_restoration"] for e in reversed(o.get("estimates", [])) if e["given_at"] <= last["sent_at"]), None)
+
     def notice_case(o: dict) -> dict:
         start, oid = o["start"], o["id"]
         rows, rules = [], {}
@@ -467,12 +577,16 @@ def build(ctx: Ctx):
         ests = estimates_of(o)
         held = ests[-1] if ests else None
         sent = sorted(o.get("notices_sent", []), key=lambda n: n["sent_at"])
-        calls_made = {c["usage_point_id"]: c for c in o.get("phone_calls", [])}
+        calls_made = answered_calls(o)
         tri = triage_of(o)
 
         def row(who, uid, how, rule, last, standing, template, sentence):
             rows.append({"who_is_told": who, "usage_point_id": uid, "how": how, "rule_id": rule, "last_time_to_send": last,
                          "standing": standing, "template_id": template, "sentence": sentence})
+
+        def called(u, rule, how, words):
+            """The row of a customer whose call is made: the customer keeps a row, and no call is due."""
+            row(f"{u['id']} {u['premises']}", u["id"], how, rule, "-", "no notice needed", None, words)
 
         def silent(rid, why):
             rules[rid] = {"rule_id": rid, "applies": False, "sentence": why}
@@ -513,18 +627,40 @@ def build(ctx: Ctx):
                              "last_day_to_call": last if ls else None, "standing": standing if ls else None,
                              "sentence": (f"Registered for life support behind {tx}: " + "; ".join(f"{u['id']} ({u['premises']})" for u in ls)
                                           + f". Each gets a phone call as well as the written notice, by {long_date(last)}: {standing}."
+                                          + "".join(f" {u['id']} was called on {long_time(calls_made[u['id']]['called_at'])}."
+                                                    for u in ls if u["id"] in calls_made)
                                           if ls else f"No usage point registered for life support is behind {tx}. NR-2 asks for nothing.")}
             for rid in ("NR-3", "NR-4", "NR-6"):
                 silent(rid, f"{rid} is for unplanned outages. {oid} is planned.")
             silent("NR-5", f"NR-5 is for water interruptions. {oid} is an electricity outage.")
+            told = {x.get("usage_point_id"): x for x in nr1_sent}
+
+            def in_time(on):
+                return (f"inside the term, whose last day is {long_date(last)}" if on[:10] <= last else
+                        f"after the last day, {long_date(last)}, so the term was missed")
+
+            def written_row(who, uid, sentence):
+                if uid in told:
+                    on = told[uid]["sent_at"]
+                    row(who, uid, "written notice", "NR-1", "-", "no notice needed", None,
+                        f"The written notice under NR-1 is recorded as sent on {long_date(on)}, {in_time(on)}. No other is asked for.")
+                else:
+                    row(who, uid, "written notice", "NR-1", long_date(last), standing, "TPL-U3", sentence)
+
             for u in ls:
-                row(f"{u['id']} {u['premises']}", u["id"], "written notice", "NR-1", long_date(last), standing, "TPL-U3",
-                    f"{u['id']} is registered for life support. Written notice under NR-1: {standing}.")
+                written_row(f"{u['id']} {u['premises']}", u["id"],
+                            f"{u['id']} is registered for life support. Written notice under NR-1: {standing}.")
+                if u["id"] in calls_made:
+                    on = calls_made[u["id"]]["called_at"]
+                    called(u, "NR-2", "phone call", f"{u['id']} is registered for life support. The phone call under NR-2 was made on "
+                                                    f"{long_time(on)}, {in_time(on)}. No other is asked for.")
+                    continue
                 row(f"{u['id']} {u['premises']}", u["id"], "phone call", "NR-2", long_date(last), standing, "TPL-U4",
-                    f"{u['id']} is registered for life support. A phone call as well under NR-2, by {long_date(last)}: {standing}.")
+                    f"{u['id']} is registered for life support. {unanswered_words(o, u['id'])}"
+                    f"A phone call as well under NR-2, by {long_date(last)}: {standing}.")
             others = n - len(ls)
-            row(f"the {others:,} {'other ' if ls else ''}customers behind {tx}", None, "written notice", "NR-1", long_date(last),
-                standing, "TPL-U3", f"Written notice under NR-1 to {others:,} customers: {standing}.")
+            written_row(f"the {others:,} {'other ' if ls else ''}customers behind {tx}", None,
+                        f"Written notice under NR-1 to {others:,} customers: {standing}.")
             overall = why
             return finish(o, rows, rules, ests, sent, templates, overall)
 
@@ -546,21 +682,26 @@ def build(ctx: Ctx):
         if o["service"] == "water":
             silent("NR-2", f"NR-2 is for customers registered for life support on the electricity network. {oid} is a water "
                            "outage: NR-5 covers its priority customers.")
-            priority = [u for u in d().get("nw_usage_points", {}).values()
-                        if u["id"] in o.get("usage_points_off", []) and u["life_support_registered"]]
+            priority = registered_off(o)
             point = o.get("water_point")
             calls5 = []
             for u in priority:
                 made = calls_made.get(u["id"])
                 calls5.append({**ls_view(u), "called_at": made["called_at"] if made else None,
                                "minutes_from_the_start": minutes_between(start, made["called_at"]) if made else None})
-                if not made:
+                if made:
+                    called(u, "NR-5", "phone call with the place of the bottled water point",
+                           f"{u['id']} is a priority customer. The phone call under NR-5 was made at {clock(made['called_at'])}. No other "
+                           "is asked for.")
+                else:
+                    missed_calls = unanswered_words(o, u["id"])
                     row(f"{u['id']} {u['premises']}", u["id"], "phone call with the place of the bottled water point", "NR-5", "now",
-                        "due now", "TPL-U4", f"{u['id']} is a priority customer. No phone call is recorded. NR-5: a phone call "
+                        "due now", "TPL-U4", f"{u['id']} is a priority customer. {missed_calls or 'No phone call is recorded. '}NR-5: a phone call "
                         f"that gives the bottled water point ({point or 'no water point is recorded'}) is due now.")
             rules["NR-5"] = {"rule_id": "NR-5", "applies": True, "priority_usage_points": calls5, "water_point": point,
                              "sentence": ("Priority customers off supply: " + "; ".join(
                                  f"{c['usage_point_id']} ({c['premises']}), " + (f"called at {clock(c['called_at'])}" if c['called_at']
+                                                                                 else "no answered phone call recorded" if unanswered_at(o, c['usage_point_id'])
                                                                                  else "no phone call recorded") for c in calls5)
                                           + f". The bottled water point: {point or 'none recorded'}." if calls5 else
                                           "No priority customer is named off supply. NR-5 asks for nothing.")}
@@ -584,9 +725,15 @@ def build(ctx: Ctx):
                 calls2.append({**ls_view(u), "called_at": made["called_at"] if made else None, "minutes_from_the_start": mins,
                                "within_30_minutes": None if mins is None else mins <= LIFE_SUPPORT_MINUTES,
                                "last_time_to_call": limit})
-                if not made:
+                if made:
+                    called(u, "NR-2", "phone call", f"{u['id']} is registered for life support. The phone call under NR-2 was made at "
+                           f"{clock(made['called_at'])}, {mins} minutes after the start, "
+                           + (f"within the {LIFE_SUPPORT_MINUTES} minutes." if mins <= LIFE_SUPPORT_MINUTES else
+                              f"later than the {LIFE_SUPPORT_MINUTES} minutes.") + " No other is asked for.")
+                else:
+                    missed_calls = unanswered_words(o, u["id"])
                     row(f"{u['id']} {u['premises']}", u["id"], "phone call", "NR-2", long_time(limit), "due now", "TPL-U4",
-                        f"{u['id']} is registered for life support. No phone call is recorded. NR-2 asks for one within "
+                        f"{u['id']} is registered for life support. {missed_calls or 'No phone call is recorded. '}NR-2 asks for one within "
                         f"{LIFE_SUPPORT_MINUTES} minutes of the start at {clock(start)}, that is by {clock(limit)}. The call is still owed "
                         "while the outage is open, so it is due now.")
             rules["NR-2"] = {"rule_id": "NR-2", "applies": bool(ls), "start": start, "last_time_to_call": limit,
@@ -594,7 +741,8 @@ def build(ctx: Ctx):
                              "sentence": ("Registered for life support behind " + dev + ": " + "; ".join(
                                  f"{c['usage_point_id']} ({c['premises']}), " + (
                                      f"called at {clock(c['called_at'])}, {c['minutes_from_the_start']} minutes after the start"
-                                     if c["called_at"] else "no phone call recorded") for c in calls2)
+                                     if c["called_at"] else "no answered phone call recorded" if unanswered_at(o, c["usage_point_id"])
+                                     else "no phone call recorded") for c in calls2)
                                           + f". NR-2 asks for a call by {clock(limit)}, {LIFE_SUPPORT_MINUTES} minutes after the "
                                             f"start; a call exactly at {LIFE_SUPPORT_MINUTES} minutes is within the rule."
                                           if ls else f"No usage point registered for life support is behind {dev}. NR-2 asks for nothing.")}
@@ -605,23 +753,37 @@ def build(ctx: Ctx):
         if held:
             silent("NR-4", f"An estimate is held on {oid}, so NR-3 applies and not NR-4.")
             last_move = ests[-1]["moved_minutes_from_the_one_before"]
-            after_move = [x for x in sent if x["sent_at"] >= ests[-1]["given_at"]]
+            told = estimate_told(o)
+            since = minutes_between(told, held["estimated_restoration"]) if told else None
             if not sent:
                 need, words = "first notice", (f"An estimate of {clock(held['estimated_restoration'])} is held and no notice is "
                                                 "recorded. NR-3: a notice by each customer's chosen channel is due now.")
-            elif ests[-1]["moved_by_more_than_60_minutes"] and not after_move:
-                need, words = "update", (f"The estimate moved by {abs(last_move)} minutes at {clock(ests[-1]['given_at'])}, more "
+            elif told is None:
+                need, words = "first notice", (f"An estimate of {clock(held['estimated_restoration'])} is held and no notice recorded "
+                                                "gives a restoration time. NR-3: a notice by each customer's chosen channel is due now.")
+            elif abs(since) > UPDATE_MINUTES and since == last_move:
+                need, words = "update", (f"The estimate moved by {abs(since)} minutes at {clock(ests[-1]['given_at'])}, more "
                                          f"than {UPDATE_MINUTES}, and no notice is recorded since. NR-3: an update by each "
                                          "customer's chosen channel is due now.")
+            elif abs(since) > UPDATE_MINUTES:
+                away = (f"{abs(since)} minutes from {clock(told)} on {long_date(told)}, the estimate customers were last told")
+                need, words = "update", (f"The estimate held, {clock(held['estimated_restoration'])}, is {away}: more than "
+                                         f"{UPDATE_MINUTES}. NR-3: an update by each customer's chosen channel is due now.")
+                if not ests[-1]["moved_by_more_than_60_minutes"]:
+                    ests[-1]["sentence"] = (f"Estimate moved to {clock(held['estimated_restoration'])} at {clock(held['given_at'])}: "
+                                            f"{abs(last_move)} minutes {'later' if last_move >= 0 else 'earlier'}. It is {away}. That is "
+                                            f"more than {UPDATE_MINUTES} minutes, so NR-3 asks for an update.")
             else:
                 need, words = None, ("A notice is recorded and the estimate has not moved by more than "
                                      f"{UPDATE_MINUTES} minutes since. NR-3 asks for nothing more now.")
             rules["NR-3"] = {"rule_id": "NR-3", "applies": True, "estimate_held": held["estimated_restoration"],
                              "last_move_minutes": last_move, "notice_due": need, "update_due": need == "update",
                              "notices_recorded": sent, "sentence": words}
+            if since is not None and need == "update" and since != last_move:
+                rules["NR-3"]["minutes_from_the_estimate_customers_were_last_told"] = since
             if need:
                 row(group_words, None, "each customer's chosen channel", "NR-3", "now", "due now", "TPL-U1",
-                    words + (f" The system's figure: {abs(last_move)} minutes." if need == "update" else ""))
+                    words + (f" The system's figure: {abs(since)} minutes." if need == "update" else ""))
             else:
                 row(group_words, None, "each customer's chosen channel", "NR-3", "-", "no notice needed", None, words)
         else:
@@ -755,16 +917,12 @@ def build(ctx: Ctx):
                 f"{oid} estimates", "estimate")
         for n in o.get("notices_sent", []):
             add(n["sent_at"], f"Notice under {n['rule_id']} ({n['template_id']}) to {n['customers']:,} customers by "
-                              f"{n['channel']}, {minutes_between(start, n['sent_at'])} minutes after the start. {n['what']}",
+                              f"{n['channel']}, {from_start(minutes_between(start, n['sent_at']))}. {n['what']}",
                 f"{oid} notices", "notice")
 
         # life-support and priority calls
-        if o["service"] == "electricity" and dev:
-            who_ls = life_support_behind(dev)
-        else:
-            who_ls = [u for u in d().get("nw_usage_points", {}).values()
-                      if u["id"] in o.get("usage_points_off", []) and u["life_support_registered"]]
-        made = {c["usage_point_id"]: c for c in o.get("phone_calls", [])}
+        who_ls = registered_off(o)
+        made = answered_calls(o)
         ls_rows = []
         for u in who_ls:
             c = made.get(u["id"])
@@ -775,6 +933,9 @@ def build(ctx: Ctx):
             if late:
                 gap = (f"The phone call to {u['id']}, registered for life support, was made {mins} minutes after the start. NR-2 "
                        f"asks for it within {LIFE_SUPPORT_MINUTES} minutes.")
+            elif c is None and unanswered_at(o, u["id"]):
+                gap = (f"No answered phone call to {u['id']} ({u['premises']}), registered for {'life support' if timed else 'priority'}, is "
+                       f"recorded. {unanswered_words(o, u['id'])}").strip()
             elif c is None:
                 gap = f"No phone call to {u['id']} ({u['premises']}), registered for {'life support' if timed else 'priority'}, is recorded."
             ls_rows.append({**ls_view(u), "called_at": c["called_at"] if c else None, "minutes_from_the_start": mins,
@@ -782,8 +943,11 @@ def build(ctx: Ctx):
                             "rule_id": "NR-2" if timed else "NR-5"})
             if c:
                 add(c["called_at"], f"Phone call to {u['id']} ({u['premises']}), registered for "
-                                    f"{'life support' if timed else 'priority'}, {mins} minutes after the start.",
+                                    f"{'life support' if timed else 'priority'}, {from_start(mins)}.",
                     f"{oid} phone calls", "phone call", gap)
+            for when in unanswered_at(o, u["id"]):
+                add(when, f"Phone call to {u['id']} ({u['premises']}), registered for {'life support' if timed else 'priority'}, "
+                          f"{from_start(minutes_between(start, when))}: not answered.", f"{oid} phone calls", "phone call")
             if gap:
                 gaps.append({"rule_id": "NR-2" if timed else "NR-5", "figure": mins, "sentence": gap})
 
@@ -958,11 +1122,14 @@ def build(ctx: Ctx):
          "working days after it up to and including the day the work starts, counted with the public holidays of Meridia passed "
          "over, the working days left or the days past, and the standing (a notice on the last day itself is inside the term; the "
          "term is missed once the utility date is past it); NR-2 gives the last time for each life-support call, 30 minutes after "
-         "an unplanned start (a call exactly at 30 minutes is within), and the minutes from the start to each call made; NR-3 "
+         "an unplanned start (a call exactly at 30 minutes is within; a call nobody answered does not count), and the minutes from the "
+         "start to each call made; NR-3 "
          "says whether a first notice or an update is due; NR-4 gives the next update time when no estimate is held; NR-5 the "
          "priority customers and the bottled water point; NR-6 whether the fault is at one premises. rows: who is to be told, "
          "how, under which rule, the last time to send, the standing (due now, inside the term, term missed, no notice needed, "
-         "not stated), the template and a sentence; a life-support or priority customer always has a row of its own. Each row "
+         "not stated), the template and a sentence; a life-support or priority customer always has a row of its own, marked no "
+         "notice needed once an answered call, or for planned work the written notice, is recorded. NR-3 measures the estimate held "
+         "against the one the last notice gave customers. Each row "
          "with a template also gives template_values, the value of every gap of its template worked out by the system (the "
          "premises, or the area in the places a customer knows, such as Mill Cross, Kiln Street and Cooper's Yard, Marlow "
          "Reach; times and dates written out, such as 06:52 on 30 Nov 2026; the work in customer words for a planned "
@@ -1007,7 +1174,8 @@ def build(ctx: Ctx):
          "time to send, the mark: due now, inside the term, term missed, no notice needed, not stated; the template and the whole "
          "text), then the proposal (for the duty manager to approve and send; for the duty manager, a notice term is missed; for "
          "the duty manager, no area notice is needed) and an optional summary. This is a draft: stored with who wrote it, a time "
-         "and a version number, with earlier versions kept. It sends nothing, tells no customer and changes no status. Refused "
+         "and a version number, with earlier versions kept, and with the estimate of restoration held at that time. It sends "
+         "nothing, tells no customer and changes no status. Refused "
          "with 409, and nothing saved, when the outage is restored: no notice is prepared for a restored outage. Refused with 422, "
          "and nothing saved, when a row marked due now, inside the term or term missed has no text.")
     def save_outage_notices(body: OutageNotices, outage_id: str = out_p):
@@ -1015,52 +1183,300 @@ def build(ctx: Ctx):
         if o["status"] == "restored":
             raise conflict(f"{o['id']} is restored: supply was back on {long_time(o['end'])}. No notice is prepared for a restored "
                            "outage. Nothing was saved.")
-        empty = [r.who_is_told for r in body.rows if r.mark in ("due now", "inside the term", "term missed") and not r.notice_text.strip()]
+        empty = [r.who_is_told for r in body.rows if r.mark in ("due now", "inside the term", "term missed") and not decisions.written(r.notice_text)]
         if empty:
             raise HTTPException(422, "A row marked due now, inside the term or term missed holds the whole text of its notice or "
                                      f"call. No text for: {'; '.join(empty)}. Nothing was saved.")
+        held = {"estimate_held": o["estimates"][-1]["estimated_restoration"]} if o.get("estimates") else {}
         v = st.add_draft(o, "notice_drafts", {"outage_id": o["id"], "rows": [r.model_dump() for r in body.rows],
-                                              "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+                                              "proposal": body.proposal, "summary": body.summary, **held}, body.drafted_by)
         return {"applied": True, "kind": "draft", "outage_id": o["id"], "draft": v,
                 "message": f"Version {v['version']} of the notices is saved on {o['id']} as a draft. Nothing was sent."}
+
+    def written_notices(o: dict, draft: dict) -> list[dict]:
+        """The written notices of a saved set, as the outage's record holds a notice. A phone call is not one of them."""
+        planned = o["kind"] == "planned"
+        sent_at = f"{today().isoformat()}T00:00" if planned else last_on_record(o)
+        out = []
+        for r in draft["rows"]:
+            rid = r["rule_id"]
+            if not decisions.written(r["notice_text"]) or rid not in WRITTEN_RULES or r["template_id"] == "TPL-U4" or "phone" in r["how"].lower():
+                continue
+            template, channel = WRITTEN_RULES[rid]
+            named = re.match(r"\W*(UP-[0-9]+)\b", r["who_is_told"].upper())
+            held = draft.get("estimate_held") if rid == "NR-3" else None
+            nxt = o.get("next_update_at")
+            what = {"NR-1": f"Written notice of the planned interruption on {long_date(o['start'])}.",
+                    "NR-3": f"Notice with the estimate of {clock(held)}." if held else "Notice of the loss of supply.",
+                    "NR-4": "Notice with no restoration time" + (f" and the next update at {clock(nxt)}." if nxt else ".")}[rid]
+            out.append({"sent_at": sent_at, "rule_id": rid, "template_id": r["template_id"] or template,
+                        "channel": r["how"] if any(c.isalnum() for c in r["how"]) else channel,
+                        "customers": 1 if named else (o.get("customers_affected") or 0) - len(registered_off(o)), "what": what,
+                        **({"usage_point_id": named.group(1)} if named else {}),
+                        **({"estimated_restoration": held} if rid == "NR-3" else {})})
+        return out
 
     @reg(app, "post", "/outages/{outage_id}/notices/send", "send_outage_notices",
          "Record that the duty manager approved and sent the notices of an outage (change)",
          "Record that a named duty manager approved one saved set of notices and sent it. This is a change for a named person, "
          "held for the duty manager and not for an agent; the wrapper of Customer Outage Notification calls it only after the duty "
          "manager approves. The simulated utility sends nothing real: it records on the outage which version was sent, by whom, "
-         "when, and to which parties. With no version given, the latest saved version is sent. Refused with 409, and nothing "
-         "changed, when no set of notices is saved, when no saved set has the version given, when that version is already "
+         "when, and to which parties. Each written notice of the set, under NR-1, NR-3 or NR-4, is also recorded among the notices "
+         "of the outage, so the notice case asks for it no more. The utility has a date and no clock: a notice carries the latest "
+         "time on the outage's record, and for planned work the utility date at 00:00. A phone call in the set is not recorded as "
+         "made: record_notice_call does that. With no version given, the latest saved version is sent. Refused with 409, and nothing "
+         "changed, when the outage is restored, when no set of notices is saved, when no saved set has the version given, when that version is already "
          "recorded as sent, or when that version holds no notice to send. Refused with 422, and nothing changed, "
-         "when no name is given: blanks are not a name, and neither is the word agent. It "
+         "when no name of a person is given: blanks are not a name, and neither is agent, AI agent or assistant. It "
          "changes no status and restores nothing.")
     def send_outage_notices(body: SendNotices, outage_id: str = out_p):
-        o = outage_or_404(outage_id)
-        sent_by = _name_of(body.sent_by)
-        if not sent_by or sent_by.lower() == "agent":
-            raise HTTPException(422, "The send holds the name of the duty manager who approved and sent the notices, and no name of "
-                                     "a person is given. Nothing was sent or changed.")
-        drafts = o.get("notice_drafts", [])
-        if not drafts:
-            raise conflict(f"No set of notices is saved on {o['id']}. The notices are saved as a draft first and the duty manager "
-                           "approves them. Nothing was sent or changed.")
-        version = body.draft_version or len(drafts)
-        if version > len(drafts):
-            raise conflict(f"{o['id']} has no saved set of notices with version {version}. Nothing was sent or changed.")
-        if any(s["draft_version"] == version for s in o.get("notice_sets_sent", [])):
-            raise conflict(f"Version {version} of the notices of {o['id']} is already recorded as sent. Nothing was changed.")
-        draft = drafts[version - 1]
-        told = [r["who_is_told"] for r in draft["rows"] if r["notice_text"].strip()]
-        if not told:
-            raise conflict(f"Version {version} of the notices of {o['id']} holds no notice to send. Nothing was sent or changed.")
         with st.lock:
+            o = outage_or_404(outage_id)
+            sent_by = decisions.person_named(body.sent_by)
+            if not sent_by:
+                raise HTTPException(422, "The send holds the name of the duty manager who approved and sent the notices, and no name of "
+                                         "a person is given. Nothing was sent or changed.")
+            if o["status"] == "restored":
+                raise conflict(f"{o['id']} is restored: supply was back on {long_time(o['end'])}. No notice is sent for a restored "
+                               "outage. Nothing was sent or changed.")
+            drafts = o.get("notice_drafts", [])
+            if not drafts:
+                raise conflict(f"No set of notices is saved on {o['id']}. The notices are saved as a draft first and the duty manager "
+                               "approves them. Nothing was sent or changed.")
+            version = body.draft_version or len(drafts)
+            if version > len(drafts):
+                raise conflict(f"{o['id']} has no saved set of notices with version {version}. Nothing was sent or changed.")
+            if any(s["draft_version"] == version for s in o.get("notice_sets_sent", [])):
+                raise conflict(f"Version {version} of the notices of {o['id']} is already recorded as sent. Nothing was changed.")
+            draft = drafts[version - 1]
+            told = [r["who_is_told"] for r in draft["rows"] if decisions.written(r["notice_text"])]
+            if not told:
+                raise conflict(f"Version {version} of the notices of {o['id']} holds no notice to send. Nothing was sent or changed.")
+            notices = written_notices(o, draft)
             record = {"draft_version": version, "sent_by": sent_by, "role": "duty manager", "sent_at": now_iso(),
-                      "parties_told": told, "notice_count": len(told)}
+                      "parties_told": told, "notice_count": len(told), "written_notices_recorded": len(notices)}
             o.setdefault("notice_sets_sent", []).append(record)
+            o["notices_sent"].extend(notices)
             st.save()
         return {"applied": True, "kind": "change", "outage_id": o["id"], "sent": record,
                 "message": (f"Version {version} of the notices of {o['id']} is recorded as sent by {sent_by}: "
-                            f"{_plural(len(told), 'notice')}. Nothing real was sent: the utility is simulated.")}
+                            f"{_plural(len(told), 'notice')}. {_plural(len(notices), 'written notice')} recorded on the outage; a phone "
+                            "call is recorded on its own once it is made. Nothing real was sent: the utility is simulated.")}
+
+    # ------------------------------------------------------------ the record of an open outage, kept by the control room
+    def still_open(o: dict, what: str) -> None:
+        if o["status"] == "restored":
+            raise decisions.refused(409, f"{o['id']} is restored: supply was back on {long_time(o['end'])}. {what} is not recorded on a "
+                                         "restored outage.")
+
+    def unplanned_only(o: dict, what: str) -> None:
+        if o["kind"] == "planned":
+            raise decisions.refused(409, f"{o['id']} is planned: its start and end stand in its switching plan. {what} is recorded on "
+                                         "an unplanned outage only.")
+
+    def not_too_late(when: str, what: str) -> None:
+        if when[:10] > today().isoformat():
+            raise decisions.refused(409, f"{what}, {long_time(when)}, is after the utility date {long_date(today().isoformat())}.")
+
+    def not_before(when: str, what: str, first: str, first_words: str) -> None:
+        if when < first:
+            raise decisions.refused(409, f"{what}, {long_time(when)}, is before {first_words}, {long_time(first)}.")
+
+    def noted(note: str) -> dict:
+        return {"note": decisions.written(note)} if decisions.written(note) else {}
+
+    def signed(person: dict, field: str) -> dict:
+        """The name under the field the record has for it, then the staff id, the role and the utility date."""
+        return {field: person["name"], "staff_id": person["staff_id"], "role": person["role"], "recorded_on": person["on"]}
+
+    @reg(app, "post", "/outages/{outage_id}/restoration-steps", "record_restoration_step",
+         "Record customers back on supply in an open outage (change)",
+         "Record one restoration step of an open unplanned outage: when, what was done, the customers back by this step alone and the "
+         "device. This is a change for a named control room engineer (AU-12), and not for an agent. It operates no device and "
+         "changes nothing in the network model. While customers are still off, the outage stays open. When the steps reach the "
+         "customers affected, the outage is restored with the time of this step as its end: the timeline then gives the customer "
+         "minutes and a post-outage review can be saved. The answer gives the step, the customers back and still off, and the "
+         "status. Refused, and nothing changed: with 404 when the outage, the member of staff or the device is not held; with 422 "
+         "when a field is missing or not of its form, or the action is blank; with 409 when the person is not a control room "
+         "engineer, when the outage is restored or planned, when the number of customers off is not known (no device is named on "
+         "the outage), when the device is not on the outage's path or below it, when the time is before the start or the last step "
+         "or after the utility date, when more customers are given than are still off, and when the last customers would be back "
+         "before a call, an estimate or a notice already on the outage's record.")
+    def record_restoration_step(body: RestorationStep, outage_id: str = out_p):
+        with st.lock:
+            o = outage_or_404(outage_id)
+            oid = o["id"]
+            when = read_time(body.at, "The time of the step")
+            action = decisions.needed(body.action, "A step says what was done, and no action is given.").rstrip(".")
+            person = decisions.holder(st, body.recorded_by, CONTROL_ROOM)
+            still_open(o, "A restoration step")
+            unplanned_only(o, "A restoration step")
+            affected = o.get("customers_affected")
+            if affected is None or (o["service"] == "electricity" and not o.get("device_id")):
+                raise decisions.refused(409, f"No device is named on {oid}, so the number of customers off supply is not known. The "
+                                             "triage of the outage comes first.")
+            device = decisions.written(body.device_id).upper() or None
+            if device:
+                check_device(o, device)
+            steps = o["restoration_steps"]
+            not_before(when, "The step", o["start"], f"the start of {oid}")
+            if steps:
+                not_before(when, "The step", max(s["at"] for s in steps), f"the last step on {oid}")
+            not_too_late(when, "The step")
+            off = affected - customers_back(o)
+            if body.customers_restored > off:
+                raise decisions.refused(409, f"{off:,} of the {affected:,} customers of {oid} are still off supply, and the step gives "
+                                             "more than that.")
+            left = off - body.customers_restored
+            if not left:
+                not_before(when, "The step that brings the last customers back", last_on_record(o), f"the last entry on the record of {oid}")
+            step = {"at": when, "action": action, "device_id": device, "customers_restored": body.customers_restored,
+                    **signed(person, "recorded_by"), "device_event_id": None, **noted(body.note)}
+            steps.append(step)
+            if not left:
+                o["status"], o["end"] = "restored", when
+            st.save()
+        return {"applied": True, "kind": "change", "outage_id": oid, "restoration_step": step, "status": o["status"], "end": o["end"],
+                "customers_back": affected - left, "customers_still_off": left,
+                "message": (f"The step is recorded on {oid} by {person['name']}: {_plural(body.customers_restored, 'customer')} back at "
+                            f"{clock(when)}. " + (f"{left:,} of {affected:,} are still off, and the outage stays open." if left else
+                                                  f"All {affected:,} are back, and {oid} is restored on {long_time(when)}."))}
+
+    def check_device(o: dict, device: str) -> None:
+        """A step names the outage's main (water), or a device on the path of the outage's device or below it (electricity)."""
+        water = o["service"] == "water"
+        if device not in (d().get("nw_water_mains", {}) if water else devices()):
+            raise decisions.refused(404, f"The network model holds no {'water main' if water else 'device'} with id {device}.")
+        if water and device != o.get("main_id"):
+            raise decisions.refused(409, f"{device} is not the main of {o['id']}, which is {o.get('main_id') or 'not named'}.")
+        if not water and device not in set(upstream_path(d(), o["device_id"])) | set(downstream(d(), o["device_id"])):
+            raise decisions.refused(409, f"{device} is not on the path of {o['device_id']}, the device of {o['id']}, or below it.")
+
+    @reg(app, "post", "/outages/{outage_id}/phone-calls", "record_notice_call",
+         "Record a phone call to a life-support or priority customer (change)",
+         "Record one phone call made about an open outage to a customer registered for life support, or for water to a priority "
+         "customer: who was called, when, and whether anyone answered. This is a change for a named control room engineer (AU-12), "
+         "and not for an agent. It makes no call. An answered call meets NR-2 or NR-5: the customer's row in the notice case is then "
+         "marked no notice needed, and the answer gives the minutes from the start (exactly 30 is within NR-2). A call nobody "
+         "answered is recorded and does not meet the rule, so the row stays and a later call can be recorded. For a planned outage "
+         "the call is recorded on the day it is made, the utility date. Refused, and nothing changed: with 404 when the outage, the "
+         "member of staff or the usage point is not held; with 422 when a field is missing or not of its form; with 409 when the "
+         "person is not a control room engineer, when no saved set of notices has the version given, when the outage is restored, "
+         "when no device is named on it, when the usage point is not off supply in this outage, when it is registered neither for "
+         "life support nor for priority, when an answered call to it is already recorded, when the time is before the start or not "
+         "after the last call to it, when the time is after the utility date, and, for a planned outage, when the time is not on the "
+         "utility date.")
+    def record_notice_call(body: NoticeCall, outage_id: str = out_p):
+        with st.lock:
+            o = outage_or_404(outage_id)
+            oid = o["id"]
+            uid = decisions.needed(body.usage_point_id, "A call names the usage point called, and none is given.").upper()
+            when = read_time(body.called_at, "The time of the call")
+            person = decisions.holder(st, body.called_by, CONTROL_ROOM)
+            decisions.saved_draft(o, "notice_drafts", body.draft_version, "set of notices")
+            still_open(o, "A phone call")
+            u = up(uid)
+            if not u:
+                raise decisions.refused(404, f"The network model holds no usage point with id {uid}.")
+            water, planned = o["service"] == "water", o["kind"] == "planned"
+            if not water and not o.get("device_id"):
+                raise decisions.refused(409, f"No device is named on {oid}, so who is off supply cannot be told. The triage of the "
+                                             "outage comes first.")
+            off = o.get("usage_points_off", []) if water else [x["id"] for x in usage_points_behind(d(), o["device_id"])]
+            if uid not in off:
+                raise decisions.refused(409, f"{uid} ({u['premises']}) is not "
+                                             + (f"among the usage points off supply in {oid}." if water else
+                                                f"behind {o['device_id']}, the device of {oid}."))
+            if uid not in [x["id"] for x in registered_off(o)]:
+                raise decisions.refused(409, f"{uid} ({u['premises']}) is registered neither for life support nor for priority, so "
+                                             "NR-2 and NR-5 ask for no phone call.")
+            made = answered_calls(o).get(uid)
+            if made:
+                raise decisions.refused(409, f"The phone call to {uid} on {oid} is already recorded, made on {long_time(made['called_at'])}.")
+            if planned and when[:10] != today().isoformat():
+                raise decisions.refused(409, f"The call, {long_time(when)}, is not on the utility date {long_date(today().isoformat())}. "
+                                             "A call about planned work is recorded on the day it is made.")
+            if not planned:
+                not_before(when, "The call", o["start"], f"the start of {oid}")
+            not_too_late(when, "The call")
+            earlier = unanswered_at(o, uid)
+            if earlier and when <= max(earlier):
+                raise decisions.refused(409, f"The call, {long_time(when)}, is not after the last call to {uid} on {oid}, "
+                                             f"{long_time(max(earlier))}, which is recorded already.")
+            call = {"usage_point_id": uid, "called_at": when, **signed(person, "called_by"), "answered": body.answered,
+                    **({"draft_version": body.draft_version} if body.draft_version else {}), **noted(body.note)}
+            o["phone_calls"].append(call)
+            st.save()
+        rule = "NR-5" if water else "NR-2"
+        mins = minutes_between(o["start"], when)
+        within = None
+        if body.answered == "no":
+            words = f"Nobody answered, so {rule} is not met and the call is still owed."
+        elif water:
+            words = "NR-5 is met."
+        elif planned:
+            last = last_day_to_send(o["start"])
+            within = when[:10] <= last
+            words = f"NR-2's last day for the call is {long_date(last)}: " + ("the call is inside the term." if within else "the term was missed.")
+        else:
+            within = mins <= LIFE_SUPPORT_MINUTES
+            words = f"That is {mins} minutes after the start: " + (
+                f"within the {LIFE_SUPPORT_MINUTES} minutes of NR-2." if within else f"later than the {LIFE_SUPPORT_MINUTES} minutes of NR-2.")
+        return {"applied": True, "kind": "change", "outage_id": oid, "phone_call": call, "rule_id": rule,
+                "minutes_from_the_start": None if planned else mins, "within_the_term": within,
+                "message": f"The call to {uid} ({u['premises']}) at {clock(when)} is recorded on {oid} by {person['name']}. {words}"}
+
+    @reg(app, "post", "/outages/{outage_id}/estimates", "set_outage_estimate",
+         "Give an estimate of restoration for an open outage (change)",
+         "Record an estimate of restoration for an open unplanned outage, with when it is given and, where there is one, the time of "
+         "the next update. This is a change for a named control room engineer (AU-12), and not for an agent. Earlier estimates "
+         "are kept. It tells no customer: the answer says whether NR-3 asks for a notice. NR-3 asks for one when no notice has given "
+         "customers a restoration time, and for an update when the estimate is more than 60 minutes from the one the last notice "
+         "gave (exactly 60 needs none). With an estimate held, the area row of the notice case stands under NR-3 "
+         "in place of NR-4. Refused, and nothing changed: with 404 when the outage or the member of staff is not held; with 422 when a "
+         "field is missing or not of its form; with 409 when the person is not a control room engineer, when the outage is restored "
+         "or planned, when the time it is given is before the start, the last estimate or the last restoration step or after the "
+         "utility date, when the estimate or the next update is before the time the estimate is given or more than 14 days after it, "
+         "and when the same estimate given at the same time is already recorded.")
+    def set_outage_estimate(body: NewEstimate, outage_id: str = out_p):
+        with st.lock:
+            o = outage_or_404(outage_id)
+            oid = o["id"]
+            estimate = read_time(body.estimated_restoration, "The estimate")
+            given = read_time(body.given_at, "The time the estimate is given")
+            update = read_time(body.next_update_at, "The time of the next update") if decisions.written(body.next_update_at) else None
+            person = decisions.holder(st, body.given_by, CONTROL_ROOM)
+            still_open(o, "An estimate")
+            unplanned_only(o, "An estimate")
+            what = "The time the estimate is given"
+            not_before(given, what, o["start"], f"the start of {oid}")
+            if o["estimates"]:
+                last = o["estimates"][-1]
+                not_before(given, what, last["given_at"], f"the last estimate on {oid}")
+                if (last["estimated_restoration"], last["given_at"]) == (estimate, given):
+                    raise decisions.refused(409, f"The estimate of {clock(estimate)} given at {clock(given)} is already recorded on {oid}.")
+            if o["restoration_steps"]:
+                not_before(given, what, max(s["at"] for s in o["restoration_steps"]), f"the last restoration step on {oid}")
+            not_too_late(given, what)
+            for value, name in ((estimate, "The estimate"), (update, "The next update")):
+                if value:
+                    not_before(value, name, given, "the time the estimate is given")
+                    if minutes_between(given, value) > ESTIMATE_DAYS * 24 * 60:
+                        raise decisions.refused(409, f"{name}, {long_time(value)}, is more than {ESTIMATE_DAYS} days after the time the "
+                                                     f"estimate is given, {long_time(given)}.")
+            record = {"estimated_restoration": estimate, "given_at": given, **signed(person, "given_by"), **noted(body.note)}
+            o["estimates"].append(record)
+            if update:
+                o["next_update_at"] = update
+            st.save()
+            worked = notice_case(o)["added_by_the_utility"]
+        nr3 = next(r for r in worked["rule_measures"] if r["rule_id"] == "NR-3")
+        moved = worked["estimates_worked_out"][-1]["moved_minutes_from_the_one_before"]
+        return {"applied": True, "kind": "change", "outage_id": oid, "estimate": record, "next_update_at": o["next_update_at"],
+                "moved_minutes_from_the_one_before": moved, "notice_due": nr3.get("notice_due"),
+                "message": (f"The estimate of {clock(estimate)} on {long_date(estimate)}, given at {clock(given)}, is recorded on {oid} by "
+                            f"{person['name']}. " + (f"It is {abs(moved)} minutes {'later' if moved >= 0 else 'earlier'} than the one "
+                                                     "before. " if moved is not None else "") + nr3["sentence"] + " No customer was told.")}
 
     # ------------------------------------------------------------ timeline and review
     @reg(app, "get", "/outages/{outage_id}/timeline", "get_outage_timeline", "Get the timeline of an outage for its review",
@@ -1115,6 +1531,7 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "draft", "outage_id": o["id"], "draft": v,
                 "message": f"Review version {v['version']} is saved on {o['id']} as a draft. The outage itself is unchanged."}
 
+    decisions.rules_read(app, ctx, KEY)
     outage_switching.register(app, ctx)
     outage_reliability.register(app, ctx)
     return app

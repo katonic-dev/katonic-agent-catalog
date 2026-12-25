@@ -15,7 +15,7 @@ from utility_demo.seed_outage_switching import AUTHORISED_PERSONS
 from utility_demo.systems import decisions
 
 PAGE = Path(__file__).resolve().parent.parent / "scenarios" / "staff-and-rules.md"
-BLANKS = ("", " ", "\t", "\n", "\u00a0", "\u200b", " \u00a0\t", "-")
+BLANKS = ("", " ", "\t", "\n", "\u00a0", "\u200b", " \u00a0\t", "-", "\u3164", "\u115f\u1160")
 
 
 def refusal(call, *args, **kwargs):
@@ -87,6 +87,13 @@ def test_text_of_blanks_is_no_text():
     assert decisions.written("\u00a0 The fee is waived.\u200b\n") == "The fee is waived."
     assert decisions.needed(" yes ", "Grounds are needed.") == "yes"
     assert refusal(decisions.needed, "\t", "Grounds are needed.", "Nothing was agreed.") == (422, "Grounds are needed. Nothing was agreed.")
+
+
+def test_a_name_that_is_nobodys_is_no_name():
+    for nobody in (*BLANKS, None, "agent", "AGENT.", "AI agent", "an A I assistant", "bot-7", "\u3164agent"):
+        assert decisions.person_named(nobody) == "", repr(nobody)
+    for name in ("Ines Varga", "Ai Tanaka", "A. Duty Manager", "\u738b\u82b3"):
+        assert decisions.person_named(f" {name}\u200b") == name
 
 
 def test_a_day_is_read_in_its_one_form_or_refused():

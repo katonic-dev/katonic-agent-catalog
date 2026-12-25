@@ -27,5 +27,5 @@ Table heading `Draft status report. For the project sponsor. Not issued.`, colum
 
 #### Refusals and things to know
 
-- A mark or a proposal not in the words above, or no row: 422, nothing saved. A project not held: 404.
+- A mark or a proposal not in the words above, a rule that is not CP-1 to CP-4, or no row: 422, nothing saved. A project not held: 404.
 - A status report is a draft (`save_project_status_report`) with earlier versions kept. Nothing changes a plan, a baseline, a forecast, a budget or an order, and nothing issues the report.

@@ -9,6 +9,7 @@ from fastapi import HTTPException, Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_time
+from . import decisions
 from . import meter_reads
 from . import meter_rollout
 
@@ -34,7 +35,9 @@ def build(ctx: Ctx):
         "has supply) and, for water meters, continuous flow (water has run for 24 hours without stopping). A meter that sent "
         "nothing has no events: that says nothing either way about its supply. The meters and their events only read. The "
         "system saves two drafts, the review of a batch of read exceptions (save_read_exception_review) and the review of a batch of rollout "
-        "exceptions (save_rollout_exception_review); neither changes a meter, an event or a read. " + WORDS_NOTE))
+        "exceptions (save_rollout_exception_review); neither changes a meter, an event or a read. It makes one change, in the "
+        "name of a meter data analyst: the outcome of a read exception (settle_read_exception), which accepts a read, estimates one "
+        "or orders a visit or a check. get_meter_decision_rules gives who may do so. " + WORDS_NOTE))
     st = ctx.store
 
     def d() -> dict:
@@ -112,4 +115,5 @@ def build(ctx: Ctx):
 
     meter_reads.register(app, ctx)
     meter_rollout.register(app, ctx)
+    decisions.rules_read(app, ctx, "meter")
     return app

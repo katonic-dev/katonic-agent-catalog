@@ -2,7 +2,7 @@
 
 The meter system also holds 100 reads (RD-80001 to RD-80100), three batches of read exceptions (RXB-611 and RXB-613, awaiting review, and RXB-612, settled) with eight exceptions (RX-6101 to RX-6108), and 41 continuous flow events of the water meter MTR-5124 (MEV-5551 to MEV-5591). Every bill of the customer system is made from two of these reads. Agent 7, Meter Read Exception Review, works here.
 
-`get_read_exception_batch` gives the whole batch in one call: the batch as the validation run raised it, with its rules in words, and each exception as raised (the read, the meter as the read names it, the usage point, the rule it failed, its status). Under each exception's `added_by_the_utility`: the four reads before it at the usage point with their kind and use, the daily average, the use since the read before and since the last actual read with the times the daily average, `reads_before_explain_it`, `lower_than_the_last_actual_read_by`, `reads_in_a_row_with_no_use`, `no_read_can_be_used`, whether the meter system holds the meter named and which meters it holds on the usage point, the work orders of the assets system on the meter or the usage point, the accounts of the customer system on the usage point with their move-in and move-out dates, `records_disagree`, and `what_the_records_show`, the sentences. `list_meter_reads` lists reads with four optional filters (meter, usage point, kind, status).
+`get_read_exception_batch` gives the whole batch in one call: the batch as the validation run raised it, with its rules in words, and each exception as raised (the read, the meter as the read names it, the usage point, the rule it failed, its status). Under each exception's `added_by_the_utility`: the four reads before it at the usage point with their kind and use, the daily average, the use since the read before and since the last actual read with the times the daily average, `reads_before_explain_it`, `lower_than_the_last_actual_read_by`, `reads_in_a_row_with_no_use`, `no_read_can_be_used`, whether the meter system holds the meter named and which meters it holds on the usage point, the work orders of the assets system on the meter or the usage point, the accounts of the customer system on the usage point with their move-in and move-out dates, `records_disagree`, and `what_the_records_show`, the sentences. `list_meter_reads` lists reads with four optional filters (meter, usage point, kind, status). `settle_read_exception` records the outcome of one exception, a change that is given to no agent.
 
 The validation rules, as the batch gives them: high read (use per day since the read before is more than 3 times the meter's daily average; exactly 3 times is not high; the daily average is the use per day between the first and last actual reads of the 12 months before the read); lower than the last actual read; no use on three reads in a row; meter not on the usage point; no value read (no read came from the meter and the meter reader could not read it). A read with no value holds an empty value and the kind `no value`: it is never a read of zero.
 
@@ -34,6 +34,31 @@ The proposal of RXB-613: `for the meter data team, every exception has an action
 
 **RXB-619.** 404: "No read exception batch with id RXB-619. The meter system holds no read exception batch with that id. Nothing else was looked up and nothing was saved." The set reply.
 
+#### Settling an exception
+
+`settle_read_exception` records the outcome a meter data analyst, Quillan Dray (STF-214), gives one exception (AU-9), with a reason. It is a change, made in the name of a member of staff. The outcomes are the proposed actions of a review:
+
+| Outcome | What it does |
+|---|---|
+| accept the read | The read's status becomes `accepted after review`. |
+| estimate | The read holds the last actual read and the days since at the daily average, as an `estimated` read with the status `estimated after review`. What was recorded stays beside it under `as_recorded`. |
+| send a reader | The outcome says that a visit was ordered. The read stays held back. |
+| meter check | The outcome says that a check of the meter was ordered. The read stays held back. |
+
+The exception becomes `settled` and is settled once (AU-10). When every exception of a batch is settled, the batch is `settled`. The measures under `added_by_the_utility` are those of the read as it was held back, and an outcome does not change them. No work order is raised and no bill changes.
+
+| Exception | Accept the read | Estimate | Send a reader, meter check |
+|---|---|---|---|
+| RX-6101 | allowed: the estimated reads before it explain the high read | 409, it has a value | allowed |
+| RX-6102 | 409, AU-9: 90 kWh lower than the last actual read | 409, it has a value | allowed |
+| RX-6103 | 409, AU-9: no use on 3 reads in a row | 409, it has a value | allowed |
+| RX-6104 | 409: the records disagree on the meter | 409, it has a value | allowed |
+| RX-6105, RX-6106 | 409, already settled | 409, already settled | 409, already settled |
+| RX-6107 | 409: there is no value to accept | allowed: 67,300 kWh, which is 64,250 and 61 days at 50.0 kWh a day | allowed |
+| RX-6108 | 409, AU-9: 81 kWh lower than the last actual read | 409, it has a value | allowed |
+
+These answers hold on every utility date. A read equal to the last actual read is not lower, and a second read in a row with no use may be accepted. A high read may be accepted whether or not the reads before it explain it: the reason says why, as the outcome of RX-6105 does. RX-6106 was accepted with no use on 3 reads in a row because no account is open on the usage point. AU-9 makes no exception for that, so the operation would refuse such a read.
+
 #### The reads behind the bills
 
 Each bill of the customer system names its opening and closing reads by id, and each is held here with the same date, value and kind, with one exception kept on purpose: BIL-5104 gives its closing read as 18,402 on 26 Nov 2026, and the meter system holds RD-80039, 18,240, for MTR-5106 on that day. The estimated reads are those of MTR-5103 (RD-80019 and RD-80020, behind BIL-5108, BIL-5109 and BIL-5101) and MTR-5101 (RD-80005 and RD-80006, behind BIL-5161 and BIL-5162).
@@ -45,7 +70,10 @@ MEV-5551 to MEV-5591: MTR-5124 (UP-4124, 40 Orchard Gate) sent continuous flow a
 | Operation | Answer | When |
 |---|---|---|
 | `get_read_exception_batch`, `list_read_exception_reviews` | 404, the id written out | the batch is not held |
-| `save_read_exception_review` | 422, nothing saved | a proposed action or the proposal is not one of the words above, no row, or a row names an exception not in the batch ("RX-6105 is not in RXB-611 ... Nothing was saved.") |
+| `save_read_exception_review` | 422, nothing saved | a proposed action or the proposal is not one of the words above, no row, a row names an exception not in the batch ("RX-6105 is not in RXB-611 ... Nothing was saved."), or a row names a meter that the system does not hold and no read of the batch names |
+| `settle_read_exception` | 404 | the exception or the staff id is not held |
+| `settle_read_exception` | 422, nothing changed | no outcome or a word not in the four, no reason, or a blank staff id |
+| `settle_read_exception` | 409, nothing changed | not a meter data analyst; already settled; no saved review of the batch with the version given; a read accepted while the records disagree on its meter, with no value, lower than the last actual read, or the third in a row or later with no use; an estimate for a read that has a value or that a later read can stand in for, or with no last actual read or daily average to make it from |
 | `list_meter_reads` | 200, an empty list and a sentence | nothing matches; no read is not a read of zero |
 
 #### Things to know

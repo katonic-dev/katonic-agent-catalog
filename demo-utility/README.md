@@ -14,11 +14,11 @@ The agents of [the utilities pack](../utilities/README.md) are built against the
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 in all), the named usage points with their meters and life-support registration, two water supply zones with their mains, one gas pressure area with its governors; for a device, the path to the substation, what it feeds and the customers behind it | 14 |
-| outage | `/outage` | Outages with their calls, the control system's device events, the crews sent, the estimates, the notices and phone calls, the restoration steps and the crew's recorded cause; the notice rules NR-1 to NR-6 and templates TPL-U1 to TPL-U4; the post-outage review format; switching plans and the switching rules | 24 |
-| assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 25 |
-| meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters; the readings of each meter and the read exceptions the validation rules raised, in batches | 12 |
-| customer | `/customer` | Customers, accounts on the usage points of the network model, bills with their lines and the reads they were made from, payments, the tariffs and service terms TS-1 to TS-14, payment arrangement requests, the arrangement policy PA-1 to PA-6 and the hardship register, with each bill's comparison and each request's measure against the policy worked out | 18 |
+| network | `/network` | Three zone substations, five 11 kV feeders and the devices on them, 15 distribution transformers with the customers behind each (1,177 in all), the named usage points with their meters and life-support registration, two water supply zones with their mains, one gas pressure area with its governors; for a device, the path to the substation, what it feeds and the customers behind it | 16 |
+| outage | `/outage` | Outages with their calls, the control system's device events, the crews sent, the estimates, the notices and phone calls, the restoration steps and the crew's recorded cause; the notice rules NR-1 to NR-6 and templates TPL-U1 to TPL-U4; the post-outage review format; the rules for deciding and the staff who hold each role; switching plans and the switching rules | 30 |
+| assets | `/assets` | The asset register of poles with their condition, the crews with their depot and skills, the materials with the stock at each depot, and the work orders with their asset, crew, materials, switching plan and outage worked out | 28 |
+| meter | `/meter` | Meters, one for each usage point of the network model, and their events: last gasp, power restored, power present, and continuous flow for water meters; the readings of each meter and the read exceptions the validation rules raised, in batches | 14 |
+| customer | `/customer` | Customers, accounts on the usage points of the network model, bills with their lines and the reads they were made from, payments, the tariffs and service terms TS-1 to TS-14, payment arrangement requests, the arrangement policy PA-1 to PA-6 and the hardship register, with each bill's comparison and each request's measure against the policy worked out | 25 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -28,8 +28,8 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 
 - The utility has a pinned date and no clock. Every date and time in the data is built from `UTILITY_TODAY`; the right answers are written for `2026-11-30`.
 - The system does the sums: customers behind a device, minutes, customer minutes, working days, shortfalls and headroom are returned as figures, each with a sentence where a rule turns on it.
-- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A change needs a named person and is refused with 409 when its precondition fails.
-- The members of staff who may decide, each with a staff id and roles, and the rules for deciding AU-1 to AU-13 are the same for every system. No operation changes them. [SCENARIOS.md](SCENARIOS.md) lists both.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A change is made in the name of a member of staff, is given to no agent, and is refused with 409 when a rule or the record forbids it.
+- The members of staff who may decide, each with a staff id and roles, and the rules for deciding AU-1 to AU-13 are the same for every system. No operation changes them. [SCENARIOS.md](SCENARIOS.md) lists both, with every operation that changes a record, who makes it and its cases.
 - The network model holds the normal state of each device. A device opened or closed during an outage or for planned work is a record of the outage system.
 
 ### Network
@@ -46,15 +46,19 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 - NR-1's last day to send is the latest working day that leaves 4 working days after it, up to and including the day the work starts, with the holidays of Meridia passed over. A notice on the last day is inside the term.
 - NR-2: a call exactly 30 minutes after the start is within. NR-3: a move of exactly 60 minutes needs no update.
 - Customer minutes interrupted are the sum over the restoration steps of customers back times minutes from the start.
-- `send_outage_notices` is a change for a named duty manager, refused with 409 when no draft is saved or the draft holds no notice, and with 422 when no name is given; it sends nothing real.
+- `send_outage_notices` is a change for a named duty manager, refused with 409 when the outage is restored, no draft is saved or the draft holds no notice, and with 422 when no name is given; it sends nothing real. Its written notices are recorded on the outage, so the notice case asks for them no more.
+- `record_restoration_step`, `record_notice_call` and `set_outage_estimate` are changes for a control room engineer named by staff id (AU-12). The step that brings the last customers back restores the outage. A call nobody answered does not meet NR-2 or NR-5.
+- NR-3 measures an update from the estimate the last notice gave customers to the estimate held.
 - The network model holds only normal states; a device opened or closed in an outage is an outage record.
 
 ### Outage: switching plans
 
 - The read of a switching plan measures all eight rules: devices not in the network model (SR-1), isolation points without an earth and earth steps after the permit step (SR-2), the skills of the permit holder's crew in the asset register (SR-3), the closing order against the reverse of the opening order (SR-4), the plan's count of customers off against the model's (SR-5, only exactly equal figures meet it; different figures stand as disagree), the life-support usage points off supply that the plan does not name with a backup (SR-6), a planned outage under the plan that covers the window (SR-7, an outage exactly the length of the window covers it), and the checker against the author and the authorised persons (SR-8).
 - The rules cover the electricity network only. A gas or water plan (SWP-8003) gets "rules silent" for every rule, with the system's sentence.
-- A plan's steps are records of the outage system. Nothing in a plan, its read or its review changes the network model, which keeps only each device's normal state.
-- A review is a draft of eight rows, one per rule, stored in rule order; a rule left out or given twice is refused with 422 and names the rules. No operation approves a plan, issues a permit or operates a device.
+- A plan's steps are records of the outage system. Nothing in a plan, its read, its review or its decision changes the network model, which keeps only each device's normal state.
+- A review is a draft of eight rows, one per rule, stored in rule order; a rule left out or given twice is refused with 422 and names the rules. A review approves nothing, and no operation issues a permit or operates a device.
+- `decide_switching_plan` is a change for a named control engineer who is not on the plan, or for the control manager with grounds where the rules are silent. A plan is approved only when each of SR-1 to SR-8 is met, and is decided once.
+- `schedule_planned_outage` is a change for a named switching planner or control engineer. It puts the planned outage of SR-7 on file, with the plan's window and the network model's customers, while the notice term of NR-1 can still be kept.
 - Arrivals: `switching-plan` adds SWP-8051 onwards from three rotating templates. Each names no planned outage yet, so SR-7 is not met and every other rule is met.
 
 ### Assets and work
@@ -62,15 +66,16 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 - The asset register holds the poles (PL-3301 to PL-3312). Transformers, switchgear, water mains and gas governors are read from the network model and a meter from the meter system, never copied. An id held nowhere gets the system's sentence that the register holds no such asset, and the work order and the register disagree (WO-9004, PL-3399).
 - The read of a work order works out the skills the work needs that the crew lacks, each material's shortfall at the crew's depot (never below 0; stock equal to the need leaves none short), whether the work needs the network made dead and names no switching plan, the earlier work orders on the same asset, and the outage it came from. `points_worked_out` gives each point a standing in the words of the summary's marks.
 - WO-9010 (completed meter exchange at UP-4116, MTR-5116 removed, MTR-5199 fitted) gives what the meter system holds for each meter: it keeps MTR-5116 on UP-4116 and holds no MTR-5199, on purpose.
-- A summary is a draft; nothing schedules work, assigns a crew or moves stock.
-- Arrivals: `work-order` adds WO-9051 onwards from three rotating templates, each with every point ready.
+- A summary is a draft and schedules nothing. No operation moves stock between depots.
+- `schedule_work_order` is a change for a named work planner: a crew and a working day, from the utility date to 365 days after it. The asset, crew skills, materials and switching plan points must be ready for that crew, a switching plan must be approved and cover the day, and a crew has one work order a day. The materials are reserved at the crew's depot and count as taken for every other work order.
+- Arrivals: `work-order` adds WO-9051 onwards from three rotating templates, each with every point ready. `material-delivery` puts one MAT-14 in stock at Marlow Reach, which makes WO-9003 ready.
 
 ### Meter data
 
 - `get_meter` gives the meter with every event it sent, oldest first, and the usage point from the network model.
 - No event from a meter says nothing either way about supply.
 - MTR-5116 stays on UP-4116 and MTR-5199 is not held, although work order WO-9010 records the exchange: the disagreement is on purpose for group 2.
-- The meters and events only read. The system saves two drafts, the review of a read exception batch (`save_read_exception_review`) and the review of a rollout exception batch (`save_rollout_exception_review`).
+- The meters and events only read. The system saves two drafts, the review of a read exception batch (`save_read_exception_review`) and the review of a rollout exception batch (`save_rollout_exception_review`), and makes one change, the outcome a meter data analyst gives a read exception (`settle_read_exception`).
 
 ### Customer
 
@@ -78,7 +83,8 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 - `get_arrangement_request` measures the account against PA-1 to PA-6, each with a standing and a sentence, and works out the options for 6, 12 and 26 fortnightly instalments; the last instalment takes the rounding, the TS-11 fee of USD 10.00 is added to the first where it applies, and the first falls on the date asked when within 14 days, otherwise on the 14th day. A balance of exactly USD 50.00 may be paid by arrangement.
 - `search_tariff_sections` matches any word, a plural matches its singular, and lists all fourteen sections when empty. The same texts are documents in `utilities/library/tariffs/`, written by `tools/make_tariff_documents.py` and kept in step by `tests/test_tariff_documents.py`.
 - Every bill is made from two reads the meter system holds, priced from its account's tariff section. BIL-5104's closing read (18,402) differs from the meter system's (18,240) on purpose.
-- An explanation or an assessment is a draft; nothing changes a bill, gives a credit, agrees an arrangement, waives a fee or disconnects anyone.
+- An explanation, an assessment and a corrected bill are drafts (`save_bill_explanation`, `save_arrangement_assessment`, `save_bill_correction`). The system works a corrected bill out from the meter system's reads; the caller gives no figure.
+- A change is made in the name of a member of staff and is given to no agent. `decide_arrangement_request` agrees a request on one of the system's options, or declines it. `record_account_payment` sets a payment against the oldest bill first. `approve_bill_correction` puts a corrected bill in place of the one issued and keeps the first one beside it. `get_customer_decision_rules` says who may make them. No operation waives a fee or gives a credit of its own.
 - Arrivals: `high-bill-enquiry` logs an enquiry on BIL-5162, BIL-5164 and BIL-5167 in turn and gives the bill's id as its item id; `arrangement-request` adds PAR-7151 onwards from three rotating templates (exactly USD 50.00 owed; no first date asked; monthly instalments asked).
 
 ### Meter reads
@@ -87,7 +93,8 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 - RX-6107 (RXB-613) is the case for the action estimate: a read day with no value (the reader recorded no access, no read came from the meter) and no later read, so `no_read_can_be_used` is true.
 - High read: more than 3 times the daily average; exactly 3 times is not high. A held-back read is not counted in the daily average.
 - MTR-5116 stays on UP-4116 and MTR-5199 is not a meter the meter system holds; the read of RX-6104 is held under MTR-5199 as the reader wrote it, and WO-9010 records the exchange. The three disagree on purpose.
-- A review is a draft; nothing accepts, estimates or edits a read or sends anyone. It is saved with `save_read_exception_review`.
+- A review is a draft, saved with `save_read_exception_review`: it accepts, estimates or edits no read and sends no one.
+- `settle_read_exception` is a change in the name of a meter data analyst: accept the read, estimate, send a reader or meter check. It refuses to accept a read lower than the last actual read, a third read in a row with no use, a read with no value and a read whose records disagree, and it estimates only a read with no value. An exception is settled once, and its batch when the last one is.
 - No arrival: the batch is started by a clock each morning.
 
 ### Assets condition
@@ -112,8 +119,9 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 ### Network connections
 
 - The read of an application measures each checklist item: each document supplied (met) or not (not met); the load against the headroom of the transformer named to supply it, rating less peak load (a load exactly equal to the headroom fits); and any electricity usage point the network model holds at the same address, matched word for word ignoring case and punctuation (disagree); each usage point at the address comes with whether it is registered for life support. A usage point of another service at the address is listed and does not count.
-- The headroom is measured against the recorded peak load alone; other applications not yet connected are not taken off it.
-- A check is a draft; nothing approves a connection, quotes a charge or changes the network model. The network system saves two drafts: the connection check (`save_connection_check`) and the loss review of a month's water balance (`save_loss_review`).
+- The headroom of CL-5 is measured against the recorded peak load alone; other applications not yet connected are not taken off it. Where approved applications name the same transformer, the read also gives their loads and the headroom they leave.
+- A check is a draft and approves nothing. No operation quotes a charge or changes the network model. The network system saves two drafts: the connection check (`save_connection_check`) and the loss review of a month's water balance (`save_loss_review`).
+- `decide_connection_application` is a change for a named connections engineer: approve, send to a network study, or return with reasons. An application is approved only when each of CL-1 to CL-6 is met and its load fits what approved applications have left of the headroom, and is decided once.
 - Arrivals: `connection-application` adds NC-8151 onwards from three rotating templates.
 
 ### Assets vegetation
@@ -132,7 +140,8 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 
 - The read of a request checks each point of isolation (locked off and earthed), the permit holder's authorised person card, each worker's cards against the competencies the work needs (in date on the planned start; a card that expires that day is in date) and the method statement.
 - A person whose competency record is not held cannot be told.
-- A permit check is a draft; nothing issues a permit or applies an isolation.
+- A permit check is a draft and issues no permit. No operation applies an isolation.
+- `issue_contractor_permit` is a change for a named permit issuer: issue the permit, or refuse it with reasons. A permit is issued only when every check of PW-1 to PW-4 is in place, and a request is decided once.
 
 ### Meter rollout
 
@@ -142,7 +151,9 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 ### Customer disconnection
 
 - The read of a proposal measures each protection rule: life support (a register that has not answered cannot be told), an arrangement kept (a broken one protects nothing), an open dispute, and the notices with the days from the final notice to the proposed date (at least 14).
-- A disconnection review is a draft; nothing disconnects anyone or sends a notice.
+- A disconnection review is a draft; no operation disconnects anyone or sends a notice.
+- `decide_disconnection_proposal` is a change in the name of the credit manager: approve, give a later date or withdraw. It is refused while a rule protects the household, cannot be told or finds the notice short, and a proposal is decided once.
+- Arrivals: `register-answer` brings the life support register's answer for DCN-4105: not registered, so every rule is clear.
 
 ### Assets capital
 
@@ -197,7 +208,9 @@ These routes need the key.
 - `POST /admin/simulate/connection-application` makes one new item arrive in the network system and tells every subscriber: `{"message": "...", "event_type": "connection-application", "item_id": "...", "system": "network", "demo_data": true}`.
 - `POST /admin/simulate/high-bill-enquiry` makes one new item arrive in the customer system and tells every subscriber: `{"message": "...", "event_type": "high-bill-enquiry", "item_id": "...", "system": "customer", "demo_data": true}`.
 - `POST /admin/simulate/inspection-round-closed` makes one new item arrive in the assets system and tells every subscriber: `{"message": "...", "event_type": "inspection-round-closed", "item_id": "...", "system": "assets", "demo_data": true}`.
+- `POST /admin/simulate/material-delivery` makes one new item arrive in the assets system and tells every subscriber: `{"message": "...", "event_type": "material-delivery", "item_id": "...", "system": "assets", "demo_data": true}`.
 - `POST /admin/simulate/outage` makes one new item arrive in the outage system and tells every subscriber: `{"message": "...", "event_type": "outage", "item_id": "...", "system": "outage", "demo_data": true}`.
+- `POST /admin/simulate/register-answer` makes one new item arrive in the customer system and tells every subscriber: `{"message": "...", "event_type": "register-answer", "item_id": "...", "system": "customer", "demo_data": true}`.
 - `POST /admin/simulate/switching-plan` makes one new item arrive in the outage system and tells every subscriber: `{"message": "...", "event_type": "switching-plan", "item_id": "...", "system": "outage", "demo_data": true}`.
 - `POST /admin/simulate/work-order` makes one new item arrive in the assets system and tells every subscriber: `{"message": "...", "event_type": "work-order", "item_id": "...", "system": "assets", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.

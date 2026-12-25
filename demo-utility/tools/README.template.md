@@ -24,8 +24,8 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 
 - The utility has a pinned date and no clock. Every date and time in the data is built from `UTILITY_TODAY`; the right answers are written for `2026-11-30`.
 - The system does the sums: customers behind a device, minutes, customer minutes, working days, shortfalls and headroom are returned as figures, each with a sentence where a rule turns on it.
-- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A change needs a named person and is refused with 409 when its precondition fails.
-- The members of staff who may decide, each with a staff id and roles, and the rules for deciding AU-1 to AU-13 are the same for every system. No operation changes them. [SCENARIOS.md](SCENARIOS.md) lists both.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A change is made in the name of a member of staff, is given to no agent, and is refused with 409 when a rule or the record forbids it.
+- The members of staff who may decide, each with a staff id and roles, and the rules for deciding AU-1 to AU-13 are the same for every system. No operation changes them. [SCENARIOS.md](SCENARIOS.md) lists both, with every operation that changes a record, who makes it and its cases.
 - The network model holds the normal state of each device. A device opened or closed during an outage or for planned work is a record of the outage system.
 
 {things}

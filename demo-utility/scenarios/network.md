@@ -1,6 +1,6 @@
 ## Network (system: network)
 
-The network model is fixed: no case and no operation changes it, and it holds no date. The network system saves two drafts, a connection check (`save_connection_check`) and a loss review (`save_loss_review`), both in the parts below; neither changes the model. It holds the normal state of each device. A device opened or closed during an outage or for planned work is a record of the outage system.
+The network model is fixed: no case and no operation changes it, and it holds no date. The network system saves two drafts, a connection check (`save_connection_check`) and a loss review (`save_loss_review`), and makes one change, the decision on a connection application (`decide_connection_application`), all in the parts below; none of them changes the model. It holds the normal state of each device. A device opened or closed during an outage or for planned work is a record of the outage system.
 
 ### The electricity network
 

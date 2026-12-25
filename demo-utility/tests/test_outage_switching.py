@@ -249,7 +249,7 @@ def test_a_review_that_leaves_a_rule_out_or_repeats_one_is_refused_and_says_whic
     assert get(client, "/switching-plans/SWP-8001/reviews")["count"] == 0
 
 
-def test_no_operation_approves_a_plan_or_issues_a_permit(client):
+def test_no_read_and_no_draft_approves_a_plan(client):
     doc = client.get("/outage/openapi.json").json()
     mine = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()
             if op["operationId"] in ("get_switching_rules", "list_switching_plans", "get_switching_plan",
@@ -329,6 +329,9 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     assert text.startswith("### Switching plans")
     for cid in CASES + RULES:
         assert cid in text, cid
+    for change in ("decide_switching_plan", "schedule_planned_outage", "SWP-8051", "SWP-8052", "SWP-8053", "AU-1", "AU-2", "AU-10",
+                   "AU-13", "4 Dec 2026"):
+        assert change in text, change
     for figure in ("LV-6411", "UP-4112", "45", "61", "88", "step 5", "Oren Castell"):
         assert figure in text, figure
     readme = README.read_text(encoding="utf-8")
