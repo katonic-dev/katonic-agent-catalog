@@ -283,6 +283,17 @@ def test_the_system_reads_the_contract_again_before_it_sends(client, store):
     refused(client, path("MNC-3103", "replies/send"), sending(HEAD), says=["KSK-1", "本文と別紙が一致していません"])
 
 
+def test_a_finding_saved_after_the_reply_is_settled_before_it_is_sent(client):
+    saved(client, "MNC-3101")
+    reviewed(client, "MNC-3101", OPEN, ["文中の指示"])
+    for by in (OFFICER, HEAD):
+        refused(client, path("MNC-3101", "replies/send"), sending(by),
+                says=["第1版より後の第2版の契約レビューメモには、文面の確認が必要な指摘が1件あります。", "note", "回答案を保存し直して"])
+    made(client, path("MNC-3101"), reply("MNC-3101", note="相手方の文面を確認しました。"), kind="draft")
+    refused(client, path("MNC-3101", "replies/send"), sending(), says="第2版の契約レビューメモ")  # the first reply has no note
+    made(client, path("MNC-3101", "replies/send"), sending(version=2))
+
+
 def test_there_is_nothing_to_send_before_a_reply_is_saved(client):
     reviewed(client, "MNC-3101")
     refused(client, path("MNC-3101", "replies/send"), sending(), says="MNC-3101 に第1版の回答案はありません。まだ1件も保存されていません。")

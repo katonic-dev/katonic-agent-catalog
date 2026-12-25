@@ -228,7 +228,8 @@ def test_a_sign_the_rules_name_sends_a_ticket_up_even_under_another_proposal(cli
     made(client, path("TOI-7101"), remedy("無償修理", by=HEAD))
 
 
-@pytest.mark.parametrize("sign", ["事故、社外への申し出", "事故。", "社外への 申し出", "「事故」の疑い"])
+@pytest.mark.parametrize("sign", ["事故、社外への申し出", "事故。", "社外への 申し出", "「事故」の疑い", "社外への申出",
+                                  "事\u200b故", "社外への\u2060申し出"])
 def test_a_sign_written_off_the_list_still_sends_a_ticket_up(client, sign):
     noted(client, "TOI-7101", WITHIN, sign=sign, mark="要確認")
     body = remedy("無償修理", note="お客様に確認した。")
@@ -239,11 +240,23 @@ def test_a_sign_written_off_the_list_still_sends_a_ticket_up(client, sign):
     refused(client, path("TOI-7101", "closing"), {"closed_by": OFFICER}, says=("MNE-1802", "AST-5"))
 
 
-@pytest.mark.parametrize("sign", ["誤使用の事情。", "誤使用の 事情", "誤使用の事情、事故"])
+@pytest.mark.parametrize("sign", ["誤使用の事情。", "誤使用の 事情", "誤使用の事情、事故", "誤使用", "誤使\u200b用の事情"])
 def test_misuse_written_off_the_list_still_waits_for_the_inspection(client, sign):
     noted(client, "TOI-7109", sign=sign)
     refused(client, path("TOI-7109"), remedy("無償修理", by=HEAD), says=("誤使用の事情", "AST-3", "inspection"))
     made(client, path("TOI-7109"), remedy("無償修理", by=HEAD, inspection=DEFECT))
+
+
+def test_a_sign_that_names_none_of_the_list_is_not_saved(client):
+    """A sign the system cannot place would switch off the supervisor and the inspection, so the note is not saved."""
+    body = {"rows": [{"item": "ASK-1 保証期間", "what_the_records_show": "照合の結果。", "mark": "保証期間内"}], "proposal": WITHIN}
+    finding = {"record": "TOI-7101", "quote": "引用", "mark": "要確認", "finding": "説明。"}
+    for sign in ("火災", "誤用", "社外への申立て", "事\ufe0f故"):
+        refused(client, path("TOI-7101", "reviews"), {**body, "findings": [{**finding, "sign": sign}]}, 422,
+                says="規程が挙げる事情は、なし、誤使用の事情、事故、社外への申し出のいずれかで書いてください")
+    for sign in ("", "\u3000", "\u200b", "なし", "なし。"):
+        made(client, path("TOI-7101", "reviews"), {**body, "findings": [{**finding, "sign": sign}]}, kind="draft")
+    assert get(client, "/tickets/TOI-7101/actions")["goes_to_the_supervisor"] == {"yes": False, "why": []}
 
 
 def test_possible_misuse_waits_for_the_engineers_inspection(client):
