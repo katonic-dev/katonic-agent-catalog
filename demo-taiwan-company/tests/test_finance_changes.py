@@ -8,6 +8,7 @@ import pytest
 from change_helpers import BLANKS, company_on, held, made, refused, word_problems
 from conftest import H
 from taiwan_company.seed import build_all
+from taiwan_company.systems.finance import MOST_LINES, line_numbers
 
 DATES = ["2026-12-25", "2026-12-31", "2027-01-01", "2027-01-31", "2027-02-28", "2027-04-01", "2027-08-15", "2027-12-31",
          "2028-01-01", "2028-02-29", "2028-03-01", "2028-04-02", "2028-09-30", "2028-12-31"]
@@ -143,6 +144,31 @@ def test_a_finding_blocks_only_when_it_names_the_line_and_another_category(clien
     reviewed(client, "FYD-5106", [finding("FYD-5106", "無需提示", line, category)])
     r = client.post(path("FYD-5106", "decision"), json=decision("RNE-1000"), headers=H)
     assert r.status_code == (409 if blocks else 200), r.text
+
+
+@pytest.mark.parametrize("text, lines", [
+    ("第1行（住宿費，2晚）", "1"), ("第2行（通訊費，1月）", "2"), ("第1行(交通費)、第3行(通訊費，2次)", "1 3"), ("住宿費（第1行）", "1"),
+    ("第1行 住宿費 2晚", "1"), ("第1行，2 晚", "1"), ("1 晚餐", "1"), ("第2行，1-3晚", "2"), ("第二行，十一月三日", "2"),
+    ("第2行，11月3日", "2"), ("第3行，1,002元", "3"), ("FYD-5103 第2行", "2"), ("無", ""), ("2晚", ""),
+    ("第一或第二行", "1 2"), ("1或3", "1 3"), ("第一行或三", "1 3"),
+    ("1-3", "1 2 3"), ("1～3", "1 2 3"), ("1–3", "1 2 3"), ("第1行至第3行", "1 2 3"), ("第一至三行", "1 2 3"),
+    ("第一行到第三行", "1 2 3"), ("第1、3-5行", "1 3 4 5"), ("3-1", "1 3"), ("第九至十一行", "9 10 11")])
+def test_the_line_of_a_finding_gives_its_line_numbers_only(text, lines):
+    assert line_numbers(text) == set(lines.split())
+
+
+def test_a_range_ends_at_the_most_lines_a_claim_can_be_asked_about():
+    assert len(line_numbers("1-" + "9" * 5000)) <= MOST_LINES + 1
+
+
+def test_the_label_of_a_line_blocks_that_line_and_a_range_every_line_in_it(client, store):
+    label = read(client, "/finance/claims/FYD-5101/review")["added_by_the_company"]["line_measures"][0]["sentence"].split("報銷金額")[0]
+    assert label.startswith("第1行（住宿費，2晚")
+    made(client, path("FYD-5101", "decision"), decision("RNE-1101", reviewed(client, "FYD-5101", [
+        finding("FYD-5101", "無需提示", label, "住宿費")])))
+    version = reviewed(client, "FYD-5103", [finding("FYD-5103", "無需提示", "1-3", "通訊費")])
+    refused(client, store, path("FYD-5103", "decision"), decision("RNE-1000", version), 409,
+            *(f"判斷第{n}行的類別為通訊費" for n in (1, 2, 3)))
 
 
 def test_a_raised_finding_needs_a_note_to_approve(client, store):
