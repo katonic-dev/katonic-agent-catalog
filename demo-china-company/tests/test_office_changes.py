@@ -186,6 +186,23 @@ def test_a_document_signed_on_the_first_of_january_is_numbered_in_the_new_year()
         assert set(standings(client, "GWD-4101").values()) <= MEETS
 
 
+@pytest.mark.parametrize("day, january", [("2027-01-01", 1), ("2027-01-02", 2), ("2027-01-03", 3), ("2028-01-02", 2)])
+def test_a_draft_dated_in_the_year_before_its_signing_is_numbered_from_one(day, january):
+    """The one exception to the results on the page: on 1 January every draft, on 2 January the drafts dated two days
+    back, GWD-4106 and the corrected copy of GWD-4102."""
+    with company_on(day) as (client, store):
+        corrected, year = arrive(client, "corrected-document-submitted"), day[:4]
+        for ident, by, last in (("GWD-4101", MANAGER, 1), ("GWD-4108", MANAGER, 1), ("GWD-4106", LAWYER, 2),
+                                (corrected, "LCE-1101", 2)):
+            sign(client, ident, by, [RAISED], "已核对。")
+            number = read(client, f"/documents/{ident}/progress")["registration"]["number_to_give"]
+            assert number.endswith(f"〔{year}〕1号") == (january <= last), (day, ident, number)
+            if january <= last:
+                refused(client, store, registration(ident), {"registered_by": CLERK}, 409, number, HEAD)
+        assert made(client, registration("GWD-4106"), {"registered_by": HEAD})["entry"]["number"] == (
+            f"澜川法〔{year}〕{1 if january <= 2 else 8}号")
+
+
 # ------------------------------------------------------------ odd input, reset
 
 GOOD = [(signing, {"signed_by": MANAGER, "check_version": 1}), (registration, {"registered_by": CLERK})]

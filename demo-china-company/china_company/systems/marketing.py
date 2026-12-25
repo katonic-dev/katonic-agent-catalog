@@ -572,8 +572,9 @@ def build(ctx: Ctx):
         if body.findings is not None:
             payload["findings"] = [f.model_dump() for f in body.findings]
         v = st.add_draft(x, DRAFTS_FIELD, payload, body.drafted_by)
+        kept = "未发布，未排期，未审核。" if x["status"] == WAITING else f"状态仍为{x['status']}，未发布。"
         return {"applied": True, "kind": "draft", "copy_id": x["id"], "draft": v,
-                "message": f"第{v['version']}版校核意见已作为草稿保存在 {x['id']} 上。文案草稿本身保持原样，未发布，未排期，未审核。"}
+                "message": f"第{v['version']}版校核意见已作为草稿保存在 {x['id']} 上。文案草稿本身保持原样，{kept}"}
 
     @reg(app, "get", "/copies/{copy_id}/progress", "get_copy_progress", "读取一份文案草稿的办理进度",
          "读取一份文案草稿在审核和排期上办到哪一步：状态；登记的审核人；可以退回文案的人员（may_return）；最新一版校核意见的版本号、是否"

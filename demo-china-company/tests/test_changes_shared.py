@@ -244,6 +244,37 @@ def test_a_change_says_what_it_refuses(client):
             assert "未变更任何内容" in op["description"] or "未发出任何内容" in op["description"], op["operationId"]
 
 
+def test_a_change_that_rests_on_a_saved_version_says_there_may_be_none(client):
+    """The refusal for a record with nothing saved on it is named beside the one for a version that is not the latest."""
+    found = 0
+    for _, op, schema in writes(client):
+        if any(k.endswith("_version") for k in schema["properties"]):
+            found += 1
+            assert re.search("还没有保存(审查意见|审核意见|校核意见|处理意见|澄清函|回复)", op["description"]), op["operationId"]
+    assert found == 10
+
+
+def test_the_422_of_a_change_names_its_causes(client):
+    said = {op["operationId"]: op["description"] for _, op, _ in writes(client)}
+    for name, causes in {
+        "save_bid_clarification": ("没有写问题", "引文少于4个字", "条目不是 ZBR-1 至 ZBR-8 或“无”"),
+        "decide_bid": ("所列依据不是 ZBR-1 至 ZBR-8 或 ZBL-1",),
+        "decide_ticket_request": ("金额不大于零", "超过两位小数"),
+    }.items():
+        for words in causes:
+            assert words in said[name], (name, words)
+
+
+def test_a_list_that_keeps_finished_records_does_not_call_them_waiting(client):
+    said = {op["operationId"]: (op["summary"], op["description"]) for _, _, op, _ in operations(client)}
+    for name, single, summary, statuses in (("list_contracts", "get_contract", "列出合同", ("待审查", "已回复")),
+                                            ("list_documents", "get_document", "列出公文草稿", ("待校核", "已签发", "已登记"))):
+        assert said[name][0] == summary
+        for status in statuses:
+            assert status in said[name][1] and status in said[single][1], (name, status)
+    assert "成文日期为签发之日" in said["get_document"][1] and "登记时所编的字号" in said["get_document"][1]
+
+
 def test_no_agent_of_the_pack_holds_a_change(client):
     if not AGENTS.is_dir():
         pytest.skip("the agent folders of the china pack are not next to this copy of the company")

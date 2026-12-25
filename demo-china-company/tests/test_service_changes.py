@@ -273,7 +273,7 @@ def test_the_first_reply_is_sent_as_saved_and_sets_the_time_of_the_first_reply(c
     assert ticket["first_reply_at"] == f"{TODAY}T10:30" and ticket["status"] == "待处理"
     assert review(client, "LCK-7102")["added_by_the_company"]["standing_by_topic"]["SHR-8"] == "已按期答复"
     shown = progress(client, "LCK-7102")["replies"]
-    assert shown["sent"] == [entry] and "已经发出" in shown["cannot_be_sent"][0]
+    assert shown["sentence"].startswith("已发出1次回复。") and shown["sent"] == [entry] and "已经发出" in shown["cannot_be_sent"][0]
     refused(client, store, *sending("LCK-7102", SUPERVISOR, "11:00"), 409, "以一次为限", SENT)
     # A later version may be sent, not before the reply that went out, and the time of the first reply stays.
     saved(client, "LCK-7102", ["维修"], reply="您好，补充说明如下。")
@@ -384,6 +384,7 @@ def test_the_progress_of_every_ticket_reads_and_changes_nothing(client, store):
                 assert "还没有保存处理意见" in shown["replies"]["sentence"]
                 read_right(client, ident)
     assert progress(client, "LCK-7001")["replies"]["cannot_be_sent"][0] == "LCK-7001 已关闭"
+    assert progress(client, "LCK-7101")["replies"]["sentence"].startswith("尚未发出回复。处理意见第1版")
     assert [x["ask"] for x in progress(client, "LCK-7106")["requests"]] == ["维修"]   # a complaint has no decision
     r = client.get("/service/tickets/LCK-7199/progress", headers=H)
     assert r.status_code == 404 and "LCK-7199" in r.json()["detail"]
