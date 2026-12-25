@@ -16,11 +16,11 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_customs import DR6_TOLERANCE
 from ..seed_registry import named, party_of, read_container_number
 from .customs_shared import dec, letters, n, pct_text, per_cent, within
-from .terminal_shared import clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
+from .terminal_shared import DraftModel, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
 
 DRAFTS = {"review_drafts": "document_reviews"}
 MARK = Literal["agree", "discrepancy", "check digit fails", "blank", "note", "rules silent"]
@@ -35,7 +35,7 @@ TOLERANCE = f"DR-6: the gross weight on the invoice and on the issued transport 
             f"at most {DR6_TOLERANCE} per cent of the packing list's weight; exactly {DR6_TOLERANCE} per cent meets the rule."
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(DraftModel):
     field: str = Field(..., min_length=1, description=(
         "The field: consignee, marks and numbers, a container number (one row each), package count, gross weight, "
         "description, or a field the rules do not compare such as a seal number. Never a hyphen."))
@@ -52,7 +52,7 @@ class ReviewRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class DocumentReview(ForgivingModel):
+class DocumentReview(DraftModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description=(
         "One row for each of the six fields, every container a row of its own, then the notes on a transport document that "
         "is not issued and any field the rules do not compare that two documents print differently."))
@@ -62,7 +62,7 @@ class DocumentReview(ForgivingModel):
         "field the rules do not cover; for the documentation officer, the set agrees. Send the words without the word Proposal "
         "in front."))
     summary: str = Field("", description="The few lines of summary for the documentation officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod

@@ -10,17 +10,19 @@ draft. Nothing here adjusts stock, approves a loss or decides any duty.
 
 from __future__ import annotations
 
+import re
+from datetime import date
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..common import Ctx, conflict, listing, not_found, reg
 from ..seed_customs_freezone import COMPLIANCE_OFFICER, FZ7_TOLERANCE, LISTED_KINDS, MONTH_NAMES, WAREHOUSE
 from ..seed_common import MONTHS
 from ..seed_registry import named
 from .customs_shared import date_text, dec, pct_text, per_cent, within
-from .terminal_shared import clean_proposal, flat, looked_for, measure, plural, received_only, standings_sentence
+from .terminal_shared import DraftModel, clean_proposal, flat, looked_for, measure, plural, received_only, standings_sentence
 
 DRAFTS = {"reconciliation_drafts": "stock_reconciliations"}
 MARK = Literal["reconciles", "within tolerance", "difference", "not proved", "not supported", "rules silent"]
@@ -33,7 +35,7 @@ PROPOSAL = Literal["for the free zone compliance officer, the stock reconciles",
 ORDER = ["rules silent", "not supported", "not proved", "difference", "within tolerance", "reconciles"]
 
 
-class StockRow(ForgivingModel):
+class StockRow(DraftModel):
     stock_line: str = Field(..., min_length=1, description="The stock line with its goods, for example L01 frozen fish fillets. "
                                                            "Never a hyphen.")
     movements_and_balances: str = Field(..., min_length=1, description=(
@@ -50,7 +52,7 @@ class StockRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class StockReconciliation(ForgivingModel):
+class StockReconciliation(DraftModel):
     rows: list[StockRow] = Field(..., min_length=1, description="One row for each stock line of WHS-41, a line with no movement "
                                                                 "included.")
     proposal: PROPOSAL = Field(..., description=(
@@ -58,7 +60,7 @@ class StockReconciliation(ForgivingModel):
         "compliance officer, differences to explain (a line not supported, not proved or with a difference); for the free zone "
         "compliance officer, the stock reconciles. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the free zone compliance officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -69,15 +71,16 @@ class StockReconciliation(ForgivingModel):
 def read_month(text: str) -> str | None:
     """2026-11, 2026-11-27, November 2026, Nov 2026 or 11/2026 -> 2026-11. None when it cannot be read."""
     raw = " ".join(str(text or "").strip().replace("_", " ").split())
-    if len(raw) >= 7 and raw[:4].isdigit() and raw[4] == "-" and raw[5:7].isdigit():
-        return raw[:7] if 1 <= int(raw[5:7]) <= 12 else None
-    if "/" in raw:
-        a, _, b = raw.partition("/")
-        if a.isdigit() and b.isdigit() and len(b) == 4 and 1 <= int(a) <= 12:
-            return f"{b}-{int(a):02d}"
-        return None
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}(-[0-9]{2})?", raw):
+        try:
+            return date.fromisoformat(raw if len(raw) == 10 else f"{raw}-01").isoformat()[:7]
+        except ValueError:
+            return None
+    slash = re.fullmatch(r"([0-9]{1,2}) ?/ ?([0-9]{4})", raw)
+    if slash:
+        return f"{slash[2]}-{int(slash[1]):02d}" if 1 <= int(slash[1]) <= 12 else None
     parts = raw.lower().split()
-    if len(parts) == 2 and parts[1].isdigit() and len(parts[1]) == 4:
+    if len(parts) == 2 and re.fullmatch(r"[0-9]{4}", parts[1]):
         for i, (long, short) in enumerate(zip(MONTH_NAMES, MONTHS)):
             if parts[0] in (long.lower(), short.lower()):
                 return f"{parts[1]}-{i + 1:02d}"

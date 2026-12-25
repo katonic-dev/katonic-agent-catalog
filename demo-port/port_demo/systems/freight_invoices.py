@@ -16,13 +16,13 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import minutes_between
 from ..seed_freight_invoices import FREE_MINUTES, PAYABLES, TOLERANCE_PER_CENT, TOLERANCE_USD
 from ..seed_registry import named, party_of
 from .customs_shared import cents, dec
 from .freight_shared import actual, when, with_written_out
-from .terminal_shared import clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
+from .terminal_shared import DraftModel, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
 
 DRAFTS = {"audit_drafts": "carrier_invoice_audits"}
 MARK = Literal["as expected", "within tolerance", "overcharged", "undercharged", "not in the contract", "duplicate",
@@ -41,7 +41,7 @@ TOLERANCE = (f"AU-7: a line's tolerance is the higher of USD {TOLERANCE_USD:.2f}
              "amount; a variance exactly at the tolerance is within it.")
 
 
-class AuditRow(ForgivingModel):
+class AuditRow(DraftModel):
     line: str = Field(..., min_length=1, description=(
         "The line, for example: line 1 SHP-7121 base. Then a row Duplicates and a row Invoice total. Never a hyphen."))
     what_the_invoice_and_the_card_show: str = Field(..., min_length=1, description=(
@@ -57,7 +57,7 @@ class AuditRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class InvoiceAudit(ForgivingModel):
+class InvoiceAudit(DraftModel):
     rows: list[AuditRow] = Field(..., min_length=1, description=(
         "One row per invoice line, then a row Duplicates and a row Invoice total."))
     proposal: PROPOSAL = Field(..., description=(
@@ -65,7 +65,7 @@ class InvoiceAudit(ForgivingModel):
         "duplicate or a shipment not held; lines outside the tolerance; every line within the tolerance. Send the words "
         "without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the freight payables officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -377,7 +377,7 @@ def register(app, ctx: Ctx) -> None:
     def get_carrier_contract(carrier_id: str = Path(..., description="The carrier's party id, for example PTY-1129, or the "
                                                                      "contract id CCN-1129.")):
         raw = carrier_id.strip().upper()
-        c = d().get("fr_carrier_contracts", {}).get(raw if raw.startswith("CCN-") else f"CCN-{raw[4:]}")
+        c = d().get("fr_carrier_contracts", {}).get(f"CCN-{raw[4:]}" if raw.startswith("PTY-") else raw)
         if c is None:
             raise not_found("carrier contract", raw, "The freight system holds no contract for that carrier.")
         return {**c, "added_by_the_operator": {"carrier": named(d(), c["carrier_id"]),
