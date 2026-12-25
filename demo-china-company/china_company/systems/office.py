@@ -29,8 +29,9 @@ from ..seed_common import cn_date, cn_time, days_between
 from ..seed_office import (COMPANY_HEAD, DEPARTMENT_HEAD, DRAFTS_FIELD, ELEMENT_FIELDS, LEVELS, MINUTES, NOTICE,
                            NUMBER, REGISTERED, REQUEST, SIGNED, STAFF, WAITING, last_in_register, number_of)
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .action_shared import (Note, StaffId, Version, applied, called, done_by, entries, head_of, is_of, keep,
-                            latest_or_409, note_reasons, raised, refusal, refuse_if, staff_or_404, today_of)
+from .action_shared import (BODY_CAUSES, PERSON_CAUSES, VERSION_CAUSES, Note, StaffId, Version, applied, called,
+                            done_by, entries, head_of, is_of, keep, latest_or_409, note_reasons, raised, refusal,
+                            refuse_if, staff_or_404, today_of)
 from .text_shared import KEEPS_INDENT, TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "office"
@@ -568,7 +569,8 @@ def build(ctx: Ctx):
          + "、".join(MARKS) + "）；然后是提议（" + "；".join(PROPOSALS) + "），可选的摘要，可选的文字阅读者的发现（每项写明记录、"
          "照抄的原文、标记（" + "、".join(FINDING_MARKS) + "）、说明、校核项、问题类别和规范用语编号），以及可选的校核稿全文。"
          "这是草稿：连同起草人、时间和版本号一起保存，较早的版本保留。它不改变任何其他内容：不编发文字号，不签发，不印发，"
-         "不发出，公文草稿保持原样。标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的"
+         "不发出，公文草稿保持原样。"
+         + BODY_CAUSES + "，标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的"
          "编号返回 404，不保存任何内容。")
     def save_document_check(body: Check, document_id: str = did_p):
         x = document_or_404(document_id)
@@ -588,7 +590,8 @@ def build(ctx: Ctx):
          "所写的标记为准。以下情形返回 409，未变更任何内容：公文已经签发或登记；还没有保存校核意见，所依据的校核意见不是最新一版，或该版没有附文字阅读者的"
          "发现；GWR-1 或 GWR-3 至 GWR-7 中任何一项按草稿原样不符合规定，或以公司日期为成文日期时不符合规定（例如距办理期限少于7日）；"
          "签发的人不是草稿所载签发人；校核意见中有需关注的发现或文中指令而 note 为空。系统中没有的公文编号或员工编号返回 404，"
-         "未变更任何内容。缺少必填字段、员工编号为空白或版本号不是正整数时返回 422，未变更任何内容。依据 GWL-1。")
+         "未变更任何内容。"
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "，" + VERSION_CAUSES + "时返回 422，未变更任何内容。依据 GWL-1。")
     def sign_document(body: Signing, document_id: str = did_p):
         with st.lock:
             x = document_or_404(document_id)
@@ -615,7 +618,7 @@ def build(ctx: Ctx):
          "草稿原来所载的字号留在登记记录中。发文字号由系统按发文登记取该部门该年度的下一顺序号，年份为成文日期的年份，调用时不能指定。"
          "登记不等于送达，它不印发、不发出。以下情形返回 409，未变更任何内容：公文尚未签发；公文已经登记；登记人不是综合办公室人员；"
          "应编的字号与草稿所载字号不同，而登记人不是综合办公室主任。系统中没有的公文编号或员工编号返回 404，未变更任何内容。"
-         "缺少登记人、登记人为空白或发送了其他字段时返回 422，未变更任何内容。依据 GWL-2。")
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "时返回 422，未变更任何内容。依据 GWL-2。")
     def register_issued_document(body: Registration, document_id: str = did_p):
         with st.lock:
             x = document_or_404(document_id)

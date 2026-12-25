@@ -31,8 +31,9 @@ from ..seed_common import cn_date, cn_time, yuan
 from ..seed_registry import counterparty_of, department_of, employee_of, entity_of, named
 from ..seed_service import (ASKS, COMPENSATION, DECIDABLE, DEPARTMENT, DRAFTS_FIELD, MACHINE, OFFICER, REFUND, REPAIR, RETURN,
                             warranty_end)
-from .action_shared import (NOTHING_CHANGED, NOTHING_SENT, Note, StaffId, Version, applied, called, done_by, entries, head_of,
-                            keep, latest_or_409, note_reasons, refusal, refuse_if, staff_or_404, today_of, visible)
+from .action_shared import (BODY_CAUSES, NOTHING_CHANGED, NOTHING_SENT, PERSON_CAUSES, VERSION_CAUSES, Note, StaffId,
+                            Version, applied, called, done_by, entries, head_of, keep, latest_or_409, note_reasons,
+                            refusal, refuse_if, staff_or_404, today_of, visible)
 from .text_shared import KEEPS_INDENT, TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "service"
@@ -670,7 +671,8 @@ def build(ctx: Ctx):
          "提议（" + "；".join(PROPOSALS) + "），可选的摘要，可选的文字阅读者的诉求判断和发现，每项写明记录、照抄的原文、标记（"
          + "、".join(FINDING_MARKS) + "）、说明、诉求、规定条目和规定所列情形，以及可选的给客户的回复草稿。这是草稿：连同起草人、"
          "时间和版本号一起保存，较早的版本保留。它不改变任何其他内容：不发出回复，不同意维修、退货、退款或赔偿，不派出工程师，"
-         "不关闭工单，工单保持原样。标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号"
+         "不关闭工单，工单保持原样。"
+         + BODY_CAUSES + "，标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号"
          "返回 404，不保存任何内容。")
     def save_ticket_review(body: Review, ticket_id: str = tid_p):
         t = ticket_or_404(ticket_id)
@@ -709,7 +711,10 @@ def build(ctx: Ctx):
          "属于 SHR-7 所列情形（系统衡量的，或阅读者读出安全事故或对外投诉）而处理人不是售后主管；处理人不是售后主管也不是"
          "售后专员；费用承担方与保修期或工程师的认定不一致；退货超出退货期限、为整机，或没有核实未安装使用；没有同意退货而"
          "同意退款；赔偿金额超出赔偿上限，无论由谁处理；阅读者读出人为损坏的情形而没有写明工程师的认定；不同意，或处理意见中"
-         "有需关注的发现或文中指令，而没有写明理由。字段缺失、为空白、不在用语之内或与所处理的诉求无关，版本号不是正整数，"
+         "有需关注的发现或文中指令，而没有写明理由。"
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "，" + VERSION_CAUSES + "，"
+         "诉求、处理结果、费用承担方或工程师的认定不在规定用语之内，同意维修没有写费用承担方，同意赔偿没有写金额，"
+         "写了与所处理的诉求或结果无关的字段，"
          "或金额不大于零、超过两位小数或过大时返回 422。被拒绝时"
          "未变更任何内容。")
     def decide_ticket_request(body: RequestDecision, ticket_id: str = tid_p):
@@ -774,7 +779,9 @@ def build(ctx: Ctx):
          "回复不处理任何诉求，也不关闭工单。系统中没有的工单或员工返回 404。有下列情形的返回 409，一次写明全部原因：工单已关闭；"
          "该版本的回复已经发出；还没有保存处理意见，所依据的不是最新一版，或该版没有附文字阅读者的发现；该版本没有回复草稿；属于 SHR-7 所列情形"
          "（系统衡量的，或阅读者读出安全事故或对外投诉）而发出人不是售后主管；发出人不是售后主管也不是售后专员；发出时间早于"
-         "工单受理的时间，或早于此前答复的时间。字段缺失、为空白，或 clock 不是24小时制的时间时返回 422。被拒绝时未发出任何内容。")
+         "工单受理的时间，或早于此前答复的时间。"
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "，" + VERSION_CAUSES + "，"
+         "或 clock 不是24小时制的时间时返回 422。被拒绝时未发出任何内容。")
     def send_ticket_reply(body: ReplySending, ticket_id: str = tid_p):
         with st.lock:
             t = ticket_or_404(ticket_id, NOTHING_SENT)

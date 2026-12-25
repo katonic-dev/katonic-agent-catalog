@@ -32,8 +32,9 @@ from ..seed_common import cn_date, cn_time, yuan
 from ..seed_finance import (ACCOUNT_OF, CATEGORIES, DETAIL_OF, DRAFTS_FIELD, ENTITY_TAX, MANAGER, OWED, RUNNING,
                             STAFF)
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .action_shared import (GENERAL_OFFICE, NOTHING_CHANGED, Note, StaffId, Version, applied, called, done_by, entries,
-                            head_of, is_of, keep, latest_or_409, note_reasons, refusal, refuse_if, staff_or_404)
+from .action_shared import (BODY_CAUSES, GENERAL_OFFICE, NOTHING_CHANGED, PERSON_CAUSES, VERSION_CAUSES, Note,
+                            StaffId, Version, applied, called, done_by, entries, head_of, is_of, keep, latest_or_409,
+                            note_reasons, refusal, refuse_if, staff_or_404)
 from .text_shared import KEEPS_INDENT, TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "finance"
@@ -581,7 +582,7 @@ def build(ctx: Ctx):
          "标记（" + "、".join(MARKS) + "）和制度规定；然后是提议（" + "；".join(PROPOSALS) + "），可选的摘要，以及可选的"
          "文字阅读者的发现，每项写明记录、照抄的原文、标记（" + "、".join(FINDING_MARKS) + "）、说明、行号和费用类别。这是草稿："
          "连同起草人、时间和版本号一起保存，较早的版本保留。它不改变任何其他内容：不批准，不退回，不支付，报销单保持原样。"
-         "标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号返回 404，不保存任何内容。")
+         + BODY_CAUSES + "，标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号返回 404，不保存任何内容。")
     def save_expense_claim_review(body: Review, claim_id: str = cid_p):
         c = claim_or_404(claim_id)
         payload = {"claim_id": c["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,
@@ -629,7 +630,7 @@ def build(ctx: Ctx):
          "发现；批准时，有一行不符合制度、有重复的发票号码、审核意见判断的类别与申报不同、所填职级与登记不一致，或决定人不是 BXZ-7 和 "
          "BXL-2 所定的审批人；退回时，决定人不是审批人或财务部人员，有重复发票号码而不是财务部经理（BXL-3），或决定人即为报销人；"
          "退回没有写明理由，或审核意见有需关注的发现或文中指令而没有写明处理理由。报销单或员工编号不存在时返回 404，未变更任何内容。"
-         "员工编号为空白、决定不在上述用语之内或版本号不是正整数时返回 422。")
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "，" + VERSION_CAUSES + "，或决定不在上述用语之内时返回 422。")
     def decide_expense_claim(body: Decision, claim_id: str = cid_p):
         with st.lock:
             c = claim_to_change(claim_id)
@@ -656,7 +657,8 @@ def build(ctx: Ctx):
          "住宿费和交通费合并记入差旅费明细，其他类别各记一笔；贷方记入其他应付款，明细为报销人；借贷相等，按发票的价税合计入账，"
          "不拆分税额（BXL-4）。日期为公司日期。它不付款。以下情形返回 409，未变更任何内容：报销单不是已批准；已经填制过凭证；填制人"
          "不是财务部人员，或即为报销人或审批人；有发票的购买方纳税人识别号不是报销主体的识别号。报销单或员工编号不存在时返回 404，"
-         "未变更任何内容。员工编号为空白时返回 422。")
+         "未变更任何内容。"
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "时返回 422。")
     def post_expense_voucher(body: Posting, claim_id: str = cid_p):
         with st.lock:
             c = claim_to_change(claim_id)

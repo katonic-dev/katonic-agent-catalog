@@ -66,6 +66,8 @@ curl -H "X-API-Key: 换成你的密钥" http://localhost:8080/legal/contracts/LC
 
 每个工具定义都是标准的 JSON Schema。OpenAPI 文档是 3.0 版，它用自己的方式写“大于”（`"exclusiveMinimum": true`），模型服务商会拒绝这样写的工具列表。所以 MCP 工具列表用标准方式写同一个限制，`tests/test_tool_definitions_are_standard.py` 会检查每个工具。
 
+每个保存草稿或变更记录的操作，都在自己的说明中写明返回 422 的全部原因。`tests/test_causes_of_a_422.py` 逐一发出不合要求的请求，与说明对照。
+
 ## 测试人员的操作
 
 | 操作 | 作用 |
