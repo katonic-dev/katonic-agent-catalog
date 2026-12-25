@@ -151,8 +151,9 @@ def register(app, ctx: Ctx) -> None:
          "in 24 hours, cannot tell), a sentence with the flight it is placed on and the seats left after, the booking as "
          "its source, and the facts. A party is kept together; the seats one booking takes are not there for the next; "
          "exactly 24 hours is within. standing_by_item gives the standing of each. rebooked lists the bookings already rebooked "
-         "from the flight, which do not wait and whose seats are off the seats free. The read rebooks nothing. A flight the "
-         "system does not hold, or one with no bookings waiting, answers 404 with the reason written out.")
+         "from the flight, which do not wait and whose seats are off the seats free. The read rebooks nothing. A flight whose "
+         "waiting bookings are all rebooked answers 200 with no rows and with the bookings under rebooked. A flight the "
+         "system does not hold, or one that never had bookings waiting, answers 404 with the reason written out.")
     def get_rebooking_options(flight_id: str = Path(..., description="The cancelled flight's id, for example LEG-4151.")):
         return whole(d(), queue_or_404(d(), flight_id), st.settings.airline_today.isoformat())
 

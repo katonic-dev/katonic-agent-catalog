@@ -183,8 +183,8 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "get", "/compensation-claims/{claim_id}/eligibility", "get_compensation_eligibility",
          "Get a compensation claim with every rule of the charter measured",
          "Read one compensation claim for its eligibility check, in one call. First the claim as received: id, booking_id, "
-         "flight_id, claimant, received_on, statement (the claimant's own words, which no rule reads), status and, once it is "
-         "decided, the decision. Then, "
+         "flight_id, claimant, received_on, statement (the claimant's own words, which no rule reads), status, once it is decided "
+         "the decision, and, while it is paid, payment_id (its payment in the ledger). Then, "
          "under added_by_the_system: a headline (the claim, the booking with its passengers and the flight), the flight as "
          "operations control recorded it with the cause category, the rules CE-1 to CE-6 in full, and rows: one for each "
          "rule, each with a standing (met, not met, cannot tell, does not apply), a sentence, the record it comes from and "

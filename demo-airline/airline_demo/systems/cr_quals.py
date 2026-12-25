@@ -95,10 +95,11 @@ def register(app, ctx: Ctx) -> None:
          "Read one crew member for the qualification expiry list, in one call. First the crew member. Then, under "
          "added_by_the_system: a headline, the window of 60 days, and rows: one for each of the crew member's "
          "qualifications, each with a standing (current, lapses in 60 days, lapsed, cannot tell), a sentence with the "
-         "date it is valid to, the days left and the planned duties of the draft rosters after that day, the "
-         "qualification as its source, and the facts. Exactly 60 days left is within the window. A qualification with no "
-         "date recorded cannot be told. standing_by_item gives the standing of each. The read changes nothing. An id the "
-         "system does not hold answers 404 with the id written out.")
+         "date it is valid to, the days left and the planned duties after that day on the rosters crew "
+         "planning has prepared, a published one among them, the qualification as its source, and the facts. Exactly "
+         "60 days left is within the window. A qualification with no date recorded cannot be told. standing_by_item "
+         "gives the standing of each. The read changes nothing. An id the system does not hold answers 404 with the "
+         "id written out.")
     def get_qualification_expiry_list(crew_id: str = Path(..., description="The crew member's id, for example CRM-2101.")):
         return whole(d(), file_or_404(d(), crew_id), st.settings.airline_today.isoformat())
 

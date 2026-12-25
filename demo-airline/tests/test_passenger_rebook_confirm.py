@@ -36,6 +36,14 @@ def test_the_waiting_bookings_are_confirmed_and_leave_the_queue(client, store):
     assert store.data["ps_bookings"]["BKG-5195"] == other
 
 
+def test_the_booking_reads_say_what_a_confirmed_rebooking_carries(client):
+    paths = client.get("/passenger/openapi.json").json()["paths"]
+    for path in ("/bookings", "/bookings/{booking_id}"):
+        said = paths[path]["get"]["description"]
+        for words in ("confirmed_by", "draft_version", "the company date with no time"):
+            assert words in said, (path, words)
+
+
 def test_the_order_of_the_confirmations_does_not_move_a_seat(client, store):
     """The third party confirmed first still leaves the evening flight to the two before it."""
     save(client, "LEG-4151")
@@ -74,6 +82,11 @@ def test_a_booking_is_rebooked_once_and_only_from_a_flight_it_waits_on(client, s
     accepted(client, *rebook("BKG-5196", "LEG-4153", "LEG-4115"))
     w = options(client, "LEG-4153")
     assert w["rows"] == [] and w["standings_sentence"] == "No booking is waiting for a new seat."
+    assert [x["booking_id"] for x in w["rebooked"]] == ["BKG-5195", "BKG-5196"]
+    assert client.get("/passenger/flights/LEG-4101/rebooking-options", headers=H).status_code == 404
+    said = client.get("/passenger/openapi.json").json()["paths"]["/flights/{flight_id}/rebooking-options"]["get"]["description"]
+    assert "A flight whose waiting bookings are all rebooked answers 200 with no rows and with the bookings under rebooked." in said
+    assert "one that never had bookings waiting, answers 404" in said
 
 
 def test_an_id_not_held_a_draft_not_saved_and_a_field_missing(client, store):

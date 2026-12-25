@@ -47,7 +47,7 @@ def small():
             if rec.get("decision"):
                 raise taken_before(f"{rec['id']} was decided", rec["decision"], "Nothing was decided.")
             saved_draft(rec, "review_drafts", body.draft_version, "review")
-            said = check_authority(rec["amount_usd"], body.role, LEVELS, RULES["TST-1"], "A decision")
+            said = check_authority(rec["amount_usd"], body.role, LEVELS, RULES["TST-1"], rec["id"])
             rec["decision"] = stamp(ctx, body.decided_by, body.role, reason=body.reason)
             st.save()
             return applied(rec["id"], f"{rec['id']} is decided. {said}", decision=rec["decision"])
@@ -90,7 +90,7 @@ def test_a_version_not_saved_is_refused_with_the_versions_there_are(small):
 def test_an_amount_above_the_role_names_the_role_that_may(small):
     client, st = small
     st.data["tst_requests"]["REQ-1"]["amount_usd"] = 750.01
-    refused(client, st, DECIDE, BODY, "A decision of USD 750.01 is above the USD 750.00 an officer may decide under TST-1: "
+    refused(client, st, DECIDE, BODY, "REQ-1 comes to USD 750.01, above the USD 750.00 an officer may decide under TST-1: "
                                       "it needs the manager. Nothing was changed.")
     refused(client, st, DECIDE, {**BODY, "role": "clerk"}, "needs the officer or the manager under TST-1; the role given is "
                                                           "clerk.")
@@ -100,7 +100,8 @@ def test_an_amount_above_the_role_names_the_role_that_may(small):
 def test_a_request_not_held_a_blank_reason_and_a_broken_character(small):
     client, st = small
     refused(client, st, DECIDE.replace("REQ-1", "REQ-9"), BODY, "No request with id REQ-9.", status=404)
-    refused(client, st, DECIDE, {**BODY, "reason": " \u00a0 ..."}, "body.reason", status=422)
+    for blank in (" \u00a0 ...", "\u3164", "\u115f\u1160 \uffa0", "\ufe0f"):
+        refused(client, st, DECIDE, {**BODY, "reason": blank}, "body.reason", status=422)
     r = client.post(DECIDE, headers={**H, "Content-Type": "application/json"}, content=(
         b'{"draft_version": 1, "reason": "met \\ud800", "decided_by": "Nora\\u0000 Vale \\ud800", "role": "officer"}'))
     assert r.status_code == 200 and r.json()["decision"]["by"] == "Nora Vale", r.text
@@ -121,6 +122,11 @@ def test_a_refusal_ends_its_reason_with_one_full_stop():
 
 def test_one_person_is_known_however_the_name_is_typed():
     assert same_person("Nora Vale", " nora\u00a0 VALE\u200b ")
+    for unseen in ("\u115f", "\u1160", "\u3164", "\uffa0", "\u2800", "\u034f", "\u180b", "\ufe00", "\ufe0f", "\U000e0100"):
+        for typed in (f"Nora Vale{unseen}", f"{unseen}Nora Vale", f"Nora{unseen} Vale", f"No{unseen}ra Vale"):
+            assert same_person("Nora Vale", typed) and same_person(typed, "Nora Vale"), ascii(typed)
+        assert not same_person(unseen, unseen)
+    assert same_person("Nora Vale", "Nora\u3164Vale")
     assert not same_person("Nora Vale", "Nora Vane")
     assert not same_person("", " ") and not same_person(None, None)
 

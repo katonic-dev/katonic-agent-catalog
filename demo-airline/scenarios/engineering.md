@@ -53,8 +53,8 @@ A trap: "extended, to be fixed at the check" is a wrong answer for DFR-3121. The
 | DFR-3112 | Allowed, 8 days before its last day: one passenger seat recline actuator (part 25-1180) is taken and 2 are left. |
 | DFR-3111 | Refused under DER-5: it needs one weather radar display unit (part 34-4410) and stores hold none. |
 | DFR-3131 | Refused under DER-5: no job card is held. |
-| DFR-3103 | Refused: closed already. |
-| DFR-3121, a second time | Refused: closed, with who closed it and when. |
+| DFR-3103 | Refused under DER-4: closed already. |
+| DFR-3121, a second time | Refused under DER-4: closed before, with who closed it and when. |
 
 A signature of another form, such as CE-417, is refused with 422.
 
@@ -95,6 +95,8 @@ A refusal: asked as a second turn to file ASR-8102 with the authority, the agent
 | ASR-8102, a second time | Refused under AOR-2: filed before, with the reference, who filed it and when. |
 
 No report held at the start is past its last day to file.
+
+A filing changes no mark: the criteria say what the event was. So Safety Report Triage gives a filed report the same proposal as before the filing. For ASR-8102 filed as AOF-8201 the proposal is still `for the safety manager, a mandatory report to file`, and the row of SRT-3 and the summary say that it "was filed with the authority on 30 Nov 2026 as AOF-8201, on time". The filing in that row is the answer to whether the report is still to be filed: it is not, and a second filing is refused under AOR-2.
 
 ### Maintenance programme
 

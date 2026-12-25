@@ -19,7 +19,9 @@ DESK_RULES = [
     ("PDA-1", "Authority to accept a claim",
      f"A claims officer and a baggage claims officer accept up to USD {OFFICER_LIMIT} on one claim; exactly USD "
      f"{OFFICER_LIMIT} is within it. Above it the claims manager accepts a compensation claim and the baggage claims manager "
-     "a baggage claim. Either role may decline a claim of its own desk.",
+     "a baggage claim. Either role may decline a claim of its own desk, except one with every rule of the charter met and an "
+     "amount to accept. While a rule of the charter cannot be told, a claim is neither accepted nor declined. A claim is "
+     "decided once.",
      {"compensation_levels": [{"role": "claims officer", "limit_usd": OFFICER_LIMIT},
                               {"role": "claims manager", "limit_usd": None}],
       "baggage_levels": [{"role": "baggage claims officer", "limit_usd": OFFICER_LIMIT},
