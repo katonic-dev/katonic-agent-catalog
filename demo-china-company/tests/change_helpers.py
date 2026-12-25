@@ -55,12 +55,20 @@ def word_problems(text: str) -> list:
     return found
 
 
+def space_problems(text: str) -> list:
+    """The ids that stand against a Chinese character with no space between them. A refusal on a duplicate invoice
+    repeats the sentence of the review read, which writes the other claim without the space."""
+    text = text.replace("同一号码也在BXD-", "同一号码也在 BXD-")
+    return re.findall(r"[\u4e00-\u9fff][A-Z]{2,4}-\d+|[A-Z]{2,4}-\d+[\u4e00-\u9fff]", text)
+
+
 def made(client, path: str, body: dict) -> dict:
     """A POST that must be carried out. Returns the answer."""
     r = client.post(path, json=body, headers=H)
     assert r.status_code == 200, r.text
     answer = r.json()
     assert answer["applied"] is True and answer["kind"] in ("change", "draft") and not word_problems(answer["message"])
+    assert not space_problems(answer["message"]), answer["message"]
     return answer
 
 
@@ -77,4 +85,5 @@ def refused(client, store, path: str, body, status: int, *says: str) -> str:
     if status != 422:
         assert detail.endswith(NOTHING_DONE), detail
         assert not word_problems(detail), (word_problems(detail), detail)
+        assert not space_problems(detail), (space_problems(detail), detail)
     return detail

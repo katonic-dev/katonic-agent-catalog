@@ -1,6 +1,7 @@
 """Seed of the service system (客服): the company's after-sales rules (售后服务规定) SHR-1 to SHR-8, the procedure
-(办理流程) SHL-1 to SHL-4 that says who decides a request and who sends a reply, the service accounts of the customers (客户服务档案) KHD-, the sales orders (销售订单) XSD- with the items shipped on them, and the after-sales
-tickets (工单) LCK-, each with the customer's message as written and the notes of the staff who took it.
+(办理流程) SHL-1 to SHL-4 that says who decides a request and who sends a reply, the service accounts of the customers
+(客户服务档案) KHD-, the sales orders (销售订单) XSD- with the items shipped on them, and the after-sales tickets (工单)
+LCK-, each with the customer's message as written and the notes of the staff who took it.
 
 澜川智能装备有限公司 (LCG-2) sells machines, parts and wearing parts to business customers and takes their after-sales
 requests by telephone, 微信 and mail. A ticket is held as the after-sales staff registered it: the customer, the

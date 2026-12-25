@@ -150,6 +150,19 @@ def test_a_drafter_named_as_approver_does_not_pass_the_draft(client, store):
     refused(client, store, DECIDE % "LCM-8101", says(), 409, "拟稿人本人")
 
 
+def test_a_check_saved_on_a_decided_draft_gives_its_real_status(client):
+    def message(ident):
+        return made(client, f"/marketing/copies/{ident}/reviews", {**good_body(), "findings": []})["message"]
+
+    assert message("LCM-8101").endswith("文案草稿本身保持原样，未发布，未排期，未审核。")
+    passed(client, "LCM-8101")
+    assert message("LCM-8101").endswith("文案草稿本身保持原样，状态仍为审核通过，未发布。")
+    made(client, SCHEDULE % "LCM-8101", {"scheduled_by": SPECIALIST})
+    assert message("LCM-8101").endswith("文案草稿本身保持原样，状态仍为已排期，未发布。")
+    made(client, DECIDE % "LCM-8106", says(outcome="退回修改", version=checked(client, "LCM-8106"), note="请修改。"))
+    assert message("LCM-8106").endswith("文案草稿本身保持原样，状态仍为已退回，未发布。")
+
+
 def test_a_decision_rests_on_the_latest_check_with_findings(client, store):
     path = DECIDE % "LCM-8101"
     refused(client, store, path, says(), 409, "还没有保存校核意见")

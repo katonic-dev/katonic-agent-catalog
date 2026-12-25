@@ -169,7 +169,7 @@ def test_the_mismatch_of_6203_is_asked_about_and_the_letter_is_only_a_draft(clie
 def test_the_mismatch_must_be_asked_as_which_figure_stands(client, store):
     review(client, "LCB-6203", raised=[])
     refused(client, store, bid_path("LCB-6203", "clarifications"), letter({**Q_6203, "asks_for": EXPLAIN}), 409,
-            "投标总价与报价明细合计不一致（ZBR-5）", "确认以哪一处为准", "ZBL-3")
+            "没有就 LCB-6203 的投标总价与报价明细合计不一致（ZBR-5）", "确认以哪一处为准", "ZBL-3")
 
 
 def test_both_open_points_of_6206_must_be_asked_about(client, store):
@@ -201,7 +201,7 @@ def test_a_letter_asks_for_no_paper_no_price_and_no_other_content(client, store)
 def test_a_bid_with_nothing_open_is_not_asked_about(client, store):
     review(client, "LCB-6201")
     path = bid_path("LCB-6201", "clarifications")
-    refused(client, store, path, letter(question("ZBR-4", "投标有效期为自投标截止之日起90日")), 409, "ZBR-4 衡量为符合", "ZBL-3")
+    refused(client, store, path, letter(question("ZBR-4", "投标有效期为自投标截止之日起90日")), 409, "LCB-6201 的 ZBR-4 衡量为符合", "ZBL-3")
     refused(client, store, path, letter(question("无", "随函递交本项目投标文件一份")), 409, "没有需要澄清的事项")
 
 
@@ -369,7 +369,46 @@ def test_a_finding_the_letter_did_not_ask_about_still_stands_in_the_way(client, 
     ask(client, "LCB-6203")
     arrive(client)
     review(client, "LCB-6203", raised=RAISED["LCB-6203"] + [("ZBR-8", "输送线总长122米", "需关注")])
-    refused(client, store, bid_path("LCB-6203"), passing(version=2), 409, "输送线总长122米", "没有在澄清函 LCQ-6801 中询问")
+    refused(client, store, bid_path("LCB-6203"), passing(version=2), 409, "输送线总长122米", "没有在澄清函 LCQ-6801 中询问",
+            "由采购部经理陈启航（LCE-1101）对照原文核实", "宋雨桐（LCE-1102）无权作出")
+
+
+@pytest.mark.parametrize("rule, outcome", [("ZBR-8", "通过审查"), ("ZBR-8", "否决投标"), ("无", "通过审查"), ("无", "否决投标")])
+def test_a_finding_first_raised_after_the_answer_is_settled_by_the_head_of_procurement(client, store, rule, outcome):
+    """The one letter is spent, so the bid would have no outcome, and its tender none either."""
+    path = bid_path("LCB-6203")
+    review(client, "LCB-6203", raised=[])
+    ask(client, "LCB-6203")
+    review(client, "LCB-6203", raised=[(rule, "我方对招标文件无任何偏离", "需关注")])
+    refused(client, store, path, passing(HEAD, version=2), 409, "尚无供应商的澄清答复")   # not before the answer
+    assert bid_of(client, "LCB-6203")["left_to_the_head"] == []
+    arrive(client)
+    refused(client, store, bid_path("LCB-6203", "clarifications"), letter(Q_6203, version=2), 409, "每份投标文件澄清一次")
+    b, said = bid_of(client, "LCB-6203"), progress(client, "LCT-6101")["sentence"]
+    assert b["in_the_way_of_passing"] == [] and "我方对招标文件无任何偏离" in b["left_to_the_head"][0]
+    assert b["grounds_for_rejection"] == (["ZBR-8"] if rule == "ZBR-8" else [])
+    assert "LCB-6203 有澄清函没有询问的需关注发现，依 ZBL-1 由采购部经理陈启航（LCE-1101）作出审查结论" in said
+    refused(client, store, path, passing(version=2), 409, "采购部经理陈启航（LCE-1101）", "ZBL-1")
+    refused(client, store, path, passing(HEAD, version=2, note=""), 409, "需关注1项", "note")
+    if outcome == "通过审查":
+        made(client, path, passing(HEAD, version=2))
+    elif rule == "ZBR-8":
+        refused(client, store, path, rejecting("ZBR-8", who=OFFICER, version=2), 409, "无权否决投标", "ZBL-2")
+        made(client, path, rejecting("ZBR-8", version=2))
+    else:
+        refused(client, store, path, rejecting("ZBR-8", version=2), 409, "ZBR-8 为符合")
+        return
+    b = bid_of(client, "LCB-6203")
+    assert b["left_to_the_head"] == [] and b["conclusion"]["outcome"] == outcome
+
+
+def test_the_answer_to_the_letter_is_all_an_ordinary_bid_needs(client):
+    """A finding the letter did ask about leaves the conclusion with any of the procurement staff."""
+    review(client, "LCB-6203")
+    ask(client, "LCB-6203")
+    arrive(client)
+    assert bid_of(client, "LCB-6203")["left_to_the_head"] == []
+    made(client, bid_path("LCB-6203"), passing())
 
 
 def test_the_words_to_an_automated_reviewer_need_a_note_and_do_not_stop_6207(client, store):
@@ -445,7 +484,7 @@ def test_a_conclusion_that_is_not_in_its_form_is_refused(client, store, change):
 
 def test_lct_6101_goes_to_the_lowest_passed_bid_by_the_general_manager(client, store):
     path = tender_path("LCT-6101")
-    refused(client, store, path, award("LCB-6201"), 409, "LCB-6201、LCB-6202、LCB-6203和LCB-6206尚无审查结论", "ZBL-4")
+    refused(client, store, path, award("LCB-6201"), 409, "LCB-6201、LCB-6202、LCB-6203、LCB-6206 尚无审查结论", "ZBL-4")
     refused(client, store, path, ending(), 409, "尚无审查结论", "ZBL-5")
     conclude_6101(client)
     p = progress(client, "LCT-6101")
@@ -473,7 +512,7 @@ def test_lct_6102_has_one_supplier_left_and_is_ended(client, store):
     assert said == ("LCT-6102 通过审查的供应商只有1家（芷汀包装制品有限公司），少于两家。依 ZBL-5 不得定标，由采购部经理终止招标。"
                     "未变更任何内容。")
     for who in (OFFICER, GENERAL):
-        refused(client, store, path, ending(who), 409, "由采购部经理陈启航（LCE-1101）终止招标", "ZBL-5")
+        refused(client, store, path, ending(who), 409, "由采购部经理陈启航（LCE-1101）终止招标", "无权终止招标", "ZBL-5")
     assert progress(client, "LCT-6102")["decided_by_whom"]["id"] == HEAD
     a = made(client, path, ending())
     assert a["status"] == "已终止" and a["decision"]["bid_id"] is None and a["decision"]["note"]

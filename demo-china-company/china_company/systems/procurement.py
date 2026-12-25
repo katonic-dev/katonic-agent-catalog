@@ -129,7 +129,8 @@ class BidDecision(TrimmedModel):
     outcome: Literal[OUTCOMES] = Field(..., description="审查结论，取以下之一：" + "、".join(OUTCOMES) + "。")  # type: ignore[valid-type]
     review_version: Version = Field(..., description="所依据的审查意见版本号，应为最新一版，并附有文字阅读者的发现。")
     grounds: list[GROUND] = Field(default_factory=list, max_length=len(GROUNDS), description=(
-        "否决投标所依据的条目，至少一条：ZBR-1 至 ZBR-8 中不符合的条目，或 ZBL-1（同一供应商已有一份投标文件通过审查）。通过审查时不填。"))
+        "否决投标所依据的条目，至少一条：ZBR-1 至 ZBR-8 中不符合的条目，经供应商确认或由采购部经理核实的未声明偏离用 ZBR-8，"
+        "同一供应商已有一份投标文件通过审查的用 ZBL-1。通过审查时不填。"))
     note: Note = Field("", description="对审查意见中需关注的发现和文中指令的处理理由。审查意见有这样的发现时必填。")
 
     @field_validator("outcome", mode="before")
@@ -465,25 +466,36 @@ def build(ctx: Ctx):
             why.append(f"{bid} 的澄清函 {letter['id']} 尚未得到供应商答复。{by}")
         if answer and word == DEVIATES:
             why.append(f"供应商在 {answer['id']} 中确认 {bid} 存在未声明的偏离。{by}")
-        elif answer:
-            missed = [p["says"] for p in found if not asked_about(b, p, letter["questions"])]
-            if missed:
-                why.append(f"{bid} 的审查意见第{version['version']}版中，{joined(missed)}没有在澄清函 {letter['id']} 中询问，尚未澄清。{by}")
         other = passed_beside(b)
         if other:
             why.append(f"{supplier_name(b)}对 {b['tender_id']} 的另一份投标文件 {other['id']} 已通过审查。依 ZBL-1，同一供应商只能有一份"
                        "投标文件通过审查")
         return why
 
+    def left_to_the_head(b: dict) -> list:
+        """The findings 需关注 of the latest review that the answered letter did not ask about. A bid is asked about once,
+        so by ZBL-1 the head of procurement settles them. None when the answer itself confirms a deviation."""
+        letter, answer, word = registered_answer(b)
+        if answer is None or word == DEVIATES:
+            return []
+        return [p for p in open_points(b, b[DRAFTS_FIELD][-1], standings(b))
+                if not p["mismatch"] and not asked_about(b, p, letter["questions"])]
+
+    def said_of_the_head(b: dict, late: list) -> str:
+        letter = registered_answer(b)[0]
+        return (f"{b['id']} 的审查意见第{b[DRAFTS_FIELD][-1]['version']}版中，{joined(p['says'] for p in late)}没有在澄清函 {letter['id']} "
+                f"中询问，而每份投标文件只澄清一次。依 ZBL-1，由{called(head_of(d(), DEPARTMENT))}对照原文核实并写明处理理由后作出审查结论")
+
     def grounds_held(b: dict) -> list:
         """The grounds of ZBL-2 on which the bid can be rejected."""
         word = registered_answer(b)[2]
+        late = any("ZBR-8" in p["rules"] for p in left_to_the_head(b))
         held = []
         for rule, m in standings(b).items():
             if m["standing"] == MISMATCH:
                 stands = word not in ("", BY_THE_LETTER)
             else:
-                stands = m["standing"] != COMPLIANT or (rule == "ZBR-8" and word == DEVIATES)
+                stands = m["standing"] != COMPLIANT or (rule == "ZBR-8" and (word == DEVIATES or late))
             if stands:
                 held.append(rule)
         return held + (["ZBL-1"] if passed_beside(b) else [])
@@ -523,7 +535,7 @@ def build(ctx: Ctx):
         return f"只有{len(names)}家（{'、'.join(names)}）" if names else "为0家"
 
     def pending(t: dict, state: dict, rule: str, what: str) -> str:
-        return (f"{t['id']} 的投标文件 {joined(state['waiting'])}尚无审查结论。依 {rule}，全部投标文件都有审查结论后方可{what}")
+        return (f"{t['id']} 的投标文件 {'、'.join(state['waiting'])} 尚无审查结论。依 {rule}，全部投标文件都有审查结论后方可{what}")
 
     def bid_progress(b: dict) -> dict:
         reviews = b.get(DRAFTS_FIELD) or []
@@ -537,6 +549,7 @@ def build(ctx: Ctx):
             why += against_passing(b, last or {"version": 0})
         else:
             why = against_passing(b, last)
+        late = [] if closed(b) else left_to_the_head(b)
         return {
             "bid_id": b["id"], "supplier": {"id": b["supplier_id"], "name": supplier_name(b)}, "total": total_of(b),
             "status": b["status"],
@@ -546,7 +559,8 @@ def build(ctx: Ctx):
                 "findings_by_mark": {mark: sum(f["mark"] == mark for f in last.get("findings") or []) for mark in FINDING_MARKS}},
             "saved_clarifications": entries(d(), "pc_clarifications", b["id"]),
             "clarification_sent": letter, "answer_received": answer,
-            "in_the_way_of_passing": why, "grounds_for_rejection": [] if closed(b) else grounds_held(b),
+            "in_the_way_of_passing": why, "left_to_the_head": [said_of_the_head(b, late) + "。"] if late else [],
+            "grounds_for_rejection": [] if closed(b) else grounds_held(b),
             "conclusion": concluded[0] if concluded else None}
 
     def tender_step(t: dict, state: dict) -> tuple:
@@ -557,7 +571,9 @@ def build(ctx: Ctx):
             won = f"，中标的投标文件为 {entry['bid_id']}" if entry["bid_id"] else ""
             return f"{t['id']} 已由{called(by)}于{cn_date(entry['decided_on'])}{entry['outcome']}{won}。", None
         if state["waiting"]:
-            return (f"{pending(t, state, 'ZBL-4', '定标')}。通过审查由采购部人员作出，否决投标由{called(manager)}作出。"), None
+            late = [b["id"] for b in bids_of(t["id"]) if b["id"] in state["waiting"] and left_to_the_head(b)]
+            also = f"{'、'.join(late)} 有澄清函没有询问的需关注发现，依 ZBL-1 由{called(manager)}作出审查结论。" if late else ""
+            return (f"{pending(t, state, 'ZBL-4', '定标')}。通过审查由采购部人员作出，否决投标由{called(manager)}作出。{also}"), None
         if len(state["suppliers"]) < 2:
             return (f"{t['id']} 通过审查的供应商{passed_count(state)}，少于两家。依 ZBL-5 不得定标，由{called(manager)}终止招标。"), manager
         who = awards(state["lowest"])
@@ -671,7 +687,8 @@ def build(ctx: Ctx):
     @reg(app, "get", "/tenders/{tender_id}/progress", "get_tender_progress", "读取一个招标项目的办理进度",
          "读取一个招标项目从审查到定标的进度。bids 中每份投标文件一项：供应商、投标总价、状态、重新衡量后不符合的条目、最新一版审查意见的"
          "版本号和各标记的发现数量、已保存的澄清函、已发出的澄清函和供应商的答复、in_the_way_of_passing（依 ZBL-1 尚不能通过审查的每个"
-         "原因）、grounds_for_rejection（依 ZBL-2 可以作为否决依据的条目）和已作出的审查结论。然后给出尚无结论的投标文件、通过审查的"
+         "原因）、left_to_the_head（澄清函没有询问的需关注发现，依 ZBL-1 由采购部经理核实并作出审查结论）、grounds_for_rejection（依 ZBL-2 可以作为"
+         "否决依据的条目）和已作出的审查结论。然后给出尚无结论的投标文件、通过审查的"
          "投标文件和供应商家数、最低的投标总价、下一步的一句说明、有权作出该决定的员工，以及已作出的定标或终止招标的决定。供应商主动递交的"
          "函件列在 unasked_letters 之下，依 ZBL-3 不予采纳，不改变任何数字。只读。系统中没有的编号返回 404，并写明该编号。")
     def get_tender_progress(tender_id: str = tender_p):
@@ -714,9 +731,9 @@ def build(ctx: Ctx):
          "就一份投标文件保存一份给供应商的澄清函，依据最新一版审查意见。每个问题写明条目、逐字照抄的投标文件原文、请求事项（" + "、".join(ASKS)
          + "）和问题。报价计算不一致须以“" + CONFIRM + "”询问，审查意见中每项需关注的发现都须有引用相同原文的问题。这是草稿：连同起草人、"
          "时间和版本号一起保存，不发出，也不改变任何其他内容。以下情形返回 409，不保存任何内容：投标文件已有审查结论，招标项目已定标或已终止，"
-         "已发出过澄清函，审查意见不是最新一版或没有附发现；请求补交文件、调整报价或变更投标内容（ZBL-3）；在没有报价计算不一致时请求确认"
-         "以哪一处为准；就已符合又没有需关注发现的条目提问；有应询问的事项没有问题（写明是哪一项）。引文不是投标文件的原文、必填字段为空白或"
-         "请求事项不在上述用语之内时返回 422，系统中没有的编号返回 404，均不保存任何内容。")
+         "已发出过澄清函，还没有保存审查意见，所依据的不是最新一版或该版没有附发现；请求补交文件、调整报价或变更投标内容（ZBL-3）；在没有报价计算不一致时请求确认"
+         "以哪一处为准；就已符合又没有需关注发现的条目提问；有应询问的事项没有问题（写明是哪一项）。没有写问题或问题超过" + str(MOST_QUESTIONS) + "个，引文少于" + str(SHORTEST_QUOTE) + "个字或不是投标文件的原文，"
+         "条目不是 ZBR-1 至 ZBR-8 或“无”，请求事项不在上述用语之内，必填字段为空白，或版本号不是正整数时返回 422，系统中没有的编号返回 404，均不保存任何内容。")
     def save_bid_clarification(body: Clarification, bid_id: str = bid_p):
         with st.lock:
             b = bid_or_404(bid_id, NOTHING_SAVED)
@@ -741,14 +758,14 @@ def build(ctx: Ctx):
                 elif q["rule"] not in may_ask:
                     review = f"审查意见第{version['version']}版"
                     nothing = (f"{review}没有未写条目的需关注发现" if q["rule"] == NO_RULE else
-                               f"{q['rule']} 衡量为{COMPLIANT}，{review}也没有涉及该条目的需关注发现")
+                               f" {q['rule']} 衡量为{COMPLIANT}，{review}也没有涉及该条目的需关注发现")
                     why.append(f"{b['id']} 的{nothing}，没有需要澄清的事项（ZBL-3）")
                 elif q["asks_for"] == CONFIRM and (q["rule"] != "ZBR-5" or measured["ZBR-5"]["standing"] != MISMATCH):
                     why.append(f"“{CONFIRM}”只用于 ZBR-5 报价计算不一致（ZBL-3）")
             for p in points:
                 if not asked_about(b, p, questions):
                     how = f"，应以“{CONFIRM}”询问" if p["mismatch"] else ""
-                    why.append(f"澄清函没有就{p['says']}提出问题{how}（ZBL-3）")
+                    why.append(f"澄清函没有就{' ' if p['mismatch'] else ''}{p['says']}提出问题{how}（ZBL-3）")
             refuse_if(list(dict.fromkeys(why)), NOTHING_SAVED)
             v = st.add_draft(d()["pc_clarifications"], b["id"], {
                 "bid_id": b["id"], "supplier_id": b["supplier_id"], "review_version": version["version"], "questions": questions},
@@ -759,7 +776,7 @@ def build(ctx: Ctx):
     @reg(app, "post", "/bids/{bid_id}/clarifications/send", "send_bid_clarification", "向供应商发出一份已保存的澄清函（变更）",
          "以一名采购部员工的名义，把一份投标文件上已保存的最新一版澄清函按原文发给供应商。登记一封发出的供应商函件（LCQ-），写明发出人、日期和"
          f"答复期限（发出之日起{ANSWER_DAYS}日）。发出是模拟的，没有任何内容离开本服务。投标文件的内容和状态不变。以下情形返回 409，"
-         "未发出任何内容：已发出过澄清函（每份投标文件一次），投标文件已有审查结论，招标项目已定标或已终止，没有该版本或不是最新一版，澄清函依据的"
+         "未发出任何内容：已发出过澄清函（每份投标文件一次），投标文件已有审查结论，招标项目已定标或已终止，还没有保存澄清函，所写版本不是最新一版，澄清函依据的"
          "审查意见不是最新一版，发出人不是采购部人员（ZBL-3）。系统中没有的投标文件或员工编号返回 404，字段空白或版本号不是整数返回 422。")
     def send_bid_clarification(body: ClarificationToSend, bid_id: str = bid_p):
         with st.lock:
@@ -784,11 +801,12 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/bids/{bid_id}/decision", "decide_bid", "作出一份投标文件的审查结论（变更）",
          "以一名采购部员工的名义，对一份投标文件作出审查结论：" + "或".join(OUTCOMES) + "，每份一次。系统重新衡量 ZBR-1 至 ZBR-8，不采信草稿中的"
-         "标记。以下情形返回 409，写明每个原因，未变更任何内容：已有审查结论，招标项目已定标或已终止，审查意见不是最新一版或没有附发现；"
+         "标记。以下情形返回 409，写明每个原因，未变更任何内容：已有审查结论，招标项目已定标或已终止，还没有保存审查意见，所依据的不是最新一版或该版没有附发现；"
          "通过审查时，有条目不符合，报价计算不一致而没有以投标函为准的书面确认，需关注的发现尚未澄清，澄清函尚未得到答复，答复确认存在未声明的"
-         "偏离，或同一供应商对该项目已有一份通过审查（ZBL-1）；否决投标时，所列条目并非不符合，报价计算不一致尚未澄清或已确认以投标函为准，或"
+         "偏离，同一供应商对该项目已有一份通过审查，或审查意见有澄清函没有询问的需关注发现而作出人不是采购部经理（ZBL-1）；否决投标时，所列条目并非不符合，报价计算不一致尚未澄清或已确认以投标函为准，或"
          "作出人不是采购部经理（ZBL-2）；作出人不是采购部人员；审查意见有需关注的发现或文中指令而 note 空白。系统中没有的投标文件或员工编号"
-         "返回 404。否决投标没有写依据、通过审查写了依据、字段空白或结论不在上述用语之内时返回 422。不通知供应商。")
+         "返回 404。否决投标没有写依据、通过审查写了依据、所列依据不是 ZBR-1 至 ZBR-8 或 ZBL-1、字段空白、结论不在上述用语之内，或版本号不是"
+         "正整数时返回 422。不通知供应商。")
     def decide_bid(body: BidDecision, bid_id: str = bid_p):
         with st.lock:
             b = bid_or_404(bid_id, NOTHING_CHANGED)
@@ -797,13 +815,16 @@ def build(ctx: Ctx):
             if over:
                 raise refusal(over)
             version = latest_or_409(b["id"], b.get(DRAFTS_FIELD) or [], body.review_version, "审查意见", rule="ZBL-1")
+            manager = head_of(d(), DEPARTMENT)
             if body.outcome == PASSED:
                 why = against_passing(b, version) + not_of_procurement(person, "ZBL-1", "通过审查由采购部人员作出")
+                late = left_to_the_head(b)
+                if late and person["id"] != manager["id"]:
+                    why.append(f"{said_of_the_head(b, late)}，{called(person)}无权作出")
             else:
-                manager = head_of(d(), DEPARTMENT)
                 why = against_grounds(b, body.grounds)
                 if person["id"] != manager["id"]:
-                    why.append(f"依 ZBL-2，否决投标由{called(manager)}作出，不由{called(person)}作出")
+                    why.append(f"依 ZBL-2，否决投标由{called(manager)}作出，{called(person)}无权否决投标")
             refuse_if(why + note_reasons(b["id"], version, body.note, "审查意见", "ZBL-1"))
             letter, answer, _ = registered_answer(b)
             entry = keep(d(), "pc_bid_decisions", b["id"], {
@@ -845,13 +866,13 @@ def build(ctx: Ctx):
                 elif won["status"] == REJECTED:
                     why.append(f"{won['id']} 的审查结论为{REJECTED}，依 ZBL-4 不得中标")
                 elif won["status"] == PASSED and not state["waiting"] and amount > state["lowest"]:
-                    least = joined(b["id"] for b in state["passed"] if total_of(b) == state["lowest"])
+                    least = "、".join(b["id"] for b in state["passed"] if total_of(b) == state["lowest"])
                     why.append(f"{won['id']} 的投标总价为{yuan(amount)}，不是最低：{least} 为{yuan(state['lowest'])}。依 ZBL-4，由投标总价最低者中标")
                 if person["id"] == t["officer_id"]:
                     why.append(f"{called(person)}是负责 {t['id']} 的采购专员，依 ZBL-4 不得定标")
             if person["id"] != who["id"]:
                 at_sum = (f"中标金额{yuan(amount)}{'超过' if amount > AWARD_LIMIT else '未超过'}{yuan(AWARD_LIMIT)}，" if won else "")
-                why.append(f"{at_sum}依 {rule}，由{called(who)}{body.outcome}，不由{called(person)}{body.outcome}")
+                why.append(f"{at_sum}依 {rule}，由{called(who)}{body.outcome}，{called(person)}无权{body.outcome}")
             refuse_if(why)
             entry = keep(d(), "pc_tender_decisions", t["id"], {
                 "tender_id": t["id"], "outcome": body.outcome, "bid_id": won["id"] if won else None,
