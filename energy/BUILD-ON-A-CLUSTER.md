@@ -38,17 +38,17 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Varrowby demo energy: operations` | 20 |
-| `Varrowby demo energy: integrity` | 34 |
-| `Varrowby demo energy: hydrocarbons` | 42 |
-| `Varrowby demo energy: hse` | 22 |
-| `Varrowby demo energy: retail` | 15 |
+| `Varrowby demo energy: operations` | 27 |
+| `Varrowby demo energy: integrity` | 36 |
+| `Varrowby demo energy: hydrocarbons` | 47 |
+| `Varrowby demo energy: hse` | 26 |
+| `Varrowby demo energy: retail` | 18 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-29 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+30 tools save a draft. `save_regulator_notice` is called by no workflow and needs no row. Each of the other 29 needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -82,7 +82,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_price_check` | Pump Price Change Check |
 | `save_cause_map` | Equipment Failure Cause Draft |
 
-The company has no operation that changes a record: every save is a draft with earlier versions kept. No workflow holds an approval step.
+Every save is a draft with earlier versions kept. 14 other tools change a record, each in the name of a member of staff, such as `authorise_permit`, `decide_billing` and `send_regulator_notice`; [SCENARIOS.md](../demo-energy/SCENARIOS.md#changes-made-by-named-staff) lists them. No workflow of the pack holds one, so no workflow holds an approval step. Give none of them an "Auto-approve" row. To leave them off a connection, import `<company>/<system>/openapi.json?effects=read,draft`.
 
 ## Step 4: the 29 workflows of fixed steps
 

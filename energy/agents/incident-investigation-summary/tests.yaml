@@ -121,7 +121,7 @@ tests:
   expected:
   - 'the summary starts with the system''s headline: IR-9102: technician slipped on the wet pipe rack stairs, a slip, trip
     or fall of low potential, at production deck, pipe rack PR-2 (AST-2203) on 10 Nov 2026 at 07:15; investigation lead PER-3008
-    Sela Varga; work under permit PTW-4110.'
+    Sela Varga.'
   - 'IS-1 recorded (timeline), with the system''s sentence: In order: 10 Nov 2026 at 07:15, A technician slipped on the stairs
     and bruised a wrist; 10 Nov 2026 at 07:40, The medic examined the technician, who went back to work.'
   - 'IS-2 missing (statements), with the system''s sentence: 2 persons involved; no statement from PER-3005 Kaito Fenn. Held:

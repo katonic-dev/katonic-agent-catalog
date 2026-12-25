@@ -4,7 +4,8 @@ IS-1 to IS-5 (Incident Investigation Summary).
 For an incident the system sets the report's entries in order of time, finds who involved has given no statement, measures
 how far apart the statements put the key event, reads each action's owner and due date against the day of the check, and
 works out the regulator's notification date for an incident of high potential. Each statement is quoted whole, in its own
-words, and judged by no rule. It closes no investigation and notifies no one.
+words, and judged by no rule. The check closes no investigation and notifies no one: a notice to the regulator is saved and
+sent in hse_notices.
 """
 
 from __future__ import annotations
@@ -14,8 +15,7 @@ from fastapi import HTTPException, Path
 from ..common import reg
 from ..seed_common import add_working_days, days_between, long_date, long_time, minutes_between
 from ..seed_hse import AGREE_MINUTES, INCIDENT_TYPES, NOTIFY_DAYS
-from .operations_permits import who
-from .shared import Check, join, measure, plural, register_check
+from .shared import Check, join, measure, plural, register_check, who
 
 SILENT = "for the investigation lead, the classification is silent"
 DISAGREE = "for the investigation lead, statements disagree"
@@ -68,29 +68,38 @@ def build(d: dict, i: dict, today: str) -> dict:
             on = "; due on the day of the check, so not overdue" if a["due_on"] == today else ""
             ms.append(measure(item, "IS-4", "met", f"Owner {who(d, a['owner'])}; due {long_date(a['due_on'])}, open{on}.",
                               a["action"]))
-    if i["incident_type"] not in INCIDENT_TYPES:
-        ms.append(measure("Notification to the regulator", "IS-5", "rules silent", f"The type \"{i['incident_type']}\" is not "
-                          f"one the classification covers ({join(INCIDENT_TYPES)}): whether the regulator is to be notified, "
-                          "and by when, cannot be told.", iid))
-    elif i["potential_severity"] != "high":
-        ms.append(measure("Notification to the regulator", "IS-5", "does not apply", f"The potential severity is "
-                          f"{i['potential_severity']}; only an incident of high potential is notified.", iid))
-    else:
-        last = days_after(i["occurred_at"], NOTIFY_DAYS)
-        if i.get("regulator_notified_on") and i["regulator_notified_on"] <= last:
-            ms.append(measure("Notification to the regulator", "IS-5", "met", f"High potential: the regulator is notified no "
-                              f"later than {long_date(last)}; notified {long_date(i['regulator_notified_on'])}.", iid))
-        elif last < today:
-            ms.append(measure("Notification to the regulator", "IS-5", "overdue", f"High potential: the regulator was to be "
-                              f"notified no later than {long_date(last)}, and no notification is recorded.", iid))
-        else:
-            ms.append(measure("Notification to the regulator", "IS-5", "missing", f"High potential: the regulator is to be "
-                              f"notified no later than {long_date(last)}; no notification is recorded yet.", iid))
+    ms.append(notification(i, today))
     headline = (f"{iid}: {i['title'][:1].lower() + i['title'][1:]}, a {i['incident_type']} of {i['potential_severity']} "
                 f"potential, at {i['location']} ({i['asset_id']}) on {long_time(i['occurred_at'])}; investigation lead "
                 f"{who(d, i['investigation_lead'])}" + (f"; work under permit {i['permit_id']}" if i.get("permit_id") else "")
                 + ".")
     return {"headline": headline, "rule_measures": ms}
+
+
+def notification(i: dict, today: str) -> dict:
+    """The measure of the notice to the regulator, IS-5."""
+    item, iid = "Notification to the regulator", i["id"]
+    if i["incident_type"] not in INCIDENT_TYPES:
+        return measure(item, "IS-5", "rules silent", f"The type \"{i['incident_type']}\" is not one the classification covers "
+                       f"({join(INCIDENT_TYPES)}): whether the regulator is to be notified, and by when, cannot be told.", iid)
+    if i["potential_severity"] != "high":
+        return measure(item, "IS-5", "does not apply", f"The potential severity is {i['potential_severity']}; only an incident of "
+                       "high potential is notified.", iid)
+    last, told = days_after(i["occurred_at"], NOTIFY_DAYS), i.get("regulator_notified_on")
+    if told and told <= last:
+        on = ", the last day" if told == last else ""
+        return measure(item, "IS-5", "met", f"High potential: the regulator is notified no later than {long_date(last)}; notified "
+                       f"{long_date(told)}{on}.", iid)
+    if told:
+        return measure(item, "IS-5", "overdue", f"High potential: the regulator was to be notified no later than "
+                       f"{long_date(last)}; notified {long_date(told)}, {plural(days_between(last, told), 'day')} after the last day.",
+                       iid)
+    if last < today:
+        return measure(item, "IS-5", "overdue", f"High potential: the regulator was to be notified no later than "
+                       f"{long_date(last)}, and no notification is recorded.", iid)
+    on = ", the day of the check" if last == today else ""
+    return measure(item, "IS-5", "missing", f"High potential: the regulator is to be notified no later than {long_date(last)}{on}; "
+                   "no notification is recorded yet.", iid)
 
 
 def days_after(when: str, n: int) -> str:
@@ -117,8 +126,10 @@ def register(app, ctx) -> None:
     @reg(app, "get", "/incidents/{incident_id}", "get_incident", "Get one incident as held",
          "Read one incident as held: title, type, potential severity, when and where it occurred, the people involved, any "
          "permit the work was under, the report's entries, each statement with who gave it, when, the time it gives for the "
-         "key event and its words, each action with its owner, due date and the date done, and any notification to the "
-         "regulator. An id the system does not hold answers 404. It reads only.")
+         "key event and its words, each action with its owner, due date and the date done, and the day the regulator was "
+         "notified, empty when it was not. An incident whose notice was sent through the system also holds the notice under "
+         "regulator_notice: its text, who sent it and when, how many days late and the reason. An id the system does not hold "
+         "answers 404. It reads only.")
     def get_incident(incident_id: str = Path(..., description="The incident's id, for example IR-9101.")):
         i = st.data["hs_incidents"].get(incident_id.strip().upper())
         if i is None:

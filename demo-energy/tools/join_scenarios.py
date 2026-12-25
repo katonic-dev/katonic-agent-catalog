@@ -1,4 +1,5 @@
-"""Write SCENARIOS.md from the sections in scenarios/, one section for each system, in the order the systems are listed.
+"""Write SCENARIOS.md from the sections in scenarios/, one section for each system, in the order the systems are listed, and
+last the section on the changes made by named staff, scenarios/decisions.md.
 
 Each system's section is kept in its own file, scenarios/<system>.md, and each agent's cases in a file of their own,
 scenarios/<system>.<number>-<agent>.md, so that an agent can be changed without touching the others.
@@ -14,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
 ORDER = ["operations", "integrity", "hydrocarbons", "hse", "retail"]
+LAST = "decisions"
 
 HEAD = """# Scenarios: the cases and their right answers
 
@@ -25,6 +27,10 @@ The right answers are written for the company date **2026-11-30** (`ENERGY_TODAY
 
 Sections: {links}.
 """
+
+
+def anchor(title: str) -> str:
+    return "".join(c for c in title.lower().replace(" ", "-") if c.isalnum() or c == "-")
 
 
 def joined() -> str:
@@ -39,9 +45,12 @@ def joined() -> str:
         title = text.splitlines()[0]
         if not title.startswith("## ") or f"(system: {system})" not in title:
             raise ValueError(f"scenarios/{system}.md must start with a line of the form '## <Title> (system: {system})'")
-        anchor = "".join(c for c in title[3:].lower().replace(" ", "-") if c.isalnum() or c == "-")
-        links.append(f"[{system}](#{anchor})")
+        links.append(f"[{system}](#{anchor(title[3:])})")
         sections.append(text)
+    text = (PARTS / f"{LAST}.md").read_text(encoding="utf-8").strip()
+    title = text.splitlines()[0].removeprefix("## ")
+    links.append(f"[{title[0].lower() + title[1:]}](#{anchor(title)})")
+    sections.append(text)
     return HEAD.format(links=", ".join(links)) + "\n" + "\n\n".join(sections) + "\n"
 
 

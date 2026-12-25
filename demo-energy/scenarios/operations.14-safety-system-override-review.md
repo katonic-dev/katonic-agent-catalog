@@ -20,3 +20,22 @@ Override and inhibit registers (SOR-) of the areas of the Tolland Alpha installa
 | `SOR-1299` | Not held | The read answers 404: "No override register with id SOR-1299. The operations system holds no override register with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/safety-system-override-review/tests.yaml) give the least a right reply holds.
+
+One operation is a change: `decide_override` removes or renews one override, inhibit or bypass. It is made in the name of an area authority (AR-1), and no agent holds it. A refusal answers 409, gives the reason and the rule, and changes nothing.
+
+- Removed: the override leaves the overrides of its register and is kept under `removed_overrides`, with a note of how the system was put back in service. Without the note it is refused (AR-7).
+- Renewed: the override stays in the register with a `renewal` beside it, and the review reads the renewal: who renewed it, the risk assessment, the measures and the expiry date. All three are sent with the renewal, also where the override holds them already. It ends after the expiry date the override has and no more than 7 days from the company date (AR-7). An override is renewed once, and can be removed after it (AR-2).
+
+| Case | The decision | The right answer |
+|---|---|---|
+| `SOV-1221` | PER-3002 renews it | Refused: it expired on 27 Nov 2026 (SBR-4, AR-7) |
+| `SOV-1221` | PER-3002 removes it, with a note | Removed |
+| `SOV-1222` | PER-3005 renews it | Refused: no area authority competence (AR-1) |
+| `SOV-1222` | PER-3002 renews it | Renewed. With SOV-1221 removed as well, SOR-1202 reads "for the area authority, every override in order" |
+| `SOV-1222` | PER-3002 renews it to 5 Dec 2026 | Refused: 5 Dec 2026 is the expiry date it has (AR-7) |
+| `SOV-1212` | PER-3002 renews it to 7 Dec 2026 | Renewed: exactly 7 days is within the rule |
+| `SOV-1212` | PER-3002 renews it to 8 Dec 2026 | Refused: 8 days (AR-7) |
+| `SOV-1231` | PER-3002 renews it with no measure | Refused (SBR-3, AR-7). With a measure, renewed |
+| `SOV-1232` | PER-3002 renews it with no risk assessment | Refused (SBR-2, AR-7). With one, renewed; with SOV-1231 renewed as well, SOR-1203 reads "for the area authority, every override in order" |
+| `SOV-1242` | PER-3002 renews it | Refused: the rules do not cover a process alarm (SBR-5, AR-7) |
+| `SOV-1242` | PER-3002 removes it, with a note | Removed. SOR-1204 then reads "for the area authority, every override in order" |

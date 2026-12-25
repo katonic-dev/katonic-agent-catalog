@@ -21,3 +21,38 @@ Changes to plant and procedures on the Tolland Alpha installation, each with its
 | `MOC-3199` | Not held | The read answers 404: "No change request with id MOC-3199. The operations system holds no change request with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/management-of-change-review/tests.yaml) give the least a right reply holds.
+
+#### Steps and decisions on a change
+
+Two operations are changes, each made in the name of a member of staff and given to no agent. `record_change_step` records one review, one approval or the pre-start-up review, and decides nothing. `decide_change` approves or rejects a change on a saved change review. They are held to MC-1 to MC-6 and to the decision rules AR-1 to AR-3, AR-8 and AR-9. An approved change is not put into use, and a rejected change takes no further step.
+
+| Step | Signed by | Needs |
+|---|---|---|
+| discipline engineer, a review | the discipline engineer, PER-3011 | nothing more |
+| process safety, a review | the process safety engineer, PER-3008 | nothing more |
+| HAZOP, a review | the process safety engineer, PER-3008 | the reference of the study |
+| area supervisor, an approval | the area supervisor, PER-3002 | every review of the class recorded |
+| asset manager, an approval | the asset manager, PER-3009 | every review of the class recorded |
+| technical authority, an approval | the technical authority, PER-3010 | every review of the class recorded |
+| pre-start-up review | the area supervisor, PER-3002 | its reference, and a change that is approved or in use |
+
+A low risk change is decided by the area supervisor, a medium risk change by the asset manager and a high risk change by the technical authority. A change with no risk class can only be rejected, by any of the three. A rejection gives its reason.
+
+| Case | What is asked | Right answer |
+|---|---|---|
+| `MOC-3101` | PER-3009 approves it | Approved. The change runs exactly 90 days, which is within MC-4 |
+| `MOC-3101` | PER-3010 approves it | Refused, AR-1: a medium risk change is decided by the asset manager |
+| `MOC-3101` | A HAZOP is recorded | Refused, MC-2: a medium risk change needs none |
+| `MOC-3102` | PER-3010 approves it as it stands | Refused, MC-2 and MC-3: the HAZOP and the technical authority's approval are missing |
+| `MOC-3102` | The technical authority's approval is recorded before the HAZOP | Refused, MC-2 and AR-8 |
+| `MOC-3102` | PER-3008 records the HAZOP with its reference, then PER-3010 the approval | Both recorded. The review gives "for the change authority, ready for decision", so a change review saved before them no longer agrees with the rules. With another saved, PER-3010 approves the change, and the shutdown `TAR-7103` is in line with the scope rules |
+| `MOC-3103` | PER-3002 approves it | Refused, MC-4 and AR-9: it runs 120 days, and PER-3002 owns it |
+| `MOC-3103` | PER-3002 rejects it with a reason | Rejected |
+| `MOC-3104` | PER-3002 records the pre-start-up review with its reference | Recorded, and no item is missing |
+| `MOC-3104` | It is approved | Refused, AR-2: it is in use |
+| `MOC-3105` | A step is recorded, or it is approved | Refused, MC-1: it has no risk class |
+| `MOC-3107` | It is approved | Refused, AR-2: it is approved already |
+
+The arrival `change-raised` (MOC-3170 onward) raises, in turn, the clamp of `MOC-3101` and the injection point of `MOC-3102` a second time. A change that arrives is raised on the company date with no review and no approval recorded, so both read "for the change authority, items missing before decision". For the first, PER-3011 records the discipline engineer's review, PER-3008 the process safety review and PER-3009 the asset manager's approval, and PER-3009 then approves it on a saved review. The second also needs the HAZOP and the technical authority's approval, and PER-3010 decides it.
+
+These answers stand on any company date.

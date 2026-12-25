@@ -40,7 +40,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 - **Where staff start it.** In Work Room, Automations, as "Management of Change Review".
 - **The form.** One field, "Change request": the change's id.
-- **What else starts it.** A webhook. When a change is raised, the arrival `change-raised` calls the workflow's webhook with the change's id. On the simulated company, `POST /admin/simulate/change-raised` makes one arrive, numbered from `MOC-3170`: the medium risk clamp of the first template is ready for decision; the high risk injection point of the second lacks its HAZOP and the technical authority's approval.
+- **What else starts it.** A webhook. When a change is raised, the arrival `change-raised` calls the workflow's webhook with the change's id. On the simulated company, `POST /admin/simulate/change-raised` makes one arrive, numbered from `MOC-3170`: the medium risk clamp of the first template and the high risk injection point of the second both arrive with no review and no approval recorded, so both read "for the change authority, items missing before decision".
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it

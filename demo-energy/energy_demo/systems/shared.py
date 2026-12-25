@@ -10,11 +10,13 @@ system serves:
   list_<check>s       the drafts saved on the record, oldest first
   save_<check>        save a draft: rows, proposal, summary, author. A draft changes nothing else
 
-The system works out every figure, date and standing. Nothing here authorises, approves, files or pays anything.
+The system works out every figure, date and standing. A check decides nothing. The changes a named person makes rest on a
+saved draft of a check, and what they share is in decisions.py.
 """
 
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass
 from typing import Callable, Literal
 
@@ -33,6 +35,18 @@ def words(text) -> list[str]:
     return [w for w in "".join(c.lower() if c.isalnum() or c == "-" else " " for c in str(text or "")).split() if w]
 
 
+BLANK_SIGNS = frozenset("\u115f\u1160\u2800\u3164\uffa0")  # signs of a letter's or a symbol's kind that show nothing
+
+
+def seen(c: str) -> bool:
+    """A sign a reader sees: no space of any kind, no control or zero-width sign, and no accent with no letter under it."""
+    return unicodedata.category(c)[0] not in "CMZ" and c not in BLANK_SIGNS
+
+
+def is_blank(text: str) -> bool:
+    return not any(seen(c) for c in text)
+
+
 def join(items) -> str:
     items = [str(x) for x in items]
     if not items:
@@ -49,6 +63,26 @@ def num(n) -> str:
     if isinstance(n, float) and not n.is_integer():
         return f"{n:,.2f}"
     return f"{int(n):,}"
+
+
+def who(d: dict, pid: str | None) -> str:
+    """A person by id and name. The shore staff are not people of the installation: their names are with their authority."""
+    p = d["op_people"].get(pid or "") or next((a for a in d["op_authorities"].values() if a["person_id"] == pid), None)
+    return f"{pid} {p['name']}" if p else (pid or "not named")
+
+
+def competence_on(d: dict, pid: str | None, competence: str, day: str) -> tuple[str, str]:
+    p = d["op_people"].get(pid or "")
+    held = [c for c in (p or {}).get("competences", []) if c["competence"] == competence]
+    if not held:
+        return "missing", f"{who(d, pid)} holds no {competence} competence."
+    expires = held[0]["expires_on"]
+    if expires >= day[:10]:
+        on = " It expires on that day and is in date on it." if expires == day[:10] else ""
+        return "met", (f"{who(d, pid)} holds the {competence} competence, in date on {long_date(day)} (expires "
+                       f"{long_date(expires)}).{on}")
+    return "expired", (f"{who(d, pid)}'s {competence} competence expired on {long_date(expires)}, before the permit starts on "
+                       f"{long_date(day)}.")
 
 
 def measure(item: str, rule: str, standing: str, sentence: str, source: str, **facts) -> dict:
@@ -162,9 +196,16 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
     def proposal_validator(cls, value):
         return clean(value, choices)
 
+    def text_validator(cls, value):
+        return ("" if is_blank(value) else value.strip()) if isinstance(value, str) else value
+
+    def author_validator(cls, value):
+        return ("agent" if is_blank(value) else value.strip()) if isinstance(value, str) else value
+
     Row = create_model(
         f"{check.op.title().replace('_', '')}Row", __base__=ForgivingModel,
-        __validators__={"m": field_validator("mark", mode="before")(classmethod(mark_validator))},
+        __validators__={"m": field_validator("mark", mode="before")(classmethod(mark_validator)),
+                        "t": field_validator("check", "what_the_records_show", mode="before")(classmethod(text_validator))},
         check=(str, Field(..., min_length=1, description="What the row checks, as the table's Check cell gives it.")),
         what_the_records_show=(str, Field(..., min_length=1, description="The system's sentence for the measure, whole.")),
         rule=(str, Field("-", description="The rule's id, for example the first rule of the check. A hyphen when none.")),
@@ -173,11 +214,12 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
     )
     Body = create_model(
         f"{check.op.title().replace('_', '')}Body", __base__=ForgivingModel,
-        __validators__={"p": field_validator("proposal", mode="before")(classmethod(proposal_validator))},
+        __validators__={"p": field_validator("proposal", mode="before")(classmethod(proposal_validator)),
+                        "a": field_validator("drafted_by", mode="before")(classmethod(author_validator))},
         rows=(list[Row], Field(..., min_length=1, description="One row for each measure the case read gives, in its order.")),
         proposal=(proposal, Field(..., description="One of: " + "; ".join(choices) + ". Without the word Proposal in front.")),
         summary=(str, Field("", description="The lines of the summary. May be left empty.")),
-        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text.")),
+        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")),
     )
 
     def one(ident: str, answer: str | None = None) -> dict:
@@ -218,8 +260,9 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
         f"Save the {check.name} of one {check.kind}: one row for each measure, each with the check, what the records show, the "
         f"rule, the source and a mark ({', '.join(check.marks)}), then the proposal ({'; '.join(choices)}) and an optional "
         f"summary. This is a draft: stored with who wrote it, a time and a version number, earlier versions kept. "
-        f"{check.unchanged} Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above or "
-        f"no row is sent. An id the system does not hold answers 404 and nothing is saved.")(
+        f"{check.unchanged} Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, "
+        f"no row is sent, or a row's check or what the records show is blank. An id the "
+        f"system does not hold answers 404 and nothing is saved.")(
         endpoint(save, check.id_param, id_p, Body))
 
 

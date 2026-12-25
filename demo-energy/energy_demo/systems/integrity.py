@@ -2,7 +2,8 @@
 planned shutdowns with their work lists.
 
 The integrity check of an asset (integrity_assets) and the scope review of a shutdown (integrity_shutdowns) register their
-operations on this app. Nothing here declares an asset fit for service, closes a finding or freezes a scope.
+operations on this app. The one decision is the technical authority's on a deferral request (integrity_deferrals). Nothing
+here declares an asset fit for service, closes a finding or freezes a scope.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from __future__ import annotations
 from fastapi import HTTPException, Path
 
 from ..common import Ctx, listing, make_subapp, reg
-from . import (integrity_annulus, integrity_assets, integrity_backlog, integrity_deferrals, integrity_failures,
+from . import (decisions, integrity_annulus, integrity_assets, integrity_backlog, integrity_deferrals, integrity_failures,
                integrity_pipelines, integrity_shutdowns)
 
 KEY = "integrity"
@@ -30,8 +31,10 @@ def build(ctx: Ctx):
         "safety-critical maintenance with the deferral procedure MDR-1 to MDR-5; and the annulus pressure surveys of the "
         "wells with the annulus pressure rules ANP-1 to ANP-4; and the inline inspection runs of the pipelines with "
         "their anomalies and the anomaly response rules PIA-1 to PIA-4; and the equipment failures with the records behind "
-        "them, the failure mode library and the failure cause rules EFC-1 to EFC-3. The saves are drafts. Nothing here "
-        "declares an asset fit for service, defers a task, completes a work order, approves a scope or closes a failure."))
+        "them, the failure mode library and the failure cause rules EFC-1 to EFC-3. The saves are drafts. One "
+        "operation is a change: the technical authority grants or refuses a deferral request, under the decision rules read "
+        "with get_integrity_authority_rules. Nothing here declares an asset fit for service, completes a work order, "
+        "approves a scope or closes a failure."))
     st = ctx.store
 
     def one(records: str, kind: str, ident: str) -> dict:
@@ -79,4 +82,5 @@ def build(ctx: Ctx):
     integrity_annulus.register(app, ctx)
     integrity_pipelines.register(app, ctx)
     integrity_failures.register(app, ctx)
+    decisions.register_authority_rules(app, st, KEY)
     return app

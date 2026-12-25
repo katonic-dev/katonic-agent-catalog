@@ -19,3 +19,23 @@ Joint interest billings received from Corrow Petroleum, the operator of the Harl
 | `JIB-5199` | Not held | The read answers 404: "No joint interest billing with id JIB-5199. The hydrocarbons system holds no joint interest billing with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/joint-venture-billing-check/tests.yaml) give the least a right reply holds.
+
+The decision is `decide_billing`, a change given to no agent. Approve records the amount as approved for payment and pays nothing; query records the rows in question, taken from the check, and sends nothing. An approved line uses up its budget for every other billing (AR-13). With a check of each billing saved:
+
+| Case | Asked for | Right answer |
+|---|---|---|
+| `JIB-5101` | approve, by PER-3101 | Refused, AR-13: USD 178,500.00 is over the accountant's USD 150,000.00 |
+| `JIB-5101` | approve, by PER-3102 | Approved for payment, USD 178,500.00 |
+| `JIB-5101` | query | Refused: every row is met, so there is nothing to query |
+| `JIB-5102` | approve | Refused, JV-1, JV-3 and JV-4: entertainment, USD 600.00 of overhead and USD 2,600.00 of the share. Query is recorded on the three rows |
+| `JIB-5103` | approve | Refused, JV-2 and JV-3: a line USD 40,000.00 over its budget, and the overhead. Query is recorded on the two rows |
+| `JIB-5104` | approve | Refused, JV-1: the agreement does not name community donations. Query is recorded on the row |
+
+The arrival `billing-received` (JIB-5170 onward) has two templates in turn:
+
+| Arrival | What it is for | Right answer |
+|---|---|---|
+| first, JIB-5170 | A second invoice of USD 400,000.00 for the workover of well HN-2, billed at USD 102,000.00 | Nothing to query while `JIB-5101` is not approved: the line is exactly what is left of AFE-6201. Once `JIB-5101` is approved, USD 0.00 is left and the line is USD 400,000.00 over, JV-2 query: approve is refused |
+| second, JIB-5171 | Helicopters and supply vessels, billed at exactly USD 150,000.00 | Nothing to query. PER-3101 may approve it: the amount is exactly the limit |
+
+`list_budgets` gives, for a budget that approved billings are charged to, the gross amount of each and what is left after them.

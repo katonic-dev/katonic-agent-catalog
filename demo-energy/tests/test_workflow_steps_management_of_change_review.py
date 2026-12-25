@@ -153,7 +153,7 @@ def test_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, ident
     assert reply == s.render_reply(case, saved)
 
 
-@pytest.mark.parametrize("n, proposal", [(0, 'for the change authority, ready for decision'), (1, 'for the change authority, items missing before decision')])
+@pytest.mark.parametrize("n, proposal", [(0, 'for the change authority, items missing before decision'), (1, 'for the change authority, items missing before decision')])
 def test_an_arrival_is_checked_from_the_arrivals_message(client, n, proposal):
     for _ in range(n + 1):
         made = client.post("/admin/simulate/change-raised", headers=H).json()

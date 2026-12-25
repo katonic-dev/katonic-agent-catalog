@@ -21,7 +21,7 @@ def register(app, ctx: Ctx) -> None:
         return st.data.get("hs_procedures", {})
 
     @reg(app, "get", "/procedures", "search_safety_procedures", "Search the safety procedures",
-         "Search the safety procedures of the company's installations, terminal and retail sites, the twenty-four numbered "
+         "Search the safety procedures of the Tolland Alpha installation and the Brackwater terminal, the twenty-four numbered "
          "procedures SP-1 to SP-24. Each procedure found comes with its id, its title and its whole text. The words match any "
          "word, never all of them, over the id, the title and the text; with no words every procedure is listed in order. A "
          "search that finds nothing answers 200 with an empty list and a sentence saying what was looked for. The procedures "

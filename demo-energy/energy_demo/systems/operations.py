@@ -2,8 +2,9 @@
 
 It holds the people with their competences, the permits to work with their isolations and gas tests, the control of work
 rules CW-1 to CW-6, the changes with their reviews and approvals, and the management of change procedure MC-1 to MC-6.
-The checks of a permit (operations_permits) and of a change (operations_changes) register their operations on this app.
-Nothing here authorises a permit, approves a change or declares anything safe.
+The checks and the changes of a permit (operations_permits), of a change (operations_changes) and of an override
+(operations_overrides), and the check of a shift (operations_shifts), register their operations on this app. A save is a
+draft. A change is made in the name of a person who holds the authority for it, and is refused where a rule forbids it.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from fastapi import HTTPException, Path, Query
 
 from ..common import Ctx, listing, make_subapp, reg
 from . import operations_changes, operations_overrides, operations_permits, operations_shifts
+from .decisions import register_authority_rules
 from .shared import plural, words
 
 KEY = "operations"
@@ -28,8 +30,10 @@ def build(ctx: Ctx):
         "the changes with their risk class, reviews, approvals and documents, and the management of change procedure MC-1 to "
         "MC-6, the override and inhibit register of each area with the safety system override rules SBR-1 to SBR-5, and the "
         "log of each shift with its live permits, overrides, standing alarms, production and events, with the shift handover "
-        "rules SHR-1 to SHR-5. The "
-        "saves are drafts. Nothing here authorises a permit, approves a change or declares anything safe."))
+        "rules SHR-1 to SHR-5. It also holds the decision rules AR-1 to AR-9 with who holds each authority. The saves are "
+        "drafts. The changes authorise, close or withdraw a permit, verify an isolation point, remove or renew an override, "
+        "record a review or an approval of a change, and approve or reject a change. Each is made in the name of a person "
+        "who holds the authority for it, and is refused with the rule where one forbids it."))
     st = ctx.store
 
     def d() -> dict:
@@ -64,28 +68,13 @@ def build(ctx: Ctx):
     def get_control_of_work_rules():
         return listing(list(d()["op_control_of_work_rules"].values()), sentence="The control of work rules are CW-1 to CW-6.")
 
-    @reg(app, "get", "/permits/{permit_id}", "get_permit", "Get one permit to work as held",
-         "Read one permit to work as held: id, permit type, installation, asset, area, description, performing authority, gas "
-         "tester, start and end, each isolation point with its certificate and who verified it and when, each gas test with "
-         "its readings, the task risk assessment and the status (requested or live). Nothing is worked out here: the review "
-         "read does that. An id the system does not hold answers 404 with the id written out.")
-    def get_permit(permit_id: str = Path(..., description="The permit's id, for example PTW-4101.")):
-        return one("op_permits", "permit to work", permit_id)
-
     @reg(app, "get", "/change-procedure", "get_change_procedure", "Get the management of change procedure MC-1 to MC-6",
          "Read the management of change procedure MC-1 to MC-6, each with its id, title and words, and the reviews and "
          "approvals each risk class needs. It judges no change: the review read of a change does that.")
     def get_change_procedure():
         return listing(list(d()["op_change_procedure"].values()), sentence="The procedure is MC-1 to MC-6.")
 
-    @reg(app, "get", "/changes/{change_id}", "get_change", "Get one change request as held",
-         "Read one change request as held: id, title, change type (permanent or temporary), risk class, asset, owner, start "
-         "and end dates, status, each review and approval recorded with who and when, the documents to update and any "
-         "pre-start-up review. Nothing is worked out here: the review read does that. An id the system does not hold answers "
-         "404 with the id written out.")
-    def get_change(change_id: str = Path(..., description="The change's id, for example MOC-3101.")):
-        return one("op_changes", "change request", change_id)
-
+    register_authority_rules(app, st, KEY)
     operations_permits.register(app, ctx)
     operations_changes.register(app, ctx)
     operations_overrides.register(app, ctx)

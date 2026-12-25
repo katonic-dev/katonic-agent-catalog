@@ -12,8 +12,7 @@ from datetime import date
 
 from ..seed_common import days_between, long_date
 from ..seed_integrity import add_months
-from .operations_permits import who
-from .shared import Check, measure, plural, register_check
+from .shared import Check, measure, plural, register_check, who
 
 SILENT = "for the integrity engineer, the programme is silent"
 FAILED = "for the integrity engineer, failed items to assess"
