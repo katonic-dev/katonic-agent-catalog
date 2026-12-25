@@ -705,10 +705,18 @@ def test_a_closed_claim_is_told_from_its_money_whichever_way_it_was_paid(client)
     ok("/claims/claims/SCL-7804/close", {"outcome": "withdrawn", "closed_by": "Ottilie Marsh"})
     told = get(client, "/brokers/BRK-7503/claims/SCL-7804")
     assert (told["stage"], told["last_payment"]) == ("closed", None)
-    # CLM-4009: a settlement paid through record_claim_payment closes the claim; the payee is on the claim record too
+    # CLM-4009: a settlement paid through record_claim_payment, with the payee on the claim record too. The claim stays open
+    # while the expense reserve is outstanding and the adjuster's fee has not cleared; close_claim closes it afterwards.
     draft = ok("/claims/claims/CLM-4009/settlement", {"excluded_lines": [
         {"line_id": "DOC-4009-3-L4", "clause": "2.5", "reason": "Underfloor heating is an improvement."}]})["draft"]
     ok("/claims/claims/CLM-4009/payments", {"draft_version": draft["version"], "approved_by": "Piers Lathom", "role": "senior adjuster"})
+    told = get(client, "/brokers/BRK-7501/claims/CLM-4009")
+    assert (told["stage"], told["last_payment"]["amount"], told["last_payment"]["paid_to"]) == ("part_paid", 5100.0, "Teodor Brackwell")
+    ok("/claims/claims/CLM-4009/money/reserves", {"cost_type": "expense", "outstanding": 0, "reason": "No further fee is expected.",
+                                                  "set_by": "Fenella Arkwright", "role": "senior adjuster"})
+    for pid in ("CP-4009-2", "CP-4009-3"):
+        ok(f"/claims/claims/CLM-4009/money/payments/{pid}/status", {"status": "cleared", "recorded_by": "Ottilie Marsh"})
+    ok("/claims/claims/CLM-4009/close", {"outcome": "paid_in_full", "closed_by": "Ottilie Marsh"})
     told = get(client, "/brokers/BRK-7501/claims/CLM-4009")
     assert (told["stage"], told["last_payment"]["amount"], told["last_payment"]["paid_to"]) == ("paid", 5100.0, "Teodor Brackwell")
     ok("/claims/claims/CLM-4009/reopen", {"reason": "further_payment_due", "note": "A further invoice came in.", "reopened_by": "Ottilie Marsh"})
