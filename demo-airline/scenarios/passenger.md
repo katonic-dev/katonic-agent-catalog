@@ -197,7 +197,7 @@ In one run:
 | BKG-5195 (2) and BKG-5196 (1) | LEG-4115 | Allowed: 17 seats left of 20. |
 | BKG-5195 again | LEG-4115 | Refused: rebooked before. |
 
-A confirmed booking leaves the rows of `get_rebooking_options` and is listed under `rebooked`. A flight whose bookings are all confirmed answers with no rows. The flight's disruption summary moves from not rebooked to partly rebooked.
+A confirmed booking leaves the rows of `get_rebooking_options` and is listed under `rebooked`. A flight whose bookings are all confirmed answers with no rows. Passenger Rebooking Options Draft then stops with "it holds no row" and saves nothing. The answer is in the field `rebooked` of the read: for LEG-4153, BKG-5195 and BKG-5196. The flight's disruption summary moves from not rebooked to partly rebooked.
 
 #### Bags declared lost
 

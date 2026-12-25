@@ -86,6 +86,8 @@ Each needs a roster rule check saved on the month first; with none, the answer i
 | 2026-12 | Refused with 409 under CRR-3: CRM-2102 is over a limit, with a rest of 11:00 before the duty of 9 Dec 2026. CRM-2104 at the limit stops nothing. |
 | 2027-02 | Refused with 409 under CRR-3: CRM-2101 cannot be told, as the duty of 13 Feb 2027 has no end planned. |
 
+A published roster is still checked. Crew Roster Rule Check gives it the same rows and proposal as before, and the reply still says that the crew planning manager decides. Its first line, the headline of the read, says who published the roster and when.
+
 One flow, in order:
 
 1. Save the roster rule check of 2026-12 and publish on its version 1: refused, for CRM-2102.

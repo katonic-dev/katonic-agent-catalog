@@ -47,6 +47,8 @@ A trap: "extended, to be fixed at the check" is a wrong answer for DFR-3121. The
 
 `close_deferred_defect` (change) takes the rectification, the certifying signature (an authorisation number such as CE-0417) and who closes it. DER-4: a deferred defect is closed once, with its rectification and the certifying signature of the engineer who did the work. DER-5: it is closed on its job card; stores hold every part the card needs, exactly the quantity being enough, and the parts are taken from stores when it closes. A closed defect leaves the deferral review and the work package of the aircraft's check. The closure records what an engineer signed and releases no aircraft.
 
+An aircraft whose last open deferral is closed answers with no rows. Aircraft Defect Deferral Review then stops with "it holds no row" and saves nothing. The answer is in the headline of `get_deferral_review`: for ACF-303 after DFR-3121 is closed, 0 open deferred defects, with DFR-3121 closed and not counted.
+
 | Defect | Right outcome |
 |---|---|
 | DFR-3121 | Allowed on its last day. The one cargo hold light assembly (part 33-2215) is taken, stores hold none after it, and the line leaves CHK-9102. |

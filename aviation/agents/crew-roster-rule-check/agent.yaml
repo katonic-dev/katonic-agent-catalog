@@ -39,6 +39,6 @@ stops_for_a_person:
   - Where a planned duty has no end planned, the agent marks the crew member cannot tell. The crew planning manager has the duty completed.
   - The agent measures the rest between planned duties of the month. The rest before the first planned duty of the month is checked by Crew Duty Time Check once the duties are flown.
 
-# Saving a roster rule check is a draft kept with its author, a time and a version number. It leaves the draft roster as it was, unpublished.
+# Saving a roster rule check is a draft kept with its author, a time and a version number. It changes and publishes nothing.
 changes:
   - {tool: save_roster_rule_check, waits_for_approval: false}

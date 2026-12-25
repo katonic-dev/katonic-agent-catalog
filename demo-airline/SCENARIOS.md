@@ -470,7 +470,7 @@ In one run:
 | BKG-5195 (2) and BKG-5196 (1) | LEG-4115 | Allowed: 17 seats left of 20. |
 | BKG-5195 again | LEG-4115 | Refused: rebooked before. |
 
-A confirmed booking leaves the rows of `get_rebooking_options` and is listed under `rebooked`. A flight whose bookings are all confirmed answers with no rows. The flight's disruption summary moves from not rebooked to partly rebooked.
+A confirmed booking leaves the rows of `get_rebooking_options` and is listed under `rebooked`. A flight whose bookings are all confirmed answers with no rows. Passenger Rebooking Options Draft then stops with "it holds no row" and saves nothing. The answer is in the field `rebooked` of the read: for LEG-4153, BKG-5195 and BKG-5196. The flight's disruption summary moves from not rebooked to partly rebooked.
 
 #### Bags declared lost
 
@@ -570,6 +570,8 @@ Each needs a roster rule check saved on the month first; with none, the answer i
 | 2026-12 | Refused with 409 under CRR-3: CRM-2102 is over a limit, with a rest of 11:00 before the duty of 9 Dec 2026. CRM-2104 at the limit stops nothing. |
 | 2027-02 | Refused with 409 under CRR-3: CRM-2101 cannot be told, as the duty of 13 Feb 2027 has no end planned. |
 
+A published roster is still checked. Crew Roster Rule Check gives it the same rows and proposal as before, and the reply still says that the crew planning manager decides. Its first line, the headline of the read, says who published the roster and when.
+
 One flow, in order:
 
 1. Save the roster rule check of 2026-12 and publish on its version 1: refused, for CRM-2102.
@@ -648,6 +650,8 @@ A trap: "extended, to be fixed at the check" is a wrong answer for DFR-3121. The
 #### Closing a deferred defect
 
 `close_deferred_defect` (change) takes the rectification, the certifying signature (an authorisation number such as CE-0417) and who closes it. DER-4: a deferred defect is closed once, with its rectification and the certifying signature of the engineer who did the work. DER-5: it is closed on its job card; stores hold every part the card needs, exactly the quantity being enough, and the parts are taken from stores when it closes. A closed defect leaves the deferral review and the work package of the aircraft's check. The closure records what an engineer signed and releases no aircraft.
+
+An aircraft whose last open deferral is closed answers with no rows. Aircraft Defect Deferral Review then stops with "it holds no row" and saves nothing. The answer is in the headline of `get_deferral_review`: for ACF-303 after DFR-3121 is closed, 0 open deferred defects, with DFR-3121 closed and not counted.
 
 | Defect | Right outcome |
 |---|---|
