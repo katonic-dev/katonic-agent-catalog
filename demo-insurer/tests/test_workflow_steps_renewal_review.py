@@ -507,3 +507,43 @@ def test_the_code_step_texts_run_end_to_end_and_print_what_the_step_file_gives(c
     assert str(stop.value).endswith("Nothing was saved.")
     with pytest.raises(SystemExit):
         run(pasted(texts["code-step-1-find-the-renewal.py.txt"], "Review the renewal.", values))
+
+
+def _cancel_pol_2007(client, effective: str):
+    done = client.post("/policy/policies/POL-2007/cancel", headers=H,
+                       json={"reason": "insured_request", "source": "insured", "effective_date": effective,
+                             "refund_method": "pro_rata", "cancelled_by": "Isolde Varney"})
+    assert done.status_code == 200, done.text
+
+
+def test_a_cancelled_policy_is_said_in_the_review_and_the_claims_team_is_asked_about_the_cancellation(client):
+    """The policy of RNW-6704 is cancelled from 20 Nov 2026, so its loss of 23 Nov 2026 is after the last day of cover. The
+    review says that no renewal is due, and its last line names the cancellation and not the end of the period."""
+    s, rid = step(RENEWAL), "RNW-6704"
+    _cancel_pol_2007(client, "2026-11-20")
+    renewal, documents = _reads(client, rid)
+    checked = s.final_answer(json.dumps(right_answer(client, rid)), "unchanged", renewal, documents, rid)
+    body = s.draft_body(checked, renewal, documents)
+    assert (body["next_step"], body["rules_that_apply"]) == ("ask_the_claims_team", ["RN-4", "RN-5"])
+    assert renewal["renewal_note"].startswith("No renewal is due on POL-2007. The policy was cancelled on 20 Nov 2026")
+    assert renewal["renewal_note"] in body["summary"]
+    reply = s.render_reply(renewal, documents, checked, _save(client, rid, body))
+    assert reply.splitlines()[2] == renewal["renewal_note"]          # the line after the one that names the renewal
+    assert reply.splitlines()[-1] == ("Proposal: ask the claims team: RN-5, which is right for CLM-4007: the date of loss of 23 Nov 2026 on "
+                                      "the claims record, or the cancellation of the policy with effect from 20 Nov 2026 on the policy record")
+    assert "No renewal is due on POL-2007." in reply and "end of the period on 30 Dec 2026 on the policy record" not in reply
+
+
+def test_a_loss_after_the_period_of_a_policy_in_force_is_asked_about_the_end_of_the_period(client, store):
+    """POL-2007 in force, with the loss of CLM-4007 moved to the day after its period ends: the review has no line on a
+    renewal that is not due, and the claims team is asked about the end of the period, as before."""
+    s, rid = step(RENEWAL), "RNW-6704"
+    store.data["claims"]["CLM-4007"]["loss_date"] = "2026-12-31"
+    renewal, documents = _reads(client, rid)
+    checked = s.final_answer(json.dumps(right_answer(client, rid)), "unchanged", renewal, documents, rid)
+    body = s.draft_body(checked, renewal, documents)
+    assert renewal["renewal_note"] == "" and "No renewal is due" not in body["summary"]
+    reply = s.render_reply(renewal, documents, checked, _save(client, rid, body))
+    assert reply.splitlines()[2].startswith("With every claim the claims of the period cost")
+    assert reply.splitlines()[-1] == ("Proposal: ask the claims team: RN-5, which is right for CLM-4007: the date of loss of 31 Dec 2026 on "
+                                      "the claims record, or the end of the period on 30 Dec 2026 on the policy record")

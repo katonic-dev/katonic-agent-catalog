@@ -14,7 +14,7 @@ from ..appetite_checks import check_answer, search_rules, search_words
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg, _choices_of
 from ..seed_underwriting import (ALL_CLASSES, APPETITE_HOW_TO_READ, AUTHORITY_HOW_TO_READ, CLASSES, CONSTRUCTION_CLASSES, GRADE_ORDER,
                                  GUIDELINES_HOW_TO_READ, RENEWAL_RULES_HOW_TO_READ, as_received, check_authority,
-                                 measure_submission, renewal_as_it_reads, renewal_expiry, renewal_figures, renewal_pack)
+                                 measure_submission, renewal_as_it_reads, renewal_expiry, renewal_figures, renewal_is_due, renewal_pack)
 
 KEY = "underwriting"
 TITLE = "Underwriting"
@@ -553,11 +553,12 @@ def build(ctx: Ctx):
          "insurer date, 60 when none is given. Each row is whole: the renewal id, status, the policy id and where the policy is "
          "held (this system for a commercial policy, the policy system for a home or motor policy), the insured, the class of "
          "business, the period, the days until the period ends worked out by the system, and the changes in the risk reported "
-         "since the period started. Saved reviews are not in the list. For one renewal with its claims, loss ratio and rules, use "
-         "get_renewal.")
+         "since the period started. Saved reviews are not in the list. A renewal of a policy that is cancelled or lapsed is "
+         "not in the list: no renewal is due on it, and get_renewal says why. For one renewal with its claims, loss ratio and "
+         "rules, use get_renewal.")
     def list_renewals_due(within_days: int = Query(60, ge=1, le=366, description="The window in days from the insurer date, for "
                                                                                   "example 30. The period must end within it.")):
-        rows = [rnw_brief(r) for r in d()["uw_renewals"].values()]
+        rows = [rnw_brief(r) for r in d()["uw_renewals"].values() if renewal_is_due(r, d())]
         rows = sorted((r for r in rows if 0 <= r["days_until_the_period_ends"] <= within_days),
                       key=lambda r: r["days_until_the_period_ends"])
         return listing(rows, within_days=within_days, counted_from=today())
@@ -565,7 +566,14 @@ def build(ctx: Ctx):
     @reg(app, "get", "/renewals/{renewal_id}", "get_renewal", "Get one renewal with expiring terms, claims, loss ratio and changes",
          "Read one renewal with everything a review needs, in one call. expiring_terms gives the policy, the insured, what is "
          "insured, the total sum insured, the deductible, the period, the premium for the period and the days until the period "
-         "ends. claims_of_the_period lists every claim booked to the policy with its date of loss, cause, status (open, closed or "
+         "ends, with the policy's status (policy_status), its cancellation date (cancelled_on, null unless it is cancelled) and "
+         "its last day of cover. renewal_is_due is true for a policy in force. For a policy that is cancelled or lapsed it is "
+         "false and renewal_note says why in a sentence: no renewal is due, the cover of a cancelled policy ended on the day "
+         "before the cancellation date, the days are counted to that last day of cover (below zero when it is past), and a "
+         "date of loss after it is outside the period and is a record disagreement. For a policy cancelled from its first "
+         "day there is no last day of cover (null), and the days are counted to the day before the period started. The "
+         "status of the renewal itself is the state of its review as stored and does not change with the policy. "
+         "claims_of_the_period lists every claim booked to the policy with its date of loss, cause, status (open, closed or "
          "declined), the amount paid, the outstanding reserve, the two added up, and whether the date of loss is inside the "
          "period. totals gives the number of claims, the open ones, paid, reserves, the cost in all, the loss ratio on payments "
          "alone and the loss ratio with reserves, both as a percentage of the premium, with the working. record_disagreements "
@@ -585,8 +593,9 @@ def build(ctx: Ctx):
     @reg(app, "get", "/renewals/{renewal_id}/as-it-reads", "read_renewal", "Read a renewal as it reads",
          "Read one renewal as its records hold it: the expiring terms as the schedule gives them (the policy, the insured, what "
          "is insured, the construction class and the sprinklers where the schedule gives them, the total sum insured, the "
-         "deductible, the broker, the period and the premium), every claim booked to the policy with its date of loss, cause, "
-         "status, the amount paid and the outstanding reserve, and the letters and claim notes on the renewal's file, each by its "
+         "deductible, the broker, the period, the policy's status, its cancellation date where it is cancelled, and the "
+         "premium), every claim booked to the policy with its date of loss, cause, status, the amount paid and the "
+         "outstanding reserve, and the letters and claim notes on the renewal's file, each by its "
          "id, type, title, author, date and the claim it is about. It gives no text of a letter or a note: "
          "read_renewal_document reads one. It adds up nothing, gives no loss ratio and says nothing on whether a renewal rule "
          "applies: work_out_renewal_figures gives the sums and get_renewal_rules the rules. It saves nothing and decides nothing.")
@@ -618,9 +627,12 @@ def build(ctx: Ctx):
          "Work out the sums of one renewal's expiring period: the number of claims and the open ones, paid, reserves, the cost "
          "in all, the loss ratio on payments alone and the loss ratio with reserves, both as a percentage of the premium, with "
          "the working; the days until the period ends; for each claim, where its date of loss falls against the period (inside "
-         "it, or the days before it started or after it ended); and the same totals leaving out the claims dated outside the "
-         "period, or null where there is none. It says nothing on whether a renewal rule applies. Use these figures and do not "
-         "add up, divide or count days yourself. It saves nothing and decides nothing.")
+         "it, or the days before it started or after it ended); the policy's status, its cancellation date and its last day of "
+         "cover (for a cancelled policy the day before the cancellation date: the days are then counted to that day, and a "
+         "date of loss is measured against it; a policy cancelled from its first day has no last day of cover, null, and "
+         "the days are counted to the day before the period started); and the same totals leaving out the claims dated "
+         "outside the period, or null where there is none. It says nothing on whether a renewal rule applies. Use these "
+         "figures and do not add up, divide or count days yourself. It saves nothing and decides nothing.")
     def work_out_renewal_figures(renewal_id: str = rnw_p):
         return {**renewal_figures(rnw_or_404(renewal_id), d(), today()), "saved": False}
 
@@ -658,6 +670,8 @@ def build(ctx: Ctx):
         figures = {**{k: v for k, v in pack["totals"].items() if k != "working"},
                    "rules_that_apply": pack["rules_that_apply"],
                    "rules_that_depend_on_the_disagreement": pack["rules_that_depend_on_the_disagreement"]}
+        if not pack["renewal_is_due"]:  # a review saved on a policy that is cancelled or lapsed says so
+            figures["renewal_is_due"], figures["renewal_note"] = False, pack["renewal_note"]
         payload = {**body.model_dump(exclude={"drafted_by", "rules_that_apply", "findings"}), "rules_that_apply": rules,
                    "figures_worked_out_by_the_system": figures}
         if body.findings:  # a review saved without findings is stored as it always was

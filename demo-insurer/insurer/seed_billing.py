@@ -2,7 +2,9 @@
 
 Every account bills one policy of the policy system. The dates are counted from the insurer date, so the same date gives
 the same data. The first thirteen accounts are each planted for one case of SCENARIOS.md; the comment above it says which. Every other
-policy has a plain account that is up to date, built at the end of build_billing.
+policy has a plain account that is up to date, built at the end of build_billing and numbered after the highest case number.
+The build stops when two accounts have one number, two invoices have one number, two delinquencies have one number or two
+accounts bill one policy.
 """
 
 from __future__ import annotations
@@ -84,6 +86,7 @@ BILLING_RULES = {
 PLAN_PATTERN = ("annual", "quarterly", "annual", "monthly")
 METHOD_PATTERN = ("bank_debit", "card", "bank_transfer")
 ANNUAL_ONLY = {"POL-2019": "annual"}   # paid for the year: the receipt in suspense (seed_ledger) matches nothing on it
+FIRST_ACCOUNT_NUMBER = 9101             # where the numbering starts when no case is built
 
 
 def _iso(today: date, days_ago: int) -> str:
@@ -98,14 +101,14 @@ def _account(today, policies, number, policy_id, plan, first_due_ago, paid, *, m
     policy = policies[policy_id]
     names = {bid: name for bid, name, *_ in BROKERS}
     if broker_id and broker_id not in names:
-        raise ValueError(f"Account {number} for {policy_id} is billed through {broker_id}, which is not one of the brokers "
+        raise ValueError(f"Account BA-{number} for {policy_id} is billed through {broker_id}, which is not one of the brokers "
                          f"({', '.join(names)}). In this book an agency bill account is collected by a broker.")
     if (billing_method == "agency_bill") != bool(broker_id):
-        raise ValueError(f"Account {number} for {policy_id} is {billing_method} with "
+        raise ValueError(f"Account BA-{number} for {policy_id} is {billing_method} with "
                          f"{'broker ' + broker_id if broker_id else 'no broker'}. An agency bill account names the broker who "
                          "collects it, and a direct bill account names none.")
     if broker_id and broker_id != PLACED_BY.get(policy_id):
-        raise ValueError(f"Account {number} for {policy_id} is billed through {broker_id}, but the register gives "
+        raise ValueError(f"Account BA-{number} for {policy_id} is billed through {broker_id}, but the register gives "
                          f"{PLACED_BY.get(policy_id) or 'no broker'} as the broker who placed it. An agency bill account is "
                          "collected by the broker of record.")
     broker = names[broker_id] if broker_id else None   # the name on the register
@@ -282,7 +285,31 @@ def build_billing(today: date, policies: dict) -> dict:
         for p in pays.values():  # a payment made on a due date carries the days, turned into a date here
             p["received_date"] = _iso(today, p.pop("_received_ago"))
             p.pop("_had_paid", None)
-        accounts[account["account_id"]] = account
+        # No account, invoice, delinquency or policy is written twice: a second one would take the place of the first without
+        # a word. A case is added before the plain accounts are built, and each message says so where that is the way out.
+        account_id, policy_id = account["account_id"], account["policy_id"]
+        if account_id in accounts:
+            raise ValueError(f"Account {account_id} for {policy_id} has the number of the account already built for "
+                             f"{accounts[account_id]['policy_id']}. Every account has a number of its own. A case is added "
+                             "before the loop that builds the plain accounts, with the next number after the highest case "
+                             "number.")
+        twice = next((a["account_id"] for a in accounts.values() if a["policy_id"] == policy_id), None)
+        if twice:
+            raise ValueError(f"Account {account_id} bills {policy_id}, which account {twice} bills already. Every policy "
+                             "has one billing account. A case is added before the loop that builds the plain accounts, on a "
+                             "policy no other case bills.")
+        for invoice_id in invs:
+            if invoice_id in invoices:
+                raise ValueError(f"Invoice {invoice_id} of account {account_id} for {policy_id} has the number of an invoice "
+                                 f"already built on account {invoices[invoice_id]['account_id']}. Every invoice has a number "
+                                 "of its own: number it after the account it is on.")
+        for q in dlqs:
+            if q["delinquency_id"] in delinquencies:
+                raise ValueError(f"Delinquency {q['delinquency_id']} of account {account_id} for {policy_id} has the number "
+                                 f"of the delinquency already built on account "
+                                 f"{delinquencies[q['delinquency_id']]['account_id']}. Every delinquency has a number of its "
+                                 "own: give it the next number after the highest one.")
+        accounts[account_id] = account
         invoices.update(invs)
         payments.update(pays)
         for q in dlqs:
@@ -381,13 +408,15 @@ def build_billing(today: date, policies: dict) -> dict:
     add(a, i, p, _delinquency(today, 9310, a, i["INV-9113-02"]))
 
     # Every other policy has an account too: BA-9114 onwards, in the order the policy system lists them (BA-9151 to BA-9180
-    # are the thirty of the investigations cases). These are the accounts
+    # are the thirty of the investigations cases). They are numbered after the highest case number. One more case moves up
+    # the accounts of the policies listed before its policy; those listed after it keep their number and take the plan and
+    # the way of paying of the place before. These are the accounts
     # nobody has to look at. Each is up to date: every instalment that has fallen due was paid on its due date, and none
     # holds unapplied money, a returned payment or a delinquency. The plan and the way of paying follow a fixed pattern,
     # so the book is a mix of annual, quarterly and monthly payers. What an endorsement moved is billed on every account,
     # these and the thirteen above, when the account is added (see _bill_endorsements).
     billed = {a["policy_id"] for a in accounts.values()}
-    number = 9113
+    number = max((int(a[3:]) for a in accounts), default=FIRST_ACCOUNT_NUMBER - 1)   # after the highest case number
     for index, policy_id in enumerate(p for p in policies if p not in billed):   # in the order the policy system lists them
         number += 1
         plan = ANNUAL_ONLY.get(policy_id) or PLAN_PATTERN[index % len(PLAN_PATTERN)]

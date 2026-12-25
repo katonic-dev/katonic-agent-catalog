@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 
 from .config import SEED, Settings
 from .seed import build_all
+from .seed_underwriting import renewal_is_due
 
 log = logging.getLogger("demo-insurer")
 STATE_FILE = "demo-insurer-state.json"
@@ -323,7 +324,7 @@ class Store:
             "provider_invoices_received": sum(1 for i in d["provider_invoices"].values() if i["status"] == "received"),
             "underwriting_submissions_received": sum(1 for s in d["uw_submissions"].values() if s["status"] == "received"),
             "underwriting_referrals_to_draft": len(d["uw_referrals"]),
-            "renewals_due_for_review": len(d["uw_renewals"]),
+            "renewals_due_for_review": sum(1 for r in d["uw_renewals"].values() if renewal_is_due(r, d)),
             "closed_claims_in_the_leakage_review": len(d["leakage_claims"]),
             "claims_waiting_for_the_fraud_check": sum(1 for c in d["investigation_claims"].values() if c["status"] == "new"),
             "claims_referred_to_investigations": sum(1 for c in d["investigation_claims"].values() if c["status"] == "flagged"),
