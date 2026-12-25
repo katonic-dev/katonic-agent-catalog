@@ -410,6 +410,21 @@ def test_a_quote_is_made_and_sent_only_by_named_people(client):
     assert post(client, "/quotes/QUO-4900/send", {"sent_by": "Corin Maddox"}, 409)["detail"].startswith("QUO-4900 is not an approved quote")
 
 
+def test_a_requirement_holds_one_quote(client, store):
+    """No second quote is made: from the same draft, from a newer one, or on the requirement the operator starts with as quoted."""
+    post(client, "/requirements/REQ-4604/quote-drafts", quote_body("REQ-4604"))
+    approve = {"draft_version": 1, "approved_by": "Corin Maddox", "pricing_desk_approved_by": "Halcyon Brae"}
+    assert post(client, "/requirements/REQ-4604/quotes", approve)["quote"]["id"] == "QUO-4901"
+    again = post(client, "/requirements/REQ-4604/quotes", approve, 409)
+    assert again["detail"] == ("REQ-4604 is already quoted: quote QUO-4901 was made from version 1 of its quote draft and approved by "
+                               "Corin Maddox on 28 Nov 2026. A requirement holds one quote. Nothing was changed.")
+    assert again["applied"] is False
+    assert post(client, "/requirements/REQ-4604/quote-drafts", quote_body("REQ-4604"))["draft"]["version"] == 2
+    assert "already quoted: quote QUO-4901" in post(client, "/requirements/REQ-4604/quotes", {**approve, "draft_version": 2}, 409)["detail"]
+    assert "already quoted: quote QUO-4900" in post(client, "/requirements/REQ-4600/quotes", approve, 409)["detail"]
+    assert sorted(store.data["bz_quotes"]) == ["QUO-4900", "QUO-4901"] and get(client, "/requirements/REQ-4604")["status"] == "quoted"
+
+
 # ------------------------------------------------------------------ tenders
 
 def tender_rows(tid):

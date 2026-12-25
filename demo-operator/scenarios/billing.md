@@ -34,6 +34,8 @@ The bill cycle of the cases closes on the 20th. The period is 21 Oct 2026 to 20 
 | RR-08 | International calls to zone A: USD 0.25 a minute. | In force from 1 Nov 2025 to 31 Oct 2026. Ended. RR-06 replaced it. |
 | RR-09 | A discount is applied once in a period, to the line it names, for the months its record gives. | In force from 1 Jan 2026. |
 
+The rules in force from 1 Jan 2026 start on 1 January of the year that lies 200 days before the close of the last bill cycle. So with an operator date early in a year they start a year earlier and cover the usage of the year before.
+
 ### Bills for Bill Explanation
 
 `get_bill` gives one bill whole. Each line is an `appliedCustomerBillingRate` with its description, kind and amount. Under `behind_the_line` come the tariff, the rating rule, the usage and the purchase record, or the words `no tariff`, `no rating rule`, `no usage record`, `no purchase record`, and one sentence that lists what the system holds. `same_line_on_previous_bill` gives the amount and the difference, or `not on the previous bill`. Under `worked_out_by_billing` come the total, `previous_bill`, the previous total, the difference and `lines_not_carried_over`. The numbered terms of every tariff the bill names, and of the tariff of the line's plan, come once at the end under `tariffs_named_on_this_bill`.
@@ -130,6 +132,8 @@ Draft: `save_dispute_investigation` takes the findings (point, what the records 
 Change, given to no agent: `record_dispute_outcome` (credit in full, credit in part, no credit or goodwill credit, the amount, the rule, the name and the role of the person). Refused with 409 when:
 
 - the dispute already has an outcome;
+- the disputed lines already carry a credit from another dispute on the same bill, and the two together would be more than the disputed amount;
+- a goodwill credit, and the account was given one since the dispute was opened (ADJ-6 allows one in 12 months, whichever dispute is decided first);
 - the amount is more than the disputed amount;
 - a credit has no amount, or no credit has one;
 - the amount is over USD 50.00 and the person is not the billing supervisor. USD 50.00 goes through for billing staff. USD 50.01 does not;

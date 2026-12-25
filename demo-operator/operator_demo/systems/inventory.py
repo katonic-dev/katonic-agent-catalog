@@ -27,9 +27,22 @@ def _words(text: str) -> list[str]:
     return [w for w in "".join(c.lower() if c.isalnum() or c == "-" else " " for c in text).split() if w]
 
 
+def _id_runs(ids) -> str:
+    """Ids in order, each run of numbers that follow one another as its first and last: SIT-101 to SIT-112, SIT-152 and SIT-153."""
+    numbers = sorted(int(i.split("-")[1]) for i in ids)
+    runs = []
+    for n in numbers:
+        if runs and n == runs[-1][1] + 1:
+            runs[-1][1] = n
+        else:
+            runs.append([n, n])
+    words = [f"SIT-{a}" if a == b else f"SIT-{a} and SIT-{b}" if b == a + 1 else f"SIT-{a} to SIT-{b}" for a, b in runs]
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The inventory of the simulated operator. It holds nineteen sites in three regions, the equipment at each site, the links "
+        "The inventory of the simulated operator. It holds twenty-six sites in three regions, the equipment at each site, the links "
         "between the equipment, and the services that rest on them. It works out what depends on what, so that nobody has to "
         "count: for a piece of equipment or a link, every service that rests on it, whether each has a second path, the business "
         "customers by id and name, and the number of home and mobile lines. It also holds the ports of some equipment and, for "
@@ -49,7 +62,7 @@ def build(ctx: Ctx):
     def site_or_404(site_id: str) -> dict:
         s = d()["inv_sites"].get(site_id.strip().upper())
         if s is None:
-            raise not_found("site", site_id, "The inventory holds no site with that id. Sites are SIT-101 to SIT-112, SIT-152, SIT-153 and SIT-160 to SIT-164. Nothing else was looked up.")
+            raise not_found("site", site_id, f"The inventory holds no site with that id. Sites are {_id_runs(d()['inv_sites'])}. Nothing else was looked up.")
         return s
 
     def resource_or_404(resource_id: str) -> dict:

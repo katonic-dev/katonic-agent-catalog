@@ -5,10 +5,12 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
+from operator_demo.app import create_app
 from operator_demo.seed import build_all
 from operator_demo.systems.care import deadlines
-from conftest import H, TODAY
+from conftest import H, TODAY, make_env
 
 TODAY_D = date.fromisoformat(TODAY)
 CASES = [f"CMP-150{n}" for n in range(1, 8)]
@@ -754,3 +756,11 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     assert chr(0x2014) not in text
     for word in ("yesterday", "last week", "tomorrow", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"):
         assert not re.search(rf"\b{word}\b", text.lower()), word
+
+
+@pytest.mark.parametrize("day", ["2026-11-28", "2026-12-25", "2026-12-30", "2027-01-15", "2027-03-01", "2027-06-29", "2027-06-30"])
+def test_the_two_acknowledgements_on_the_last_day_are_in_time_on_every_operator_date(day):
+    other = TestClient(create_app(make_env(OPERATOR_TODAY=day)))
+    for cid in ("CMP-1502", "CMP-1512"):
+        ack = complaint(other, cid)[2]["acknowledgement"]
+        assert (ack["status"], ack["working_days_elapsed"], ack["acknowledged_on"]) == ("acknowledged in time", 2, ack["last_day"]), cid

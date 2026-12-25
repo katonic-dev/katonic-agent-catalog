@@ -11,6 +11,7 @@ from pydantic import Field, field_validator, model_validator
 
 from .. import manual_checks
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..named import Name
 from ..seed_common import long_date, long_time
 from ..seed_field import DAY_ENDS, DAY_STARTS, DISPATCH_ORDER, URGENT, travel_minutes
 
@@ -150,7 +151,7 @@ class ManualsAnswer(ForgivingModel):
 
 class Assignment(ForgivingModel):
     technician_id: str = Field(..., min_length=1, description="The id of the technician the job is assigned to.")
-    assigned_by: str = Field(..., min_length=1, description="The full name of the dispatcher who assigns the job.")
+    assigned_by: Name = Field(..., min_length=1, description="The full name of the dispatcher who assigns the job.")
 
 
 def build(ctx: Ctx):

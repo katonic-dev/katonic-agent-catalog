@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from .seed_common import d_ago, long_date, whole_months_between
+from .seed_common import add_months, d_ago, long_date, whole_months_between
 
 WEEKS = 6
 DAYS = 14
@@ -46,11 +46,6 @@ def week_endings(today: date) -> list[str]:
 
 def day_list(today: date) -> list[str]:
     return [d_ago(today, n) for n in range(DAYS - 1, -1, -1)]
-
-
-def _months_before(day: date, months: int) -> date:
-    m = day.year * 12 + day.month - 1 - months
-    return date(m // 12, m % 12 + 1, day.day)
 
 
 def _fault_history(today: date) -> dict:
@@ -118,8 +113,8 @@ def _ages(today: date, fitted: date) -> tuple[list, list]:
 
 
 def _equipment(today: date) -> dict:
-    fitted_2702 = _months_before(today, 62)
-    fitted_2707 = _months_before(today, 18)
+    fitted_2702 = add_months(today, -62)
+    fitted_2707 = add_months(today, -18)
     old_2702, days_2702 = _ages(today, fitted_2702)
     old_2707, days_2707 = _ages(today, fitted_2707)
     absent_2706 = [None] * 9
@@ -185,7 +180,7 @@ def _equipment_with_notes(today: date) -> dict:
     RES-2712 (Marlow Reach): port errors rose after a patch lead was trodden on, as the note records; the model's fault history
                             is too thin, so the system cannot tell, whatever the note says.
     """
-    fitted_2042 = _months_before(today, 56)
+    fitted_2042 = add_months(today, -56)
     out = {
         "RES-2013": {
             "readings": [_series(today, "temperature", [52, 55, 59, 64], [63, 64, 65, 66, 66, 67, 68, 68, 69, 70, 70, 71, 71, 72])],
