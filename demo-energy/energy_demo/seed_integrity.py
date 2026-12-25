@@ -7,7 +7,7 @@ Every date is built from the company date. The right answers in scenarios/integr
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from . import seed_integrity_annulus, seed_integrity_backlog, seed_integrity_failures, seed_integrity_pipelines
 from .seed_common import d_ago, d_ahead
@@ -43,6 +43,11 @@ def assets(today: date) -> dict:
     def months_ago(n: int) -> str:
         return add_months(today, -n).isoformat()
 
+    def tested_months_ago(n: int) -> str:
+        """The day n months back, or the day after it where a shorter month would make the next test due before today."""
+        day = add_months(today, -n)
+        return (day if add_months(day, n) >= today else day + timedelta(days=1)).isoformat()
+
     def task(tid, name, interval):
         return {"task": tid, "name": name, "interval_months": interval}
 
@@ -53,7 +58,7 @@ def assets(today: date) -> dict:
     return {a["id"]: a for a in [
         {"id": "AST-2201", "name": "well TA-03", "kind": "production well", "installation": "Tolland Alpha",
          "programme": [task("IT-01", "wellhead valve leak-off test", 6), task("IT-02", "annulus pressure survey", 3), visual],
-         "records": [rec("INS-5101", "IT-01", months_ago(6), "pass"), rec("INS-5102", "IT-02", d_ago(today, 30), "pass"),
+         "records": [rec("INS-5101", "IT-01", tested_months_ago(6), "pass"), rec("INS-5102", "IT-02", d_ago(today, 30), "pass"),
                      rec("INS-5103", "IT-03", d_ago(today, 100), "pass")], "deferrals": []},
         {"id": "AST-2202", "name": "well TA-07", "kind": "production well", "installation": "Tolland Alpha",
          "programme": [task("IT-01", "wellhead valve leak-off test", 6), task("IT-02", "annulus pressure survey", 3), visual],
