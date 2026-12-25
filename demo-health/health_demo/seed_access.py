@@ -29,6 +29,7 @@ SERVICES = [
     ("paediatrics", 0, 15, False, [REASON, HEIGHT_WEIGHT, GUARDIAN], []),
 ]
 URGENCIES = ["routine", "urgent", "two week"]
+AWAITING, ACCEPTED = "received, awaiting triage", "accepted, on the waiting list"  # the status before a decision, and after one
 TWO_WEEK_DAYS = 14
 
 CRITERIA = [
@@ -83,7 +84,7 @@ def item(name, detail="attached", dated=None) -> dict:
 
 
 def _ref(today, rid, patient, service, received, *, form, letter_urgency=None, org=None, practitioner=None, items=(),
-         letter="", status="received, awaiting triage", state="open", closed=None, from_where=None) -> dict:
+         letter="", status=AWAITING, state="open", closed=None, from_where=None) -> dict:
     return {"id": rid, "patient_id": patient, "service": service, "received_on": d_ago(today, received),
             "urgency_on_the_form": form, "urgency_in_the_letter": letter_urgency, "referrer_organisation_id": org,
             "referring_practitioner": practitioner, "referred_from": from_where, "items_attached": list(items),
@@ -96,11 +97,9 @@ def _all_items(today, service, two_week=False, n=10) -> list[dict]:
 
 
 def referral_records(today: date) -> list[dict]:
-    accepted = "accepted, on the waiting list"
-
     def wl(rid, patient, service, received, org, gp):
         return _ref(today, rid, patient, service, received, form="routine", org=org, practitioner=gp,
-                    items=_all_items(today, service, n=received), status=accepted,
+                    items=_all_items(today, service, n=received), status=ACCEPTED,
                     letter="Referred for assessment and treatment.")
 
     def proc(rid, patient, service, received, org, practitioner, code, from_where, text):
@@ -273,7 +272,7 @@ def build_access(today: date) -> dict:
 
 def counts(d: dict) -> dict:
     refs = d.get("ac_referrals", {}).values()
-    return {"referrals awaiting triage": sum(1 for r in refs if r.get("status") == "received, awaiting triage"),
+    return {"referrals awaiting triage": sum(1 for r in refs if r.get("status") == AWAITING),
             "open waiting list entries": sum(1 for w in d.get("ac_waiting_list_entries", {}).values()
                                              if w.get("status") == "open")}
 

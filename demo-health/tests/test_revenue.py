@@ -1,5 +1,5 @@
 """The revenue system: prior authorisation with the payers' rules, claim denials with the payers' tables, coding queries with
-the code table, and patient bills with the billing rules and the one change, the letter sent. Every right answer of
+the code table, and patient bills with the billing rules and the letter sent. Every right answer of
 scenarios/revenue.md proved against the service, every refusal, the limits, reset and the four arrivals."""
 import copy
 from datetime import date
@@ -24,7 +24,8 @@ ALL_OPS = {"get_payer_rules", "get_payer_tables", "get_code_table_and_coding_rul
            "get_denial_review_case", "list_denial_reviews", "save_denial_review", "list_coding_queries", "get_coding_query",
            "get_coding_query_case", "list_coding_query_reviews", "save_coding_query_review", "list_bills", "get_bill",
            "get_bill_explanation_case", "list_patient_letters", "save_patient_letter", "send_patient_letter",
-           "list_letters_sent", "get_letter"}
+           "list_letters_sent", "get_letter", "send_authorisation_request", "decide_claim_denial", "correct_patient_bill"}
+CHANGES = {"send_patient_letter", "send_authorisation_request", "decide_claim_denial", "correct_patient_bill"}
 DRAFTS = {"save_authorisation_check", "save_denial_review", "save_coding_query_review", "save_patient_letter"}
 
 
@@ -73,8 +74,8 @@ def test_the_operations_and_their_summaries(client):
     doc = client.get("/revenue/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | {"send_patient_letter"}
-    assert all(ops[n][1].endswith("(draft)") for n in DRAFTS) and ops["send_patient_letter"][1].endswith("(change)")
+    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | CHANGES
+    assert all(ops[n][1].endswith("(draft)") for n in DRAFTS) and all(ops[n][1].endswith("(change)") for n in CHANGES)
 
 
 def test_the_rules_and_tables(client):

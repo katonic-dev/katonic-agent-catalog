@@ -5,7 +5,8 @@ For a file the system works out whether the registration is active today and wit
 training certificate are in date with the days since any expiry, each item expiring within the 90-day window, per privilege
 asked the cases logged as primary operator in the 24 months up to today against the minimum, whether the supervisor holds
 the privilege today, the references received, where two records give different values, and where the rules hold nothing.
-Nothing here grants, holds or refuses a privilege beyond what the privileges register shows.
+The check grants, holds or refuses no privilege beyond what the privileges register shows. A decision on a request is a
+change, in quality_changes.
 """
 
 from __future__ import annotations
@@ -77,7 +78,8 @@ def privilege_text(code: str) -> str:
     return f"{PRIVILEGES.get(code, 'a privilege not in the privileges table')} ({code})"
 
 
-def register(app, ctx: Ctx) -> None:
+def register(app, ctx: Ctx):
+    """Register the operations. Returns the check of a file, which the decision on it asks again."""
     st = ctx.store
 
     def d() -> dict:
@@ -325,7 +327,7 @@ def register(app, ctx: Ctx) -> None:
                                    "held_today": g["first_day"] <= today() <= g["last_day"]}
                                   for g in grants_of(f.get("supervisor_id") or "")],
             **m,
-            "note": "The system grants nothing and refuses nothing. The medical staffing officer prepares the file and the "
+            "note": "This check grants nothing and refuses nothing. The medical staffing officer prepares the file and the "
                     "credentials committee decides.",
         }}
 
@@ -344,7 +346,8 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/privileges", "list_privileges", "List the privileges register",
          "List the privileges register: each privilege granted, with the practitioner, the procedure code, the privilege, the "
-         "first day and the last day, the file it was granted through where the register gives one, and whether it is held on "
+         "first day and the last day, the file it was granted through where the register gives one, the supervisor and the last "
+         "day of the supervised months where a first request was granted through a decision, and whether it is held on "
          "the organisation date (first day to last day, both counted). A grant has no id: it is read by practitioner and code. "
          "Filters, both optional: a practitioner and a procedure code. A list that finds nothing answers 200 with an empty list "
          "and a sentence. It reads only and grants nothing.")
@@ -360,8 +363,9 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/credentialing-files", "list_credentialing_files", "List credentialing files",
          "List the credentialing files as held: id, practitioner_id, request (first request at Halverne Health, or renewal), "
-         "privileges_asked, received_on, state (open; decided by the credentials committee), registrations, indemnity, training, "
-         "logbook, qualifications, references and supervisor_id. Filters, both optional: a practitioner and a state. A list that "
+         "privileges_asked, received_on, state (open; decided by the credentials committee), decided_on, registrations, "
+         "indemnity, training, logbook, qualifications, references, supervisor_id and, where a decision was recorded by the "
+         "chair, decision. Filters, both optional: a practitioner and a state. A list that "
          "finds nothing answers 200 with an empty list and a sentence. Saved checks are not listed: drafts_on_file counts them. "
          "It reads only.")
     def list_credentialing_files(practitioner_id: str | None = Query(None, description="Only this practitioner's files, for example PRC-241."),
@@ -379,7 +383,8 @@ def register(app, ctx: Ctx) -> None:
          "registrations (each with its body, number and records: the copy of the certificate in the file and any check of the "
          "body's register, with who checked and when, each with an expiry date), indemnity (end date), training (the three "
          "certificates with their expiry dates), logbook (where it was kept and its lines: procedure code, role, the run of days "
-         "and the cases), qualifications, references (who from, received date, signed) and supervisor_id. Nothing is worked out "
+         "and the cases), qualifications, references (who from, received date, signed), supervisor_id and, where a decision was recorded by the chair, decision "
+         "(who, the day, grant or decline, the last day, the reason). Nothing is worked out "
          "here: the check read does that. Saved checks are not part of this read: drafts_on_file only counts them. An id the "
          "system does not hold answers 404 with the id written out.")
     def get_credentialing_file(file_id: str = crd_p):
@@ -434,3 +439,5 @@ def register(app, ctx: Ctx) -> None:
         return {"applied": True, "kind": "draft", "file_id": f["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {f['id']} as a draft. The file itself is unchanged and "
                            "nothing was granted or refused."}
+
+    return check_of

@@ -198,3 +198,11 @@ def test_cd_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, se
     saved = save(client, reviews_path(args["claim_id"]), args, "claim_id")
     reply = run(pasted(files["3"], sent, {"get_denial_review_case": case, "save_denial_review": saved}, as_json))
     assert reply == s.render_reply(case, saved)
+
+def test_cd_a_claim_whose_denial_is_decided_ends_the_run_with_nothing_saved(client):
+    r = client.post("/revenue/claims/CLM-8201/denial-decision", headers=H,
+                    json={"decided_by": "STF-9902", "decision": "appeal", "grounds": "PA-8111 covers the date."})
+    assert r.status_code == 200, r.text
+    assert stopped(step(CD).checked_read, read(client, case_path("CLM-8201")), "CLM-8201") == (
+        "The denial of CLM-8201 is decided: appeal, by STF-9902 Amos Trevick on 30 Nov 2026. Nothing is left to propose. Nothing was "
+        "saved.")

@@ -5,24 +5,28 @@ For each line of a claim the system reads the latest claim response: a line paid
 with the reason code's entry in the payer's table (words, track, who carries it), read against the records the rule names:
 an approved authorisation covering the date of service and whether the line carried the reference (DN-4), another claim
 for the same patient, date and code that was paid (DN-5), the agreed fee against the eligible amount (DN-6), and the coverage
-record against the payer's eligibility replies (DN-7). It works out the filing limit (DN-3). It appeals, resubmits and
-writes off nothing, and gives no chance of success.
+record against the payer's eligibility replies (DN-7). It works out the filing limit (DN-3) and gives no chance of success.
+The one change is made in the name of the billing officer or the revenue manager: the step the rules give for a denied claim,
+an appeal, a corrected claim or the adjustment accepted, on or before the last filing date, once (AU-5).
 """
 
 from __future__ import annotations
 
+import copy
 from typing import Literal
 
 from fastapi import Path, Query
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, usd
 from ..seed_registry import name_of
-from .flow_shared import DraftModel, clean_proposal, flat, plural, received_only, words
+from ..seed_revenue import ORG_CONTRACT, PATIENT
+from .decisions import CHANGED, ChangeModel, OptionalText, StaffId, holder, once, refused, signed
+from .flow_shared import DraftModel, clean_proposal, flat, join, plural, received_only, words
 from .revenue_shared import (agreed_fee, approvals_for, coverage_active, coverage_of, coverage_whole,
                              covers, eligibility_differences, filing_limit, flag_measure, latest_response, line_state,
-                             measure, money, patient_brief, reason_entry, response_line,
+                             measure, money, patient_brief, payer_text, reason_entry, response_line,
                              responses_of, standings_sentence, window_text)
 
 DRAFTS = {"review_drafts": "denial_reviews"}
@@ -33,6 +37,9 @@ DISAGREE, SILENT = "for the billing officer, the records disagree", "for the bil
 PROPOSAL = Literal["for the billing officer, appeal", "for the billing officer, correct and resubmit",
                    "for the billing officer, accept the adjustment", "for the billing officer, the records disagree",
                    "for the billing officer, the rules are silent"]
+STEPS = {"appeal": APPEAL, "send a corrected claim": CORRECT, "accept the adjustment": ACCEPT}
+APPEALED, CORRECTED, REPLACED, ACCEPTED = ("appeal sent", "corrected claim sent", "replaced by a corrected claim",
+                                           "adjustment accepted")
 
 
 class ReviewRow(DraftModel):
@@ -73,6 +80,21 @@ class Review(DraftModel):
         return clean_proposal(value, PROPOSAL.__args__)
 
 
+class DenialDecision(ChangeModel):
+    decided_by: StaffId = Field(..., description="The staff id of the billing officer or the revenue manager who decides, for "
+                                                 "example STF-9902.")
+    decision: Literal["appeal", "send a corrected claim", "accept the adjustment"] = Field(..., description=(
+        "The step: appeal, send a corrected claim, or accept the adjustment."))
+    grounds: OptionalText = Field("", description="The grounds of the appeal. Needed for an appeal, and may be left empty for the "
+                                                  "other two.")
+
+    @model_validator(mode="after")
+    def _an_appeal_has_grounds(self):
+        if self.decision == "appeal" and not self.grounds:
+            raise ValueError(f"grounds: the grounds are needed for an appeal. {self.NOTHING}")
+        return self
+
+
 def register(app, ctx: Ctx) -> None:
     st = ctx.store
 
@@ -84,11 +106,11 @@ def register(app, ctx: Ctx) -> None:
 
     clm_p = Path(..., description="The claim's id, for example CLM-8201.")
 
-    def claim_or_404(claim_id: str) -> dict:
+    def claim_or_404(claim_id: str, nothing: str = "Nothing else was looked up and nothing was saved.") -> dict:
         c = d().get("rv_claims", {}).get(claim_id.strip().upper())
         if c is None:
-            raise not_found("claim", claim_id.strip().upper(), "The revenue system holds no claim with that id. Nothing else "
-                                                               "was looked up and nothing was saved.")
+            raise not_found("claim", claim_id.strip().upper(), "The revenue system holds no claim with that id. "
+                                                               f"{nothing}")
         return c
 
     def others_same(c: dict, code: str) -> list[dict]:
@@ -234,8 +256,18 @@ def register(app, ctx: Ctx) -> None:
             proposal = ACCEPT
         else:
             proposal = None
+        if c.get("denial_decision"):
+            proposal = None  # the step is taken: there is nothing left to propose
         cov = coverage_of(d(), c.get("coverage_id"))
-        return {"line_measures": rows, "proposal": proposal, "response": resp, "limit": limit, "coverage": cov}
+        return {"line_measures": rows, "denials": denials, "proposal": proposal, "response": resp, "limit": limit,
+                "coverage": cov}
+
+    def decided_sentence(c: dict) -> str:
+        x = c["denial_decision"]
+        tail = {"send a corrected claim": f" {x.get('corrected_claim_id')} was sent in its place.",
+                "accept the adjustment": f" The adjustment is {usd(x['amount'])}."}.get(x["decision"], "")
+        return (f"The denial of {c['id']} is decided: {x['decision']}, by {x['by']} {x['name']} on {long_date(x['on'])}.{tail} "
+                "Nothing is left to propose.")
 
     def whole(c: dict) -> dict:
         m = case_of(c)
@@ -260,14 +292,16 @@ def register(app, ctx: Ctx) -> None:
             "standing_by_item": {x["item"]: x["standing"] for x in m["line_measures"]},
             "standings_sentence": standings_sentence(m["line_measures"]),
             "proposal_the_rules_give": m["proposal"],
-            "note": "The system gives no chance of success, and appeals, resubmits or writes off nothing.",
+            **({"decision_sentence": decided_sentence(c)} if c.get("denial_decision") else {}),
+            "note": "This read gives no chance of success and decides nothing. The billing officer or the revenue manager decides.",
         }}
 
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/claims", "list_claims", "List or search claims",
          "List the claims as sent: id, patient_id, payer_id, coverage_id, service_on, sent_on, status (responded, queued, "
-         "corrected claim sent, replaced by a corrected claim), lines (line number, procedure code, units, amount billed, "
-         "authorisation reference or empty) and corrects_claim_id. Filters, all optional: a patient, a payer, a status and "
+         "corrected claim sent, replaced by a corrected claim, appeal sent, adjustment accepted), lines (line number, procedure "
+         "code, units, amount billed, authorisation reference or empty), corrects_claim_id and, once a denial is decided, "
+         "denial_decision. Filters, all optional: a patient, a payer, a status and "
          "words. The words match any word, never all of them, over the id, the patient, the payer and the procedure codes; "
          "with no words everything is listed. A list that finds nothing answers 200 with an empty list and a sentence. Saved "
          "reviews are not listed: drafts_on_file counts them. It reads only.")
@@ -298,7 +332,8 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/claims/{claim_id}", "get_claim", "Get one claim as sent",
          "Read one claim as sent: id, patient_id, payer_id, coverage_id, service_on, sent_on, status, lines (line number, "
-         "procedure code, units, amount billed, authorisation reference or empty) and corrects_claim_id. Nothing is worked out "
+         "procedure code, units, amount billed, authorisation reference or empty), corrects_claim_id and, once a denial is "
+         "decided, denial_decision: the step, who took it and when, and the lines with their amounts. Nothing is worked out "
          "here: the denial review read does that. Saved reviews are not part of this read: drafts_on_file only counts them. An "
          "id the system does not hold answers 404 with the id written out.")
     def get_claim(claim_id: str = clm_p):
@@ -331,7 +366,8 @@ def register(app, ctx: Ctx) -> None:
          "the payer's table (words, track, who carries it) or the system's sentence \"this reason code is not in the payer's "
          "table\", the agreed fee and the difference from the amount billed, and the step the rule gives for a contradicted "
          "denial (appeal or correct and resubmit); a row for the filing limit (in time or limit passed) and a row of its own "
-         "for a flagged patient. proposal_the_rules_give follows the order of the proposals. It gives no chance of success and "
+         "for a flagged patient. proposal_the_rules_give follows the order of the proposals. Once the denial is decided it is "
+         "empty, and decision_sentence says what was decided, by whom and when. It gives no chance of success and "
          "appeals nothing. An id the system does not hold answers 404 with the id written out.")
     def get_denial_review_case(claim_id: str = clm_p):
         return whole(claim_or_404(claim_id))
@@ -366,3 +402,85 @@ def register(app, ctx: Ctx) -> None:
                 "message": f"Denial review version {v['version']} is saved on {c['id']} as a draft. The claim itself is "
                            "unchanged; nothing was appealed, resubmitted or written off."}
 
+    # ------------------------------------------------------------ the decision on a denied claim
+    @reg(app, "post", "/claims/{claim_id}/denial-decision", "decide_claim_denial",
+         "Appeal, correct or accept a denied claim (change)",
+         "Take the step the denial rules give for one denied claim, in the name of the billing officer or the revenue manager "
+         "(decided_by, a staff id). The denial review is read again on the day (AU-3, AU-5). appeal, with grounds, sets the status "
+         "to appeal sent. send a corrected claim adds a claim, from CLM-8301 upward, with the same lines and the authorisation "
+         "reference the review found, and sets this one to replaced by a corrected claim. accept the adjustment sets the status "
+         "to adjustment accepted and gives the amount, line by line, with who carries it: an amount above the agreed fee is never "
+         "billed to the patient (DN-6). The decision is kept on the claim. The simulated organisation sends nothing real. Refused "
+         "with 404 for a claim or a member of staff that is not held. Refused with 409 when the person holds neither role (AU-1); "
+         "the denial is already decided (AU-2) or the claim already replaced by a corrected one; no claim response is held; "
+         "nothing on the claim is denied; the payer's table does not hold the reason code or gives no agreed fee (DN-2, DN-6); the "
+         "coverage record and the payer's reply disagree (DN-7); the rules give no step for the denial; the step asked for is not "
+         "the one the rules give; the last filing date has passed (DN-3), a decision on that date being in time; or the whole "
+         "adjustment of the claim is over what the person accepts, USD 300.00 for the billing officer, that amount included "
+         "(AU-5). Refused with 422 when decided_by is missing or blank, the decision is not one of the three, or an appeal gives "
+         "no grounds. Every refusal ends by saying that nothing was changed.")
+    def decide_claim_denial(body: DenialDecision, claim_id: str = clm_p):
+        with st.lock:
+            c = claim_or_404(claim_id, CHANGED)
+            holder(d(), body.decided_by, "AU-5")
+            once(c, "denial_decision")
+            claims = d()["rv_claims"]
+            newer = next((x["id"] for x in claims.values() if x.get("corrects_claim_id") == c["id"]), None)
+            if newer:
+                raise refused(f"{c['id']} is already replaced by the corrected claim {newer} (AU-2).")
+            m = case_of(c)
+            if not m["response"]:
+                raise refused(f"No claim response is held for {c['id']}, so nothing on it is denied.")
+            if not m["denials"]:
+                raise refused(f"Nothing on {c['id']} is denied in {m['response']['id']}, the latest claim response.")
+            said = " ".join(f"{x['rule']}: {x['sentence']}" for x in m["denials"])
+            if m["proposal"] not in STEPS.values():
+                why = {SILENT: "The rules are silent", DISAGREE: "The records disagree"}.get(m["proposal"], "The rules give no step")
+                raise refused(f"{why} on {c['id']}, so no step is taken (AU-5). {said}")
+            step = next(k for k, v in STEPS.items() if v == m["proposal"])
+            if body.decision != step:
+                raise refused(f"The step the rules give for {c['id']} is: {step}. This decision is: {body.decision} (AU-5). {said}")
+            if m["limit"]["passed"]:
+                raise refused(f"The last filing date has passed (AU-5, DN-3). {m['limit']['sentence']}")
+            lines = [{"line": x["facts"]["line"], "procedure_code": x["facts"]["procedure_code"],
+                      "reason_code": x["facts"]["reason_code"], "amount": x["facts"]["amount"],
+                      "carried_by": x["facts"]["carried_by"], "rule": x["rule"]} for x in m["denials"]]
+            total = money(sum(x["amount"] for x in lines))
+            person = holder(d(), body.decided_by, "AU-5", amount=total if body.decision == "accept the adjustment" else None)
+            who = f"{person['id']} {person['name']}"
+            listed = join(f"line {x['line']} {x['procedure_code']}, {usd(x['amount'])}" for x in lines)
+            facts = {"decision": body.decision, "grounds": body.grounds, "amount": total, "lines": lines,
+                     "last_filing_date": m["limit"]["last_date"]}
+            answer = {}
+            if body.decision == "appeal":
+                c["status"] = APPEALED
+                message = (f"The appeal of {c['id']} is recorded as sent to {payer_text(d(), c['payer_id'])} by {who} on "
+                           f"{long_date(today())}, for {listed}. Nothing real was sent: the organisation is simulated.")
+            elif body.decision == "send a corrected claim":
+                new_id = st.next_free("corrected-claim", 8301, claims, lambda k: f"CLM-{k}")
+                references = {x["facts"]["line"]: x["facts"]["approvals"][0] for x in m["denials"]
+                              if x["facts"].get("step") == "correct and resubmit"}
+                corrected = [{**copy.deepcopy(ln), "authorisation_ref": references.get(ln["line"], ln.get("authorisation_ref"))}
+                             for ln in c["lines"]]
+                claims[new_id] = {"id": new_id, "patient_id": c["patient_id"], "payer_id": c["payer_id"],
+                                  "coverage_id": c["coverage_id"], "service_on": c["service_on"], "sent_on": today(),
+                                  "status": CORRECTED, "lines": corrected, "corrects_claim_id": c["id"]}
+                c["status"] = REPLACED
+                facts["corrected_claim_id"] = new_id
+                answer["corrected_claim"] = claims[new_id]
+                message = (f"The corrected claim {new_id} is recorded as sent to {payer_text(d(), c['payer_id'])} by {who} on "
+                           f"{long_date(today())}, with the reference " +
+                           join(f"{ref} on line {n}" for n, ref in references.items()) +
+                           f". It replaces {c['id']}. Nothing real was sent: the organisation is simulated.")
+            else:
+                c["status"] = ACCEPTED
+                by_org = money(sum(x["amount"] for x in lines if x["carried_by"] == ORG_CONTRACT))
+                by_patient = money(sum(x["amount"] for x in lines if x["carried_by"] == PATIENT))
+                message = (f"{who} accepts the adjustment of {usd(total)} on {c['id']}: {listed}. " +
+                           (f"{usd(by_org)} is carried by the organisation under the contract. " if by_org else "") +
+                           (f"The payer's table gives {usd(by_patient)} of it as carried by the patient." if by_patient else
+                            "None of it is billed to the patient."))
+            c["denial_decision"] = signed(st, person, body.note, **facts)
+            st.save()
+            return {"applied": True, "kind": "change", "claim_id": c["id"], "claim": received_only(c, DRAFTS), **answer,
+                    "message": message}

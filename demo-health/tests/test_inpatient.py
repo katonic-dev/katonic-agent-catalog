@@ -26,9 +26,12 @@ ALL_OPS = {"get_discharge_criteria", "list_encounters", "get_encounter", "get_di
            "get_rota_rules", "get_staffing_establishment", "list_rota_weeks", "get_rota_gap_review", "list_rota_gap_reviews", "save_rota_gap_review",
            # Nursing Shift Handover Summary
            "get_nursing_handover_rules", "get_nursing_shift", "get_nursing_handover_case", "search_ward_records",
-           "read_ward_records", "list_nursing_handovers", "save_nursing_handover"}
+           "read_ward_records", "list_nursing_handovers", "save_nursing_handover",
+           # the changes made by named staff
+           "approve_discharge", "sign_off_safeguarding_plan", "cover_unfilled_shift"}
 DRAFTS = {"save_discharge_readiness", "save_capacity_huddle_summary", "save_theatre_readiness_check", "save_medicines_reconciliation_check", "save_rota_gap_review",
           "save_nursing_handover"}
+CHANGES = {"approve_discharge", "sign_off_safeguarding_plan", "cover_unfilled_shift"}
 
 
 def get(client, path, status=200):
@@ -305,7 +308,8 @@ def test_the_operations_and_their_summaries(client):
     doc = client.get("/inpatient/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS and all(ops[n][1].endswith("(draft)") for n in DRAFTS)
+    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | CHANGES
+    assert all(ops[n][1].endswith("(draft)") for n in DRAFTS) and all(ops[n][1].endswith("(change)") for n in CHANGES)
 
 
 def test_reset_puts_the_inpatient_records_back(client, store):

@@ -5,8 +5,8 @@ For a complaint the system works out what the procedure says of its dates and it
 due (3 working days after receipt, the public holidays of Meridia not counted) and how late it is when none was sent; whether
 the patient's written consent is on file where someone else complains for them; and the day the full response is due. It
 also gives the complaint's text cut into its sentences and the topic list. It reads no meaning into the words: which
-sentences are points, under which topic, and whether any tells of harm, are left to whoever reads them. Nothing here sends a
-letter or closes a complaint.
+sentences are points, under which topic, and whether any tells of harm, are left to whoever reads them. The save is a draft.
+Sending the letter is a change, in quality_changes. Nothing closes a complaint.
 """
 
 from __future__ import annotations
@@ -49,6 +49,7 @@ def sentences_of(text: str) -> list[str]:
 
 
 def register(app, ctx: Ctx):
+    """Register the operations. Returns the measure of a complaint, which the sending of a letter asks again."""
     st = ctx.store
 
     def d() -> dict:
@@ -64,14 +65,21 @@ def register(app, ctx: Ctx):
         on_behalf = bool(c["patient_id"]) and c["relationship_to_patient"] != "the patient"
         rows = []
         due = add_working_days(received, ACKNOWLEDGE_WORKING_DAYS)
-        late = today() > due and not c["acknowledged_on"]
-        days_late = working_days_after(due, today()) if late else 0
+        sent = c["acknowledged_on"]
+        late = (sent or today()) > due
+        days_late = working_days_after(due, sent or today()) if late else 0
         facts = {"received_on": received, "due_on": due, "late": late, "working_days_late": days_late, "contact": contact,
-                 "acknowledged_on": c["acknowledged_on"]}
+                 "acknowledged_on": sent}
         if not contact:
             rows.append({"item": "CH-1 Acknowledgement", "standing": "cannot tell", "source": "the complaint", "facts": facts,
                          "sentence": "The complaint gives no name and no way to reply, so no acknowledgement can be sent, and "
                                      "the procedure does not say what is done with it (CH-1)."})
+        elif sent:
+            how = ("in time" if not late else f"{plural(days_late, 'working day')} late" if days_late else
+                   "late, with no working day since")
+            rows.append({"item": "CH-1 Acknowledgement", "standing": "sent", "source": "the complaint", "facts": facts,
+                         "sentence": f"Received on {long_date(received)}; the acknowledgement was due by {long_date(due)} and "
+                                     f"is recorded as sent on {long_date(sent)}: {how} (CH-1)."})
         elif late:
             rows.append({"item": "CH-1 Acknowledgement", "standing": "late", "source": "the complaint", "facts": facts,
                          "sentence": f"Received on {long_date(received)}; the acknowledgement was due by {long_date(due)} and "
@@ -118,7 +126,8 @@ def register(app, ctx: Ctx):
 
     @reg(app, "get", "/complaints", "list_complaints", "List the complaints held",
          "List the complaints the quality system holds (id, received_on, received_by, complainant, relationship_to_patient, "
-         "patient_id, consent_on_file, text, acknowledged_on). Nothing is worked out and no saved acknowledgement is shown: "
+         "patient_id, consent_on_file, text, acknowledged_on and, once a letter is sent, acknowledgement_sent with who sent it "
+         "and the letter). Nothing is worked out and no saved acknowledgement is shown: "
          "drafts_on_file only counts them. It reads only.")
     def list_complaints():
         items = [received_only(c, DRAFTS) for c in d().get("ql_complaints", {}).values()]
@@ -138,8 +147,9 @@ def register(app, ctx: Ctx):
                   "wrote it. Then, under added_by_the_organisation: the day of the check; a heading sentence; the names of the "
                   "complainant and the patient; the day received and the day the full response is due, written out; the "
                   "topic list; the text cut into its sentences; and rows CH-1 Acknowledgement, CH-2 Consent and CH-5 Full "
-                  "response, each with a standing (due, late, not needed, held, missing, cannot tell), a sentence, a source "
-                  "and the facts; and standing_by_item. Working days pass over the public holidays of Meridia. The read does "
+                  "response, each with a standing (due, late, sent, not needed, held, missing, cannot tell), a sentence, a "
+                  "source and the facts; and standing_by_item. An acknowledgement sent is marked sent, and its sentence gives "
+                  "the day and whether it was in time: no further one is prepared. Working days pass over the public holidays of Meridia. The read does "
                   "not say which sentences are points, under which topic, or whether any tells of harm. An id the system "
                   "does not hold answers 404.",
         measure=measure, drafts_path="acknowledgements", drafts_field="acknowledgement_drafts",
@@ -163,3 +173,4 @@ def register(app, ctx: Ctx):
                   "the proposal is not one of the words above or no row is sent. An id the system does not hold answers 404 "
                   "and nothing is saved.",
         body_model=Acknowledgement, unchanged="The complaint itself is unchanged and nothing was sent.")
+    return measure

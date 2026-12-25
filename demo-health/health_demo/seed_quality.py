@@ -5,7 +5,8 @@ and the patient and staff guide GS-1 to GS-40 (seed_quality_guide).
 The incident records use the words of an adverse event record: actual or a near miss, detected kept apart from recorded, the
 contributing factors and the mitigating actions. Documents carry the document states preliminary, final and amended. Every
 date and time is built from the organisation date: "day n" of the area file is at(today, n, "HH:MM"), a negative n a day
-ahead. The arrivals add one record each: incident-reported (INC-9170 upward) and privileges-request (CRD-9370 upward).
+ahead. The arrivals add one record each: incident-reported (INC-9170 upward) and privileges-request (CRD-9370 upward);
+seed_complaints and seed_devices hold complaint-received and recall-notice.
 """
 
 from __future__ import annotations
@@ -13,7 +14,8 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 from .seed_common import at, d_ago, long_date
-from .seed_complaints import build_complaints
+from . import seed_complaints, seed_devices
+from .seed_complaints import build_complaints, day_whose_last_date_is_near
 from .seed_devices import build_devices
 from .seed_quality_guide import guide_records
 from .seed_registry import years_before
@@ -513,28 +515,33 @@ def counts(d: dict) -> dict:
 
 # ------------------------------------------------------------------ the arrivals
 INCIDENT_TEMPLATES = [
-    # patient, ward, category, actuality, reporter, words, harm
+    # patient, ward or clinic, category, actuality, reporter, words, harm, whether its candour conversation is on its last date
     ("PAT-1180", "WRD-31", "medication", "near miss", "PRC-241",
-     "A dose was prescribed twice on the chart and the second entry was noticed before anything was given.", "none"),
+     "A dose was prescribed twice on the chart and the second entry was noticed before anything was given.", "none", False),
     ("PAT-1183", "WRD-32", "fall", "actual", "PRC-242", "Found sitting on the floor beside the bed. A bruise to the right hip.",
-     "low"),
+     "low", False),
     ("PAT-1186", "WRD-36", "pressure ulcer", "actual", "PRC-244", "A pressure ulcer on the lower back was found at the skin check.",
-     "moderate"),
+     "moderate", False),
     ("PAT-1188", "WRD-34", "equipment", "actual", "PRC-243", "A bed rail would not lock in place. The patient was not hurt.",
-     "none"),
+     "none", False),
+    # found at the time and reported late: the 10th working day after the day detected is the organisation date
+    ("PAT-1184", "CLN-42", "other", "actual", "PRC-242", "A stitch was left in after a clinic visit. The wound became infected "
+     "and needed treatment. The report was made late.", "moderate", True),
 ]
 
 
 def _incident_reported(store, n: int):
     today = store.settings.health_today
     incidents = store.data.setdefault("ql_incidents", {})
-    patient, ward, category, actuality, reporter, words, level = INCIDENT_TEMPLATES[n % len(INCIDENT_TEMPLATES)]
+    patient, ward, category, actuality, reporter, words, level, last_date = INCIDENT_TEMPLATES[n % len(INCIDENT_TEMPLATES)]
     iid = store.next_free("incident", 9170, incidents, lambda k: f"INC-{k}")
-    occurred, recorded = at(today, 0, "06:40"), at(today, 0, "07:30")
+    detected_on = day_whose_last_date_is_near(today, CANDOUR_WORKING_DAYS) if last_date else today.isoformat()
+    occurred, recorded = f"{detected_on}T06:40", at(today, 0, "07:30")
     incidents[iid] = _inc(iid, patient, ward, category, actuality, reporter, words, occurred, occurred, recorded,
                           harm(level, reporter, recorded))
-    return iid, (f"An incident was reported: {iid}, {category}, {actuality}, on {ward} for {patient}, recorded on "
-                 f"{long_date(recorded)}. Review incident report {iid}.")
+    return iid, (f"An incident was reported: {iid}, {category}, {actuality}, {'at' if ward.startswith('CLN') else 'on'} {ward} for {patient}, "
+                 + (f"detected on {long_date(occurred)} and " if last_date else "") + f"recorded on {long_date(recorded)}. "
+                 f"Review incident report {iid}.")
 
 
 CRD_TEMPLATES = [
@@ -561,4 +568,5 @@ def _privileges_request(store, n: int):
                  f"{long_date(files[cid]['received_on'])}. Check credentialing file {cid}.")
 
 
-EVENTS = {"incident-reported": _incident_reported, "privileges-request": _privileges_request}
+EVENTS = {"incident-reported": _incident_reported, "privileges-request": _privileges_request, **seed_complaints.EVENTS,
+          **seed_devices.EVENTS}

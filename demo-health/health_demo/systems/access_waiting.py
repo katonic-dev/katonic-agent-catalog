@@ -1,10 +1,11 @@
 """Access, part 2: waiting list entries and the waiting list rules WL-1 to WL-8, registered on the access app.
 
-For every open entry the system counts the days (calendar days from the clock start to the day of the read, less the days
-of pauses the patient asked for), the weeks waited, the weeks to breach, the breach date, whether the entry has breached,
+For every open entry the system counts the days (calendar days from the clock start, or from the date a consultant restarted
+the clock from, to the day of the read, less the days of pauses the patient asked for), the weeks waited, the weeks to breach, the breach date, whether the entry has breached,
 the days since the last activity, for a missed appointment the figures a restart would give, where the entry and the
 referral differ the figures by each, where a pause was not asked for by the patient the figures with and without it, and
-the action the rules give. Nothing here books, restarts, pauses or removes.
+the action the rules give. No read and no saved validation books, restarts, pauses or removes: a restart is a change of its
+own (access_changes).
 """
 
 from __future__ import annotations
@@ -115,6 +116,7 @@ def figures(start: str, pauses: list[dict], on: str) -> dict:
 
 
 def register(app, ctx: Ctx):
+    """Registers the operations and returns the measure of one entry, which the change of a clock reads again."""
     st = ctx.store
 
     def d() -> dict:
@@ -152,8 +154,8 @@ def register(app, ctx: Ctx):
                       key=lambda a: a["at"])
         patient_pauses = [p for p in e.get("pauses", []) if flat(p.get("asked_by")) in ("the patient", "patient")]
         other_pauses = [p for p in e.get("pauses", []) if p not in patient_pauses]
-        start = e["clock_start"]
-        main = figures(start, patient_pauses, on)
+        start, restarted = e["clock_start"], e.get("clock_restarted_from")
+        main = figures(restarted or start, patient_pauses, on)  # WL-5: a restarted clock counts from the missed appointment
         added: dict = {"day_of_the_read": long_date(on), "figures": main}
         # WL-8: the entry against the referral
         received = ref.get("received_on")
@@ -166,11 +168,17 @@ def register(app, ctx: Ctx):
         else:
             added["clock_start_sentence"] = (f"The clock start held on {e['id']}, {long_date(start)}, is the received date of "
                                              f"{e.get('referral_id')}.")
+        if restarted:
+            by = e.get("clock_restart") or {}
+            added["clock_start_sentence"] += (
+                f" The clock was restarted from {long_date(restarted)}"
+                + (f", the date of the missed appointment {by['appointment_id']}, by {by['by']} {by['name']} on "
+                   f"{long_date(by['on'])}" if by else "") + ", and the days are counted from that date (WL-5).")
         # WL-2: a pause not asked for by the patient
         silent = bool(other_pauses)
         if silent:
             p = other_pauses[0]
-            added["figures_if_the_pause_counts"] = figures(start, patient_pauses + other_pauses, on)
+            added["figures_if_the_pause_counts"] = figures(restarted or start, patient_pauses + other_pauses, on)
             added["figures_if_the_pause_does_not_count"] = main
             added["pause_sentence"] = (f"A pause recorded by {p['asked_by']} from {long_date(p['starts_on'])}, "
                                        f"{'open' if not p.get('ends_on') else 'ended ' + long_date(p['ends_on'])}, with the "
@@ -179,7 +187,7 @@ def register(app, ctx: Ctx):
         # WL-5: a missed appointment with no reason recorded
         missed = [a for a in apts if a["state"] == "did not attend" and not a.get("reason_given")]
         restart = None
-        if missed and not e.get("clock_restarted_from"):
+        if missed and not restarted:
             from_ = missed[-1]["at"][:10]
             restart = {"appointment_id": missed[-1]["id"], "restart_from": from_, "restart_from_written_out": long_date(from_),
                        **{k: v for k, v in figures(from_, patient_pauses, on).items() if k != "clock_start"}}
@@ -272,7 +280,8 @@ def register(app, ctx: Ctx):
          "Read every open waiting list entry of one service in one call, each with the patient and name, the referral and its "
          "received date, the clock start held on the entry, each pause (who asked for it, its reason, its start, its end or "
          "empty while open), each appointment with its state and date, the patient's flag with its reason, and under "
-         "added_by_the_organisation: figures (calendar days, days paused, days counted, weeks waited, weeks to breach, the "
+         "added_by_the_organisation: figures (calendar days from the clock start, or from the date the clock was restarted from "
+         "where a consultant restarted it, days paused, days counted, weeks waited, weeks to breach, the "
          "breach date or none while a patient's pause is open, breached yes or no, days past the breach date, and a sentence); "
          "where the entry and the referral differ, figures_by_record for each; where a pause was not asked for by the patient, "
          "the figures if it counts and if it does not; for a missed appointment with no reason, restart_figures from its date; "
@@ -294,7 +303,8 @@ def register(app, ctx: Ctx):
 
     @reg(app, "get", "/waiting-list-entries/{entry_id}", "get_waiting_list_entry", "Get one waiting list entry measured",
          "Read one waiting list entry with the same measures as the read of the whole list: the entry, its pauses, "
-         "appointments and flag, and under added_by_the_organisation the figures, the figures by each record where the entry "
+         "appointments and flag, clock_restarted_from and clock_restart where a consultant restarted the clock (the figures then "
+         "count from that date), and under added_by_the_organisation the figures, the figures by each record where the entry "
          "and the referral differ, the figures with and without a pause not asked for by the patient, the restart figures for "
          "a missed appointment, the last activity and the action the rules give; and proposal_the_rules_give for the entry "
          "alone. An id the system does not hold answers 404 with the id written out.")
@@ -340,3 +350,5 @@ def register(app, ctx: Ctx):
         return {"applied": True, "kind": "draft", "service": svc["service"], "draft": v,
                 "message": (f"Validation version {v['version']} is saved for the {svc['service']} waiting list as a draft. "
                             "No entry was changed.")}
+
+    return measure

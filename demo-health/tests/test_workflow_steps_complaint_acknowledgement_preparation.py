@@ -165,6 +165,31 @@ def test_ca_the_summary_names_each_open_rule_and_who_decides(client):
                                                "system's measure and the reading of the words.")
 
 
+def test_ca_a_complaint_that_arrives_is_prepared_from_the_arrivals_message(client):
+    s = step(CA)
+    for harm, proposal in (([], "an acknowledgement ready to check"), ([], "an acknowledgement ready to check"),
+                           ([], "an acknowledgement ready to check"),
+                           ([0, 1], "a safety concern to pass to the patient safety manager")):
+        made = client.post("/admin/simulate/complaint-received", headers=H).json()
+        asked = s.find_complaint(made["message"])
+        case = s.checked_read(read(client, case_path(asked)), asked)
+        sentences = case["added_by_the_organisation"]["sentences"]
+        answer = json.dumps({"complaint_id": asked, "points": [{"sentence": sentences[-1], "topic": "communication"}],
+                             "harm_sentences": [sentences[n] for n in harm]})
+        *_, args, saved, reply = ca_run(client, made["message"], answer)
+        assert case["id"] == made["item_id"] and args["proposal"] == "for the complaints manager, " + proposal
+
+
+def test_ca_a_complaint_already_acknowledged_stops_before_the_model_is_asked(client):
+    ca_run(client, message("CMP-9401"))
+    sent = client.post("/quality/complaints/CMP-9401/acknowledgements/send", headers=H, json={"sent_by": "STF-9907"})
+    assert sent.status_code == 200, sent.text
+    case = read(client, case_path("CMP-9401"))
+    said = stopped(step(CA).checked_read, case, "CMP-9401")
+    assert said == ("The acknowledgement of CMP-9401 is already sent, so no other is prepared. Received on 26 Nov 2026; the "
+                    "acknowledgement was due by 1 Dec 2026 and is recorded as sent on 30 Nov 2026: in time (CH-1). Nothing was saved.")
+
+
 def test_ca_a_complaint_the_system_does_not_hold_ends_at_the_read(client):
     test = the_test(CA, message("CMP-9499"))
     answer = client.get(case_path("CMP-9499"), headers=H)

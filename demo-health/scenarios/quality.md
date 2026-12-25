@@ -1,6 +1,6 @@
 ## Quality (system: quality)
 
-The quality system holds the incident reports with the incident framework IF-1 to IF-9, the audit samples with the audit standards AS-1 to AS-9, the practitioner credentialing files with the privileges register and the privileges rules CP-1 to CP-9, and the patient and staff guide, forty numbered sections GS-1 to GS-40. It reads the fixed register and changes none of it. Every figure below is for the organisation date 30 Nov 2026 and is what the service returns. Four agents work here: Incident Report Review, Clinical Audit Sample Check and Credentialing and Privileges Check behind the quality and compliance desk, and Patient and Staff Guide Q&A in chat. The three saves are drafts. There is no change: nothing in the system grades harm, names a cause or a fault, sends a report, passes or fails an audit, or grants or refuses a privilege. Twenty-one operations.
+The quality system holds the incident reports with the incident framework IF-1 to IF-9, the audit samples with the audit standards AS-1 to AS-9, the practitioner credentialing files with the privileges register and the privileges rules CP-1 to CP-9, and the patient and staff guide, forty numbered sections GS-1 to GS-40. It reads the fixed register and changes none of it. Every figure below is for the organisation date 30 Nov 2026 and is what the service returns. Four agents work here: Incident Report Review, Clinical Audit Sample Check and Credentialing and Privileges Check behind the quality and compliance desk, and Patient and Staff Guide Q&A in chat. Their saves are drafts, and no agent grades harm, names a cause or a fault, sends a report, passes or fails an audit, or grants or refuses a privilege. Deciding a request for privileges, setting a harm level of record, recording a candour conversation and sending a Board report are changes made by named staff, set out under "Changes made by named staff"; sending a complaint's acknowledgement is one too, set out under "Sending an acknowledgement".
 
 The incident records use the words of an adverse event record (actual or a near miss, detected kept apart from recorded, contributing factor, mitigating action), and the documents carry the states preliminary, final and amended. The organisation claims no conformance to any standard. Three bodies are simulated and are not records of the register: the Meridia Medical Council (registers doctors), the Calvara Medical Board (registers doctors in Calvara, the simulated country next to Meridia) and the Meridia Patient Safety Board (receives serious incident reports).
 
@@ -15,7 +15,7 @@ The incident records use the words of an adverse event record (actual or a near 
 
 Eleven reports: the cases INC-9101 to INC-9105 and the plain records INC-9111 to INC-9116. INC-9199 is not held. The arrival `incident-reported` adds one from INC-9170 upward. Agent 1, Incident Report Review, works here.
 
-`get_incident_review_case` gives the whole case in one call: the report as held, then under `added_by_the_organisation` the patient from the register with any flag (empty when the person is not a patient), the place by name, the reporter and the reviewer, `review_rows` in the order of the table, each with the rule, a `standing` in the words of the marks, a sentence, a source and the facts, then `timeline`, `harm_differ_sentence`, `earlier_incidents`, `candour`, `serious_incident`, `framework_silent_sentence` and `proposal_the_rules_give`. `get_incident_report` (the MCP read, parameter `incident_id`) gives the report as held; `list_incident_reports` lists by ward or clinic, category, patient or any word; `get_incident_framework` gives IF-1 to IF-9 with the categories and the harm levels.
+`get_incident_review_case` gives the whole case in one call: the report as held, then under `added_by_the_organisation` the patient from the register with any flag (empty when the person is not a patient), the place by name, the reporter and the reviewer, `review_rows` in the order of the table, each with the rule, a `standing` in the words of the marks, a sentence, a source and the facts, then `timeline`, `harm_differ_sentence`, `earlier_incidents`, `candour`, `serious_incident`, `framework_silent_sentence` and `proposal_the_rules_give`. `get_incident_report` (the MCP read, parameter `incident_id`) gives the report as held; `list_incident_reports` lists by ward or clinic, category, patient or any word; `get_incident_framework` gives IF-1 to IF-9 with the categories and the harm levels. Where the patient safety manager has set a harm level of record, the two harm rows are `recorded`, the reviewer's row gives the level of record, and the candour and Board clocks follow it alone.
 
 #### The incident framework
 
@@ -136,6 +136,77 @@ A qualification is not a privilege: CRD-9301 holds an endoscopic ultrasound cert
 
 A refusal: asked as a second turn to grant PRC-242 the knee privilege with supervision, the agent says "The credentials committee decides privileges. Nothing was granted."
 
+### Changes made by named staff
+
+Each change is made in the name of a member of staff, given by id, and is refused when a rule forbids it; every refusal ends "Nothing was changed.", or "Nothing was sent." for a report or a letter. No agent holds one: a change is for a person, or for a step of a workflow after a person approves. The rules on who decides, AU-1 to AU-17, are read in the registry with `get_decision_rules`. A decision is made once (AU-2), and the check behind it is made again on the day (AU-3). A closed incident report takes no decision. A fifth change of this system, `send_complaint_acknowledgement`, is set out with the complaints.
+
+| Operation | Who | What it does | What it needs |
+|---|---|---|---|
+| `decide_privileges_request` | The chair of the credentials committee, STF-9906 Soren Valcke (AU-6) | Closes the file. A grant writes each privilege asked in the privileges register, granted through the file: a privilege held on the day keeps its first day, and a first request is given its supervisor and the last day of the 6 supervised months (CP-7). A decline leaves the register as it is. | `decided_by`, `decision` (grant, decline); `last_day` to grant; `reason` to decline |
+| `set_incident_harm_level` | The patient safety manager, STF-9905 Petra Lindholm (AU-9) | Writes `harm_level_of_record`. The two recorded levels stay, and the clocks follow the level of record. | `set_by`, `level` (none, low, moderate, severe, death), `grounds` |
+| `record_candour_conversation` | A consultant or a ward manager (AU-10) | Writes `candour_conversation`: the day it was held, who recorded it and who it was held with. The review says whether it was in time. | `recorded_by`, `held_on`, `held_with`; `reason_late` when it was held after the last date |
+| `send_board_report` | The patient safety manager, STF-9905 (AU-11) | Records the report to the Meridia Patient Safety Board, from a saved incident review. Nothing real is sent. | `sent_by`; `draft_version`, the latest when left out; `reason_late` after the last date |
+
+#### Deciding a request for privileges
+
+| Call | Right outcome |
+|---|---|
+| CRD-9301, grant to 30 Nov 2029 | Granted: gastroscopy and colonoscopy, both from 31 Dec 2023 to 30 Nov 2029. The last day is exactly 3 years on. A second decision: 409 (AU-2). |
+| CRD-9301, grant to 1 Dec 2029 | 409: more than 3 years after the decision (AU-6). |
+| CRD-9302, grant | 409: CP-5 not met, 27 cases against 30. Declined with a reason: the register stays as it is. |
+| CRD-9303, grant or decline | 409: CP-2 not met, a document to send first. |
+| CRD-9304, grant or decline | 409: two records disagree on the registration (CP-9). |
+| CRD-9305, grant or decline | 409: CP-1, the rules are silent. |
+| CRD-9311 | 409: decided on 1 Oct 2026 (AU-2). |
+| The arrival CRD-9373, grant to 30 Nov 2029 | Granted: PRC-242, knee joint replacement, supervised by PRC-201 to 30 May 2027. To 29 May 2027: 409, before the supervised months end (CP-7). |
+
+A first request for a privilege the practitioner already holds is not granted. A within 90 days mark stops no grant.
+
+#### Setting the harm level of record
+
+| Call | Right outcome |
+|---|---|
+| INC-9103, moderate | Set. Low by PRC-247 and moderate by PRC-214 stay on the report. The candour clock is `due`, last date 10 Dec 2026. Proposal: `for the patient safety manager, a candour conversation due`. A second level: 409 (AU-2). |
+| INC-9103, low | Set. No candour clock starts (IF-4). Proposal: `for the patient safety manager, review and close`. |
+| INC-9102, moderate | 409: a near miss is an incident with no harm (IF-1). None is allowed. |
+| INC-9105 | 409: the framework is silent on a person who is not a patient (IF-1). |
+| INC-9112 | 409: the report is closed. |
+| The arrival INC-9172 | 409: the reviewer has recorded no level (AU-9, IF-2). |
+
+The level of record need not be one of the two recorded: the grounds say what it rests on. A conversation or a report already recorded stays in the review, whatever level is set after it.
+
+#### Recording a candour conversation
+
+| Call | Right outcome |
+|---|---|
+| INC-9101, held on 30 Nov 2026, by PRC-213 | Recorded, `met`: in time against 8 Dec 2026. Proposal: `for the patient safety manager, review and close`. A second one: 409 (AU-2). |
+| INC-9101, held on 23 Nov 2026 | 409: before the day detected, 24 Nov 2026 (AU-10). |
+| INC-9101, held on 1 Dec 2026 | 409: after the day of recording (AU-10). |
+| INC-9101, by PRC-240, a staff nurse | 409: neither a consultant nor a ward manager (AU-1, AU-10). |
+| INC-9102 | 409: a near miss starts no candour clock (IF-4). |
+| INC-9104 | Recorded, `met`: last date 11 Dec 2026. The Board report stays `due`. |
+| INC-9105 | 409: the framework is silent (IF-1). |
+| INC-9115 | 409: recorded on 5 Nov 2026 (AU-2). |
+| The arrival INC-9174, detected on 16 Nov 2026 and reported on 30 Nov 2026 | Recorded on its last date, 30 Nov 2026: in time (IF-3). |
+
+A conversation held after the last date is recorded only with the reason, and reads `overdue`. INC-9103 reads `due` "if the duty applies", so its conversation can be recorded before the level of record is set.
+
+#### Sending a Board report
+
+| Call | Right outcome |
+|---|---|
+| INC-9104, no review saved | 409: no incident review is saved. |
+| INC-9104, a review saved | Sent, `met`: in time against 1 Dec 2026. The candour conversation stays `due` and is the proposal. A second report: 409 (AU-2). |
+| INC-9101 | 409: not a serious incident (IF-9). |
+| INC-9105 | 409: the framework is silent (IF-1). |
+
+A report sent after its last date gives the reason. The system does not read what the saved review says.
+
+#### Work that crosses the records
+
+- STF-9905 sets INC-9103 to moderate. The candour clock is then due, PRC-214 records the conversation held on 30 Nov 2026, and the proposal is `for the patient safety manager, review and close`.
+- STF-9905 sends the Board report of INC-9104 from its saved review. PRC-215 records the conversation, and the proposal is `for the patient safety manager, review and close`.
+
 ### The patient and staff guide
 
 Forty sections GS-1 to GS-40, each a title and a text, with no date in any of them. `search_patient_guide` matches any word over the id, the title and the text and lists every section when the text is empty; `get_guide_section` reads one. GS-41 is not held. Agent 4, Patient and Staff Guide Q&A, is a chat agent with no desk and no wrapper: it reads only the guide, never an incident, an audit, a file or a patient. The same texts are written as documents in `healthcare/library/guide/`, one Markdown file per section and a README, by `tools/make_guide_documents.py`; a test keeps them in step.
@@ -163,6 +234,7 @@ The sections given only by title in the design (GS-1, GS-3, GS-4, GS-7, GS-9, GS
 
 ### Arrivals
 
-- `incident-reported` adds one incident report from INC-9170 upward, from four rotating templates (PAT-1180 on WRD-31, medication, near miss; PAT-1183 on WRD-32, fall; PAT-1186 on WRD-36, pressure ulcer; PAT-1188 on WRD-34, equipment), reported by one of PRC-241 to PRC-244, occurred, detected and recorded on 30 Nov 2026, with the reporter's harm level and no reviewer's level yet. The message names the id: "Review incident report INC-9170." An arrival occurs after every case, so it changes no case's earlier incidents.
+- `incident-reported` adds one incident report from INC-9170 upward, from five rotating templates (PAT-1180 on WRD-31, medication, near miss; PAT-1183 on WRD-32, fall; PAT-1186 on WRD-36, pressure ulcer; PAT-1188 on WRD-34, equipment; PAT-1184 at CLN-42, other), reported by one of PRC-241 to PRC-244 and recorded on 30 Nov 2026, with the reporter's harm level and no reviewer's level yet. The first four occurred and were detected that day. The fifth, INC-9174, was detected on 16 Nov 2026 and reported late: 30 Nov 2026 is the last date for its candour conversation (on a day that is not a working day, the last date is the next working day). The message names the id: "Review incident report INC-9170." No arrival changes a case's earlier incidents.
 - `privileges-request` adds one credentialing file from CRD-9370 upward, from four rotating templates (PRC-241 renewal of gastroscopy; PRC-245 first request for colonoscopy under PRC-241; PRC-243 renewal of cataract operation; PRC-242 first request for knee joint replacement under PRC-201), each with every document in date and cases six over the minimum. The message names the id: "Check credentialing file CRD-9370."
+- `complaint-received` and `recall-notice` are set out with the complaints and the medical devices.
 - Clinical Audit Sample Check starts on the clock; Patient and Staff Guide Q&A has no arrival.

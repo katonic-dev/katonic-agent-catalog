@@ -4,6 +4,7 @@ import json
 
 NOTHING = "Nothing was saved."
 SYSTEM_ROWS = ("CH-1 Acknowledgement", "CH-2 Consent", "CH-5 Full response")
+SENT = "sent"
 STANDINGS = {"CH-1 Acknowledgement": ("due", "late", "cannot tell"), "CH-2 Consent": ("not needed", "held", "missing"),
              "CH-5 Full response": ("due", "cannot tell")}
 READ_KEYS = ("id", "received_on", "received_by", "complainant", "relationship_to_patient", "patient_id", "consent_on_file",
@@ -82,6 +83,9 @@ def checked_read(case, asked=""):
     if missing:
         raise SystemExit("The read of %s lacks %s, which the acknowledgement is written from. %s"
                          % (case["id"], ", ".join(missing), NOTHING))
+    if _sent_already(case):
+        raise SystemExit("The acknowledgement of %s is already sent, so no other is prepared. %s %s"
+                         % (case["id"], _sent_already(case), NOTHING))
     faults = []
     for row in worked["rows"]:
         lacks = [k for k in ROW_KEYS if k not in row] if isinstance(row, dict) else list(ROW_KEYS)
@@ -102,6 +106,12 @@ def checked_read(case, asked=""):
     if faults:
         raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
     return case
+
+
+def _sent_already(case):
+    """The system's sentence on an acknowledgement that is already sent, or nothing."""
+    rows = [r for r in _rows(case) if isinstance(r, dict)]
+    return "".join(_plain(r.get("sentence")) for r in rows if r.get("item") == SYSTEM_ROWS[0] and r.get("standing") == SENT)
 
 
 def question_text(case):

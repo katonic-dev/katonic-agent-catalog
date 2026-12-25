@@ -36,6 +36,7 @@ A run makes no model call.
 Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row is a fixed pattern over the system's fields, so code writes it, and a line cannot be left out, an amount changed or a code given a meaning.
+- **A claim whose denial is decided ends the run at step 4**, with the system's sentence that says what was decided, by whom and when. Nothing is saved.
 - **A claim the system does not hold ends the run at step 3**, with the system's own words, which name the claim and say that nothing was saved: a failed step ends a workflow.
 - **The author on the draft is "Claim Denial Review (workflow form)"**, so that a reader of the drafts can tell which form of the agent wrote it.
 
@@ -85,7 +86,7 @@ What a run should give, from [`../../../../demo-health/SCENARIOS.md`](../../../.
 
 ## Limits
 
-- There is no Branch step, so every stop is a failed run and not a plain reply: a claim the system does not hold (step 3), a message without one claim id (step 2), a read that is not the claim asked for, holds no claim response, or does not agree with itself (step 4). Nothing is saved in any of these. The billing officer must read the sentence of the failed step.
+- There is no Branch step, so every stop is a failed run and not a plain reply: a claim the system does not hold (step 3), a message without one claim id (step 2), a read that is not the claim asked for, holds no claim response, or does not agree with itself, or a claim whose denial is decided (step 4). Nothing is saved in any of these. The billing officer must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards, a request to appeal or resubmit, a request for a chance of success and a request for clinical advice are not its job.
 - A message that carries its own account of the claim is not compared with the read. Only the claim's id is taken from the message. A message that holds three single quotes in a row breaks step 2.
 - A run that is started twice for one claim saves two drafts, the second with the next version. Nothing looks for an earlier draft.

@@ -218,3 +218,13 @@ def test_rt_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, se
     saved = save(client, triages_path(args["referral_id"]), args, "referral_id")
     reply = run(pasted(files["3"], sent, {"get_referral_triage": case, "save_referral_triage": saved}, as_json))
     assert reply == s.render_reply(case, saved)
+
+
+def test_a_referral_whose_booking_and_decision_are_recorded_is_still_triaged_from_the_read(client):
+    for path, body in (("appointments", {"booked_by": "PRC-220", "at": "2026-11-30T16:00", "location": "CLN-41"}),
+                       ("decision", {"decided_by": "PRC-204", "decision": "accept", "urgency": "two week"})):
+        r = client.post("/access/referrals/REF-6102/%s" % path, headers=H, json=body)
+        assert r.status_code == 200, r.text
+    _, args, _, reply = rt_run(client, message("REF-6102"))
+    assert args["proposal"] == "for the clinician to grade, every criterion met"
+    assert "status: accepted, on the waiting list" in reply and "The first appointment, APT-6401, is on 30 Nov 2026" in reply

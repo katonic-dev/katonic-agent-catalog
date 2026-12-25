@@ -53,7 +53,7 @@ StaffId = Annotated[str, AfterValidator(_staff_id), WithJsonSchema({"type": "str
 Text = Annotated[str, AfterValidator(_text), WithJsonSchema({"type": "string", "minLength": 1})]  # must be written
 OptionalText = Annotated[str, AfterValidator(lambda v: v if can_be_read(v) else "")]  # one that shows nothing is left out
 RealDate = Annotated[str, AfterValidator(_real_date)]  # kept as 2026-11-30, however it was written
-WholeNumber = Annotated[int, BeforeValidator(_not_a_yes), Field(ge=1)]  # a version or a count, from 1
+WholeNumber = Annotated[int, Field(ge=1), BeforeValidator(_not_a_yes)]  # a version or a count, from 1
 
 
 class ChangeModel(ForgivingModel):
