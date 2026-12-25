@@ -12,7 +12,8 @@ from .. import diagnosis_checks
 from ..common import ForgivingModel, conflict, listing, not_found, reg
 from ..named import Name
 from ..seed_assurance import NOT_OPEN_STATUSES
-from ..seed_assurance_tests import LINE_STATE_NOW, LINE_TEST, LINE_TEST_LIMIT_HOURS, SPEED_PASS_PERCENT, SPEED_TEST, TEST_KINDS
+from ..seed_assurance_tests import (LINE_STATE_NOW, LINE_TEST, LINE_TEST_LIMIT_HOURS, SPEED_PASS_PERCENT, SPEED_TEST, TEST_KINDS,
+                                    waits_for_approval)
 from ..seed_common import long_date, long_time, minutes_between
 
 WAITING, APPROVED = "waiting for approval", "approved"
@@ -232,9 +233,10 @@ def register(app, ctx) -> None:
                 "sentence": (f"The last line test, {line['id']} of {long_time(line['time'])}, is {h:.1f} hours old at the time the "
                              f"ticket was handed to the support engineer, {long_time(handed)}: {words}.")}
 
-    def requests_on(sid: str, only_waiting: bool = True) -> list[dict]:
+    def requests_on(sid: str) -> list[dict]:
+        """The requests that wait on the service."""
         return [copy.deepcopy(r) for r in d().get("as_fault_requests", {}).values()
-                if r["service_id"] == sid and (not only_waiting or r["status"] == WAITING)]
+                if r["service_id"] == sid and waits_for_approval(r, d()["as_tickets"])]
 
     def fault_view(svc: dict) -> dict:
         sid = svc["id"]
@@ -300,7 +302,8 @@ def register(app, ctx) -> None:
          "test in words (in time, older than 24 hours, none on file), the limit, the hours and a sentence. fault_report: what "
          "the customer said, in the customer's words; the hours the customer names, as times and in words; whether the customer "
          "agrees to a test that interrupts the service (yes, no or not asked), with when and by whom it was recorded; and a "
-         "sentence. open_requests: the requests for a test or a visit that wait for approval. " + HOURS_RULE + " " + SPEED_RULE
+         "sentence. open_requests: the requests for a test or a visit that wait for approval. A request whose ticket is "
+         "closed, cancelled or rejected cannot be approved and is not among them. " + HOURS_RULE + " " + SPEED_RULE
          + " " + NOT_DONE + " drafts_on_file counts the saved fault diagnoses of the service: they are not part of this view. A "
          "lower case id is accepted. A service the system does not hold answers 404 with a sentence that writes out the id. This "
          "operation reads only. It runs no test.")
@@ -477,6 +480,10 @@ def register(app, ctx) -> None:
         if _plain(body.approved_by) in ("", "agent", "the agent", "assistant", "system"):
             raise conflict("A request is approved by a named support engineer. Give the person's full name. Nothing was changed.")
         refuse_if_outage(d()["inv_services"][r["service_id"]], kind, "DG-1" if kind == LINE_TEST else "DG-6")
+        ticket = d()["as_tickets"].get(r["ticket_id"] or "")
+        if ticket and ticket["status"] in NOT_OPEN_STATUSES:
+            raise conflict(f"{ticket['id']}, the ticket of {r['id']}, is {ticket['status']}. A {kind} is approved only while its ticket "
+                           "is open. Nothing was changed.")
         return r
 
     @reg(app, "post", "/fault-requests/{request_id}/approve-line-test", "approve_line_test",
@@ -484,7 +491,8 @@ def register(app, ctx) -> None:
          "For a named support engineer, and given to no agent. Approves a line test request that waits, and the test is then run: "
          "its result is written to the service's tests with the operator date and no time of day, and the request records who "
          "approved it and the test's id. Refused with 409, and nothing is changed, when the request is not waiting, is not for a "
-         "line test, when no person is named, or when an outage is now open on the service.")
+         "line test, when no person is named, when an outage is now open on the service, or when the request's ticket, which holds "
+         "the customer's agreement to the test, is resolved, closed, cancelled or rejected.")
     def approve_line_test(body: Approval, request_id: str = req_p):
         r = approvable(request_id, LINE_TEST, body)
         tests = d().setdefault("as_service_tests", {})
@@ -514,9 +522,6 @@ def register(app, ctx) -> None:
     def approve_field_visit(body: Approval, request_id: str = req_p):
         r = approvable(request_id, "visit", body)
         ticket = d()["as_tickets"].get(r["ticket_id"] or "")
-        if ticket and ticket["status"] in NOT_OPEN_STATUSES:
-            raise conflict(f"{ticket['id']}, the ticket of {r['id']}, is {ticket['status']}. A visit is approved only while its ticket "
-                           "is open. Nothing was changed.")
         report = report_with_address(r["service_id"], ticket, "Nothing was changed.")
         party = next((p for p in ticket["relatedParty"] if p.get("@referredType") == "Customer"), {})
         jobs = d().setdefault("fd_jobs", {})

@@ -307,9 +307,9 @@ RELEASE, ERASURE = "for the privacy officer to approve the release", "for the pr
 
 @pytest.mark.parametrize("rid, proposal, path, said", [
     ("DSR-5602", RELEASE, "release", "DSR-5602 is logged as a request to erase data, not to see data, and assembly version 1 has no row "
-                                     "on the request itself marked disagree that says the letter asks for something else. Nothing was released."),
+                                     "on the request itself (entry: the request) marked disagree that says the letter asks for something else. Nothing was released."),
     ("DSR-5601", ERASURE, "erasure", "DSR-5601 is logged as a request to see data, not to erase data, and assembly version 1 has no row "
-                                     "on the request itself marked disagree that says the letter asks for something else. Nothing was erased."),
+                                     "on the request itself (entry: the request) marked disagree that says the letter asks for something else. Nothing was erased."),
 ])
 def test_a_request_is_not_closed_as_the_other_kind(client, rid, proposal, path, said):
     officer = {"approved_by": "Ines Dalgaard", "assembly_version": 1}
@@ -333,3 +333,15 @@ def test_a_letter_that_asks_for_something_else_than_the_log_can_be_answered(clie
     post(client, f"/data-subject-requests/{rid}/assemblies", assembly(rows=rows, proposal=proposal))
     done = post(client, f"/data-subject-requests/{rid}/{path}", {"approved_by": "Ines Dalgaard", "assembly_version": 1})
     assert done["applied"] is True
+
+
+@pytest.mark.parametrize("entry", ["the request", "Request", "The request itself", "the request itself."])
+def test_the_row_on_the_request_is_known_by_the_words_the_refusal_uses(client, entry):
+    rows = [{"entry": entry, "what_it_holds": "The log and the letter disagree.", "mark": "disagree"}]
+    post(client, "/data-subject-requests/DSR-5607/assemblies", assembly(rows=rows, proposal=ERASURE))
+    assert post(client, "/data-subject-requests/DSR-5607/erasure", {"approved_by": "Ines Dalgaard", "assembly_version": 1})["applied"] is True
+
+
+def test_the_save_says_that_the_row_on_the_request_decides_whether_it_can_be_closed_as_the_other_kind(client):
+    entry = client.get("/compliance/openapi.json", headers=H).json()["components"]["schemas"]["AssemblyRow"]["properties"]["entry"]["description"]
+    assert "write: the request" in entry and "closed as the other kind" in entry
