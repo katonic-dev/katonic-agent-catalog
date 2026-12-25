@@ -24,7 +24,7 @@ Where a public standard has words for the records, the systems use them: the DCS
 
 - The operator has a pinned date and no clock. Every date and time in the data is built from `PORT_TODAY`; the right answers are written for `2026-11-30`.
 - The system does the sums: areas, percentages, setbacks, fees, working days, deadlines, thresholds and weighted scores are returned as figures, each with a sentence where a rule turns on it.
-- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A change needs a named person and is refused with 409 when its precondition fails.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A text a draft needs is refused with 422 when it is blank, and a blank `drafted_by` is stored as `agent`. A change needs a named person and is refused with 409 when its precondition fails.
 - The register (parties, vessels, locations, drivers, vehicles) is fixed: every other system reads it and none changes it.
 
 {things}

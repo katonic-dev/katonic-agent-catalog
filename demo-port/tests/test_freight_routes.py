@@ -1,7 +1,9 @@
 """The freight system: Route Cost Variance Review's records and the rules RC-1 to RC-6. Every right answer of
 scenarios/freight-routes.md proved against the service, the limits that must not fire, the draft and the 404."""
 import copy
+from datetime import date
 
+from port_demo.seed_freight_routes import route_months
 from conftest import H
 
 
@@ -83,3 +85,10 @@ def test_rcv_not_held_the_list_and_the_draft(client):
     assert {k: v for k, v in after.items() if k != "drafts_on_file"} == {k: v for k, v in before.items() if k != "drafts_on_file"}
     assert get(client, "/freight/route-costs/%s/route-cost-reviews" % "2026-10")["count"] == 1
     assert client.post("/freight/route-costs/%s/route-cost-reviews" % "2026-10", headers=H, json={**body, "proposal": "act on it"}).status_code == 422
+
+
+def test_the_cause_names_a_day_of_the_month_reviewed_that_has_come():
+    for today, words in ((date(2026, 11, 30), "from 10 Nov and"), (date(2027, 1, 4), "from 1 Jan and"),
+                         (date(2027, 2, 15), "from 10 Feb and"), (date(2026, 11, 1), "from 1 Nov and")):
+        month = route_months(today)[today.isoformat()[:7]]
+        assert words in month["routes"][0]["cause_recorded"], today

@@ -198,6 +198,16 @@ NOTICE_TEMPLATES = [
 ]
 
 
+def arriving_serial(store, key: str, start: int) -> str:
+    """The serial of a container that arrives with a record: the next number from start that no container held, no manifest
+    and no stowage plan of a call has, and that no pre-arrival notice brings. Six digits, for any number of arrivals."""
+    taken = {c[5:11] for c in store.data.get("tm_containers", {})}
+    taken |= {c["container"][5:11] for call in store.data.get("tm_vessel_calls", {}).values()
+              for c in call["dangerous_goods_manifest"] + call["stowage_plan"]}
+    taken |= {serial for t in NOTICE_TEMPLATES for serial, _, _ in t[-1]}
+    return store.next_free(key, start, taken, lambda k: f"{k:06d}")
+
+
 def pre_arrival_notice(store, n: int):
     today = store.settings.port_today
     calls = store.data.setdefault("tm_vessel_calls", {})

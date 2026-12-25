@@ -17,14 +17,14 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_customs import (BROKER_TEAM, CU2_TOLERANCE, CU5_TOLERANCE, DATA_ELEMENTS, IMPORT_TAX_RATE, PREFERENCE_COUNTRY,
                             PREFERENCE_NAME, add_months)
 from ..seed_registry import named, party_of
 from . import customs_documents, customs_freezone, customs_guide, customs_holds
 from .customs_shared import (cents, country_by_the_list, date_text, dec, is_blank, n, pct_text, per_cent, rate_text, usd,
                              within)
-from .terminal_shared import clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
+from .terminal_shared import DraftModel, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
 
 KEY = "customs"
 TITLE = "Customs"
@@ -44,7 +44,7 @@ PROPOSAL = Literal["for the customs broker supervisor, ready to file", "back to 
                    "for the customs broker supervisor, the rules are silent"]
 
 
-class CheckRow(ForgivingModel):
+class CheckRow(DraftModel):
     check: str = Field(..., min_length=1, description=(
         "The check, in a few words: dangerous goods, data elements, customs value, tariff heading, packing list, issued "
         "transport document, origin and preference, import permit, duty and import tax. Never a hyphen."))
@@ -62,7 +62,7 @@ class CheckRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class DeclarationCheck(ForgivingModel):
+class DeclarationCheck(DraftModel):
     rows: list[CheckRow] = Field(..., min_length=1, description=(
         "One row for each check: the dangerous goods first where the declaration names them, then CU-1 to CU-9 as they apply."))
     proposal: PROPOSAL = Field(..., description=(
@@ -71,7 +71,7 @@ class DeclarationCheck(ForgivingModel):
         "broker supervisor, warnings to weigh; for the customs broker supervisor, ready to file. Send the words without the "
         "word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the customs broker supervisor. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod
