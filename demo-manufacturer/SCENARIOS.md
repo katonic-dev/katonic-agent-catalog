@@ -6,11 +6,11 @@ This page lists every case the simulated company holds, what each is for, and th
 
 The right answers are written for the company date **2026-11-30** (`PLANT_TODAY=2026-11-30`). The company has a pinned date and no clock. A date in the data is a day counted from the company date. Every count of days, working days, minutes, quantities, percentages and amounts on this page is a figure the service returns. No agent works one out.
 
-Sections: [erp](#erp-system-erp), [qms](#qms-system-qms), [cmms](#cmms-system-cmms), [mes](#mes-system-mes), [ehs](#ehs-system-ehs).
+Sections: [erp](#erp-system-erp), [qms](#qms-system-qms), [cmms](#cmms-system-cmms), [mes](#mes-system-mes), [ehs](#ehs-system-ehs), [work that crosses the systems](#work-that-crosses-the-systems).
 
 ## ERP (system: erp)
 
-The ERP holds the company's master data, which every other system reads and none changes, and the planning records the agents of the planning desk work on. Every figure below is for the company date 30 Nov 2026 and is what the service returns.
+The ERP holds the company's master data, which every other system reads and none changes, and the planning records the agents of the planning desk work on. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Three changes are made in the name of a member of staff: a production order is released, an exception message is acted on, and the decision of the change board is recorded.
 
 ### The master data
 
@@ -29,7 +29,7 @@ Production orders PRO-7101 to PRO-7106; PRO-7199 is not held. The arrival `order
 
 | Rule | What is worked out |
 |---|---|
-| RD-1 | Materials: each component of the bill of materials, needed in the order quantity times the quantity per, against the quantity on hand less the quantity allocated to other orders. Exactly the quantity needed is ready. No stock record: cannot tell. |
+| RD-1 | Materials: each component of the bill of materials, needed in the order quantity times the quantity per, against the quantity on hand less the quantity allocated to other orders and less what is reserved for other released orders. Exactly the quantity needed is ready. No stock record: cannot tell. |
 | RD-2 | Tooling: each tool an operation names is ready when available and due for calibration on or after the start day. |
 | RD-3 | Routing: the routing revision the order names is held and released. |
 | RD-4 | Labour: for each operation, the people on the roster of the order's plant, start day and shift who hold its skill. None: not ready. No roster published: cannot tell. |
@@ -46,6 +46,24 @@ Table heading `Draft readiness check. For the production planner. Not issued.`, 
 | PRO-7105 | no qualified operator on the night shift for one operation | 13 rows. labour OP-20 (RD-4) not ready: OP-20 run the performance test needs pump testing: nobody on roster ROS-8101 for the night shift of 1 Dec 2026 is qualified for it. | for the production planner, hold: not ready |
 | PRO-7106 | no roster published for the start shift, so labour cannot be told | 13 rows. labour OP-10 (RD-4) cannot tell: OP-10 assemble the pump needs pump assembly: no roster is published for the day shift of 10 Dec 2026 at PLT-1, so it cannot be told.; labour OP-20 (RD-4) cannot tell: OP-20 run the performance test needs pump testing: no roster is published for the day shift of 10 Dec 2026 at PLT-1, so it cannot be told.; labour OP-30 (RD-4) cannot tell: OP-30 paint and label needs painting: no roster is published for the day shift of 10 Dec 2026 at PLT-1, so it cannot be told. | for the production planner, cannot tell: records missing |
 | PRO-7199 | not held | `get_order_readiness` answers 404: "No production order with id PRO-7199. The ERP holds no production order with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+#### The release of an order
+
+One change, given to no agent of the pack. `release_production_order` releases a planned order in the name of its planner: `released_by` and `draft_version`, the saved readiness check it rests on. The status becomes released and each component is reserved for the order, from RSV-9401; `list_reservations` lists the reservations, of which there is none at the start. The answer gives under `orders_left_short` every other planned order that a reserved component leaves short, by how much, and the next purchase order. The stock record keeps its quantities: a reservation is a record of its own, and an order's own is not counted against it.
+
+| Case | Change | Right answer |
+|---|---|---|
+| PRO-7101 | release by EMP-401 | released, with 7 components reserved. The 20 gaskets ITM-2207 available are all taken: PRO-7105 is left short by 8 and PRO-7106 by 5, and the next purchase order is POR-6201, 100 due 7 Dec 2026 |
+| PRO-7101 | release by EMP-402 | refused (DR-1): the planner of the other plant |
+| PRO-7101 | release a second time | refused (DR-2) |
+| PRO-7102 | release by EMP-401 | refused (DR-12): ITM-2214 short by 4 |
+| PRO-7103 | release by EMP-401 | refused (DR-12): TL-605 is due for calibration before the start |
+| PRO-7104 | release by EMP-402 | refused (DR-12): the routing is in draft |
+| PRO-7105 | release by EMP-401 | refused (DR-12): nobody on the night shift for OP-20; after the release of PRO-7101, ITM-2207 short by 8 as well |
+| PRO-7106 | release by EMP-401 | refused (DR-12): no roster is published, so labour cannot be told |
+| PRO-7110 | release by EMP-401 | refused (DR-12): in progress, not planned |
+
+Two orders that are each ready, of which one can go: the arrival `order-planned` gives PRO-7170, 10 CP-40 pumps, which reads `for the production planner, ready to release` while PRO-7101 is not released. After the release of PRO-7101 its check reads hold, ITM-2207 short by 10 with 20 reserved for PRO-7101, and its release is refused (DR-12) whatever a check saved before says. The other way round, PRO-7101 is refused, short by 10.
 
 ### Bill of Materials Change Review
 
@@ -71,6 +89,22 @@ Table heading `Draft change review. For the change board. Not issued.`, columns 
 | ECN-6105 | no effectivity date, so the orders cannot be told | 5 rows. order PRO-7110 (BC-5) cannot tell: PRO-7110: 15 of ITM-1001, revision C, in progress, starting 29 Nov 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told.; order PRO-7105 (BC-5) cannot tell: PRO-7105: 8 of ITM-1001, revision C, planned, starting 1 Dec 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told.; order PRO-7101 (BC-5) cannot tell: PRO-7101: 20 of ITM-1001, revision C, planned, starting 2 Dec 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told.; order PRO-7106 (BC-5) cannot tell: PRO-7106: 5 of ITM-1001, revision C, planned, starting 10 Dec 2026; the change has no effectivity date recorded, so whether the order is affected cannot be told. | for the change board, cannot tell: effectivity missing |
 | ECN-6199 | not held | `get_change_review` answers 404: "No engineering change with id ECN-6199. The ERP holds no engineering change with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
+#### The decision of the change board
+
+One change, given to no agent of the pack. `decide_engineering_change` records approve or reject in the name of the change board chair EMP-416 Felix Tarrant: `decision`, `decided_by`, `draft_version` (the saved change review), `row_answers` (to approve) and `reason` (to reject). The status becomes approved or rejected. No bill of materials is written, and no order, stock or purchase order is changed. An answer names its row as the review does, for example `order PRO-7110`, or by the id alone. The review does not show approvals; `list_item_approvals` does, and an approval is held to them.
+
+| Case | Change | Right answer |
+|---|---|---|
+| ECN-6101 | approve, with answers for PRO-7110, PRO-7106, ITM-2207 and POR-6201 | approved: the four rows are answered, and ITM-2208 has both approvals |
+| ECN-6101 | approve, with one of the four left out | refused (DR-16), with the row that has no answer |
+| ECN-6102 | approve | approved: no row to answer and no component coming in |
+| ECN-6102 | approve by EMP-406 | refused (DR-1): a quality engineer |
+| ECN-6103 | approve, with answers for PRO-7104 and PRO-7111 | approved |
+| ECN-6104 | approve, with an answer for ITM-2214 | refused (DR-16, AS-1): the review has no row that cannot be told, yet the change brings in ITM-2215, whose part approval is only submitted |
+| ECN-6105 | approve | refused (DR-16): no effectivity date |
+| ECN-6105 | reject, with a reason | rejected; with no reason, refused (DR-16) |
+| any of them | decide a second time | refused (DR-2) |
+
 ### Component Shortage Outlook
 
 Planning groups PLG-6101 to PLG-6105; PLG-6199 is not held. Each group plans made items at one plant: ITM-2401 to ITM-2405, with bills of materials and routings of revision A, their components ITM-2451 to ITM-2460, stock records STK-2451 to STK-2459 (ITM-2460 has none), open purchase orders POR-6301 to POR-6304 and production orders PRO-7201 to PRO-7208. The outlook runs from the company date to the tenth working day after it (14 Dec 2026); PRO-7208 starts after it. `get_shortage_outlook` gives the whole case in one call; `get_shortage_rules` gives KS-1 to KS-5 and `list_purchase_orders` lists the purchase orders.
@@ -79,7 +113,7 @@ Planning groups PLG-6101 to PLG-6105; PLG-6199 is not held. Each group plans mad
 |---|---|
 | KS-1 | The orders in the outlook: the group's open orders (planned or released) of its items at its plant starting from the company date to the tenth working day after it. |
 | KS-2 | Each component is needed in the order quantity times the quantity per; orders take what they need in start order. |
-| KS-3 | Available is on hand less allocated; an open purchase order adds its quantity on its due day, counted for an order that starts on or after it. |
+| KS-3 | Available is on hand less allocated, and less what is reserved for a released order that is not in the outlook; an open purchase order adds its quantity on its due day, counted for an order that starts on or after it. |
 | KS-4 | Covered by stock alone; covered by a purchase order; short, with the orders held up and the earliest supply after the first of them, or none on order; cannot tell without a stock record. |
 | KS-5 | The proposal: shortages to act on for any short; otherwise records missing for any cannot tell; otherwise no shortage in the ten working days. |
 
@@ -93,6 +127,10 @@ Table heading `Draft shortage outlook. For the production planner. Not acted on.
 | PLG-6104 | a component short for the second order, with no purchase order open | 2 rows. component ITM-2457 (KS-4) short: ITM-2457 Gland packing, braided, 12 mm: 75 m needed (PRO-7205 45 on 4 Dec 2026 and PRO-7206 30 on 9 Dec 2026); 70 on hand, 10 allocated, 60 available; holds up PRO-7206 short by 15; no purchase order is open for it. | for the production planner, shortages to act on |
 | PLG-6105 | a component with no stock record, so it cannot be told | 2 rows. component ITM-2460 (KS-4) cannot tell: ITM-2460 Anchor bolt set, M20: 6 sets needed (PRO-7207 6 on 4 Dec 2026); the ERP holds no stock record for it, so whether it is covered cannot be told. | for the production planner, cannot tell: records missing |
 | PLG-6199 | not held | `get_shortage_outlook` answers 404: "No planning group with id PLG-6199. The ERP holds no planning group with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+#### The outlook after a release
+
+An order in the outlook counts as need whether it is planned or released, so its own reservation is not taken off the stock a second time. PRO-7202 is released by EMP-401 with 15 guard mesh panels ITM-2453 reserved: the outlook of PLG-6102 reads the same as before, ITM-2453 covered by POR-6301 due 4 Dec 2026. The readiness check of PRO-7203 reads the stock of the day alone: ITM-2453 short by 7, with 15 reserved for PRO-7202.
 
 ### Late Production Order List
 
@@ -141,6 +179,24 @@ Table heading `Draft planning exception review. For the production planner. No o
 | MPR-7706 | a run with no exception message | 1 rows. Every row none | for the production planner, nothing left to act on |
 | MPR-7799 | not held | `get_exception_review` answers 404: "No planning run with id MPR-7799. The ERP holds no planning run with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
+#### The action on a message
+
+One change, given to no agent of the pack. `act_on_exception_message` does what a message asks in the name of the planner of the run: `action` (pull in, push out, cancel, new due day), `acted_by`, and `new_due` for a past due order only. The purchase order is moved or cancelled, the action is kept on the message as `action_taken`, and the review of the run then reads the message as settled.
+
+| Case | Change | Right answer |
+|---|---|---|
+| PEX-7711 | pull in, by EMP-401 | POR-6311 is moved from 10 Dec 2026 to 4 Dec 2026 |
+| PEX-7711 | pull in, by EMP-402 | refused (DR-1): the run is of EMP-401 at the other plant |
+| PEX-7711 | push out; pull in with a day in `new_due` | refused (DR-13): the message asks for pull in; it gives its own day |
+| PEX-7712 | push out, by EMP-401 | POR-6312 is moved from 3 Dec 2026 to 15 Dec 2026 |
+| PEX-7721 | cancel, by EMP-402 | POR-6313 is cancelled |
+| PEX-7722 | the due day 4 Dec 2026, by EMP-402 | POR-6314 is moved from 26 Nov 2026; the company date 30 Nov 2026 is accepted too |
+| PEX-7722 | the due day 29 Nov 2026, or none | refused (DR-13): before the company date; no day given |
+| PEX-7731, PEX-7732, PEX-7751 | the action of their kind, by EMP-401 | refused (DR-13): moved already, cancelled already, and due on the company date |
+| PEX-7741, PEX-7742 | the action of their kind, by EMP-402 | refused (DR-13): no order POR-6399 and no stock record for ITM-2466, so the message cannot be told |
+| PEX-7752 | pull in, by EMP-401 | POR-6319 is moved from 8 Dec 2026 to 2 Dec 2026 |
+| any of them | a second action | refused (DR-2) |
+
 ### Production Order Completion Variance
 
 Completed production orders PRO-7231 to PRO-7236; PRO-7299 is not held, and an order not completed answers 404 here too. The material issues MIS-7301 onward and the labour bookings LAB-7301 onward are added. The arrival `production-order-completed` adds one from PRO-7270 upward, from two templates in turn, within tolerance. `get_completion_variance` gives the whole case in one call; `get_variance_rules` gives FV-1 to FV-5, `list_material_issues` and `list_labour_bookings` list the records.
@@ -174,7 +230,7 @@ Alternate component proposals ALT-8101 to ALT-8106; ALT-8199 is not held. The al
 | AS-1 | The alternate approved by engineering and in part approval; anything else is not approved; not in the item master cannot be told. |
 | AS-2 | Each released bill of materials that uses the original, with the quantity per assembly. |
 | AS-3 | Each production order not completed on such a bill, and each open purchase order for the original. |
-| AS-4 | On hand and allocated of the original and the alternate; no stock record is none held. |
+| AS-4 | On hand, allocated and, once an order that needs it is released, reserved, of the original and the alternate; no stock record is none held. |
 | AS-5 | The proposal: approvals missing; otherwise cannot tell; otherwise ready to decide. |
 
 Table heading `Draft alternate component check. For the engineering change board. Nothing changed.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `approved`, `not approved`, `touched`, `recorded`, `none`, `cannot tell`. Proposals, the first that applies: `for the engineering change board, approvals missing before substitution`; `for the engineering change board, cannot tell: records missing`; `for the engineering change board, ready to decide, with what the substitution touches`. Saved with `save_substitution_check` (draft); `list_substitution_checks` lists the drafts; `get_alternate_proposal` gives the record as held.
@@ -198,13 +254,21 @@ A change is made in the name of a member of staff, given by employee id, and is 
 | DR-1 | A decision names the person who makes it by employee id. The person holds the role the decision belongs to and, where a plant is named, works at that plant. |
 | DR-2 | A decision is recorded once. A second one on the same record is refused, not written over. |
 | DR-3 | A decision that rests on a saved draft names its version. The facts are read again on the day. Where the rules give another proposal than the draft holds, a new draft is saved first. |
-| DR-12 | An order is released only when every row of its readiness check is ready. Release reserves its components for it. Stock reserved for one order is not available to another, and an order's own reservation is not counted against it. |
-| DR-13 | A planner acts only on a message that stands, of the planner's own run, and does what the message asks. A past due order is given a new due day, on or after the company date. |
-| DR-16 | A change is approved only with an effectivity date and only when each component it brings in has both approvals (AS-1). Each order in progress or affected, each stock left and each purchase order affected is answered in the decision. |
+| DR-12 | Only a planned order is released, by its own planner, and only when every row of its readiness check is ready. Release reserves its components for it. Stock reserved for one order is not available to another, and an order's own reservation is not counted against it. |
+| DR-13 | A planner acts only on a message that stands, of the planner's own run, and does what the message asks. A past due order is given a new due day, on or after the company date; no other message takes a day. |
+| DR-16 | A change is approved only with an effectivity date and only when each component it brings in has both approvals (AS-1). Each order in progress or affected, each stock left and each purchase order affected is answered in the decision. A rejection gives its reason and answers no row. |
+
+| Change | What it does | Who makes it |
+|---|---|---|
+| `release_production_order` | Releases a planned order and reserves its components. | the order's own production planner, EMP-401 or EMP-402 |
+| `act_on_exception_message` | Moves or cancels the purchase order a message names. | the production planner of the run, EMP-401 or EMP-402 |
+| `decide_engineering_change` | Records approve or reject for an engineering change. | the change board chair, EMP-416 |
+
+No agent holds these three. The cases are with the check each change follows: the release under Production Order Readiness Check, the action under Material Planning Exception Review, the decision under Bill of Materials Change Review.
 
 ## QMS (system: qms)
 
-The QMS is the company's quality management system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the QMS sets a disposition, closes a record, accepts or rejects a supplier's answer or a warranty claim. The QMS also serves the plant procedures, twenty numbered sections PP-1 to PP-20, for the Plant Procedures Q&A chat agent; they hold no date and read the same on any company date.
+The QMS is the company's quality management system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Five operations are changes, made in the name of a member of staff and refused when a rule forbids them: the containment and the disposition of a non-conformance report, the notice to a supplier, the effectiveness check of a corrective action and the decision on a warranty claim. No agent holds one. The QMS also serves the plant procedures, twenty numbered sections PP-1 to PP-20, for the Plant Procedures Q&A chat agent; they hold no date and read the same on any company date.
 
 ### Quality Non-Conformance Review
 
@@ -233,6 +297,8 @@ Table heading `Draft non-conformance review. For the quality engineer. Not issue
 | NCR-7831 | a report naming a specification the QMS does not hold, with a measured value in words | 6 rows. measurement INS-7831-1 (NC-1) cannot tell: sample 1: high by EMP-406 Halvard Penn on 18 Nov 2026 with GAU-304. The QMS holds no specification SPC-8299, so the value cannot be held to it.; class (NC-3) cannot tell: The QMS holds no specification SPC-8299, so the class of the characteristic cannot be told.; rework instruction (NC-6) cannot tell: The QMS holds no specification SPC-8299, so whether a rework instruction is on file for the characteristic cannot be told.; earlier non-conformances (NC-7) cannot tell: The QMS holds no specification SPC-8299, so earlier reports on the same characteristic cannot be told. | for the quality engineer, cannot tell from the records |
 | NCR-8199 | not held | `get_non_conformance_review` answers 404: "No non-conformance report with id NCR-8199. The QMS holds no non-conformance report with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
+The quality engineer of the plant records a containment with `record_containment`, and the disposition, resting on a saved review, with `record_disposition`; on a critical characteristic the quality manager records it. Both are changes and no agent holds them. "Rules for changes in the QMS" gives the cases.
+
 ### Supplier Corrective Action Follow-Up
 
 Corrective action requests SCA-8501 to SCA-8512, kept in one file for each supplier SUP-3101 to SUP-3106; SUP-3199 is not held. SUP-3106 Tallowby Bar and Tube has no request. SCA-8512 was closed 120 days before the company date and is not listed. `get_supplier_follow_up` gives the whole case in one call; `get_sc_rules` gives SC-1 to SC-6 and `list_corrective_actions` the requests as held.
@@ -257,6 +323,8 @@ Table heading `Draft supplier follow-up. For the supplier quality engineer. Not 
 | SUP-3105 | overdue and answered requests together, and one due on the company date | 3 rows. SCA-8509 (SC-2) overdue: SCA-8509, raised 26 Oct 2026: "Impeller vanes out of balance beyond the drawing limit."; response due 19 Nov 2026, none received: overdue by 7 working days.; SCA-8510 (SC-4) answered not verified: SCA-8510, raised 2 Nov 2026: "Impeller bore with machining marks."; response received 21 Nov 2026: "Finishing pass added on the impeller bore."; no effectiveness check recorded. | for the supplier quality engineer, chase the overdue responses |
 | SUP-3199 | not held | `get_supplier_follow_up` answers 404: "No supplier file with id SUP-3199. The QMS holds no supplier file with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
+The supplier quality engineer records whether an answered action works with `record_effectiveness_check` (change), which no agent holds. The arrival `supplier-response-received` brings the answer to SCA-8503, then to SCA-8509, then to the other requests that wait, the highest number first. Once SCA-8503 is answered SUP-3102 reads `for the supplier quality engineer, verify the answered requests`, and so does SUP-3105 once SCA-8509 is. "Rules for changes in the QMS" gives the cases.
+
 ### Warranty Claim Assessment
 
 Warranty claims WCL-9101 to WCL-9105 on the shipped units SN-40-25061 to SN-40-25092; WCL-9199 is not held. The arrival `warranty-claim-received` adds one from WCL-9170 upward. `get_warranty_assessment` gives the whole case in one call; `get_wc_rules` gives WC-1 to WC-5 and `list_shipped_units` the units. The non-conformance reports linked are those of the Quality Non-Conformance Review above.
@@ -279,6 +347,8 @@ Table heading `Draft warranty assessment. For the warranty administrator. Not a 
 | WCL-9104 | a failure on the warranty's last day, with a non-conformance on the build | 4 rows. non-conformances (WC-4) linked: Non-conformance reports on the unit's component lots: NCR-8112 on ITM-2201 CP-40 pump housing, lot LOT-24110, raised 29 Jul 2026, closed. | for the warranty administrator, in warranty, with a non-conformance on the build |
 | WCL-9105 | a unit with no commissioning recorded | 4 rows. commissioning (WC-3) cannot tell: No commissioning is recorded for SN-40-25092, so whether it was installed to the manual cannot be told.; non-conformances (WC-4) linked: Non-conformance reports on the unit's component lots: NCR-8111 on ITM-2201 CP-40 pump housing, lot LOT-24502, raised 18 Oct 2026, closed. | for the warranty administrator, cannot tell: commissioning not recorded |
 | WCL-9199 | not held | `get_warranty_assessment` answers 404: "No warranty claim with id WCL-9199. The QMS holds no warranty claim with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+The warranty administrator accepts or rejects a claim, resting on a saved assessment, with `decide_warranty_claim` (change), which no agent holds. "Rules for changes in the QMS" gives the cases.
 
 ### Plant Procedures Q&A
 
@@ -401,7 +471,7 @@ Table heading `Draft part approval check. For the supplier quality engineer. No 
 
 ### Supplier Non-Conformance Notice Draft
 
-Non-conformance reports caused by supplier material NCR-7821 to NCR-7824, from the reports added for Repeat Non-Conformance Pattern List; NCR-7899 is not held, and a report with no supplier recorded, such as NCR-8101, answers 404 here. The supplier lot and goods receipt of each report and the costs NCC-7901 to NCC-7905 are added; NCR-7822 has no cost and NCR-7823 no supplier lot, on purpose. The arrival `supplier-non-conformance-raised` adds one from NCR-7870 upward, from two templates in turn, ready for a notice. `get_supplier_notice` gives the whole case in one call; `get_supplier_notice_rules` gives SN-1 to SN-5 and `list_non_conformance_costs` lists the costs.
+Non-conformance reports caused by supplier material NCR-7821 to NCR-7824, from the reports added for Repeat Non-Conformance Pattern List; NCR-7899 is not held, and a report with no supplier recorded, such as NCR-8101, answers 404 here. The supplier lot and goods receipt of each report and the costs NCC-7901 to NCC-7905 are added; NCR-7822 has no cost and NCR-7823 no supplier lot, on purpose. The arrival `supplier-non-conformance-raised` adds one from NCR-7870 upward, from three templates in turn, ready for a notice. The third, such as NCR-7872, was measured with GAU-305 on a day after its calibration fell due: the notice lists the measurement and says so, while `get_non_conformance_review` of the same report holds that it cannot be told. `get_supplier_notice` gives the whole case in one call; `get_supplier_notice_rules` gives SN-1 to SN-5 and `list_non_conformance_costs` lists the costs.
 
 | Rule | What is worked out |
 |---|---|
@@ -420,6 +490,8 @@ Table heading `Draft supplier non-conformance notice. For the supplier quality e
 | NCR-7823 | a supplier lot not recorded | 5 rows. lot (SN-2) missing: The supplier lot the material came in on is not recorded; 1 affected of a lot of 20. | for the supplier quality engineer, evidence missing before the notice |
 | NCR-7824 | another supplier, with sorting and return freight | 5 rows. Every row listed | for the supplier quality engineer, notice ready to send |
 | NCR-7899 | not held | `get_supplier_notice` answers 404: "No non-conformance report caused by supplier material with id NCR-7899. The QMS holds no non-conformance report caused by supplier material with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+The supplier quality engineer sends a saved notice, and so opens the corrective action request, with `send_supplier_notice` (change), which no agent holds. "Rules for changes in the QMS" gives the cases.
 
 ### First Article Inspection Check
 
@@ -496,26 +568,94 @@ A change is made in the name of a member of staff, given by employee id, and is 
 | DR-1 | A decision names the person who makes it by employee id. The person holds the role the decision belongs to and, where a plant is named, works at that plant. |
 | DR-2 | A decision is recorded once. A second one on the same record is refused, not written over. |
 | DR-3 | A decision that rests on a saved draft names its version. The facts are read again on the day. Where the rules give another proposal than the draft holds, a new draft is saved first. |
-| DR-4 | Containment comes before a disposition. Rework needs a released rework instruction. Return to supplier needs a supplier recorded. Use as is needs written grounds. With no measurement outside, the only disposition is release of the lot; with a measurement that cannot be told, there is none until it is taken again. |
+| DR-4 | A containment and a disposition are recorded on an open report, and containment comes first. Rework needs a released rework instruction. Return to supplier needs a supplier recorded. Use as is needs written grounds. With no measurement outside, the only disposition is release of the lot, which is open to no other report; with a measurement that cannot be told, there is none until it is taken again. |
 | DR-5 | On a critical characteristic the material review board decides, and the quality manager records the decision with the reference of the board's minute. |
 | DR-6 | A supplier notice is sent once, when nothing is missing. It opens one corrective action request, due on the day the notice gives. Where a measurement was taken with a gauge out of calibration, the sender writes why the evidence stands. The notice of a closed report may still be sent. |
 | DR-7 | A corrective action is verified only after the supplier has answered, on or after the day of the answer. Not effective keeps it open with a new due day, 10 working days on. |
-| DR-15 | A claim out of warranty, made late, or with no commissioning recorded is not accepted. A claim accepted with a non-conformance on the build names it. |
+| DR-15 | A claim out of warranty, made late, or with no commissioning recorded is not accepted. A claim accepted with a non-conformance on the build names it. A claim is rejected, with its reason, only when out of warranty or late. |
+
+Each change is a POST that answers with `applied`, what was written and a sentence. A change is for a named person, or for a workflow step after an approval: no agent of the pack holds one. The case standings below hold on any company date; the days are for 30 Nov 2026.
+
+#### `record_containment`
+
+The quality engineer of the plant where the report was raised: EMP-406 at Ostler Lane Works, EMP-407 at Fenmarch Works. It takes `action` and `recorded_by`.
+
+| Case | Asked | Right answer |
+|---|---|---|
+| NCR-8103 | EMP-407 records a containment | recorded; the review turns from `for the quality engineer, containment to record first` to `for the quality engineer, disposition to decide, no rework instruction on file` |
+| NCR-8103 | EMP-406, of the other plant | refused, DR-1 |
+| NCR-8101 | a containment is on the report already | refused, DR-2 |
+
+#### `record_disposition`
+
+It takes `disposition` (`rework`, `scrap`, `use as is`, `return to supplier`, `release the lot`), `decided_by`, `draft_version` (a saved non-conformance review), `grounds` for use as is and `board_minute` on a critical characteristic. The report stays open.
+
+| Case | Asked | Right answer |
+|---|---|---|
+| NCR-8101 | EMP-406, rework | recorded: RWI-8401 is released |
+| NCR-8101 | EMP-407, of the other plant | refused, DR-1 |
+| NCR-8101 | use as is without grounds; return to supplier; release the lot | refused, DR-4: the grounds are not written, no supplier is recorded, two measurements are outside |
+| NCR-7821 | EMP-406, return to supplier | recorded: the report names SUP-3105 |
+| NCR-8102 | EMP-406, any disposition | refused, DR-5: the characteristic is critical |
+| NCR-8102 | EMP-415, scrap, with the reference of the board's minute | recorded; without the reference refused, DR-5 |
+| NCR-8102 | EMP-415, rework, with the reference | refused, DR-4: RWI-8403 is a draft |
+| NCR-8103 | EMP-407, scrap, before a containment | refused, DR-4 |
+| NCR-8103 | EMP-407, scrap, after the containment | with the review saved before it refused, DR-3; with the review saved again recorded. Rework is refused, DR-4: no instruction |
+| NCR-8104 | EMP-406, scrap | refused, DR-4: no measurement is outside |
+| NCR-8104 | EMP-406, release the lot | recorded |
+| NCR-8105 and NCR-7831 | any disposition | refused, DR-4: a gauge out of calibration; a specification the QMS does not hold |
+| NCR-8111 | any disposition | refused, DR-4: the report is closed |
+
+#### `send_supplier_notice`
+
+The supplier quality engineer, EMP-408. It takes `sent_by`, `draft_version` (a saved supplier notice), `problem` and `evidence_note`. The request it opens is SCA-8551 or the next number free, due on the day the notice gives. No one is charged.
+
+| Case | Asked | Right answer |
+|---|---|---|
+| NCR-7824 | send | sent, though the report is closed. SCA-8551 is opened: SUP-3102's follow-up lists it as awaiting response, due 14 Dec 2026, 10 working days left. A second time refused, DR-2 |
+| NCR-7821 | send | sent, with no note asked for: GAU-306 was in calibration |
+| NCR-7822 and NCR-7823 | send | refused, DR-6: no cost is recorded; the supplier lot is not recorded |
+| NCR-7872, the third arrival | send without `evidence_note` | refused, DR-6: GAU-305 was out of calibration on the day of the measurement |
+| NCR-7872, the third arrival | send with `evidence_note` | sent |
+| NCR-8101 | send | 404: the report records no supplier |
+
+#### `record_effectiveness_check`
+
+The supplier quality engineer, EMP-408. It takes `result` (`effective`, `not effective`), `verified_by` and `findings`.
+
+| Case | Asked | Right answer |
+|---|---|---|
+| SCA-8505 | effective | recorded and closed; SUP-3103 reads `for the supplier quality engineer, nothing to follow up` |
+| SCA-8510 | not effective | recorded; the request is open with no answer, due 14 Dec 2026, and the answer is kept in `earlier_responses` |
+| SCA-8503 and SCA-8509 | either result | refused, DR-7: the supplier has not answered. After the arrival `supplier-response-received` for the request, recorded |
+| SCA-8501 | either result | refused, DR-2: the request is closed |
+
+#### `decide_warranty_claim`
+
+The warranty administrator, EMP-412. It takes `decision` (`accept`, `reject`), `decided_by`, `draft_version` (a saved warranty assessment), `reason` to reject and `non_conformances` to accept with a report linked. The status becomes `accepted` or `rejected`. The company holds no price of a unit or a repair, so no credit is worked out.
+
+| Case | Asked | Right answer |
+|---|---|---|
+| WCL-9101 | accept | accepted: claimed exactly 30 days after the failure. Reject is refused, DR-15 |
+| WCL-9104 | accept, naming NCR-8112 | accepted; without the name refused, DR-15 |
+| WCL-9102 and WCL-9103 | accept | refused, DR-15: out of warranty; made late |
+| WCL-9102 and WCL-9103 | reject with a reason | rejected; without a reason refused, DR-15 |
+| WCL-9105 | accept or reject | refused, DR-15: no commissioning is recorded |
 
 ## CMMS (system: cmms)
 
-The CMMS is the company's maintenance management system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the CMMS schedules a job, issues a permit to work or reserves a spare part.
+The CMMS is the company's maintenance management system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Three changes are made in the name of a member of staff: a permit to work is issued, a work order is scheduled, a maintenance request is accepted or declined. Nothing in the CMMS reserves a spare part.
 
 ### Maintenance Work Order Enrichment
 
-Maintenance work orders MWO-5101 to MWO-5105, and the closed work orders MWO-5111 to MWO-5113 the history reads, which record no planned day, as the headline of their job pack says; MWO-5199 is not held. The arrival `maintenance-work-order-raised` adds one from MWO-5170 upward, with no permit yet. `get_job_pack` gives the whole case in one call; `get_mw_rules` gives MW-1 to MW-6, `list_assets` the assets and `list_maintenance_work_orders` the work orders. The spare parts are SPR-5201 to SPR-5207 and the permits PTW-5301 to PTW-5306.
+Maintenance work orders MWO-5101 to MWO-5105, and the closed work orders MWO-5111 to MWO-5113 the history reads, which record no planned day, as the headline of their job pack says; MWO-5199 is not held. The arrival `maintenance-work-order-raised` adds one from MWO-5170 upward, with no permit yet. `get_job_pack` gives the whole case in one call; `get_mw_rules` gives MW-1 to MW-6, `list_assets` the assets and `list_maintenance_work_orders` the work orders. The spare parts are SPR-5201 to SPR-5207 and the permits PTW-5301 to PTW-5307; `list_permits_to_work` lists them. PTW-5307 was requested for the closed MWO-5111 and never issued. A permit is issued with `issue_permit_to_work` and a work order scheduled with `schedule_work_order`: see Rules for changes in the CMMS.
 
 | Rule | What is worked out |
 |---|---|
 | MW-1 | The asset with its work centre, its criticality and whether it is safety-critical. |
 | MW-2 | Earlier maintenance work orders (MWO) on the same asset with the same failure code in the 90 days before: a repeat failure; the day 90 days before counts. The history of corrective work orders (MWH) is read by Repeat Failure Asset Review, not here. |
 | MW-3 | Each spare part against the quantity on hand: in stock when at least the quantity needed, short otherwise. |
-| MW-4 | A permit of the right kind for each hazard, issued and valid on the planned day; a permit that runs to the planned day holds it. |
+| MW-4 | A permit of the right kind for each hazard, issued and valid on the planned day; a permit that begins on the planned day or runs to it holds it. |
 | MW-5 | The asset's isolation points; none recorded, cannot tell. |
 | MW-6 | The proposal, the first that holds: not ready to schedule; isolation points missing; ready with a repeat failure; ready to schedule. |
 
@@ -532,7 +672,7 @@ Table heading `Draft job pack. For the maintenance planner. Not issued.`, column
 
 ### Maintenance Request Review
 
-Maintenance requests MNR-5401 to MNR-5406; MNR-5499 is not held. MNR-5411 is an earlier open request on AST-5010. The assets AST-5008 to AST-5011 are added beside those of the job pack. The arrival `maintenance-request-raised` adds one from MNR-5470 upward, from two templates in turn. `get_request_review` gives the whole case in one call; `get_request_rules` gives MX-1 to MX-6 and `list_maintenance_requests` lists the requests.
+Maintenance requests MNR-5401 to MNR-5406; MNR-5499 is not held. MNR-5411 is an earlier open request on AST-5010. The assets AST-5008 to AST-5011 are added beside those of the job pack. The arrival `maintenance-request-raised` adds one from MNR-5470 upward, from two templates in turn. `get_request_review` gives the whole case in one call; `get_request_rules` gives MX-1 to MX-6 and `list_maintenance_requests` lists the requests. The planner's decision is made with `decide_maintenance_request`: see Rules for changes in the CMMS. The work order an accepted request raises is not counted as its duplicate or in its history.
 
 | Rule | What is worked out |
 |---|---|
@@ -628,13 +768,48 @@ A change is made in the name of a member of staff, given by employee id, and is 
 | DR-1 | A decision names the person who makes it by employee id. The person holds the role the decision belongs to and, where a plant is named, works at that plant. |
 | DR-2 | A decision is recorded once. A second one on the same record is refused, not written over. |
 | DR-3 | A decision that rests on a saved draft names its version. The facts are read again on the day. Where the rules give another proposal than the draft holds, a new draft is saved first. |
-| DR-9 | A permit is issued by the safety manager, once, for an open work order, with a validity that holds the planned day. |
-| DR-10 | A work order is scheduled only when the job pack for the day chosen is ready. A repeat failure needs a word from the planner. The technician named holds the maintenance skill. |
-| DR-11 | A request is accepted only with every detail recorded and no possible duplicate open, at the priority MX-5 gives. A decline gives its reason; a decline as duplicate names the open work order or request. |
+| DR-9 | A permit is issued by the safety manager, once, for an open work order, with a validity that begins on the company date or later and holds the planned day. |
+| DR-10 | An open work order is scheduled only when the job pack for the day chosen is ready, on the company date or later. A repeat failure needs a word from the planner. The technician named holds the maintenance skill. |
+| DR-11 | A request is accepted only with every detail recorded and no possible duplicate open, at the priority MX-5 gives, with a planned day, a failure code of the list and its hazards stated. A decline gives its reason; a decline as duplicate names the open work order or request. |
+
+| Change | What it does | Who makes it |
+|---|---|---|
+| `issue_permit_to_work` | Issues a requested permit with its validity. The job pack of the work order reads it. | the safety manager, EMP-411 |
+| `schedule_work_order` | Writes the planned day, the technician and the planner's note. The order stays open and no part is reserved. | the maintenance planner, EMP-409 |
+| `decide_maintenance_request` | Accept raises an open work order from MWO-5201 and one requested permit, from PTW-5311, for each hazard. Decline records the reason. | the maintenance planner, EMP-409 |
+
+No agent holds these three. `list_permits_to_work` gives the permits as held, PTW-5304 and PTW-5307 of them requested and not issued. The arrival `permit-requested` adds one from PTW-5370 for the first open work order with a hazard no permit is held for; when there is none, a work order from MWO-5170 arrives with it.
+
+| Case | What is sent | The right answer |
+|---|---|---|
+| PTW-5304 | EMP-411 issues it from 30 Nov 2026 to 3 Dec 2026 | issued: 3 Dec 2026 is the planned day of MWO-5103, whose job pack turns to ready to schedule |
+| PTW-5304 | the same, to 2 Dec 2026 | refused (DR-9): the validity does not hold the planned day |
+| PTW-5304 | issued by EMP-409 | refused (DR-1): EMP-409 is the maintenance planner |
+| PTW-5301 | EMP-411 issues it again | refused (DR-2): already issued |
+| PTW-5307 | EMP-411 issues it | refused (DR-9): its work order, MWO-5111, is closed |
+| MWO-5101 | 1 Dec 2026 or 3 Dec 2026, technician EMP-410 | scheduled: the permit runs to 3 Dec 2026, which counts |
+| MWO-5101 | 4 Dec 2026 | refused (DR-10): the permit has run out |
+| MWO-5101 | technician EMP-420 | refused (DR-10): no maintenance skill |
+| MWO-5102 | any day | refused (DR-10): SPR-5203 is short by 1 |
+| MWO-5103 | 3 Dec 2026, before PTW-5304 is issued | refused (DR-10): the hot work permit is not issued |
+| MWO-5103 | 3 Dec 2026, after PTW-5304 is issued, on a job pack saved before | refused (DR-3): that job pack says not ready. With the job pack saved again, scheduled |
+| MWO-5104 | 1 Dec 2026, with a note on the repeat failure | scheduled |
+| MWO-5104 | 1 Dec 2026 with no note, or 2 Dec 2026 | refused (DR-10): a repeat failure without a word from the planner; the permit runs to 1 Dec 2026 |
+| MWO-5105 | any day | refused (DR-10): AST-5007 has no isolation point recorded, although its isolation permit PTW-5306 is issued |
+| MWO-5111 | any day | refused (DR-10): closed |
+| MNR-5401 | accept at priority 2 | accepted: a work order on AST-5002 |
+| MNR-5406 | accept at priority 1 with electrical isolation and work at height | accepted: a work order on AST-5011 and two requested permits |
+| MNR-5406 | accept at priority 2 | refused (DR-11): MX-5 gives priority 1 |
+| MNR-5402 | accept | refused (DR-11): MWO-5104 is open on the same asset |
+| MNR-5402 | decline as a duplicate of MWO-5104, with a reason | declined |
+| MNR-5404, MNR-5405 | accept | refused (DR-11): the production impact is not recorded; no asset is named |
+| MNR-5403 | decline as a duplicate of MNR-5411 | declined. The review of MNR-5411 then says ready to accept, and a review saved before is refused (DR-3) |
+
+The way of MNR-5406 from the request to a scheduled job is under [Work that crosses the systems](#work-that-crosses-the-systems).
 
 ## MES (system: mes)
 
-The MES is the company's manufacturing execution system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the MES changes a stoppage, a count, a batch record or a shift log.
+The MES is the company's manufacturing execution system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. The quality assurance reviewer's decision on a batch record is a change, `decide_batch_release`. Nothing in the MES changes a stoppage, a count, a signature, a test result or a shift log.
 
 ### Downtime Cause Review
 
@@ -700,6 +875,32 @@ Table heading `Draft batch record check. For the quality assurance reviewer. Not
 | BR-4105 | a viscosity result not recorded | 11 rows. test viscosity (BR-3) cannot tell: No viscosity result is recorded (limits 45 to 55 Mooney units), so it cannot be told. | for the quality assurance reviewer, cannot tell: test results missing |
 | BR-4199 | not held | `get_batch_record_check` answers 404: "No batch record with id BR-4199. The MES holds no batch record with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
+#### The decision on a batch record
+
+`decide_batch_release` is a change, given to no agent of the pack: it records what the quality assurance reviewer EMP-413 Ines Achterberg decides, as `batch_decision` on the record. It takes `decision` (`release`, `reject` or `send back`), `decided_by`, `draft_version` (the saved check it rests on) and `reason` (for a rejection or a record sent back). The record is checked again at the decision. DR-8 allows one decision for each proposal; DR-1 to DR-3 hold as well. No signature, lot, result or status is changed, and the check then gives the decision in place of the sentence on who decides.
+
+Each case starts with the check of the record saved as version 1 with the proposal the rules give. The cases stand on any company date.
+
+| Case | Decision by EMP-413 | Right answer |
+|---|---|---|
+| BR-4101 | release | recorded |
+| BR-4101 | reject, or send back | refused (DR-8): the record is complete |
+| BR-4102 | release, or send back | refused (DR-8): hardness 76, outside 65 to 75 Shore A |
+| BR-4102 | reject, with a reason | recorded |
+| BR-4103 | release, or reject | refused (DR-8): step 3 has no second signature |
+| BR-4103 | send back, with a reason | recorded |
+| BR-4104 | release, or reject | refused (DR-8): LOT-7705 is quarantined |
+| BR-4104 | send back, with a reason | recorded |
+| BR-4105 | release, or reject | refused (DR-8): no viscosity result is recorded |
+| BR-4105 | send back, with a reason; without one | recorded; refused (DR-8) |
+| BR-4101 | release by EMP-405, a shift supervisor | refused (DR-1) |
+| BR-4101 | release on version 2, or with no check saved | refused (DR-3): there is no such version |
+| BR-4102 | release on a saved check that says the record is complete | refused (DR-3): the rules give a test outside its limits |
+| BR-4101 | any decision after the first | refused (DR-2) |
+| BR-4199 | any | 404, not held |
+
+The arrival `batch-record-closed` gives BR-4170, which may be released, and BR-4171, whose step 5 is unsigned and which may only be sent back.
+
 ### Production Shift Handover
 
 Shifts SFT-3101 to SFT-3105 at the two plants on 29 and 30 Nov 2026, with the quality holds HLD-3301 to HLD-3303; SFT-3199 is not held. `get_shift_handover` gives the whole case in one call; `get_sh_rules` gives SH-1 to SH-4, `list_shifts` the shifts and `list_quality_holds` the holds.
@@ -755,11 +956,17 @@ A change is made in the name of a member of staff, given by employee id, and is 
 | DR-1 | A decision names the person who makes it by employee id. The person holds the role the decision belongs to and, where a plant is named, works at that plant. |
 | DR-2 | A decision is recorded once. A second one on the same record is refused, not written over. |
 | DR-3 | A decision that rests on a saved draft names its version. The facts are read again on the day. Where the rules give another proposal than the draft holds, a new draft is saved first. |
-| DR-8 | A batch is released only on a complete record. A test outside its limits is rejected and never released. A record incomplete, or a result missing, goes back for correction and is neither released nor rejected. |
+| DR-8 | A batch is released only on a complete record. A test outside its limits is rejected and never released. A record incomplete, or a result missing, goes back for correction and is neither released nor rejected. A rejection and a record sent back give the reason. |
+
+| Change | What it does | Who makes it |
+|---|---|---|
+| `decide_batch_release` | Records release, reject or send back on a closed batch record. | the quality assurance reviewer, EMP-413 |
+
+No agent holds it. The cases are with the check it follows, Batch Record Check.
 
 ## EHS (system: ehs)
 
-The EHS system is the company's environment, health and safety system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Nothing in the EHS system files a report with the regulator, classifies an incident or closes a report.
+The EHS system is the company's environment, health and safety system. It reads the ERP's master data and changes none of it. Every figure below is for the company date 30 Nov 2026 and is what the service returns. Each check is one read with every rule worked out under `added_by_the_company`; each save is a draft, with earlier versions kept. Two operations are changes, made in the name of the safety manager: `record_regulator_report` and `record_days_lost`. Nothing in the EHS system sends a report to the regulator, classifies an incident or closes a report.
 
 ### Safety Incident Report Review
 
@@ -785,6 +992,34 @@ Table heading `Draft incident report review. For the safety manager. Nothing fil
 | SIR-2105 | a near miss reported late with no immediate action recorded | 3 rows. reported (SI-1) late: Happened 22 Nov 2026 at 07:30, reported 23 Nov 2026 at 13:30 by EMP-405 Wynne Okoro: 30 hours after, more than 24 hours.; immediate actions (SI-5) missing: No immediate action is recorded on the report. | for the safety manager, report incomplete |
 | SIR-2199 | not held | `get_incident_review` answers 404: "No safety incident report with id SIR-2199. The EHS system holds no safety incident report with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
+#### The days lost and the report to the regulator
+
+Two changes, given to no agent of the pack, are made in the name of the safety manager EMP-411 Petra Galloway. Another person is refused (DR-1).
+
+- `record_days_lost` records the days lost after an injury, or corrects them upward: `days_lost` (the whole count since the injury) and `recorded_by`. `days_lost_records` on the report keeps each figure with the one before it, by whom and on which day.
+- `record_regulator_report` records a report the safety manager has filed: `filed_on`, `filed_by` and `reference`. It sends nothing. A late filing is recorded, and the answer says by how many days it is late.
+
+| Case | Change | Right answer |
+|---|---|---|
+| SIR-2103 | 6 days lost | recorded: exactly the 6 days since 24 Nov 2026. Not reportable, and the review gives `for the safety manager, report complete` |
+| SIR-2103 | 7 days lost | refused (DR-14): only 6 days have passed |
+| SIR-2101 | 8 days lost in place of 7 | recorded: the injury is reportable, with the report due by 3 Dec 2026, and the review gives `for the safety manager, a regulator report to file by its due date` |
+| SIR-2101 | 12 days lost; 13 days lost | recorded: exactly the 12 days since 18 Nov 2026; refused (DR-14) |
+| SIR-2101 | 7 days lost, or 5 | refused (DR-14): the same figure, and a lower one |
+| SIR-2104 | 1 day lost | refused (DR-14): a dangerous occurrence, not an injury |
+| SIR-2105 | 1 day lost | refused (DR-14): a near miss, not an injury |
+| SIR-2104 | report filed on 30 Nov 2026 | recorded, in time: due by 11 Dec 2026. The review gives `for the safety manager, report complete` |
+| SIR-2102 | report filed on 30 Nov 2026 | recorded, 5 days late: it was due by 25 Nov 2026. The review gives `for the safety manager, report complete` |
+| SIR-2102 | report filed on 25 Nov 2026; on 26 Nov 2026 | recorded, in time on the fifteenth day; recorded, 1 day late |
+| SIR-2102 | report filed on 9 Nov 2026; on 1 Dec 2026 | refused (DR-14): before the incident of 10 Nov 2026; after the company date |
+| SIR-2102 | a second report, or 13 days lost, after the first report | refused (DR-2); refused (DR-14): the figure is reported |
+| SIR-2101 | report filed, with 7 days lost | refused (SI-2, DR-14): not reportable. Allowed once 8 days lost are recorded |
+| SIR-2103 | report filed, with no days lost recorded | refused (SI-2, DR-14): it cannot be told |
+| SIR-2105 | report filed | refused (SI-2, DR-14): a near miss is not reportable |
+| SIR-2199 | either | 404, not held |
+
+The incidents are dated back from the company date, so the same counts of days hold on any company date.
+
 ### Rules for changes in the EHS system
 
 A change is made in the name of a member of staff, given by employee id, and is refused with 409 when a rule forbids it. The refusal gives the reason and the rule, and nothing is changed. `get_ehs_decision_rules` gives the rules.
@@ -793,4 +1028,50 @@ A change is made in the name of a member of staff, given by employee id, and is 
 |---|---|
 | DR-1 | A decision names the person who makes it by employee id. The person holds the role the decision belongs to and, where a plant is named, works at that plant. |
 | DR-2 | A decision is recorded once. A second one on the same record is refused, not written over. |
-| DR-14 | Days lost are never more than the days since the incident and are only corrected upward. A regulator's report is recorded once, only for a reportable incident, with a filing day from the day it happened to the company date. |
+| DR-14 | Days lost are recorded for an injury only, are never more than the days since the incident, and are only corrected upward, until a report to the regulator is on file. A regulator's report is recorded once, only for a reportable incident, with a filing day from the day it happened to the company date. |
+
+| Change | What it does | Who makes it |
+|---|---|---|
+| `record_days_lost` | Records the days lost after an injury, or corrects them upward. | the safety manager, EMP-411 |
+| `record_regulator_report` | Records a report filed with the regulator. It sends nothing. | the safety manager, EMP-411 |
+
+No agent holds these two. The cases are with the review they follow, Safety Incident Report Review.
+
+## Work that crosses the systems
+
+Three chains of steps, each step taken by the person whose decision it is and resting on what the step before left. The people come from the ERP. No agent holds a change: an agent reads the check and saves the draft, and the person, or a workflow step after an approval, makes the change. A step that rests on a saved draft, a permit or a containment is refused without it. The chains hold on any company date; the days are for 30 Nov 2026.
+
+### From a request to a scheduled job: MNR-5406
+
+The hoist brake of the crane AST-5011 slips. The chain takes the ERP and the CMMS, a maintenance planner and a safety manager.
+
+| Step | Who | What | Right answer |
+|---|---|---|---|
+| 1 | agent | `save_request_review` on MNR-5406 | saved as version 1, ready to accept |
+| 2 | EMP-409 | `decide_maintenance_request`: accept at priority 1, planned for 2 Dec 2026, failure code BRAKE-WEAR, hazards electrical isolation and work at height | accepted: work order MWO-5201 and the requested permits PTW-5311 and PTW-5312. Before step 1 refused (DR-3) |
+| 3 | EMP-409 | `schedule_work_order` on MWO-5201, on a job pack saved at once | refused (DR-10): the two permits are requested, not issued |
+| 4 | EMP-411 | `issue_permit_to_work` for each permit, 30 Nov 2026 to 2 Dec 2026 | issued; the job pack reads `for the maintenance planner, ready to schedule` |
+| 5 | EMP-409 | `schedule_work_order` for 2 Dec 2026, technician EMP-410 | on the job pack of step 3 refused (DR-3); on one saved again scheduled |
+
+### From a containment to a disposition: NCR-8103
+
+The report is of the Fenmarch Works, so its quality engineer EMP-407 decides; the ERP gives the plant of the work centre and of the person.
+
+| Step | Who | What | Right answer |
+|---|---|---|---|
+| 1 | agent | `save_non_conformance_review` on NCR-8103 | saved as version 1, `for the quality engineer, containment to record first` |
+| 2 | EMP-407 | `record_disposition`: scrap | refused (DR-4): no containment is recorded |
+| 3 | EMP-407 | `record_containment` | recorded; the review reads `for the quality engineer, disposition to decide, no rework instruction on file` |
+| 4 | EMP-407 | `record_disposition`: scrap, on version 1 | refused (DR-3): version 1 holds the proposal from before the containment |
+| 5 | EMP-407 | `record_disposition` on a review saved again | rework refused (DR-4), no released instruction; scrap recorded; a second one refused (DR-2) |
+
+### Two orders are ready and one can go: PRO-7101 and PRO-7170
+
+Both orders take the gasket ITM-2207, of which 20 are available: PRO-7101 needs 20 and PRO-7170 needs 10.
+
+| Step | Who | What | Right answer |
+|---|---|---|---|
+| 1 | EMP-401 | `release_production_order` on PRO-7101, on a saved readiness check | released, with its 20 gaskets reserved. PRO-7105 is left short by 8 and PRO-7106 by 5; the next purchase order is POR-6201 |
+| 2 | the simulator | the arrival `order-planned` | PRO-7170, 10 pumps |
+| 3 | agent | `get_order_readiness` on PRO-7170 | hold: ITM-2207 short by 10, with 20 reserved for PRO-7101, which tells the planner why |
+| 4 | EMP-401 | `release_production_order` on PRO-7170 | refused (DR-12), nothing released |

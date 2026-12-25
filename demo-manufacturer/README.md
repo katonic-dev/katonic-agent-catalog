@@ -14,11 +14,11 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 51 |
-| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 72 |
-| cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 33 |
-| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 37 |
-| ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 7 |
+| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 55 |
+| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 77 |
+| cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 37 |
+| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 38 |
+| ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 9 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -29,7 +29,7 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - The company has a pinned date and no clock. Every date and time in the data is built from `PLANT_TODAY`; the right answers are written for `2026-11-30`.
 - The system does the sums: quantities short, rates against an allowance, minutes of downtime, working days to a due date, days since a ship date. Each comes back as a figure, with a sentence where a rule turns on it.
 - One read gives each whole check: the record as held, then under `added_by_the_company` one row for each point with the rule, a standing in the words of the agent's marks, a sentence and a source, and `proposal_the_rules_give`.
-- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A change is made in the name of a member of staff, given by employee id, and is refused when a rule of the company forbids it: each system lists those rules in one read, such as `get_erp_decision_rules`.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A change is made in the name of a member of staff, given by employee id, and is refused when a rule of the company forbids it: each system lists those rules in one read, such as `get_erp_decision_rules`. No agent of the pack holds a change: it is for that person, or for a workflow step after an approval. [SCENARIOS.md](SCENARIOS.md) gives the cases of every change, and three chains of steps that cross the systems.
 - The master data of the ERP (plants, lines, work centres, people, items, suppliers, customers) is fixed: every other system reads it and none changes it.
 
 ### ERP
@@ -43,6 +43,7 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - An alternate component proposal ALT-8101 to ALT-8106 is read by `get_substitution_check`: the alternate's engineering and part approvals, each released bill of materials that uses the original, each open production and purchase order that needs it, and the stock of both (AS-1 to AS-5).
 - Arrival: `alternate-component-proposed` (ALT-8170 onwards), from two rotating templates.
 - `get_erp_decision_rules` gives the rules a change by a named member of staff is held to: who may decide, that a decision is recorded once, and the conditions of each decision (DR-1, DR-2, DR-3, DR-12, DR-13, DR-16).
+- `release_production_order` releases a planned order in the name of its planner and reserves its components (`list_reservations`); the checks of every other order count the reservation. `act_on_exception_message` moves or cancels the purchase order a planning message names, and `decide_engineering_change` records the change board's decision on an engineering change.
 
 ### QMS
 
@@ -60,11 +61,13 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - A part approval package PAP-7901 to PAP-7906 is checked by `get_part_approval_check`: the drawing at its current revision, then each element its submission level requires, every balloon inside its tolerance (a limit included) and every key characteristic with an index of at least 1.67 (PA-1 to PA-5).
 - Arrival: `part-approval-submitted` (PAP-7970 onwards), from two rotating templates.
 - A report caused by supplier material NCR-7821 to NCR-7824 is read by `get_supplier_notice`: the supplier, the supplier lot and goods receipt with the quantity affected, each measurement outside its specification, each cost with the total, and the request to contain within 2 and answer within 10 working days (SN-1 to SN-5).
-- Arrival: `supplier-non-conformance-raised` (NCR-7870 onwards), from two rotating templates.
+- Arrival: `supplier-non-conformance-raised` (NCR-7870 onwards), from three rotating templates; the third, such as NCR-7872, was measured with a gauge out of calibration.
+- Arrival: `supplier-response-received`: a supplier answers SCA-8503, then SCA-8509, then the other requests that wait, the highest number first; with none waiting, a request raised and answered on the company date arrives (SCA-8570 onwards).
 - A first article report FAI-8001 to FAI-8006 is checked by `get_first_article_check`: the drawing revision it was measured to, then each ballooned characteristic in tolerance (a limit included), out of tolerance or not measured, each value counting only with a gauge in calibration on the day (FA-1 to FA-5).
 - Arrival: `first-article-submitted` (FAI-8070 onwards), from two rotating templates.
 - A warranty trend scope WFT-8801 to WFT-8803 is read by `get_warranty_trend_report`: the warranty claims of the six months up to the company date on one finished item, by failed component against the scope's threshold and by build lot against 2 per cent of the units built, each with the months in service; a claim with no failed component and a lot with no units built cannot be told (WT-1 to WT-5).
 - A compliance scope MCG-9001 to MCG-9003 is read by `get_declaration_gaps`: for each finished item, the components of its released bill of materials whose substance declaration is missing, expired, failing or incomplete against the restricted substance list RSL-9001 to RSL-9005, the item taking its first gap (MC-1 to MC-5).
+- Five operations of the QMS are changes, each made in the name of a member of staff: `record_containment`, `record_disposition`, `send_supplier_notice`, `record_effectiveness_check` and `decide_warranty_claim`. A disposition, a notice and a decision on a claim rest on a saved draft, named by its version.
 - `get_qms_decision_rules` gives the rules a change by a named member of staff is held to: who may decide, that a decision is recorded once, and the conditions of each decision (DR-1, DR-2, DR-3, DR-4, DR-5, DR-6, DR-7, DR-15).
 
 ### CMMS
@@ -78,6 +81,8 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - A reliability review scope RFR-8601 to RFR-8603 is read by `get_repeat_failure_review`: the corrective work orders of the 12 months up to the company date by asset and failure code, three failures making a repeat, each with the days between them, the downtime and the cost; a work order with no failure code cannot be told (RF-1 to RF-5).
 - A finished maintenance job MJD-8701 to MJD-8704 is debriefed in two reads: `get_debrief_question` gives the technician's notes line by line with the failure code list and the lines of the notes as closed lists, and `get_job_debrief_check` measures an answer, the code and the follow-up line picked with the words they rest on, and sets the parts issued against the parts planned and the labour booked against the estimate (MD-1 to MD-5).
 - Arrival: `maintenance-job-finished` (MJD-8770 onwards), from two rotating templates.
+- `issue_permit_to_work` issues a requested permit in the name of the safety manager, `schedule_work_order` plans a work order and names its technician, and `decide_maintenance_request` accepts or declines a request, both in the name of the maintenance planner. An accepted request raises a work order from MWO-5201 with one requested permit from PTW-5311 for each hazard. `list_permits_to_work` lists the permits.
+- Arrival: `permit-requested` (PTW-5370 onwards), for the first open work order that lacks a permit; when there is none, a work order arrives with it.
 - `get_cmms_decision_rules` gives the rules a change by a named member of staff is held to: who may decide, that a decision is recorded once, and the conditions of each decision (DR-1, DR-2, DR-3, DR-9, DR-10, DR-11).
 
 ### MES
@@ -91,6 +96,7 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - A suspect lot LOT-7501 to LOT-7506 is traced by `get_lot_trace` through the lots made from it to the stock left, the units in the plant and the units shipped to each customer (RY-1 to RY-5).
 - Arrival: `lot-held-as-suspect` (LOT-7570 onwards), from two rotating templates.
 - `get_mes_decision_rules` gives the rules a change by a named member of staff is held to: who may decide, that a decision is recorded once, and the conditions of each decision (DR-1, DR-2, DR-3, DR-8).
+- `decide_batch_release` (change) records the quality assurance reviewer's decision on a batch record: release, reject or send back. DR-8 allows one of the three for each result of the check, and it is taken once.
 
 ### EHS
 
@@ -98,6 +104,7 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - Exactly 24 hours to report is in time; exactly 7 days lost is not reportable; the regulator's report is due up to and on the fifteenth day after the incident.
 - Arrival: `safety-incident-reported` (SIR-2170 onwards), from two rotating templates.
 - `get_ehs_decision_rules` gives the rules a change by a named member of staff is held to: who may decide, that a decision is recorded once, and the conditions of each decision (DR-1, DR-2, DR-14).
+- `record_days_lost` (change) and `record_regulator_report` (change) are made in the name of the safety manager. Days lost are only corrected upward and never beyond the days since the injury; an eighth day makes the injury reportable. A report to the regulator is recorded, not sent.
 
 ## Quick start
 
@@ -156,9 +163,11 @@ These routes need the key.
 - `POST /admin/simulate/non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/order-planned` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "order-planned", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `POST /admin/simulate/part-approval-submitted` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "part-approval-submitted", "item_id": "...", "system": "qms", "demo_data": true}`.
+- `POST /admin/simulate/permit-requested` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "permit-requested", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/production-order-completed` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "production-order-completed", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `POST /admin/simulate/safety-incident-reported` makes one new item arrive in the ehs system and tells every subscriber: `{"message": "...", "event_type": "safety-incident-reported", "item_id": "...", "system": "ehs", "demo_data": true}`.
 - `POST /admin/simulate/supplier-non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "supplier-non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
+- `POST /admin/simulate/supplier-response-received` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "supplier-response-received", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/warranty-claim-received` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "warranty-claim-received", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 

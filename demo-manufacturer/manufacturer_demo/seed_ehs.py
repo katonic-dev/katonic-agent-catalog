@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at, d_ago, long_date
+from .seed_common import at, d_ago, first_free, long_date
 from .seed_ehs_decisions import EVENTS as DECISION_EVENTS, build_decisions
 
 SI_RULES = [
@@ -91,7 +91,7 @@ def incident_reported(store, n: int):
     """A safety incident is reported: SIR-2170 onward, from the two templates in turn, reported an hour after it happened."""
     today = store.settings.plant_today
     kind, line, title, actions, words = SIR_TEMPLATES[n % len(SIR_TEMPLATES)]
-    iid = f"SIR-{2170 + n}"
+    iid = f"SIR-{first_free(store.data['ehs_incidents'], 'SIR-', 2170, passed_over=(2199,))}"
     store.data["ehs_incidents"][iid] = {
         "id": iid, "kind": kind, "line_id": line, "occurred_at": at(today, 0, "08:00"), "reported_at": at(today, 0, "09:00"),
         "title": title, "injured_person": "EMP-431" if kind == "injury" else None, "days_lost": 0 if kind == "injury" else None,

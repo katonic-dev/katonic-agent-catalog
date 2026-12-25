@@ -3,8 +3,8 @@ by cmms.build.
 
 For a new maintenance request the system works out, from the request, the asset, the open requests and work orders on
 the same asset and the asset's history, one row for the asset, each detail, the possible duplicates, the history and the
-proposed priority, each with a standing in the words of the marks, and the proposal the rules give. Nothing here accepts a
-request or raises a work order.
+proposed priority, each with a standing in the words of the marks, and the proposal the rules give. Nothing in this module
+accepts a request or raises a work order: the planner's decision is in cmms_decisions.py.
 """
 
 from __future__ import annotations
@@ -67,8 +67,9 @@ def request_review_of(d: dict, r: dict) -> dict:
                         recorded=safety in (True, False)))
 
     if a:
-        wos = sorted((w for w in d.get("cmms_work_orders", {}).values() if w["asset_id"] == a["id"] and w["status"] == "open"),
-                     key=lambda w: w["id"])
+        mine = [w for w in d.get("cmms_work_orders", {}).values()  # the work order this request led to is not one of its own
+                if w["asset_id"] == a["id"] and w.get("request_id") != rid]  # duplicates, and not its history
+        wos = sorted((w for w in mine if w["status"] == "open"), key=lambda w: w["id"])
         rqs = sorted((x for x in d.get("cmms_requests", {}).values()
                       if x["id"] != rid and x["asset_id"] == a["id"] and x["status"] == "new"), key=lambda x: x["id"])
         found = [f"open work order {w['id']} raised {long_date(w['raised_on'])}, \"{w['title']}\"" for w in wos] + \
@@ -81,8 +82,7 @@ def request_review_of(d: dict, r: dict) -> dict:
             rows.append(measure("duplicates", "MX-3", "no duplicate",
                                 f"No open work order and no other open request on {a['id']}.", a["id"], ids=[]))
         start = (date.fromisoformat(r["raised_on"]) - timedelta(days=HISTORY_DAYS)).isoformat()
-        past = sorted((w for w in d.get("cmms_work_orders", {}).values()
-                       if w["asset_id"] == a["id"] and start <= w["raised_on"] <= r["raised_on"]), key=lambda w: w["raised_on"])
+        past = sorted((w for w in mine if start <= w["raised_on"] <= r["raised_on"]), key=lambda w: w["raised_on"])
         words = join(f"{w['id']} {long_date(w['raised_on'])} {w['failure_code']}" for w in past)
         rows.append(measure("history", "MX-4", "recorded",
                             (f"{plural(len(past), 'maintenance work order')} on {a['id']} raised from {long_date(start)}: {words}." if past
@@ -106,10 +106,14 @@ def request_review_of(d: dict, r: dict) -> dict:
     marks = [x["standing"] for x in rows]
     proposal = (MX_DUPLICATE if "possible duplicate" in marks else
                 MX_MISSING if ("missing" in marks or "cannot tell" in marks) else MX_READY)
+    decided = r.get("decision")
+    outcome = "" if not decided else (
+        f", as work order {decided['work_order_id']}" if decided["decision"] == "accept" else
+        f", as a duplicate of {decided['duplicate_of']}" if decided["duplicate_of"] else f": \"{decided['reason']}\"")
     asset_words = f"{a['id']} {a['name']}" if a else "no asset held"
     return {
         "headline": (f"{rid}: raised by {who(d, r['raised_by'])} on {long_date(r['raised_on'])} on {asset_words}; status "
-                     f"{r['status']}."),
+                     f"{r['status']}{outcome}."),
         "check_rows": rows,
         "standing_by_row": {x["item"]: x["standing"] for x in rows},
         "proposal_the_rules_give": proposal,
@@ -131,7 +135,8 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/requests", "list_maintenance_requests", "List the maintenance requests",
          "List the maintenance requests as held: id, asset_id, raised_on, raised_by, symptom, production_impact, "
-         "safety_concern and status (new, accepted, declined). Saved reviews are not listed. It reads only.")
+         "safety_concern and status (new, accepted, declined); a decided request gives its decision as well. Saved reviews are "
+         "not listed. It reads only.")
     def list_maintenance_requests():
         items = [{k: v for k, v in x.items() if k != "review_drafts"} for x in d().get("cmms_requests", {}).values()]
         return listing(items, sentence=f"{plural(len(items), 'maintenance request')}.")
@@ -150,9 +155,9 @@ def register(app, ctx: Ctx) -> None:
         draft_path="request-reviews", models=models,
         get_op=("get_maintenance_request", "Get one maintenance request as held",
                 "Read one maintenance request as held: id, asset_id, raised_on, raised_by, symptom, production_impact (line "
-                "stopped, running reduced, none), safety_concern and status. Nothing is worked out here. Saved reviews are "
-                "not part of this read: drafts_on_file only counts them. An id the CMMS does not hold answers 404 with the "
-                "id written out."),
+                "stopped, running reduced, none), safety_concern and status, and the planner's decision once there is one. "
+                "Nothing is worked out here. Saved reviews are not part of this read: drafts_on_file only counts them. An id "
+                "the CMMS does not hold answers 404 with the id written out."),
         case_op=("get_request_review", "Get one maintenance request with its review worked out",
                  "Read one maintenance request whole, in one call. First the request as held. Then, under "
                  "added_by_the_company: the headline sentence; check_rows: the asset with its criticality (MX-1), each of "

@@ -10,7 +10,8 @@ DECISION_RULES = [
     # id, title, text
     ("DR-8", "The batch record",
      "A batch is released only on a complete record. A test outside its limits is rejected and never released. "
-     "A record incomplete, or a result missing, goes back for correction and is neither released nor rejected."),
+     "A record incomplete, or a result missing, goes back for correction and is neither released nor rejected. "
+     "A rejection and a record sent back give the reason."),
 ]
 EVENTS: dict = {}  # kind of arrival -> its maker, as in the other seed files
 

@@ -35,7 +35,8 @@ def build(ctx: Ctx):
         "master data every other system reads: the two plants with their lines and work centres, the people with their role, "
         "plant and the operations they are qualified for, the items (finished, made, bought and batch items), the suppliers "
         "and the customers; and the planning records each part adds. Every figure a rule turns on is worked out by the system "
-        "and returned with a sentence. The saves are drafts; nothing here releases, changes or cancels an order."))
+        "and returned with a sentence. The saves are drafts. Three changes, each in the name of a "
+        "member of staff, release a production order, act on an exception message and record the change board's decision."))
     st = ctx.store
 
     def d() -> dict:

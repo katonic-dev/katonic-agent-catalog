@@ -9,9 +9,9 @@ from datetime import date
 DECISION_RULES = [
     # id, title, text
     ("DR-14", "The incident record",
-     "Days lost are never more than the days since the incident and are only corrected upward. A regulator's "
-     "report is recorded once, only for a reportable incident, with a filing day from the day it happened to "
-     "the company date."),
+     "Days lost are recorded for an injury only, are never more than the days since the incident, and are only "
+     "corrected upward, until a report to the regulator is on file. A regulator's report is recorded once, only "
+     "for a reportable incident, with a filing day from the day it happened to the company date."),
 ]
 EVENTS: dict = {}  # kind of arrival -> its maker, as in the other seed files
 

@@ -3,7 +3,8 @@ by qms.build.
 
 For a claim the system holds the failure to the unit's two-year warranty from shipping, the claim to 30 days from the
 failure, the unit's commissioning to whether it is recorded, and the unit's component lots to the non-conformance
-reports on them, and gives the proposal the rules give. Nothing here accepts or rejects a claim.
+reports on them, and gives the proposal the rules give. An assessment accepts or rejects nothing: the decision is
+recorded in qms_decisions.py.
 """
 
 from __future__ import annotations
@@ -70,6 +71,7 @@ def assessment_of(d: dict, c: dict) -> dict:
     rows.append(measure("non-conformances", "WC-4", "linked" if found else "none", s,
                         found[0]["id"] if found else u["id"], count=len(found), ids=[n["id"] for n in found]))
 
+    done = c.get("decision")
     marks = [r["standing"] for r in rows]
     if "out of warranty" in marks:
         proposal = OUT
@@ -88,7 +90,8 @@ def assessment_of(d: dict, c: dict) -> dict:
         "check_rows": rows,
         "standing_by_row": {r["item"]: r["standing"] for r in rows},
         "proposal_the_rules_give": proposal,
-        "decides": f"The warranty administrator {who(d, 'EMP-412')} decides whether the claim is accepted.",
+        "decides": (f"The claim is {c['status']}, by {who(d, done['by'])} on {long_date(done['on'])}." if done else
+                    f"The warranty administrator {who(d, 'EMP-412')} decides whether the claim is accepted."),
     }
 
 
@@ -122,7 +125,8 @@ def register(app, ctx: Ctx) -> None:
         whole=lambda c: assessment_of(d(), c), draft_field="assessment_drafts", draft_label="warranty_assessments",
         draft_path="assessments", models=models,
         get_op=("get_warranty_claim", "Get one warranty claim as held",
-                "Read one warranty claim as held: id, serial, failed_on, claimed_on, failure_words, logged_by and status. "
+                "Read one warranty claim as held: id, serial, failed_on, claimed_on, failure_words, logged_by and status, "
+                "and the decision once made. "
                 "Nothing is worked out here. Saved assessments are not part of this read: drafts_on_file only counts them. "
                 "An id the QMS does not hold answers 404 with the id written out."),
         case_op=("get_warranty_assessment", "Get one warranty claim with its assessment worked out",

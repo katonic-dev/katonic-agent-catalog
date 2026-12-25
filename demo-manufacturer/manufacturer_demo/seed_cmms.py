@@ -3,7 +3,8 @@ points, the spare parts with their stock, the permits to work, and the maintenan
 (MWO-5199 is not held) with the earlier work orders MWO-5111 to MWO-5113 the job pack reads as history.
 
 The job pack rules MW-1 to MW-6 are kept here as text; the CMMS works them out in systems/cmms.py. The arrival
-maintenance-work-order-raised adds a work order from MWO-5170.
+maintenance-work-order-raised adds a work order from MWO-5170, and permit-requested a permit from PTW-5370 for an open
+work order that lacks one. PTW-5307 was requested for the closed work order MWO-5111 and never issued.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from .seed_cmms_decisions import EVENTS as DECISION_EVENTS, build_decisions
 from .seed_cmms_failures import build_failures
 from .seed_cmms_pm import build_pm
 from .seed_cmms_requests import build_requests, request_raised
-from .seed_common import d_ago, d_ahead, long_date
+from .seed_common import d_ago, d_ahead, first_free, long_date
 
 MW_RULES = [
     ("MW-1", "The asset",
@@ -91,6 +92,12 @@ def work_orders(today: date) -> list[dict]:
     ]
 
 
+def requested_permit(pid: str, work_order_id: str, kind: str) -> dict:
+    """A permit asked for and not issued, with no validity yet."""
+    return {"id": pid, "work_order_id": work_order_id, "kind": kind, "status": "requested", "issued_by": None,
+            "valid_from": None, "valid_to": None}
+
+
 def permits(today: date) -> list[dict]:
     def p(pid, wo, kind, valid_to_in, status="issued", by="EMP-411"):
         return {"id": pid, "work_order_id": wo, "kind": kind, "status": status, "issued_by": by,
@@ -102,6 +109,7 @@ def permits(today: date) -> list[dict]:
         p("PTW-5304", "MWO-5103", "hot work permit", 5, status="requested", by=None),
         p("PTW-5305", "MWO-5104", "isolation permit", 1),
         p("PTW-5306", "MWO-5105", "isolation permit", 6),
+        requested_permit("PTW-5307", "MWO-5111", "isolation permit"),  # its work order is closed
     ]
 
 
@@ -141,11 +149,35 @@ WO_TEMPLATES = [
 def work_order_raised(store, n: int):
     """A maintenance work order is raised: MWO-5170 onward, from the two templates in turn, with no permit yet."""
     today = store.settings.plant_today
-    asset, title, code, ahead, hazards, parts = WO_TEMPLATES[n % len(WO_TEMPLATES)]
-    wid = f"MWO-{5170 + n}"
+    number = first_free(store.data["cmms_work_orders"], "MWO-", 5170, passed_over=(5199,))
+    asset, title, code, ahead, hazards, parts = WO_TEMPLATES[number % len(WO_TEMPLATES)]
+    wid = f"MWO-{number}"
     store.data["cmms_work_orders"][wid] = _wo(wid, asset, title, code, 0, ahead, today, hazards, parts)
     return wid, f"Maintenance work order {wid} is raised on {asset}: {title}, planned for {long_date(d_ahead(today, ahead))}."
 
 
+
+def permit_requested(store, n: int):
+    """A permit is requested: PTW-5370 onward, for the first open work order with a hazard no permit is held for. When
+    every open work order has its permits, a work order arrives with the permit."""
+    d = store.data
+
+    def lacking():
+        held = {(p["work_order_id"], p["kind"]) for p in d["cmms_permits"].values()}
+        return next(((w, PERMIT_KINDS[h]) for _, w in sorted(d["cmms_work_orders"].items()) if w["status"] == "open"
+                     for h in w["hazards"] if (w["id"], PERMIT_KINDS[h]) not in held), None)
+
+    found, raised = lacking(), ""
+    if found is None:
+        raised = work_order_raised(store, n)[1] + " "
+        found = lacking()
+    w, kind = found
+    pid = f"PTW-{first_free(d['cmms_permits'], 'PTW-', 5370)}"
+    d["cmms_permits"][pid] = requested_permit(pid, w["id"], kind)
+    day = f"planned for {long_date(w['planned_day'])}" if w["planned_day"] else "with no planned day"
+    return pid, f"{raised}Permit {pid}, {kind}, is requested for maintenance work order {w['id']}, {day}, and not issued."
+
+
 EVENTS = {"maintenance-work-order-raised": work_order_raised, "maintenance-request-raised": request_raised,
+          "permit-requested": permit_requested,
           "maintenance-job-finished": job_finished, **DECISION_EVENTS}
