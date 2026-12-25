@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from .. import ibanutil
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import NameOrAgent, PersonName
+from ..fields import NameOrAgent, PersonName, a_date
 from ..store import now_iso
 
 KEY = "payments"
@@ -265,6 +265,7 @@ def build(ctx: Ctx):
                                                                 "IBAN of at least 6 characters also matches."),
                         limit: int = Query(25, ge=1, le=200, description="Most rows to return.")):
         rows = []
+        date_from = a_date(date_from, "date_from")
         account = beneficiary_account.replace(" ", "").upper() if beneficiary_account else ""
         if account and len(account) < 6:
             raise HTTPException(422, "beneficiary_account must be a full IBAN or a part of at least 6 characters.")

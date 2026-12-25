@@ -8,7 +8,7 @@ from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
-from ..fields import NameOrAgent
+from ..fields import NameOrAgent, a_date
 from ..store import now_iso
 from .core_checks import FeeFigure, Passage, check_note, register_core_checks
 
@@ -103,6 +103,7 @@ def build(ctx: Ctx):
             limit: int = Query(50, ge=1, le=500, description="Most rows to return.")):
         if account_id not in d()["accounts"]:
             raise not_found("account", account_id, "Use list_customer_accounts to find account ids.")
+        date_from, date_to = a_date(date_from, "date_from"), a_date(date_to, "date_to")
         rows = [t for t in d()["transactions"].values() if t["account_id"] == account_id]
         if date_from:
             rows = [t for t in rows if t["date"] >= date_from]

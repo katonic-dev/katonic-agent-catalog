@@ -6,7 +6,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
-from ..fields import FiniteNumber, NameOrAgent
+from ..fields import FiniteNumber, NameOrAgent, a_date
 from .research_ratios import check_report, work_out_ratios
 from .research_rates import register as register_rate_decisions
 
@@ -101,6 +101,7 @@ def build(ctx: Ctx):
                           date_from: str = Query("", description="First date to include, YYYY-MM-DD. Leave empty for no limit."),
                           date_to: str = Query("", description="Last date to include, YYYY-MM-DD. Leave empty for no limit.")):
         c = co_or_404(company_id)
+        date_from, date_to = a_date(date_from, "date_from"), a_date(date_to, "date_to")
         rows = [r for r in d()["research_prices"][company_id] if (not date_from or r["date"] >= date_from) and (not date_to or r["date"] <= date_to)]
         change = round(100 * (rows[-1]["close"] / rows[0]["open"] - 1), 2) if rows else 0.0
         return {"company_id": company_id, "ticker": c["ticker"], "currency": c["currency"], "count": len(rows),

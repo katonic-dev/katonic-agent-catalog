@@ -1,15 +1,17 @@
-"""Kinds of field the systems share: the name of a person, the name of whoever wrote a draft, and a figure."""
+"""Kinds of field the systems share: the name of a person, the name of whoever wrote a draft, and a figure. Also a date of a query."""
 
 from __future__ import annotations
 
 import math
 import unicodedata
+from datetime import date
 from typing import Annotated, Any
 
+from fastapi import HTTPException
 from pydantic import AfterValidator, Field
 from pydantic_core import PydanticCustomError
 
-EMPTY_LETTERS = "\u115f\u1160\u2800\u3164\uffa0"  # characters Unicode counts as letters or signs and that show nothing
+EMPTY_LETTERS = "\u115f\u1160\u2800\u3164\uffa0\U00013441\U00013442\U0001d159"  # characters Unicode counts as letters or signs and that show nothing
 SMALLEST_AMOUNT, LARGEST_AMOUNT = 0.01, 1e12
 
 
@@ -30,6 +32,16 @@ def _finite(value: Any) -> Any:
     for inner in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
         _finite(inner)
     return value
+
+
+def a_date(text: str | None, name: str) -> str:
+    """A date of a query as YYYY-MM-DD, and an empty text where none is given. The records are compared with it as text, so
+    every read that filters by a date reads the date first."""
+    text = (text or "").strip()
+    try:
+        return date.fromisoformat(text).isoformat() if text else ""
+    except ValueError:
+        raise HTTPException(422, f"{name} {text!r} is not a date written YYYY-MM-DD. Nothing was read.")
 
 
 PersonName = Annotated[str, Field(min_length=1), AfterValidator(_named)]

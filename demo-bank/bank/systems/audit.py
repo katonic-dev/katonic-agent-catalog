@@ -14,7 +14,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import NameOrAgent
+from ..fields import NameOrAgent, a_date
 from ..seed_reg import REGULATOR_NAME
 from . import audit_suppliers
 
@@ -250,6 +250,7 @@ def build(ctx: Ctx):
                        ticket_ids: str = Query("", description="Only these tickets, for example TKT-3006,TKT-3007. Leave empty for all.")):
         words = text.lower().split()
         systems, ids = several(system), several(ticket_ids)
+        date_from, date_to = a_date(date_from, "date_from"), a_date(date_to, "date_to")
         rows = []
         for t in d()["tickets"].values():
             blob = (t["title"] + " " + t["description"] + " " + " ".join(t["comments"])).lower()
@@ -278,6 +279,7 @@ def build(ctx: Ctx):
                             date_to: str = Query("", description="Last implemented date to include, YYYY-MM-DD. Leave empty for no limit."),
                             change_ids: str = Query("", description="Only these changes, for example CHG-2201,CHG-2202. Leave empty for all.")):
         systems, ids = several(system), several(change_ids)
+        date_from, date_to = a_date(date_from, "date_from"), a_date(date_to, "date_to")
         rows = [{"change_id": c["change_id"], "system": c["system"], "title": c["title"], "type": c["type"], "critical_system": c["critical_system"],
                  "implemented_on": c["implemented_on"], "approver": c["approver"], "rollback_plan_recorded": bool(c["rollback_plan"]),
                  "ticket_id": c["ticket_id"], "rollback_plan": c["rollback_plan"], "requested_by": c["requested_by"], "status": c["status"],

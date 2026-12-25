@@ -33,6 +33,14 @@ def plain(text) -> str:
     return " ".join(t.split()).strip(" .,;:!?\"'")
 
 
+def is_stamp(text: str) -> bool:
+    """Whether a text is a time written YYYY-MM-DDTHH:MM that a calendar and a clock hold."""
+    try:
+        return bool(STAMP.match(text) and datetime.fromisoformat(text))
+    except ValueError:
+        return False
+
+
 def minutes_between(a: str, b: str) -> int:
     return int((datetime.fromisoformat(b) - datetime.fromisoformat(a)).total_seconds() // 60)
 
@@ -230,9 +238,10 @@ def build(ctx: Ctx):
         all_series = d()["itops_metrics"].get(service)
         if not all_series:
             raise not_found("service", service, "Services with metrics: " + ", ".join(sorted(d()["itops_metrics"])) + ".")
+        start, end = bound(date_from, False), bound(date_to, True)
         out = {}
         for measure, pts in all_series.items():
-            sel = [p for p in pts if (not date_from or p["time"] >= date_from) and (not date_to or p["time"][:len(date_to)] <= date_to)]
+            sel = [p for p in pts if (not start or p["time"] >= start) and (not end or p["time"] <= end)]
             vals = [p["value"] for p in sel]
             gaps = gaps_of(pts, sel)
             out[measure] = {"unit": UNITS.get(measure, ""), "meaning": MEASURE_NOTES.get(measure, ""),
@@ -301,15 +310,14 @@ def build(ctx: Ctx):
         v = value.strip()
         if not v:
             return ""
-        if STAMP.match(v):
-            return v
-        if re.match(r"^\d{4}-\d{2}-\d{2}$", v):
-            return v + ("T23:59" if end else "T00:00")
-        raise HTTPException(422, f"{v} is not a date or a time the system can read. Write YYYY-MM-DD or YYYY-MM-DDTHH:MM.")
+        for stamp in (v, v + ("T23:59" if end else "T00:00")):
+            if is_stamp(stamp):
+                return stamp
+        raise HTTPException(422, f"{v} is not a date or a time the system can read. Write YYYY-MM-DD or YYYY-MM-DDTHH:MM. Nothing was read.")
 
     def stamp_or_422(value: str, what: str) -> str:
         v = value.strip()
-        if not STAMP.match(v):
+        if not is_stamp(v):
             raise HTTPException(422, f"Give the {what} as YYYY-MM-DDTHH:MM, for example 2026-11-24T08:20, so that a time after midnight keeps its "
                                      f"own date. Nothing was worked out.")
         return v
@@ -351,7 +359,8 @@ def build(ctx: Ctx):
         end = bound(date_to, True) or clock
         start = bound(date_from, False)
         if hours and not start:
-            start = (datetime.fromisoformat(end) - timedelta(hours=hours)).isoformat(timespec="minutes")
+            first = datetime.fromisoformat(end) - datetime.min
+            start = (datetime.min + max(first - timedelta(hours=hours), timedelta(0))).isoformat(timespec="minutes")
         searched = ([svc] + (DEPENDS_ON.get(svc, []) if include_dependencies else [])) if svc else []
         words = " ".join(text.split()).lower()
         rows = []
@@ -514,7 +523,7 @@ def build(ctx: Ctx):
                     faults.append(f"the words \"{p}\" are not in any record of the IT operations system")
         for n in lengths:
             a, b = n.from_time.strip(), n.to_time.strip()
-            if not (STAMP.match(a) and STAMP.match(b)):
+            if not (is_stamp(a) and is_stamp(b)):
                 faults.append(f"the length from {a} to {b} needs both times as YYYY-MM-DDTHH:MM")
                 continue
             m = minutes_between(a, b)
@@ -583,7 +592,7 @@ def build(ctx: Ctx):
         held_times |= {p["time"] for s in i["services_affected"] for pts in dd["itops_metrics"].get(s, {}).values() for p in pts}
         given = [e.time.strip() for e in body.timeline]
         for t in given:
-            if not STAMP.match(t):
+            if not is_stamp(t):
                 faults.append(f"the timeline line at {t} needs its time as YYYY-MM-DDTHH:MM")
             elif t not in held_times:
                 faults.append(f"the timeline line at {t} gives a time that no record of {i['incident_id']} holds")

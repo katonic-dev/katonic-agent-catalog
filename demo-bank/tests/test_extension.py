@@ -629,7 +629,6 @@ def test_state_file_from_an_older_version_still_loads(tmp_path):
 # ---------------------------------------------------------------- an entry settles one break
 
 def test_an_entry_settles_one_break_only(client, store):
-    late = proposal(resolution="reverse_duplicate", matched_entry_ids=[], reverse_entry_id="LED-7402", rule_relied_on="RECON-RULE-004")
     post(client, "/recon/breaks/BRK-4007/proposal", proposal())
     post(client, "/recon/breaks/BRK-4001/proposal", proposal())
     post(client, "/recon/breaks/BRK-4001/post", {"approved_by": "P"})
@@ -637,12 +636,37 @@ def test_an_entry_settles_one_break_only(client, store):
         r = post(client, "/recon/breaks/BRK-4007/" + path, body, status=409)
         assert r["detail"] == "Entry LED-7101 is already matched with STM-8101. Nothing was changed."
     assert store.data["recon_ledger"]["LED-7101"]["matched_with"] == ["STM-8101"]
-    post(client, "/recon/breaks/BRK-4007/proposal", late)
+    late = reversal()
     post(client, "/recon/breaks/BRK-4004/proposal", late)
-    post(client, "/recon/breaks/BRK-4004/post", {"approved_by": "P"})
+    post(client, "/recon/breaks/BRK-4007/proposal", proposal(matched_entry_ids=["LED-7402"]))
+    post(client, "/recon/breaks/BRK-4007/post", {"approved_by": "P"})
     for path, body in (("proposal", late), ("post", {"approved_by": "P"})):
-        assert "LED-7402 is already reversed" in post(client, "/recon/breaks/BRK-4007/" + path, body, status=409)["detail"]
-    assert [e for e in store.data["recon_ledger"] if e.startswith("LED-79")] == ["LED-7901"]
+        r = post(client, "/recon/breaks/BRK-4004/" + path, body, status=409)
+        assert r["detail"] == "Entry LED-7402 is already matched with STM-8701. Nothing was changed."
+    assert [e for e in store.data["recon_ledger"] if e.startswith("LED-79")] == []
+
+
+def reversal(**kw):
+    return proposal(**{"resolution": "reverse_duplicate", "matched_entry_ids": [], "reverse_entry_id": "LED-7402",
+                       "rule_relied_on": "RECON-RULE-004", **kw})
+
+
+@pytest.mark.parametrize("break_id, body, says", [
+    ("BRK-4007", reversal(matched_entry_ids=["LED-7402"]), "is not the item of BRK-4007, which is STM-8701"),
+    ("BRK-4007", reversal(matched_entry_ids=["LED-7101"]), "is not the item of BRK-4007"),
+    ("BRK-4007", reversal(), "is not the item of BRK-4007"),
+    ("BRK-4007", reversal(reverse_entry_id="LED-7701"), "is not the item of BRK-4007"),
+    ("BRK-4001", reversal(reverse_entry_id="STM-8101"), "is on the correspondent bank's statement"),
+    ("BRK-4001", reversal(reverse_entry_id="STM-8701"), "is on the correspondent bank's statement"),
+    ("BRK-4004", reversal(matched_entry_ids=["LED-7101"]), "matched_entry_ids is left empty for reverse_duplicate"),
+    ("BRK-4004", reversal(matched_entry_ids=["LED-7402"]), "matched_entry_ids is left empty for reverse_duplicate"),
+    ("BRK-4001", proposal(reverse_entry_id="LED-7101"), "reverse_entry_id is left empty for match"),
+    ("BRK-4001", proposal(matched_entry_ids=["STM-8701"]), "is a statement entry, as the break's item STM-8101 is"),
+    ("BRK-4004", proposal(matched_entry_ids=["LED-7101"]), "is a ledger entry, as the break's item LED-7402 is")])
+def test_a_reversal_reverses_the_breaks_own_ledger_item_and_a_match_joins_the_two_sides(client, break_id, body, says):
+    r = post(client, f"/recon/breaks/{break_id}/proposal", body, status=422)
+    assert says in r["detail"] and r["detail"].endswith("Nothing was changed.")
+    assert get(client, f"/recon/breaks/{break_id}")["proposals"] == []
 
 
 def test_a_break_is_not_matched_with_itself_with_one_entry_twice_or_with_an_old_match(client):

@@ -43,7 +43,7 @@ For each system `<path>`:
 
 The landing page `/` lists all of this with the counts of open items. `/health` and `/healthz` answer without a key.
 
-Operations that only read are plain reads. Operations that write come in two kinds:
+Operations that only read are plain reads. A read that filters by a date takes it as `YYYY-MM-DD` (the metrics and changes of IT operations also as `YYYY-MM-DDTHH:MM`), and a text that is no date is refused with 422. Operations that write come in two kinds:
 
 - A draft (a recommendation, a narrative, a reply, a proposal, missing items, a memo, document differences, a contact note) is stored with who wrote it (a free-text field, default `agent`), a time and a version number. Earlier versions are kept.
 - A change (close an alert, release a repair, block a card, request a replacement, open a dispute, recall a payment) changes a status. Where the person who decides is listed (`decided_by`, `approved_by`) the call needs the name, and a name with no visible character is refused with 422. In a field with the default `agent`, a name with no visible character is stored as `agent`. A change is refused with 409 and a readable message when a precondition fails, for example the alert is already closed.

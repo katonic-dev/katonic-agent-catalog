@@ -10,7 +10,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import NameOrAgent, PersonName
+from ..fields import NameOrAgent, PersonName, a_date
 from ..seed_funds import MIN_EMPLOYER_RATE, PERIODS
 from ..store import now_iso
 
@@ -350,7 +350,7 @@ def register_case_reads(app, ctx: Ctx, batch_totals, rule_failures) -> None:
     def list_scheme_members(name: str = Query("", description="All or part of a member's name, now or former, for example Quarrington."),
                             date_of_birth: str = Query("", description="A date of birth as YYYY-MM-DD, for example 1993-06-07.")):
         words = _words(name).lower().split()
-        dob = date_of_birth.strip()
+        dob = a_date(date_of_birth, "date_of_birth")
         if not words and not dob:
             raise HTTPException(422, "Give a name, a date of birth, or both.")
         out = []
