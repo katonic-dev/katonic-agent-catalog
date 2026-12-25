@@ -89,7 +89,7 @@ def parse_day(text: str) -> str | None:
         if month in MONTHS:
             try:
                 return date(int(bits[2]), MONTHS.index(month) + 1, int(bits[0])).isoformat()
-            except ValueError:
+            except (ValueError, OverflowError):
                 return None
     return None
 

@@ -1,9 +1,11 @@
 """The quality system's complaints: the procedure CH-1 to CH-5, the acknowledgement read of each complaint with its dates
 and consent measured and its text cut into sentences, the saved acknowledgements and the refusals. Every right answer of
 scenarios/quality-complaints.md that the system gives, proved against the service."""
-from datetime import date
+import re
+from datetime import date, datetime
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from health_demo.app import create_app
@@ -75,6 +77,32 @@ def test_the_stay_a_daughter_complains_about_ended_before_the_patient_was_admitt
     assert "was on Heron Ward from 21 Oct 2026 to 29 Oct 2026." in text
     stay = client.get("/inpatient/encounters?patient_id=PAT-1122", headers=H).json()["items"][0]
     assert stay["id"] == "ENC-7102" and stay["admitted_at"] > "2026-10-29" and not stay["discharged_at"]
+
+
+@pytest.mark.parametrize("day", [TODAY, "2026-12-26", "2027-03-01", "2028-02-29"])
+def test_the_ward_the_days_and_the_names_of_a_complaint_agree_with_the_encounters(day):
+    """A day a complaint puts the patient on a ward lies in the stay held on that ward, or outside every stay held."""
+    data = build_all(date.fromisoformat(day))
+    wards = {r["name"]: r["id"] for r in data["rg_locations"].values() if r["id"].startswith("WRD-")}
+    checked = []
+    for c in data["ql_complaints"].values():
+        patient = data["rg_patients"].get(c["patient_id"])
+        if c["relationship_to_patient"] == "the patient":
+            assert c["complainant"] == patient["name"], c["id"]
+        elif patient:
+            assert patient["name"] in c["text"], c["id"]
+        named = [wid for name, wid in wards.items() if name in c["text"]]
+        if not named:
+            continue
+        days = [datetime.strptime(x, "%d %b %Y").date().isoformat() for x in re.findall(r"\d+ [A-Z][a-z]{2} \d{4}", c["text"])]
+        stays = [e for e in data["ip_encounters"].values() if e["patient_id"] == c["patient_id"]]
+        assert days and stays and max(days) <= c["received_on"], c["id"]
+        for e in stays:
+            first, last = e["admitted_at"][:10], (e.get("discharged_at") or day)[:10]
+            inside = [first <= x <= last for x in days]
+            assert (all(inside) and named == [e["ward_id"]]) or (not any(inside) and not min(days) < first < max(days)), c["id"]
+        checked.append(c["id"])
+    assert checked == ["CMP-9402", "CMP-9403"]
 
 
 def test_the_read_gives_the_words_and_reads_no_meaning_into_them(client):

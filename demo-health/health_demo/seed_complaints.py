@@ -53,10 +53,10 @@ def complaint_records(today: date) -> list[dict]:
              "missing on the ward and nobody has been able to find them. We were only told she was going home an hour "
              "before she left, and had to rearrange the whole day to collect her. I want to know what happened to the "
              "hearing aids and why the family was not told sooner."),
-        # 30 Nov 2026: tells of harm to the patient
+        # 30 Nov 2026: tells of harm to the patient, on the ward and in the stay of ENC-7104
         _cmp("CMP-9403", d_ago(today, 0), "phone", "Ambrose Kettle", "the patient",
              "PAT-1124", None,
-             f"On the evening of {long_date(d_ago(today, 6))} on Plover Ward, a nurse gave me tablets that were meant for the man in the next "
+             f"On the evening of {long_date(d_ago(today, 6))} on Kestrel Ward, a nurse gave me tablets that were meant for the man in the next "
              "bed. I felt dizzy and sick for the rest of the night. Nobody explained to me what had happened. I want to "
              "know how this happened and to be sure it will not happen to anyone else."),
         # 19 Nov 2026: acknowledgement due 24 Nov 2026 and not sent

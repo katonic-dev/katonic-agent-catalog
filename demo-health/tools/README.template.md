@@ -24,7 +24,7 @@ The records use the resource names of the HL7 FHIR standard where they fit (Pati
 
 - The organisation has a pinned date and no clock. Every date and time in the data is built from `HEALTH_TODAY`; the right answers are written for `2026-11-30`.
 - The system does the sums: weeks waited, working days, deadlines, occupancy percentages, amounts and instalments, and case numbers are returned as figures, each with a sentence where a rule turns on it.
-- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A draft with a blank author is kept as the agent's, and a row with a blank item or finding is refused with 422. A change needs a named person, with at least one letter in the name, and is refused with 409 when its precondition fails.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A draft with a blank author is kept as the agent's, and a row with a blank item or finding is refused with 422. A change needs a named person, with at least one letter in the name, and a name is kept as a reader sees it, the author of a draft included: without characters that show nothing. A change is refused with 409 when its precondition fails.
 - The register (patients, practitioners, locations, organisations) is fixed: every other system reads it and none changes it. A safeguarding or vulnerability flag on a patient is a record of the register, never a judgement.
 
 {things}
