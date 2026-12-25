@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, public_scheme, listing, make_subapp, not_found, reg
-from ..fields import NameOrAgent
+from ..fields import NameOrAgent, a_date
 from ..config import SIMULATED_NOTICE
 
 KEY = "news"
@@ -123,6 +123,7 @@ def build(ctx: Ctx):
                     date_to: str = Query("", description="Latest article date, YYYY-MM-DD."),
                     limit: int = Query(10, ge=1, le=100, description="Most rows to return.")):
         words = text.lower().split()
+        date_from, date_to = a_date(date_from, "date_from"), a_date(date_to, "date_to")
         rows = []
         for a in d()["news_articles"].values():
             hay = (a["title"] + " " + a["body"]).lower()

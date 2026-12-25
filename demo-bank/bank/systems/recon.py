@@ -9,7 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import FiniteNumber, NameOrAgent, PersonName
+from ..fields import FiniteNumber, NameOrAgent, PersonName, a_date
 from ..store import now_iso
 
 KEY = "recon"
@@ -33,8 +33,8 @@ class ProposalBody(BaseModel):
         ..., description="match: match the break with the named entries. match_with_adjustment: match and post an adjusting "
                          "entry for a small difference. reverse_duplicate: reverse a duplicate ledger entry. "
                          "refer_to_person: nothing can be resolved here, a person must decide.")
-    matched_entry_ids: list[str] = Field(default_factory=list, description="Entry ids to match with the break item, for example LED-7101. Needed for match and match_with_adjustment.")
-    reverse_entry_id: str = Field("", description="The ledger entry to reverse. Needed for reverse_duplicate.")
+    matched_entry_ids: list[str] = Field(default_factory=list, description="Entry ids to match with the break item, for example LED-7101. Needed for match and match_with_adjustment, and left empty for reverse_duplicate.")
+    reverse_entry_id: str = Field("", description="The ledger entry to reverse, which is the break's own item. Needed for reverse_duplicate, and left empty for match and match_with_adjustment.")
     adjusting_debit_account: str = Field("", description="Account to debit in the adjusting entry, for example GL-6120. Needed for match_with_adjustment.")
     adjusting_credit_account: str = Field("", description="Account to credit in the adjusting entry, for example NOS-TESL-01. Needed for match_with_adjustment.")
     adjusting_amount: FiniteNumber = Field(0, ge=0, description="Amount of the adjusting entry in the account currency. Needed for match_with_adjustment.")
@@ -218,6 +218,7 @@ def build(ctx: Ctx):
     def search_entries(coll, account, amount_from, amount_to, date_from, date_to, reference):
         if account and account not in d()["recon_accounts"]:
             raise not_found("reconciliation account", account, "Accounts are NOS-ALDB-01, NOS-QNMK-01 and NOS-TESL-01.")
+        date_from, date_to = a_date(date_from, "date_from"), a_date(date_to, "date_to")
         rows = []
         for e in d()[coll].values():
             if account and e["account_id"] != account:
@@ -297,8 +298,10 @@ def build(ctx: Ctx):
          "Save a proposed resolution for a break: match with named entries, match with an adjusting entry (accounts and "
          "amount), reverse a duplicate entry, or refer to a person. Give the evidence and the rule relied on. This is a "
          "draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. Nothing is posted until "
-         "post_break_resolution is called. Refused with 422 if matched_entry_ids names the break's own item or one entry twice, "
-         "and with 409 if an entry to match or to reverse is already matched or reversed.")
+         "post_break_resolution is called. Refused with 422 if matched_entry_ids names the break's own item, one entry twice or an "
+         "entry of the item's own side (a ledger entry is matched with statement entries, a statement entry with ledger entries), "
+         "if the entry to reverse is not the break's own item in the ledger, or if a match comes with an entry to reverse or a "
+         "reversal with entries to match, and with 409 if an entry to match or to reverse is already matched or reversed.")
     def propose_break_resolution(body: ProposalBody, break_id: str = brk_p):
         b = brk_or_404(break_id)
         if b["status"] != "open":
@@ -316,12 +319,29 @@ def build(ctx: Ctx):
             e = entry(eid)
             if not e or e["account_id"] != b["account_id"]:
                 raise not_found("entry on this account", eid, "Entry ids are shown on the break.")
-        if body.resolution != "refer_to_person":
+        if body.resolution == "reverse_duplicate":
+            rid = body.reverse_entry_id
+            if entry(rid)["side"] != "ledger":
+                raise HTTPException(422, f"Entry {rid} is on the correspondent bank's statement. The bank reverses entries of its own "
+                                         "ledger only. Nothing was changed.")
+            if rid != b["entry_id"]:
+                raise HTTPException(422, f"Entry {rid} is not the item of {break_id}, which is {b['entry_id']}. A reversal settles the break "
+                                         "whose own item is the duplicate entry. Nothing was changed.")
+            if body.matched_entry_ids:
+                raise HTTPException(422, "matched_entry_ids is left empty for reverse_duplicate: a reversal matches no other entry. "
+                                         "Nothing was changed.")
+        elif body.resolution != "refer_to_person":
+            if body.reverse_entry_id:
+                raise HTTPException(422, f"reverse_entry_id is left empty for {body.resolution}: a match reverses no entry. Nothing was changed.")
             for eid in body.matched_entry_ids:
                 if eid == b["entry_id"]:
                     raise HTTPException(422, f"{eid} is the break's own item. Name the entries to match with it. Nothing was changed.")
                 if body.matched_entry_ids.count(eid) > 1:
                     raise HTTPException(422, f"Entry {eid} is given twice. Name each entry once. Nothing was changed.")
+                if entry(eid)["side"] == b["side"]:
+                    raise HTTPException(422, f"Entry {eid} is a {b['side']} entry, as the break's item {b['entry_id']} is. A match joins the "
+                                             "ledger with the statement. Nothing was changed.")
+        if body.resolution != "refer_to_person":
             for eid in body.matched_entry_ids + ([body.reverse_entry_id] if body.resolution == "reverse_duplicate" else []):
                 if entry(eid)["status"] != "unmatched":
                     raise not_free(eid)
