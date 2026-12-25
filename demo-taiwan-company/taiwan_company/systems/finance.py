@@ -20,11 +20,11 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import tw_date, tw_time, twd
 from ..seed_finance import CATEGORIES, DRAFTS_FIELD
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .text_shared import as_held, clean_choice, joined, received_only
+from .text_shared import TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "finance"
 ORDER = 3
@@ -51,7 +51,7 @@ PREFIXES = {"FYD": "報銷單", "FYR": "費用報銷辦法條目", "RNE": "員�
 RULE_OF = {NO_INVOICE: "FYR-1", APART: "FYR-2", BUYER: "FYR-3", OUTSIDE: "FYR-4", OVER: "FYR-5"}
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(TrimmedModel):
     item: str = Field(..., min_length=1, description=(
         "這一行所說的內容：明細寫行號和類別，例如：第1行 住宿費；重複的發票號碼寫號碼，例如：發票號碼 SM00500101 重複；"
         "最後一行寫：核決層級。"))
@@ -66,7 +66,7 @@ class ReviewRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
-class ReviewFinding(ForgivingModel):
+class ReviewFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="發現所依據的記錄編號，例如報銷單編號 FYD-5101。")
     quote: str = Field(..., min_length=1, description="該記錄中發現所依據的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="標記，取以下之一：" + "、".join(FINDING_MARKS) + "。")
@@ -81,7 +81,7 @@ class ReviewFinding(ForgivingModel):
         return clean_choice(value, FINDING_MARKS)
 
 
-class Review(ForgivingModel):
+class Review(TrimmedModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description=(
         "每行明細一行（按行號），然後每個重複的發票號碼一行，最後一行為核決層級。"))
     proposal: PROPOSAL = Field(..., description=(
@@ -107,7 +107,7 @@ def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "榕汐集團（模擬）的財務系統。它儲存公司費用報銷辦法（FYR-1 至 FYR-7：發票齊全、金額一致、買受人名稱、報銷期限、按類別和"
         "職級的費用標準、發票不重複報銷和核決層級），員工提交的報銷單（費用歸屬公司、報銷人、職級、提交時間、報銷事由、每行明細的"
-        "類別、數量和金額、所附發票的號碼、開立日期、賣方、買受人、品名、總計和備註，以及報銷人的附註）。"
+        "類別、數量和金額、所附發票的號碼、開立日期、賣方、買受人、品名、銷售額、營業稅、總計和備註，以及報銷人的附註）。"
         "對一份報銷單，一次讀取即按制度衡量每一行，結果放在 added_by_the_company 之下。儲存的審核意見都是草稿："
         "這裡沒有任何操作會批准、退回、支付報銷單或修改報銷單。"))
     st = ctx.store
@@ -222,7 +222,7 @@ def build(ctx: Ctx):
                 if top is not None and abs(total - top) < 0.005:
                     said = f"報銷總額{twd(total)}，恰為{band['level']}核准的上限{twd(top)}，由{band['level']}核准。"
                 elif top is None:
-                    said = f"報銷總額{twd(total)}，在{twd(low)}以上，由{band['level']}核准。"
+                    said = f"報銷總額{twd(total)}，超過{twd(low)}，由{band['level']}核准。"
                 else:
                     said = f"報銷總額{twd(total)}，在{twd(top)}及以下，由{band['level']}核准。"
                 return {"level": band["level"], "total": total, "sentence": said}
@@ -293,7 +293,7 @@ def build(ctx: Ctx):
     @reg(app, "get", "/claims/{claim_id}", "get_expense_claim", "讀取一份報銷單（提交的原樣）",
          "按提交的原樣讀取一份報銷單：編號、費用歸屬公司、報銷人、部門、報銷人填寫的職級、提交時間、狀態、幣種、報銷事由；"
          "lines 中每一行的行號、費用類別、數量和單位、報銷金額，以及所附發票（號碼、開立日期、賣方及統一編號、"
-         "買受人及統一編號、品名、總計和備註，沒有發票時為 null）；notes 中報銷人的附註。這裡不衡量任何明細："
+         "買受人及統一編號、品名、銷售額、營業稅、總計和備註，沒有發票時為 null）；notes 中報銷人的附註。這裡不衡量任何明細："
          "審核讀取才按制度衡量。已儲存的審核意見不在此讀取中，drafts_on_file 只給出數量。系統中沒有的編號返回 404，並寫明該編號。")
     def get_expense_claim(claim_id: str = cid_p):
         return received_only(claim_or_404(claim_id), DRAFTS)
@@ -348,7 +348,7 @@ def build(ctx: Ctx):
          "標記（" + "、".join(MARKS) + "）和制度規定；然後是提議（" + "；".join(PROPOSALS) + "），可選的摘要，以及可選的"
          "文字閱讀者的發現，每項寫明記錄、照抄的原文、標記（" + "、".join(FINDING_MARKS) + "）、說明、行號和費用類別。這是草稿："
          "連同起草人、時間和版本號一起儲存，較早的版本保留。它不改變任何其他內容：不批准，不退回，不支付，報銷單保持原樣。"
-         "標記或提議不在上述用語之內、或一行也沒有傳送時，返回 422，不儲存任何內容。系統中沒有的編號返回 404，不儲存任何內容。")
+         "標記或提議不在上述用語之內、必填欄位空白、或一行也沒有傳送時，返回 422，不儲存任何內容。系統中沒有的編號返回 404，不儲存任何內容。")
     def save_expense_claim_review(body: Review, claim_id: str = cid_p):
         c = claim_or_404(claim_id)
         payload = {"claim_id": c["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,

@@ -74,7 +74,7 @@ def test_an_amount_over_the_limit_and_the_higher_levels_are_measured(client, sto
     assert review(client, "FYD-5101")["added_by_the_company"]["approval"]["level"] == "財務部經理"
     claim["lines"][1]["amount"] = claim["lines"][1]["invoice"]["total"] = 150000.0
     assert review(client, "FYD-5101")["added_by_the_company"]["approval"]["sentence"] == \
-        "報銷總額新臺幣154,500元，在新臺幣100,000元以上，由總經理核准。"
+        "報銷總額新臺幣154,500元，超過新臺幣100,000元，由總經理核准。"
 
 
 def test_an_invoice_outside_the_window_and_one_exactly_on_it(client, store):
@@ -237,3 +237,26 @@ def test_there_is_a_complete_and_an_incomplete_sample():
     if not AGENT.is_dir():
         pytest.skip("the agent folders of the taiwan pack are not next to this copy of the company")
     assert sorted(p.name for p in AGENT.glob("sample-data/*.txt")) == ["FYD-5101-complete.txt", "FYD-5102-incomplete.txt"]
+
+
+def test_spaces_in_a_save_are_read_as_an_empty_value(client):
+    r = client.post("/finance/claims/FYD-5101/reviews", json={**good_body(), "drafted_by": "  "}, headers=H)
+    assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
+    for blank in ("  ", "\u3000"):
+        for field in ("item", "what_the_records_show"):
+            body = good_body()
+            body["rows"][0][field] = blank
+            r = client.post("/finance/claims/FYD-5101/reviews", json=body, headers=H)
+            assert r.status_code == 422 and r.json()["detail"].startswith("請求無效，未儲存任何內容。"), field
+        finding = {"record": "FYD-5101", "quote": blank, "mark": "無需提示", "finding": "x"}
+        assert client.post("/finance/claims/FYD-5101/reviews", json={**good_body(), "findings": [finding]},
+                           headers=H).status_code == 422
+    assert client.get("/finance/claims/FYD-5101/reviews", headers=H).json()["count"] == 1
+
+
+def test_the_descriptions_name_every_figure_of_an_invoice(client):
+    invoice = client.get("/finance/claims/FYD-5101", headers=H).json()["lines"][0]["invoice"]
+    assert {"item", "untaxed", "business_tax", "total", "remark"} <= set(invoice)
+    document = client.get("/finance/openapi.json").json()
+    for text in (document["info"]["description"], document["paths"]["/claims/{claim_id}"]["get"]["description"]):
+        assert "品名、銷售額、營業稅、總計和備註" in text
