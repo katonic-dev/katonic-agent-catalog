@@ -413,8 +413,10 @@ def build(ctx: Ctx):
 
     def note_written_after(c: dict, v: dict, done: str) -> None:
         """Refuses a saved reply when a review saved after it holds a finding to settle: its note was written before that
-        finding was there, so it cannot say how the finding was settled."""
-        counts = {x["version"]: open_points(x) for x in c.get(DRAFTS_FIELD) or [] if x["version"] > v["last_review_version"]}
+        finding was there, so it cannot say how the finding was settled. A stored reply
+        without last_review_version counts as written when its own review was the last one."""
+        last = v.get("last_review_version", v["review_version"])
+        counts = {x["version"]: open_points(x) for x in c.get(DRAFTS_FIELD) or [] if x["version"] > last}
         found = [n for n, count in counts.items() if count]
         if found:
             raise refuse(f"第{v['version']}版の回答案の note は、{joined([f'第{n}版' for n in found])}の契約レビューメモより前に書かれています。"
@@ -562,7 +564,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/contracts/{contract_id}/replies", "list_contract_replies", "契約書に保存された相手方への回答案の一覧",
          "契約書1件に保存された相手方への回答案を、保存した順にすべて読み取ります。各版に、版番号、作成者、保存日時、根拠とした契約"
-         "レビューメモの版番号、保存したときの最新の契約レビューメモの版番号、各行（項目の番号と名称、保存時に照合した区分、答え方、文言）、送付状の文面、確認の内容（note。社内の"
+         "レビューメモの版番号、保存したときの最新の契約レビューメモの版番号（記録がある版のみ）、各行（項目の番号と名称、保存時に照合した区分、答え方、文言）、送付状の文面、確認の内容（note。社内の"
          "記録で、相手方には示しません）、sent に送信した社員と日付を示します。送信していない版の sent は空です。契約書の状態も示し"
          "ます。保存がない場合は、空の一覧と一文の説明を返します。登録のない番号には 404 を返し、その番号を示します。読み取りのみです。")
     def list_contract_replies(contract_id: str = cid_p):
