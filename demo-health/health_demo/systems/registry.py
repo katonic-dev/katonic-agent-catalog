@@ -1,6 +1,6 @@
 """Registry: the fixed register. Patients with their date of birth, cover, contact preference and the register's
 safeguarding or vulnerability flag; practitioners with their role and specialty; locations (wards, beds, clinics);
-organisations (payers, referring practices, care and transport providers).
+organisations (payers, referring practices, care and transport providers); and the rules on who decides, AU-1 to AU-17.
 
 Every other system reads the register and none changes it. Every operation here reads.
 """
@@ -10,6 +10,7 @@ from __future__ import annotations
 from fastapi import Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..seed_authority import holders_of
 from ..seed_common import long_date
 from ..seed_registry import (age_on, beds_of_ward, cover_on, cover_sentence, flag_of, location_of, name_of, organisation_of,
                              patient_of, practitioner_of)
@@ -41,7 +42,8 @@ def build(ctx: Ctx):
         "their contact preference and, where one is recorded, the register's safeguarding or vulnerability flag with its "
         "reason; the practitioners with their role and specialty; the locations (the six wards of the hospital with their "
         "beds, and the three clinics); and the organisations (the three payers, the referring practices, and the care and "
-        "transport providers). Every other system reads the register and none changes it. Every operation here reads. A flag "
+        "transport providers). It also holds the rules on who decides, AU-1 to AU-17, with who holds each role they name. "
+        "Every other system reads the register and none changes it. Every operation here reads. A flag "
         "is a record of the register, never a judgement."))
     st = ctx.store
 
@@ -163,6 +165,23 @@ def build(ctx: Ctx):
         elif x["kind"] == "bed":
             added = {"ward_name": name_of(d(), x.get("ward_id"))}
         return {**x, "added_by_the_organisation": added}
+
+    # ------------------------------------------------------------ who decides
+    @reg(app, "get", "/decision-rules", "get_decision_rules", "Get the rules on who decides, AU-1 to AU-17",
+         "Read the rules on a decision made in the name of a member of staff: id (AU-1 to AU-17), title, text and decided_by, "
+         "the roles the decision belongs to (empty for AU-1 to AU-3, which hold for every decision). Under roles: each role the "
+         "rules name, the rules that name it, and its holders by id and name, a consultant with the specialty, a ward manager "
+         "with the ward, and the billing officer and the revenue manager with the most each accepts for one claim. A change under "
+         "these rules takes the id of the person who makes it. The people with an id from STF-9901 upward are not practitioners, and the list of "
+         "practitioners does not hold them. It takes no argument and reads only.")
+    def get_decision_rules():
+        rules = list(d().get("rg_decision_rules", {}).values())
+        roles = []
+        for role in dict.fromkeys(r for rule in rules for r in rule["decided_by"]):
+            held = [{k: x[k] for k in ("id", "name", "specialty", "place", "limit_in_words") if x.get(k)}
+                    for x in holders_of(d(), role)]
+            roles.append({"role": role, "decides_under": [x["id"] for x in rules if role in x["decided_by"]], "holders": held})
+        return listing(rules, roles=roles, sentence=f"The rules on who decides are {rules[0]['id']} to {rules[-1]['id']}.")
 
     # ------------------------------------------------------------ organisations
     @reg(app, "get", "/organisations", "list_organisations", "List the organisations",

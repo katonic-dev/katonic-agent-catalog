@@ -10,7 +10,7 @@ Sections: [registry](#registry-system-registry), [access](#access-system-access)
 
 ## Registry (system: registry)
 
-The registry is the fixed register every other system reads and none changes. It holds no case of its own: the cases of the access and inpatient systems below sit on it. Every operation reads. Eight operations: `list_patients`, `get_patient` (the MCP read), `list_practitioners`, `get_practitioner`, `list_locations`, `get_location`, `list_organisations`, `get_organisation`.
+The registry is the fixed register every other system reads and none changes. It holds no case of its own: the cases of the access and inpatient systems below sit on it. Every operation reads. The operations: `list_patients`, `get_patient` (the MCP read), `list_practitioners`, `get_practitioner`, `list_locations`, `get_location`, `list_organisations`, `get_organisation`, `get_decision_rules`.
 
 ### What the register holds
 
@@ -34,6 +34,43 @@ Among group 1's patients three carry a flag (PAT-1105, PAT-1114, PAT-1122); grou
 | PAT-1171 Senna Halvorsen | safeguarding | an adult safeguarding plan is in place after concerns about care at home |
 | PAT-1186 Agathe Morrow | vulnerability | lives alone, aged over 80 |
 | PAT-1190 Elin Rask | vulnerability | a learning disability; her brother is her registered attorney for health decisions |
+
+### Who decides
+
+A decision made in the name of a member of staff names that person by id, and the person holds the role the decision belongs to. `get_decision_rules` gives the rules AU-1 to AU-17 and, for each role, who holds it.
+
+The consultants, the ward managers, the referral coordinator PRC-220 and the safeguarding lead PRC-228 are practitioners of the register. The other roles are held by the eight people below. They are not practitioners: `list_practitioners` does not hold them, and `get_practitioner` answers 404 for their ids.
+
+| Id | Name | Role | Limit |
+|---|---|---|---|
+| STF-9901 | Casper Winlow | authorisation officer | - |
+| STF-9902 | Amos Trevick | billing officer | Accepts an adjustment of up to USD 300.00 for a claim, that amount included. |
+| STF-9903 | Greta Paxford | revenue manager | Accepts an adjustment of any amount. |
+| STF-9904 | Ilka Warren | billing team leader | - |
+| STF-9905 | Petra Lindholm | patient safety manager | - |
+| STF-9906 | Soren Valcke | chair of the credentials committee | - |
+| STF-9907 | Beatrix Nolan | complaints manager | - |
+| STF-9908 | Orla Benwick | staffing manager | - |
+
+| Rule | Title | Who decides | The rule |
+|---|---|---|---|
+| AU-1 | Who decides | every decision | A decision names the person who makes it by id. That person holds the role the decision belongs to. |
+| AU-2 | Once | every decision | A decision is made once. A second one on the same record is refused, not written over. |
+| AU-3 | The check on the day | every decision | A decision that rests on a check reads the check again on the day it is made. |
+| AU-4 | Authorisation requests | authorisation officer | An authorisation request goes to the payer only when the check says it is ready to send. The authorisation officer sends it. |
+| AU-5 | Denied claims | billing officer or revenue manager | A denied claim takes the step its rules give, on or before the last filing date. The billing officer accepts an adjustment of up to USD 300.00 for a claim, that amount included. The revenue manager accepts more. |
+| AU-6 | Privileges | chair of the credentials committee | A privilege is granted only with every requirement met, to a last day no more than 3 years after the decision. The chair of the credentials committee records the decision. |
+| AU-7 | First appointments | referral coordinator | The referral coordinator books a first appointment on or after the day of booking and, for a two week referral, on or before the last day to book. |
+| AU-8 | Referrals | consultant | A consultant of the service grades and accepts a referral, or returns it to the referrer. Where its statements of urgency differ, the consultant writes the reason for the grading. |
+| AU-9 | Harm level of record | patient safety manager | The patient safety manager sets the level of record once both levels are recorded. From then on the clocks follow the level of record. |
+| AU-10 | Candour conversations | consultant or ward manager | A candour conversation is recorded by a consultant or a ward manager, on a day from the day detected to the day of recording. One held after the last date says why. |
+| AU-11 | Board reports | patient safety manager | The patient safety manager sends the Board report, once. One sent after its last date says why. |
+| AU-12 | Discharge | consultant | The consultant responsible approves a discharge, with every criterion met or not needed. Where a later record may disagree, the consultant writes how it was settled. |
+| AU-13 | Safeguarding plans | safeguarding lead | The safeguarding lead signs off a safeguarding plan the ward has drafted. |
+| AU-14 | Bills | billing team leader | A bill is corrected only to the amounts the complete claim response gives. The billing team leader corrects it. The due date is not moved. |
+| AU-15 | Complaint acknowledgements | complaints manager | The complaints manager sends an acknowledgement from a saved draft. It asks for consent where that is missing, and a safety concern is passed on first. |
+| AU-16 | Waiting list clocks | consultant | A consultant of the service restarts a clock, from the date of the missed appointment. |
+| AU-17 | Unfilled shifts | staffing manager | The staffing manager covers a shift on a published rota with staff of its own grade, up to the number short. |
 
 ### What the reads work out
 

@@ -1,4 +1,9 @@
-"""The case ids each built system must show on SCENARIOS.md. Each group adds its own."""
+"""The case ids each built system must show on SCENARIOS.md. Each system adds its own in scenario_cases_<system>.py."""
+
+import scenario_cases_access
+import scenario_cases_inpatient
+import scenario_cases_quality
+import scenario_cases_revenue
 
 CASES: list[str] = [
     # group 1: patient access and flow
@@ -24,7 +29,11 @@ CASES: list[str] = [
     "GS-2", "GS-5", "GS-6", "GS-8", "GS-10", "GS-11", "GS-12", "GS-20", "GS-21", "GS-28", "GS-30", "GS-31", "GS-33",
     "CH-1", "CH-2", "CH-3", "CH-4", "CH-5", "CMP-9401", "CMP-9402", "CMP-9403", "CMP-9404", "CMP-9405", "CMP-9499",
     "MD-1", "MD-2", "MD-3", "MD-4", "RCL-7701", "RCL-7702", "RCL-7703", "RCL-7704", "RCL-7799",
+    # who decides
+    "AU-1", "AU-17", "STF-9901", "STF-9908",
 ]
+for part in (scenario_cases_access, scenario_cases_inpatient, scenario_cases_revenue, scenario_cases_quality):
+    CASES += part.CASES
 
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-patient-access-and-flow.md", "02-revenue-cycle.md", "03-quality-and-compliance.md"]

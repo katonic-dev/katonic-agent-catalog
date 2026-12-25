@@ -1,0 +1,3 @@
+"""The case ids of the access system that SCENARIOS.md must show beside those listed in scenario_cases.py."""
+
+CASES: list[str] = []
