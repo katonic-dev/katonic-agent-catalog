@@ -6,8 +6,10 @@ import json
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-from conftest import H
+from china_company.app import create_app
+from conftest import H, make_env
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT.parent / "china" / "agents" / "marketing-copy-check"
@@ -185,3 +187,31 @@ def test_a_sample_draft_holds_what_the_system_gives(client, sample):
     for m in worked["check_measures"]:
         assert m["sentence"] in text, m["check"]
     assert json.dumps(read, ensure_ascii=False)
+
+
+def test_spaces_in_a_save_are_read_as_an_empty_value(client):
+    r = client.post("/marketing/copies/LCM-8101/reviews", json={**good_body(), "drafted_by": "  "}, headers=H)
+    assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
+    for blank in ("  ", "\u3000"):
+        for field in ("check", "what_the_records_show"):
+            body = good_body()
+            body["rows"][0][field] = blank
+            r = client.post("/marketing/copies/LCM-8101/reviews", json=body, headers=H)
+            assert r.status_code == 422 and r.json()["detail"].startswith("请求无效，未保存任何内容。"), field
+        for field in ("record", "quote", "finding"):
+            finding = {"record": "LCM-8101", "quote": "x", "mark": "无需提示", "finding": "x", field: blank}
+            assert client.post("/marketing/copies/LCM-8101/reviews", json={**good_body(), "findings": [finding]},
+                               headers=H).status_code == 422, field
+    assert client.get("/marketing/copies/LCM-8101/reviews", headers=H).json()["count"] == 1
+
+
+@pytest.mark.parametrize("day, season, later", [("2026-11-30", "冬", "冬"), ("2027-02-20", "冬", "春"), ("2027-04-15", "春", "春"),
+                                                ("2027-08-20", "夏", "夏"), ("2027-10-20", "秋", "秋")])
+def test_the_season_a_draft_names_is_that_of_its_planned_day_of_release(day, season, later):
+    with TestClient(create_app(make_env(CHINA_TODAY=day))) as c:
+        assert review(c, "LCM-8101")["paragraphs"][0].startswith(f"入{season}以后每天早上")
+        assert review(c, "LCM-8106")["title"] == f"{season}天离不开的一只电热水壶"
+        exact = review(c, "LCM-8105")
+        assert exact["title"] == f"{later}天泡茶冲奶粉，这只保温水壶真的太省心了" and len(exact["title"]) == 20
+        for ident in ("LCM-8101", "LCM-8105", "LCM-8106"):
+            assert [m["standing"] for m in review(c, ident)["added_by_the_company"]["check_measures"]] == CASES[ident]

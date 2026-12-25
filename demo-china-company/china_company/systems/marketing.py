@@ -21,12 +21,12 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import cn_date, cn_time, yuan
 from ..seed_marketing import (APPROVED, BRAND_DEPARTMENT, COMPANY_HEAD, DEPARTMENT_HEAD, DISCLOSURE, DRAFTS_FIELD,
                               LEVELS, STAFF)
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .text_shared import as_held, clean_choice, joined, received_only
+from .text_shared import TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "marketing"
 ORDER = 5
@@ -50,7 +50,7 @@ MOST_IDS = 40
 PREFIXES = {"LCM": "文案草稿", "LCS": "产品", "YXR": "营销文案管理规定条目", "LCE": "员工", "LCD": "部门", "LCG": "法人主体"}
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(TrimmedModel):
     check: str = Field(..., min_length=1, description="这一行所说的校核项，写编号和名称，例如：YXR-1 价格与立减。")
     what_the_records_show: str = Field(..., min_length=1, description="记录所示，一行，价格、日期、字数和个数照系统所给的写。")
     source: str = Field("-", description="出处：文案编号和所在部位，或产品编号。没有时写一个连字符。")
@@ -62,7 +62,7 @@ class ReviewRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
-class ReviewFinding(ForgivingModel):
+class ReviewFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="发现所依据的记录编号，例如文案编号 LCM-8101 或产品编号 LCS-501。")
     quote: str = Field(..., min_length=1, description="该记录中发现所依据的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="标记，取以下之一：" + "、".join(FINDING_MARKS) + "。")
@@ -77,7 +77,7 @@ class ReviewFinding(ForgivingModel):
         return clean_choice(value, FINDING_MARKS)
 
 
-class Review(ForgivingModel):
+class Review(TrimmedModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description="每个校核项一行，YXR-1 至 YXR-7，按顺序。")
     proposal: PROPOSAL = Field(..., description=(
         "取第一个适用的：" + "；".join(PROPOSALS[:4]) + "。各项校核均符合规定、而文字阅读者标出需关注的发现时："
@@ -411,7 +411,7 @@ def build(ctx: Ctx):
          "保存一份文案草稿的校核意见：每个校核项一行，每行写明校核项、记录所示、出处和标记（" + "、".join(MARKS) + "）；然后是提议（"
          + "；".join(PROPOSALS) + "），可选的摘要，可选的文字阅读者的发现（每项写明记录、照抄的原文、标记（" + "、".join(FINDING_MARKS)
          + "）、说明、校核项、问题类别和改写），以及可选的校核稿全文。这是草稿：连同起草人、时间和版本号一起保存，较早的版本保留。"
-         "它不改变任何其他内容：不发布，不排期，不审核通过，不退回，文案草稿保持原样。标记或提议不在上述用语之内、或一行也没有发送时，"
+         "它不改变任何其他内容：不发布，不排期，不审核通过，不退回，文案草稿保持原样。标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，"
          "返回 422，不保存任何内容。系统中没有的编号返回 404，不保存任何内容。")
     def save_copy_review(body: Review, copy_id: str = cid_p):
         x = copy_or_404(copy_id)

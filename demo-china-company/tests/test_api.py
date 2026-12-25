@@ -198,6 +198,24 @@ def test_every_kind_of_arrival_has_a_system_and_makes_one_new_record(client, sto
     assert client.post("/admin/simulate/no-such-kind", headers=H).status_code == 404
 
 
+@pytest.mark.parametrize("path, row, proposal", [
+    ("/legal/contracts/LCC-3101/reviews", {"topic": "HTC-1", "mark": "标准立场"}, "交法务专员：各条款均为标准立场"),
+    ("/finance/claims/BXD-5101/reviews", {"item": "第1行", "mark": "符合制度"}, "交财务专员：各项均符合报销制度"),
+    ("/office/documents/GWD-4101/checks", {"check": "GWR-1", "mark": "符合规定"}, "交办公室文秘：各项校核均符合公文管理办法"),
+    ("/procurement/bids/LCB-6201/reviews", {"rule": "ZBR-1", "mark": "符合"}, "交采购专员：各项均符合招标要求"),
+    ("/marketing/copies/LCM-8101/reviews", {"check": "YXR-1", "mark": "符合规定"}, "交品牌专员：各项校核均符合营销文案管理规定"),
+    ("/service/tickets/LCK-7101/reviews", {"item": "SHR-1", "mark": "在保修期内"}, "交售后专员：在售后服务规定之内，按规定处理"),
+])
+@pytest.mark.parametrize("field", ["summary", "drafted_by", "what_the_records_show"])
+def test_a_save_with_half_an_emoji_is_refused_and_the_drafts_can_still_be_read(app, path, row, proposal, field):
+    client = TestClient(app, raise_server_exceptions=False)
+    body = {"rows": [{**row, "what_the_records_show": "x"}], "proposal": proposal, "summary": "测试。"}
+    (body["rows"][0] if field == "what_the_records_show" else body)[field] = "\ud83d"
+    r = client.post(path, content=json.dumps(body), headers={**H, "Content-Type": "application/json"})
+    assert r.status_code == 422 and r.json()["detail"].startswith("请求无效，未保存任何内容。")
+    assert client.get(path, headers=H).json()["count"] == 0
+
+
 def test_an_id_the_system_does_not_hold_answers_404_in_chinese_and_saves_nothing(client):
     for path in ("/legal/contracts/LCC-3199", "/legal/contracts/LCC-3199/review", "/registry/counterparties/LCP-299",
                  "/registry/employees/LCE-9999"):
