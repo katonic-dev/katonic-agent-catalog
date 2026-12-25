@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from added_operations import added, added_count
 from bank.seed import build_all
 from conftest import ALL_SYSTEMS, H, TODAY
 
@@ -41,14 +42,14 @@ def changed(client):
 def test_the_operations_of_the_system_and_the_total_across_the_bank(client):
     doc = client.get("/deposits/openapi.json").json()
     ops = {op["operationId"]: (m, op) for item in doc["paths"].values() for m, op in item.items()}
-    assert set(ops) == OPERATIONS
-    assert {n for n, (m, op) in ops.items() if op["x-effect"] == "change"} == {"release_account_hold", "cancel_standing_order", "cancel_direct_debit_mandate"}
+    assert set(ops) == OPERATIONS | added("deposits")
+    assert {n for n, (m, op) in ops.items() if op["x-effect"] == "change"} == {"release_account_hold", "cancel_standing_order", "cancel_direct_debit_mandate"} | added("deposits")
     assert {n for n, (m, op) in ops.items() if op["x-effect"] == "draft"} == {"save_direct_debit_refund_claim"}
     assert DASH not in json.dumps(doc, ensure_ascii=False)
     for name, (_, op) in ops.items():
         assert len(op["description"]) > 80, name
     seen = [op["operationId"] for s in ALL_SYSTEMS for item in client.get(f"/{s}/openapi.json").json()["paths"].values() for op in item.values()]
-    assert len(seen) == len(set(seen)) == 264 and len(ALL_SYSTEMS) == 22
+    assert len(seen) == len(set(seen)) == 266 + added_count(ALL_SYSTEMS) and len(ALL_SYSTEMS) == 22
 
 
 def test_the_seed_adds_record_sets_and_changes_nothing_the_bank_held(store):

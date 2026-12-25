@@ -100,3 +100,7 @@ def build_processing(today: date, cards: dict, card_txns: dict) -> dict:
                                    for n, (kind, text) in enumerate(evidence, start=1)],
                       "events": events, "assessments": [], "decision": None}
     return {"cp_authorisations": auths, "cp_chargebacks": cases, "cp_rules": {r["rule_id"]: dict(r) for r in RULES}}
+
+
+def add_cases(today: date, data: dict) -> None:
+    """Records for the cardholder credits and the compliance referrals decided in card processing and onboarding, added to the whole bank once every system's data is built."""

@@ -241,3 +241,7 @@ def build_approved_loan(today: date):
                              "7. Governing law. The law of Meridia.\n")}}}
     add_document_loans(approved, loan_docs, today)
     return approved, loan_docs
+
+
+def add_cases(today: date, data: dict) -> None:
+    """Records for the loan applications decided in lending, added to the whole bank once every system's data is built."""

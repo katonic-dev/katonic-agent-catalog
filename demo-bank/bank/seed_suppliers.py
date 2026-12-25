@@ -711,3 +711,7 @@ def right_answers(today: date) -> dict:
         out[aid] = {"findings": findings, "recommendation": RECOMMENDATIONS[aid],
                     "instructions": [INSTRUCTIONS[aid]] if aid in INSTRUCTIONS else []}
     return out
+
+
+def add_cases(today: date, data: dict) -> None:
+    """Records for the suppliers and the monitoring alerts decided in audit and transaction monitoring, added to the whole bank once every system's data is built."""

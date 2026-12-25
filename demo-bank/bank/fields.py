@@ -1,4 +1,4 @@
-"""Kinds of field the systems share: the name of a person, the name of whoever wrote a draft, and a figure. Also a date of a query."""
+"""Kinds of field the systems share: the name of a person, the name of whoever wrote a draft, the version of a draft, and a figure. Also a date of a query."""
 
 from __future__ import annotations
 
@@ -45,6 +45,7 @@ def a_date(text: str | None, name: str) -> str:
 
 
 PersonName = Annotated[str, Field(min_length=1), AfterValidator(_named)]
+DraftVersion = Annotated[int, Field(ge=1)]  # the version number of a saved draft, as the save returned it
 NameOrAgent = Annotated[str, AfterValidator(lambda text: text if shows_a_name(text) else "agent")]
 FiniteNumber = Annotated[float, Field(allow_inf_nan=False)]  # JSON has no NaN and no Infinity, so neither is a figure
 FieldValues = Annotated[dict[str, Any], AfterValidator(_finite)]
