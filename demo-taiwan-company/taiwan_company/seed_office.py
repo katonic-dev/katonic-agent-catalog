@@ -22,6 +22,7 @@ from __future__ import annotations
 import copy
 from datetime import date
 
+from .seal_records import SEALS
 from .seed_common import at, d_ago, d_ahead, roc_date
 
 SYSTEM = "office"
@@ -272,6 +273,7 @@ def build(today: date) -> dict:
         "of_phrases": {row[0]: _phrase(row) for row in PHRASES},
         "of_issued": {row[0]: issued_record(today, row, held) for row in ISSUED},
         "of_documents": {d["id"]: d for d in held},
+        SEALS: {},
     }
 
 
