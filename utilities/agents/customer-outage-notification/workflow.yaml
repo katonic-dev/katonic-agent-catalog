@@ -55,6 +55,7 @@ checks_on_a_cluster:
   - On one run with notices, the run waits at the approval step, and before a person decides the utility's record of notice sets sent on that outage is empty.
   - The approval page shows the person the reply, with the table and each notice. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults.
   - The tester never approves or declines. A person approves one run and declines one. After the approval the utility records the version as sent, by that person's name, to the parties with a notice. After the decline nothing is recorded as sent and the draft is still on file.
+  - The approved run comes after all the test runs. An approved send records the written notices on the outage, which changes what later runs read, so the test of that outage then fails. When a test run follows it, POST /admin/reset/outage on the utility first, when nobody is testing, puts the outage system back to the start, its saved drafts included.
   - The send step gets the version this run saved. A run for an outage that already has drafts on file sends the version of this run, not version 1.
   - The send step gets the approver's name, not a placeholder. Record which variable of the approval step gives it, and that the utility's record of the set sent names that person.
   - A run for OUT-7003, whose draft holds no notice, does not reach the send step. Record what the platform does with runs_only_when, or that a person had to decline it.

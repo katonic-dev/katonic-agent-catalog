@@ -82,10 +82,11 @@ Build it as a blank chat agent with its name, a description of at most 160 chara
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
-### The utility is shared, and needs no reset
+### The utility is shared, and what a run leaves behind
 
-A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version. Do not send `POST /admin/reset` while anyone is testing.
+A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version: runs that only save need no reset. Do not send `POST /admin/reset` while anyone is testing.
 
+- A send of notices that the duty manager approved, or any change made by a member of staff, changes what later runs read. After the notices of OUT-7001 are sent, its area row reads no notice needed, and the test of OUT-7001 fails. Do the approved run of Customer Outage Notification after all its test runs, or send `POST /admin/reset/outage` after it when nobody is testing: it puts the outage system back to the start, its saved drafts included.
 - After a run that should save, read the drafts from the utility with the operation that lists them (each system has one beside each save, named `list_...`) and record what the newest holds. Judge "saved, with the version the system gave" against what the utility holds after the run, not against "version 1".
 - After a run that must not save, prove that the count of drafts is unchanged. After a refusal, prove that nothing was sent or changed: for Customer Outage Notification, the notices recorded as sent on the outage are as they were.
 
