@@ -94,6 +94,12 @@ def test_a_report_on_its_last_day_is_filed_on_time_and_the_reads_show_it(client,
     assert get(client, "/safety-reports/ASR-8103/triage") == others
 
 
+def test_the_triage_read_says_what_a_filed_report_carries(client):
+    said = client.get("/engineering/openapi.json").json()["paths"]["/safety-reports/{report_id}/triage"]["get"]["description"]
+    assert ("authority_report (its reference, who filed it, on which day, the criteria it applies under, the last day to file "
+            "and its standing, on time or late)") in said
+
+
 def test_an_accident_and_a_serious_incident_are_filed_with_days_to_spare(client):
     for rid, n, ref, spare, criteria in (("ASR-8103", 1, "AOF-8201", 1, ["SRT-2", "SRT-3"]),
                                          ("ASR-8104", 2, "AOF-8202", 2, ["SRT-1", "SRT-3"])):

@@ -143,7 +143,9 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "get", "/safety-reports/{report_id}/triage", "get_safety_report_triage",
          "Get a safety report with the triage criteria measured",
          "Read one safety report for its triage, in one call. First the report as received, the narrative in the "
-         "reporter's own words among it. Then, under added_by_the_system: a headline (the report, the category, the "
+         "reporter's own words among it, and, once it is filed with the authority, authority_report (its reference, who "
+         "filed it, on which day, the criteria it applies under, the last day to file and its standing, on time or late). "
+         "Then, under added_by_the_system: a headline (the report, the category, the "
          "flight, the aircraft, when it happened and who reported it), the criteria SRT-1 to SRT-3, and three rows, one "
          "for each criterion in that order, each with a standing (applies, does not apply, cannot tell), a sentence, the "
          "report as its source and the facts. The criteria read the event category, the injury and the damage only; no "

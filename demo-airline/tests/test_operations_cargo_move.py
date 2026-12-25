@@ -122,6 +122,14 @@ def test_a_second_move_needs_a_review_saved_after_the_first(client, store):
         ("LEG-4141", "LEG-4162"), ("LEG-4162", "LEG-4164")]
 
 
+def test_the_review_read_gives_the_moves_and_says_so(client):
+    review(client, "CGB-4214")
+    answer = accepted(client, path("CGB-4214"), body("LEG-4164"))
+    assert get(client, "cargo-bookings/CGB-4214/exception-review")["moves"] == [answer["move"]]
+    said = client.get("/operations/openapi.json").json()["paths"]["/cargo-bookings/{booking_id}/exception-review"]["get"]["description"]
+    assert "its moves (each with the flight it left and the flight it was moved to, who moved it and on which day)" in said
+
+
 def test_a_flight_or_a_booking_that_is_closed_is_refused(client, store):
     review(client, "CGB-4214")
     flights = store.data["op_flights"]
