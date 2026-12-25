@@ -10,6 +10,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import NameOrAgent, PersonName
 from ..seed_funds import MIN_EMPLOYER_RATE, PERIODS
 from ..store import now_iso
 
@@ -28,7 +29,7 @@ class RowResult(BaseModel):
 class BatchResult(BaseModel):
     rows: list[RowResult] = Field(..., min_length=1, description="One entry for every row of the batch.")
     summary: str = Field("", description="A short plain summary of the result.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class CheckRow(BaseModel):
@@ -72,11 +73,11 @@ class CaseCheck(BaseModel):
     points: list[CheckPoint] = Field(default_factory=list, description="What the reader found in the note or the form, each with its words.")
     proposal: str = Field(..., min_length=1, description="What the processing team could do next, in one sentence. It never says anything was done.")
     summary: list[str] = Field(default_factory=list, description="The summary lines of the check.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class PostBody(BaseModel):
-    approved_by: str = Field(..., min_length=1, description="Name of the person who approves the posting.")
+    approved_by: PersonName = Field(..., description="Name of the person who approves the posting.")
     note: str = Field("", description="Optional note.")
 
 

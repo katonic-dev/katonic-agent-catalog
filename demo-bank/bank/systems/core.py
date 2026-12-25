@@ -8,6 +8,7 @@ from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..fields import NameOrAgent
 from ..store import now_iso
 from .core_checks import FeeFigure, Passage, check_note, register_core_checks
 
@@ -20,7 +21,7 @@ class ContactNote(BaseModel):
     channel: Literal["call", "email", "branch_note"] = Field("branch_note", description="Kind of contact.")
     subject: str = Field(..., min_length=1, description="Short subject line.")
     summary: str = Field(..., min_length=1, description="What was said or noted, in plain sentences.")
-    drafted_by: str = Field("agent", description="Who wrote the note. Free text. Default is agent.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the note. Free text. Default is agent.")
     citations: list[Passage] = Field(default_factory=list, description="Optional. The passages the note cites, each with its source (a document "
                                      "code such as MTB-PRD-051 or a contact id of this customer), the clause where it is a document, and the words. "
                                      "Each must be in its source letter for letter.")
@@ -97,7 +98,7 @@ def build(ctx: Ctx):
             account_id: str = acc_id,
             date_from: str | None = Query(None, description="First date to include, YYYY-MM-DD."),
             date_to: str | None = Query(None, description="Last date to include, YYYY-MM-DD."),
-            min_amount: float | None = Query(None, description="Only transactions of at least this amount."),
+            min_amount: float | None = Query(None, allow_inf_nan=False, description="Only transactions of at least this amount."),
             counterparty: str | None = Query(None, description="Part of the counterparty name. Not case sensitive."),
             limit: int = Query(50, ge=1, le=500, description="Most rows to return.")):
         if account_id not in d()["accounts"]:

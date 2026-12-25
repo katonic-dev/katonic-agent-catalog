@@ -13,6 +13,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, not_found, reg
+from ..fields import FiniteNumber
 
 FIGURE_MEASURES = ("fees_charged", "fees_refunded", "fees_net", "paid_in_counted", "paid_in_own_accounts", "paid_in_total")
 QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
@@ -30,7 +31,7 @@ class PassagesToCheck(BaseModel):
 
 class FeeFigure(BaseModel):
     label: str = Field(..., min_length=1, description="What the figure is, in plain words, for example Monthly account fees, net, since September.")
-    value: float = Field(..., description="The figure as a number, in the account's currency.")
+    value: FiniteNumber = Field(..., description="The figure as a number, in the account's currency.")
     account_id: str = Field(..., min_length=1, description="The account the figure is of, for example ACC-1016-01.")
     measure: str = Field(..., description="Which sum it is: " + ", ".join(FIGURE_MEASURES) + ".")
     date_from: str = Field("", description="First date of the period, YYYY-MM-DD. Leave empty for the first record.")
@@ -115,8 +116,9 @@ def fee_sums(data: dict, account_id: str, date_from: str, date_to: str, today: s
         s = sums([f for f in fees if f["kind"] == k], [r for r in refunds if r["kind"] == k], [])
         by_kind.append({"kind": k, **{x: s[x] for x in ("fees_charged", "fees_charged_count", "fees_refunded", "fees_refunded_count", "fees_net")}})
     months = []
-    y, m = int(lo[:4]), int(lo[5:7])
-    while f"{y:04d}-{m:02d}" <= hi[:7]:
+    from_held, to_held = max(lo, first or today), min(hi, today)  # the months of the records held, whatever the period asked
+    y, m = int(from_held[:4]), int(from_held[5:7])
+    while f"{y:04d}-{m:02d}" <= to_held[:7]:
         key = f"{y:04d}-{m:02d}"
         in_m = lambda rs: [r for r in rs if r["date"][:7] == key]
         s = sums(in_m(fees), in_m(refunds), in_m(credits))

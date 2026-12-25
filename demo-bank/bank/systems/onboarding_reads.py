@@ -46,6 +46,11 @@ def _years(born: date, on: date) -> int:
     return on.year - born.year - ((on.month, on.day) < (born.month, born.day))
 
 
+def _from_bank_date(days: int, bank: str) -> str:
+    """How far a date is from the bank date. days is the days before it, below zero for a date after it."""
+    return f"{_days(abs(days))} {'after' if days < 0 else 'before'} the bank date {bank}"
+
+
 def _days(n: int) -> str:
     return f"{n:,} day" + ("" if n == 1 else "s")
 
@@ -107,7 +112,7 @@ def register(app, ctx: Ctx) -> None:
          "in days; for a date of expiry, whether the document has expired; for the document date of a proof of address, "
          "its age in days and whether it is within the bank's rule (90 days); for a date of birth, the age in whole "
          "years. Each item has a plain sentence. Sums only: it judges nothing else, decides nothing and saves nothing. "
-         "A document that is not the application's, a kind of date off the list or a date that is not a date is "
+         "A document that is not the application's, a kind of date off the list, a date that is not a date or a date of birth after the bank's date is "
          "refused with 422. An application id the system does not hold answers 404.")
     def work_out_onboarding_dates(body: DatesRead, application_id: str = app_p):
         a = application(application_id)
@@ -129,6 +134,9 @@ def register(app, ctx: Ctx) -> None:
                 faults.append(f"{x.date} is not a date as YYYY-MM-DD")
                 continue
             days = (today - when).days
+            if what == "date of birth" and days < 0:
+                faults.append(f"the date of birth {x.date} on {did} is after the bank date {today.isoformat()}")
+                continue
             item = {"document_id": did, "what": what, "date": when.isoformat(), "days_before_the_bank_date": days}
             shown, bank = _written(when.isoformat()), _written(today.isoformat())
             if what == "date of expiry":
@@ -139,17 +147,17 @@ def register(app, ctx: Ctx) -> None:
                 item["age_days"] = days
                 if docs[did]["doc_type"] == "proof_of_address":
                     item["within_the_rule"] = 0 <= days <= limit
-                    item["sentence"] = (f"{did} is dated {shown}, {_days(days)} before the bank date {bank}, "
+                    item["sentence"] = (f"{did} is dated {shown}, {_from_bank_date(days, bank)}, "
                                         + (f"within the {limit} days the bank allows for a proof of address."
                                            if item["within_the_rule"] else
                                            f"outside the {limit} days the bank allows for a proof of address."))
                 else:
-                    item["sentence"] = f"{did} is dated {shown}, {_days(days)} before the bank date {bank}."
+                    item["sentence"] = f"{did} is dated {shown}, {_from_bank_date(days, bank)}."
             elif what == "date of birth":
                 item["age_years"] = _years(when, today)
                 item["sentence"] = f"The date of birth {shown} on {did} gives an age of {item['age_years']} years at the bank date {bank}."
             else:
-                item["sentence"] = f"{did} was issued on {shown}, {_days(days)} before the bank date {bank}."
+                item["sentence"] = f"{did} was issued on {shown}, {_from_bank_date(days, bank)}."
             out.append(item)
         if faults:
             raise HTTPException(422, "The dates were not worked out: " + "; ".join(faults) + ". Nothing was saved.")

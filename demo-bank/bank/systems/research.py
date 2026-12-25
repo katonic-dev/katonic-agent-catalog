@@ -6,6 +6,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..fields import FiniteNumber, NameOrAgent
 from .research_ratios import check_report, work_out_ratios
 from .research_rates import register as register_rate_decisions
 
@@ -17,7 +18,7 @@ LINE = ("Filings, share prices and consensus estimates of simulated listed compa
 
 class SourcedFigure(BaseModel):
     label: str = Field(..., min_length=1, description="What the figure is, for example Revenue FY2025 (restated).")
-    value: float = Field(..., description="The figure as a number.")
+    value: FiniteNumber = Field(..., description="The figure as a number.")
     unit: str = Field("USD million", description="The unit, for example USD million, cents or percent.")
     source_id: str = Field(..., min_length=1, description="Where it came from: a filing id such as FIL-6104, or consensus, or prices.")
     source_note: str = Field("", description="Where in the source, for example the restatement table in the half-year results.")
@@ -39,7 +40,7 @@ class Report(BaseModel):
     figures: list[SourcedFigure] = Field(default_factory=list, description="Every figure used in the report, each with its source.")
     points_to_check: list[str] = Field(..., min_length=1, description="What the analyst must check before the report is used, each in one plain sentence.")
     quotes: list[Quote] = Field(default_factory=list, description="Optional. The words of the filings the report quotes, each with its filing.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):

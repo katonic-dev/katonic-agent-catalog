@@ -9,6 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import FiniteNumber, NameOrAgent
 from ..seed_itops import DEPENDS_ON, MEASURE_NOTES, NOW_TIME, UNITS
 
 KEY = "itops"
@@ -119,7 +120,7 @@ class Reading(BaseModel):
     service: str = Field(..., min_length=1, description="The service, for example payment-service.")
     measure: str = Field(..., min_length=1, description="The measure as the system names it, for example latency_p95_ms.")
     time: str = Field(..., min_length=1, description="The time of the sample, YYYY-MM-DDTHH:MM.")
-    value: float = Field(..., description="The value of the sample, as the system gives it.")
+    value: FiniteNumber = Field(..., description="The value of the sample, as the system gives it.")
 
 
 class Length(BaseModel):
@@ -133,7 +134,7 @@ class Rise(BaseModel):
     measure: str = Field(..., min_length=1, description="The measure as the system names it.")
     from_time: str = Field(..., min_length=1, description="The time of the earlier sample, YYYY-MM-DDTHH:MM.")
     to_time: str = Field(..., min_length=1, description="The time of the later sample, YYYY-MM-DDTHH:MM.")
-    difference: float = Field(..., description="The later value less the earlier one, as the system worked it out.")
+    difference: FiniteNumber = Field(..., description="The later value less the earlier one, as the system worked it out.")
 
 
 class Duration(BaseModel):
@@ -153,7 +154,7 @@ class Assessment(BaseModel):
     readings: list[Reading] = Field(default_factory=list, description="Optional. Each sample whose value or time the assessment gives.")
     lengths: list[Length] = Field(default_factory=list, description="Optional. Each length of time the assessment gives, as work_out_incident_figures gave it.")
     rises: list[Rise] = Field(default_factory=list, description="Optional. Each rise or fall of a measure the assessment gives, as work_out_incident_figures gave it.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class TimelineEntry(BaseModel):
@@ -179,7 +180,7 @@ class PostIncidentReview(BaseModel):
     impact_ended_at: str = Field("", description="Optional. The timeline or chat time customer impact ended, YYYY-MM-DDTHH:MM. Empty: the time it was resolved.")
     durations: list[Duration] = Field(default_factory=list, description="Optional. Each duration the review gives, as work_out_review_durations gave it.")
     lengths: list[Length] = Field(default_factory=list, description="Optional. Any other length of time the review gives, as work_out_review_durations gave it.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):

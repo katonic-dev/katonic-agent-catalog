@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, public_scheme, listing, make_subapp, not_found, reg
+from ..fields import NameOrAgent
 from ..config import SIMULATED_NOTICE
 
 KEY = "news"
@@ -55,7 +56,7 @@ class ScreeningDraft(BaseModel):
                                                  "monitoring system, for example CPY-4005, so that its record can be compared.")
     findings: list[Finding] = Field(default_factory=list, description="One finding for each article read. Leave empty if nothing was found.")
     conclusion: str = Field("", description="The overall conclusion in plain sentences.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 # A date of birth, a year of birth or an age as an article gives them: "born on 30 September 1971", "born in 1972",

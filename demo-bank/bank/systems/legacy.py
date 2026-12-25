@@ -18,12 +18,13 @@ from __future__ import annotations
 import copy
 import re
 from decimal import Decimal, InvalidOperation
-from typing import Any, Literal
+from typing import Literal
 
 from fastapi import HTTPException, Path
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..fields import FieldValues, NameOrAgent
 from ..seed_legacy import copy_names
 from .legacy_runner import defined_functions, run_in_a_process
 
@@ -62,7 +63,7 @@ class Documentation(BaseModel):
     explanation: str = Field(..., min_length=1, description="What the object does or holds, in plain language that a new engineer can follow.")
     columns: list[ColumnMeaning] = Field(default_factory=list, description="For a table: what each column means, with confidence and evidence.")
     assumptions: list[str] = Field(default_factory=list, description="Every assumption made, each in one plain sentence.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
     quoted_lines: list[QuotedLine] = Field(default_factory=list, description=(
         "Optional. Every line the explanation quotes, each with its source, its line number and its words. Given, each "
         "is held to the source letter for letter, and a line that is not there refuses the save with 422."))
@@ -70,9 +71,9 @@ class Documentation(BaseModel):
 
 class TestCase(BaseModel):
     test: str = Field(..., min_length=1, description="The test's id, for example T1.")
-    inputs: dict[str, Any] = Field(..., description="One record, with every input field the program's job runs give "
+    inputs: FieldValues = Field(..., description="One record, with every input field the program's job runs give "
                                                     "(get_legacy_job_runs), in the old system's own forms.")
-    expected: dict[str, Any] = Field(..., description="What the program gives for that record: one or more of its output fields.")
+    expected: FieldValues = Field(..., description="What the program gives for that record: one or more of its output fields.")
 
 
 class ConversionRun(BaseModel):
@@ -108,7 +109,7 @@ class Conversion(BaseModel):
     stage: Literal["draft_translation", "tests_written", "tests_passing", "ready_for_engineer_review"] = Field(
         ..., description="How far the conversion has got.")
     points_to_check: list[str] = Field(..., min_length=1, description="What an engineer must check before this is used, each in one plain sentence.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
     rules: list[RuleOfProgram] = Field(default_factory=list, description=(
         "Optional. The program's rules, each with its quoted lines. Given, every quoted line is held to the source."))
     flags: list[FlagOfProgram] = Field(default_factory=list, description=(

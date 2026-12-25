@@ -232,3 +232,18 @@ def test_a_memo_with_a_quote_not_in_its_document_is_refused(client, quote, fault
     r = client.post("/lending/applications/LAP-8003/credit-memo", json=memo(points=[point]), headers=H)
     assert r.status_code == 422 and fault in r.text
     assert get(client, "/lending/applications/LAP-8003")["credit_memo_drafts"] == []
+
+
+@pytest.mark.parametrize("value", [1e30, -1e30, 1e-30])
+def test_a_figure_that_is_no_amount_of_money_is_refused(client, value):
+    doc = next(x[0] for x in figures_read(client, "LAP-8006") if x[1] == "total equity")
+    r = client.post("/lending/applications/LAP-8006/ratios", headers=H, json={"figures": [
+        {"document_id": doc, "line": "total equity", "year": "latest year", "value": value}]})
+    assert r.status_code == 422 and "total equity, latest year" in r.json()["detail"] and "Nothing was saved" in r.json()["detail"]
+
+
+def test_a_field_the_ratios_do_not_have_is_refused_and_no_body_is_no_figure(client):
+    path = "/lending/applications/LAP-8006/ratios"
+    r = client.post(path, headers=H, json={"figurs": []})
+    assert r.status_code == 422 and "figurs" in r.json()["detail"] and "figures" in r.json()["detail"]
+    assert client.post(path, headers=H).json() == client.post(path, headers=H, json={}).json()
