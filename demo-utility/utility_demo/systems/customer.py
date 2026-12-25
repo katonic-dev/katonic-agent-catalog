@@ -190,7 +190,7 @@ def build(ctx: Ctx):
         "arrangement request it works out the balance and how long each part has been owed, the missed payments and broken "
         "arrangements of the last 12 months, each policy rule with a sentence, and the instalment options. A bill explanation "
         "and an arrangement assessment are saved as drafts. Nothing here changes a bill, offers a credit, agrees an "
-        "arrangement, waives a fee or disconnects anyone."))
+        "arrangement, waives a fee or disconnects anyone." + customer_disconnection.ABOUT))
     st = ctx.store
 
     def d() -> dict:

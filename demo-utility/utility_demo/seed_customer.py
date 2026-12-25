@@ -466,4 +466,4 @@ def _new_request(store, n: int) -> tuple[str, str]:
                  f"{long_time(at(today, 0, '08:45'))}. The customer said: {words}")
 
 
-EVENTS = {"high-bill-enquiry": _new_enquiry, "arrangement-request": _new_request}
+EVENTS = {"high-bill-enquiry": _new_enquiry, "arrangement-request": _new_request, **seed_customer_disconnection.EVENTS}

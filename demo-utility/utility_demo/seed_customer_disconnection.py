@@ -59,3 +59,6 @@ def build_customer_disconnection(today: date) -> dict:
 
 def counts(d: dict) -> dict:
     return {"disconnection proposals": len(d.get("cu_disconnection_proposals", {}))}
+
+
+EVENTS: dict = {}  # the arrivals of this part: kind -> maker; seed_customer lists them with its own

@@ -18,6 +18,7 @@ from ..seed_common import long_date
 from ..seed_customer_disconnection import NOTICE_DAYS
 
 DRAFT_SETS = ("disconnection_review_drafts",)
+ABOUT = ""  # what this part adds to the description of the customer system; a text here starts with a blank
 MARK = Literal["clear", "protected", "notice short", "cannot be told"]
 PROPOSAL = Literal["for the credit manager, no protection found", "for the credit manager, a protected customer",
                    "for the credit manager, a record to settle first", "for the credit manager, the notice falls short"]
