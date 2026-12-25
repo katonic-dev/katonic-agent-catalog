@@ -4,11 +4,13 @@ Production orders PRO-7101 to PRO-7106; PRO-7199 is not held. The arrival `order
 
 | Rule | What is worked out |
 |---|---|
-| RD-1 | Materials: each component of the bill of materials, needed in the order quantity times the quantity per, against the quantity on hand less the quantity allocated to other orders and less what is reserved for other released orders. Exactly the quantity needed is ready. No stock record: cannot tell. |
+| RD-1 | Materials: each component of the bill of materials, needed in the order quantity times the quantity per, against the quantity on hand less the quantity allocated to other orders. Exactly the quantity needed is ready. No stock record: cannot tell. |
 | RD-2 | Tooling: each tool an operation names is ready when available and due for calibration on or after the start day. |
 | RD-3 | Routing: the routing revision the order names is held and released. |
 | RD-4 | Labour: for each operation, the people on the roster of the order's plant, start day and shift who hold its skill. None: not ready. No roster published: cannot tell. |
 | RD-5 | The proposal: hold for any row short or not ready; otherwise records missing for any row that cannot be told; otherwise ready to release. |
+
+What is reserved for another released order is taken off as well, by DR-12: the row then gives the quantity reserved, the order it is reserved for and that rule, after the quantity allocated. Nothing is reserved at the start.
 
 Table heading `Draft readiness check. For the production planner. Not issued.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `ready`, `short`, `not ready`, `cannot tell`. Proposals, the first that applies: `for the production planner, hold: not ready`; `for the production planner, cannot tell: records missing`; `for the production planner, ready to release`. Saved with `save_readiness_check` (draft); `list_readiness_checks` lists the drafts; `get_production_order` gives the record as held.
 

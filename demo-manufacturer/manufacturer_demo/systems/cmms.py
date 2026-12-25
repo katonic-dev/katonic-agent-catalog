@@ -121,7 +121,9 @@ def job_pack_of(d: dict, w: dict) -> dict:
         "check_rows": rows,
         "standing_by_row": {r["item"]: r["standing"] for r in rows},
         "proposal_the_rules_give": proposal,
-        "decides": f"The maintenance planner {who(d, 'EMP-409')} decides when the job is scheduled and who does it.",
+        "decides": (f"The job is scheduled for {long_date(day)}, technician {who(d, set_for['technician'])}, by "
+                    f"{who(d, set_for['by'])} on {long_date(set_for['on'])}." if set_for else
+                    f"The maintenance planner {who(d, 'EMP-409')} decides when the job is scheduled and who does it."),
         "history_window_starts": long_date(start),
     }
 

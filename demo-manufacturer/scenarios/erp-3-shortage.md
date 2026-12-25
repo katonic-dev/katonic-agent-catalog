@@ -6,9 +6,11 @@ Planning groups PLG-6101 to PLG-6105; PLG-6199 is not held. Each group plans mad
 |---|---|
 | KS-1 | The orders in the outlook: the group's open orders (planned or released) of its items at its plant starting from the company date to the tenth working day after it. |
 | KS-2 | Each component is needed in the order quantity times the quantity per; orders take what they need in start order. |
-| KS-3 | Available is on hand less allocated, and less what is reserved for a released order that is not in the outlook; an open purchase order adds its quantity on its due day, counted for an order that starts on or after it. |
+| KS-3 | Available is on hand less allocated; an open purchase order adds its quantity on its due day, counted for an order that starts on or after it. |
 | KS-4 | Covered by stock alone; covered by a purchase order; short, with the orders held up and the earliest supply after the first of them, or none on order; cannot tell without a stock record. |
 | KS-5 | The proposal: shortages to act on for any short; otherwise records missing for any cannot tell; otherwise no shortage in the ten working days. |
+
+What is reserved for a released order that is not in the outlook is taken off as well, by DR-12, and the row says so with that rule.
 
 Table heading `Draft shortage outlook. For the production planner. Not acted on.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `covered`, `covered by a purchase order`, `short`, `cannot tell`. Proposals, the first that applies: `for the production planner, shortages to act on`; `for the production planner, cannot tell: records missing`; `for the production planner, no shortage in the ten working days`. Saved with `save_shortage_outlook` (draft); `list_shortage_outlooks` lists the drafts; `get_planning_group` gives the record as held.
 

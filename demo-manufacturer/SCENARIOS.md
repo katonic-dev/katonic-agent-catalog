@@ -29,11 +29,13 @@ Production orders PRO-7101 to PRO-7106; PRO-7199 is not held. The arrival `order
 
 | Rule | What is worked out |
 |---|---|
-| RD-1 | Materials: each component of the bill of materials, needed in the order quantity times the quantity per, against the quantity on hand less the quantity allocated to other orders and less what is reserved for other released orders. Exactly the quantity needed is ready. No stock record: cannot tell. |
+| RD-1 | Materials: each component of the bill of materials, needed in the order quantity times the quantity per, against the quantity on hand less the quantity allocated to other orders. Exactly the quantity needed is ready. No stock record: cannot tell. |
 | RD-2 | Tooling: each tool an operation names is ready when available and due for calibration on or after the start day. |
 | RD-3 | Routing: the routing revision the order names is held and released. |
 | RD-4 | Labour: for each operation, the people on the roster of the order's plant, start day and shift who hold its skill. None: not ready. No roster published: cannot tell. |
 | RD-5 | The proposal: hold for any row short or not ready; otherwise records missing for any row that cannot be told; otherwise ready to release. |
+
+What is reserved for another released order is taken off as well, by DR-12: the row then gives the quantity reserved, the order it is reserved for and that rule, after the quantity allocated. Nothing is reserved at the start.
 
 Table heading `Draft readiness check. For the production planner. Not issued.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `ready`, `short`, `not ready`, `cannot tell`. Proposals, the first that applies: `for the production planner, hold: not ready`; `for the production planner, cannot tell: records missing`; `for the production planner, ready to release`. Saved with `save_readiness_check` (draft); `list_readiness_checks` lists the drafts; `get_production_order` gives the record as held.
 
@@ -113,9 +115,11 @@ Planning groups PLG-6101 to PLG-6105; PLG-6199 is not held. Each group plans mad
 |---|---|
 | KS-1 | The orders in the outlook: the group's open orders (planned or released) of its items at its plant starting from the company date to the tenth working day after it. |
 | KS-2 | Each component is needed in the order quantity times the quantity per; orders take what they need in start order. |
-| KS-3 | Available is on hand less allocated, and less what is reserved for a released order that is not in the outlook; an open purchase order adds its quantity on its due day, counted for an order that starts on or after it. |
+| KS-3 | Available is on hand less allocated; an open purchase order adds its quantity on its due day, counted for an order that starts on or after it. |
 | KS-4 | Covered by stock alone; covered by a purchase order; short, with the orders held up and the earliest supply after the first of them, or none on order; cannot tell without a stock record. |
 | KS-5 | The proposal: shortages to act on for any short; otherwise records missing for any cannot tell; otherwise no shortage in the ten working days. |
+
+What is reserved for a released order that is not in the outlook is taken off as well, by DR-12, and the row says so with that rule.
 
 Table heading `Draft shortage outlook. For the production planner. Not acted on.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `covered`, `covered by a purchase order`, `short`, `cannot tell`. Proposals, the first that applies: `for the production planner, shortages to act on`; `for the production planner, cannot tell: records missing`; `for the production planner, no shortage in the ten working days`. Saved with `save_shortage_outlook` (draft); `list_shortage_outlooks` lists the drafts; `get_planning_group` gives the record as held.
 
@@ -230,8 +234,10 @@ Alternate component proposals ALT-8101 to ALT-8106; ALT-8199 is not held. The al
 | AS-1 | The alternate approved by engineering and in part approval; anything else is not approved; not in the item master cannot be told. |
 | AS-2 | Each released bill of materials that uses the original, with the quantity per assembly. |
 | AS-3 | Each production order not completed on such a bill, and each open purchase order for the original. |
-| AS-4 | On hand, allocated and, once an order that needs it is released, reserved, of the original and the alternate; no stock record is none held. |
+| AS-4 | On hand and allocated of the original and the alternate; no stock record is none held. |
 | AS-5 | The proposal: approvals missing; otherwise cannot tell; otherwise ready to decide. |
+
+Once an order that needs one of the two is released, the stock row also gives the quantity reserved for it, with the rule DR-12.
 
 Table heading `Draft alternate component check. For the engineering change board. Nothing changed.`, columns `| # | Point | What the records show | Rule | Source | Mark |`. Marks: `approved`, `not approved`, `touched`, `recorded`, `none`, `cannot tell`. Proposals, the first that applies: `for the engineering change board, approvals missing before substitution`; `for the engineering change board, cannot tell: records missing`; `for the engineering change board, ready to decide, with what the substitution touches`. Saved with `save_substitution_check` (draft); `list_substitution_checks` lists the drafts; `get_alternate_proposal` gives the record as held.
 
@@ -297,7 +303,7 @@ Table heading `Draft non-conformance review. For the quality engineer. Not issue
 | NCR-7831 | a report naming a specification the QMS does not hold, with a measured value in words | 6 rows. measurement INS-7831-1 (NC-1) cannot tell: sample 1: high by EMP-406 Halvard Penn on 18 Nov 2026 with GAU-304. The QMS holds no specification SPC-8299, so the value cannot be held to it.; class (NC-3) cannot tell: The QMS holds no specification SPC-8299, so the class of the characteristic cannot be told.; rework instruction (NC-6) cannot tell: The QMS holds no specification SPC-8299, so whether a rework instruction is on file for the characteristic cannot be told.; earlier non-conformances (NC-7) cannot tell: The QMS holds no specification SPC-8299, so earlier reports on the same characteristic cannot be told. | for the quality engineer, cannot tell from the records |
 | NCR-8199 | not held | `get_non_conformance_review` answers 404: "No non-conformance report with id NCR-8199. The QMS holds no non-conformance report with that id. Nothing else was looked up and nothing was saved." | nothing saved |
 
-The quality engineer of the plant records a containment with `record_containment`, and the disposition, resting on a saved review, with `record_disposition`; on a critical characteristic the quality manager records it. Both are changes and no agent holds them. "Rules for changes in the QMS" gives the cases.
+The quality engineer of the plant records a containment with `record_containment`, and the disposition, resting on a saved review, with `record_disposition`; on a critical characteristic the material review board decides and the quality manager records it (DR-5), and the review of NCR-8102 says so under `decides`. Both are changes and no agent holds them. "Rules for changes in the QMS" gives the cases.
 
 ### Supplier Corrective Action Follow-Up
 
@@ -626,7 +632,7 @@ The supplier quality engineer, EMP-408. It takes `result` (`effective`, `not eff
 | Case | Asked | Right answer |
 |---|---|---|
 | SCA-8505 | effective | recorded and closed; SUP-3103 reads `for the supplier quality engineer, nothing to follow up` |
-| SCA-8510 | not effective | recorded; the request is open with no answer, due 14 Dec 2026, and the answer is kept in `earlier_responses` |
+| SCA-8510 | not effective | recorded; the request is open with no answer, due 14 Dec 2026, and the answer, received 21 Nov 2026, is kept in `earlier_responses` with the day it was due, 16 Nov 2026 |
 | SCA-8503 and SCA-8509 | either result | refused, DR-7: the supplier has not answered. After the arrival `supplier-response-received` for the request, recorded |
 | SCA-8501 | either result | refused, DR-2: the request is closed |
 
@@ -778,7 +784,7 @@ A change is made in the name of a member of staff, given by employee id, and is 
 | `schedule_work_order` | Writes the planned day, the technician and the planner's note. The order stays open and no part is reserved. | the maintenance planner, EMP-409 |
 | `decide_maintenance_request` | Accept raises an open work order from MWO-5201 and one requested permit, from PTW-5311, for each hazard. Decline records the reason. | the maintenance planner, EMP-409 |
 
-No agent holds these three. `list_permits_to_work` gives the permits as held, PTW-5304 and PTW-5307 of them requested and not issued. The arrival `permit-requested` adds one from PTW-5370 for the first open work order with a hazard no permit is held for; when there is none, a work order from MWO-5170 arrives with it.
+No agent holds these three. `list_permits_to_work` gives the permits as held, PTW-5304 and PTW-5307 of them requested and not issued. PP-9 also lets a person the safety manager names issue a permit; the company holds no record that anyone is named, so here only EMP-411 can. Once a job is scheduled or a request is decided, `decides` in its check gives what was recorded, by whom and on which day. The arrival `permit-requested` adds one from PTW-5370 for the first open work order with a hazard no permit is held for; when there is none, a work order from MWO-5170 arrives with it.
 
 | Case | What is sent | The right answer |
 |---|---|---|

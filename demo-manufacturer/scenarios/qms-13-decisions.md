@@ -65,7 +65,7 @@ The supplier quality engineer, EMP-408. It takes `result` (`effective`, `not eff
 | Case | Asked | Right answer |
 |---|---|---|
 | SCA-8505 | effective | recorded and closed; SUP-3103 reads `for the supplier quality engineer, nothing to follow up` |
-| SCA-8510 | not effective | recorded; the request is open with no answer, due 14 Dec 2026, and the answer is kept in `earlier_responses` |
+| SCA-8510 | not effective | recorded; the request is open with no answer, due 14 Dec 2026, and the answer, received 21 Nov 2026, is kept in `earlier_responses` with the day it was due, 16 Nov 2026 |
 | SCA-8503 and SCA-8509 | either result | refused, DR-7: the supplier has not answered. After the arrival `supplier-response-received` for the request, recorded |
 | SCA-8501 | either result | refused, DR-2: the request is closed |
 
