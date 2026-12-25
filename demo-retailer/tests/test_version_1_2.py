@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from change_tables import OPERATIONS, count_of
 from conftest import H, KEY, TODAY
 from retailer.seed import build_all
 from retailer.seed_care_desk import complaints_procedure_markdown, help_articles_markdown
@@ -1135,7 +1136,8 @@ def call(client, system, name, arguments):
 
 def test_the_drafts_of_version_1_2_are_described_with_their_accepted_values(client):
     orders, care, purchasing = tools(client, "orders"), tools(client, "care"), tools(client, "purchasing")
-    assert len(orders) == 14 and len(care) == 20 and len(purchasing) == 20
+    assert len(orders) == 14 + count_of("orders") and len(care) == 20
+    assert len(purchasing) == 20 + count_of("purchasing")
     a = orders["save_return_assessment"]["inputSchema"]
     assert set(a["required"]) == {"request_id", "conditions", "proposed_decision"} and "$ref" not in json.dumps(a)
     assert a["properties"]["proposed_decision"]["enum"] == ["approve", "refuse", "refer_to_a_person"]
@@ -1203,12 +1205,13 @@ def test_the_openapi_documents_describe_version_1_2(client):
                 assert op["summary"].endswith("(change)"), op["operationId"]
             if op["operationId"].startswith("save_"):
                 assert op["summary"].endswith("(draft)"), op["operationId"]
-    assert counts == {"orders": 14, "care": 20, "purchasing": 20}
+    assert counts == {"orders": 14 + count_of("orders"), "care": 20, "purchasing": 20 + count_of("purchasing")}
     doc = client.get("/orders/openapi.json").json()
-    assert set(doc["paths"]) == {"/orders", "/orders/{order_number}", "/orders/{order_number}/scans", "/returns-policy", "/returns",
-                                 "/returns/{request_id}", "/returns/{request_id}/assessment", "/returns/{request_id}/approve",
-                                 "/returns/{request_id}/refuse", "/flagged", "/customers/{customer_id}/history",
-                                 "/flagged/{order_number}/review", "/flagged/{order_number}/release", "/flagged/{order_number}/hold"}
+    paths = {path for path, item in doc["paths"].items() if {op["operationId"] for op in item.values()} - set(OPERATIONS)}
+    assert paths == {"/orders", "/orders/{order_number}", "/orders/{order_number}/scans", "/returns-policy", "/returns",
+                     "/returns/{request_id}", "/returns/{request_id}/assessment", "/returns/{request_id}/approve",
+                     "/returns/{request_id}/refuse", "/flagged", "/customers/{customer_id}/history",
+                     "/flagged/{order_number}/review", "/flagged/{order_number}/release", "/flagged/{order_number}/hold"}
     assert "anyOf" not in json.dumps(doc) and "ApiKeyAuth" in doc["components"]["securitySchemes"]
 
 

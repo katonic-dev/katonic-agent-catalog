@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from bodies_1_4 import ACCOUNT, HANDOVER, INCIDENT, LOG_SITE, ROSTER, ROSTER_CHECK
+from change_tables import OPERATIONS, count_of, names_of
 from conftest import H, KEY, TODAY
 from retailer.seed import build_all
 from retailer.seed_people import find_breaches, rules_markdown
@@ -763,6 +764,8 @@ def test_the_openapi_documents_of_version_1_4(client):
         assert "anyOf" not in json.dumps(doc) and '"type": "null"' not in json.dumps(doc)
         for path, item in doc["paths"].items():
             for method, op in item.items():
+                if op["operationId"] in OPERATIONS:  # tests/test_changes.py looks at these
+                    continue
                 seen[op["operationId"]] = (system, method, op["summary"])
                 assert len(op["description"]) > 80 and "422" not in op["responses"]
                 for p in op.get("parameters", []):
@@ -815,8 +818,8 @@ def test_the_drafts_of_version_1_4_are_described_for_a_tool_and_write_through(cl
         return client.post(f"/{system}/mcp", json=body, headers=head).json()["result"]
 
     assert [t["name"] for t in tools("people")] == ["list_draft_rosters", "get_draft_roster", "get_working_time_rules",
-                                                    "save_roster_check", "publish_roster"]
-    assert len(tools("franchise")) == 4 and len(tools("stores")) == 11
+                                                    "save_roster_check", "publish_roster", *names_of("people")]
+    assert len(tools("franchise")) == 4 and len(tools("stores")) == 11 + count_of("stores")
     s = schema("people", "save_roster_check")
     assert set(s["required"]) == {"roster_id"} and set(s["properties"]) == {"roster_id", "breaches", "summary", "drafted_by"}
     item = s["properties"]["breaches"]["items"]["properties"]
@@ -877,7 +880,7 @@ def test_the_landing_page_and_the_readme_show_version_1_4(client):
     for label in ("draft rosters", "roster checks", "shift logs", "handover notes", "incident accounts", "franchisees",
                   "franchisee questions"):
         assert label in text, label
-    assert "## The fourteen systems" in README and "In all, 151 operations" in README and "holds fourteen systems" in README
+    assert "## The fourteen systems" in README and f"In all, {151 + len(OPERATIONS)} operations" in README and "holds fourteen systems" in README
     total = 0
     for system in ("stores", "people", "franchise"):
         doc = client.get(f"/{system}/openapi.json").json()
@@ -886,9 +889,9 @@ def test_the_landing_page_and_the_readme_show_version_1_4(client):
         assert line == f"- {system}: " + ", ".join(f"`{o}`" for o in ops), system
         assert next(x for x in README.splitlines() if x.startswith(f"| {system} | `/{system}` |")).endswith(f"| {len(ops)} |")
         total += len(ops)
-    assert total == 20
+    assert total == 20 + count_of("stores") + count_of("people")
     listed = [x for x in README.splitlines() if x.startswith("- ") and ": `" in x[:20]]
-    assert len(listed) == 14 and sum(x.count("`") // 2 for x in listed) == 151
+    assert len(listed) == 14 and sum(x.count("`") // 2 for x in listed) == 151 + len(OPERATIONS)
     for kind in ("shift-end", "incident-account"):
         assert f"`{kind}`" in README
     assert "tests/test_version_1_4.py" in README and "tests/test_version_1_4.py" in TEXT

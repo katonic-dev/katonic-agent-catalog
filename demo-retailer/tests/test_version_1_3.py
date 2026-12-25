@@ -12,6 +12,7 @@ import pytest
 
 from bodies_1_3 import (BRIEF, DATA_CHECK, DEMAND_NOTE, DESCRIPTION, PACK, PLAN, PRICES, RANGE_PACK, REVIEW, SHRINK,
                         SUGGESTIONS, TERMS)
+from change_tables import OPERATIONS
 from conftest import H, KEY, TODAY
 from retailer.seed import build_all
 from retailer.seed_catalogue import style_guide_markdown
@@ -1355,6 +1356,8 @@ def test_the_openapi_documents_of_the_four_systems(client):
         assert "anyOf" not in json.dumps(doc) and '"type": "null"' not in json.dumps(doc)
         for path, item in doc["paths"].items():
             for method, op in item.items():
+                if op["operationId"] in OPERATIONS:  # tests/test_changes.py looks at these
+                    continue
                 seen[op["operationId"]] = (system, method, op["summary"])
                 assert len(op["description"]) > 80 and "422" not in op["responses"]
                 for p in op.get("parameters", []):
@@ -1439,7 +1442,7 @@ def test_the_landing_page_and_the_readme_show_version_1_3(client):
     for label in ("product listings", "stock lines", "price file lines", "loyalty members", "batches recalled"):
         assert label in text, label
     readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
-    assert "## The fourteen systems" in readme and "In all, 151 operations" in readme
+    assert "## The fourteen systems" in readme and f"In all, {151 + len(OPERATIONS)} operations" in readme
     for system in NEW_SYSTEMS:
         doc = client.get(f"/{system}/openapi.json").json()
         ops = [op["operationId"] for item in doc["paths"].values() for op in item.values()]
