@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_loyalty import BRIEF_TEMPLATE, MAX_SUGGESTIONS, PERSONALISATION_RULES, PROGRAMME
-from . import MOST, Drafter
+from . import MOST, Drafter, Filled, Text
 
 KEY = "loyalty"
 TITLE = "Loyalty"
@@ -25,13 +25,13 @@ DATE_RE = r"^\d{4}-\d{2}-\d{2}$"
 
 
 class Suggestion(BaseModel):
-    sku: str = Field(..., min_length=1, description="The line suggested, for example AG-4402.")
-    reason: str = Field(..., min_length=1, description="What the member's own history shows, for example 'viewed 5 times "
+    sku: Filled = Field(..., min_length=1, description="The line suggested, for example AG-4402.")
+    reason: Filled = Field(..., min_length=1, description="What the member's own history shows, for example 'viewed 5 times "
                                                        "in the last 30 days'. Nothing about the member as a person.")
 
 
 class Blocked(BaseModel):
-    sku: str = Field(..., min_length=1, description="A line the member viewed that a rule blocks.")
+    sku: Filled = Field(..., min_length=1, description="A line the member viewed that a rule blocks.")
     rule: Literal["PZ-2", "PZ-3", "PZ-5"] = Field(..., description="The rule that blocks it: PZ-2, PZ-3 or PZ-5.")
 
 
@@ -47,7 +47,7 @@ class ProductSuggestions(BaseModel):
 
 
 class Audience(BaseModel):
-    segment: str = Field(..., min_length=1, description="Who the campaign is for, in plain words.")
+    segment: Filled = Field(..., min_length=1, description="Who the campaign is for, in plain words.")
     size: int = Field(..., gt=0, le=MOST, description="How many members that is. Never more than the programme's total of members "
                                              "opted in to the channel.")
     consent_basis: Literal["marketing_email_opt_in", "app_notifications_opt_in", "none_needed_in_store_or_on_the_website"] = Field(
@@ -56,27 +56,27 @@ class Audience(BaseModel):
 
 
 class LastYear(BaseModel):
-    campaign_id: str = Field(..., min_length=1, description="The past campaign most like this one, for example CP-2505.")
-    what_it_showed: str = Field(..., min_length=1, description="Its figures as the records give them: members sent to, "
+    campaign_id: Filled = Field(..., min_length=1, description="The past campaign most like this one, for example CP-2505.")
+    what_it_showed: Filled = Field(..., min_length=1, description="Its figures as the records give them: members sent to, "
                                                                "redemptions, sales, cost and return for each dollar.")
 
 
 class CampaignBrief(BaseModel):
-    title: str = Field(..., min_length=1, description="The name of the campaign, in six words or fewer.")
-    objective: str = Field(..., min_length=1, description="One sentence, with a number and a date.")
+    title: Filled = Field(..., min_length=1, description="The name of the campaign, in six words or fewer.")
+    objective: Filled = Field(..., min_length=1, description="One sentence, with a number and a date.")
     audience: Audience = Field(..., description="Who the campaign goes to: the segment, how many members, the consent it rests on and whether it is for adults only.")
-    offer: str = Field(..., min_length=1, description="What the member gets, on which lines, and for how long.")
+    offer: Filled = Field(..., min_length=1, description="What the member gets, on which lines, and for how long.")
     includes_age_restricted_lines: bool = Field(False, description="true when the offer includes an age-restricted line.")
     channels: list[Literal["email", "app", "in_store", "website"]] = Field(
         ..., min_length=1, description="The channels: email, app, in_store or website.")
     start_date: str = Field(..., pattern=DATE_RE, description="The first day, as YYYY-MM-DD.")
     end_date: str = Field(..., pattern=DATE_RE, description="The last day, as YYYY-MM-DD.")
     budget: float = Field(..., allow_inf_nan=False, gt=0, le=MOST, description="The whole cost in US dollars.")
-    measures_of_success: list[str] = Field(..., min_length=1, description="What will be counted afterwards, each with its target.")
+    measures_of_success: list[Filled] = Field(..., min_length=1, description="What will be counted afterwards, each with its target.")
     last_year: LastYear = Field(..., description="The past campaign most like this one, and what it showed.")
-    rules_and_risks: list[str] = Field(..., min_length=1, description="Consent, age-restricted lines and anything else the "
+    rules_and_risks: list[Filled] = Field(..., min_length=1, description="Consent, age-restricted lines and anything else the "
                                                                       "marketing lead should weigh.")
-    open_points: list[str] = Field(default_factory=list, description="What the brief could not settle from the records.")
+    open_points: list[Text] = Field(default_factory=list, description="What the brief could not settle from the records.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 

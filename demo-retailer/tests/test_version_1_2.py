@@ -1226,7 +1226,9 @@ def test_the_operations_version_1_added_to_keep_their_paths_and_shapes(client):
             "/invoices/{invoice_number}/query"} <= set(p)
     inv = get(client, "/purchasing/invoices/INV-77102")
     assert set(inv) == {"demo_data", "invoice_number", "supplier_id", "supplier_name", "invoice_date", "due_date", "po_number",
-                        "status", "currency", "lines", "net", "tax", "total", "matches", "query", "approved_by", "approved_at", "text"}
+                        "status", "currency", "lines", "net", "tax", "total", "matches", "query", "approved_by", "approved_at", "text",
+                        "query_answer", "payment"}
+    assert inv["query_answer"] is None and inv["payment"] is None  # until a person records them
     po = get(client, "/purchasing/purchase-orders/PO-450131")
     assert set(po) == {"demo_data", "po_number", "supplier_id", "supplier_name", "order_date", "buyer", "currency", "status",
                        "net_total", "lines", "goods_receipt_ids", "invoice_numbers"}

@@ -243,10 +243,10 @@ def test_data_is_identical_for_same_date_and_seed():
 
 def test_the_period_follows_the_retailer_date():
     d = build_all(date(2026, 12, 3))
-    assert {r["period"] for r in d["fs_records"].values()} == {"2026-11"}
+    assert {key: r["period"] for key, r in d["fs_records"].items() if r["period"] != "2026-11"} == {"R-031:2026-10": "2026-10"}
     assert all(ref.startswith("GF-2611-") for ref in d["guest_feedback"])
     jan = build_all(date(2027, 1, 5))
-    assert {r["period"] for r in jan["fs_records"].values()} == {"2026-12"}
+    assert {key: r["period"] for key, r in jan["fs_records"].items() if r["period"] != "2026-12"} == {"R-031:2026-11": "2026-11"}
     assert len(jan["guest_feedback"]) == 260
 
 
@@ -297,7 +297,7 @@ def test_reset_restores_starting_data(client, store):
     assert r.status_code == 200 and r.json()["applied"] is True
     assert store.data == build_all(date.fromisoformat(TODAY))
     state = client.get("/admin/state", headers=H).json()
-    assert state["counts"]["record_periods_not_reviewed"] == 6 and state["counts"]["supplier_invoices_received"] == 6
+    assert state["counts"]["record_periods_not_reviewed"] == 7 and state["counts"]["supplier_invoices_received"] == 6
     assert state["retailer_date"] == TODAY and state["auth_enabled"] is True and state["changed_by"] == {}
     assert client.get("/admin/events", headers=H).json()["count"] == 0
 

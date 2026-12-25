@@ -8,10 +8,11 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..decisions import Text, Whole, applied, day_done, does_not_fit, refuse, who_and_when
 from ..seed_range import STORE_IDS
-from ..seed_stock import RECALL_PROCEDURE, REPLENISHMENT_RULES, SHRINK_TOLERANCE, loss_by_line
+from ..seed_stock import RECALL_PROCEDURE, REPLENISHMENT_RULES, SHRINK_TOLERANCE, loss_by_line, recall_places
 from ..store import now_iso
-from . import MOST, PERIOD_RE, Drafter, Filled
+from . import MOST, PERIOD_RE, Drafter, Filled, has_words
 
 KEY = "stock"
 TITLE = "Stock"
@@ -23,39 +24,39 @@ Category = Literal["ambient_grocery", "chilled_food", "frozen_food", "bakery", "
 
 
 class PlanLine(BaseModel):
-    sku: str = Field(..., min_length=1, description="The line to order, for example CH-5502.")
-    supplier_id: str = Field(..., min_length=1, description="The supplier the draft order goes to, as the line's supply "
+    sku: Filled = Field(..., min_length=1, description="The line to order, for example CH-5502.")
+    supplier_id: Filled = Field(..., min_length=1, description="The supplier the draft order goes to, as the line's supply "
                                                             "terms name it, for example SUP-301.")
     cases: int = Field(..., gt=0, le=MOST, description="How many whole cases to order.")
-    reason: str = Field(..., min_length=1, description="Why, in one plain sentence with the figures: stock on hand, the "
+    reason: Filled = Field(..., min_length=1, description="Why, in one plain sentence with the figures: stock on hand, the "
                                                        "daily forecast, days of cover and the days to the next delivery.")
 
 
 class ReplenishmentPlan(BaseModel):
     lines: list[PlanLine] = Field(default_factory=list, description="One entry for each line that runs out before its next "
                                   "delivery. An empty list means no line runs out.")
-    overstocked: list[str] = Field(default_factory=list, description="The line ids that are overstocked under the rules. "
+    overstocked: list[Text] = Field(default_factory=list, description="The line ids that are overstocked under the rules. "
                                    "No order is drafted for them.")
-    summary: str = Field("", description="A short summary in plain sentences. Every forecast in it is called a forecast. Optional.")
+    summary: Text = Field("", description="A short summary in plain sentences. Every forecast in it is called a forecast. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class ApproveBody(BaseModel):
     approved_by: Filled = Field(..., min_length=1, description="The buyer who approves the plan. Free text.")
-    note: str = Field("", description="Optional note kept with the record.")
+    note: Text = Field("", description="Optional note kept with the record.")
 
 
 class ShrinkStore(BaseModel):
-    site_id: str = Field(..., min_length=1, description="The store, for example S-106.")
+    site_id: Filled = Field(..., min_length=1, description="The store, for example S-106.")
     loss_percent: float = Field(..., allow_inf_nan=False, ge=0, le=MOST, description="The store's loss as a percent of its sales value, as the count gives it.")
-    note: str = Field("", description="What the figures show, in one plain sentence. Nothing about who or what caused it. Optional.")
+    note: Text = Field("", description="What the figures show, in one plain sentence. Nothing about who or what caused it. Optional.")
 
 
 class ShrinkLine(BaseModel):
-    sku: str = Field(..., min_length=1, description="The line, for example PC-6604.")
+    sku: Filled = Field(..., min_length=1, description="The line, for example PC-6604.")
     loss_percent: float = Field(..., allow_inf_nan=False, ge=0, le=MOST, description="The line's loss as a percent of its sales value, all counted stores "
                                                        "together, as the counts give it.")
-    note: str = Field("", description="What the figures show, in one plain sentence. Nothing about who or what caused it. Optional.")
+    note: Text = Field("", description="What the figures show, in one plain sentence. Nothing about who or what caused it. Optional.")
 
 
 class ShrinkAnalysis(BaseModel):
@@ -63,34 +64,50 @@ class ShrinkAnalysis(BaseModel):
                                                        "the store tolerance. Empty when none is.")
     lines_beyond_tolerance: list[ShrinkLine] = Field(default_factory=list, description="Each line whose loss is beyond the "
                                                      "line tolerance. Empty when none is.")
-    summary: str = Field("", description="A short summary in plain sentences. It names no person and gives no cause. Optional.")
+    summary: Text = Field("", description="A short summary in plain sentences. It names no person and gives no cause. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class PackStore(BaseModel):
-    site_id: str = Field(..., min_length=1, description="A store the batch was delivered to, for example S-104.")
+    site_id: Filled = Field(..., min_length=1, description="A store the batch was delivered to, for example S-104.")
     units_delivered: int = Field(..., ge=0, le=MOST, description="The units of the batch delivered to that store, as the batch record gives them.")
 
 
 class RecallPack(BaseModel):
     stores: list[PackStore] = Field(default_factory=list, description="Every store the batch was delivered to. Empty when "
                                     "it went to no store.")
-    orders: list[str] = Field(default_factory=list, description="The number of every online order the batch was picked "
+    orders: list[Text] = Field(default_factory=list, description="The number of every online order the batch was picked "
                               "for, for example RM-58147. Empty when it went to no order.")
-    store_instruction: str = Field(..., min_length=1, description="The instruction to the stores, as a draft. It names the "
+    store_instruction: Filled = Field(..., min_length=1, description="The instruction to the stores, as a draft. It names the "
                                    "product, the batch number and the best-before date and follows step RC-2 of the recall "
                                    "procedure.")
-    customer_notice: str = Field(..., min_length=1, description="The notice to customers, as a draft. It names the product, "
+    customer_notice: Filled = Field(..., min_length=1, description="The notice to customers, as a draft. It names the product, "
                                  "the batch number and the best-before date and follows steps RC-3 and RC-4 of the recall "
                                  "procedure.")
-    summary: str = Field("", description="A short summary in plain sentences. Optional.")
+    summary: Text = Field("", description="A short summary in plain sentences. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class IssueBody(BaseModel):
     issued_by: Filled = Field(..., min_length=1, description="The Head of Quality, or the person acting for them, who issues "
                                                           "the instruction and the notice. Free text.")
-    note: str = Field("", description="Optional note kept with the record.")
+    note: Text = Field("", description="Optional note kept with the record.")
+
+
+class RecallCount(BaseModel):
+    place: Filled = Field(..., min_length=1, description="The place that reports: the id of a store the batch was delivered to, for "
+                                                      "example S-104, or fulfilment_centre.")
+    units_held_apart: Whole = Field(..., description="The units of the batch the place counted and holds apart. 0 when it holds none.")
+    counted_on: Text = Field(..., description="The day the units were counted, as YYYY-MM-DD.")
+    counted_by: Filled = Field(..., min_length=1, description="The person at that place who counted. Free text.")
+    note: Text = Field("", description="Optional note kept with the count.")
+
+
+class RecallClosure(BaseModel):
+    approved_by: Filled = Field(..., min_length=1, description="The Head of Quality who closes the recall. Free text.")
+    differences_explained: Text = Field("", description="What explains the differences between the units held apart and the units "
+                                                       "on record. Needed when a place reported a difference, and left out when none did.")
+    note: Text = Field("", description="Optional note kept with the closure.")
 
 
 def build(ctx: Ctx):
@@ -99,8 +116,8 @@ def build(ctx: Ctx):
                                   "thirteen weeks of sales for sixty lines, each line's supplier, lead time and open orders, "
                                   "the stock counts of the last full month with the loss they found, and batches with the "
                                   "stores and online orders that received them. Saving a replenishment plan, a shrink "
-                                  "analysis or a recall pack is a draft. A buyer approves a plan and the Head of Quality "
-                                  "issues a recall notice.")
+                                  "analysis or a recall pack is a draft. A buyer approves a plan. The Head of Quality issues "
+                                  "a recall notice and closes the recall once every place has reported its count.")
     st = ctx.store
     d = lambda: st.data
 
@@ -361,14 +378,17 @@ def build(ctx: Ctx):
     @reg(app, "get", "/batches", "list_batches", "List batches",
          "List batches, newest first. Each row has batch_id, sku, name, supplier_name, received_on, best_before, "
          "units_received, status (on_sale, recalled or notice_issued), stores (how many stores it was delivered to), "
-         "online_orders (how many orders it was picked for) and recall_packs (how many drafts are saved). Filters are "
+         "online_orders (how many orders it was picked for), recall_packs (how many drafts are saved), recall_counts (how many "
+         "places reported the units they hold apart) and recall_closed (true once the recall is closed; the status stays "
+         "notice_issued). Filters are "
          "optional: sku and status. Read where a batch went with get_batch_trace.")
     def list_batches(sku: str | None = Query(None, description="Only batches of this line, for example AG-4403."),
                      status: Literal["on_sale", "recalled", "notice_issued"] | None = Query(None, description="Only batches with this status.")):
         rows = [{"batch_id": b["batch_id"], "sku": b["sku"], "name": b["name"], "supplier_name": b["supplier_name"],
                  "received_on": b["received_on"], "best_before": b["best_before"], "units_received": b["units_received"],
                  "status": b["status"], "stores": len(b["stores"]), "online_orders": len(b["online_orders"]),
-                 "recall_packs": len(b["recall_packs"])}
+                 "recall_packs": len(b["recall_packs"]), "recall_counts": len(b["recall_counts"]),
+                 "recall_closed": bool(b["recall_closure"])}
                 for b in d()["batches"].values() if (not sku or b["sku"] == sku) and (not status or b["status"] == status)]
         return listing(sorted(rows, key=lambda b: (b["received_on"], b["batch_id"]), reverse=True))
 
@@ -380,8 +400,11 @@ def build(ctx: Ctx):
          "with order_number, picked_on, units and went_out_as, the order line or lines it went out as); note; recall "
          "(raised_on, raised_by, reason in the supplier's own words, instruction_from_the_supplier, customer_remedy and "
          "customer_care_contact; empty when the batch is not recalled); recall_procedure (the company's steps RC-1 to "
-         "RC-5); recall_packs (every saved pack, each a version) and notice (who issued the notice and when, empty until "
-         "it is issued). The batch record is the only list of where a batch went: an order for the same line that is not "
+         "RC-5 for the pack and the notice, and under after_the_notice the steps RC-6 and RC-7 for the counts and the "
+         "closure); recall_packs (every saved pack, each a version); notice (who issued the notice and when, empty until "
+         "it is issued); recall_counts (what each place reported: place, units_held_apart, units_on_record, difference, "
+         "counted_on, counted_by) and recall_closure (who closed the recall and when, the units held apart, the places with "
+         "a difference and what explains it; empty until it is closed). The batch record is the only list of where a batch went: an order for the same line that is not "
          "in online_orders was picked from another batch. Read an order with the orders system and a store with the "
          "stores system.")
     def get_batch_trace(batch_id: str = batch_p):
@@ -394,12 +417,15 @@ def build(ctx: Ctx):
          "does not hold is refused with 404. Refused with 422: a store or an order that is not on the batch record; a pack "
          "that leaves out a store or an order on the batch record (the reply says how many are missing); units that are "
          "not the units delivered; a store or an order listed twice; and a store instruction or a customer notice that "
-         "does not give the batch number. Refused with 409 when the batch is not recalled. The Head of Quality approves "
+         "does not give the batch number. Refused with 409 when the batch is not recalled and when its recall is closed. The Head of Quality approves "
          "every instruction and notice. Returns the saved version.")
     def save_recall_pack(body: RecallPack, batch_id: str = batch_p):
         b = batch_or_404(batch_id)
         if not b["recall"]:
             raise conflict(f"Batch {batch_id} is not recalled, so there is no recall pack to prepare. Nothing was saved.")
+        if b["recall_closure"]:
+            raise conflict(f"The recall of batch {batch_id} was closed by {b['recall_closure']['approved_by']} on "
+                           f"{b['recall_closure']['approved_on']}, so there is no recall pack to prepare. Nothing was saved.")
         delivered = {s["site_id"]: s["units_delivered"] for s in b["stores"]}
         picked = {o["order_number"] for o in b["online_orders"]}
         sites = [s.site_id for s in body.stores]
@@ -447,9 +473,88 @@ def build(ctx: Ctx):
                 raise conflict(f"No recall pack is saved for batch {batch_id}. Nothing was changed. Use save_recall_pack first.")
             pack = b["recall_packs"][-1]
             b["status"] = "notice_issued"
-            b["notice"] = {"issued_by": body.issued_by, "issued_at": now_iso(), "version": pack["version"],
+            b["notice"] = {**who_and_when(st, "issued", body.issued_by), "version": pack["version"],
                            "stores": len(pack["stores"]), "orders": len(pack["orders"]), "note": body.note}
             st.save()
         return {"applied": True, "kind": "change", "status": "notice_issued", "batch": b}
+
+    def open_recall(batch_id: str) -> dict:
+        """A batch whose notice is issued and whose recall is not closed."""
+        b = batch_or_404(batch_id)
+        if not b["recall"]:
+            raise refuse(f"Batch {batch_id} is not recalled")
+        if b["recall_closure"]:
+            raise refuse(f"The recall of batch {batch_id} was already closed by {b['recall_closure']['approved_by']} on "
+                         f"{b['recall_closure']['approved_on']}")
+        if not b["notice"]:
+            raise refuse(f"The recall notice of batch {batch_id} is not issued, and the notice is what asks each place to hold "
+                         "its units apart and count them (RC-2 of the recall procedure)", "Use issue_recall_notice first.")
+        return b
+
+    @reg(app, "post", "/batches/{batch_id}/recall-counts", "record_recall_count",
+         "Record the units a place holds apart in a recall (change)",
+         "Record how many units of a recalled batch one place counted and holds apart, as the store instruction asks (RC-2 and "
+         "RC-6 of the recall procedure). This is a change. A place is a store on the batch record, or fulfilment_centre when the "
+         "centre received the batch. Each place reports once. Needs place, units_held_apart, counted_on and counted_by, the "
+         "person at that place who counted. The answer gives the units on hand on the batch record, the difference "
+         "(units held apart less units on record) and the places that have not reported. A difference is kept, not "
+         "corrected, and it changes no stock figure: it says nothing on where the units went or on any person. Refused with "
+         "404 for an unknown batch. Refused with 409: a batch that is not recalled, a notice that is not issued, a recall "
+         "that is closed, and a place that already reported. Refused with 422: a place that is not on the batch record; more "
+         "units than the place received; and a counted_on that is not a day that exists, is before the day the notice was "
+         "issued or is after the retailer date.")
+    def record_recall_count(body: RecallCount, batch_id: str = batch_p):
+        with st.lock:
+            b = open_recall(batch_id)
+            places = recall_places(b)
+            if body.place not in places:
+                raise does_not_fit(f"{body.place} is not a place batch {batch_id} went to. The places are: {', '.join(places)}")
+            earlier = next((c for c in b["recall_counts"] if c["place"] == body.place), None)
+            if earlier:
+                raise refuse(f"{body.place} already reported {earlier['units_held_apart']} units of batch {batch_id}, counted by "
+                             f"{earlier['counted_by']} on {earlier['counted_on']}. Each place reports once (RC-6)")
+            received, on_record = places[body.place]
+            if body.units_held_apart > received:
+                raise does_not_fit(f"{body.place} received {received} units of batch {batch_id}, so it cannot hold "
+                                   f"{body.units_held_apart} apart (RC-6)")
+            day_done(st, body.counted_on, "counted_on", b["notice"]["issued_on"], "the day the notice was issued")
+            count = {"place": body.place, "units_held_apart": body.units_held_apart, "units_on_record": on_record,
+                     "difference": body.units_held_apart - on_record, "counted_on": body.counted_on, "counted_by": body.counted_by,
+                     "note": body.note, "recorded_on": st.settings.retailer_today.isoformat(), "recorded_at": now_iso()}
+            b["recall_counts"].append(count)
+            st.save()
+            missing = [p for p in places if p not in {c["place"] for c in b["recall_counts"]}]
+        return applied("counted", batch_id=batch_id, recall_count=count, places_missing=missing)
+
+    @reg(app, "post", "/batches/{batch_id}/recall-closure", "approve_recall_closure", "Close the recall of a batch (change)",
+         "Close the recall of one batch when every place it went to has reported the units it holds apart (RC-7 of the recall "
+         "procedure). This is a change, approved by the Head of Quality: the system holds no list of staff, so it keeps "
+         "the name as it is given. Needs approved_by, and differences_explained when a place reported other than the units on "
+         "record. The closure keeps the units held apart, the units on record and each place with a difference. The status of "
+         "the batch stays notice_issued, and no stock figure changes. Refused with 404 for an unknown batch. Refused with 409: "
+         "a batch that is not recalled; a notice that is not issued; a recall that is already closed; a place that has not "
+         "reported, by name; and a difference with no explanation. Refused with 422: an explanation when no place reported a "
+         "difference.")
+    def approve_recall_closure(body: RecallClosure, batch_id: str = batch_p):
+        with st.lock:
+            b = open_recall(batch_id)
+            counts = {c["place"]: c for c in b["recall_counts"]}
+            missing = [p for p in recall_places(b) if p not in counts]
+            if missing:
+                raise refuse(f"These places have not reported the units of batch {batch_id} they hold apart (RC-7): "
+                             f"{', '.join(missing)}", "Use record_recall_count for each first.")
+            apart = [{"place": p, "difference": c["difference"]} for p, c in counts.items() if c["difference"]]
+            if apart and not has_words(body.differences_explained):
+                raise refuse("A difference needs an explanation when the recall is closed (RC-7): "
+                             + ", ".join(f"{x['place']} {x['difference']:+d}" for x in apart), "Send it as differences_explained.")
+            if body.differences_explained and not apart:
+                raise does_not_fit(f"No place reported a difference on batch {batch_id}, so there is nothing to explain", "Leave "
+                                   "differences_explained out.")
+            b["recall_closure"] = who_and_when(
+                st, "approved", body.approved_by, units_held_apart=sum(c["units_held_apart"] for c in counts.values()),
+                units_on_record=sum(c["units_on_record"] for c in counts.values()), differences=apart,
+                differences_explained=body.differences_explained, note=body.note)
+            st.save()
+        return applied("recall_closed", batch=b)
 
     return app

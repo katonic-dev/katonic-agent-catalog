@@ -1,5 +1,5 @@
 """Property, version 1.1: store and restaurant leases, and the summaries saved on them. Also the proposals for new
-stores, each with its candidate sites, the site rules, and the site assessments saved on them."""
+stores, each with its candidate sites, the site rules, the site assessments saved on them and the committee's decisions."""
 
 from __future__ import annotations
 
@@ -9,8 +9,10 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
-from ..common import Ctx, listing, make_subapp, not_found, reg
-from . import MOST, Drafter, is_date
+from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..decisions import (DraftVersion, Text, applied, day_done, does_not_fit, latest_draft, real_day, refuse, who_and_when,
+                         working_days_after)
+from . import MOST, Drafter, Filled, is_date
 
 KEY = "property"
 TITLE = "Property"
@@ -88,12 +90,12 @@ class BreakPart(BaseModel):
 
 class RepairPart(BaseModel):
     party: Literal["tenant", "landlord"] = Field(..., description="Who has the duty.")
-    duty: str = Field(..., min_length=1, description="What that party keeps in repair, in the lease's own words, for example the roof.")
+    duty: Filled = Field(..., min_length=1, description="What that party keeps in repair, in the lease's own words, for example the roof.")
     clause: str = Field(..., pattern=CLAUSE_RE, description="The number of the clause that says so, for example 6.1.")
 
 
 class OtherPoint(BaseModel):
-    point: str = Field(..., min_length=1, description="One more point from the lease in a plain sentence, for example the service "
+    point: Filled = Field(..., min_length=1, description="One more point from the lease in a plain sentence, for example the service "
                                                       "charge, the rule on assignment or a notice period.")
     clause: str = Field(..., pattern=CLAUSE_RE, description="The number of the clause that says so.")
 
@@ -107,8 +109,33 @@ class LeaseSummary(BaseModel):
                                            "empty when the lease has no break clause.")
     repair_duties: list[RepairPart] = Field(..., min_length=1, description="Who repairs what, one entry for each duty.")
     other_points: list[OtherPoint] = Field(default_factory=list, description="Other points worth a reader's attention. Optional.")
-    summary: str = Field("", description="A short summary in plain sentences. Optional.")
+    summary: Text = Field("", description="A short summary in plain sentences. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
+
+
+class BreakNotice(BaseModel):
+    break_date: Text = Field(..., description="The break date of the lease the notice is for, as YYYY-MM-DD.")
+    delivery: Literal["by_hand", "recorded_post", "email"] = Field(
+        ..., description="How the notice goes to the landlord. by_hand: it is received today. recorded_post: it is received "
+                         "on the second working day after today. email: the leases do not accept it, so it is refused.")
+    draft_version: DraftVersion = Field(..., description="The version of the latest saved summary of the lease.")
+    approved_by: Filled = Field(..., min_length=1, description="The head of the property team, who approves the notice. Free "
+                                                               "text.")
+    note: Text = Field("", description="Optional note kept with the notice.")
+
+
+POST_DAYS = 2  # a notice by post is received on the second working day after posting, in the notices clause of every lease
+
+
+def received_on(delivery: str, given: str) -> str:
+    """The day on which a notice counts as received, by the notices clause: the day itself by hand, the second working day
+    after it by recorded post."""
+    return working_days_after(given, POST_DAYS) if delivery == "recorded_post" else given
+
+
+def break_terms(options: list[dict]) -> list[tuple]:
+    """What a summary and the lease must both say about each break."""
+    return sorted((b["break_date"], b["who_may_break"], b["notice_months"], b["notice_by"]) for b in options)
 
 
 def build(ctx: Ctx):
@@ -119,7 +146,8 @@ def build(ctx: Ctx):
                                   "each candidate site with the figures recorded from the particulars, the catchment "
                                   "survey, the grocery competitors within 1 km, the nearest store of the group and the "
                                   "documents as they arrived, and the company's site rules. Saving a site assessment is a "
-                                  "draft: the property committee decides.")
+                                  "draft: the property committee decides. Its decision, and the notice that ends a lease early, "
+                                  "are changes made in the name of a person.")
     st = ctx.store
     d = lambda: st.data
     served = ("lease_id", "site_id", "site_name", "town", "landlord", "tenant", "term_start", "term_end", "annual_rent", "currency")
@@ -149,8 +177,9 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/leases/{lease_id}", "get_lease", "Get one lease with its text",
          f"Read one lease: {ROW_FIELDS}; clauses (every clause in order, each with number, heading and text); text (the whole "
-         "lease as written); summaries (every saved summary, each a version); retailer_date, the date the retailer counts "
-         "as today; and added_by_the_company, which the property system works out and the lease text does not hold: "
+         "lease as written); summaries (every saved summary, each a version); break_notice (the notice given to end the "
+         "lease early, null until one is given); retailer_date, the date the retailer counts as today; and "
+         "added_by_the_company, which the property system works out and the lease text does not hold: "
          "key_dates (every last day for a break notice, break date, rent review date and the last day of the term, in date "
          "order, each with date as YYYY-MM-DD, what, clauses, days_from_today counted from retailer_date, in_next_90_days, "
          "and worked_out; the last day for a break notice is the break date less the months of notice, worked_out is true "
@@ -196,6 +225,63 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "draft", "draft": v, "lease_id": lease_id}
 
     add_site_operations(app, st)
+
+    # ------------------------------------------------------------ the notice that ends a lease early
+    @reg(app, "post", "/leases/{lease_id}/break-notice", "issue_break_notice", "Issue the notice to end a lease early (change)",
+         "Record the written notice to the landlord that ends one lease on its break date. This is a change, approved by the "
+         "head of the property team, and it is made once. The terms are those of the lease's own clauses. A notice by hand is "
+         "received today; one by recorded post is received on the second working day after today (Monday to Friday). Needs "
+         "break_date, delivery (by_hand or recorded_post), draft_version (the latest saved summary of the lease) and "
+         "approved_by; note is optional. The answer gives received_on, the last day for the notice and any condition the "
+         "break rests on: it does not say that the condition is met. An unknown lease is refused with 404. Refused with 409, "
+         "naming the clause: a notice was already given; the lease has no break clause; only the landlord may break; "
+         "break_date is not a break date of the lease; delivery is email, which is not a notice under the lease; the notice "
+         "would be received after the last day for it; no summary is saved, draft_version is not the latest, or the break "
+         "options of that summary differ from the lease. Refused with 422: a break_date the calendar does not have.")
+    def issue_break_notice(body: BreakNotice, lease_id: str = lease_p):
+        lease = lease_or_404(lease_id)
+        real_day(body.break_date, "break_date")
+        with st.lock:
+            terms, given = d()["lease_answers"][lease_id], lease["break_notice"]
+            if given:
+                raise refuse(f"Notice to end lease {lease_id} on {given['break_date']} was already given on "
+                             f"{given['approved_on']}, approved by {given['approved_by']}")
+            if not terms["break_options"]:
+                raise refuse(f"Lease {lease_id} has no break clause: it runs to {lease['term_end']} (clause "
+                             f"{terms['term']['clause']})")
+            ours = [b for b in terms["break_options"] if b["who_may_break"] in ("tenant", "either")]
+            if not ours:
+                b = terms["break_options"][0]
+                raise refuse(f"Only the landlord may end lease {lease_id} on {b['break_date']} (clause {b['clause']})")
+            option = next((b for b in ours if b["break_date"] == body.break_date), None)
+            if option is None:
+                held = ", ".join(f"{b['break_date']} (clause {b['clause']})" for b in ours)
+                raise refuse(f"{body.break_date} is not a break date of lease {lease_id}. The tenant may end it on {held}")
+            if body.delivery == "email":
+                raise refuse(f"An email is not a notice under clause {terms['notices_clause']} of lease {lease_id}",
+                             "Send by_hand or recorded_post.")
+            today = st.settings.retailer_today.isoformat()
+            received = received_on(body.delivery, today)
+            if received > option["notice_by"]:
+                raise refuse(f"The notice would be received on {received}, after {option['notice_by']}, the last day for it: "
+                             f"{option['notice_months']} months before {option['break_date']} (clause {option['notice_clause']})")
+            summary = latest_draft(lease["summaries"], body.draft_version, "summary", f"lease {lease_id}", "save_lease_summary")
+            if break_terms(summary["break_options"]) != break_terms(terms["break_options"]):
+                raise refuse(f"The break options in version {summary['version']} of the summary are not those of lease "
+                             f"{lease_id}: {option['break_date']}, {WHO[option['who_may_break']]}, {option['notice_months']} "
+                             f"months, notice by {option['notice_by']} (clauses {option['clause']} and "
+                             f"{option['notice_clause']})",
+                             "Save a summary that agrees with the lease, using save_lease_summary.")
+            text = {c["number"]: c["text"] for c in lease["clauses"]}
+            section = option["clause"].split(".")[0]
+            lease["break_notice"] = who_and_when(
+                st, "approved", body.approved_by, break_date=option["break_date"], delivery=body.delivery, received_on=received,
+                last_day_for_notice=option["notice_by"],
+                clauses=[option["clause"], option["notice_clause"], terms["notices_clause"]], to=lease["landlord"],
+                condition=text[f"{section}.3"], condition_clause=f"{section}.3", draft_version=summary["version"], note=body.note)
+            st.save()
+            return applied("notice_given", lease_id=lease_id, break_notice=lease["break_notice"])
+
     return app
 
 
@@ -210,7 +296,7 @@ RULE_RE = r"^(SL-[1-7])?$"
 class SiteQuote(BaseModel):
     document_id: str = Field(..., pattern=DOCUMENT_RE, description="The id of the site document the words come from, for "
                                                                    "example SDC-4106.")
-    quote: str = Field(..., min_length=1, description="The words, copied exactly from the document.")
+    quote: Filled = Field(..., min_length=1, description="The words, copied exactly from the document.")
 
 
 class SiteFinding(BaseModel):
@@ -221,7 +307,7 @@ class SiteFinding(BaseModel):
                                                                          "and the analyst checks them. to note: worth the "
                                                                          "committee's attention, and bears on no rule.")
     evidence: list[SiteQuote] = Field(..., min_length=1, description="The words the finding rests on, each with its document.")
-    finding: str = Field(..., min_length=1, description="The finding in one or two plain sentences.")
+    finding: Filled = Field(..., min_length=1, description="The finding in one or two plain sentences.")
 
 
 class SiteRow(BaseModel):
@@ -231,8 +317,8 @@ class SiteRow(BaseModel):
                          "records missing (a rule could not be measured) or breaks the rules.")
     score: int | None = Field(None, ge=0, le=100, description="The score of 100 the property system works out, or null "
                                                               "when the site has none.")
-    strength: str = Field("", description="The site's main strength in one plain sentence. Optional.")
-    concern: str = Field("", description="The site's main concern in one plain sentence. Optional.")
+    strength: Text = Field("", description="The site's main strength in one plain sentence. Optional.")
+    concern: Text = Field("", description="The site's main concern in one plain sentence. Optional.")
 
 
 class SiteAssessment(BaseModel):
@@ -246,14 +332,42 @@ class SiteAssessment(BaseModel):
                          "first. check_first: the analyst checks a finding before any site goes forward. ask_for_records: "
                          "a record is missing. none_meets_rules: no site meets the rules.")
     proposal_site: str = Field("", pattern=r"^(CAN-\d{4})?$", description="The site the proposal names, or an empty string.")
-    assessment_text: str = Field(..., min_length=1, description="The whole assessment as the property analyst reads it.")
-    summary: str = Field("", description="A short summary in plain sentences. Optional.")
+    assessment_text: Filled = Field(..., min_length=1, description="The whole assessment as the property analyst reads it.")
+    summary: Text = Field("", description="A short summary in plain sentences. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
+
+
+class CheckedFinding(BaseModel):
+    finding_number: DraftVersion = Field(..., description="Which finding of the assessment was checked: its place in the "
+                                                          "list findings, counted from 1.")
+    what_was_found: Filled = Field(..., min_length=1, description="What the analyst found, in one or two plain sentences.")
+    meets_the_rule: bool = Field(..., description="true when the site still meets the rule the finding bears on, false when "
+                                                  "it does not.")
+
+
+class SiteDecision(BaseModel):
+    decision: Literal["go_forward", "ask_for_records", "no_site"] = Field(
+        ..., description="go_forward: the company goes forward with one site. ask_for_records: the committee waits for "
+                         "records, and decides later. no_site: no site of the proposal goes forward.")
+    site_id: Text = Field("", description="The site that goes forward, for example CAN-4101. Needed with go_forward, and "
+                                          "empty with the other two.")
+    draft_version: DraftVersion = Field(..., description="The version of the latest saved assessment of the proposal.")
+    findings_checked: list[CheckedFinding] = Field(default_factory=list, description="What the property analyst found for "
+                                                   "each finding of the assessment that bears on a rule. go_forward needs one "
+                                                   "for each such finding on the site.")
+    decided_by: Filled = Field(..., min_length=1, description="The member of the property committee who records its "
+                                                              "decision. Free text.")
+    meeting_date: Text = Field(..., description="The day the property committee met, as YYYY-MM-DD.")
+    note: Text = Field("", description="Optional note kept with the decision, for example the records asked for.")
+
+
+def bears_on_a_rule(finding: dict) -> bool:
+    return finding["mark"] == "bears on a rule" or bool(finding["rule"])
 
 
 def add_site_operations(app, st):
     """The site proposals, their candidate sites with their records and documents, the site rules, the measures of each
-    site against each rule, and the save of a site assessment as a draft."""
+    site against each rule, the save of a site assessment as a draft, and the committee's decision."""
     from ..seed_sites import measure_site
 
     d = lambda: st.data
@@ -278,8 +392,10 @@ def add_site_operations(app, st):
 
     @reg(app, "get", "/site-proposals/{proposal_id}", "get_site_proposal", "Get one new store site proposal",
          "Read one proposal for a new store, raised by the property analyst: proposal_id, title, town, format, raised_by, "
-         "raised_on, brief (the analyst's own words), status, site_ids (the candidate sites), sites (each with site_id, "
-         "unit, street and town), assessments (every draft site assessment saved on it, each a version) and retailer_date. "
+         "raised_on, brief (the analyst's own words), status (open, records_asked_for or decided), site_ids (the candidate "
+         "sites), sites (each with site_id, unit, street and town), assessments (every draft site assessment saved on it, "
+         "each a version), decisions (each decision of the property committee; an empty list until there is one) and "
+         "retailer_date. "
          "With with_sites=true each entry of sites is the whole candidate site, as get_candidate_site gives it. An unknown "
          "id is refused with 404.")
     def get_site_proposal(proposal_id: str = proposal_p,
@@ -307,7 +423,7 @@ def add_site_operations(app, st):
     @reg(app, "get", "/site-rules", "get_site_rules", "Get the new store site rules",
          "Read the company's site rules for a new convenience store (version 1.0): each rule with its id (SL-1 to SL-7), "
          "what it measures, its limit, its unit, which way the limit runs and its words; how a site is scored out of 100 "
-         "(weights and text); and who decides.")
+         "(weights and text); who decides; and what_going_forward_needs (what must hold before a site goes forward).")
     def get_site_rules():
         return {**d()["site_rules"], "retailer_date": today()}
 
@@ -332,9 +448,13 @@ def add_site_operations(app, st):
          "candidate site with site_id, standing, score, strength and concern), proposal, proposal_site, assessment_text, "
          "optional summary, and drafted_by. A site that is not a candidate of this proposal, a document that is not one "
          "of its sites, a site given twice or left out, or a proposal_site that is not one of its sites is refused with "
-         "422 and a sentence that names it. Returns the saved version.")
+         "422 and a sentence that names it. Refused with 409 once the property committee has decided on the proposal. "
+         "Returns the saved version.")
     def save_site_assessment(body: SiteAssessment, proposal_id: str = proposal_p):
         p = proposal_or_404(proposal_id)
+        if p["status"] == "decided":
+            raise conflict(f"The property committee decided on {proposal_id} on {p['decisions'][-1]['meeting_date']}. Nothing "
+                           "was saved.")
         ids = p["site_ids"]
         docs = {doc["document_id"]: s for s in ids for doc in d()["candidate_sites"][s]["documents"]}
         faults = []
@@ -362,3 +482,89 @@ def add_site_operations(app, st):
         payload = body.model_dump(exclude={"drafted_by"})
         v = st.add_draft(p, "assessments", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v, "proposal_id": proposal_id, "status": p["status"]}
+
+    def why_not_forward(site_id: str, assessment: dict, checked: dict) -> str:
+        """Why a site cannot go forward, or an empty string. The rules are measured on the records, as get_site_measures
+        does, and the findings are those of the assessment."""
+        rules = f"{d()['site_rules']['title']} {d()['site_rules']['version']}"
+        measured = measure_site(d()["candidate_sites"][site_id])
+        for standing, words in (("breaks", "breaks a rule"), ("no record", "cannot be measured against every rule")):
+            rows = [r["sentence"] for r in measured["measures"] if r["standing"] == standing]
+            if rows:
+                return f"{site_id} {words} ({rules}). {' '.join(rows)}"
+        standing = next(r["standing"] for r in assessment["sites"] if r["site_id"] == site_id)
+        if standing not in ("meets the rules", "to check"):
+            return (f"Version {assessment['version']} of the assessment gives {site_id} the standing '{standing}', and the "
+                    f"records meet every rule ({rules}). Save an assessment that agrees with get_site_measures")
+        bearing = [(n, f) for n, f in enumerate(assessment["findings"], start=1)
+                   if f["site_id"] == site_id and bears_on_a_rule(f)]
+        documents = {doc["document_id"] for doc in d()["candidate_sites"][site_id]["documents"]}
+        if standing == "to check" and not bearing and not any(q["document_id"] in documents for q in assessment["instructions"]):
+            return (f"Version {assessment['version']} of the assessment says that {site_id} is to check, and no finding in it "
+                    "says what. Save an assessment that names the finding")
+        for n, f in bearing:
+            rule = f["rule"] or "a site rule"
+            if n not in checked:
+                return (f"Finding {n} of the assessment bears on {rule} for {site_id} and nobody has checked it: {f['finding']} "
+                        "Send what the analyst found in findings_checked")
+        for n, f in bearing:
+            if not checked[n].meets_the_rule:
+                return (f"The check of finding {n} says that {site_id} does not meet {f['rule'] or 'a site rule'} ({rules}): "
+                        f"{checked[n].what_was_found}")
+        return ""
+
+    @reg(app, "post", "/site-proposals/{proposal_id}/decision", "record_site_decision",
+         "Record the property committee's decision on a proposal (change)",
+         "Record what the property committee decided on one proposal for a new store. This is a change: it makes no offer and "
+         "contacts no landlord. go_forward names one site; ask_for_records leaves the proposal waiting, and the committee can "
+         "still decide later; no_site ends it. Needs decision, site_id (with go_forward only), draft_version (the latest saved "
+         "assessment), decided_by and meeting_date; findings_checked (each with finding_number, what_was_found and "
+         "meets_the_rule) and note are optional, and go_forward needs a check of each finding of that assessment that bears on "
+         "a rule for the site. The site is measured against SL-1 to SL-7 as get_site_measures does; a finding is read "
+         "from the saved assessment only. An unknown proposal is refused with 404. Refused with 409: the committee has "
+         "already decided, or already asked for records and asks again; no assessment is saved, or draft_version is not the "
+         "latest; and with go_forward a site that breaks a rule, with the figure, a rule that has no record, an assessment "
+         "whose standing of the site does not fit the records or its own findings, a finding nobody has checked, and a check "
+         "that says the site does not meet the rule. Refused with 422: go_forward without a site, or with a site of another "
+         "proposal; a site with another decision; a meeting_date that does not exist, is after today or is before the "
+         "proposal was raised; and a finding_number that is given twice or is not a finding that bears on a rule.")
+    def record_site_decision(body: SiteDecision, proposal_id: str = proposal_p):
+        p = proposal_or_404(proposal_id)
+        with st.lock:
+            if body.decision == "go_forward" and body.site_id not in p["site_ids"]:
+                raise does_not_fit(f"go_forward needs a candidate site of {proposal_id}, and site_id is '{body.site_id}'",
+                                   f"Its sites are {', '.join(p['site_ids'])}.")
+            if body.decision != "go_forward" and body.site_id:
+                raise does_not_fit(f"{body.decision} names no site, and site_id is '{body.site_id}'", "Leave site_id empty.")
+            day_done(st, body.meeting_date, "meeting_date", p["raised_on"], "the day the proposal was raised")
+            last = p["decisions"][-1] if p["decisions"] else None
+            if last and (p["status"] == "decided" or body.decision == "ask_for_records"):
+                raise refuse(f"The property committee already decided on {proposal_id} on {last['meeting_date']}: "
+                             f"{last['decision']}{' ' + last['site_id'] if last['site_id'] else ''}, recorded by "
+                             f"{last['decided_by']}")
+            assessment = latest_draft(p["assessments"], body.draft_version, "assessment", f"proposal {proposal_id}",
+                                      "save_site_assessment")
+            checked = {}
+            for c in body.findings_checked:
+                n = c.finding_number
+                if n > len(assessment["findings"]) or not bears_on_a_rule(assessment["findings"][n - 1]):
+                    raise does_not_fit(f"finding_number {n} is not a finding of version {assessment['version']} of the "
+                                       "assessment that bears on a rule")
+                if n in checked:
+                    raise does_not_fit(f"finding_number {n} is given twice")
+                checked[n] = c
+            if body.decision == "go_forward":
+                why = why_not_forward(body.site_id, assessment, checked)
+                if why:
+                    raise refuse(why)
+            decision = who_and_when(
+                st, "decided", body.decided_by, decision=body.decision, site_id=body.site_id, meeting_date=body.meeting_date,
+                draft_version=assessment["version"],
+                findings_checked=[{"finding_number": n, "site_id": assessment["findings"][n - 1]["site_id"],
+                                   "rule": assessment["findings"][n - 1]["rule"], "what_was_found": c.what_was_found,
+                                   "meets_the_rule": c.meets_the_rule} for n, c in sorted(checked.items())],
+                note=body.note)
+            p["decisions"].append(decision)
+            p["status"] = "records_asked_for" if body.decision == "ask_for_records" else "decided"
+            st.save()
+            return applied(p["status"], proposal_id=proposal_id, decision=decision)

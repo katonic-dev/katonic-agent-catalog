@@ -610,7 +610,9 @@ def test_till_rows_totals_filters_and_paging(client):
 def test_a_till_row_names_no_colleague(client):
     for r in all_rows(client):
         assert set(r) == {"row_id", "date", "time", "site_id", "till", "cashier_id", "kind", "amount", "currency", "reason",
-                          "approver_id", "original_receipt", "sale_amount", "discount_percent", "reason_code", "after_payment"}
+                          "approver_id", "original_receipt", "sale_amount", "discount_percent", "reason_code", "after_payment",
+                          "review"}
+        assert r["review"] is None  # until an auditor reviews the row
         assert r["cashier_id"].startswith("C-") and r["cashier_id"][2:].isdigit() and r["currency"] == "USD"
         assert r["approver_id"] == "" or r["approver_id"][:2] in ("M-", "C-")
         assert r["approver_id"] != r["cashier_id"] and r["amount"] > 0
