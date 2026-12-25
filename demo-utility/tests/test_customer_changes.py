@@ -115,7 +115,7 @@ def test_a_request_outside_the_policy_is_for_the_team_leader_with_grounds(client
 def test_a_balance_below_usd_50_is_agreed_by_no_one_and_may_be_declined_by_a_team_leader(client):
     for who in (CARE, LEADER):
         refused(client, decide("PAR-7103"), agree(who, grounds="An exception."), 409, "USD 38.20, below USD 50.00", "PA-1")
-    refused(client, decide("PAR-7103"), decline(CARE), 409, "a team leader decides any other, with grounds (AU-3)")
+    refused(client, decide("PAR-7103"), decline(CARE), 409, "each met or not stated", "a team leader decides any other, with grounds (AU-3)")
     made = send(client, decide("PAR-7103"), decline(grounds="A date to pay was agreed instead."))
     assert made["decision"]["decision"] == "declined" and "arrangement" not in made
     read = get(client, "/arrangement-requests/PAR-7103")
@@ -222,7 +222,7 @@ def test_a_payment_is_not_received_before_the_bill_it_reaches_or_after_the_utili
     refused(client, path, {**PAYMENT, "received_on": "2026-11-18"}, 409, "would reach BIL-5131")
     assert send(client, path, {**PAYMENT, "received_on": "2026-11-18", "amount_usd": 274.34})["applied"] is True
     assert send(client, path, {**PAYMENT, "received_on": issued, "amount_usd": 1})["applied"] is True
-    refused(client, path, {**PAYMENT, "received_on": "2026-12-01"}, 422, "after the utility date")
+    refused(client, path, {**PAYMENT, "received_on": "2026-12-01"}, 409, "after the utility date")
     for odd in ("", "2026-11-31", "2026-11-30T10:00", "2026-11-30T10:00Z", "30 Nov 2026", "20261130", "9999-99-99"):
         refused(client, path, {**PAYMENT, "received_on": odd}, 422, "a date of the calendar")
 

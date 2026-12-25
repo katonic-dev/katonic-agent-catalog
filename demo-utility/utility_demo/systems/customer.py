@@ -811,9 +811,10 @@ def build(ctx: Ctx):
          "amount. The balance, the days past due and the options of an arrangement request follow, because the reads add up the "
          "ledger. The balance is the sum of the bills: an arrangement fee is not part of it, and a payment marks no instalment "
          "as paid. Refused with 404 for an account or a member of staff that is not held. Refused with 422 for an amount that is "
-         "zero, negative, not a number or has more than two decimals, a day that is not a date of the calendar as YYYY-MM-DD or "
-         "is after the utility date, a method that is not one of the four, no staff id, and a field that is missing or not known. "
-         "Refused with 409 when the person is neither a care agent nor a billing officer (AU-11); when a payment with the same "
+         "zero, negative, not a number or has more than two decimals, a day that is not a date of the calendar as YYYY-MM-DD, "
+         "a method that is not one of the four, no staff id, and a field that is missing or not known. "
+         "Refused with 409 when the day is after the utility date; when the person is neither a care agent nor a billing officer "
+         "(AU-11); when a payment with the same "
          "reference is already recorded on any account; when no reference is given and the account already has a payment of the "
          "same amount, day and method, since only a reference tells the two apart; when the account owes nothing; when the amount "
          "is more than the balance (exactly the balance is taken); and when the payment was received before a bill it would "
@@ -826,7 +827,7 @@ def build(ctx: Ctx):
                 raise decisions.refused(422, "A payment is an amount in USD of more than zero, with at most two decimals.")
             day = decisions.read_day(body.received_on, "The day the payment was received")
             if day > today_iso:
-                raise decisions.refused(422, f"The payment cannot have been received on {long_date(day)}, after the utility date of "
+                raise decisions.refused(409, f"The payment cannot have been received on {long_date(day)}, after the utility date of "
                                              f"{long_date(today_iso)}.")
             reference = " ".join(decisions.written(body.reference).split())
             who = decisions.holder(st, body.received_by, ("billing officer", "care agent"))
@@ -1168,7 +1169,8 @@ def build(ctx: Ctx):
             if not agree:
                 if not leader:
                     raise decisions.refused(409, f"{who['name']} ({who['staff_id']}) is a care agent. A care agent agrees a request "
-                                                 "that meets every policy rule, and a team leader decides any other, with grounds (AU-3).")
+                                                 "whose policy rules are each met or not stated, and a team leader decides any other, with "
+                                                 "grounds (AU-3).")
                 r["decision"], r["status"] = made, "declined"
                 st.save()
                 return {"applied": True, "kind": "change", "request_id": r["id"], "decision": made,

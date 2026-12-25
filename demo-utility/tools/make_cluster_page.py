@@ -82,10 +82,14 @@ def main() -> str:
     conn_rows = [f"| `Quillmoor demo utility: {s}` | {counts[s]} |" for s in used]
     draft_rows = [f"| `{op}` | {name} |" for op, name in drafts] + \
                  [f"| `{op}` (a look-up sent as a POST; it saves nothing) | {name} |" for op, name in posts_that_read]
+    held_by_agents = {op for op, _ in drafts}
+    unheld = [f"`{o}`" for o, v in sorted(ops.items()) if v["summary"].endswith("(draft)") and o not in held_by_agents]
+    unheld_words = (f" No agent holds {' or '.join(unheld)}, which save{'s' if len(unheld) == 1 else ''} a draft too: no row is needed "
+                    "for it." if unheld else "")
     desks = sorted(p.name for p in (PACK / "desks").glob("*/desk.config.json"))
     return TEMPLATE.format(
         n_agents=n_agents, n_flows=n_flows, n_chats=len(chat_rows), fixed=fixed, flows_passing=flows_passing,
-        chats_passing=chats_passing, starts_done=STARTS_DONE, n_conn=len(used), n_drafts=len(draft_rows), desks=len(desks),
+        chats_passing=chats_passing, starts_done=STARTS_DONE, n_conn=len(used), n_drafts=len(draft_rows), unheld_words=unheld_words, desks=len(desks),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), agent_rows="\n".join(chat_rows),
         flow_rows="\n".join(rows_flows), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used))
@@ -137,7 +141,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-{n_drafts} tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+{n_drafts} of the tools the agents hold save a draft or are a look-up sent as a POST.{unheld_words} Each of the {n_drafts} needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|

@@ -129,13 +129,14 @@ def decided_once(item: dict, field: str = "decision", nothing: str = NOTHING) ->
 
 
 # ------------------------------------------------------------------ the read of the rules, one for each system
-def rules_read(app, ctx: Ctx, system: str) -> None:
-    """Add the read get_<system>_decision_rules to a system: the rules for its changes, and who holds each role."""
+def rules_read(app, ctx: Ctx, system: str, beside: str = "") -> None:
+    """Add the read get_<system>_decision_rules to a system: the rules for its changes, and who holds each role.
+    `beside` says which change of the system is made otherwise than by staff id."""
     st = ctx.store
 
     @reg(app, "get", "/decision-rules", f"get_{system}_decision_rules",
          "Get the rules for deciding in this system, and who holds each role",
-         f"Read who may make each change of the {system} system. items: the rules for deciding that cover this system, each with "
+         f"Read who may make each change of the {system} system that is made by staff id. {beside}items: the rules for deciding that cover this system, each with "
          "its id, a title, the rule in a few sentences, the roles that may act under it (empty where it holds for every "
          "role), the systems it covers and, where it has one, its figure with its unit and which way a value exactly on the "
          "limit falls. staff: the members of staff who hold one of those roles, each with the staff id a change asks for, the "

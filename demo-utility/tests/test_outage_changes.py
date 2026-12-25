@@ -143,10 +143,23 @@ def test_the_time_of_a_step_lies_after_the_start_and_the_last_step_and_not_after
     desk.step("OUT-7001", "06:52", 1)
     desk.step("OUT-7001", "09:40", 1)
     says(desk.step("OUT-7001", "09:39", 1, 409), "before the last step on OUT-7001")
-    desk.step("OUT-7001", "09:40", 1)
+    desk.step("OUT-7001", "09:40", 1, action="FUS-1212 closed")
     says(desk.step("OUT-7001", desk.at("00:00", -1), 1, 409), "after the utility date 30 Nov 2026")
     says(desk.step("OUT-7001", "9999-12-31T23:59", 1, 409), "after the utility date")
     desk.step("OUT-7001", "23:59", 409)
+
+
+def test_the_same_step_sent_again_is_refused_and_a_step_that_differs_is_taken(desk):
+    same = {"action": "FUS-1212 closed.", "device_id": "FUS-1212"}
+    desk.step("OUT-7001", "09:40", 100, **same)
+    says(desk.step("OUT-7001", "09:40", 100, 409, **same), "is already recorded on OUT-7001", "FUS-1212 closed", "09:40")
+    says(desk.step("OUT-7001", "09:40", 100, 409, action=" fus-1212  Closed ", device_id="fus-1212"), "already recorded")
+    assert len(desk.get("/outages/OUT-7001")["restoration_steps"]) == 1
+    desk.step("OUT-7001", "09:40", 99, **same)
+    desk.step("OUT-7001", "09:40", 100, action="FUS-1212 closed")
+    desk.step("OUT-7001", "09:40", 1, action="FUS-1213 closed", device_id="FUS-1212")
+    assert desk.step("OUT-7001", "09:41", 100, **same)["customers_still_off"] == 12
+    says(desk.step("OUT-7001", "09:40", 100, 409, **same), "already recorded")
 
 
 def test_the_last_customers_are_not_back_before_the_last_entry_on_the_record(desk):
@@ -253,6 +266,21 @@ def test_an_estimate_60_minutes_from_the_one_customers_were_told_needs_no_update
     assert desk.rows("OUT-7001")[-1] == (None, "NR-3", "due now")
 
 
+def test_a_move_of_one_minute_and_of_none_read_right(desk):
+    desk.estimate("OUT-7001", "12:30", "08:20")
+    done = desk.estimate("OUT-7001", "12:31", "08:25")
+    assert done["moved_minutes_from_the_one_before"] == 1 and "It is 1 minute later than the one before." in done["message"]
+    assert ": 1 minute later." in desk.case("OUT-7001")["estimates_worked_out"][-1]["sentence"]
+    assert "It is 1 minute earlier than the one before." in desk.estimate("OUT-7001", "12:30", "08:30")["message"]
+    done = desk.estimate("OUT-7001", "12:30", "08:35")
+    assert done["moved_minutes_from_the_one_before"] == 0 and "It is the same as the one before." in done["message"]
+    assert "given again at 08:35, the same as the one before" in desk.case("OUT-7001")["estimates_worked_out"][-1]["sentence"]
+    assert "1 minute after the start" in desk.call("OUT-7001", "UP-4105", "06:53")["message"]
+    desk.step("OUT-7001", "12:31", 412)
+    whole = json.dumps([desk.case("OUT-7001"), desk.timeline("OUT-7001")])
+    assert " 1 minutes" not in whole and " 0 minutes later" not in whole and "came back at 12:31, 1 minute after the estimate" in whole
+
+
 def test_a_long_move_in_two_short_ones_still_asks_for_an_update(desk):
     desk.draft("OUT-7001")
     desk.send("OUT-7001")
@@ -335,6 +363,64 @@ def test_a_send_on_the_other_kinds_of_outage(desk, oid, customers, left):
         assert desk.case(oid)["rule_measures"][0]["term_missed"] is True
     if oid == "OUT-7008":
         assert "inside the term, whose last day is 4 Dec 2026" in desk.case(oid)["rows"][0]["sentence"]
+
+
+def one_notice(desk, oid, who, rule, template):
+    """Save and send a set of one written notice."""
+    row = {"who_is_told": who, "how": "text message", "rule_id": rule, "mark": "due now", "template_id": template, "notice_text": "Supply is off."}
+    desk.post(f"/outages/{oid}/notices", {"rows": [row], "proposal": "for the duty manager to approve and send"})
+    desk.send(oid)
+    return desk.get(f"/outages/{oid}")["notices_sent"][-1]
+
+
+def test_a_notice_to_one_customer_leaves_the_area_notice_due(desk):
+    for oid, who, rule, template in (("OUT-7001", "UP-4101", "NR-3", "TPL-U1"), ("OUT-7006", "UP-4122", "NR-4", "TPL-U2")):
+        before = desk.rows(oid)
+        assert before[-1] == (None, rule, "due now")
+        note = one_notice(desk, oid, f"{who} the customer who asked", rule, template)
+        assert (note["usage_point_id"], note["customers"]) == (who, 1) and desk.rows(oid) == before
+        desk.draft(oid)
+        desk.send(oid)
+        assert desk.rows(oid)[-1] == (None, rule, "no notice needed")
+    assert "to 1 customer by" in json.dumps(desk.timeline("OUT-7001"))
+
+
+def test_the_estimate_customers_were_last_told_is_the_one_told_to_the_area(desk):
+    desk.draft("OUT-7001")
+    desk.send("OUT-7001")
+    desk.estimate("OUT-7001", "12:31", "10:00")
+    one_notice(desk, "OUT-7001", "UP-4101 the customer who asked", "NR-3", "TPL-U1")
+    assert desk.rows("OUT-7001")[-1] == (None, "NR-3", "due now")
+    # with a first estimate, one customer told of it does not stand for the area either
+    one_notice(desk, "OUT-7006", "UP-4122", "NR-4", "TPL-U2")
+    done = desk.estimate("OUT-7006", "12:00", "08:30")
+    assert done["notice_due"] == "first notice" and "no notice to the area is recorded" in done["message"]
+
+
+@pytest.mark.parametrize("oid", ["OUT-7001", "OUT-7005", "OUT-7006", "OUT-7008"])
+def test_the_same_notices_saved_again_are_not_sent_again(desk, oid):
+    rows = desk.draft(oid)["rows"]
+    desk.send(oid)
+    before = desk.get(f"/outages/{oid}")["notices_sent"]
+    desk.post(f"/outages/{oid}/notices", {"rows": rows, "proposal": "for the duty manager to approve and send"})
+    says(desk.send(oid, 409), "Every written notice of version 2", oid, end="Nothing was sent or changed.")
+    assert desk.get(f"/outages/{oid}")["notices_sent"] == before and len(desk.get(f"/outages/{oid}/notices")["notice_sets_sent"]) == 1
+
+
+def test_a_set_that_tells_customers_something_else_is_sent(desk):
+    rows = desk.draft("OUT-7001")["rows"]
+    desk.send("OUT-7001")
+    for estimate, given in (("13:00", "10:00"), ("11:30", "10:30")):  # the second goes back to the estimate of the first notice
+        desk.estimate("OUT-7001", estimate, given)
+        desk.post("/outages/OUT-7001/notices", {"rows": rows, "proposal": "for the duty manager to approve and send"})
+        desk.send("OUT-7001")
+        assert desk.get("/outages/OUT-7001")["notices_sent"][-1]["estimated_restoration"] == desk.at(estimate)
+    # one of the two written notices of OUT-7005 is on record, the other is not
+    letters = desk.draft("OUT-7005")["rows"]
+    desk.post("/outages/OUT-7005/notices", {"rows": letters[:1], "proposal": "for the duty manager, a notice term is missed"})
+    desk.send("OUT-7005")
+    desk.send("OUT-7005", draft_version=1)
+    assert {r[2] for r in desk.rows("OUT-7005") if r[1] == "NR-1"} == {"no notice needed"}
 
 
 def test_a_set_is_not_sent_once_the_outage_is_restored(desk):
@@ -436,6 +522,13 @@ def test_the_changes_answer_over_mcp_and_say_what_they_are(desk):
 def test_the_rules_for_deciding_name_the_control_room_engineer(desk):
     read = desk.get("/decision-rules")
     assert "AU-12" in [r["id"] for r in read["items"]] and ENGINEER in [p["id"] for p in read["staff"]]
+
+
+def test_the_read_of_the_rules_says_which_change_takes_a_name(desk):
+    docs = {s: desk.client.get(f"/{s}/openapi.json", headers=H).json()["paths"]["/decision-rules"]["get"]["description"]
+            for s in ("network", "outage", "assets", "meter", "customer")}
+    assert all("made by staff id" in text for text in docs.values())
+    assert [s for s, text in docs.items() if "send_outage_notices" in text and "duty manager" in text] == ["outage"]
 
 
 def test_the_page_of_the_system_holds_the_changes_and_their_figures():
