@@ -4,7 +4,7 @@ complainant wrote them (or as the complaints office wrote them down from a call)
 
 A complaint holds who made it (the patient, someone on the patient's behalf, or no one named), how it reached the
 organisation, whether the patient's written consent is on file where someone else complains for them, and its text. No
-acknowledgement has been sent on any of them.
+acknowledgement has been sent on any of them. The arrival complaint-received adds one complaint from CMP-9470 upward.
 
 A date is counted from the organisation date (30 Nov 2026).
 """
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import add_working_days, d_ago, long_date
 
 TOPICS = ("care and treatment", "communication", "waiting and appointments", "staff attitude", "property and facilities",
           "billing")
@@ -69,6 +69,48 @@ def complaint_records(today: date) -> list[dict]:
              "The ticket machine in the main car park has been broken for two weeks. There is no sign telling visitors "
              "where else they can pay."),
     ]
+
+
+def day_whose_last_date_is_near(today: date, n: int) -> str:
+    """The latest day whose nth working day after it is the organisation date, or the first working day after that date where
+    it is not a working day itself: a clock of n working days that starts on it is on its last date."""
+    last = add_working_days(d_ago(today, 1), 1)
+    k = 0
+    while add_working_days(d_ago(today, k), n) > last:
+        k += 1
+    return d_ago(today, k)
+
+
+# ------------------------------------------------------------------ the arrival
+COMPLAINT_TEMPLATES = [
+    # received by, complainant, relationship, patient, consent on file, whether it is on its last day, text
+    ("web form", "Jesper Kaine", "the patient", "PAT-1175", None, False,
+     "I was given two different times for the same scan. The letter said the morning and the text message said the afternoon. "
+     "Please tell me which one was right and why it happened."),
+    ("email", "Cordelia Ellerby", "daughter", "PAT-1174", True, False,
+     "My mother, Maud Ellerby, was told her test results would come within a week. It has been a month and nobody has been in "
+     "touch. When I phoned I was passed to three different people."),
+    ("letter", "Bettina Crewe", "the patient", "PAT-1178", None, True,
+     "The lift at the clinic was out of use on the day of my appointment. I use a stick and had to climb two flights of stairs. "
+     "I would like to know when it will be repaired."),
+    ("phone", "Magnus Ince", "brother", "PAT-1189", False, False,
+     "My brother, Barnaby Ince, was given a medicine that his notes say he is allergic to. His face and hands swelled up. "
+     "I want to know how this was allowed to happen."),
+]
+
+
+def _complaint_received(store, n: int):
+    today = store.settings.health_today
+    complaints = store.data.setdefault("ql_complaints", {})
+    by, complainant, relationship, patient, consent, last_day, text = COMPLAINT_TEMPLATES[n % len(COMPLAINT_TEMPLATES)]
+    received = day_whose_last_date_is_near(today, ACKNOWLEDGE_WORKING_DAYS) if last_day else today.isoformat()
+    cid = store.next_free("complaint", 9470, complaints, lambda k: f"CMP-{k}")
+    complaints[cid] = _cmp(cid, received, by, complainant, relationship, patient, consent, text)
+    return cid, (f"A complaint was logged: {cid}, by {by} from {complainant}, received on {long_date(received)}. Prepare the "
+                 f"acknowledgement of complaint {cid}.")
+
+
+EVENTS = {"complaint-received": _complaint_received}
 
 
 def build_complaints(today: date) -> dict:

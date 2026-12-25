@@ -1,6 +1,6 @@
 """The quality system: incident reports with the incident framework, audit samples with the audit standards, credentialing
 files with the privileges register and the privileges rules, and the patient and staff guide. Every right answer of
-scenarios/quality.md proved against the service, every refusal, the limits, reset and the two arrivals."""
+scenarios/quality.md proved against the service, every refusal, the limits, reset and the arrivals of a report and of a request."""
 import copy
 from datetime import date
 from pathlib import Path
@@ -21,6 +21,8 @@ ALL_OPS = {"get_incident_framework", "list_incident_reports", "get_incident_repo
            "get_complaints_procedure", "list_complaints", "get_complaint_acknowledgement_check", "list_complaint_acknowledgements", "save_complaint_acknowledgement",
            # Medical Device Recall Check
            "get_recall_rules", "list_devices", "list_recall_notices", "get_device_recall_check", "list_device_recall_checks", "save_device_recall_check"}
+CHANGES = {"decide_privileges_request", "set_incident_harm_level", "record_candour_conversation", "send_board_report",
+           "send_complaint_acknowledgement"}
 DRAFTS = {"save_incident_review", "save_audit_check", "save_credentialing_check", "save_complaint_acknowledgement", "save_device_recall_check"}
 CLOSE = "for the patient safety manager, review and close"
 
@@ -76,9 +78,10 @@ def test_a_last_date_that_passed_at_a_weekend_is_given_without_a_count():
 def test_the_operations_and_their_summaries(client):
     doc = client.get("/quality/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
-    assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS
+    assert set(ops) == ALL_OPS | CHANGES
+    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | CHANGES
     assert all(ops[n][1].endswith("(draft)") for n in DRAFTS)
+    assert all(ops[n][1].endswith("(change)") for n in CHANGES)
 
 
 def test_the_rules(client):
