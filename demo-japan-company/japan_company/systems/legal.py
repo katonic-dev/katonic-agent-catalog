@@ -34,7 +34,7 @@ from ..seed_legal import (ACCEPT, ACCEPTABLE, ALTERNATIVE, ANSWERED, ASK, BEYOND
                           USE_STANDARD, band_text, later_version)
 from ..seed_registry import counterparty_of, employee_of, entity_of, named
 from .action_shared import (Note, StaffId, VersionNumber, Words, acted, applied, head_of, note_for_open_points,
-                            only_department, refuse, saved_version, staff_or_404, who)
+                            only_department, open_points, refuse, saved_version, staff_or_404, who)
 from .text_shared import as_held, clean_choice, joined, received_only
 
 KEY = "legal"
@@ -411,6 +411,16 @@ def build(ctx: Ctx):
                          "である項目を除くすべての項目と、基準にない条項のそれぞれに答えます", done)
         return [out[p] for p in points if p in out]
 
+    def note_written_after(c: dict, v: dict, done: str) -> None:
+        """Refuses a saved reply when a review saved after it holds a finding to settle: its note was written before that
+        finding was there, so it cannot say how the finding was settled."""
+        counts = {x["version"]: open_points(x) for x in c.get(DRAFTS_FIELD) or [] if x["version"] > v["last_review_version"]}
+        found = [n for n, count in counts.items() if count]
+        if found:
+            raise refuse(f"第{v['version']}版の回答案の note は、{joined([f'第{n}版' for n in found])}の契約レビューメモより前に書かれています。"
+                         f"そのメモには、文面の確認が必要な指摘が{sum(counts.values())}件あります。KST-2 により、どのように確認したかを "
+                         "note に書いて、回答案を保存し直してください", done)
+
     def record_as_held(ident: str) -> dict | None:
         prefix = ident.split("-")[0]
         if prefix == "MNC":
@@ -552,7 +562,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/contracts/{contract_id}/replies", "list_contract_replies", "契約書に保存された相手方への回答案の一覧",
          "契約書1件に保存された相手方への回答案を、保存した順にすべて読み取ります。各版に、版番号、作成者、保存日時、根拠とした契約"
-         "レビューメモの版番号、各行（項目の番号と名称、保存時に照合した区分、答え方、文言）、送付状の文面、確認の内容（note。社内の"
+         "レビューメモの版番号、保存したときの最新の契約レビューメモの版番号、各行（項目の番号と名称、保存時に照合した区分、答え方、文言）、送付状の文面、確認の内容（note。社内の"
          "記録で、相手方には示しません）、sent に送信した社員と日付を示します。送信していない版の sent は空です。契約書の状態も示し"
          "ます。保存がない場合は、空の一覧と一文の説明を返します。登録のない番号には 404 を返し、その番号を示します。読み取りのみです。")
     def list_contract_replies(contract_id: str = cid_p):
@@ -584,7 +594,8 @@ def build(ctx: Ctx):
             note_for_open_points(c, DRAFTS_FIELD, version, body.note, "契約レビューメモ", done)
             holder = replies_of(c)
             d().setdefault("lg_replies", {})[holder["id"]] = holder
-            v = st.add_draft(holder, REPLIES, {"contract_id": c["id"], "review_version": version["version"], "lines": lines,
+            v = st.add_draft(holder, REPLIES, {"contract_id": c["id"], "review_version": version["version"],
+                                               "last_review_version": c[DRAFTS_FIELD][-1]["version"], "lines": lines,
                                                "cover": body.cover, "note": body.note, "sent": None}, body.drafted_by)
             return {"applied": True, "kind": "draft", "contract_id": c["id"], "draft": v,
                     "message": f"第{v['version']}版の回答案（回答{len(lines)}件）を {c['id']} に下書きとして保存しました。相手方には送信していません。"}
@@ -595,7 +606,7 @@ def build(ctx: Ctx):
          "合意、署名、押印はしません。次の場合は断り、何も送信しません。登録のない契約書または社員の番号は 404。リクエストに誤りがあるとき、"
          "社員番号が空欄のときは 422。次は 409（KST-1、KST-2）：回答済の契約書、改定版が届いた契約書、示した版の回答案がないとき、"
          "照合し直した結果、回答案が KST-1 を満たさないとき、回答案が示した版またはそれより後の版のメモに要確認または文中の指示の"
-         "指摘があるのに回答案の note が空欄のとき、基準外の条項または相手方との未解決の係争がある契約書での法務部長以外の者、"
+         "指摘があるのに回答案の note が空欄のとき、回答案より後に保存されたメモにその指摘があるとき（回答案を保存し直します）、基準外の条項または相手方との未解決の係争がある契約書での法務部長以外の者、"
          "法務部以外の者。")
     def send_contract_reply(body: Sending, contract_id: str = cid_p):
         done = "送信"
@@ -608,6 +619,7 @@ def build(ctx: Ctx):
             review = saved_version(c, DRAFTS_FIELD, v["review_version"], "契約レビューメモ", done)
             note_for_open_points(c, DRAFTS_FIELD, review, v["note"], "契約レビューメモ", done,
                                  "note に書いて、回答案を保存し直してください")
+            note_written_after(c, v, done)
             worked, department = whole(c)["added_by_the_company"], procedure("KST-2")["department"]
             beyond = [f"{m['topic']}（{m['title']}）" for m in worked["topic_measures"] if m["standing"] == BEYOND]
             disputes, head = [x["id"] for x in worked["open_disputes"]], head_of(d(), department)

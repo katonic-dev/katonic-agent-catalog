@@ -294,6 +294,26 @@ def test_a_finding_saved_after_the_reply_is_settled_before_it_is_sent(client):
     made(client, path("MNC-3101", "replies/send"), sending(version=2))
 
 
+@pytest.mark.parametrize("ident", ["MNC-3101", "MNC-3102", "MNC-3103", "MNC-3104", "MNC-3105"])
+def test_a_note_written_before_a_later_finding_does_not_settle_it(client, ident):
+    by = HEAD if ident in SENT_BY_HEAD else OFFICER
+    reviewed(client, ident, OPEN, ["要確認"])
+    first = made(client, path(ident), reply(ident, note="第1版の指摘を確認しました。"), kind="draft")["draft"]
+    assert first["last_review_version"] == 1
+    was = held(client)
+    reviewed(client, ident)  # a later review with nothing to settle leaves the reply as it is
+    made(client, path(ident, "replies/send"), sending(by))
+    put_back(client, was)
+    reviewed(client, ident, OPEN, ["文中の指示"])
+    refused(client, path(ident, "replies/send"), sending(by),
+            says=["第1版の回答案の note は、第2版の契約レビューメモより前に書かれています。", "指摘が1件あります。KST-2 により",
+                  "回答案を保存し直してください"])
+    # the reply saved again may still name the first review: it was saved when the second was there
+    again = made(client, path(ident), reply(ident, note="第1版と第2版の指摘を確認しました。"), kind="draft")["draft"]
+    assert (again["review_version"], again["last_review_version"]) == (1, 2)
+    made(client, path(ident, "replies/send"), sending(by, 2))
+
+
 def test_there_is_nothing_to_send_before_a_reply_is_saved(client):
     reviewed(client, "MNC-3101")
     refused(client, path("MNC-3101", "replies/send"), sending(), says="MNC-3101 に第1版の回答案はありません。まだ1件も保存されていません。")
