@@ -199,6 +199,20 @@ def test_every_kind_of_arrival_has_a_system_and_makes_one_new_record(client, sto
     assert client.post("/admin/simulate/no-such-kind", headers=H).status_code == 404
 
 
+@pytest.mark.parametrize("path, row, proposal", [
+    ("/legal/contracts/RNC-3101/reviews", {"topic": "HYR-1", "mark": "標準立場"}, "交法務專員：各條款均為標準立場"),
+    ("/finance/claims/FYD-5101/reviews", {"item": "第1行", "mark": "符合制度"}, "交財務專員：各項均符合費用報銷辦法"),
+    ("/office/documents/WSD-4101/checks", {"check": "WSR-1", "mark": "符合規定"}, "交行政部文書專員：各項校核均符合公文處理規定"),
+])
+@pytest.mark.parametrize("field", ["summary", "drafted_by", "what_the_records_show"])
+def test_a_save_with_half_an_emoji_is_refused_and_the_drafts_can_still_be_read(client, path, row, proposal, field):
+    body = {"rows": [{**row, "what_the_records_show": "x"}], "proposal": proposal, "summary": "測試。"}
+    (body["rows"][0] if field == "what_the_records_show" else body)[field] = "\ud83d"
+    r = client.post(path, content=json.dumps(body), headers={**H, "Content-Type": "application/json"})
+    assert r.status_code == 422 and r.json()["detail"].startswith("請求無效，未儲存任何內容。")
+    assert client.get(path, headers=H).json()["count"] == 0
+
+
 def test_an_id_the_system_does_not_hold_answers_404_in_chinese_and_saves_nothing(client):
     for path in ("/legal/contracts/RNC-3199", "/legal/contracts/RNC-3199/review", "/registry/counterparties/RNP-299",
                  "/registry/employees/RNE-9999"):

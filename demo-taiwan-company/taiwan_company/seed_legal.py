@@ -1,5 +1,6 @@
 """Seed of the legal system (法務): the contract clause playbook (合約條款手冊) HYR-1 to HYR-8, the disputes (爭議案件)
-RNZ-, and the contracts received from counterparties for review (待審閱合約) RNC-.
+RNZ-, the contracts received from counterparties for review (待審閱合約) RNC-, and the procedure (合約作業程序) HYC-1 to
+HYC-4 for the reply to a contract and its release for the seal.
 
 A contract is held as received: its kind (採購合約 or 銷售合約), the group entity that signs it, the counterparty, who
 asked for the review and when it arrived, the total its body states, each clause with the playbook topic and the
@@ -15,6 +16,7 @@ from __future__ import annotations
 import copy
 from datetime import date
 
+from .seal_records import APPROVALS
 from .seed_common import at, d_ago
 
 SYSTEM = "legal"
@@ -76,6 +78,23 @@ PLAYBOOK = [
                    BEYOND: "本公司的智慧財產權或履約中產生的智慧財產權歸對方所有。"},
      "wording": {PURCHASE: "雙方各自保留其在本合約簽訂前已擁有的智慧財產權，本合約不發生任何智慧財產權的轉讓。",
                  SALE: "雙方各自保留其在本合約簽訂前已擁有的智慧財產權，本合約不發生任何智慧財產權的轉讓。"}},
+]
+
+# ---------------------------------------------------------------- the procedure for the reply and the release
+PROCEDURES = [
+    {"id": "HYC-1", "title": "回覆", "figures": {},
+     "says": "回覆應以已儲存的審閱意見為依據，並對每個非標準立場的主題及每個手冊未涉及的條款各表明一次意見。正文與附件不一致的，"
+             "只能請對方確認。缺少必備條款的，不得接受。依標準措辭回覆的，採用手冊所列的措辭；手冊未涉及的條款沒有標準措辭。"
+             "審閱意見的發現標有需關注或文中指令的，應寫明處理理由。"},
+    {"id": "HYC-2", "title": "送出", "figures": {},
+     "says": "回覆由法務部人員送出，同一版本以一次為限。接受超出底線的條款，或與交易對方有未結爭議的，由法務部主管送出。"},
+    {"id": "HYC-3", "title": "核准用印", "figures": {},
+     "says": "合約經最後送出的回覆全部接受，且沒有缺少必備條款、沒有正文與附件不一致的，由法務部主管核准用印。接受超出底線的條款，"
+             "或回覆由法務部主管送出的，由總經理核准。核准人不得為該回覆的送出人。與交易對方有未結爭議，或審閱意見的發現標有"
+             "需關注或文中指令的，應寫明核准理由。核准用印不代表合約已簽署或已蓋章。"},
+    {"id": "HYC-4", "title": "修正版", "figures": {},
+     "says": "交易對方送來修正版的，以最後收到的版本為準，回覆、送出和核准用印均以該版本為之。同一合約的各版本以核准用印一次為限；"
+             "核准用印之後，不得再儲存或送出回覆。"},
 ]
 
 
@@ -218,12 +237,16 @@ DISPUTES = [
 
 DRAFTS_FIELD = "review_drafts"
 
+# What the legal department does with a contract. Each set is kept by contract id, oldest entry first, and starts empty.
+REPLIES, SENT, REVISIONS = "lg_replies", "lg_sent_replies", "lg_revisions"
+WAITING, REPLIED, RELEASED = "待審閱", "已回覆", "已核准用印"
+
 
 def contract_record(today: date, row) -> dict:
     cid, title, kind, entity, cp, by, days, clock, total, clauses, lines, note, cover = row
     return {
         "id": cid, "title": title, "kind": kind, "entity_id": entity, "counterparty_id": cp, "requested_by": by,
-        "received_at": at(today, days, clock), "status": "待審閱", "currency": "新臺幣", "total_in_body": float(total),
+        "received_at": at(today, days, clock), "status": WAITING, "currency": "新臺幣", "total_in_body": float(total),
         "clauses": copy.deepcopy(clauses),
         "annex": {"title": "附件一 報價明細", "lines": copy.deepcopy(lines), "note": note},
         "cover_letter": {"from": cp, "dated": d_ago(today, days), "says": cover},
@@ -238,11 +261,13 @@ def build(today: date) -> dict:
                             "closed_on": d_ago(today, c) if c is not None else None, "handled_by": h, "says": says}
                         for i, cp, m, s, o, c, h, says in DISPUTES},
         "lg_contracts": {row[0]: contract_record(today, row) for row in CONTRACTS},
+        "lg_procedures": {p["id"]: copy.deepcopy(p) for p in PROCEDURES},
+        REPLIES: {}, SENT: {}, REVISIONS: {}, APPROVALS: {},
     }
 
 
 def counts(d: dict) -> dict:
-    return {"待審閱合約": sum(1 for c in d.get("lg_contracts", {}).values() if c.get("status") == "待審閱")}
+    return {"待審閱合約": sum(1 for c in d.get("lg_contracts", {}).values() if c.get("status") == WAITING)}
 
 
 # ---------------------------------------------------------------- arrivals
@@ -262,4 +287,23 @@ def _contract_received(store, n: int):
     return ident, f"合約 {ident}（{row[1]}）已收到，待法務審閱。"
 
 
-EVENTS = {"contract-received": _contract_received}
+REVISED, REVISED_TOTAL = "RNC-3104", 6600000
+
+
+def _contract_revised(store, n: int):
+    """The counterparty of RNC-3104 sends a corrected version under the next free id: the body states the annex's sum,
+    the annex and its note are as they were. RNC-3104 is kept as received, and lg_revisions holds the link."""
+    today = store.settings.company_today
+    data = store.data.setdefault("lg_contracts", {})
+    ident = store.next_free("contract", FIRST_ARRIVAL, data, lambda k: f"RNC-{k}")
+    row = list(next(r for r in CONTRACTS if r[0] == REVISED))
+    first = {**row[9][0], "figures": {"total": REVISED_TOTAL}, "text": row[9][0]["text"].replace("6,400,000", "6,600,000")}
+    row[0], row[6], row[8], row[9] = ident, 0, REVISED_TOTAL, [first, *row[9][1:]]
+    row[12] = "隨函檢附貨架採購及安裝合約修正版，第一條的合約總價已更正為新臺幣6,600,000元，附件一維持原樣，請審閱。"
+    data[ident] = contract_record(today, tuple(row))
+    store.data.setdefault(REVISIONS, {}).setdefault(REVISED, []).append(
+        {"contract_id": ident, "received_on": today.isoformat()})
+    return ident, f"合約 {ident}（{row[1]}）已收到，為 {REVISED} 的修正版，待法務審閱。"
+
+
+EVENTS = {"contract-received": _contract_received, "contract-revised": _contract_revised}

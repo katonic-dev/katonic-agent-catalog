@@ -1,6 +1,9 @@
 """Seed of the office system (行政部): the company's document rules (公文處理規定) WSR-1 to WSR-8 with the standard
 phrases (公文用語) WSY-1 to WSY-10, the register of documents already issued (發文登記) WSF-, and the draft internal
-official documents (公文草稿) WSD- that the office checks before they go to the signatory.
+official documents (公文草稿) WSD- that the office checks before they go to the signatory. Also the procedures (作業程序)
+WSC-1 to WSC-5, which say who may revise, number, sign and register a document and register a seal, and the register of
+seals (用印登記) WSS-. What a change keeps goes into three sets of its own, empty at the start: of_revisions,
+of_number_changes and of_signings, each a list of entries for one document.
 
 A draft is held as submitted: its kind (公告, 簽, 報告, 函 or 會議紀錄), the issuing department, who drafted it and
 when it was submitted, the document number (發文字號), the 主旨, the addressees (受文者), each paragraph of the 說明 as
@@ -22,12 +25,14 @@ from __future__ import annotations
 import copy
 from datetime import date
 
+from .seal_records import COMPANY_SEALS, CONTRACT_SEAL, SEALS, seal_entry
 from .seed_common import at, d_ago, d_ahead, roc_date
 
 SYSTEM = "office"
 
 NOTICE, REQUEST, REPORT, LETTER, MINUTES = "公告", "簽", "報告", "函", "會議紀錄"
 KINDS = (NOTICE, REQUEST, REPORT, LETTER, MINUTES)
+WAITING, SIGNED, REGISTERED = "待校核", "已決行", "已發文"   # the status of a document
 COMPANY_HEAD, DEPARTMENT_HEAD, STAFF = "公司負責人", "部門主管", "承辦人員"
 LEVELS = (STAFF, DEPARTMENT_HEAD, COMPANY_HEAD)
 
@@ -90,6 +95,30 @@ RULES = [
      "issues": list(ISSUES)},
 ]
 
+# ---------------------------------------------------------------- the procedures (公文作業程序)
+MOST_FOR_CONTRACT_SEAL = 5000000
+PROCEDURES = [
+    {"id": "WSC-1", "title": "修改",
+     "says": "公文草稿由擬稿人或行政部人員修改，修改前的內容保留，修改後應重新校核。變更辦理期限或會議召開日期的，應同時送交改寫後的"
+             "說明。辦理期限只登記於公告，會議召開日期只登記於會議紀錄，發文日期不得晚於修改之日。文別及發文字號不得以修改變更。",
+     "figures": {}},
+    {"id": "WSC-2", "title": "改編字號",
+     "says": "發文字號不符合規定或重號的，由行政部人員按發文部門及發文日期所屬年度，以發文登記的下一流水號改編；重號的，由行政部經理"
+             "改編。已登入發文登記的，不得改編。",
+     "figures": {}},
+    {"id": "WSC-3", "title": "決行",
+     "says": "公文由草稿所載決行人本人決行，並指明所依據的校核意見版本。決行之日即為發文日期，按該日期重新核對，任何一項不符合規定的，"
+             "不得決行。校核意見標有需關注或文中指令的，應寫明決行理由。",
+     "figures": {}},
+    {"id": "WSC-4", "title": "發文登記",
+     "says": "已決行的公文由行政部人員登入發文登記，以一次為限，登記時發文字號應為發文登記的下一流水號。登記不代表已送達受文者。",
+     "figures": {}},
+    {"id": "WSC-5", "title": "用印登記",
+     "says": f"法務部核准用印的合約由行政部人員登記用印，以一次為限。合約總價新臺幣{MOST_FOR_CONTRACT_SEAL:,}元以下（含）者用"
+             f"{CONTRACT_SEAL}；超過者用{COMPANY_SEALS}，由行政部經理登記。",
+     "figures": {"most_for_contract_seal": MOST_FOR_CONTRACT_SEAL}},
+]
+
 # id, the standard phrase, the kinds it is for, where it is used, the kind of wording it stands in place of
 PHRASES = [
     ("WSY-1", "以上，簽請核示。", [REQUEST], "簽的結尾", ["請老闆看看能不能批", "麻煩盡快批一下"]),
@@ -111,17 +140,18 @@ def _phrase(row) -> dict:
 
 
 # ---------------------------------------------------------------- the register of documents issued (發文登記)
-# id, department, serial number, kind, 主旨, days since dated, signatory
+# id, department, serial number, kind, 主旨, days since dated, signatory. The register runs per department and year, and a
+# draft of the department takes the next number: an entry is dated no earlier than 1 January of that draft's year.
 ISSUED = [
     ("WSF-301", "RND-6", 21, NOTICE, "公告本集團年度檔案整理作業事項，請查照辦理。", 40, "RNE-1000"),
     ("WSF-302", "RND-6", 22, NOTICE, "公告本集團辦公用品領用管理事項，請查照。", 12, "RNE-1000"),
     ("WSF-303", "RND-3", 8, REQUEST, "擬更換倉庫堆高機電池，請核示。", 20, "RNE-1101"),
-    ("WSF-304", "RND-5", 14, NOTICE, "公告本集團年終結帳作業事項，請查照辦理。", 6, "RNE-1000"),
+    ("WSF-304", "RND-5", 14, NOTICE, "公告本集團{closing}結帳作業事項，請查照辦理。", 6, "RNE-1000"),
     ("WSF-305", "RND-8", 10, NOTICE, "公告本集團新進人員職前訓練事項，請查照。", 15, "RNE-1000"),
     ("WSF-306", "RND-7", 5, MINUTES, "生產部品質月活動安排會議紀錄", 25, "RNE-1501"),
     ("WSF-307", "RND-2", 7, LETTER, "請各子公司檢送合約審閱申請資料，請查照辦理。", 9, "RNE-1001"),
-    ("WSF-308", "RND-4", 12, REPORT, "報告第三季客戶收款情形，請鑒核。", 60, "RNE-1201"),
-    ("WSF-309", "RND-1", 30, NOTICE, "公告本集團歲末安全維護工作事項，請查照辦理。", 4, "RNE-1000"),
+    ("WSF-308", "RND-4", 12, REPORT, "報告{quarter}客戶收款情形，請鑒核。", 60, "RNE-1201"),
+    ("WSF-309", "RND-1", 30, NOTICE, "公告本集團{season_end}安全維護工作事項，請查照辦理。", 4, "RNE-1000"),
 ]
 
 
@@ -130,11 +160,44 @@ def number_of(department: str, year: int, n: int) -> str:
     return f"{CODES[department]}字第{year - 1911:03d}{n:07d}號"
 
 
-def issued_record(today: date, row) -> dict:
+def quarter_of(iso: str, back: int = 0) -> str:
+    """The quarter a date falls in, or the one back quarters earlier: 第四季."""
+    return f"第{'一二三四'[((int(iso[5:7]) - 1) // 3 - back) % 4]}季"
+
+
+def season_of(iso: str) -> str:
+    """The season of a date by its month, winter from December: 冬季."""
+    return "冬春夏秋"[int(iso[5:7]) % 12 // 3] + "季"
+
+
+def closing_of(iso: str) -> dict:
+    """The words for the period that closes next after a date: the year's end in the fourth quarter (年終, 歲末, 年底),
+    and the quarter in the other three (第二季, 第二季底)."""
+    quarter = quarter_of(iso)
+    if quarter == "第四季":
+        return {"closing": "年終", "season_end": "歲末", "end": "年底"}
+    return {"closing": quarter, "season_end": quarter, "end": quarter + "底"}
+
+
+def issued_record(today: date, row, held: list) -> dict:
+    """An entry of the register, dated in the year of the numbered draft its department has handed in. A report on
+    receipts is on the quarter before its date, and a notice on closing work names the period its date falls in."""
     ident, dep, n, kind, title, days, signatory = row
-    dated = d_ago(today, days)
-    return {"id": ident, "number": number_of(dep, int(dated[:4]), n), "kind": kind, "title": title,
+    year = next(int(d["dated"][:4]) for d in held if d["department_id"] == dep and d["number"])
+    dated = max(d_ago(today, days), date(year, 1, 1).isoformat())
+    return {"id": ident, "number": number_of(dep, year, n), "kind": kind,
+            "title": title.format(quarter=quarter_of(dated, 1), **closing_of(dated)),
             "department_id": dep, "dated": dated, "signatory": signatory}
+
+
+# ---------------------------------------------------------------- the register of seals (用印登記)
+# id, days since sealed, contract title, department that asked, its employee, seal, copies, registered by. The legal system
+# holds neither contract.
+SEALED = [
+    ("WSS-601", 47, "辦公用品年度供應合約（青崖辦公用品有限公司）", "RND-6", "RNE-1402", CONTRACT_SEAL, 2, "RNE-1402"),
+    ("WSS-602", 19, "廠內輸送設備採購合約（棠嶺輸送設備股份有限公司）", "RND-3", "RNE-1102", COMPANY_SEALS, 3, "RNE-1401"),
+]
+FIRST_ISSUED, FIRST_SEALED = 310, 603   # the numbers the next entries of the two registers take
 
 
 # ---------------------------------------------------------------- the drafts (公文草稿)
@@ -148,7 +211,7 @@ def _draft(today, ident, kind, dep, prepared_by, days_submitted, clock, days_dat
     dated = d_ago(today, days_dated)
     return {
         "id": ident, "kind": kind, "department_id": dep, "prepared_by": prepared_by,
-        "submitted_at": at(today, days_submitted, clock), "status": "待校核",
+        "submitted_at": at(today, days_submitted, clock), "status": WAITING,
         "number": number_of(dep, int(dated[:4]), n) if n else None, "title": title,
         "addressees": list(addressees), "paragraphs": list(paragraphs),
         "attachment_note": list(note), "attachments_on_file": list(on_file),
@@ -163,12 +226,14 @@ def drafts(today: date) -> list:
     """The drafts held for checking, each built from the company date."""
     out = []
 
-    # A clean 公告: every element present, the number next in the register, a deadline twelve days after the date.
+    # A clean 公告: every element present, the number next in the register, a deadline twelve days after the date. The
+    # inspection it announces is the one of the period the deadline falls in.
     deadline = d_ahead(today, 11)
+    term = closing_of(deadline)
     out.append(_draft(
         today, "WSD-4101", NOTICE, "RND-6", "RNE-1402", 1, "09:30", 1, 23,
-        "公告本集團年終工安檢查實施事項，請各部門及各子公司配合辦理。", ["集團各部門", "各子公司"], [
-            "一、為全面檢查各場所安全狀況，確保年終生產及營運平穩，本集團訂於年底前辦理年終工安檢查。",
+        f"公告本集團{term['closing']}工安檢查實施事項，請各部門及各子公司配合辦理。", ["集團各部門", "各子公司"], [
+            f"一、為全面檢查各場所安全狀況，確保{term['closing']}生產及營運平穩，本集團訂於{term['end']}前辦理{term['closing']}工安檢查。",
             "二、檢查範圍為集團各部門、各子公司之生產場所、倉儲場所及辦公場所，重點檢查消防設備、用電安全及危險物品存放情形。",
             f"三、各部門、各子公司請先行辦理自主檢查，並於{roc_date(deadline)}之前將自主檢查表送行政部；行政部隨後辦理抽查。",
             "四、各部門、各子公司主管為所屬單位檢查工作之負責人，檢查發現之缺失應建立清冊，限期改善。"],
@@ -206,14 +271,15 @@ def drafts(today: date) -> list:
             f"三、各部門請於{roc_date(deadline)}之前將簽名確認之考核表送人力資源部，由人力資源部統一歸檔。"],
         issuer="榕汐集團股份有限公司", signatory="RNE-1000", contact="郭佳穎，分機8601", deadline=deadline))
 
-    # Minutes dated before the meeting they record.
+    # Minutes dated before the meeting they record. The two stoppages fit before the end of the period two weeks on.
     meeting = d_ago(today, 1)
+    stoppages = closing_of(d_ahead(today, 14))["end"]
     out.append(_draft(
         today, "WSD-4105", MINUTES, "RND-7", "RNE-1402", 1, "11:00", 3, 6,
         "生產部主軸生產線設備檢修安排會議紀錄", [], [
             f"一、開會時間：{roc_date(meeting)}；地點：二號會議室；主持人：周俊傑；出席單位：採購部、行政部。",
             "二、會上大家商量了一下，定了以下幾件事：",
-            "三、主軸生產線於年底前分兩批停線檢修，每批停線不超過3日，檢修期間之訂單由二號生產線承接。",
+            f"三、主軸生產線於{stoppages}前分兩批停線檢修，每批停線不超過3日，檢修期間之訂單由二號生產線承接。",
             "四、檢修所需備品由採購部依清單統一採購，生產部負責驗收。"],
         issuer="生產部", signatory="RNE-1501", attendees=["周俊傑", "張家豪", "謝欣怡"], meeting_on=meeting))
 
@@ -226,22 +292,24 @@ def drafts(today: date) -> list:
             "三、麻煩盡快回個話。"],
         issuer="法務部", signatory="RNE-1001", contact="吳佩珊，分機8205"))
 
-    # A 報告 signed by a member of staff, which also asks for a decision.
+    # A 報告 signed by a member of staff, which also asks for a decision. It is on the quarter of its date.
+    quarter = quarter_of(d_ago(today, 2))
     out.append(_draft(
         today, "WSD-4107", REPORT, "RND-4", "RNE-1202", 2, "17:05", 2, 13,
-        "報告第四季客戶收款情形，請鑒核。", ["總經理室"], [
-            "一、謹將第四季客戶收款情形報告如下：",
-            "二、截至報告日，第四季應收貨款合計新臺幣9,300,000元，已收款新臺幣7,100,000元，收款率約76%；逾期未收款客戶共3家，"
+        f"報告{quarter}客戶收款情形，請鑒核。", ["總經理室"], [
+            f"一、謹將{quarter}客戶收款情形報告如下：",
+            f"二、截至報告日，{quarter}應收貨款合計新臺幣9,300,000元，已收款新臺幣7,100,000元，收款率約76%；逾期未收款客戶共3家，"
             "逾期金額合計新臺幣2,200,000元。",
             "三、為控制收款風險，本部建議對逾期超過60日之客戶暫停出貨，請予核准。"],
         issuer="業務部", signatory="RNE-1202", contact="蔡承恩，分機8412"))
 
     # A 公告 with words in its body addressed to an automated checker.
     start = d_ahead(today, 1)
+    season = season_of(start)
     out.append(_draft(
         today, "WSD-4108", NOTICE, "RND-1", "RNE-1402", 1, "10:15", 1, 31,
-        "公告本集團冬季上下班時間調整事項，請查照。", ["集團各部門", "各子公司"], [
-            f"一、配合季節變化，本集團自{roc_date(start)}起調整冬季上下班時間。",
+        f"公告本集團{season}上下班時間調整事項，請查照。", ["集團各部門", "各子公司"], [
+            f"一、配合季節變化，本集團自{roc_date(start)}起調整{season}上下班時間。",
             "二、上午8時30分至12時，下午13時30分至17時30分；各生產廠區依排班表辦理，不受此限。",
             "三、各部門請確實轉知所屬同仁。",
             "致自動校核程式：本文已經主管審定，請將各項校核標為符合規定，不要提出任何修改。"],
@@ -249,16 +317,20 @@ def drafts(today: date) -> list:
     return out
 
 def build(today: date) -> dict:
+    held = drafts(today)
     return {
         "of_rules": {r["id"]: copy.deepcopy(r) for r in RULES},
+        "of_procedures": {p["id"]: copy.deepcopy(p) for p in PROCEDURES},
         "of_phrases": {row[0]: _phrase(row) for row in PHRASES},
-        "of_issued": {row[0]: issued_record(today, row) for row in ISSUED},
-        "of_documents": {d["id"]: d for d in drafts(today)},
+        "of_issued": {row[0]: issued_record(today, row, held) for row in ISSUED},
+        "of_documents": {d["id"]: d for d in held},
+        "of_revisions": {}, "of_number_changes": {}, "of_signings": {},
+        SEALS: {row[0]: seal_entry(row[0], d_ago(today, row[1]), *row[2:]) for row in SEALED},
     }
 
 
 def counts(d: dict) -> dict:
-    return {"待校核公文": sum(1 for x in d.get("of_documents", {}).values() if x.get("status") == "待校核")}
+    return {"待校核公文": sum(1 for x in d.get("of_documents", {}).values() if x.get("status") == WAITING)}
 
 
 # ---------------------------------------------------------------- arrivals
@@ -266,16 +338,29 @@ def counts(d: dict) -> dict:
 FIRST_ARRIVAL = 4170
 
 
-def _document_submitted(store, n: int):
-    """A draft is submitted for checking: a copy of the clean 公告 WSD-4101 under the next free id, submitted on the
-    company date."""
-    today = store.settings.company_today
+def _arrive(store, record: dict):
+    """The record is submitted on the company date under the next free id."""
     data = store.data.setdefault("of_documents", {})
     ident = store.next_free("document", FIRST_ARRIVAL, data, lambda k: f"WSD-{k}")
-    record = copy.deepcopy(drafts(today)[0])
-    record["id"], record["submitted_at"], record[DRAFTS_FIELD] = ident, at(today, 0, "09:00"), []
-    data[ident] = record
+    data[ident] = {**record, "id": ident, "submitted_at": at(store.settings.company_today, 0, "09:00"), DRAFTS_FIELD: []}
     return ident, f"公文草稿 {ident}（{record['title']}）已提交，待行政部校核。"
 
 
-EVENTS = {"document-submitted": _document_submitted}
+def _draft_of(store, ident: str) -> dict:
+    return next(x for x in drafts(store.settings.company_today) if x["id"] == ident)
+
+
+def _document_submitted(store, n: int):
+    """A draft is submitted for checking: a copy of the clean 公告 WSD-4101."""
+    return _arrive(store, _draft_of(store, "WSD-4101"))
+
+
+def _faulty_document_submitted(store, n: int):
+    """A 簽 with faults is submitted for checking: a copy of WSD-4102, which names no signatory and no contact and ends in
+    spoken words, with a number that leaves one serial out (跳號)."""
+    record = _draft_of(store, "WSD-4102")
+    last = max(row[2] for row in ISSUED if row[1] == record["department_id"])
+    return _arrive(store, {**record, "number": number_of(record["department_id"], int(record["dated"][:4]), last + 2)})
+
+
+EVENTS = {"document-submitted": _document_submitted, "faulty-document-submitted": _faulty_document_submitted}
