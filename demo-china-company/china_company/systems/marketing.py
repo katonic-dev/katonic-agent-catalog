@@ -34,8 +34,9 @@ from ..seed_common import cn_date, cn_time, yuan
 from ..seed_marketing import (APPROVED, BRAND_DEPARTMENT, COMPANY_HEAD, DEPARTMENT_HEAD, DISCLOSURE, DRAFTS_FIELD,
                               LEVELS, STAFF)
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .action_shared import (NOTHING_CHANGED, Note, StaffId, Version, applied, called, done_by, entries, head_of, is_of, keep,
-                            latest_or_409, note_reasons, raised, refusal, refuse_if, staff_or_404, today_of, visible)
+from .action_shared import (BODY_CAUSES, NOTHING_CHANGED, PERSON_CAUSES, VERSION_CAUSES, Note, StaffId, Version,
+                            applied, called, done_by, entries, head_of, is_of, keep, latest_or_409, note_reasons,
+                            raised, refusal, refuse_if, staff_or_404, today_of, visible)
 from .text_shared import KEEPS_INDENT, TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "marketing"
@@ -563,7 +564,8 @@ def build(ctx: Ctx):
          "保存一份文案草稿的校核意见：每个校核项一行，每行写明校核项、记录所示、出处和标记（" + "、".join(MARKS) + "）；然后是提议（"
          + "；".join(PROPOSALS) + "），可选的摘要，可选的文字阅读者的发现（每项写明记录、照抄的原文、标记（" + "、".join(FINDING_MARKS)
          + "）、说明、校核项、问题类别和改写），以及可选的校核稿全文。这是草稿：连同起草人、时间和版本号一起保存，较早的版本保留。"
-         "它不改变任何其他内容：不发布，不排期，不审核通过，不退回，文案草稿保持原样。标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，"
+         "它不改变任何其他内容：不发布，不排期，不审核通过，不退回，文案草稿保持原样。"
+         + BODY_CAUSES + "，标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，"
          "返回 422，不保存任何内容。系统中没有的编号返回 404，不保存任何内容。")
     def save_copy_review(body: Review, copy_id: str = cid_p):
         x = copy_or_404(copy_id)
@@ -603,8 +605,9 @@ def build(ctx: Ctx):
          "已经作出审核结论；还没有保存校核意见，或 review_version 不是最新一版，或该版没有附文案阅读者的发现；审核通过而 YXR-1 至 YXR-7 "
          "有一项既非符合规定也非不适用（没有登记审核人即属此类）；审核通过而有需关注的发现附有改写；审核通过而作出人不是登记的审核人；"
          "审核通过而有需关注的发现或文中指令，却没有在 note 中写明理由；退回修改而作出人不是登记的审核人、品牌营销部经理或品牌专员；"
-         "退回修改而没有在 note 中写明理由。系统中没有的文案或员工返回 404。必填字段为空白、结论不在上述用语之内或版本号不是正整数时返回 "
-         "422。凡被拒绝的，未变更任何内容。")
+         "退回修改而没有在 note 中写明理由。系统中没有的文案或员工返回 404。"
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "，" + VERSION_CAUSES + "，"
+         "或结论不在上述用语之内时返回 422。凡被拒绝的，未变更任何内容。")
     def decide_copy_draft(body: Decision, copy_id: str = cid_p):
         with st.lock:
             x = copy_or_404(copy_id, NOTHING_CHANGED)
@@ -644,7 +647,8 @@ def build(ctx: Ctx):
          "以品牌营销部一名员工的名义，为一份审核通过的文案排定发布日期，以一次为限（YXL-2）。状态随之改为已排期，文案登记的计划发布日期"
          "保持原样。不写 release_on 时取计划发布日期。排期不等于发布：此操作不发布任何内容。以下情形返回 409：已经排期；状态不是审核"
          "通过；发布日期早于公司日期；文案涉及促销而发布日期不在产品登记的促销期之内（恰为首日或截止日的，在促销期之内）；同一渠道该日已排"
-         "另一篇文案，并写明其编号；排期人不是品牌营销部人员。系统中没有的文案或员工返回 404。排期人为空白，或日期不是 YYYY-MM-DD、"
+         "另一篇文案，并写明其编号；排期人不是品牌营销部人员。系统中没有的文案或员工返回 404。"
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "，或日期不是 YYYY-MM-DD、"
          "带有时间或日历中没有这一天时返回 422。凡被拒绝的，未变更任何内容。")
     def schedule_copy_release(body: Release, copy_id: str = cid_p):
         with st.lock:

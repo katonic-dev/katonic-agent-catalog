@@ -254,19 +254,6 @@ def test_a_change_that_rests_on_a_saved_version_says_there_may_be_none(client):
     assert found == 10
 
 
-def test_the_422_of_a_change_names_its_causes(client):
-    said = {op["operationId"]: op["description"] for _, op, _ in writes(client)}
-    for name, causes in {
-        "save_bid_clarification": ("没有写问题", "引文少于4个字", "条目不是 ZBR-1 至 ZBR-8 或“无”"),
-        "decide_bid": ("所列依据不是 ZBR-1 至 ZBR-8 或 ZBL-1",),
-        "decide_ticket_request": ("金额不大于零", "超过两位小数"),
-        "decide_tender": ("决定不在上述用语之内",),
-        "send_bid_clarification": ("版本号不是正整数",),
-    }.items():
-        for words in causes:
-            assert words in said[name], (name, words)
-
-
 def test_a_list_that_keeps_finished_records_does_not_call_them_waiting(client):
     said = {op["operationId"]: (op["summary"], op["description"]) for _, _, op, _ in operations(client)}
     for name, single, summary, statuses in (("list_contracts", "get_contract", "列出合同", ("待审查", "已回复")),

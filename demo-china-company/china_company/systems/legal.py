@@ -29,9 +29,9 @@ from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import cn_date, cn_time, yuan
 from ..seed_legal import ACCEPTABLE, BEYOND, DRAFTS_FIELD, PURCHASE, STANDARD
 from ..seed_registry import counterparty_of, employee_of, entity_of, named
-from .action_shared import (NOTHING_SAVED, NOTHING_SENT, Note, Required, StaffId, StrictPart, Version, applied, called,
-                            done_by, entries, head_of, is_of, keep, latest_or_409, note_reasons, raised, refusal,
-                            refuse_if, staff_or_404)
+from .action_shared import (BODY_CAUSES, NOTHING_SAVED, NOTHING_SENT, PERSON_CAUSES, VERSION_CAUSES, Note, Required,
+                            StaffId, StrictPart, Version, applied, called, done_by, entries, head_of, is_of, keep,
+                            latest_or_409, note_reasons, raised, refusal, refuse_if, staff_or_404)
 from .text_shared import KEEPS_INDENT, TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "legal"
@@ -513,7 +513,8 @@ def build(ctx: Ctx):
          "标记（" + "、".join(MARKS) + "）和手册标准措辞；然后是提议（" + "；".join(PROPOSALS) + "），可选的摘要，以及可选的"
          "文字阅读者的发现，每项写明记录、照抄的原文、标记（" + "、".join(FINDING_MARKS) + "）、说明和手册主题。这是草稿："
          "连同起草人、时间和版本号一起保存，较早的版本保留。它不改变任何其他内容：不接受条款，不签署，不盖章，不向对方发出回复，"
-         "合同保持原样。标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号返回 404，"
+         "合同保持原样。"
+         + BODY_CAUSES + "，标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号返回 404，"
          "不保存任何内容。")
     def save_contract_review(body: Review, contract_id: str = cid_p):
         c = contract_or_404(contract_id)
@@ -576,8 +577,10 @@ def build(ctx: Ctx):
          "系统中没有的合同返回 404。以下情形返回 409：合同已回复；还没有保存审查意见，所写版本不是最新一版，或该版没有附文字阅读者的发现；"
          "有要点没有表明意见；写了不是要点的内容，或同一要点写了两行；正文与附件不一致的要点选了“请对方核对”以外的意见；"
          "缺少必备条款的要点选了“接受”；手册未涉及的条款选了“按标准措辞回复”；审查意见中有文中指令，或有没有对应主题的需关注发现，"
-         "而没有写备注。意见不在上述用语之内、选“另拟文字”而没有写文字、选其他意见而写了文字、要点为空白或超过40个字、"
-         "要点多于40行、回复正文为空白、或版本号不是正整数时，返回 422。"
+         "而没有写备注。"
+         + BODY_CAUSES + "，" + VERSION_CAUSES + "，意见不在上述用语之内、选“另拟文字”而没有写文字、"
+         "选其他意见而写了文字、要点为空白或超过40个字、"
+         "要点多于40行、或回复正文为空白时，返回 422。"
          "被拒绝时未保存任何内容。")
     def save_contract_reply(body: Reply, contract_id: str = cid_p):
         with st.lock:
@@ -605,7 +608,8 @@ def build(ctx: Ctx):
          "各要点的意见与措辞，不含内部备注和我方的立场判断。发出是模拟的：只在本服务中记录，不会有任何内容到达对方。它不签署，不盖章，不修改合同的文字。"
          "系统中没有的合同或员工返回 404。以下情形返回 409：合同已回复，每份合同以一次为限；还没有保存回复，或所写版本不是最新一版回复；"
          "该版回复依据的不是最新一版审查意见；发出人不是法务部人员；回复接受了超出底线的条款，或与交易对方有未结争议，"
-         "而发出人不是法务部负责人。版本号不是正整数、或发出人为空白时，返回 422。被拒绝时未发出任何内容。")
+         "而发出人不是法务部负责人。"
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "，" + VERSION_CAUSES + "时，返回 422。被拒绝时未发出任何内容。")
     def send_contract_reply(body: SendReply, contract_id: str = cid_p):
         with st.lock:
             c = contract_or_404(contract_id, NOTHING_SENT)

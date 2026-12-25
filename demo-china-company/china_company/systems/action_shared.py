@@ -25,6 +25,13 @@ NOTHING_SENT = "未发出任何内容。"
 GENERAL_OFFICE = "LCD-1"                # the general manager heads it
 RAISED_MARKS = ("需关注", "文中指令")   # the marks of a finding that a person must answer with a note
 MOST_VERSIONS = 100000
+MOST_ID = 40                            # the characters of an employee id
+
+# What makes any body of these operations answer 422, in the words of a description. A description writes the causes of
+# its own fields after them.
+BODY_CAUSES = "缺少必填字段、发送了其他字段、字段类型不符或含有无法识别的字符"
+PERSON_CAUSES = f"员工编号为空白或超过{MOST_ID}个字"
+VERSION_CAUSES = f"版本号不是正整数或大于{MOST_VERSIONS}"
 
 
 # ---------------------------------------------------------------- the text of a body
@@ -52,7 +59,7 @@ def _not_a_truth_value(value):
     return value
 
 
-StaffId = Annotated[str, Field(min_length=1, max_length=40), AfterValidator(_required)]   # LCE-, never blank
+StaffId = Annotated[str, Field(min_length=1, max_length=MOST_ID), AfterValidator(_required)]   # LCE-, never blank
 Required = Annotated[str, Field(min_length=1), AfterValidator(_required)]                 # a text that is never blank
 Note = Annotated[str, AfterValidator(visible)]                 # may be left out; blanks alone are no note
 Version = Annotated[int, Field(ge=1, le=MOST_VERSIONS), BeforeValidator(_not_a_truth_value)]
