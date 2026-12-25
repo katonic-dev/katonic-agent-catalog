@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, first_free, long_date
 
 FA_RULES = [
     ("FA-1", "The drawing revision",
@@ -103,7 +103,7 @@ def first_article_submitted(store, n: int):
     """A first article report is submitted: FAI-8070 onward, from the two templates in turn, every value in tolerance."""
     today = store.settings.plant_today
     item, drw, rev, values = FIRST_ARTICLE_TEMPLATES[n % len(FIRST_ARTICLE_TEMPLATES)]
-    fid = f"FAI-{8070 + n}"
+    fid = f"FAI-{first_free(store.data['qms_first_articles'], 'FAI-', 8070, passed_over=(8099,))}"
     store.data["qms_first_articles"][fid] = _report(fid, item, drw, rev, "changed part", 0, "EMP-422", "EMP-406", values,
                                                     today)
     return fid, f"First article report {fid} for {item} is submitted on {long_date(d_ago(today, 0))}."

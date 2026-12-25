@@ -1,6 +1,8 @@
 """The ERP's master data: every read of scenarios/erp.md proved against the service, and the 404 of an id not held."""
 from conftest import H
 
+from manufacturer_demo.events import simulate
+
 
 def get(client, path, status=200):
     r = client.get(f"/erp{path}", headers=H)
@@ -13,6 +15,8 @@ def test_the_two_plants_their_lines_and_work_centres(client):
     assert [p["id"] for p in body["plants"]] == ["PLT-1", "PLT-2"]
     assert [x["id"] for x in body["items"]] == ["LN-11", "LN-12", "LN-13", "LN-21", "LN-22"]
     assert len(body["work_centres"]) == 8
+    assert body["sentence"] == "2 plants, 5 lines and 8 work centres."
+    assert get(client, "/lines?plant_id=PLT-1")["sentence"] == "1 plant, 3 lines and 5 work centres."
     one = get(client, "/lines?plant_id=PLT-2")
     assert [x["id"] for x in one["items"]] == ["LN-21", "LN-22"] and {w["line_id"] for w in one["work_centres"]} == {"LN-21", "LN-22"}
 
@@ -120,3 +124,28 @@ def test_a_change_not_held_and_a_review_that_touches_nothing(client):
     assert r.status_code == 200 and (get(client, "/engineering-changes/ECN-6101")["status"], get(client, "/purchase-orders")) == before
     made = client.post("/admin/simulate/engineering-change-raised", headers=H).json()
     assert made["item_id"] == "ECN-6170" and change(client, "ECN-6170")["check_rows"][0]["standing"] == "recorded"
+
+
+# ---------------------------------------------------------------- Arrivals and lists
+
+def test_an_arriving_order_never_replaces_a_held_one(client, store):
+    held = {x["id"]: x for x in get(client, "/production-orders")["items"]}
+    made = [simulate(store, "order-planned")["item_id"] for _ in range(120)]
+    made += [simulate(store, "production-order-completed")["item_id"] for _ in range(3)]
+    assert made[:2] == ["PRO-7170", "PRO-7171"] and len(set(made)) == 123
+    assert not set(made) & (set(held) | {"PRO-7199", "PRO-7299"})
+    after = {x["id"]: x for x in get(client, "/production-orders")["items"]}
+    assert {k: after[k] for k in held} == held
+
+
+def test_the_list_of_orders_holds_no_saved_draft_and_takes_the_status_the_records_use(client):
+    body = {"rows": [{"point": "labour", "what_the_records_show": "within", "mark": "within"}],
+            "proposal": "for the production manager, ready to close within tolerance"}
+    before = get(client, "/production-orders")
+    r = client.post("/erp/completed-orders/PRO-7231/completion-variances", headers=H, json=body)
+    assert r.status_code == 200, r.text
+    assert get(client, "/production-orders") == before
+    assert "PRO-7231" in [x["id"] for x in get(client, "/production-orders?status=completed")["items"]]
+    described = client.get("/erp/openapi.json").json()["paths"]["/production-orders"]["get"]["description"]
+    for status in {x["status"] for x in before["items"]}:
+        assert status in described.split("status (")[1].split(")")[0].split(", "), status

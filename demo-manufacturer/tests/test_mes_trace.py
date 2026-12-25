@@ -31,7 +31,7 @@ def test_units_with_customers_units_in_the_plant_and_stock(client):
 def test_the_trace_follows_a_lot_made_from_the_suspect_lot(client):
     rows = {r["item"]: r for r in trace(client, "LOT-7502")["check_rows"]}
     assert rows["made lot LOT-7512"]["facts"] == {"from_lot": "LOT-7502"}
-    assert rows["stock LOT-7512 at PLT-1"]["facts"]["quantity"] == 12 and rows["in plant PLT-1"]["facts"]["count"] == 4
+    assert rows["stock LOT-7512 at PLT-1"]["facts"]["quantity"] == 16 and rows["in plant PLT-1"]["facts"]["count"] == 4
     assert trace(client, "LOT-7502")["proposal_the_rules_give"] == "for the quality manager, containment scope: inside the plants"
 
 
@@ -77,3 +77,16 @@ def test_a_saved_trace_is_a_draft_and_changes_nothing(client):
     assert after["added_by_the_company"] == before["added_by_the_company"] and after["drafts_on_file"] == {"lot_traces": 1}
     refused = client.post("/mes/lots/LOT-7501/lot-traces", json={**body, "proposal": "recall them"}, headers=H)
     assert refused.status_code == 422
+
+
+def test_the_uses_of_a_lot_are_found_however_its_id_is_written(client):
+    held = get(client, "/lot-uses?lot_id=LOT-7501")
+    assert get(client, "/lot-uses?lot_id=lot-7501") == get(client, "/lot-uses?lot_id=%20LOT-7501%20") == held
+    assert get(client, "/lot-uses?lot_id=")["count"] == get(client, "/lot-uses")["count"]
+
+
+def test_what_a_lot_received_is_what_was_used_and_what_is_left(client):
+    for lot in ("LOT-7501", "LOT-7502", "LOT-7503", "LOT-7504", "LOT-7505", "LOT-7512"):
+        held = get(client, f"/lots/{lot}")
+        used = sum(u["quantity"] for u in get(client, f"/lot-uses?lot_id={lot}")["items"])
+        assert held["quantity"] == used + sum(s["quantity"] for s in held["stock"]), lot

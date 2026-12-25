@@ -52,7 +52,7 @@ Never show a field name or a code with an underscore: write the plain words for 
 ## The marks
 - within: the measurement is within the specification, a value exactly on a limit included.
 - outside: the measurement is outside the specification, by the amount the system gives.
-- cannot tell: the gauge was due for calibration before the day of the measurement, so the value proves neither way.
+- cannot tell: the gauge was due for calibration before the day of the measurement, so the value proves neither way; or the QMS does not hold the specification the report names, so nothing that rests on it can be told.
 - recorded: the point is given as the records hold it.
 - missing: no containment is recorded on the report.
 - on file: a released rework instruction is held for the part and the characteristic.

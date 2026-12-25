@@ -38,11 +38,11 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tessmoor demo manufacturer: erp` | 50 |
-| `Tessmoor demo manufacturer: qms` | 71 |
-| `Tessmoor demo manufacturer: cmms` | 32 |
-| `Tessmoor demo manufacturer: mes` | 36 |
-| `Tessmoor demo manufacturer: ehs` | 6 |
+| `Tessmoor demo manufacturer: erp` | 55 |
+| `Tessmoor demo manufacturer: qms` | 77 |
+| `Tessmoor demo manufacturer: cmms` | 37 |
+| `Tessmoor demo manufacturer: mes` | 38 |
+| `Tessmoor demo manufacturer: ehs` | 9 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
@@ -82,7 +82,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_warranty_trend_report` | Warranty Failure Trend Report |
 | `save_declaration_gap_list` | Material Compliance Declaration Gap List |
 
-Tools that change a record: none. No agent and no workflow of this pack holds one, so nothing needs a "Requires approval" rule and no workflow has an approval step.
+Tools that change a record: `act_on_exception_message`, `decide_batch_release`, `decide_engineering_change`, `decide_maintenance_request`, `decide_warranty_claim`, `issue_permit_to_work`, `record_containment`, `record_days_lost`, `record_disposition`, `record_effectiveness_check`, `record_regulator_report`, `release_production_order`, `schedule_work_order`, `send_supplier_notice`. No agent and no workflow of this pack holds one, so nothing needs a "Requires approval" rule and no workflow has an approval step.
 
 ## Step 4: build and test the chat agent
 

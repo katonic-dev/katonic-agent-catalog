@@ -77,3 +77,10 @@ def test_a_saved_review_is_a_draft_and_changes_nothing(client):
     assert after["added_by_the_company"] == before["added_by_the_company"] and after["drafts_on_file"] == {"gauge_impacts": 1}
     refused = client.post("/qms/calibrations/GCR-7401/gauge-impacts", json={**body, "proposal": "recall it"}, headers=H)
     assert refused.status_code == 422
+
+
+def test_the_inspections_of_a_gauge_are_found_however_its_id_is_written(client):
+    held = get(client, "/inspections?gauge_id=GAU-312")
+    assert held["count"] == 1
+    assert get(client, "/inspections?gauge_id=gau-312") == get(client, "/inspections?gauge_id=%20GAU-312%20") == held
+    assert get(client, "/inspections?gauge_id=")["count"] == get(client, "/inspections")["count"]

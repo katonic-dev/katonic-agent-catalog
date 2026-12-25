@@ -13,7 +13,7 @@ For a non-conformance report, sets out from the company's QMS the paper the qual
 ## What it does
 
 - Reads the report, every time. One read gives the report as held and what the QMS worked out: one row for each measurement and each point of the review, the headline, who decides and the proposal the rules give.
-- Writes one row for each measurement with the system's sentence: within the specification, outside it by the amount the system gives, or cannot tell where the gauge was due for calibration before the day of the measurement.
+- Writes one row for each measurement with the system's sentence: within the specification, outside it by the amount the system gives, or cannot tell where the gauge was due for calibration before the day of the measurement or the QMS does not hold the specification the report names.
 - Treats a value exactly on a limit as within, as the system does.
 - Gives the class of the characteristic, the quantity, the containment and whether a released rework instruction is on file, and the earlier reports counted in the 90 days before.
 - Saves the review as a draft, and says it was saved only if the system's reply says so.

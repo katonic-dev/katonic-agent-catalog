@@ -10,15 +10,16 @@ from fastapi import Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_erp import item_of, name_of, person_of, supplier_of
-from . import erp_alternates, erp_bom, erp_exceptions, erp_late, erp_planning, erp_readiness, erp_variance
-from .checks import flat, words
+from . import erp_alternates, erp_bom, erp_decisions, erp_exceptions, erp_late, erp_planning, erp_readiness, erp_variance
+from .checks import flat, plural, words
 
 KEY = "erp"
 TITLE = "ERP"
 LINE = "Master data (plants, lines, work centres, people, items, suppliers, customers) and the planning records."
 
 # The modules that register the operations of one agent's records on this app, each with register(app, ctx).
-PARTS: list = [erp_readiness, erp_bom, erp_planning, erp_late, erp_exceptions, erp_variance, erp_alternates]
+PARTS: list = [erp_readiness, erp_bom, erp_planning, erp_late, erp_exceptions, erp_variance, erp_alternates,
+               erp_decisions]
 
 
 def looked_for(found_words, **filters) -> str:
@@ -34,7 +35,8 @@ def build(ctx: Ctx):
         "master data every other system reads: the two plants with their lines and work centres, the people with their role, "
         "plant and the operations they are qualified for, the items (finished, made, bought and batch items), the suppliers "
         "and the customers; and the planning records each part adds. Every figure a rule turns on is worked out by the system "
-        "and returned with a sentence. The saves are drafts; nothing here releases, changes or cancels an order."))
+        "and returned with a sentence. The saves are drafts. Three changes, each in the name of a "
+        "member of staff, release a production order, act on an exception message and record the change board's decision."))
     st = ctx.store
 
     def d() -> dict:
@@ -49,7 +51,8 @@ def build(ctx: Ctx):
         lines = [x for x in d().get("erp_lines", {}).values() if not pid or x["plant_id"] == pid]
         centres = [w for w in d().get("erp_work_centres", {}).values() if w["line_id"] in {x["id"] for x in lines}]
         return listing(lines, plants=plants, work_centres=centres,
-                       sentence=f"{len(plants)} plants, {len(lines)} lines and {len(centres)} work centres." if lines
+                       sentence=f"{plural(len(plants), 'plant')}, {plural(len(lines), 'line')} and "
+                                f"{plural(len(centres), 'work centre')}." if lines
                        else f"The ERP holds no plant {pid}.")
 
     @reg(app, "get", "/people", "list_people", "List or search the people",

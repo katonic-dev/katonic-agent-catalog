@@ -46,14 +46,14 @@ def _sca(sid, supplier, ncr, words, raised_ago, due_in, today, response_ago=None
 
 def scar_records(today: date) -> list[dict]:
     return [
-        _sca("SCA-8501", "SUP-3101", "NCR-8111", "Porosity in the bore of CP-40 housing castings.", 60, -40, today, 45,
+        _sca("SCA-8501", "SUP-3101", None, "Porosity in the bore of CP-40 housing castings.", 60, -40, today, 45,
              "Pouring temperature window narrowed and checked each shift.", 20, "EMP-408"),
         _sca("SCA-8502", "SUP-3101", None, "Flash on the flange face of CP-65 housing castings.", 9, 5, today),
         _sca("SCA-8512", "SUP-3101", None, "Wrong heat number on the delivery note.", 160, -140, today, 145,
              "Delivery note checked against the cast tag.", 120, "EMP-408"),
         _sca("SCA-8503", "SUP-3102", None, "Bearings delivered without the grease grade marked on the box.", 24, -6, today),
         _sca("SCA-8504", "SUP-3102", None, "Two cartons of bearings short on one delivery.", 6, 8, today),
-        _sca("SCA-8505", "SUP-3103", "NCR-8102", "Seal faces scratched in transit.", 30, -16, today, 12,
+        _sca("SCA-8505", "SUP-3103", None, "Seal faces scratched in transit.", 30, -16, today, 12,
              "Seals now packed in separate trays with a foam layer."),
         _sca("SCA-8506", "SUP-3103", None, "Spring missing from one seal assembly.", 70, -50, today, 55,
              "Spring presence added to the final check.", 31, "EMP-408"),

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, d_ahead, long_date
+from .seed_common import d_ago, d_ahead, first_free, long_date
 
 READINESS_RULES = [
     ("RD-1", "Materials",
@@ -149,7 +149,7 @@ def order_planned(store, n: int):
     """A production order arrives in the plan: PRO-7170 onward, from the two templates in turn."""
     today = store.settings.plant_today
     item, qty, bom, rout, plant, ahead, shift = ORDER_TEMPLATES[n % len(ORDER_TEMPLATES)]
-    oid = f"PRO-{7170 + n}"
+    oid = f"PRO-{first_free(store.data['erp_production_orders'], 'PRO-', 7170, passed_over=(7199, 7299))}"
     store.data["erp_production_orders"][oid] = _order(oid, item, qty, bom, rout, plant, ahead, shift, today)
     return oid, (f"Production order {oid} is planned: {qty} of {item} at {plant}, starting on the {shift} shift of "
                  f"{long_date(d_ahead(today, ahead))}.")

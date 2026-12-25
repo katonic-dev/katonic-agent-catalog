@@ -13,6 +13,7 @@ from ..common import Ctx, listing, reg
 from ..seed_common import long_date
 from ..seed_erp import item_of, who
 from .checks import draft_models, figure, measure, plural, register_check
+from .erp_reservations import reserved_for
 
 AS_MARKS = ("approved", "not approved", "touched", "recorded", "none", "cannot tell")
 AS_MISSING = "for the engineering change board, approvals missing before substitution"
@@ -70,7 +71,8 @@ def substitution_of(d: dict, p: dict) -> dict:
 
     def held_words(i):
         s = stock.get(i)
-        return f"{who(d, i)} {s['on_hand']} on hand, {s['allocated']} allocated" if s else f"{who(d, i)} none held"
+        reserved = reserved_for(d, i)[1]
+        return f"{who(d, i)} {s['on_hand']} on hand, {s['allocated']} allocated{reserved}" if s else f"{who(d, i)} none held"
     rows.append(measure("stock", "AS-4", "recorded", f"{held_words(orig)}; {held_words(alt)}.",
                         orig, original_on_hand=(stock.get(orig) or {}).get("on_hand", 0),
                         alternate_on_hand=(stock.get(alt) or {}).get("on_hand", 0)))

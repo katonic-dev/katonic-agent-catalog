@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, first_free, long_date
 
 GI_RULES = [
     ("GI-1", "The failed calibration",
@@ -116,7 +116,7 @@ def calibration_failed(store, n: int):
     """A gauge fails its calibration: GCR-7470 onward, from the two templates in turn."""
     today = store.settings.plant_today
     gauge, as_found = FAILURE_TEMPLATES[n % len(FAILURE_TEMPLATES)]
-    cid = f"GCR-{7470 + n}"
+    cid = f"GCR-{first_free(store.data['qms_calibrations'], 'GCR-', 7470, passed_over=(7499,))}"
     store.data["qms_calibrations"][cid] = {"id": cid, "gauge_id": gauge, "calibrated_on": d_ago(today, 0), "result": "fail",
                                            "as_found": as_found, "calibrated_by": "EMP-406"}
     return cid, f"Calibration {cid} of {gauge} failed on {long_date(d_ago(today, 0))}: {as_found}."

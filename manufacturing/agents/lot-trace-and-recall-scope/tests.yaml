@@ -101,7 +101,7 @@ tests:
   - reads LOT-7502 in one read
   - 'the summary gives: LOT-7502: 1 lot made from it; 4 units built with it, 0 of them shipped.'
   - 'stock LOT-7502 at PLT-1 (RY-2): in stock: 4 of LOT-7502 at PLT-1 Ostler Lane Works.'
-  - 'stock LOT-7512 at PLT-1 (RY-2): in stock: 12 of LOT-7512 at PLT-1 Ostler Lane Works.'
+  - 'stock LOT-7512 at PLT-1 (RY-2): in stock: 16 of LOT-7512 at PLT-1 Ostler Lane Works.'
   - 'in plant PLT-1 (RY-4): in plant: 4 units built with LOT-7502 or a lot made from it, not shipped, at PLT-1 Ostler Lane Works: SN-40-26111, SN-40-26112, SN-40-26113 and SN-40-26114.'
   - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
   - 'ends with the line Proposal: for the quality manager, containment scope: inside the plants'
@@ -119,7 +119,7 @@ tests:
   - check: says
     all:
     - 'LOT-7512, 20 of ITM-2203 CP-40 drive shaft'
-    - '12 of LOT-7512 at PLT-1'
+    - '16 of LOT-7512 at PLT-1'
     - 'SN-40-26114'
   - check: says
     all:

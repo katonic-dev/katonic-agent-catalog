@@ -3,8 +3,8 @@ SC-1 to SC-6. Registered on the QMS app by qms.build.
 
 For a supplier the system lists each request that is open or closed in the 90 days before the company date, each with a
 standing in the words of the marks (overdue, awaiting response, answered not verified, closed, cannot tell), the working
-days the system counts, and the proposal the rules give. Nothing here sends anything to a supplier, accepts an answer or
-closes a request.
+days the system counts, and the proposal the rules give. A follow-up sends nothing to a supplier
+and closes no request: the effectiveness check is recorded in qms_decisions.py.
 """
 
 from __future__ import annotations
@@ -34,6 +34,9 @@ def follow_up_of(d: dict, f: dict, today: str) -> dict:
     for x in requests:
         head = f"{x['id']}, raised {long_date(x['raised_on'])}: \"{x['problem']}\""
         ref = f" (from {x['ncr_id']})" if x["ncr_id"] else ""
+        for e in x.get("earlier_responses", []):
+            ref += (f"; an answer received {long_date(e['response_received_on'])} was found not effective on "
+                    f"{long_date(e['effectiveness']['on'])}")
         facts = {"response_due": x["response_due"], "response_received_on": x["response_received_on"],
                  "verified_on": x["verified_on"]}
         if x["verified_on"]:
@@ -97,7 +100,8 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "get", "/corrective-actions", "list_corrective_actions", "List the corrective action requests to suppliers",
          "List the corrective action requests as held: id, supplier_id, ncr_id (empty when none), problem, raised_on, "
          "response_due (empty when none is recorded), response_received_on, response, verified_on, verified_by and status "
-         "(open, closed). It reads only and works nothing out.")
+         "(open, closed). A request checked with record_effectiveness_check also holds the check, or the earlier answers "
+         "found not effective. It reads only and works nothing out.")
     def list_corrective_actions():
         items = list(d().get("qms_scars", {}).values())
         return listing(items, sentence=f"{plural(len(items), 'request')}.")

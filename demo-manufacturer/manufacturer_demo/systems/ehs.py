@@ -1,6 +1,7 @@
 """EHS: the company's environment, health and safety system. Safety incident reports with their witness statements and
 reports to the regulator, with the review of a report worked out against the rules SI-1 to SI-6 (Safety Incident Report
-Review). Nothing here files a report with the regulator, classifies an incident or closes a report.
+Review). The safety manager records a report filed and the days lost after an injury (ehs_decisions.py). Nothing here sends a
+report to the regulator, classifies an incident or closes a report.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from ..common import Ctx, listing, make_subapp, reg
 from ..seed_common import days_between, long_date, long_time, minutes_between
 from ..seed_ehs import REGULATOR_DAYS
 from ..seed_erp import name_of, who
+from . import ehs_decisions
 from .checks import draft_models, measure, plural, register_check
 
 KEY = "ehs"
@@ -30,7 +32,7 @@ def review_of(d: dict, x: dict, today: str) -> dict:
     rows = []
     minutes = minutes_between(x["occurred_at"], x["reported_at"])
     hours, rest = divmod(minutes, 60)
-    took = f"{hours} hours" + (f" {rest} minutes" if rest else "")
+    took = plural(hours, "hour") + (f" {plural(rest, 'minute')}" if rest else "")
     in_time = minutes <= 24 * 60
     rows.append(measure("reported", "SI-1", "in time" if in_time else "late",
                         f"Happened {long_time(x['occurred_at'])}, reported {long_time(x['reported_at'])} by "
@@ -55,8 +57,11 @@ def review_of(d: dict, x: dict, today: str) -> dict:
     if standing == "reportable":
         due = (date.fromisoformat(x["occurred_at"][:10]) + timedelta(days=REGULATOR_DAYS)).isoformat()
         filed = x["regulator_report"]
+        late = max(0, days_between(due, filed["filed_on"] if filed else today))
+        late_words = f", so {plural(late, 'day')} late" if late else ""
         if filed:
-            st, s = "filed", f"Reported to the regulator on {long_date(filed['filed_on'])} ({filed['id']}), due by {long_date(due)}."
+            st, s = "filed", (f"Reported to the regulator on {long_date(filed['filed_on'])} ({filed['id']}), due by "
+                              f"{long_date(due)}{late_words}.")
         elif today <= due:
             st, s = "due", (f"No report to the regulator is on file; it is due by {long_date(due)}, "
                             f"{plural(days_between(today, due), 'day')} after the company date.")
@@ -64,7 +69,7 @@ def review_of(d: dict, x: dict, today: str) -> dict:
             st, s = "overdue", (f"No report to the regulator is on file; it was due by {long_date(due)}, "
                                 f"{plural(days_between(due, today), 'day')} before the company date.")
         rows.append(measure("regulator report", "SI-3", st, s, x["id"], due=due, filed=bool(filed),
-                            days_past_due=max(0, days_between(due, today))))
+                            days_past_due=late))
 
     if x["kind"] != "near miss":
         if x["statements"]:
@@ -108,8 +113,9 @@ def build(ctx: Ctx):
         "The environment, health and safety system of the simulated manufacturer. It holds the safety incident reports "
         "with their kind (injury, dangerous occurrence, near miss), the times they happened and were reported, the days "
         "lost, the immediate actions, the witness statements and any report made to the regulator. For a report one read "
-        "gives its review with every rule worked out under added_by_the_company. The save is a draft. Nothing here files a "
-        "report with the regulator, classifies an incident or closes a report."))
+        "gives its review with every rule worked out under added_by_the_company. The save is a draft. A change is "
+        "made in the name of the safety manager, who records a report filed with the regulator and the days lost after an "
+        "injury. Nothing here sends a report to the regulator, classifies an incident or closes a report."))
     st = ctx.store
 
     def d() -> dict:
@@ -126,8 +132,9 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/incidents", "list_safety_incidents", "List the safety incident reports",
          "List the safety incident reports as held: id, kind, line_id, occurred_at, reported_at, title, injured_person, "
-         "days_lost (empty when not recorded), immediate_actions, account, reported_by, statements, regulator_report and "
-         "status. Saved reviews are not listed. It reads only.")
+         "days_lost (empty when not recorded), immediate_actions, account, reported_by, statements, regulator_report, "
+         "status and, once the safety manager has recorded days lost, days_lost_records. Saved reviews are not "
+         "listed. It reads only.")
     def list_safety_incidents():
         items = [{k: v for k, v in x.items() if k != "review_drafts"} for x in d().get("ehs_incidents", {}).values()]
         return listing(items, sentence=f"{plural(len(items), 'report')}.")
@@ -147,9 +154,11 @@ def build(ctx: Ctx):
         get_op=("get_safety_incident", "Get one safety incident report as held",
                 "Read one safety incident report as held: id, kind (injury, dangerous occurrence, near miss), line_id, "
                 "occurred_at, reported_at, title, injured_person, days_lost (empty when not recorded), immediate_actions, "
-                "account, reported_by, statements, regulator_report (empty when none is on file) and status. Nothing is "
-                "worked out here. Saved reviews are not part of this read: drafts_on_file only counts them. An id the EHS "
-                "system does not hold answers 404 with the id written out."),
+                "account, reported_by, statements, regulator_report (empty when none is on file, otherwise its id, "
+                "filed_on, by whom it was filed and recorded and on which day it was recorded), status and, once the safety "
+                "manager has recorded days lost, days_lost_records (each figure with the one before it, by whom and on which "
+                "day). Nothing is worked out here. Saved reviews are not part of this read: drafts_on_file only counts them. "
+                "An id the EHS system does not hold answers 404 with the id written out."),
         case_op=("get_incident_review", "Get one safety incident report with its review worked out",
                  "Read one safety incident report whole, in one call. First the report as held. Then, under "
                  "added_by_the_company: the headline sentence; check_rows: whether it was reported within 24 hours (SI-1; "
@@ -170,4 +179,5 @@ def build(ctx: Ctx):
                  "kept. It changes nothing else: nothing is filed with the regulator and the report stays as it was. Refused "
                  "with 422, and nothing saved, when a mark or the proposal is not one of the words above or no row is sent."),
         saved_sentence="Nothing was filed with the regulator and the report is as it was.")
+    ehs_decisions.register(app, ctx, review_of)
     return app

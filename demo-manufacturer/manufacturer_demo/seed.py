@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_cmms, seed_ehs, seed_erp, seed_mes, seed_qms
+from . import seed_cmms, seed_decisions, seed_ehs, seed_erp, seed_mes, seed_qms
 
 # One seed module for each system, in the order the systems are listed. Each gives build_<system>(today) and counts(d).
 SEEDS = {
@@ -24,6 +24,7 @@ def build_all(today: date) -> dict:
         if clash:
             raise ValueError(f"Two systems use the same record set name: {sorted(clash)}")
         data.update(part)
+    data["decision_rules"] = seed_decisions.build_decision_rules()
     return data
 
 

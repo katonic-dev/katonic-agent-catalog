@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, first_free, long_date
 
 MX_RULES = [
     ("MX-1", "The asset",
@@ -22,7 +22,8 @@ MX_RULES = [
      "An open work order, or another request not yet accepted or declined, on the same asset is a possible duplicate. "
      "Without an asset, duplicates cannot be told."),
     ("MX-4", "History",
-     "The work orders raised on the asset in the 365 days before the request are counted and named."),
+     "The maintenance work orders (MWO) raised on the asset in the 365 days before the request are counted and named. The "
+     "history of corrective work orders (MWH) is read by the repeat failure review, not here."),
     ("MX-5", "The proposed priority",
      "A safety concern: priority 1. Otherwise, where the production impact or the asset's criticality is not known, the "
      "priority cannot be told. Otherwise a line stopped on an asset of criticality A: priority 1; a line stopped on another "
@@ -83,6 +84,6 @@ def request_raised(store, n: int):
     """A maintenance request is raised: MNR-5470 onward, from the two templates in turn."""
     today = store.settings.plant_today
     asset, symptom, impact, safety = REQUEST_TEMPLATES[n % len(REQUEST_TEMPLATES)]
-    rid = f"MNR-{5470 + n}"
+    rid = f"MNR-{first_free(store.data['cmms_requests'], 'MNR-', 5470, passed_over=(5499,))}"
     store.data["cmms_requests"][rid] = _rq(rid, asset, 0, "EMP-421", symptom, impact, safety, today)
     return rid, f"Maintenance request {rid} is raised on {asset} on {long_date(d_ago(today, 0))}: {symptom}"

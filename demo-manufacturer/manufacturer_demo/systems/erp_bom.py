@@ -3,8 +3,8 @@ change rules BC-1 to BC-6. Registered on the ERP app by erp.build.
 
 For a change the system works out one row for each change line, each open production order of the parent item against
 the effectivity date, the stock of each component that goes out and each open purchase order for it, each with a
-standing in the words of the marks, and the proposal the rules give. Nothing here approves a change, changes a bill of
-materials or touches an order, stock or a purchase order.
+standing in the words of the marks, and the proposal the rules give. The review approves no change, changes no bill of
+materials and touches no order, stock or purchase order. The change board's decision is in systems/erp_decisions.py.
 """
 
 from __future__ import annotations
@@ -87,6 +87,7 @@ def review_of(d: dict, e: dict) -> dict:
         proposal = AFFECTED
     else:
         proposal = CLEAR
+    decision = e.get("board_decision")
     return {
         "headline": (f"{eid}: bill of materials of {parent} {name_of(d, parent)} from revision {e['from_revision']} to "
                      f"{e['to_revision']}, " + (f"effective from {long_date(eff)}" if eff else "no effectivity date recorded")
@@ -95,7 +96,9 @@ def review_of(d: dict, e: dict) -> dict:
         "check_rows": rows,
         "standing_by_row": {r["item"]: r["standing"] for r in rows},
         "proposal_the_rules_give": proposal,
-        "decides": (f"The change board, chaired by {who(d, 'EMP-416')}, decides whether and when the change takes effect and "
+        "decides": (f"The decision of the change board is recorded: the change is {e['status']}, by {who(d, decision['by'])} "
+                    f"on {long_date(decision['on'])}." if decision else
+                    f"The change board, chaired by {who(d, 'EMP-416')}, decides whether and when the change takes effect and "
                     "what happens to the orders and stock it reaches."),
         "open_orders": [o["id"] for o in orders],
     }
@@ -134,8 +137,9 @@ def register(app, ctx: Ctx) -> None:
         get_op=("get_engineering_change", "Get one engineering change as held",
                 "Read one engineering change as held: id, parent_item_id, from_revision, to_revision, effective_from (empty "
                 "when none is recorded), lines (each an action of replace, add, remove or quantity, with the component, any new "
-                "component and the quantities per), reason, raised_by, raised_on and status. Nothing is worked out here. An id "
-                "the ERP does not hold answers 404 with the id written out."),
+                "component and the quantities per), reason, raised_by, raised_on and status (awaiting the change board, approved, "
+                "rejected), and board_decision (the decision, the answers, by whom and when) once one is recorded. Nothing is "
+                "worked out here. An id the ERP does not hold answers 404 with the id written out."),
         case_op=("get_change_review", "Get one engineering change with its review worked out",
                  "Read one engineering change whole, in one call. First the change as held. Then, under added_by_the_company: "
                  "the headline sentence; check_rows: each change line (BC-1), each open production order of the parent item "

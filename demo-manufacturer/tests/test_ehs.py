@@ -72,3 +72,9 @@ def test_a_report_that_arrives(client):
     assert worked(client, "SIR-2170")["proposal_the_rules_give"] == "for the safety manager, report complete"
     made = client.post("/admin/simulate/safety-incident-reported", headers=H).json()
     assert marks(client, made["item_id"])["witness statements"] == "missing"
+
+
+def test_one_hour_is_written_as_one_hour(client):
+    assert "1 hour 20 minutes after, within 24 hours" in worked(client, "SIR-2102")["check_rows"][0]["sentence"]
+    client.post("/admin/simulate/safety-incident-reported", headers=H)
+    assert ": 1 hour after, within 24 hours" in worked(client, "SIR-2170")["check_rows"][0]["sentence"]

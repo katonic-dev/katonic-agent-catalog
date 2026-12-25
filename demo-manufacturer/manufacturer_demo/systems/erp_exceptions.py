@@ -3,7 +3,8 @@ the ERP app by erp.build.
 
 For a planning run the system works out, from its exception messages, the orders they name and the stock of each item,
 one row for each message, grouped by item, with whether it still stands and the figures behind it, each with a standing
-in the words of the marks, and the proposal the rules give. Nothing here firms, moves or cancels an order.
+in the words of the marks, and the proposal the rules give. The review firms, moves and
+cancels no order: that is in systems/erp_decisions.py.
 """
 
 from __future__ import annotations
@@ -54,7 +55,8 @@ def exceptions_of(d: dict, run: dict, today: str) -> dict:
         elif standing == "settled":
             why = (f"the order is {o['status']}" if o["status"] != "open" else
                    f"the order is now due {long_date(o['due'])}" if m["kind"] != "past due" else
-                   f"the order is due {long_date(o['due'])}, the company date, so not past due")
+                   f"the order is due {long_date(o['due'])}, {'the' if o['due'] == today else 'after the'} company date, so "
+                   "not past due")
             s_ = f"{head}: settled, {why}."
         else:
             others = sorted((p for p in pos.values() if p["item_id"] == m["item_id"] and p["status"] == "open"
@@ -102,7 +104,8 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/exception-messages", "list_exception_messages", "List the planning run exception messages",
          "List the exception messages as held: id, run_id, item_id, order_id, kind (reschedule in, reschedule out, cancel, "
-         "past due), from_day, to_day and quantity. It reads only.")
+         "past due), from_day, to_day and quantity, and action_taken (the action, the order as it was and as it is, by whom and "
+         "when) on a message acted on through act_on_exception_message. It reads only.")
     def list_exception_messages():
         items = list(d().get("erp_exception_messages", {}).values())
         return listing(items, sentence=f"{plural(len(items), 'exception message')}.")
