@@ -14,8 +14,7 @@ from fastapi import HTTPException, Path
 from ..common import reg
 from ..seed_common import add_working_days, days_between, long_date, long_time, minutes_between
 from ..seed_hse import AGREE_MINUTES, INCIDENT_TYPES, NOTIFY_DAYS
-from .operations_permits import who
-from .shared import Check, join, measure, plural, register_check
+from .shared import Check, join, measure, plural, register_check, who
 
 SILENT = "for the investigation lead, the classification is silent"
 DISAGREE = "for the investigation lead, statements disagree"

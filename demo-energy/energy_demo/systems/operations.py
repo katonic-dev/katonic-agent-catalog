@@ -64,27 +64,11 @@ def build(ctx: Ctx):
     def get_control_of_work_rules():
         return listing(list(d()["op_control_of_work_rules"].values()), sentence="The control of work rules are CW-1 to CW-6.")
 
-    @reg(app, "get", "/permits/{permit_id}", "get_permit", "Get one permit to work as held",
-         "Read one permit to work as held: id, permit type, installation, asset, area, description, performing authority, gas "
-         "tester, start and end, each isolation point with its certificate and who verified it and when, each gas test with "
-         "its readings, the task risk assessment and the status (requested or live). Nothing is worked out here: the review "
-         "read does that. An id the system does not hold answers 404 with the id written out.")
-    def get_permit(permit_id: str = Path(..., description="The permit's id, for example PTW-4101.")):
-        return one("op_permits", "permit to work", permit_id)
-
     @reg(app, "get", "/change-procedure", "get_change_procedure", "Get the management of change procedure MC-1 to MC-6",
          "Read the management of change procedure MC-1 to MC-6, each with its id, title and words, and the reviews and "
          "approvals each risk class needs. It judges no change: the review read of a change does that.")
     def get_change_procedure():
         return listing(list(d()["op_change_procedure"].values()), sentence="The procedure is MC-1 to MC-6.")
-
-    @reg(app, "get", "/changes/{change_id}", "get_change", "Get one change request as held",
-         "Read one change request as held: id, title, change type (permanent or temporary), risk class, asset, owner, start "
-         "and end dates, status, each review and approval recorded with who and when, the documents to update and any "
-         "pre-start-up review. Nothing is worked out here: the review read does that. An id the system does not hold answers "
-         "404 with the id written out.")
-    def get_change(change_id: str = Path(..., description="The change's id, for example MOC-3101.")):
-        return one("op_changes", "change request", change_id)
 
     operations_permits.register(app, ctx)
     operations_changes.register(app, ctx)
