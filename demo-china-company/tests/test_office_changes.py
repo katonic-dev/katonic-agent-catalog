@@ -177,6 +177,12 @@ def test_two_documents_with_one_number_get_two(client, store):
         assert set(standings(client, ident).values()) <= MEETS
 
 
+def test_a_number_held_twice_in_the_register_names_both(client, store):
+    store.data["of_issued"]["GWF-399"] = {**store.data["of_issued"]["GWF-307"], "id": "GWF-399"}
+    sign(client, "GWD-4106", LAWYER)
+    refused(client, store, registration("GWD-4106"), {"registered_by": CLERK}, 409, "与 GWF-307、GWF-399 重号")
+
+
 def test_a_document_signed_on_the_first_of_january_is_numbered_in_the_new_year():
     with company_on("2027-01-01") as (client, store):
         assert read(client, "/documents/GWD-4101")["number"] == "澜川办〔2026〕23号"

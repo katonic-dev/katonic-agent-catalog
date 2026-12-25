@@ -36,7 +36,7 @@ from .text_shared import KEEPS_INDENT, TrimmedModel, as_held, clean_choice, join
 KEY = "office"
 ORDER = 4
 TITLE = "综合办公室"
-LINE = "公文管理办法 GWR-1 至 GWR-8 及规范用语、公文办理流程 GWL-1 和 GWL-2、发文登记、待校核的公文草稿，以及保存为草稿的公文校核意见。"
+LINE = "公文管理办法 GWR-1 至 GWR-8 及规范用语、公文办理流程 GWL-1 和 GWL-2、发文登记、公文草稿，以及保存为草稿的公文校核意见。"
 SAMPLE_READ = ("get_document", {"document_id": "GWD-4101"}, "id", "GWD-4101")
 
 DRAFTS = {DRAFTS_FIELD: "document_checks"}
@@ -405,7 +405,7 @@ def build(ctx: Ctx):
         if carried == number:
             return ""
         same = [r["id"] for r in d()["of_issued"].values() if carried and r["number"] == carried]
-        said = (f"所载的{carried}与 {joined(same)} 重号" if same else
+        said = (f"所载的{carried}与 {'、'.join(same)} 重号" if same else
                 f"所载的{carried}与发文登记的下一顺序号不同" if carried else "未写明发文字号")
         return f"{x['id']} {said}，应编为{number}"
 
@@ -480,7 +480,7 @@ def build(ctx: Ctx):
          "公文本身的要求在公文管理办法 GWR-1 至 GWR-8 中，不在此读取。只读，不改变任何记录。")
     def get_document_procedures():
         rules = list(d().get("of_procedures", {}).values())
-        return listing(rules, sentence=f"公文办理流程共{len(rules)}条，为 {joined([r['id'] for r in rules])}。")
+        return listing(rules, sentence=f"公文办理流程共{len(rules)}条，为 {' 和 '.join(r['id'] for r in rules)}。")
 
     @reg(app, "get", "/documents", "list_documents", "列出公文草稿",
          "列出各部门提交综合办公室校核的公文草稿，按提交的原样给出：编号、文种、发文部门、拟稿人、提交时间、状态（待校核、已签发或已登记）、发文字号、标题、"

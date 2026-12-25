@@ -37,7 +37,7 @@ from .text_shared import KEEPS_INDENT, TrimmedModel, as_held, clean_choice, join
 KEY = "legal"
 ORDER = 2
 TITLE = "法务"
-LINE = "合同条款手册 HTC-1 至 HTC-8、待审查的合同、争议案件、保存为草稿的合同审查意见，以及给交易对方的回复。"
+LINE = "合同条款手册 HTC-1 至 HTC-8、合同、争议案件、保存为草稿的合同审查意见，以及给交易对方的回复。"
 SAMPLE_READ = ("get_contract", {"contract_id": "LCC-3101"}, "id", "LCC-3101")
 
 DRAFTS = {DRAFTS_FIELD: "contract_reviews"}
@@ -387,7 +387,7 @@ def build(ctx: Ctx):
         reasons = [f"第{reply['version']}版回复接受了超出底线的 {line['point']}（{line['title']}）"
                    for line in (reply or {}).get("lines", []) if line["stance"] == ACCEPT and line["point"] in beyond]
         if worked["open_disputes"]:
-            reasons.append(f"与{worked['counterparty']['name']}之间有未结争议 {joined(x['id'] for x in worked['open_disputes'])}")
+            reasons.append(f"与{worked['counterparty']['name']}之间有未结争议 {'、'.join(x['id'] for x in worked['open_disputes'])}")
         return reasons
 
     def already_sent(c: dict) -> str:

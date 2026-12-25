@@ -371,6 +371,8 @@ def test_a_finding_the_letter_did_not_ask_about_still_stands_in_the_way(client, 
     review(client, "LCB-6203", raised=RAISED["LCB-6203"] + [("ZBR-8", "输送线总长122米", "需关注")])
     refused(client, store, bid_path("LCB-6203"), passing(version=2), 409, "输送线总长122米", "没有在澄清函 LCQ-6801 中询问",
             "由采购部经理陈启航（LCE-1101）对照原文核实", "宋雨桐（LCE-1102）无权作出")
+    review(client, "LCB-6203", raised=[("ZBR-4、ZBR-8", "输送线总长122米", "需关注")])
+    refused(client, store, bid_path("LCB-6203"), passing(version=3), 409, "需关注的发现“输送线总长122米”（ZBR-4、ZBR-8）没有在")
 
 
 @pytest.mark.parametrize("rule, outcome", [("ZBR-8", "通过审查"), ("ZBR-8", "否决投标"), ("无", "通过审查"), ("无", "否决投标")])
