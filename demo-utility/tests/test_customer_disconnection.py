@@ -75,3 +75,13 @@ def test_a_review_that_does_not_fit_is_refused(client, bad):
 def test_every_case_is_on_the_scenarios_page():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert all(c in text for c in CASES)
+
+
+def test_the_page_says_what_of_the_service_terms_the_rules_do_not_check(client):
+    terms = client.get("/customer/tariff-sections/TS-12", headers=H).json()["text"]
+    assert "10 working days" in terms and "hardship register" in terms and "team leader" in terms
+    proposal = get(client, "/disconnection-proposals/DCN-4101")
+    assert "hardship" not in str(proposal) and "TS-12" not in str(proposal)
+    line = next(x for x in SCENARIOS.read_text(encoding="utf-8").splitlines() if "TS-12" in x)
+    for words in ("10 working days", "hardship register", "arrangement request", "team leader", "14 days", "credit manager"):
+        assert words in line, words

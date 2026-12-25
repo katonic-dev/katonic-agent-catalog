@@ -8,5 +8,5 @@ Things to know:
 - NR-1's last day to send is the latest working day that leaves 4 working days after it, up to and including the day the work starts, with the holidays of Meridia passed over. A notice on the last day is inside the term.
 - NR-2: a call exactly 30 minutes after the start is within. NR-3: a move of exactly 60 minutes needs no update.
 - Customer minutes interrupted are the sum over the restoration steps of customers back times minutes from the start.
-- `send_outage_notices` is a change for a named duty manager, refused with 409 when no draft is saved; it sends nothing real.
+- `send_outage_notices` is a change for a named duty manager, refused with 409 when no draft is saved or the draft holds no notice, and with 422 when no name is given; it sends nothing real.
 - The network model holds only normal states; a device opened or closed in an outage is an outage record.

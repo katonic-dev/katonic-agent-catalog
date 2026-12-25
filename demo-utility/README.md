@@ -45,7 +45,7 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 - NR-1's last day to send is the latest working day that leaves 4 working days after it, up to and including the day the work starts, with the holidays of Meridia passed over. A notice on the last day is inside the term.
 - NR-2: a call exactly 30 minutes after the start is within. NR-3: a move of exactly 60 minutes needs no update.
 - Customer minutes interrupted are the sum over the restoration steps of customers back times minutes from the start.
-- `send_outage_notices` is a change for a named duty manager, refused with 409 when no draft is saved; it sends nothing real.
+- `send_outage_notices` is a change for a named duty manager, refused with 409 when no draft is saved or the draft holds no notice, and with 422 when no name is given; it sends nothing real.
 - The network model holds only normal states; a device opened or closed in an outage is an outage record.
 
 ### Outage: switching plans
@@ -69,7 +69,7 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 - `get_meter` gives the meter with every event it sent, oldest first, and the usage point from the network model.
 - No event from a meter says nothing either way about supply.
 - MTR-5116 stays on UP-4116 and MTR-5199 is not held, although work order WO-9010 records the exchange: the disagreement is on purpose for group 2.
-- The meters and events only read; the readings part adds the one draft, the review of a read exception batch.
+- The meters and events only read. The system saves two drafts, the review of a read exception batch (`save_read_exception_review`) and the review of a rollout exception batch (`save_rollout_exception_review`).
 
 ### Customer
 
@@ -86,7 +86,7 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 - RX-6107 (RXB-613) is the case for the action estimate: a read day with no value (the reader recorded no access, no read came from the meter) and no later read, so `no_read_can_be_used` is true.
 - High read: more than 3 times the daily average; exactly 3 times is not high. A held-back read is not counted in the daily average.
 - MTR-5116 stays on UP-4116 and MTR-5199 is not a meter the meter system holds; the read of RX-6104 is held under MTR-5199 as the reader wrote it, and WO-9010 records the exchange. The three disagree on purpose.
-- A review is a draft; nothing accepts, estimates or edits a read or sends anyone. `save_read_exception_review` is the meter system's only POST.
+- A review is a draft; nothing accepts, estimates or edits a read or sends anyone. It is saved with `save_read_exception_review`.
 - No arrival: the batch is started by a clock each morning.
 
 ### Assets condition
@@ -112,7 +112,7 @@ The names of things follow the common information model of IEC 61968 and 61970 (
 
 - The read of an application measures each checklist item: each document supplied (met) or not (not met); the load against the headroom of the transformer named to supply it, rating less peak load (a load exactly equal to the headroom fits); and any electricity usage point the network model holds at the same address, matched word for word ignoring case and punctuation (disagree); each usage point at the address comes with whether it is registered for life support. A usage point of another service at the address is listed and does not count.
 - The headroom is measured against the recorded peak load alone; other applications not yet connected are not taken off it.
-- A check is a draft; nothing approves a connection, quotes a charge or changes the network model. `save_connection_check` is the network system's only POST: the network is no longer read-only.
+- A check is a draft; nothing approves a connection, quotes a charge or changes the network model. The network system saves two drafts: the connection check (`save_connection_check`) and the loss review of a month's water balance (`save_loss_review`).
 - Arrivals: `connection-application` adds NC-8151 onwards from three rotating templates.
 
 ### Assets vegetation

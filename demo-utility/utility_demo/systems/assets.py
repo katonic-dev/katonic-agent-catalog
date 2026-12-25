@@ -423,12 +423,16 @@ def build(ctx: Ctx):
          "List the materials: id, name, unit, the stock at each of the three depots (Port Ilvane, Marlow Reach, Tallowby) and "
          "the stock in all, the system's sum. Two filters, both optional: words, which match any word of the id or the name and "
          "list everything when empty, and a depot, which adds the stock at that depot alone. A stock of 0 is a stock of 0, held. "
-         "A list that finds nothing answers 200 with an empty list and a sentence. It reads only and moves no stock.")
+         "A list that finds nothing answers 200 with an empty list and a sentence; so does a depot the system does not hold, and the "
+         "sentence names the three depots. It reads only and moves no stock.")
     def list_materials(
             q: str | None = Query(None, description="Words to look for. Any word matches. Leave empty to list everything."),
             depot: str | None = Query(None, description="A depot: Port Ilvane, Marlow Reach or Tallowby.")):
         words = set(_words(q or ""))
         place = next((x for x in ("Port Ilvane", "Marlow Reach", "Tallowby") if _flat(x) == _flat(depot or "")), None)
+        if depot and depot.strip() and place is None:
+            return listing([], sentence=f"Looked for: the depot {depot.strip()}. The assets system holds no depot of that name. The "
+                                        "depots are Port Ilvane, Marlow Reach and Tallowby.")
         items = []
         for m in d().get("am_materials", {}).values():
             if words and not words & set(_words(f"{m['id']} {m['name']}")):

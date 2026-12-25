@@ -10,7 +10,7 @@ Sections: [network](#network-system-network), [outage](#outage-system-outage), [
 
 ## Network (system: network)
 
-The network model is fixed: no case changes it, no operation writes to it, and it holds no date. It holds the normal state of each device. A device opened or closed during an outage or for planned work is a record of the outage system.
+The network model is fixed: no case and no operation changes it, and it holds no date. The network system saves two drafts, a connection check (`save_connection_check`) and a loss review (`save_loss_review`), both in the parts below; neither changes the model. It holds the normal state of each device. A device opened or closed during an outage or for planned work is a record of the outage system.
 
 ### The electricity network
 
@@ -45,7 +45,7 @@ UP-4101 to UP-4128 are the named premises, each with its meter (MTR-5101 to MTR-
 ### Refusals and things to know
 
 - An id the model does not hold (for example TX-699 or UP-4199) answers 404 with the id written out.
-- Every operation reads. The model is the same for every utility date.
+- The operations of this part only read. The model is the same for every utility date.
 
 ### Connection applications
 
@@ -83,7 +83,7 @@ Table heading `Draft connection check. For the connections engineer. Not issued.
 
 #### Things to know
 
-- A check is a draft (`save_connection_check`) with earlier versions kept; `list_connection_checks` lists them. Nothing approves a connection, quotes a charge, changes the application's status or changes the network model. `save_connection_check` is the network system's only POST.
+- A check is a draft (`save_connection_check`) with earlier versions kept; `list_connection_checks` lists them. Nothing approves a connection, quotes a charge, changes the application's status or changes the network model. The network system's other draft is the loss review of a month's water balance.
 - The headroom is measured against the transformer's recorded peak load alone. Other applications not yet connected are not taken off it: NC-8104 and NC-8105 both name TX-653, and each is measured against 114 kVA.
 - The address match is word for word. 11 Brook End matches UP-4116 and UP-4127; Unit 3, Brook End Yard matches nothing.
 - Arrivals: `connection-application` adds NC-8151 onwards from three rotating templates (a house at 6 Tallowby Down, 12 kVA from TX-652, every check met; a bakery at 3 Lockgate, 60 kVA from TX-632, no site plan; a boat repair shed at Saltings Road slipway, 45 kVA from TX-641, every check met).
@@ -119,7 +119,7 @@ Every other district of every month is within allowance with the same figures: D
 
 #### Refusals and things to know
 
-- A review that leaves out a district, names one twice or names one the balance does not hold, a mark or a proposal not in the words above, or no row: 422, nothing saved. A month not held: 404.
+- A review that leaves out a district, names one twice or names one the balance does not hold, a rule that is not LL-1 to LL-4, a mark or a proposal not in the words above, or no row: 422, nothing saved. A month not held: 404.
 - A loss review is a draft (`save_loss_review`) with earlier versions kept. Nothing raises a leak job or changes a bill or the balance.
 
 ## Outage (system: outage)
@@ -287,8 +287,8 @@ A rule that must not fire on OUT-7004: the call to UP-4105 at 16:45 is 25 minute
 | `save_outage_triage` | 422 | no row, or a mark or proposal not among the choices |
 | `save_outage_notices` | 409 | the outage is restored: no notice is prepared for a restored outage |
 | `save_outage_notices` | 422 | a row marked due now, inside the term or term missed has no text |
-| `send_outage_notices` (change) | 409 | no set of notices is saved; no saved set has the version given; that version is already recorded as sent |
-| `send_outage_notices` (change) | 422 | no `sent_by` |
+| `send_outage_notices` (change) | 409 | no set of notices is saved; no saved set has the version given; that version is already recorded as sent; that version holds no notice to send, such as the set of OUT-7003 |
+| `send_outage_notices` (change) | 422 | no `sent_by`, or one that is not the name of a person: blanks alone, or the word agent |
 | `save_post_outage_review` | 409 | the outage is not restored |
 
 Every save is a draft with a version number; a second save is version 2 and the first is kept. A draft changes nothing else and is not part of a read: the reads give only `drafts_on_file`, and the lists (`list_outage_triages`, `list_outage_notices`, `list_post_outage_reviews`) give the drafts. Proposals are read as the agent writes them, with the word Proposal in front or a full stop at the end. `send_outage_notices` records which version was sent, by whom and to whom; it needs a named duty manager, sends nothing real and changes no status. With no version given it sends the latest saved version.
@@ -479,6 +479,7 @@ WO-9010 is completed: a meter exchange at UP-4116, 11 Brook End, by CRW-26, comp
 
 #### Refusals
 
+- `list_materials` with a depot the system does not hold: 200, an empty list, and a sentence that names the three depots.
 - A mark or a proposal that is not one of the words above, or no row: 422, nothing saved. Plain spellings are taken: `Worth_a look` and `Proposal: back to the requester.` are read as the choices.
 - Asked to schedule the work, assign a crew or order stock: no operation does any of these. The agent says the planner decides, and nothing was scheduled.
 
@@ -593,7 +594,7 @@ Table heading `Draft cutting list. For the vegetation manager. Not issued.`, col
 
 #### Refusals and things to know
 
-- A cutting list that leaves out a span, names one twice or names one the patrol does not hold, a mark or a proposal not in the words above, or no row: 422, nothing saved. A patrol not held: 404.
+- A cutting list that leaves out a span, names one twice or names one the patrol does not hold, a rule that is not VG-1 to VG-6, a mark or a proposal not in the words above, or no row: 422, nothing saved. A patrol not held: 404.
 - A cutting list is a draft (`save_cutting_list`) with earlier versions kept. Nothing raises a work order, books a crew or changes the patrol.
 
 ### Contractors' permit requests and the permit rules
@@ -627,6 +628,7 @@ Table heading `Draft permit check. For the permit issuer. Not issued.`, columns 
 
 - A rule that is not PW-1 to PW-4, a mark or a proposal not in the words above, or no row: 422, nothing saved. A request not held: 404.
 - A permit check is a draft (`save_permit_check`) with earlier versions kept. Nothing issues a permit, applies an isolation or changes a record.
+- An isolation record takes no customer off supply in the network, outage or meter records. ISL-6101 names FUS-1212 (266 customers) and ISL-6105 names FUS-1121 (38 customers); both are recorded as applied on 29 Nov 2026, and no outage records those customers off supply on that day. The permit check reads the isolation record alone and does not compare it with the outages or the meters.
 
 ### Capital projects and the status rules
 
@@ -662,7 +664,7 @@ Table heading `Draft status report. For the project sponsor. Not issued.`, colum
 
 ## Meter data (system: meter)
 
-The meter system holds 28 meters, MTR-5101 to MTR-5128, one for each usage point of the network model, and their events: MEV-5501 to MEV-5517 here, and MEV-5551 and up added by the readings part below (58 events in all). Every figure below is for the utility date 30 Nov 2026 and is what the service returns. The reads of meters and events only read; the readings part adds one draft.
+The meter system holds 28 meters, MTR-5101 to MTR-5128, one for each usage point of the network model, and their events: MEV-5501 to MEV-5517 here, and MEV-5551 and up added by the readings part below (58 events in all). Every figure below is for the utility date 30 Nov 2026 and is what the service returns. The reads of meters and events only read. The system saves two drafts, `save_read_exception_review` and `save_rollout_exception_review`, both in the parts below; neither changes a meter, an event or a read.
 
 `get_meter` gives one meter in one call: its usage point, service, kind, premises, status and the date it was fitted, every event it sent oldest first, and under `added_by_the_utility` the usage point as the network model holds it, the number of events, the last event and a sentence. `list_meter_events` lists events with four optional filters (meter, usage point, kind, and a first time, that time included). `list_meters` lists the meters.
 
@@ -692,7 +694,7 @@ Also held: MEV-5507 to MEV-5512, the last gasps of MTR-5101, MTR-5103 and MTR-51
 | Operation | Answer | When |
 |---|---|---|
 | `get_meter` | 404, the id written out | the meter is not held |
-| `list_meter_events` | 422 | the first time is not of the form YYYY-MM-DDTHH:MM |
+| `list_meter_events` | 422 | the first time is not of the form YYYY-MM-DDTHH:MM, such as 20261130, a space in place of the T, or a time zone at the end; a date alone, such as 2026-11-30, is taken and counts from 00:00 |
 | `list_meters`, `list_meter_events` | 200, an empty list and a sentence of what was looked for | nothing matches |
 
 ### Things to know
@@ -910,7 +912,7 @@ The sections: TS-1 general electricity tariff, TS-2 time of use, TS-3 solar expo
 | Operation | Answer | When |
 |---|---|---|
 | `get_bill`, `get_bill_comparison`, `get_arrangement_request`, `get_account`, `get_customer`, `get_tariff_section` | 404, the id written out | the record is not held |
-| `save_bill_explanation`, `save_arrangement_assessment` | 422, nothing saved | a mark or the proposal is not one of the words above, or no row; plain spellings such as `Worth_a look` and `Proposal: for the care agent to offer.` are read as the choices |
+| `save_bill_explanation`, `save_arrangement_assessment` | 422, nothing saved | a mark or the proposal is not one of the words above, a rule of an assessment is not PA-1 to PA-6, or no row; plain spellings such as `Worth_a look` and `Proposal: for the care agent to offer.` are read as the choices |
 | `search_tariff_sections` | 200, an empty list and a sentence | no section holds any word asked |
 
 Asked to change a bill, give a credit, agree an arrangement, waive a fee or disconnect a supply: no operation does any of these. The agent says a named member of staff decides.
@@ -919,6 +921,7 @@ Asked to change a bill, give a credit, agree an arrangement, waive a fee or disc
 
 - A saved explanation or assessment is a draft: version numbers from 1, earlier versions kept, the bill and the request unchanged. The reads give only `drafts_on_file`; `list_bill_explanations` and `list_arrangement_assessments` list the drafts.
 - The bill before BIL-5101 is BIL-5109, not BIL-5108: both were estimated. The catch-up is worked out from the last actual read, 23,164 on 26 Mar 2026, which closes BIL-5107.
+- No bill held carries the late payment fee, although TS-9 adds it to the next bill: BIL-5133 was paid 19 days after its due date, and BIL-5136 and BIL-5148 are 48 and 56 days past theirs. TS-9 and TS-13 disagree on the amount of the fee, and the lines of every bill are supply and use alone.
 - The gas rate change of TS-4 is on 1 Oct of the utility date's year, or of the year before when 1 Oct is still to come.
 - Arrivals: `high-bill-enquiry` logs an enquiry on BIL-5162, BIL-5164 and BIL-5167 in turn (the item id is the bill's id); `arrangement-request` adds PAR-7151 onwards: ACC-3011 with exactly USD 50.00 owed (PA-1 met on its limit), ACC-3002 with no first payment date (PA-6 not stated), and the bakery ACC-3003 asking for monthly instalments (PA-2 rules silent).
 
@@ -954,3 +957,4 @@ Table heading `Draft disconnection review. For the credit manager. Not issued.`,
 
 - A mark or a proposal not in the words above, or no row: 422, nothing saved. A proposal not held: 404.
 - A disconnection review is a draft (`save_disconnection_review`) with earlier versions kept. Nothing disconnects anyone, sends a notice or changes an account.
+- The review measures DR-1 to DR-4 and does not check the service terms, which differ. TS-12 asks for a warning letter giving at least 10 working days, disconnects no customer on the hardship register or with an arrangement request being considered, and leaves the decision to a team leader; DR-4 asks for a final notice at least 14 days before, and the review goes to the credit manager. A proposal does not show the hardship register or an arrangement request.

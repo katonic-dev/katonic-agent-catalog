@@ -30,3 +30,4 @@ Table heading `Draft disconnection review. For the credit manager. Not issued.`,
 
 - A mark or a proposal not in the words above, or no row: 422, nothing saved. A proposal not held: 404.
 - A disconnection review is a draft (`save_disconnection_review`) with earlier versions kept. Nothing disconnects anyone, sends a notice or changes an account.
+- The review measures DR-1 to DR-4 and does not check the service terms, which differ. TS-12 asks for a warning letter giving at least 10 working days, disconnects no customer on the hardship register or with an arrangement request being considered, and leaves the decision to a team leader; DR-4 asks for a final notice at least 14 days before, and the review goes to the credit manager. A proposal does not show the hardship register or an arrangement request.
