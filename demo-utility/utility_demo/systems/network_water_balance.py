@@ -221,16 +221,22 @@ def register(app, ctx: Ctx) -> None:
          "(for the network loss manager, no district to follow up; districts to follow up; a record to settle first) and an "
          "optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions "
          "kept. It raises no leak job, changes no bill and leaves the balance as it was. Refused with 422, and nothing saved, "
-         "when a mark or the proposal is not one of the words above, or the rows are not one for each district of the balance. "
+         "when a mark or the proposal is not one of the words above, a rule is not LL-1 to LL-4, "
+         "or the rows are not one for each district of the balance. "
          "A month the system does not hold answers 404 and nothing is saved.")
     def save_loss_review(body: LossReview, period: str = period_p):
         b = balance_or_404(period)
         rows = [r.model_dump() for r in body.rows]
         held = [x["district_id"] for x in b["districts"]]
-        sent = [r["district_id"].strip().upper() for r in rows]
+        for r in rows:
+            r["district_id"], r["rule"] = r["district_id"].strip().upper(), r["rule"].strip().upper()
+        sent = [r["district_id"] for r in rows]
         if sorted(sent) != sorted(held):
             raise HTTPException(422, f"The loss review must have one row for each district of {b['period_written_out']} ({_join(held)}), "
                                      f"each once. It has rows for {_join(sent)}. Nothing was saved.")
+        bad = list(dict.fromkeys(r["rule"] for r in rows if r["rule"] not in d().get("nw_loss_rules", {})))
+        if bad:
+            raise HTTPException(422, f"The loss review names {_join(bad)}, which is not a loss rule. Use LL-1 to LL-4. Nothing was saved.")
         v = st.add_draft(b, "loss_review_drafts", {"period": b["period"], "rows": rows, "proposal": body.proposal,
                                                    "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "period": b["period"], "draft": v,

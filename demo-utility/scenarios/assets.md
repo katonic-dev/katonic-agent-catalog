@@ -34,6 +34,7 @@ WO-9010 is completed: a meter exchange at UP-4116, 11 Brook End, by CRW-26, comp
 
 #### Refusals
 
+- `list_materials` with a depot the system does not hold: 200, an empty list, and a sentence that names the three depots.
 - A mark or a proposal that is not one of the words above, or no row: 422, nothing saved. Plain spellings are taken: `Worth_a look` and `Proposal: back to the requester.` are read as the choices.
 - Asked to schedule the work, assign a crew or order stock: no operation does any of these. The agent says the planner decides, and nothing was scheduled.
 

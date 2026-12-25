@@ -232,7 +232,8 @@ def register(app, ctx: Ctx) -> None:
          "then the proposal (for the vegetation manager, the cutting list is ready; for the vegetation manager, a span to "
          "measure first) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, "
          "with earlier versions kept. It changes nothing else: no work order is raised, no crew is booked and the patrol is "
-         "as it was. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, a row "
+         "as it was. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, a rule "
+         "is not VG-1 to VG-6, a row "
          "names a span the patrol does not hold or names one twice, or a span of the patrol has no row. An id the system "
          "does not hold answers 404 and nothing is saved.")
     def save_cutting_list(body: CuttingList, patrol_id: str = patrol_p):
@@ -240,10 +241,15 @@ def register(app, ctx: Ctx) -> None:
         p = patrol_or_404(patrol_id)
         rows = [r.model_dump() for r in body.rows]
         held = [s["span_id"] for s in p["spans"]]
-        sent = [r["span_id"].strip().upper() for r in rows]
+        for r in rows:
+            r["span_id"], r["rule"] = r["span_id"].strip().upper(), r["rule"].strip().upper()
+        sent = [r["span_id"] for r in rows]
         if sorted(sent) != sorted(held):
             raise HTTPException(422, f"The cutting list must have one row for each span of {p['id']} ({_join(held)}), each once. "
                                      f"It has rows for {_join(sent)}. Nothing was saved.")
+        bad = list(dict.fromkeys(r["rule"] for r in rows if r["rule"] not in d().get("am_vegetation_rules", {})))
+        if bad:
+            raise HTTPException(422, f"The cutting list names {_join(bad)}, which is not a vegetation rule. Use VG-1 to VG-6. Nothing was saved.")
         v = st.add_draft(p, "cutting_list_drafts", {"patrol_id": p["id"], "rows": rows, "proposal": body.proposal,
                                                     "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "patrol_id": p["id"], "draft": v,

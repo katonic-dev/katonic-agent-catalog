@@ -31,5 +31,5 @@ Table heading `Draft cutting list. For the vegetation manager. Not issued.`, col
 
 #### Refusals and things to know
 
-- A cutting list that leaves out a span, names one twice or names one the patrol does not hold, a mark or a proposal not in the words above, or no row: 422, nothing saved. A patrol not held: 404.
+- A cutting list that leaves out a span, names one twice or names one the patrol does not hold, a rule that is not VG-1 to VG-6, a mark or a proposal not in the words above, or no row: 422, nothing saved. A patrol not held: 404.
 - A cutting list is a draft (`save_cutting_list`) with earlier versions kept. Nothing raises a work order, books a crew or changes the patrol.

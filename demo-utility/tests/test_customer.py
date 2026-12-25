@@ -243,6 +243,21 @@ def test_counts_in_sentences_read_as_singular_or_plural(client):
     assert "No section holds any of the words battery, kettle." in found["sentence"]
 
 
+@pytest.mark.parametrize("day, bill_id", [("2027-02-13", "BIL-5119"), ("2027-02-15", "BIL-5118")])
+def test_one_day_at_a_rate_reads_as_one_day(day, bill_id):
+    with TestClient(create_app(make_env(UTILITY_TODAY=day))) as other:
+        added = comparison(other, bill_id)
+        text = str(get(other, f"/bills/{bill_id}")["lines"]) + str(added["rates"]["sentence"])
+    assert "(1 day)" in text and "1 day, " in text and "(1 days" not in text and " 1 days" not in text
+
+
+def test_no_bill_held_carries_a_late_payment_fee_and_the_page_says_so(client, store):
+    late = {"BIL-5133", "BIL-5136", "BIL-5148"}
+    assert all(line["charge"] == "supply charge" or line["charge"].endswith("use") for b in store.data["cu_bills"].values() for line in b["lines"])
+    line = next(x for x in SCENARIOS.read_text(encoding="utf-8").splitlines() if x.startswith("- No bill held carries the late payment fee"))
+    assert "TS-9" in line and "TS-13" in line and all(b in line for b in late)
+
+
 # ------------------------------------------------------------------ Payment Arrangement Assessment
 
 def test_par_7101_every_rule_met_hardship_referral_life_support_and_three_options(client):
@@ -386,6 +401,17 @@ def test_an_assessment_is_a_draft_that_agrees_nothing(client):
     assert post(client, "/arrangement-requests/PAR-7102/assessments", assessment("waived"), 422)["applied"] is False
     assert post(client, "/arrangement-requests/PAR-7102/assessments", assessment(proposal="disconnect"), 422)["applied"] is False
     assert get(client, "/arrangement-requests/PAR-7102/assessments")["count"] == 0
+
+
+def test_an_assessment_names_policy_rules_that_exist(client):
+    sent = assessment()
+    sent["rows"][0]["rule_id"] = " pa-1 "
+    assert post(client, "/arrangement-requests/PAR-7101/assessments", sent)["draft"]["rows"][0]["rule_id"] == "PA-1"
+    for unknown in ("PA-9", "text"):
+        sent["rows"][0]["rule_id"] = unknown
+        detail = post(client, "/arrangement-requests/PAR-7101/assessments", sent, 422)["detail"]
+        assert detail == f"The assessment names {unknown.upper()}, which is not a policy rule. Use PA-1 to PA-6. Nothing was saved."
+    assert get(client, "/arrangement-requests/PAR-7101/assessments")["count"] == 1
 
 
 def test_the_system_has_its_operations_and_no_change_for_an_agent(client):

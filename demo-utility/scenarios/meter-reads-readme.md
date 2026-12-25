@@ -10,5 +10,5 @@ The meter row of the service README becomes:
 - RX-6107 (RXB-613) is the case for the action estimate: a read day with no value (the reader recorded no access, no read came from the meter) and no later read, so `no_read_can_be_used` is true.
 - High read: more than 3 times the daily average; exactly 3 times is not high. A held-back read is not counted in the daily average.
 - MTR-5116 stays on UP-4116 and MTR-5199 is not a meter the meter system holds; the read of RX-6104 is held under MTR-5199 as the reader wrote it, and WO-9010 records the exchange. The three disagree on purpose.
-- A review is a draft; nothing accepts, estimates or edits a read or sends anyone. `save_read_exception_review` is the meter system's only POST.
+- A review is a draft; nothing accepts, estimates or edits a read or sends anyone. It is saved with `save_read_exception_review`.
 - No arrival: the batch is started by a clock each morning.
