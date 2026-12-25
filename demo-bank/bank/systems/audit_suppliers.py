@@ -20,6 +20,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, not_found, reg
+from ..fields import NameOrAgent
 
 STANDARD = "MTB-STD-041"
 TIER_2 = ("2.1", "2.4", "5.1", "6.1")
@@ -58,7 +59,7 @@ class SupplierAssessmentDraft(BaseModel):
                          "recommends, and the Risk Committee or the Head of Procurement approves.")
     assessment_text: str = Field(..., min_length=1, description="The draft assessment as the officer reads it.")
     summary: str = Field("", description="A short summary for the officer.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def _long(iso: str) -> str:

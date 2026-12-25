@@ -263,3 +263,22 @@ def test_the_readme_and_the_scenarios_describe_the_system(client, store):
     held |= set(store.data["transactions"]) | set(store.data["accounts"])
     named = set(re.findall(r"\b(?:HLD|SO|DDM|DDC|DEP|TXN|ACC)-[A-Z0-9-]+\b", section))
     assert named and not {n for n in named if n not in held}, {n for n in named if n not in held}
+
+
+def test_a_cancelled_mandate_leaves_no_collection_due(client):
+    for mandate, account, collection, amount in (("DDM-4003", "ACC-1019-02", "DDC-5014", 3800.0), ("DDM-4007", "ACC-1011-01", "DDC-5015", 46.5)):
+        assert get(client, f"/accounts/{account}/balances")["collections_due_total"] == amount
+        assert post(client, f"/mandates/{mandate}/cancel", {"requested_by": "A. Officer"})["collections_refused"] == [collection]
+        after = get(client, f"/accounts/{account}/balances")
+        assert after["collections_due_total"] == 0 and after["collections_due"] == []
+        row = next(c for c in get(client, f"/mandates/{mandate}")["collections"] if c["collection_id"] == collection)
+        assert row["status"] == "refused" and row["reason"] == next(
+            c["reason"] for c in get(client, "/mandates/DDM-4002")["collections"] if c["collection_id"] == "DDC-5013")
+    assert post(client, "/mandates/DDM-4006/cancel", {"requested_by": "A. Officer"})["collections_refused"] == []
+
+
+def test_a_claim_counts_each_collection_once(client):
+    r = post(client, "/mandates/DDM-4002/refund-claims", {
+        "collection_ids": ["DDC-5004", "ddc-5004"], "reason": "collected_after_cancellation", "amount_claimed": 11608.86,
+        "explanation": "Debited after the cancellation."}, expect=422)
+    assert "DDC-5004 is given twice" in r["detail"] and "Nothing was saved" in r["detail"] and changed(client) == {}

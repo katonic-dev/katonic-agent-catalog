@@ -9,6 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import FiniteNumber, NameOrAgent
 from ..seed_itops import DEPENDS_ON, MEASURE_NOTES, NOW_TIME, UNITS
 
 KEY = "itops"
@@ -30,6 +31,14 @@ def plain(text) -> str:
     """Words as the checks compare them: curly quotes made straight, white space made single, end marks stripped."""
     t = str(text).replace("‘", "'").replace("’", "'").replace("“", '"').replace("”", '"')
     return " ".join(t.split()).strip(" .,;:!?\"'")
+
+
+def is_stamp(text: str) -> bool:
+    """Whether a text is a time written YYYY-MM-DDTHH:MM that a calendar and a clock hold."""
+    try:
+        return bool(STAMP.match(text) and datetime.fromisoformat(text))
+    except ValueError:
+        return False
 
 
 def minutes_between(a: str, b: str) -> int:
@@ -119,7 +128,7 @@ class Reading(BaseModel):
     service: str = Field(..., min_length=1, description="The service, for example payment-service.")
     measure: str = Field(..., min_length=1, description="The measure as the system names it, for example latency_p95_ms.")
     time: str = Field(..., min_length=1, description="The time of the sample, YYYY-MM-DDTHH:MM.")
-    value: float = Field(..., description="The value of the sample, as the system gives it.")
+    value: FiniteNumber = Field(..., description="The value of the sample, as the system gives it.")
 
 
 class Length(BaseModel):
@@ -133,7 +142,7 @@ class Rise(BaseModel):
     measure: str = Field(..., min_length=1, description="The measure as the system names it.")
     from_time: str = Field(..., min_length=1, description="The time of the earlier sample, YYYY-MM-DDTHH:MM.")
     to_time: str = Field(..., min_length=1, description="The time of the later sample, YYYY-MM-DDTHH:MM.")
-    difference: float = Field(..., description="The later value less the earlier one, as the system worked it out.")
+    difference: FiniteNumber = Field(..., description="The later value less the earlier one, as the system worked it out.")
 
 
 class Duration(BaseModel):
@@ -153,7 +162,7 @@ class Assessment(BaseModel):
     readings: list[Reading] = Field(default_factory=list, description="Optional. Each sample whose value or time the assessment gives.")
     lengths: list[Length] = Field(default_factory=list, description="Optional. Each length of time the assessment gives, as work_out_incident_figures gave it.")
     rises: list[Rise] = Field(default_factory=list, description="Optional. Each rise or fall of a measure the assessment gives, as work_out_incident_figures gave it.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class TimelineEntry(BaseModel):
@@ -179,7 +188,7 @@ class PostIncidentReview(BaseModel):
     impact_ended_at: str = Field("", description="Optional. The timeline or chat time customer impact ended, YYYY-MM-DDTHH:MM. Empty: the time it was resolved.")
     durations: list[Duration] = Field(default_factory=list, description="Optional. Each duration the review gives, as work_out_review_durations gave it.")
     lengths: list[Length] = Field(default_factory=list, description="Optional. Any other length of time the review gives, as work_out_review_durations gave it.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):
@@ -229,9 +238,10 @@ def build(ctx: Ctx):
         all_series = d()["itops_metrics"].get(service)
         if not all_series:
             raise not_found("service", service, "Services with metrics: " + ", ".join(sorted(d()["itops_metrics"])) + ".")
+        start, end = bound(date_from, False), bound(date_to, True)
         out = {}
         for measure, pts in all_series.items():
-            sel = [p for p in pts if (not date_from or p["time"] >= date_from) and (not date_to or p["time"][:len(date_to)] <= date_to)]
+            sel = [p for p in pts if (not start or p["time"] >= start) and (not end or p["time"] <= end)]
             vals = [p["value"] for p in sel]
             gaps = gaps_of(pts, sel)
             out[measure] = {"unit": UNITS.get(measure, ""), "meaning": MEASURE_NOTES.get(measure, ""),
@@ -300,15 +310,14 @@ def build(ctx: Ctx):
         v = value.strip()
         if not v:
             return ""
-        if STAMP.match(v):
-            return v
-        if re.match(r"^\d{4}-\d{2}-\d{2}$", v):
-            return v + ("T23:59" if end else "T00:00")
-        raise HTTPException(422, f"{v} is not a date or a time the system can read. Write YYYY-MM-DD or YYYY-MM-DDTHH:MM.")
+        for stamp in (v, v + ("T23:59" if end else "T00:00")):
+            if is_stamp(stamp):
+                return stamp
+        raise HTTPException(422, f"{v} is not a date or a time the system can read. Write YYYY-MM-DD or YYYY-MM-DDTHH:MM. Nothing was read.")
 
     def stamp_or_422(value: str, what: str) -> str:
         v = value.strip()
-        if not STAMP.match(v):
+        if not is_stamp(v):
             raise HTTPException(422, f"Give the {what} as YYYY-MM-DDTHH:MM, for example 2026-11-24T08:20, so that a time after midnight keeps its "
                                      f"own date. Nothing was worked out.")
         return v
@@ -350,7 +359,8 @@ def build(ctx: Ctx):
         end = bound(date_to, True) or clock
         start = bound(date_from, False)
         if hours and not start:
-            start = (datetime.fromisoformat(end) - timedelta(hours=hours)).isoformat(timespec="minutes")
+            first = datetime.fromisoformat(end) - datetime.min
+            start = (datetime.min + max(first - timedelta(hours=hours), timedelta(0))).isoformat(timespec="minutes")
         searched = ([svc] + (DEPENDS_ON.get(svc, []) if include_dependencies else [])) if svc else []
         words = " ".join(text.split()).lower()
         rows = []
@@ -513,7 +523,7 @@ def build(ctx: Ctx):
                     faults.append(f"the words \"{p}\" are not in any record of the IT operations system")
         for n in lengths:
             a, b = n.from_time.strip(), n.to_time.strip()
-            if not (STAMP.match(a) and STAMP.match(b)):
+            if not (is_stamp(a) and is_stamp(b)):
                 faults.append(f"the length from {a} to {b} needs both times as YYYY-MM-DDTHH:MM")
                 continue
             m = minutes_between(a, b)
@@ -582,7 +592,7 @@ def build(ctx: Ctx):
         held_times |= {p["time"] for s in i["services_affected"] for pts in dd["itops_metrics"].get(s, {}).values() for p in pts}
         given = [e.time.strip() for e in body.timeline]
         for t in given:
-            if not STAMP.match(t):
+            if not is_stamp(t):
                 faults.append(f"the timeline line at {t} needs its time as YYYY-MM-DDTHH:MM")
             elif t not in held_times:
                 faults.append(f"the timeline line at {t} gives a time that no record of {i['incident_id']} holds")

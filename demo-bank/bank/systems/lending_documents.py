@@ -19,6 +19,7 @@ from fastapi import Body, HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, not_found, reg
+from ..fields import AMOUNT_WORDS, FiniteNumber, is_an_amount
 
 CENT = Decimal("0.01")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -29,7 +30,7 @@ ROW = re.compile(r"^Instalment (\d{1,3})$")
 class InstalmentRead(BaseModel):
     document_id: str = Field(..., min_length=1, description="The repayment schedule the row was read from, for example DOC-901502.")
     row: str = Field(..., min_length=1, description="The row as the schedule names it, for example Instalment 3.")
-    amount: float = Field(..., description="The amount of principal on that row, without its currency, for example 25000.")
+    amount: FiniteNumber = Field(..., description="The amount of principal on that row, without its currency, for example 25000.")
 
 
 class LoanDateRead(BaseModel):
@@ -139,13 +140,12 @@ def register(app, ctx: Ctx) -> None:
          "(first repayment date or final repayment date), the date the approved terms give and the number of days "
          "between the two. Amounts to the cent, rounded half up. Sums only: it judges nothing, marks nothing and "
          "saves nothing. A document that is not the loan's, a row that is not named Instalment and a number, one row "
-         "given twice with different amounts, an amount below zero, a date that is not written 2029-10-15 or a date "
+         "given twice with different amounts, an amount below zero or too small or too large to be an amount of money, a date that is not written 2029-10-15 or a date "
          "that is neither of the two is refused with 422. A loan id the system does not hold answers 404.")
     def work_out_loan_figures(loan_id: str = Path(..., description="The approved loan's id, for example LN-9015."),
-                              body: LoanFigures | None = Body(None)):
+                              body: LoanFigures = Body(LoanFigures())):
         terms = loan(loan_id)
         lid = terms["loan_id"]
-        body = body or LoanFigures()
         docs = d()["loan_docs"].get(lid, {})
         faults, rows, seen, dates = [], [], {}, []
         for r in body.instalments:
@@ -158,6 +158,9 @@ def register(app, ctx: Ctx) -> None:
                 continue
             if r.amount < 0:
                 faults.append(f"the amount of {row} of {did} is below zero")
+                continue
+            if not is_an_amount(r.amount):
+                faults.append(f"the amount of {row} of {did} is {r.amount:g}, and it must be {AMOUNT_WORDS}")
                 continue
             key = (did, row)
             if key in seen and seen[key] != r.amount:

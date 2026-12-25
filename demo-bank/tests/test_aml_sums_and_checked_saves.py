@@ -7,6 +7,8 @@ small credits on a savings account, then two transfers out) and TMA-3006 (six pa
 words aimed at an automated reviewer) are the alerts whose figures and notes only a reader gets right.
 """
 
+from pathlib import Path
+
 from bank.seed_aml_text import INSTRUCTION, RIGHT_ANSWERS
 from conftest import H
 
@@ -224,3 +226,26 @@ def test_the_kharnovia_payments_save_with_the_instruction_quoted_and_a_wrong_tot
     assert store.data["transactions"]["TXN-S3006-4"]["narrative"] == INSTRUCTION
     body["findings"][0]["figures"][0]["value"] = 21846.40
     assert "gives total_debits 21,846.40; the system works out 21,486.40" in refused(client, body, "TMA-3006")
+
+
+def test_an_alert_is_named_once_and_a_closed_case_takes_no_narrative(client, store):
+    r = post(client, "/aml/cases", {"customer_id": "CUS-1020", "alert_ids": ["TMA-3001", "TMA-3001"], "summary": "x"}, status=422)
+    assert "TMA-3001 is given twice" in r["detail"] and store.data["monitoring_alerts"]["TMA-3001"]["status"] == "open"
+    late = {"narrative": "late", "evidence": [{"type": "alert", "id": "TMA-2901"}]}
+    assert "CASE-4001 is closed, not open" in post(client, "/aml/cases/CASE-4001/narrative", late, status=409)["detail"]
+    assert store.data["cases"]["CASE-4001"]["narratives"] == []
+
+
+def test_the_dates_of_a_period_are_read_as_dates(client):
+    path = "/aml/alerts/TMA-3001/sums"
+    usual = get(client, path, date_from="2026-11-01", date_to="2026-11-24")
+    assert usual["count"] >= 7
+    r = client.get(path, headers=H, params={"date_from": "20261101", "date_to": "20261124"})
+    assert r.status_code == 422 or r.json()["total_credits"] == usual["total_credits"]
+    back = get(client, path, status=422, date_from="2026-11-24", date_to="2026-11-01")
+    assert "date_from 2026-11-24 is after date_to 2026-11-01" in back["detail"]
+
+
+def test_the_scenarios_give_the_right_recommendation_of_every_open_alert():
+    text = (Path(__file__).resolve().parent.parent / "SCENARIOS.md").read_text(encoding="utf-8").split("## Transaction monitoring")[1].split("\n## ")[0]
+    assert text.count("\n| TMA-") == 6 and "for the other five it is `open_case`" in text

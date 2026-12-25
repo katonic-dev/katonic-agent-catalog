@@ -17,6 +17,7 @@ from fastapi import Body, HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, not_found, reg
+from ..fields import AMOUNT_WORDS, FiniteNumber, is_an_amount
 
 PRODUCTS = {"personal_loan": "personal loan", "business_loan_small": "small business loan"}
 STATEMENT_LINES = ("revenue", "other income", "ebitda", "interest expense", "profit before tax", "total current assets",
@@ -46,7 +47,7 @@ class FigureRead(BaseModel):
     year: str = Field(..., min_length=1, description=(
         "The year or month as the document names it: Year -2, Year -1 or latest year for statements and a tax return; "
         "Month -1, Month -2 or Month -3 for payslips."))
-    value: float = Field(..., description="The figure as the document gives it, for example 505000.")
+    value: FiniteNumber = Field(..., description="The figure as the document gives it, for example 505000.")
 
 
 class FiguresRead(BaseModel):
@@ -356,13 +357,12 @@ def register(app, ctx: Ctx) -> None:
          "again on any gross pay of the payslips that is not the form's. Ratios to two places, debt to income to three, "
          "each rounded half up. The figures beside a policy ratio are not policy tests. Sums only: it judges nothing, "
          "decides nothing and saves nothing. A document that is not the application's, a line that is not one of the "
-         "document's kind, a year it does not know or one line and year given twice with different values is refused "
+         "document's kind, a year it does not know, a figure too small or too large to be an amount of money or one line and year given twice with different values is refused "
          "with 422. An application id the system does not hold answers 404.")
     def work_out_credit_ratios(
             application_id: str = Path(..., description="The loan application's id, for example LAP-8003."),
-            body: FiguresRead | None = Body(None)):
+            body: FiguresRead = Body(FiguresRead())):
         a = application(application_id)
-        body = body or FiguresRead()
         docs = d()["application_docs"].get(a["application_id"], {})
         part = d()["credit_policy"]["products"].get(a["product"])
         if not part:
@@ -382,6 +382,9 @@ def register(app, ctx: Ctx) -> None:
             months = kind == "payslips_3_months"
             if (months and not year.startswith("Month -")) or (not months and year not in YEARS):
                 faults.append(f"{f.year} is not a year the system knows for {did}")
+                continue
+            if not is_an_amount(f.value):
+                faults.append(f"{line}, {year}, of {did} is {f.value:g}, and a figure must be {AMOUNT_WORDS}")
                 continue
             key = (did, line, year)
             if key in seen and seen[key] != f.value:
