@@ -1,15 +1,22 @@
-"""Seed of the finance decision rules FDR-1 to FDR-6: who makes each change, on which draft, and what stops it.
+"""Seed of the finance decision rules FDR-1 to FDR-6: who makes each change, on which draft, and what stops it; and the
+entries on the fee accounts, FLE-8001 to FLE-8012.
 
 A rule that names who decides holds the roles for each operation under roles, and one with a limit of
 authority holds it for each role under limits, in USD. The words and the figures are
 read from here by the operations, so that a rule and what the service does cannot differ.
+
+The entries are written from the fee accounts themselves, one for each charge, credit and payment, so the entries of an
+account add up to its balance. An account whose student changed mode of study is charged for the first mode, then changed.
 """
 
 from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import rule_rows
+from .seed_common import d_ago, rule_rows
+from .seed_finance import SCHEDULE, fee_records
+
+CHARGED, CREDITED = 75, 60  # days before the university date: the year's tuition charge, and the opening credits
 
 RULES = [
     ("FDR-1", "Posting a payment", "The student finance officer posts a bank line once, whole, to the fee account it is held "
@@ -30,5 +37,27 @@ RULES = [
 ]
 
 
+def _entries_of(today: date, a: dict) -> list[tuple]:
+    """The entries of one account in the order of their days: day, kind, what, reference, change to the balance."""
+    change = a["mode_change"]
+    billed_first = SCHEDULE[(a["billed_fee_status"], "full-time")] if change else a["tuition_charged"]
+    rows = [(d_ago(today, CHARGED), "charge", f"Tuition fee for {a['year']}, {a['billed_fee_status']} "
+             f"{change['from'] if change else a['billed_mode']}", "-", billed_first)]
+    rows += [(d_ago(today, CREDITED), "credit", "Award credited", c["award"], -c["amount"]) for c in a["credits"]]
+    rows += [(p["posted_on"], "payment", "Payment received by the bank", p["reference"], -p["amount"])
+             for p in a["payments_posted"]]
+    if change:
+        rows.append((change["on"], "charge", f"Tuition fee for {a['year']} changed to {a['billed_fee_status']} {change['to']}",
+                     "-", a["tuition_charged"] - billed_first))
+    return sorted(rows, key=lambda r: r[0])
+
+
+def opening_entries(today: date) -> dict:
+    rows = [(a["id"], *r) for a in fee_records(today) for r in _entries_of(today, a)]
+    return {f"FLE-{n}": {"id": f"FLE-{n}", "fee_account_id": acc, "kind": kind, "what": what, "reference": ref,
+                         "amount": abs(change), "change_to_balance": change, "entered_on": day}
+            for n, (acc, day, kind, what, ref, change) in enumerate(rows, start=8001)}
+
+
 def build_finance_decisions(today: date) -> dict:
-    return {"fn_decision_rules": rule_rows(RULES)}
+    return {"fn_decision_rules": rule_rows(RULES), "fn_account_entries": opening_entries(today)}

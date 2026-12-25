@@ -9,7 +9,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from fastapi import Path
 
 from ..common import Ctx, listing, not_found, reg
-from ..seed_common import long_date
+from ..seed_common import long_date, one_place
 from ..seed_records import course_of, staff_of
 from .shared import draft_operations, join, measure, plural, received_only, worked
 
@@ -94,7 +94,7 @@ def install(app, ctx: Ctx):
         parts, means = [], {}
         for q, qid in enumerate(sorted(d()["rc_evaluation_questions"])):
             scores = [r["scores"][q] for r in on_time]
-            mean = round(sum(scores) / n, 1)
+            mean = one_place(Decimal(sum(scores)) / n)
             agree = (Decimal(100 * sum(1 for s in scores if s >= 4)) / n).quantize(Decimal(1), rounding=ROUND_HALF_UP)
             means[qid] = mean
             parts.append(f"{qid} {d()['rc_evaluation_questions'][qid]['words'].rstrip('.')}, mean {mean:.1f} of 5 and "

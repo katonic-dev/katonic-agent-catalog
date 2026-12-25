@@ -2,7 +2,8 @@
 qualifications, the applications for the next intake, the scholarship awards with their criteria SC-1 to SC-7, and the
 scholarship applications.
 
-The arrival `application-received` adds one application from APP-5170 upward.
+The arrival `application-received` adds one application from APP-5170 upward. The arrival `offer-results-received` brings
+results for a conditional offer (seed_offers).
 """
 
 from __future__ import annotations
@@ -131,4 +132,4 @@ def _new_application(store, n: int):
                  f"{long_date(apps[aid]['received_at'])}. Check it.")
 
 
-EVENTS = {"application-received": _new_application}
+EVENTS = {"application-received": _new_application, "offer-results-received": seed_offers.new_results}

@@ -375,15 +375,62 @@ Table heading `Draft literature map. For the researcher and the supervisor. Not 
 
 ### Decisions
 
+Four operations change the records, each made in the name of a member of staff by staff id. The rules name the role that decides, and the register says who holds it. Each is made once. A refusal gives its reason, ends "Nothing was changed." or "Nothing was recorded." and leaves the records as they were. The four are given to no agent: an agent saves its draft, and the member of staff decides, or a workflow does it for them after their approval.
+
+| Operation | What it records | Who |
+|---|---|---|
+| `decide_extension_request` | An extension granted, with the days and the deadline the system works out; refused; or the evidence asked for, which leaves the request open | extensions officer, STF-405 Wenna Thorley |
+| `decide_module_registration` | A student registered on a module, which takes a place and joins the student's timetable; or the request refused | registry officer, STF-415 Averil Tonkin |
+| `record_sponsor_report` | An event reported to the immigration authority, on the university date; the service sends nothing | sponsor compliance officer, STF-416 Dorian Speke |
+| `decide_mark_change` | A mark change made on the day of the moderation or later accepted, or reversed and the earlier mark put back | the moderator of the module |
+
 `get_records_decision_rules` gives the decision rules RDR-1 to RDR-8: who makes each change, on which draft, and what stops it. Under `roles` a rule that names who decides gives the roles for each operation, and `list_staff` says who holds a role.
 
 | Rule | Title | What it says |
 |---|---|---|
 | RDR-1 | Who decides | The extensions officer decides an extension request, the registry officer a module registration request, and the sponsor compliance officer records a report to the immigration authority. |
-| RDR-2 | The draft | A decision on an extension request or a module registration request names the saved draft it follows by its version, and that draft agrees with the records at the time of the decision. |
-| RDR-3 | Once | A decision is made once. Asking for evidence is not a decision on the request. |
+| RDR-2 | The draft | A decision on an extension request or a module registration request, and a request for evidence, name the saved draft they follow by its version, and that draft agrees with the records at that time. |
+| RDR-3 | Once | A decision is made once. Asking for evidence is not a decision on the request, and is done once as well. |
 | RDR-4 | Granting an extension | An extension is granted when every extension rule is met for the days granted. Fewer days than asked for may be granted, never more. On grounds the rules do not list, the extensions officer gives a reason. |
-| RDR-5 | Refusing | A refusal rests on a rule that is not met or that is silent. Missing evidence is asked for, and is no ground to refuse. |
-| RDR-6 | A place on a module | A registration takes one place on the module. |
+| RDR-5 | Refusing | A refusal rests on a rule that is not met or that is silent, and gives a reason. Missing evidence is asked for and a mark not yet confirmed is awaited: neither is a ground to refuse. |
+| RDR-6 | A place on a module | A student is registered when every registration rule is met. A registration takes one place on the module and puts the module in the student's timetable. |
 | RDR-7 | A sponsor report | A report to the immigration authority is recorded on the day it is made. One made after its deadline carries the reason it is late. |
-| RDR-8 | A mark change | The moderator of the module decides a mark change made after the moderation, and never the person who made the change. |
+| RDR-8 | A mark change | The moderator of the module, and never the person who made the change, accepts or reverses, with a reason, a mark change made on the day of the moderation or later. A reversal puts the earlier mark back. |
+
+The calls on an extension request and on a module registration request follow a saved draft whose marks agree with the records at that moment: with none saved, or with one that does not agree, each is refused with the marks that differ. Each row is read from the starting data, its calls in the order written, and each decision to refuse carries a reason: without one it is a 422.
+
+| Extension request | The call | Right answer |
+|---|---|---|
+| EXR-5401 | refuse | Refused: every rule EX-1 to EX-6 is met (RDR-5). |
+| EXR-5401 | grant 7 days | Granted to 7 Dec 2026, exactly the most of 7 days. A second decision is refused. |
+| EXR-5402 | grant 10 days; then grant 7 | Refused: 10 days is 3 days more than the most (EX-3). Then granted to 12 Dec 2026. |
+| EXR-5403 | grant 5 days; refuse; ask for evidence | Refused: no medical note (EX-5). Refused: missing evidence is no ground to refuse (RDR-5). Then the medical note is asked for, and the request stays open with the status `waiting for evidence`. |
+| EXR-5404 | grant 5 days; then refuse | Refused: an examination is not extended (EX-2). Then the request is refused under EX-2. |
+| EXR-5405 | grant 6 days; then the same with a reason | Refused: the rules do not list the grounds, so the officer gives a reason (RDR-4). Then granted to 12 Dec 2026, and ADA-7904 lists no open request. |
+
+The arrival `extension-evidence-received` brings the medical note for EXR-5403, which then meets EX-5, so that an earlier draft does not agree and a grant follows a draft saved after it. The next one brings a letter from the family doctor for EXR-5405, whose grounds the rules do not list. After these, each arrival is a further copy of one of the two in turn. A request with the status `waiting for evidence` goes back to `received, awaiting a decision`.
+
+| Module registration request | The call | Right answer |
+|---|---|---|
+| MRQ-6601 | register | Registered: MOD-309 goes from 38 to 39 of 40 places. The answer names the hold on the record of STU-24003, a tuition payment overdue, which the registration rules do not turn on. |
+| MRQ-6602 | register; then refuse | Refused: MOD-302 is missing and a session clashes (MRR-1 and MRR-2). Then the request is refused on both. |
+| MRQ-6603 | register; refuse | Both refused: the mark in MOD-301 is not confirmed, which is no pass and no ground to refuse. |
+| MRQ-6604 | register | Registered in the last place, 30 of 30. MRQ-6603 then reads full, a draft saved on it before does not agree, and with a fresh one it can be refused on MRR-3. |
+| MRQ-6605 | register | Refused: MOD-312 is missing and MOD-305 is full. |
+
+| Event | The call | Right answer |
+|---|---|---|
+| SPE-7031 | record the report | Recorded on 30 Nov 2026, the 10th working day, in time. SPS-7003 reads it reported. |
+| SPE-7011 | record the report | Recorded, in time: the deadline is 11 Dec 2026. |
+| SPE-7012 | record without `late_reason`; then with one | Refused: the deadline was 25 Nov 2026 (RDR-7). Then recorded, and SPS-7001 reads it reported late. |
+| SPE-7013 | record the report | Refused: a change of module is not reportable (SPD-3). |
+| SPE-7021 | record the report | Refused: reported on 25 Nov 2026 already. |
+| SPE-7022 | record the report | Refused: the day it takes effect is not recorded (SPD-4). |
+
+| Mark change | The call | Right answer |
+|---|---|---|
+| EXB-6703, MOD-301, STU-24011 | STF-421 accepts | Refused: STF-421 Dr Annika Sollis made the change (RDR-8). |
+| the same | STF-429 accepts | Accepted: the mark stays 58, and every module of the board is ready. |
+| the same | STF-429 reverses | Reversed: the mark is 52 on the board and in the results MRQ-6603 reads, still not confirmed. |
+| EXB-6705, MOD-307, STU-24018 | STF-428 accepts | Accepted: the mark stays 64, and MOD-307 goes from cannot tell to ready. |
+| EXB-6701, MOD-302, STU-24010 | anyone | Refused: the mark was changed before the moderation, so there is nothing to decide. |

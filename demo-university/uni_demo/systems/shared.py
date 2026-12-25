@@ -37,6 +37,16 @@ def plural(n: int, one: str, many: str | None = None) -> str:
     return f"{n} {one if n == 1 else (many or one + 's')}"
 
 
+def many(what: str) -> str:
+    """The plural of a name: reviews, summaries, replies."""
+    return what[:-1] + "ies" if what.endswith("y") and what[-2:-1] not in "aeiou" else what + "s"
+
+
+def a_or_an(what: str) -> str:
+    """The name with its article in front: a clash review, an attendance review."""
+    return ("an " if what[:1].lower() in "aeiou" else "a ") + what
+
+
 def clean_choice(value, choices):
     """A proposal or a mark may arrive as the agent wrote it: with the word Proposal in front, a full stop at the end, or
     in capitals."""
@@ -122,9 +132,9 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
         r = record_or_404(record_id)
         items = r.get(field, [])
         return listing(items, **{id_name: r["id"]}, sentence=(
-            f"{plural(len(items), 'saved ' + what)} on {r['id']}." if items else f"No {what} is saved on {r['id']}."))
+            f"{plural(len(items), 'saved ' + what, 'saved ' + many(what))} on {r['id']}." if items else f"No {what} is saved on {r['id']}."))
 
-    reg(app, "get", path, list_op, f"List the {what}s saved on a record",
+    reg(app, "get", path, list_op, f"List the {many(what)} saved on a record",
         f"Read every {what} saved on one record, oldest first, each with its version number, who wrote it and when, its "
         "rows (item, what the records show, source, mark), its proposal and its summary. A saved draft is a proposal for "
         f"the {for_whom}, not a decision. With none saved the list is empty and a sentence says so. An id the system does "
@@ -137,8 +147,8 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
         return {"applied": True, "kind": "draft", id_name: r["id"], "draft": v,
                 "message": f"{what[0].upper()}{what[1:]} version {v['version']} is saved on {r['id']} as a draft. {unchanged}"}
 
-    reg(app, "post", path, save_op, f"Save a {what} for the {for_whom} (draft)",
-        f"Save a {what} of one record: one row for each row of the table, each with what the records show, the source and "
+    reg(app, "post", path, save_op, f"Save {a_or_an(what)} for the {for_whom} (draft)",
+        f"Save {a_or_an(what)} of one record: one row for each row of the table, each with what the records show, the source and "
         "a mark (" + ", ".join(marks) + "), then the proposal (" + "; ".join(proposals) + ") and an optional summary. This "
         "is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing "
         f"else: {unchanged[0].lower()}{unchanged[1:]} Refused with 422, and nothing saved, when a mark or the proposal is "

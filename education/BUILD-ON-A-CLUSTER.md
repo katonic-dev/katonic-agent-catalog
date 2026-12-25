@@ -38,10 +38,10 @@ In Control Room, Tools, import `<university>/<system>/openapi.json` once for eac
 
 | Connection | Tools |
 |---|---|
-| `Corrowdale demo university: records` | 64 |
-| `Corrowdale demo university: admissions` | 26 |
-| `Corrowdale demo university: timetabling` | 17 |
-| `Corrowdale demo university: finance` | 21 |
+| `Corrowdale demo university: records` | 68 |
+| `Corrowdale demo university: admissions` | 28 |
+| `Corrowdale demo university: timetabling` | 20 |
+| `Corrowdale demo university: finance` | 27 |
 | `Corrowdale demo university: welfare` | 6 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
@@ -83,7 +83,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_advising_brief` | Advising Appointment Brief |
 | `save_safeguarding_note` | Safeguarding Concern Triage |
 
-Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
+Tools that change a record: `award_transfer_credit`, `change_exam_booking`, `credit_notified_award`, `decide_conditional_offer`, `decide_extension_request`, `decide_mark_change`, `decide_module_registration`, `move_timetable_event`, `post_bank_payment`, `publish_timetable`, `record_sponsor_report`, `reverse_account_entry`, `send_finance_enquiry_reply`, `settle_withdrawal`. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
 ## Step 4: the 30 workflows
 

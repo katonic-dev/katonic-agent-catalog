@@ -77,7 +77,7 @@ def saved_draft(record: dict, field: str, version: int, what: str, nothing: str 
                   f"{plural(len(drafts), 'version')}: {join(x['version'] for x in drafts)}.", nothing)
 
 
-def _measure_of(item: str, measures: list) -> dict | None:
+def measure_of(item: str, measures: list) -> dict | None:
     """The measure a draft's row is about: the row's item starts with the measure's id. The longest id wins."""
     text = " ".join(str(item).split()).upper()
     found = [m for m in measures if text.startswith(m["item"].upper()) and not text[len(m["item"]):][:1].isalnum()]
@@ -92,7 +92,7 @@ def draft_agrees(draft: dict, measures: list, what: str, *, passed_over: tuple =
     records can confirm, such as "not asked", and is not compared."""
     faults, seen = [], set()
     for row in draft["rows"]:
-        m = _measure_of(row["item"], measures)
+        m = measure_of(row["item"], measures)
         if m is not None:
             seen.add(m["item"])
         if row["mark"] in passed_over:

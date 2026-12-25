@@ -16,10 +16,11 @@ RULES = [
     ("ADR-2", "The draft", "A decision names the saved draft it follows by its version, and that draft agrees with the "
      "records at the time of the decision. A decision is made once."),
     ("ADR-3", "Confirming an offer", "A conditional offer is confirmed when every condition is met."),
-    ("ADR-4", "Withdrawing an offer", "A conditional offer is withdrawn when a condition is not met. While a result is awaited "
-     "or not confirmed, the offer is neither confirmed nor withdrawn."),
-    ("ADR-5", "Awarding credit", "Credit is awarded only for courses of the request. For a course the rules are silent on, "
-     "the registrar gives a reason."),
+    ("ADR-4", "Withdrawing an offer", "A conditional offer is withdrawn, with a reason, when a condition is not met. While a "
+     "result is awaited or not confirmed, the offer is neither confirmed nor withdrawn."),
+    ("ADR-5", "Awarding credit", "Credit is awarded only for courses of the request that have a proposed match, within the "
+     "credit limit. For a course the rules are silent on, the registrar gives a reason. A course left out of the award "
+     "receives no credit on the request."),
 ]
 
 
