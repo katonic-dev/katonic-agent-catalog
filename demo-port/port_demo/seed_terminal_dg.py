@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at, long_date
+from .seed_common import NEVER_HELD, at, long_date
 from .seed_registry import container_number
 from .seed_terminal_calls import arriving_serial
 
@@ -211,7 +211,7 @@ def dg_declaration(store, n: int):
     decls = store.data.setdefault("tm_dg_declarations", {})
     containers = store.data.setdefault("tm_containers", {})
     shipper, size, name, klass, group, kg, b_class, east, call, stow = DG_TEMPLATES[n % len(DG_TEMPLATES)]
-    did = store.next_free("dg-declaration", 5270, decls, lambda k: f"DGD-{k}")
+    did = store.next_free("dg-declaration", 5270, {*decls, *NEVER_HELD}, lambda k: f"DGD-{k}")
     serial = arriving_serial(store, "dg-container", 400770)
     block = "BLK-D2" if klass == "K6" else "BLK-D1"
     row = (did, shipper, serial, size, name, klass, group, kg, False, b_class, False, "export", call,

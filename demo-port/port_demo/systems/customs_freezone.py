@@ -5,7 +5,8 @@ For a month the system works out its dates from the count calendar, each stock l
 the movements that belong to the month, whether each home use exit names a declaration held, whether each re-export holds a
 proof of export, whether each recorded loss is approved and so taken out, the expected closing balance, the difference from
 the count in units and in per cent, within the tolerance or not, and a mark per line. The reconciliation is saved as a
-draft. Nothing here adjusts stock, approves a loss or decides any duty.
+draft. The free zone compliance officer's decision on a recorded loss is the one change here (FZ-6): the month's figures follow
+it. Nothing changes a counted balance or decides any duty.
 """
 
 from __future__ import annotations
@@ -18,9 +19,11 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, conflict, listing, not_found, reg
+from .. import seed_authority as authority
 from ..seed_customs_freezone import COMPLIANCE_OFFICER, FZ7_TOLERANCE, LISTED_KINDS, MONTH_NAMES, WAREHOUSE
 from ..seed_common import MONTHS
 from ..seed_registry import named
+from . import decisions
 from .customs_shared import date_text, dec, pct_text, per_cent, within
 from .terminal_shared import DraftModel, clean_proposal, flat, looked_for, measure, plural, received_only, standings_sentence
 
@@ -32,6 +35,7 @@ UNCOVERED = "for the free zone compliance officer, the rules do not cover a move
 PROPOSAL = Literal["for the free zone compliance officer, the stock reconciles",
                    "for the free zone compliance officer, differences to explain",
                    "for the free zone compliance officer, the rules do not cover a movement"]
+NOT_DECIDED = "Nothing was decided and no stock was changed."
 ORDER = ["rules silent", "not supported", "not proved", "difference", "within tolerance", "reconciles"]
 
 
@@ -66,6 +70,14 @@ class StockReconciliation(DraftModel):
     @classmethod
     def _proposal_as_written(cls, value):
         return clean_proposal(value, PROPOSAL.__args__)
+
+
+class LossDecision(decisions.DecisionModel):
+    decision: Literal["approve", "refuse"] = Field(..., description="approve: the loss is taken out of the expected closing "
+                                                                    "balance. refuse: it is not taken out.")
+    reasons: str = Field("", description="Why. Needed to refuse. May be left empty to approve.")
+    decided_by: str = decisions.staff_field(authority.COMPLIANCE_OFFICER)
+    note: str = decisions.note_field()
 
 
 def read_month(text: str) -> str | None:
@@ -192,12 +204,16 @@ def register(app, ctx: Ctx) -> None:
             loss = mv.get("loss") or {}
             ap = loss.get("approval")
             ok = bool(ap and ap.get("approver") and ap.get("approved_on"))
+            no = loss.get("decision") if not ok else None
+            state = (f"approval refused by {no['decided_by_name']} on {date_text(no['decided_on'])}" if no else "not approved")
             out.update(sign=-1 if ok else 0, approved=ok, reason=loss.get("reason"), approval=ap, standing=None,
                        sentence=(f"recorded loss {mv['quantity']:,} \"{loss.get('reason')}\" ({mv['id']}, "
                                  f"{date_text(mv['date'])}), approved by {ap['approver']} on {date_text(ap['approved_on'])}, "
                                  "taken out" if ok else
                                  f"recorded loss {mv['quantity']:,} \"{loss.get('reason')}\" ({mv['id']}, "
-                                 f"{date_text(mv['date'])}), not approved, not taken out"))
+                                 f"{date_text(mv['date'])}), {state}, not taken out"))
+            if no:
+                out["refusal"] = no
         else:
             what = f", \"{mv['description']}\"" if mv.get("description") else ""
             out.update(sign=None, standing="rules silent",
@@ -257,7 +273,9 @@ def register(app, ctx: Ctx) -> None:
                                                     f"a {'shortage' if diff < 0 else 'surplus'} to explain."))
             if unapproved:
                 text += " " + " ".join(f"{j['id']}, a recorded loss of {j['quantity']:,} \"{j['reason']}\", is not approved "
-                                       "and is not taken out." for j in unapproved)
+                                       "and is not taken out." + (f" {j['refusal']['decided_by_name']} refused it on "
+                                                                  f"{date_text(j['refusal']['decided_on'])}."
+                                                                  if j.get("refusal") else "") for j in unapproved)
             if any(j["standing"] == "not proved" for j in mine):
                 text += " Whether duty is due is the officer's."
             line_out = {"line": ln["line"], "depositor": named(d(), ln.get("depositor_id")), "goods": ln.get("goods"),
@@ -293,7 +311,7 @@ def register(app, ctx: Ctx) -> None:
             "rule_measures": r["rows"],
             "standings_sentence": standings_sentence(r["rows"]) if r["rows"] else None,
             "proposal_the_rules_give": r["proposal"],
-            "note": "The system adjusts no stock, approves no loss and decides no duty. The free zone compliance officer, "
+            "note": "The reconciliation adjusts no stock, approves no loss and decides no duty. The free zone compliance officer, "
                     f"{COMPLIANCE_OFFICER}, decides.",
         }}
 
@@ -321,7 +339,8 @@ def register(app, ctx: Ctx) -> None:
          "List the free zone stock movements as held: id, warehouse_id, line (L01 to L06), kind (into-bond, ex-bond to home "
          "use, re-export, recorded loss, or another kind as written), quantity, date, declaration_id (for a home use exit), "
          "proof_of_export (for a re-export: an issued transport document in a document set, or the free zone exit gate "
-         "record), loss (its reason and its approval with the approver's name and date, or none) and description. Filters, all "
+         "record), loss (its reason, its approval with the approver's name and date, or none, and its decision once "
+         "decide_stock_loss has made one) and description. Filters, all "
          "optional: a line, a kind and a month (2026-11 or November 2026: the movements from the day after the count before to "
          "the month's count date). A list that finds nothing answers 200 with an empty list and a sentence. It reads only.")
     def list_stock_movements(line: str | None = Query(None, description="A stock line, for example L02."),
@@ -341,8 +360,8 @@ def register(app, ctx: Ctx) -> None:
          "line with its depositor, goods and unit; the month of the count calendar it belongs to (a movement after a count "
          "date belongs to the next month); and what the rules make of it: for a home use exit whether its declaration is held "
          "(not supported when it is not), for a re-export whether a proof of export is held (not proved when it is not), for a "
-         "recorded loss whether it is approved and so taken out, and for a kind the rules do not list that the rules are "
-         "silent. An id the customs system does not hold answers 404 with the id written out. It reads only.")
+         "recorded loss whether it is approved and so taken out, or refused, and for a kind the rules do not list that the "
+         "rules are silent. An id the customs system does not hold answers 404 with the id written out. It reads only.")
     def get_stock_movement(movement_id: str = Path(..., description="The movement's id, for example FZM-6304.")):
         x = movement_or_404(movement_id)
         ln = d().get("cu_stock_lines", {}).get(x.get("line"), {})
@@ -355,6 +374,53 @@ def register(app, ctx: Ctx) -> None:
             "taken_out": None if j.get("sign") is None else j["sign"] != 0,
             "standing": j["standing"] or "as the rules list it",
             "sentence": j["sentence"][0].upper() + j["sentence"][1:] + "."}}
+
+    @reg(app, "post", "/free-zone/movements/{movement_id}/loss-decision", "decide_stock_loss",
+         "Approve or refuse a recorded loss in the free zone (change)",
+         "Record the free zone compliance officer's decision on one recorded loss (FZ-6). It rests on the movement, not on a "
+         "saved draft. approve writes the approval on the loss, with the approver's name, role and staff id and the date: the "
+         "loss is then taken out of the expected closing balance of its month, and the next read of that month follows. refuse "
+         "keeps the refusal with its reasons: the loss is not taken out and stays named on its line. A reconciliation saved "
+         "before keeps its rows. Refused with 404 when the movement or the member of staff is not held. Refused with 409 when the "
+         "person is not the free zone compliance officer (DA-1); when the movement is not a recorded loss (FZ-6); and when the "
+         "loss is approved or refused already (DA-2). Refused with 422 when the decision is another word, when a refusal comes "
+         "without reasons, or when decided_by is missing or blank. A refusal of the call changes nothing. It changes no quantity "
+         "and no counted balance, and decides no duty.")
+    def decide_stock_loss(body: LossDecision,
+                          movement_id: str = Path(..., description="The movement's id, for example FZM-6309.")):
+        with st.lock:
+            x = d().get("cu_stock_movements", {}).get(movement_id.strip().upper())
+            if x is None:
+                raise not_found("free zone stock movement", movement_id.strip().upper(),
+                                f"The customs system holds no free zone stock movement with that id. {NOT_DECIDED}")
+            mid = x["id"]
+            person = decisions.holder(d(), body.decided_by, authority.COMPLIANCE_OFFICER, NOT_DECIDED)
+            if x.get("kind") != "recorded loss":
+                raise decisions.refused(f"{mid} is recorded as {x.get('kind')}, not as a recorded loss: there is no loss to decide "
+                                        "(FZ-6).", NOT_DECIDED)
+            loss = x.get("loss") or {}
+            decisions.once(mid, loss.get("decision"), "decided", NOT_DECIDED)
+            ap = loss.get("approval")
+            if ap:
+                raise decisions.refused(f"{mid} is already approved, by {ap.get('approver')} on {date_text(ap.get('approved_on'))} "
+                                        "(DA-2).", NOT_DECIDED)
+            if body.decision == "refuse":
+                decisions.needed(body.reasons, f"Reasons are needed to refuse the loss {mid}.", NOT_DECIDED)
+            entry = decisions.signed(person, "decided", today(), decision=body.decision, reasons=body.reasons, note=body.note)
+            loss["decision"] = entry
+            if body.decision == "approve":
+                loss["approval"] = {"approver": person["name"], "role": person["role"], "staff_id": person["id"],
+                                    "approved_on": today()}
+            x["loss"] = loss
+            st.save()
+        ln = d().get("cu_stock_lines", {}).get(x.get("line"), {})
+        key = month_of_date(x.get("date", ""))
+        what = f"The loss of {units(x['quantity'], ln.get('unit', 'units'))} on {x.get('line')} ({mid})"
+        done = ("approved" if body.decision == "approve" else "refused")
+        then = ("is taken out of" if body.decision == "approve" else "is not taken out of")
+        return {"applied": True, "kind": "change", "movement_id": mid, "loss": loss,
+                "message": f"{what} is {done} by {decisions.person_text(person)} on {date_text(today())}. It {then} the expected "
+                           f"closing balance{f' of {month_words(key)}' if key else ''}. No counted balance was changed."}
 
     @reg(app, "get", "/free-zone/reconciliations/{month}", "get_stock_reconciliation",
          "Get one month of the free zone stock with every line worked out",

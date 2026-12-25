@@ -5,7 +5,8 @@ Readiness), and the containers with their events. The other parts register on th
 For a call the system works out the hours from the notice received to the estimated arrival, the margins of the length and
 the draught against the berth's limits (by each record where two give a draught), the overlap with every other call on the
 berth, the manifest's containers with no declaration, and the days each of the line's invoices is past its due date with
-whether the account is on hold. The readiness check is saved as a draft. Nothing here clears a vessel or allocates a berth.
+whether the account is on hold. The readiness check is saved as a draft. The one change of this part records that a call is
+cleared to berth or returned to the shipping line (DA-11). Nothing here allocates a berth or changes a window.
 """
 
 from __future__ import annotations
@@ -18,11 +19,13 @@ from fastapi import Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..seed_authority import HARBOUR_DUTY_OFFICER, HARBOUR_MASTER
 from ..seed_common import days_between, long_date, usd
 from ..seed_registry import location_of, named, read_container_number, vessel_of
 from ..seed_terminal_calls import HOLD_AFTER_DAYS, NOTICE_HOURS, account_of_line
 from ..seed_terminal_dg import CLASS_TABLE
-from . import decisions, terminal_dg, terminal_dnd, terminal_equipment, terminal_plan, terminal_release
+from . import decisions as dc
+from . import terminal_dg, terminal_dnd, terminal_equipment, terminal_plan, terminal_release
 from .terminal_shared import (DraftModel, at_text, clean_proposal, hours, join, looked_for, measure, n_text, plural,
                               received_only, standings_sentence, window_text, words)
 
@@ -73,6 +76,22 @@ class Readiness(DraftModel):
         return clean_proposal(value, PROPOSAL.__args__)
 
 
+CLEAR, RETURN = "clear", "return to the line"
+NOTHING = "Nothing was cleared or returned."
+
+
+class CallDecision(dc.DecisionModel):
+    decision: Literal["clear", "return to the line"] = Field(..., description=(
+        "One of: clear (the vessel may come to its berth), return to the line (the shipping line puts the call right)."))
+    reasons: str = Field("", description="Why the call is returned, for example the rules not met. Needed for a return; may be "
+                                         "left empty when the vessel is cleared.")
+    grounds: str = Field("", description="On what the harbour master clears a vessel where a rule is silent. Needed then, and may "
+                                         "be left empty otherwise.")
+    decided_by: str = dc.staff_field("harbour duty officer, or harbour master, who alone decides where a rule is silent")
+    draft_version: int | None = dc.version_field()
+    note: str = dc.note_field()
+
+
 def parse_day(text: str | None) -> str | None:
     """2026-11-30, PLAN-2026-11-30 or 30 Nov 2026 -> 2026-11-30. None when it cannot be read."""
     raw = str(text or "").strip()
@@ -113,8 +132,8 @@ def build(ctx: Ctx):
         "the containers with their events, holds and yard slots; the dangerous goods declarations with the operator's simulated "
         "class table and the rules SG-1 to SG-9; and the customer contracts, terminal closures, demurrage and detention "
         "disputes and the charge rules DD-1 to DD-9. The system does the sums and the matching; every check is saved as a "
-        "draft; the one change records that the named commercial manager sent a dispute reply. Nothing here clears a vessel, "
-        "allocates a berth, moves a container, accepts dangerous goods or waives a charge."))
+        "draft. A decision is a change, made in the name of a member of staff who holds the role and refused where a rule "
+        "forbids it. Nothing here allocates a berth or moves a container."))
     st = ctx.store
 
     def d() -> dict:
@@ -332,7 +351,7 @@ def build(ctx: Ctx):
             "standings_sentence": standings_sentence(m["rows"]),
             "rules_silent_sentence": " ".join(silent) if silent else "The rules hold something for every rule of this call.",
             "proposal_the_rules_give": m["proposal"],
-            "note": "The system clears no vessel and allocates no berth. The harbour master's office decides.",
+            "note": "This read clears no vessel and allocates no berth. The harbour master's office decides.",
         }}
 
     # ------------------------------------------------------------ rules
@@ -384,7 +403,8 @@ def build(ctx: Ctx):
          "previous_port, purpose, cranes_planned, berth_booked_at, status, pre_arrival_notice (received_at, arrival_draught_m, "
          "previous_port_given), departure_report (port, draught_m, sent_at; empty with no previous port), documents (crew_list "
          "with the call it is dated for, port_clearance with its port, waste_notice; empty when not held), "
-         "dangerous_goods_manifest (container and class) and stowage_plan (container, class, position on board in metres). "
+         "dangerous_goods_manifest (container and class), stowage_plan (container, class, position on board in metres) and, once "
+         "the call is cleared or returned, decision. "
          "Nothing is worked out here: the readiness read does that. Saved readiness checks are not part of this read: "
          "drafts_on_file only counts them. An id the terminal does not hold answers 404 with the id written out.")
     def get_vessel_call(call_id: str = call_p):
@@ -435,6 +455,58 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "draft", "call_id": c["id"], "draft": v,
                 "message": f"Readiness check version {v['version']} is saved on {c['id']}. No vessel was cleared and no berth "
                            "was changed."}
+
+    @reg(app, "post", "/vessel-calls/{call_id}/clearance", "decide_vessel_call",
+         "Clear a vessel to berth or return the call to the line (change)",
+         "Record the harbour master's office's decision on one vessel call: clear, or return to the line. This is a change made in "
+         "the name of a member of staff, not for an agent. It writes the decision on the call with who decided, the role, the "
+         "date, the version of the saved readiness check it rests on, the reasons and the grounds. It allocates no berth and "
+         "changes no window and no document. The harbour duty officer or the harbour master decides; where a rule is silent, the "
+         "harbour master alone. A decision is made once. Refused with 404 when the call or the member of staff is not held. "
+         "Refused with 409, and nothing changed: the person holds neither role (DA-1); the call is already cleared or returned "
+         "(DA-2); the vessel is in port on the operator date or departed (DA-11); no readiness check is saved, the version named is not "
+         "saved, or its proposal is not the one the rules give at that moment (DA-3); clear while a rule BR-1 to BR-9 is not met "
+         "or the records disagree, whoever asks (DA-11); a rule is silent and the person is not the harbour master (DA-11); "
+         "return while every rule is met or does not apply, since there is nothing to put right (DA-11). Refused with 422 when a return "
+         "gives no reasons, when the harbour master clears where a rule is silent and gives no grounds, when no staff id is given, "
+         "a blank one included, or when the decision is not one of the two.")
+    def decide_vessel_call(body: CallDecision, call_id: str = call_p):
+        with st.lock:
+            c = call_or_404(call_id)
+            person = dc.holder(d(), body.decided_by, (HARBOUR_DUTY_OFFICER, HARBOUR_MASTER), NOTHING)
+            dc.once(c["id"], c.get("decision"), "decided", NOTHING)
+            if c["status"] != "expected":
+                raise dc.refused(f"{c['id']} is {c['status']}, by its window "
+                                 f"{window_text(c['estimated_arrival'], c['estimated_departure'])}: a call is decided before the "
+                                 "vessel arrives (DA-11).", NOTHING)
+            m = case_of(c)
+            draft = dc.standing_draft(c["id"], c.get("readiness_drafts", []), body.draft_version, m["proposal"],
+                                      "vessel call readiness check", NOTHING)
+            rows = [r for r in m["rows"] if r["standing"] != "safety point"]
+            against = [r for r in rows if r["standing"] in ("not met", "disagree")]
+            silent = [r for r in rows if r["standing"] == "rules silent"]
+            if body.decision == CLEAR and against:
+                why = " ".join(f"{r['rule']} {r['standing']}: {r['sentence']}" for r in against)
+                raise dc.refused(f"{c['id']} is cleared only with every rule met or not applying (DA-11). {why}", NOTHING)
+            if silent and person["role"] != HARBOUR_MASTER:
+                why = " ".join(f"{r['rule']} rules silent: {r['sentence']}" for r in silent)
+                raise dc.refused(f"Where a rule is silent the harbour master decides, and {dc.person_text(person)} is the "
+                                 f"{person['role']} (DA-11). {why}", NOTHING)
+            if body.decision == RETURN and not against and not silent:
+                raise dc.refused(f"Every rule BR-1 to BR-9 is met by {c['id']} or does not apply to it: there is nothing for the "
+                                 "line to put right (DA-11).", NOTHING)
+            if body.decision == RETURN:
+                dc.needed(body.reasons, f"Reasons are needed to return {c['id']} to the line.", NOTHING)
+            elif silent:
+                dc.needed(body.grounds, f"Grounds are needed to clear {c['id']}: {join(r['rule'] for r in silent)} is silent "
+                                        "(DA-11).", NOTHING)
+            c["decision"] = dc.signed(person, "decided", today(), decision=body.decision, draft_version=draft["version"],
+                                      reasons=body.reasons, grounds=body.grounds, note=body.note)
+            st.save()
+            done = "cleared to berth" if body.decision == CLEAR else "returned to the line"
+            return {"applied": True, "kind": "change", "call_id": c["id"], "decision": c["decision"],
+                    "message": f"{c['id']} is {done} by {dc.person_text(person)}, the {person['role']}, on readiness check version "
+                               f"{draft['version']}. No berth was allocated and no window changed."}
 
     # ------------------------------------------------------------ containers
     def container_whole(x: dict) -> dict:
@@ -491,5 +563,5 @@ def build(ctx: Ctx):
     terminal_dnd.register(app, ctx)
     terminal_release.register(app, ctx)
     terminal_equipment.register(app, ctx)
-    decisions.register(app, ctx, KEY)
+    dc.register(app, ctx, KEY)
     return app

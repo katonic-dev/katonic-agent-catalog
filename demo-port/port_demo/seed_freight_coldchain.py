@@ -1,15 +1,17 @@
 """Seed of the freight arm's reefer shipments (Cold Chain Excursion Review): a temperature-controlled shipment with its
 product, the product sheet's limit and the reefer unit's temperature log, a reading every 15 minutes for 12 hours. The rules
-CC-1 to CC-6. RFS-7701 to RFS-7705 are the cases; RFS-7799 is never held.
+CC-1 to CC-6. RFS-7701 to RFS-7705 are the cases; RFS-7799 is never held. The arrival reefer-delivery adds one from RFS-7770
+upward.
 
-Every time is counted from the operator date: each log runs from 18:00 two days before it to 05:45 the day before.
+Every time is counted from the operator date: the log of a case runs from 18:00 two days before it to 05:45 the day before, the
+log of an arrival from 18:00 the day before to 05:45 on the date.
 """
 
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from .seed_common import at
+from .seed_common import NEVER_HELD, at
 
 QUALITY_MANAGER = "the quality manager"
 ALLOWANCE_MINUTES = 30
@@ -29,8 +31,8 @@ COLD_CHAIN_RULES = [
 ]
 
 
-def _log(t: date, base: float, changes: dict, missing=()) -> list:
-    start = datetime.fromisoformat(at(t, 2, "18:00"))
+def _log(t: date, base: float, changes: dict, missing=(), days_ago: int = 2) -> list:
+    start = datetime.fromisoformat(at(t, days_ago, "18:00"))
     out = []
     for i in range(READINGS):
         if i in missing:
@@ -65,4 +67,22 @@ def build_coldchain(t: date) -> dict:
             "fr_cold_chain_rules": {rid: {"id": rid, "text": text} for rid, text in COLD_CHAIN_RULES}}
 
 
-EVENTS: dict = {}  # the arrivals of this part: kind -> maker; seed_freight adds them to the system's
+# ------------------------------------------------------------------ the arrival: a reefer shipment is delivered and its log closed
+# customer, product, the sheet's limit, the usual temperature, the readings that differ (number of the reading: temperature)
+REEFER_TEMPLATES = [
+    ("PTY-1177", "chilled cream", 2.0, 8.0, 4.0, {}),
+    ("PTY-1175", "eye drops", 2.0, 8.0, 5.0, {12: 8.4, 13: 8.7}),  # above from 21:00, back within at 21:30: 30 minutes
+]
+
+
+def reefer_delivery(store, n: int):
+    held = store.data.setdefault("fr_reefer_shipments", {})
+    customer, product, low, high, base, changes = REEFER_TEMPLATES[n % len(REEFER_TEMPLATES)]
+    rid = store.next_free("reefer-delivery", 7770, {*held, *NEVER_HELD}, lambda k: f"RFS-{k}")
+    held[rid] = _ship(rid, customer, f"77{int(rid[4:]) % 10000:04d}", product, low, high,
+                      _log(store.settings.port_today, base, changes, days_ago=1))
+    return rid, (f"Reefer shipment {rid} was delivered and its temperature log is closed. Review the temperature log of reefer "
+                 f"shipment {rid}.")
+
+
+EVENTS: dict = {"reefer-delivery": reefer_delivery}  # kind -> maker; seed_freight adds them to the system's

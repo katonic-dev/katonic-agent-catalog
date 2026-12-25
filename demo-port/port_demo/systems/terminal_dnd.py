@@ -1,16 +1,18 @@
 """Terminal, part 4: customer contracts, terminal closures, demurrage and detention disputes (Demurrage and Detention Review)
-with the charge rules DD-1 to DD-9, and the one change, the reply sent, registered on the terminal app.
+with the charge rules DD-1 to DD-9, and the two changes, the reply sent and the invoice corrected, registered on the terminal
+app.
 
 For each container and each charge of a case the system works out the days counted, each day not counted with its reason,
 the free days used, the chargeable days and the charge by band, the difference from the invoice and from the claim, the
 figures by each gate record where the two give different times, and both ways where the contract says nothing on public
-holidays. The review and the reply are saved as a draft; the one change records that the named commercial manager approved
-and sent the reply. Nothing here waives, credits or changes a charge.
+holidays. The review and the reply are saved as a draft. One change records that the named commercial manager approved and
+sent the reply; it changes no charge. The other corrects an invoice to the system's figure after the reply (DA-14).
 """
 
 from __future__ import annotations
 
 from datetime import date, timedelta
+from decimal import Decimal
 from itertools import product
 from typing import Literal
 
@@ -18,10 +20,12 @@ from fastapi import Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..seed_authority import CREDIT_LIMITS
 from ..seed_common import MERIDIA_HOLIDAYS, long_date, usd
 from ..seed_registry import named, read_container_number
 from ..seed_terminal_dnd import DEMURRAGE_TARIFF, DETENTION_TARIFF, contract_of
 from ..store import now_iso
+from . import decisions as dc
 from .terminal_shared import DraftModel, at_text, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, visible
 
 DRAFTS = {"review_drafts": "dispute_reviews"}
@@ -33,6 +37,7 @@ DISAGREE, SILENT = "for the commercial manager, the records disagree", "for the 
 PROPOSAL = Literal["for the commercial manager to approve, the charge stands as invoiced",
                    "for the commercial manager to approve, the charge is lower than invoiced",
                    "for the commercial manager, the records disagree", "for the commercial manager, the rules do not cover it"]
+NOT_CORRECTED = "The invoice was not corrected."
 NO_DRAFT = "No draft reply is saved for this case. Nothing was sent."
 
 
@@ -85,6 +90,15 @@ class SendReply(ForgivingModel):
         if not any(c.isalpha() for c in visible(value)):
             raise ValueError("a name is needed: the commercial manager who sends the reply")
         return str(value).strip()
+
+
+class CorrectInvoice(dc.DecisionModel):
+    reason: str = Field(..., min_length=1, description="Why the invoice is corrected, for example the days under the terminal hold "
+                                                       "that were billed. Needed.")
+    corrected_by: str = dc.staff_field(f"commercial officer, for a credit up to {usd(CREDIT_LIMITS['commercial officer'])}, or "
+                                       "commercial manager, for any amount")
+    draft_version: int | None = dc.version_field()
+    note: str = dc.note_field()
 
 
 def days_from(first: str, last: str) -> list[str]:
@@ -380,7 +394,7 @@ def register(app, ctx: Ctx) -> None:
             "standings_sentence": standings_sentence(m["rows"]),
             "rules_silent_sentence": " ".join(silent) if silent else "The rules hold something for every day of this case.",
             "proposal_the_rules_give": m["proposal"],
-            "note": "The system sends nothing and waives, credits or changes no charge. The commercial manager approves and sends "
+            "note": "This read sends nothing and waives, credits or changes no charge. The commercial manager approves and sends "
                     "the reply.",
         }}
 
@@ -413,7 +427,8 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "get", "/dispute-cases", "list_dispute_cases", "List or search the demurrage and detention disputes",
          "List the dispute cases as held: id, customer_id, charge (demurrage, detention, or demurrage and detention), containers, "
          "status (open or answered), invoice (number, issued_on, lines with container, charge, chargeable days and amount, "
-         "total), claim (received_at, the customer's words, amount) and replies_sent. Filters, all optional: a customer, a "
+         "total), claim (received_at, the customer's words, amount) and replies_sent; and, once an invoice is corrected, "
+         "correction and invoice_as_first_issued. Filters, all optional: a customer, a "
          "container (with or without spaces) and a state (open or answered). A search that finds nothing answers 200 with an "
          "empty list and a sentence. Saved reviews are not listed: drafts_on_file counts them. It reads only.")
     def list_dispute_cases(customer_id: str | None = Query(None, description="Only cases of this customer, for example PTY-1116."),
@@ -498,21 +513,21 @@ def register(app, ctx: Ctx) -> None:
          "changed, when no saved draft has the version given, that version is already recorded as sent, or the case is already "
          "answered. Refused with 422 when no name is given, a blank one included. It waives, credits and changes no charge.")
     def send_dispute_reply(body: SendReply, case_id: str = dnd_p):
-        x = case_or_404(case_id)
-        drafts = x.get("review_drafts", [])
-        if not drafts:
-            raise conflict(NO_DRAFT)
-        version = body.draft_version or len(drafts)
-        if version > len(drafts):
-            raise conflict(f"{x['id']} has no saved draft reply with version {version}. Nothing was sent.")
-        if any(r.get("draft_version") == version and r.get("from_a_draft") for r in x.get("replies_sent", [])):
-            raise conflict(f"Version {version} of the draft reply of {x['id']} is already recorded as sent. Nothing was changed.")
-        if x.get("status") == "answered":
-            last = x["replies_sent"][-1]
-            raise conflict(f"{x['id']} is already answered: {last['sent_by']} sent the reply on {long_date(last['sent_on'])}. "
-                           "Nothing was sent.")
-        draft = drafts[version - 1]
         with st.lock:
+            x = case_or_404(case_id)
+            drafts = x.get("review_drafts", [])
+            if not drafts:
+                raise conflict(NO_DRAFT)
+            version = body.draft_version or len(drafts)
+            if version > len(drafts):
+                raise conflict(f"{x['id']} has no saved draft reply with version {version}. Nothing was sent.")
+            if any(r.get("draft_version") == version and r.get("from_a_draft") for r in x.get("replies_sent", [])):
+                raise conflict(f"Version {version} of the draft reply of {x['id']} is already recorded as sent. Nothing was changed.")
+            if x.get("status") == "answered":
+                last = x["replies_sent"][-1]
+                raise conflict(f"{x['id']} is already answered: {last['sent_by']} sent the reply on {long_date(last['sent_on'])}. "
+                               "Nothing was sent.")
+            draft = drafts[version - 1]
             reply = {"sent_by": body.sent_by, "role": "commercial manager", "sent_on": today(), "sent_at": now_iso(),
                      "draft_version": version, "from_a_draft": True, "approval_note": body.approval_note,
                      "text": draft["reply_text"]}
@@ -522,3 +537,56 @@ def register(app, ctx: Ctx) -> None:
         return {"applied": True, "kind": "change", "case_id": x["id"], "reply": reply,
                 "message": f"The reply on {x['id']} is recorded as sent by {body.sent_by}, from draft version {version}. Nothing "
                            "real was sent: the operator is simulated. No charge was changed."}
+
+    @reg(app, "post", "/dispute-cases/{case_id}/invoice-correction", "correct_dispute_invoice",
+         "Correct a demurrage or detention invoice to the system's figure (change)",
+         "Correct the invoice of one dispute case to the system's figure, after the reply is sent. This is a change made in the "
+         "name of a member of staff, not for an agent. The caller types no amount: the system writes its own chargeable days and "
+         "amounts on the invoice's lines and its own total, keeps the invoice as it was under invoice_as_first_issued, and writes "
+         "under correction the credit, the reason, who corrected it, the role, the date and the version of the saved review it "
+         "rests on. The commercial officer credits up to USD 500.00 on a case, exactly that included; the commercial manager "
+         "credits any amount (DA-14). It sends nothing to the customer. Refused with 404 when the case or the member of staff is "
+         "not held. Refused with 409, and nothing changed: the person holds neither role (DA-1); the invoice is already corrected "
+         "(DA-2); no review is saved, the version named is not saved, or its proposal is not the one the rules give at that moment "
+         "(DA-3); the contract says nothing about a public holiday in the days (DD-5); the system's figure is above the invoice (DD-9); the "
+         "two gate records give different figures (DD-8); the charge stands as invoiced; no reply has been sent on the case; the "
+         "credit is above the commercial officer's limit (DA-14). Refused with 422 when no reason or no staff id is given, a "
+         "blank one included.")
+    def correct_dispute_invoice(body: CorrectInvoice, case_id: str = dnd_p):
+        with st.lock:
+            x = case_or_404(case_id)
+            person = dc.holder(d(), body.corrected_by, list(CREDIT_LIMITS), NOT_CORRECTED)
+            dc.once(x["id"], x.get("correction"), "corrected", NOT_CORRECTED)
+            m = case_of(x)
+            draft = dc.standing_draft(x["id"], x.get("review_drafts", []), body.draft_version, m["proposal"], "dispute review",
+                                      NOT_CORRECTED)
+            asked = Decimal(str(x["invoice"]["total"]))
+            if m["proposal"] == SILENT:
+                why = " ".join(r["sentence"] for r in m["rows"] if r["standing"] == "rules silent" and r["item"] in
+                               ("public holidays", "a figure above the invoice"))
+                raise dc.refused(f"An invoice is corrected only where the records give one figure below it (DA-14, "
+                                 f"{'DD-5' if m['silent'] else 'DD-9'}). {why}", NOT_CORRECTED)
+            if m["proposal"] == DISAGREE:
+                figures = " and ".join(f"{r['reading']}, {usd(r['total'])}" for r in m["readings"])
+                raise dc.refused(f"The gate records of {x['id']} differ and give two figures: {figures}. Both stand (DD-8), and an "
+                                 "invoice is corrected only where the records give one figure (DA-14).", NOT_CORRECTED)
+            reading = m["readings"][0]
+            if m["proposal"] != LOWER:
+                raise dc.refused(f"The charge on {x['id']} stands as invoiced: the invoice {x['invoice']['number']} asks "
+                                 f"{usd(float(asked))}, the system's figure (DA-14).", NOT_CORRECTED)
+            if not x.get("replies_sent"):
+                raise dc.refused(f"No reply has been sent on {x['id']}: the customer is answered first, and the invoice is "
+                                 "corrected after it.", NOT_CORRECTED)
+            credit = asked - Decimal(str(reading["total"]))
+            dc.within_authority(person, credit, CREDIT_LIMITS, "DA-14", NOT_CORRECTED)
+            first = x["invoice"]
+            x["invoice_as_first_issued"] = first
+            x["invoice"] = {**first, "total": reading["total"], "lines": [
+                {k: ln[k] for k in ("container", "charge", "chargeable_days", "amount")} for ln in reading["lines"]]}
+            x["correction"] = dc.signed(person, "corrected", today(), from_total=first["total"], to_total=reading["total"],
+                                        credit=float(credit), draft_version=draft["version"], reason=body.reason, note=body.note)
+            st.save()
+            return {"applied": True, "kind": "change", "case_id": x["id"], "correction": x["correction"], "invoice": x["invoice"],
+                    "message": f"The invoice {first['number']} on {x['id']} is corrected from {usd(first['total'])} to "
+                               f"{usd(reading['total'])}, a credit of {usd(float(credit))}, by {dc.person_text(person)}, the "
+                               f"{person['role']}. Nothing was sent to the customer."}

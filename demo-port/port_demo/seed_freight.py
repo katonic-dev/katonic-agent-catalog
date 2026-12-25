@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from .seed_common import at, clock, long_date
+from .seed_common import NEVER_HELD, at, clock, long_date
 from .seed_registry import OWN_FLEET
 
 SERVICE_HOURS = {"express": 24, "standard": 48, "economy": 72}
@@ -290,7 +290,7 @@ def shipment_exception(store, n: int):
     t = store.settings.port_today
     ships = store.data.setdefault("fr_shipments", {})
     customer, carrier, kind, goods, count, unit = EXCEPTION_TEMPLATES[n % len(EXCEPTION_TEMPLATES)]
-    sid = store.next_free("shipment-exception", 7170, ships, lambda k: f"SHP-{k}")
+    sid = store.next_free("shipment-exception", 7170, {*ships, *NEVER_HELD}, lambda k: f"SHP-{k}")
     dest = next(c[3] for c in CUSTOMER_CONTRACTS if c[0] == customer)
     events = [ev(t, "collected", 0, "06:30", "Port Ilvane (QMILV)")]
     appointment, proof = None, None

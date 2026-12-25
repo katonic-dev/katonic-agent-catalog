@@ -10,6 +10,9 @@ from datetime import date, datetime, timedelta
 
 HOME_COUNTRY = "Meridia"
 REGIONS = ("Port Ilvane", "Marlow Reach", "Tallowby")
+# The ids the pages give as never held. An arrival that comes to one passes over it, so that each stays not held.
+NEVER_HELD = frozenset({"VC-5199", "DGD-5299", "DND-5399", "RRQ-5499", "DEC-6199", "DOC-6299", "FZM-6399", "SHP-7199", "CIN-7299",
+                        "POD-7399", "RFS-7799"})
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 

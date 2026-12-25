@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from .seed_common import MONTHS, at
+from .seed_common import MONTHS, NEVER_HELD, at
 
 WAREHOUSE = "WHS-41"
 COMPLIANCE_OFFICER = "Rhea Tamsel"
@@ -158,4 +158,24 @@ def build_freezone(today: date) -> dict:
     }
 
 
-EVENTS: dict = {}  # the arrivals of this part: kind -> maker; seed_customs adds them to the system's
+# ------------------------------------------------------------------ arrivals
+LOSS_TEMPLATES = [  # line, quantity, the reason the loss record gives
+    ("L04", 8, "cartons cracked in handling"),
+    ("L01", 6, "cartons thawed after a power cut"),
+    ("L05", 3, "cartons stained by leaking bottles"),
+]
+
+
+def stock_loss(store, n: int):
+    """A loss recorded on the operator date, which lies in the month whose count is not taken."""
+    moves = store.data.setdefault("cu_stock_movements", {})
+    line, qty, reason = LOSS_TEMPLATES[n % len(LOSS_TEMPLATES)]
+    goods, unit = next((x[2], x[3]) for x in STOCK_LINES if x[0] == line)
+    mid = store.next_free("stock-loss", 6370, {*moves, *NEVER_HELD}, lambda k: f"FZM-{k}")
+    moves[mid] = movement(store.settings.port_today, (mid, line, "recorded loss", qty, 0,
+                                                      {"loss": {"reason": reason, "approval": None}}))
+    return mid, (f"A loss of {qty} {unit} is recorded on stock line {line}, {goods}, of the free zone: \"{reason}\". It waits for "
+                 f"the free zone compliance officer. Read free zone stock movement {mid}.")
+
+
+EVENTS = {"stock-loss": stock_loss}  # the arrivals of this part: kind -> maker; seed_customs adds them to the system's

@@ -1,4 +1,4 @@
-"""The terminal, part 4: demurrage and detention disputes (DD-1 to DD-9) and the one change, the reply sent. Every right
+"""The terminal, part 4: demurrage and detention disputes (DD-1 to DD-9) and the reply sent. Every right
 answer of scenarios/terminal-dnd.md proved against the service, the limits that must not fire, the refusals, the draft and
 the change for a named person."""
 import copy

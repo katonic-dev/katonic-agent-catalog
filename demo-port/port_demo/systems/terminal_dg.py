@@ -5,7 +5,8 @@ For a declaration the system works out the net quantity against the class's limi
 slot the container holds now, or the planned slot) to the nearest container of each class the table names for this one in
 the same block, the same on board from the call's stowage plan, which rules apply under the limited quantity mark, the
 figures under each class where the declaration and the booking differ, and the sentence where the table holds nothing for
-the class. The check is saved as a draft. Nothing here accepts or rejects dangerous goods or moves a container.
+the class. The check is saved as a draft. The one change records the dangerous goods officer's decision on a declaration:
+accepted, returned to the shipper or held for a ruling (DA-10). Nothing here moves a container.
 """
 
 from __future__ import annotations
@@ -16,9 +17,11 @@ from fastapi import Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, listing, not_found, reg
+from ..seed_authority import DANGEROUS_GOODS_OFFICER
 from ..seed_common import long_date
 from ..seed_registry import named
 from ..seed_terminal_dg import CLASS_TABLE, distance_between
+from . import decisions as dc
 from .terminal_shared import (DraftModel, at_text, clean_proposal, flat, join, looked_for, measure, plural, received_only,
                               standings_sentence)
 
@@ -32,6 +35,8 @@ PROPOSAL = Literal["for the dangerous goods officer, every rule met", "back to t
                    "for the dangerous goods officer, the records disagree",
                    "for the dangerous goods officer, the rules do not cover it"]
 GROUPS = ("I", "II", "III")
+ACCEPT, RETURN, HOLD = "accept", "return to shipper", "hold for a ruling"
+NOTHING = "Nothing was accepted, returned or held."
 
 
 class DgRow(DraftModel):
@@ -65,6 +70,17 @@ class DgCheck(DraftModel):
         return clean_proposal(value, PROPOSAL.__args__)
 
 
+class DgDecision(dc.DecisionModel):
+    decision: Literal["accept", "return to shipper", "hold for a ruling"] = Field(..., description=(
+        "One of: accept (every rule is met or does not apply), return to shipper (for a corrected declaration), hold for a "
+        "ruling (no one accepts the goods until the ruling is given)."))
+    reasons: str = Field("", description="Why the declaration is returned or held, for example the rules not met. Needed for "
+                                         "both; may be left empty when the goods are accepted.")
+    decided_by: str = dc.staff_field("dangerous goods officer")
+    draft_version: int | None = dc.version_field()
+    note: str = dc.note_field()
+
+
 def kg(value: float) -> str:
     return f"{value:,.0f} kg"
 
@@ -74,6 +90,9 @@ def register(app, ctx: Ctx) -> None:
 
     def d() -> dict:
         return st.data
+
+    def today() -> str:
+        return st.settings.port_today.isoformat()
 
     dgd_p = Path(..., description="The declaration's id, for example DGD-5201.")
 
@@ -279,7 +298,7 @@ def register(app, ctx: Ctx) -> None:
             "standings_sentence": standings_sentence(m["rows"]),
             "rules_silent_sentence": " ".join(silent) if silent else "The rules hold something for every rule of this declaration.",
             "proposal_the_rules_give": m["proposal"],
-            "note": "The system accepts or rejects no dangerous goods and moves no container. The dangerous goods officer decides.",
+            "note": "This read accepts or rejects no dangerous goods and moves no container. The dangerous goods officer decides.",
         }}
 
     # ------------------------------------------------------------ operations
@@ -297,7 +316,8 @@ def register(app, ctx: Ctx) -> None:
          "List or search the dangerous goods declarations",
          "List the declarations as held: id, shipper_id, container, container_size, proper_shipping_name, class, packing_group, "
          "net_quantity, limited_quantity, booking (class and limited quantity), direction, call_id, planned_yard, "
-         "planned_stowage, emergency_contact, signature and received_at. Filters, all optional: a shipper, a container (with or "
+         "planned_stowage, emergency_contact, signature and received_at; and decision, once the dangerous goods officer has "
+         "decided, with a hold that came before it under earlier_decisions. Filters, all optional: a shipper, a container (with or "
          "without spaces), a class and a vessel call. A search that finds nothing answers 200 with an empty list and a "
          "sentence. Saved checks are not listed: drafts_on_file counts them. It reads only.")
     def list_dangerous_goods_declarations(
@@ -369,3 +389,54 @@ def register(app, ctx: Ctx) -> None:
         return {"applied": True, "kind": "draft", "declaration_id": x["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {x['id']}. No dangerous goods were accepted or rejected "
                            "and no container was moved."}
+
+    @reg(app, "post", "/dangerous-goods-declarations/{declaration_id}/decision", "decide_dangerous_goods_declaration",
+         "Accept a dangerous goods declaration, return it or hold it (change)",
+         "Record the dangerous goods officer's decision on one declaration: accept, return to shipper, or hold for a ruling. This "
+         "is a change made in the name of a member of staff, not for an agent. It writes the decision on the declaration with who "
+         "decided, the role, the date, the version of the saved check it rests on and the reasons. It moves no container and "
+         "changes nothing else. A hold may be followed by one of the other two decisions and is then kept under "
+         "earlier_decisions; an acceptance and a return are final. Refused with 404 when the declaration or the member of staff is "
+         "not held. Refused with 409, and nothing changed: the person is not the dangerous goods officer (DA-1); the declaration "
+         "is already accepted or returned, or a held one is held again (DA-2); the container has left the terminal; no check is "
+         "saved, the version named is not saved, or its proposal is not the one the rules give at that moment (DA-3); accept while "
+         "a rule SG-1 to SG-9 is not met, in disagreement or silent, whoever asks (DA-10); return or hold while every rule is met "
+         "or does not apply, since there is nothing to correct and nothing to rule on (DA-10); return of a class the table does not hold "
+         "before it was held for a ruling (DA-10). Refused with 422 when a return or a hold gives no reasons, when no staff id is "
+         "given, a blank one included, or when the decision is not one of the three.")
+    def decide_dangerous_goods_declaration(body: DgDecision, declaration_id: str = dgd_p):
+        with st.lock:
+            x = decl_or_404(declaration_id)
+            person = dc.holder(d(), body.decided_by, DANGEROUS_GOODS_OFFICER, NOTHING)
+            before = x.get("decision")
+            held = bool(before) and before["decision"] == HOLD
+            if not held or body.decision == HOLD:
+                dc.once(x["id"], before, "decided", NOTHING)
+            m = check_of(x)
+            left = gone(m["container"])
+            if left:
+                raise dc.refused(f"{x['container']} left the terminal on {at_text(left['at'])}: there is nothing left to decide on "
+                                 f"{x['id']}.", NOTHING)
+            draft = dc.standing_draft(x["id"], x.get("check_drafts", []), body.draft_version, m["proposal"],
+                                      "dangerous goods declaration check", NOTHING)
+            open_rows = [r for r in m["rows"][1:] if r["standing"] not in ("met", "does not apply")]
+            if body.decision == ACCEPT and open_rows:
+                why = " ".join(f"{r['rule']} {r['standing']}: {r['sentence']}" for r in open_rows)
+                raise dc.refused(f"{x['id']} is accepted only when every rule is met or does not apply (DA-10). {why}", NOTHING)
+            if body.decision != ACCEPT and not open_rows:
+                raise dc.refused(f"Every rule SG-1 to SG-9 is met by {x['id']} or does not apply to it: there is nothing to correct "
+                                 "and nothing to rule on (DA-10).", NOTHING)
+            if body.decision == RETURN and m["unknown"] and not held:
+                raise dc.refused(f"The class table holds no class {join(m['unknown'])}, so {x['id']} is held for a ruling first "
+                                 "(DA-10, SG-9).", NOTHING)
+            if body.decision != ACCEPT:
+                dc.needed(body.reasons, f"Reasons are needed to {'return' if body.decision == RETURN else 'hold'} {x['id']}.", NOTHING)
+            if held:
+                x.setdefault("earlier_decisions", []).append(before)
+            x["decision"] = dc.signed(person, "decided", today(), decision=body.decision, draft_version=draft["version"],
+                                      reasons=body.reasons, note=body.note)
+            st.save()
+            done = {ACCEPT: "accepted", RETURN: "returned to the shipper", HOLD: "held for a ruling"}[body.decision]
+            return {"applied": True, "kind": "change", "declaration_id": x["id"], "decision": x["decision"],
+                    "message": f"{x['id']} is {done} by {dc.person_text(person)}, the {person['role']}, on check version "
+                               f"{draft['version']}. No container was moved."}

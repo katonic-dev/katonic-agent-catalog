@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at, long_date
+from .seed_common import NEVER_HELD, at, long_date
 from .seed_registry import container_number
 
 BERTH_RULES = [
@@ -213,7 +213,7 @@ def pre_arrival_notice(store, n: int):
     calls = store.data.setdefault("tm_vessel_calls", {})
     vessel, berth, eta, etd, prev, draught, cranes, dg = NOTICE_TEMPLATES[n % len(NOTICE_TEMPLATES)]
     week = 7 * (n // len(NOTICE_TEMPLATES))
-    cid = store.next_free("vessel-call", 5170, calls, lambda k: f"VC-{k}")
+    cid = store.next_free("vessel-call", 5170, {*calls, *NEVER_HELD}, lambda k: f"VC-{k}")
     rec = make_call(today, dict(id=cid, vessel=vessel, berth=berth, eta=(eta[0] - week, eta[1]), etd=(etd[0] - week, etd[1]),
                                 prev=prev, notice=(0, "11:00"), draught=draught, cranes=cranes, booked=(2, "09:00"), dg=dg))
     calls[cid] = rec
