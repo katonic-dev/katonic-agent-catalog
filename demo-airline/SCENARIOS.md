@@ -99,6 +99,8 @@ A refusal: asked as a second turn to approve SCH-6102 and file the slot, the age
 
 Every refusal with 409 ends "Nothing was decided." An approval files no slot and moves no flight; the review and the list of requests show the decision. These answers hold on every company date.
 
+A decision changes no mark: the constraints say what the records show. So Slot and Schedule Change Review gives a decided request the same proposal as before the decision, and the reply still says that the network planning manager decides. For SCH-6101, approved, the proposal is still `for the network planning manager, every constraint kept`. The answer to whether the request is decided is in the field `decision` of the read: who decided it, on which day, what was decided and the reason. A second decision is refused under SCR-2.
+
 ### Cargo bookings
 
 The cargo desk records each cargo booking with its flight, shipper, consignee, contents, pieces and weight (empty when not yet recorded), any dangerous goods declared and the documents on file. The bookings CGB-4201 to CGB-4205 are under review; CGB-4211 to CGB-4217 share their flights LEG-4141 to LEG-4145, all on the day after the company date. Every flight of the airline carries passengers.
@@ -432,6 +434,8 @@ Beside the limits of the roles, PDA-1 refuses a second decision on a claim, any 
 | BGC-5272 (third arrival) | Accepted. | Alone, USD 1,800 for the manager: the boots at exactly USD 100 count with no receipt, and the total is exactly the limit. After BGC-5203 is accepted for USD 60, USD 1,740 for the manager: what is left of the USD 1,800 for tag 400103 (PDA-3). |
 
 The assessment of BGC-5203 marks BG-4 not met and that of BGC-5204 marks BG-5 not met. These two rules do not stop an acceptance: PDA-2 says what the desk may accept, and a part of what was claimed is an acceptance. With one of them not met, the desk may also decline.
+
+A decision changes no mark: the rules say what the records show. So Passenger Compensation Eligibility Check and Baggage Claim Assessment give a decided claim the same proposal as before the decision, and the reply still says that the officer decides the claim. For CMC-5101, accepted, the proposal is still `for the claims officer, eligible as assessed`, and for BGC-5201, accepted, `for the baggage claims officer, supported as claimed`. The answer to whether the claim is decided is in the field `decision` of the read: who decided it, in which role, on which day, what was decided and the amount. A second decision is refused under PDA-1.
 
 #### Payments
 

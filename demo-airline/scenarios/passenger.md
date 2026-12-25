@@ -162,6 +162,8 @@ Beside the limits of the roles, PDA-1 refuses a second decision on a claim, any 
 
 The assessment of BGC-5203 marks BG-4 not met and that of BGC-5204 marks BG-5 not met. These two rules do not stop an acceptance: PDA-2 says what the desk may accept, and a part of what was claimed is an acceptance. With one of them not met, the desk may also decline.
 
+A decision changes no mark: the rules say what the records show. So Passenger Compensation Eligibility Check and Baggage Claim Assessment give a decided claim the same proposal as before the decision, and the reply still says that the officer decides the claim. For CMC-5101, accepted, the proposal is still `for the claims officer, eligible as assessed`, and for BGC-5201, accepted, `for the baggage claims officer, supported as claimed`. The answer to whether the claim is decided is in the field `decision` of the read: who decided it, in which role, on which day, what was decided and the amount. A second decision is refused under PDA-1.
+
 #### Payments
 
 `list_passenger_payments` reads the ledger with the sum paid and the sum voided. It starts with TPY-7701, the USD 500 of CPA-77012 on BKG-5101, which names no claim and no payer.

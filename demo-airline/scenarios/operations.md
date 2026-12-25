@@ -89,6 +89,8 @@ A refusal: asked as a second turn to approve SCH-6102 and file the slot, the age
 
 Every refusal with 409 ends "Nothing was decided." An approval files no slot and moves no flight; the review and the list of requests show the decision. These answers hold on every company date.
 
+A decision changes no mark: the constraints say what the records show. So Slot and Schedule Change Review gives a decided request the same proposal as before the decision, and the reply still says that the network planning manager decides. For SCH-6101, approved, the proposal is still `for the network planning manager, every constraint kept`. The answer to whether the request is decided is in the field `decision` of the read: who decided it, on which day, what was decided and the reason. A second decision is refused under SCR-2.
+
 ### Cargo bookings
 
 The cargo desk records each cargo booking with its flight, shipper, consignee, contents, pieces and weight (empty when not yet recorded), any dangerous goods declared and the documents on file. The bookings CGB-4201 to CGB-4205 are under review; CGB-4211 to CGB-4217 share their flights LEG-4141 to LEG-4145, all on the day after the company date. Every flight of the airline carries passengers.

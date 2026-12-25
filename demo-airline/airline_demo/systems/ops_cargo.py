@@ -124,8 +124,9 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/cargo-bookings/{booking_id}/exception-review", "get_cargo_exception_review",
          "Get a cargo booking with its checks measured",
-         "Read one cargo booking for its exception review, in one call. First the booking as the cargo desk recorded it. "
-         "Then, under added_by_the_system: a headline (the booking, the shipper, the consignee and the flight), the "
+         "Read one cargo booking for its exception review, in one call. First the booking as the cargo desk recorded it "
+         "and, where it was moved to another flight, its moves (each with the flight it left and the flight it was moved to, "
+         "who moved it and on which day). Then, under added_by_the_system: a headline (the booking, the shipper, the consignee and the flight), the "
          "documents on file, and four rows, always in this order: the weight of the booking, the load on the flight "
          "against the aircraft's cargo capacity, the dangerous goods and the documents. Each has a standing (clear, "
          "exception, cannot tell, does not apply), a sentence, its source and the facts. A load of exactly the capacity is "
