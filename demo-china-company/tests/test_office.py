@@ -168,7 +168,7 @@ def test_a_sample_draft_holds_what_the_system_gives(client, sample):
 def test_spaces_in_a_save_are_read_as_an_empty_value(client):
     r = client.post("/office/documents/GWD-4101/checks", json={**good_body(), "drafted_by": "  "}, headers=H)
     assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
-    for blank in ("  ", "\u3000"):
+    for blank in ("  ", "\u3000", "\u200b"):
         for field in ("check", "what_the_records_show"):
             body = good_body()
             body["rows"][0][field] = blank

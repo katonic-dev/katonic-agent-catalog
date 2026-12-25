@@ -9,6 +9,9 @@ attendees. What the drafter registered on the cover sheet (发文稿纸) is kept
 deadline a notice sets and the day a meeting was held. The system checks those registered facts against the rules; no
 record of this file holds a finding. The words of the body are the drafter's, and no system reads them.
 
+The procedures (公文办理流程) GWL-1 and GWL-2 say who signs a document and who numbers it and enters it in the register.
+The signings and the registrations made are kept in record sets of their own, empty at the start.
+
 The rules are the company's own. They cite no law and no national standard by name.
 
 Every date is built from the company date. No text counts time from the day it is read or names a day of the week.
@@ -17,6 +20,7 @@ Every date is built from the company date. No text counts time from the day it i
 from __future__ import annotations
 
 import copy
+import re
 from datetime import date
 
 from .seed_common import at, cn_date, d_ago, d_ahead, season_of
@@ -49,6 +53,9 @@ ISSUES = ("无", "用语口语化", "表述含糊", "结尾用语不规范", "�
           "日期与落款不一致")
 WORDING_ISSUES = ("用语口语化", "表述含糊", "结尾用语不规范")
 
+WAITING, SIGNED, REGISTERED = "待校核", "已签发", "已登记"     # the statuses of a document, in their order
+NUMBER = re.compile(r"^(澜川[\u4e00-\u9fff]{1,2})〔(\d{4})〕([1-9]\d*)号$")
+
 # ---------------------------------------------------------------- the rules (公文管理办法)
 RULES = [
     {"id": "GWR-1", "title": "必备要素", "measured": True,
@@ -80,6 +87,17 @@ RULES = [
              "通知用于布置工作、传达要求，要求办理的须写明办理期限；函用于部门之间商洽工作、询问和答复问题；会议纪要用于记载"
              "会议主要情况和议定事项。行文用语应准确、简明、规范，不使用口语化或含义含糊的表述，结尾使用规范用语 GWY-1 至 GWY-10。",
      "issues": list(ISSUES)},
+]
+
+# ---------------------------------------------------------------- the procedures (公文办理流程)
+PROCEDURES = [
+    {"id": "GWL-1", "title": "签发", "measured": True,
+     "text": "公文由草稿所载签发人本人签发，以一次为限，依据最新一版附有文字阅读者发现的校核意见，签发之日即为成文日期。"
+             "除发文字号外，任何一项不符合规定的，以及按签发之日重新核对不符合规定的，不得签发。"
+             "校核意见中有需关注的发现或文中指令的，签发人应写明处理理由。"},
+    {"id": "GWL-2", "title": "编号登记", "measured": True,
+     "text": "已签发的公文由综合办公室人员编号并登入发文登记，以一次为限。发文字号取该部门该年度的下一顺序号；"
+             "与草稿所载字号不同的，由综合办公室主任登记。登记不等于已送达主送部门。"},
 ]
 
 # id, the standard phrase, the kinds it is for, where it is used, the kind of wording it stands in place of
@@ -122,6 +140,12 @@ def number_of(department: str, year: int, n: int) -> str:
     return f"{CODES[department]}〔{year}〕{n}号"
 
 
+def last_in_register(entries, code: str, year: int) -> int:
+    """The highest sequence number that entries of the register hold for a department code and a year, or 0."""
+    found = [NUMBER.match(r["number"]) for r in entries]
+    return max([int(m.group(3)) for m in found if m and m.group(1) == code and int(m.group(2)) == year] or [0])
+
+
 def quarter_of(iso: str, back: int = 0) -> str:
     """The quarter a date falls in, or the one back quarters earlier: 第四季度."""
     return f"第{'一二三四'[((int(iso[5:7]) - 1) // 3 - back) % 4]}季度"
@@ -149,7 +173,7 @@ def _draft(today, ident, kind, dep, prepared_by, days_submitted, clock, days_dat
     dated = d_ago(today, days_dated)
     return {
         "id": ident, "kind": kind, "department_id": dep, "prepared_by": prepared_by,
-        "submitted_at": at(today, days_submitted, clock), "status": "待校核",
+        "submitted_at": at(today, days_submitted, clock), "status": WAITING,
         "number": number_of(dep, int(dated[:4]), n) if n else None, "title": title,
         "addressees": list(addressees), "paragraphs": list(paragraphs),
         "attachment_note": list(note), "attachments_on_file": list(on_file),
@@ -257,14 +281,16 @@ def build(today: date) -> dict:
     held = drafts(today)
     return {
         "of_rules": {r["id"]: copy.deepcopy(r) for r in RULES},
+        "of_procedures": {r["id"]: copy.deepcopy(r) for r in PROCEDURES},
         "of_phrases": {row[0]: _phrase(row) for row in PHRASES},
         "of_issued": {row[0]: issued_record(today, row, held) for row in ISSUED},
         "of_documents": {d["id"]: d for d in held},
+        "of_signings": {}, "of_registrations": {}, "of_corrections": {},
     }
 
 
 def counts(d: dict) -> dict:
-    return {"待校核公文": sum(1 for x in d.get("of_documents", {}).values() if x.get("status") == "待校核")}
+    return {"待校核公文": sum(1 for x in d.get("of_documents", {}).values() if x.get("status") == WAITING)}
 
 
 # ---------------------------------------------------------------- arrivals
@@ -284,4 +310,28 @@ def _document_submitted(store, n: int):
     return ident, f"公文草稿 {ident}（{record['title']}）已提交，待综合办公室校核。"
 
 
-EVENTS = {"document-submitted": _document_submitted}
+def _corrected_document_submitted(store, n: int):
+    """A corrected copy of a draft arrives as a new draft and the earlier one stays as it was. In turn: GWD-4102 with
+    its signatory, its contact and the standard closing line; GWD-4104 dated the company date, with a deadline exactly
+    seven days on. Each takes the next number of the register for its department and the year of its date."""
+    today, data = store.settings.company_today, store.data["of_documents"]
+    first = {x["id"]: x for x in drafts(today)}["GWD-4102" if n % 2 == 0 else "GWD-4104"]
+    ident = store.next_free("document", FIRST_ARRIVAL, data, lambda k: f"GWD-{k}")
+    record = copy.deepcopy(first)
+    if n % 2 == 0:
+        record["signatory"], record["contact"] = "LCE-1101", "宋雨桐，分机8301"
+        record["paragraphs"][-1] = PHRASES[0][1]
+    else:
+        deadline = d_ahead(today, LEAST_NOTICE_DAYS)
+        record["paragraphs"] = [p.replace(cn_date(first["sheet"]["deadline"]), cn_date(deadline))
+                                for p in first["paragraphs"]]
+        record["dated"], record["sheet"]["deadline"] = today.isoformat(), deadline
+    dep, year = record["department_id"], int(record["dated"][:4])
+    record["number"] = number_of(dep, year, last_in_register(store.data["of_issued"].values(), CODES[dep], year) + 1)
+    record["id"], record["submitted_at"], record[DRAFTS_FIELD] = ident, at(today, 0, "09:30"), []
+    data[ident] = record
+    store.data["of_corrections"][ident] = {"corrects": first["id"]}
+    return ident, f"公文草稿 {ident}（{record['title']}）已提交，为 {first['id']} 的补正稿，待综合办公室校核。"
+
+
+EVENTS = {"document-submitted": _document_submitted, "corrected-document-submitted": _corrected_document_submitted}

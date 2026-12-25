@@ -10,7 +10,6 @@ gives the reason and the rule, and ends by saying that nothing was done. The day
 from __future__ import annotations
 
 import copy
-import unicodedata
 from typing import Annotated
 
 from fastapi import HTTPException
@@ -18,7 +17,7 @@ from pydantic import AfterValidator, BeforeValidator, ConfigDict, Field
 
 from ..common import conflict, not_found
 from ..seed_registry import department_of, employee_of
-from .text_shared import TrimmedModel
+from .text_shared import TrimmedModel, blank_character, is_blank
 
 NOTHING_CHANGED = "未变更任何内容。"
 NOTHING_SAVED = "未保存任何内容。"
@@ -34,8 +33,10 @@ def visible(text) -> str:
     """The text without the blanks around it. Spaces, tabs, line ends, a non-breaking or a full-width space and
     characters of no width are blanks, so a text of blanks alone is empty."""
     text = str(text or "")
-    shown = [i for i, ch in enumerate(text) if unicodedata.category(ch)[0] not in "ZC"]
-    return text[shown[0]:shown[-1] + 1] if shown else ""
+    if is_blank(text):
+        return ""
+    shown = [i for i, ch in enumerate(text) if not blank_character(ch)]
+    return text[shown[0]:shown[-1] + 1]
 
 
 def _required(text: str) -> str:

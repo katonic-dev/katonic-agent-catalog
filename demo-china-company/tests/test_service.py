@@ -155,6 +155,14 @@ def test_the_list_filters_and_an_arriving_ticket_copies_the_clean_one(client):
     assert worked["standing_by_topic"]["SHR-8"] == "尚在答复期限内" and worked["standing_by_topic"]["SHR-7"] == "无需交售后主管"
 
 
+def test_a_visit_arranged_on_the_forty_eighth_hour_is_on_time_and_a_minute_later_is_not(client, store):
+    """SHR-5 for a customer of grade B: LCK-7106 was received on 2026-11-26 at 14:30."""
+    for arranged, standing in (("2026-11-28T14:30", "已按时安排"), ("2026-11-28T14:31", "已超过时限")):
+        store.data["sv_tickets"]["LCK-7106"]["visit_arranged_at"] = arranged
+        measure = review(client, "LCK-7106")["added_by_the_company"]["topic_measures"][3]
+        assert measure["facts"]["hours"] == 48 and measure["standing"] == standing
+
+
 # ---------------------------------------------------------------- the rules as documents, the sample tickets
 
 def maker():
@@ -196,7 +204,7 @@ def test_there_is_a_sample_inside_the_rules_and_one_with_no_order():
 def test_spaces_in_a_save_are_read_as_an_empty_value(client):
     r = client.post("/service/tickets/LCK-7101/reviews", json={**good_body(), "drafted_by": "  "}, headers=H)
     assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
-    for blank in ("  ", "\u3000"):
+    for blank in ("  ", "\u3000", "\u200b"):
         for field in ("item", "what_the_records_show"):
             body = good_body()
             body["rows"][0][field] = blank

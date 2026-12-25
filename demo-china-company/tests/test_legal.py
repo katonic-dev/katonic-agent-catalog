@@ -171,7 +171,7 @@ def test_an_arriving_contract_is_a_copy_of_the_complete_one_under_a_new_id(clien
 def test_spaces_in_a_save_are_read_as_an_empty_value(client):
     r = client.post("/legal/contracts/LCC-3101/reviews", json={**good_body(), "drafted_by": "  "}, headers=H)
     assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
-    for blank in ("  ", "\u3000"):
+    for blank in ("  ", "\u3000", "\u200b"):
         for field in ("topic", "what_the_records_show"):
             body = good_body()
             body["rows"][0][field] = blank

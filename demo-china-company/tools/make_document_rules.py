@@ -3,9 +3,9 @@
     python tools/make_document_rules.py           write china/library/document-rules/
     python tools/make_document_rules.py --check   write nothing; exit 1 if a document differs
 
-The rules GWR-1 to GWR-8 and the standard phrases GWY-1 to GWY-10 are held by the office system of demo-china-company
-(china_company/seed_office.py). The same rules are written here as one Markdown file for each rule and one for the
-standard phrases, for a knowledge source a person can search. So the documents cannot drift from the records: change
+The rules GWR-1 to GWR-8, the standard phrases GWY-1 to GWY-10 and the procedures GWL-1 and GWL-2 are held by the office system of demo-china-company
+(china_company/seed_office.py). The same rules are written here as one Markdown file for each rule, one for the
+standard phrases and one for the procedures, for a knowledge source a person can search. So the documents cannot drift from the records: change
 the seed and run the script.
 """
 import sys
@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 SERVICE = HERE.parent
 sys.path.insert(0, str(SERVICE))
 
-from china_company.seed_office import KINDS, PHRASES, RULES  # noqa: E402
+from china_company.seed_office import KINDS, PHRASES, PROCEDURES, RULES  # noqa: E402
 
 OUT = SERVICE.parent / "china" / "library" / "document-rules"
 NOTICE = ("> 澜川集团是模拟的公司，本文件也是模拟的，仅供演示。这里不描述任何真实的公司、机关、规定或标准。"
@@ -55,24 +55,35 @@ def phrases() -> str:
     return "\n".join(lines + [""])
 
 
+def procedures() -> str:
+    lines = ["# 公文办理流程（模拟）", "", "澜川集团（模拟）的公文办理流程，写明校核之后由谁签发、由谁编号登记。公文本身的要求见公文管理办法 "
+             "GWR-1 至 GWR-8。", "", NOTICE, ""]
+    for r in PROCEDURES:
+        lines += [f"**{r['id']} {r['title']}。** {r['text']}", ""]
+    lines += ["综合办公室系统在签发和编号登记时按这两条核对，不符合的予以拒绝，并写明理由和条目。"]
+    return "\n".join(lines + [""])
+
+
 def index() -> str:
     lines = ["# 公文管理办法（模拟）", "",
              "**In English.** The document rules of Lanchuan Group, a simulated manufacturing and trading group: eight rules, "
              "GWR-1 to GWR-8, for its internal official documents (notices, requests, reports, letters and minutes), and "
              "ten standard phrases, GWY-1 to GWY-10. The office system holds the same records and checks a draft against "
-             "the first seven; the eighth, on kind and wording, is for a reader of the words. These documents are written "
+             "the first seven; the eighth, on kind and wording, is for a reader of the words. "
+             "Two procedures, GWL-1 and GWL-2, say who signs a document and who numbers and registers it. These documents are written "
              "from those records by `demo-china-company/tools/make_document_rules.py`. Nothing here describes a real "
              "company, body, rule or standard.", "",
-             "澜川集团（模拟）的公文管理办法，每一条一个文件，另有规范用语一个文件。综合办公室系统保存同样的记录，并据此校核公文草稿；"
+             "澜川集团（模拟）的公文管理办法，每一条一个文件，另有规范用语和公文办理流程各一个文件。综合办公室系统保存同样的记录，并据此校核公文草稿；"
              "这些文件由 `demo-china-company/tools/make_document_rules.py` 根据这些记录写出，可以作为知识来源供人查阅。", "",
              "| 条目 | 系统校核 | 文件 |", "|---|---|---|"]
     lines += [f"| {r['id']} {r['title']} | {'是' if r['measured'] else '否'} | [{file_name(r)}]({file_name(r)}) |" for r in RULES]
     lines.append("| GWY-1 至 GWY-10 规范用语 | 否 | [phrases.md](phrases.md) |")
+    lines.append("| GWL-1、GWL-2 公文办理流程 | 签发和登记时核对 | [procedures.md](procedures.md) |")
     return "\n".join(lines + [""])
 
 
 def wanted() -> dict:
-    out = {OUT / "README.md": index(), OUT / "phrases.md": phrases()}
+    out = {OUT / "README.md": index(), OUT / "phrases.md": phrases(), OUT / "procedures.md": procedures()}
     out.update({OUT / file_name(r): document(r) for r in RULES})
     return out
 

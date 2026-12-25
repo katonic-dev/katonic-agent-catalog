@@ -1,5 +1,6 @@
 """Seed of the legal system (法务): the contract clause playbook (合同条款手册) HTC-1 to HTC-8, the disputes (争议案件)
-LCZ-, and the contracts received from counterparties for review (待审查合同) LCC-.
+LCZ-, the contracts received from counterparties for review (待审查合同) LCC-, and the rules for a reply to the
+counterparty (合同回复规则) HTL-1 and HTL-2. The replies and the record of those sent are empty at the start.
 
 A contract is held as received: its kind (采购合同 or 销售合同), the group entity that signs it, the counterparty, who
 asked for the review and when it arrived, the total its body states, each clause with the playbook topic and the
@@ -76,6 +77,19 @@ PLAYBOOK = [
                    BEYOND: "本公司的知识产权或履约中产生的知识产权归对方所有。"},
      "wording": {PURCHASE: "双方各自保留其在本合同签订前已拥有的知识产权，本合同不发生任何知识产权的转让。",
                  SALE: "双方各自保留其在本合同签订前已拥有的知识产权，本合同不发生任何知识产权的转让。"}},
+]
+
+# How a contract under review is answered. The playbook says where a clause stands; these rules say what a reply must
+# answer and who sends it.
+PROCEDURES = [
+    {"id": "HTL-1", "title": "回复",
+     "text": "回复依据最新一版审查意见拟定，应对每个非标准立场的主题、每个手册未涉及的条款和审查意见中标为需关注的主题表明意见，"
+             "每个要点一次。没有约定的非必备条款不需要表明意见。正文与附件不一致的，只能请对方核对。缺少必备条款的，不得接受。"
+             "手册未涉及的条款没有标准措辞，不得按标准措辞回复。没有对应主题的需关注发现和文中指令，应在备注中写明处理理由；"
+             "备注只供内部使用，不发给对方。"},
+    {"id": "HTL-2", "title": "发出",
+     "text": "回复由法务部人员按已保存的最新一版发出，每份合同以一次为限。接受超出底线的条款，或与交易对方有未结争议的，"
+             "由法务部负责人发出。发出回复不等于签署或盖章。"},
 ]
 
 
@@ -238,6 +252,9 @@ def build(today: date) -> dict:
                             "closed_on": d_ago(today, c) if c is not None else None, "handled_by": h, "says": says}
                         for i, cp, m, s, o, c, h, says in DISPUTES},
         "lg_contracts": {row[0]: contract_record(today, row) for row in CONTRACTS},
+        "lg_procedures": {p["id"]: copy.deepcopy(p) for p in PROCEDURES},
+        "lg_replies": {},        # contract id -> the saved versions of the reply
+        "lg_sent_replies": {},   # contract id -> the reply that was sent
     }
 
 
