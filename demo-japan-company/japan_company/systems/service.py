@@ -179,7 +179,7 @@ class Decision(ForgivingModel):
     inspection: Inspection | None = Field(None, description=(
         "サービスエンジニアの点検結果。誤使用の事情が報告された問い合わせの無償修理と、保証期間内の有償修理では必要。ないときは省く。"))
     note: Note = Field("", description=(
-        "お断りでは理由、返品・返金では未開封かつ未使用をどのように確認したか、対応メモに要確認または文中の指示の指摘があるときは"
+        "お断りでは理由、返品・返金では未開封かつ未使用をどのように確認したか、示した版またはそれより後の版の対応メモに要確認または文中の指示の指摘があるときは"
         "どのように確認したかを書く。いずれも必須。ほかは空でもよい。"))
 
     @model_validator(mode="after")
@@ -459,12 +459,15 @@ def build(ctx: Ctx):
         return [a for a in asks_of(t) if a in DECIDED_ASKS and decision_on(t, a) is None]
 
     def signs_in(v: dict) -> set:
-        return {tidy(f.get("sign")) for f in v.get("findings") or []}
+        """The signs of the rules that the findings of a version name. The save takes any text for a sign, so each is
+        looked for inside the text: two in one field, a full stop or a space does not hide it."""
+        written = ["".join(str(f.get("sign") or "").split()) for f in v.get("findings") or []]
+        return {sign for sign in (MISUSE_SIGN, *HEAD_SIGNS) if any(sign in text for text in written)}
 
     def why_to_head(t) -> list:
         """Why a ticket is the supervisor's: the measure of ASK-7, or any saved version that proposes it or reports a
         sign the rules name. Any version counts, not only the one a person names, so naming another does not help."""
-        why = ["ASK-7 の照合結果が上申が必要"] if measured(t)["ASK-7"]["standing"] == TO_HEAD else []
+        why = [f"ASK-7 の照合結果が「{TO_HEAD}」"] if measured(t)["ASK-7"]["standing"] == TO_HEAD else []
         for v in t.get(DRAFTS_FIELD) or []:
             found = [x for x in HEAD_SIGNS if x in signs_in(v)]
             if str(v.get("proposal") or "").startswith(TO_HEAD_PROPOSAL):
@@ -518,12 +521,13 @@ def build(ctx: Ctx):
         return person
 
     def after(t, clock: str, last: str | None, done: str, what: str) -> str:
-        """The time of an act: the company date at the clock given. Never before the reception, nor before last."""
+        """The time of an act: the company date at the clock given. Never before the reception, nor before last,
+        the time of the latest answer the customer has had."""
         moment = f"{st.settings.company_today.isoformat()}T{clock}"
         if moment < t["received_at"]:
             raise refuse(f"{t['id']} の受付は{jp_time(t['received_at'])}です。{what}の時刻{jp_time(moment)}は受付より前です", done)
         if last and moment < last:
-            raise refuse(f"{t['id']} の前の返信は{jp_time(last)}です。{what}の時刻{jp_time(moment)}は前の返信より前です", done)
+            raise refuse(f"{t['id']} の前の返信は{jp_time(last)}です。{what}の時刻{jp_time(moment)}は前の返信より前です（AST-1）", done)
         return moment
 
     def repair_allowed(t, body, m: dict) -> None:
@@ -758,7 +762,7 @@ def build(ctx: Ctx):
          "無償修理で、保証期間内でない、点検の結論が誤使用による故障である、または誤使用の事情が報告されているのに点検結果がない。"
          "有償修理で、保証期間内なのに誤使用による故障と認めた点検結果がない。返品・返金で、返品期限内でない、または返品対象外で"
          "ある。補償の額が補償の上限または申し出の額を超えている。点検した者がサービスエンジニアでない。お断りの理由、返品・返金の"
-         "確認、または対応メモの要確認や文中の指示の指摘についての note がない。決定する者がカスタマーサポート部の者でない。上申に"
+         "確認、または示した版もしくはそれより後の版の対応メモにある要確認や文中の指示の指摘についての note がない。決定する者がカスタマーサポート部の者でない。上申に"
          "当たる問い合わせで、決定する者がサポート課長でない。登録のない問い合わせまたは社員の番号には 404 を返します。空欄、語句の"
          "一覧にない値、補償なのに額がない、または補償でないのに額がある場合は 422 を返します。")
     def decide_ticket_remedy(body: Decision, ticket_id: str = tid_p):
@@ -795,7 +799,7 @@ def build(ctx: Ctx):
                 sum_allowed(t, body.amount)
             elif not body.note:
                 raise refuse("AST-2 により、お断りには理由が必要です。理由を note に書いてください", DECIDE)
-            note_for_open_points(version, body.note, MEMO, DECIDE)
+            note_for_open_points(t, DRAFTS_FIELD, version, body.note, MEMO, DECIDE)
             by_the_right_person(t, person, "対応の決定", "AST-2", DECIDE)
 
             held = d().setdefault("sv_decisions", {})
@@ -813,7 +817,7 @@ def build(ctx: Ctx):
          "保存済みの対応メモの返信案を、保存したときの文面のまま、カスタマーサポート部の社員の名前でお客様への返信として記録します。"
          "最初の回答が空のときは、その日時も記録します。期限を過ぎて送信した最初の回答は、期限超過のままです。送信は模擬で、社外には"
          "何も送りません。システムは返信案の文面を読みません。409 で断り、何も送信しない場合：問い合わせが完了している。示した版の"
-         "対応メモがない。その版に返信案がない。その版の返信案を送信済みである。時刻が受付または前の返信の時刻より前である。送信する"
+         "対応メモがない。その版に返信案がない。その版の返信案を送信済みである。時刻が受付または前の返信（登録済みの最初の回答を含む）の時刻より前である。送信する"
          "者がカスタマーサポート部の者でない。上申に当たる問い合わせで、送信する者がサポート課長でない。登録のない問い合わせまたは"
          "社員の番号には 404 を返し、空欄や HH:MM でない時刻には 422 を返します。")
     def send_ticket_reply(body: Reply, ticket_id: str = tid_p):
@@ -828,7 +832,9 @@ def build(ctx: Ctx):
             sent = acts_of(t, "sv_replies")
             if any(x["review_version"] == n for x in sent):
                 raise refuse(f"{t['id']} の第{n}版の返信案は送信済みです。AST-1 により、同じ版は一度だけ送信できます", SEND)
-            moment = after(t, body.clock, sent[-1]["sent_at"] if sent else None, SEND, "送信")
+            # The first answer may have been given before any reply was sent here.
+            answers = [x["sent_at"] for x in sent] + ([t["first_answer_at"]] if t.get("first_answer_at") else [])
+            moment = after(t, body.clock, max(answers, default=None), SEND, "送信")
             by_the_right_person(t, person, "返信の送信", "AST-1", SEND)
 
             held, first, sequence = d().setdefault("sv_replies", {}), not t.get("first_answer_at"), next_sequence(t)

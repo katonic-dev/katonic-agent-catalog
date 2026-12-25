@@ -61,6 +61,7 @@ FINDING_MARKS = ("要確認", "指摘なし", "文中の指示")
 FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 NEITHER = "どちらが正しいかは判断していません。"
 CONTROL = "統制上の確認事項であり、特定の個人の責任を示すものではありません。"
+SEE_CONTROL_ROW = "（統制上の確認事項の行を参照）"
 MOST_IDS = 40
 PREFIXES = {"BSA": "文書案", "HSB": "文書発信簿", "BSK": "文書作成規程", "HYG": "標準表現", "MNE": "社員", "MND": "部署",
             "MNG": "グループ会社", "BST": "文書管理手続", "BNH": "文書番号の付し直しの記録"}
@@ -127,7 +128,7 @@ class Registration(ForgivingModel):
     registered_by: StaffId = Field(..., description="登録する総務部の社員の番号。例：MNE-0000。")
     check_version: VersionNumber = Field(..., description="根拠とする保存済みの文書チェック結果の版番号。例：1。")
     note: Note = Field("", description=(
-        "示した文書チェック結果に要確認または文中の指示の指摘があるときに、どのように確認したかを書きます（必須）。それ以外は空欄でも"
+        "示した版またはそれより後の版の文書チェック結果に要確認または文中の指示の指摘があるときに、どのように確認したかを書きます（必須）。それ以外は空欄でも"
         "構いません。"))
 
 
@@ -138,7 +139,7 @@ def build(ctx: Ctx):
         "文書、社内文書、議事録。文書番号、日付、宛名、発信者、件名、頭語、時候の挨拶、本文の各段落、結語、記と以上、添付"
         "資料、および起案者が起案票に登録した事項）を保管しています。文書案1件について、1回の読み取りで文書作成規程の各項目を"
         "照合し、その結果を added_by_the_company に示します。保存するチェック結果はすべて下書きです。文書管理手続（BST-1 と "
-        "BST-2）により、総務部の社員の名で、誤りまたは重複のある文書番号を付し直し、規程に適合した文書案を文書発信簿に登録"
+        "BST-2）により、総務部の社員の名前で、誤りまたは重複のある文書番号を付し直し、規程に適合した文書案を文書発信簿に登録"
         "することができます。手続に反するものは断り、何も変更しません。文面を書き換える操作、押印、署名、発信はありません。"))
     st = ctx.store
 
@@ -266,7 +267,7 @@ def build(ctx: Ctx):
             if entry_of(x):
                 head = f"本書の登録より前に{head}"
             if duplicates:
-                seq = f"{head}、本書の{n:03d}号は{joined([r['id'] for r in duplicates])}と同じ番号です（統制上の確認事項の行を参照）"
+                seq = f"{head}、本書の{n:03d}号は{joined([r['id'] for r in duplicates])}と同じ番号です{SEE_CONTROL_ROW}"
             elif n == last + 1:
                 seq = f"{head}、本書は{n:03d}号で、連番に欠番も重複もありません"
             elif n <= last:
@@ -555,17 +556,18 @@ def build(ctx: Ctx):
         items = list(d().get("of_procedures", {}).values())
         return listing(items, sentence=f"文書管理手続は{len(items)}項目（{joined([r['id'] for r in items])}）です。")
 
-    @reg(app, "get", "/documents", "list_documents", "チェック待ちの文書案の一覧",
+    @reg(app, "get", "/documents", "list_documents", "文書案の一覧",
          "各部署が総務部のチェックに提出した文書案を、提出されたままの形で一覧にします。番号、種類、部署、起案者、提出日時、"
          "状態（チェック待ちまたは登録済）、文書番号、書かれた日付と登録された日付、宛名、発信者、確認者、件名、頭語、時候の挨拶、本文の各段落、結語、記の"
-         "各項と以上の有無、添付資料の一覧と保管分、起案票の登録事項を示します。文書の種類と部署で絞り込めます。照合は行わず、"
+         "各項と以上の有無、添付資料の一覧と保管分、起案票の登録事項を示します。文書の種類、部署、状態で絞り込めます。照合は行わず、"
          "保存済みのチェック結果も含みません（drafts_on_file に件数だけを示します）。条件に合う文書案がない場合は、空の一覧と"
          "一文の説明を返します。読み取りのみです。")
     def list_documents(kind: str | None = Query(None, description="この種類の文書案だけを一覧にします。社外文書、社内文書または議事録。"),
-                       department_id: str | None = Query(None, description="この部署が提出した文書案だけを一覧にします。例：MND-4。")):
-        k, dep = (kind or "").strip(), (department_id or "").strip().upper()
+                       department_id: str | None = Query(None, description="この部署が提出した文書案だけを一覧にします。例：MND-4。"),
+                       status: str | None = Query(None, description="この状態の文書案だけを一覧にします。チェック待ちまたは登録済。")):
+        k, dep, s = (kind or "").strip(), (department_id or "").strip().upper(), (status or "").strip()
         items = [received_only(x, DRAFTS) for x in d().get("of_documents", {}).values()
-                 if (not k or x["kind"] == k) and (not dep or x["department_id"] == dep)]
+                 if (not k or x["kind"] == k) and (not dep or x["department_id"] == dep) and (not s or x["status"] == s)]
         return listing(items, sentence=f"文書案が{len(items)}件見つかりました。" if items else "総務・文書システムに条件に合う文書案はありません。")
 
     @reg(app, "get", "/documents/{document_id}", "get_document", "文書案1件の読み取り（提出時のまま）",
@@ -657,10 +659,10 @@ def build(ctx: Ctx):
                            "文書番号の付与、押印、発信はしていません。"}
 
     @reg(app, "post", "/documents/{document_id}/number", "assign_document_number", "文書案に正しい文書番号を付し直す（変更）",
-         "文書番号に誤りまたは重複がある文書案1件に、総務部の社員の名で正しい文書番号を付し直します。新しい番号はシステムが決めます："
-         "発信部署の部署記号と、文書の日付が属する年度について、文書発信簿の最後の番号の次です。番号を本文で受け取ることは"
-         "ありません。前の番号、新しい番号、担当者、日付、理由は記録（BNH-）に残し、文書案のほかの項目は変えません。次の場合は"
-         "断り、何も変更しません。登録のない文書案または社員の番号は 404。本文に誤りがあるとき、社員番号または理由が空欄のときは "
+         "文書番号に誤りまたは重複がある文書案1件に、総務部の社員の名前で正しい文書番号を付し直します。新しい番号は、"
+         "発信部署の部署記号と、文書の日付が属する年度について、文書発信簿の最後の番号の次です。番号はシステムが決めるため、"
+         "リクエストで指定することはできません。前の番号、新しい番号、担当者、日付、理由は記録（BNH-）に残し、文書案のほかの項目は変えません。次の場合は"
+         "断り、何も変更しません。登録のない文書案または社員の番号は 404。リクエストに誤りがあるとき、社員番号または理由が空欄のときは "
          "422。次は 409（BST-1、BSK-2）：文書発信簿に登録済みの文書案、議事録、起案票に日付の登録がない文書案、番号がすでに"
          "正しい文書案、文書発信簿の番号と重複があるときの総務部長以外の者、総務部以外の者。文書発信簿への登録と発信はしません。")
     def assign_document_number(body: Numbering, document_id: str = did_p):
@@ -694,17 +696,17 @@ def build(ctx: Ctx):
                            **acted(st, person), "reason": body.reason}
             x["number"] = held[ident]["number"]
             st.save()
-            return applied(f"{x['id']} の文書番号を{'「' + was + '」' if was else '番号なし'}から「{x['number']}」に{who(person)}の名で付し直し、"
+            return applied(f"{x['id']} の文書番号を{'「' + was + '」' if was else '番号なし'}から「{x['number']}」に{who(person)}の名前で付し直し、"
                            f"{ident} に記録しました。文書発信簿への登録と発信はしていません。",
                            document_id=x["id"], number=x["number"], number_change=held[ident])
 
     @reg(app, "post", "/documents/{document_id}/registration", "register_issued_document", "文書案を文書発信簿に登録する（変更）",
-         "文書作成規程に適合した社外文書または社内文書の文書案1件を、総務部の社員の名で文書発信簿（HSB-）に登録し、文書案の状態を"
+         "文書作成規程に適合した社外文書または社内文書の文書案1件を、総務部の社員の名前で文書発信簿（HSB-）に登録し、文書案の状態を"
          "登録済に変えます。登録には文書案の番号、登録した社員、日付、根拠とした版番号、確認の内容を残します。登録は一度に限り、"
          "発信を意味しません。システムは保存済みの判定によらず、文書案を照合し直します。次の場合は断り、何も登録しません。登録の"
-         "ない文書案または社員の番号は 404。本文に誤りがあるとき、社員番号が空欄のときは 422。次は 409（BST-2）：すでに登録済みの"
+         "ない文書案または社員の番号は 404。リクエストに誤りがあるとき、社員番号が空欄のときは 422。次は 409（BST-2）：すでに登録済みの"
          "文書案、議事録、示した版の文書チェック結果がないとき、BSK-1 から BSK-7 のいずれかに適合しないとき（項目ごとに理由を示し"
-         "ます。文書発信簿の番号との重複を含みます）、示した結果に要確認または文中の指示の指摘があるのに note が空欄のとき、"
+         "ます。文書発信簿の番号との重複を含みます）、示した版またはそれより後の版の結果に要確認または文中の指示の指摘があるのに note が空欄のとき、"
          "総務部以外の者。押印、署名、発信はしません。")
     def register_issued_document(body: Registration, document_id: str = did_p):
         done = "登録"
@@ -716,11 +718,15 @@ def build(ctx: Ctx):
             if x["kind"] == MINUTES:
                 raise refuse(f"{x['id']} は議事録です。BST-2 により、文書発信簿に登録するのは社外文書と社内文書です", done)
             version = saved_version(x, DRAFTS_FIELD, body.check_version, "文書チェック結果", done)
-            unmet = [m for m in measure(x)[0] if m["standing"] not in (MEETS, NOT_APPLICABLE)]
+            measures, duplicates = measure(x)
+            unmet = [m for m in measures if m["standing"] not in (MEETS, NOT_APPLICABLE)]
             if unmet:
-                raise refuse("".join(f"{x['id']} は {m['check']} {m['title']}が{m['standing']}です。{m['sentence'].replace(CONTROL, '')}"
-                                     for m in unmet) + "BST-2 により、適合しない文書案は登録できません", done)
-            note_for_open_points(version, body.note, "文書チェック結果", done)
+                said = "".join(f"{x['id']} の {m['check']}（{m['title']}）は「{m['standing']}」です。{m['sentence']}" for m in unmet)
+                if duplicates:
+                    said += f"BST-1 により、総務部長の{who(head_of(d(), procedure('BST-1')['department']))}が番号を付し直してから登録します。"
+                # What the check says beside its own rows, a refusal leaves out.
+                raise refuse(said.replace(CONTROL, "").replace(SEE_CONTROL_ROW, "") + "BST-2 により、適合しない文書案は登録できません", done)
+            note_for_open_points(x, DRAFTS_FIELD, version, body.note, "文書チェック結果", done)
             only_department(d(), person, procedure("BST-2")["department"], f"{x['id']} の文書発信簿への登録", "BST-2", done)
             held = d().setdefault("of_issued", {})
             ident = st.next_free("issued_document", FIRST_REGISTERED, held, lambda k: f"HSB-{k}")
@@ -729,7 +735,7 @@ def build(ctx: Ctx):
                            "check_version": version["version"], "note": body.note}
             x["status"] = REGISTERED
             st.save()
-            return applied(f"{x['id']}（{x['subject']}）を文書番号{x['number']}で {ident} として{who(person)}の名で文書発信簿に登録しました。"
+            return applied(f"{x['id']}（{x['subject']}）を文書番号{x['number']}で {ident} として{who(person)}の名前で文書発信簿に登録しました。"
                            "押印と発信はしていません。", document_id=x["id"], status=x["status"], entry=held[ident])
 
     return app

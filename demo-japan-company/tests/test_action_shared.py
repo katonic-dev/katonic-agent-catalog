@@ -98,16 +98,26 @@ def test_a_change_names_a_version_that_is_saved():
     assert "まだ1件も保存されていません。" in refusal(saved_version, {"id": "RGS-6101"}, "drafts", 1, "チェック結果", "変更").detail
 
 
-def test_a_version_with_a_finding_to_settle_needs_a_note():
+def test_a_version_or_a_later_one_with_a_finding_to_settle_needs_a_note():
     clean = {"version": 1, "proposal": "起案者へ回付：各項目は稟議規程に適合しています", "findings": [{"mark": "指摘なし"}]}
     said = {"version": 1, "proposal": "起案者へ回付：文面に要確認の指摘があります"}
     marked = {**clean, "findings": [{"mark": "要確認"}, {"mark": "文中の指示"}, {"mark": "指摘なし"}]}
     assert [open_points(v) for v in (clean, said, marked, {"version": 1, "findings": None})] == [0, 1, 2, 0]
-    assert note_for_open_points(clean, "", "チェック結果", "変更") is None
-    assert note_for_open_points(marked, "起案者に確認した。", "チェック結果", "変更") is None
-    for version in (said, marked):
-        e = refusal(note_for_open_points, version, "\u3000", "チェック結果", "変更")
-        assert e.status_code == 409 and e.detail.endswith("note に書いてください。何も変更していません。")
+    def asked(*versions, named=1, note=""):
+        record = {"id": "RGS-6101", "drafts": [{**v, "version": n} for n, v in enumerate(versions, 1)]}
+        return record, "drafts", record["drafts"][named - 1], note, "チェック結果", "変更"
+
+    assert note_for_open_points(*asked(clean)) is None
+    assert note_for_open_points(*asked(marked, note="起案者に確認した。")) is None
+    assert note_for_open_points(*asked(clean, marked, note="起案者に確認した。")) is None
+    assert note_for_open_points(*asked(marked, clean, named=2)) is None  # a check made after the finding
+    for versions, says in (((said,), "第1版のチェック結果には、文面の確認が必要な指摘が1件あります。"),
+                           ((marked, clean), "第1版のチェック結果には、文面の確認が必要な指摘が2件あります。"),
+                           ((clean, clean, marked), "示した第1版より後の第3版のチェック結果には、文面の確認が必要な指摘が2件あります。"),
+                           ((said, clean, marked), "第1版および第3版のチェック結果には、文面の確認が必要な指摘が3件あります。")):
+        e = refusal(note_for_open_points, *asked(*versions, note="\u3000"))
+        assert e.status_code == 409 and e.detail.startswith(says)
+        assert e.detail.endswith("note に書いてください。何も変更していません。")
 
 
 def test_an_act_is_recorded_with_the_person_and_the_company_date(client, store):

@@ -114,8 +114,25 @@ def test_each_open_point_of_each_contract_is_asked_for(client, ident):
 def test_the_clause_the_standard_does_not_hold_is_named_when_it_is_not_answered(client):
     reviewed(client, "MNC-3102")
     why = refused(client, path("MNC-3102"), reply("MNC-3102", [line("KSK-7", USE), line("KSK-8", USE)]))
-    assert why == ("第4条（独占的供給）への回答がありません。KST-1 により、標準でない項目と基準にない条項のすべてに答えます。"
+    assert why == ("第4条（独占的供給）への回答がありません。KST-1 により、区分が標準または定めなしである項目を除くすべての項目と、基準にない条項のそれぞれに答えます。"
                    "何も保存していません。")
+
+
+def test_naming_a_clean_version_does_not_hide_the_open_point_of_a_later_one(client):
+    reviewed(client, "MNC-3106")
+    reviewed(client, "MNC-3106", OPEN, ["要確認"])
+    refused(client, path("MNC-3106"), reply("MNC-3106"), says=["示した第1版より後の第2版の契約レビューメモ", "note"])
+    made(client, path("MNC-3106"), reply("MNC-3106", note="相手方の文面を確認しました。"), kind="draft")
+
+
+def test_the_contracts_are_listed_by_their_status(client):
+    assert get(client, "/contracts", status="審査待ち")["count"] == 8
+    saved(client, "MNC-3103")
+    made(client, path("MNC-3103", "replies/send"), sending())
+    assert [x["id"] for x in get(client, "/contracts", status="回答済")["items"]] == ["MNC-3103"]
+    waiting = get(client, "/contracts", status="審査待ち")["items"]
+    assert len(waiting) == 7 and "MNC-3103" not in [x["id"] for x in waiting] and get(client, "/contracts")["count"] == 8
+    assert get(client, "/contracts", status="締結済")["items"] == []
 
 
 def test_a_mismatch_of_body_and_annex_may_only_be_asked_about(client):

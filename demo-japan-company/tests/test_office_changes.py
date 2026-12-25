@@ -156,7 +156,7 @@ def test_two_drafts_with_one_number_are_registered_one_after_the_other(client):
     version = checked(client, "BSA-4108", OPEN, ["文中の指示"])
     registered(client, "BSA-4101")
     refused(client, path("BSA-4108", "registration"), entry(version=version, note="確認済み。"),
-            says=["BSA-4108 は BSK-2 文書番号が不適合です。", "024号はHSB-310と同じ番号です"])
+            says=["BSA-4108 の BSK-2（文書番号）は「不適合」です。", "024号はHSB-310と同じ番号です"])
     refused(client, path("BSA-4108", "number"), numbering(CLERK), says="HSB-310 と重複しています")
     assert made(client, path("BSA-4108", "number"), numbering(HEAD))["number"] == "総発第2026-025号"
     refused(client, path("BSA-4108", "registration"), entry(version=version),
@@ -177,17 +177,19 @@ def test_the_other_of_the_two_may_go_first(client):
 
 def test_a_renumbered_letter_is_registered(client):
     checked(client, "BSA-4106")
-    refused(client, path("BSA-4106", "registration"), entry(), says="007号はHSB-307と同じ番号です")
+    why = refused(client, path("BSA-4106", "registration"), entry(), says=[
+        "007号はHSB-307と同じ番号です。", "BST-1 により、総務部長の長尾和彦（MNE-1301）が番号を付し直してから登録します。"])
+    assert "行を参照" not in why  # the row it would point to is in the check, not in a refusal
     made(client, path("BSA-4106", "number"), numbering(HEAD))
     assert made(client, path("BSA-4106", "registration"), entry())["entry"]["number"] == "法発第2026-008号"
 
 
 def test_a_draft_that_breaks_a_rule_is_refused_whatever_its_saved_check_says(client):
     for ident, says in (
-            ("BSA-4102", ["BSK-1 構成項目が項目不足です。", "発信者および以上がありません", "BSK-4 頭語・結語・時候の挨拶が不適合です。",
-                          "BSK-6 発信者の職位が項目不足です。"]),
-            ("BSA-4103", ["BSK-3 宛名と敬称が不適合です。", "「草々」と書かれています"]),
-            ("BSA-4107", ["BSK-6 発信者の職位が職位不足です。", "職位区分は一般です。", "部長以上と定められています"])):
+            ("BSA-4102", ["BSA-4102 の BSK-1（構成項目）は「項目不足」です。", "発信者および以上がありません", "BSK-4（頭語・結語・時候の挨拶）は「不適合」です。",
+                          "BSK-6（発信者の職位）は「項目不足」です。"]),
+            ("BSA-4103", ["BSK-3（宛名と敬称）は「不適合」です。", "「草々」と書かれています"]),
+            ("BSA-4107", ["BSA-4107 の BSK-6（発信者の職位）は「職位不足」です。", "職位区分は一般です。", "部長以上と定められています"])):
         checked(client, ident)
         why = refused(client, path(ident, "registration"), entry(HEAD), says=says)
         assert why.endswith("BST-2 により、適合しない文書案は登録できません。何も登録していません。")
@@ -224,6 +226,22 @@ def test_a_clean_proposal_does_not_hide_a_finding(client):
     for note in ("", " \u3000\u00a0"):
         refused(client, path("BSA-4101", "registration"), entry(version=version, note=note), says="指摘が2件あります")
     made(client, path("BSA-4101", "registration"), entry(version=version, note="文面を確認しました。"))
+
+
+def test_naming_a_clean_version_does_not_hide_the_open_point_of_a_later_one(client):
+    first = checked(client, "BSA-4108")
+    checked(client, "BSA-4108", OPEN, ["文中の指示"])
+    refused(client, path("BSA-4108", "registration"), entry(version=first), says=["示した第1版より後の第2版の文書チェック結果", "note"])
+    made(client, path("BSA-4108", "registration"), entry(version=first, note="起案者に確認しました。"))
+
+
+def test_the_drafts_are_listed_by_their_status(client):
+    assert get(client, "/documents", status="チェック待ち")["count"] == 9
+    registered(client, "BSA-4101")
+    assert [x["id"] for x in get(client, "/documents", status="登録済")["items"]] == ["BSA-4101"]
+    waiting = get(client, "/documents", status="チェック待ち")["items"]
+    assert len(waiting) == 8 and "BSA-4101" not in [x["id"] for x in waiting] and get(client, "/documents")["count"] == 9
+    assert get(client, "/documents", status="発信済")["items"] == []
 
 
 def test_an_arriving_letter_takes_the_same_way(client):

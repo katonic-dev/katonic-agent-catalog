@@ -140,7 +140,7 @@ class Decision(ForgivingModel):
     outcome: OUTCOME = Field(..., description="決定。承認又は差戻しのいずれか。")
     review_version: VersionNumber = Field(..., description="根拠とする保存済みのチェック結果の版番号。例：1。")
     note: Note = Field("", description=(
-        "差戻しでは理由（必須）。承認では、示したチェック結果に要確認又は文中の指示の指摘があるときに、どのように確認したかを"
+        "差戻しでは理由（必須）。承認では、示した版又はそれより後の版のチェック結果に要確認又は文中の指示の指摘があるときに、どのように確認したかを"
         "書く（必須）。それ以外は空でもよい。"))
 
 
@@ -166,7 +166,7 @@ def build(ctx: Ctx):
         "種類・証憑番号・日付・発行者・登録番号・宛名・取引内容・税率ごとの対価と消費税額・合計・備考、申請者のメモ）、"
         "および仮払金を保持します。1回の読み取りで申請の各明細を規程と照合し、結果を added_by_the_company に示します。"
         "登録番号は形式だけを照合し、実際に登録された番号かどうかは判断しません。保存するチェック結果はすべて下書きです。"
-        "経費精算手続（SST-1 から SST-4）により、社員の名で申請を承認又は差戻しし、承認済みの申請を仕訳に記帳して精算済とし、"
+        "経費精算手続（SST-1 から SST-4）により、社員の名前で申請を承認し、又は差し戻し、承認済みの申請を仕訳に記帳して精算済とし、"
         "その記帳を反対仕訳で取り消すことができます。手続に反するものは断り、何も変更しません。申請の明細、証憑、仮払金の記録を"
         "書き換える操作はなく、実際の支払や振込もしません。"))
     st = ctx.store
@@ -518,7 +518,7 @@ def build(ctx: Ctx):
                 NO_REASON: "利用理由の記載がありません",
                 OVER: f"申請額は上限{yen(facts.get('limit', 0))}を{yen(facts.get('over', 0))}超えています"}
             out += [f"第{x['line']}行（{x['category']}）は{mark}（{RULE_OF[mark]}）で、{said[mark]}" for mark in LINE_MARKS if mark in m["found"]]
-        out += [f"{x['sentence'].rstrip('。')}（SSK-6）" for x in duplicates(c)]
+        out += [f"{x['sentence'].replace(NO_ONE, '').rstrip('。')}（SSK-6）" for x in duplicates(c)]
         advance = advance_of(c)
         if advance and advance["standing"] == SETTLE_LATE:
             out.append(f"仮払金の精算は{SETTLE_LATE}（SSK-7）です。{advance['sentence'].rstrip('。')}")
@@ -704,12 +704,12 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "draft", "claim_id": c["id"], "draft": v,
                 "message": f"第{v['version']}版の経費精算チェック結果を下書きとして {c['id']} に保存しました。申請は提出時のままです。"}
 
-    @reg(app, "post", "/claims/{claim_id}/decision", "decide_expense_claim", "経費精算申請を承認または差戻しする（変更）",
-         "承認待ちの経費精算申請1件を、社員の名で承認又は差戻しします。申請の状態を承認済又は差戻しに変え、決定した社員、日付、"
+    @reg(app, "post", "/claims/{claim_id}/decision", "decide_expense_claim", "経費精算申請を承認し、または差し戻す（変更）",
+         "承認待ちの経費精算申請1件を、社員の名前で承認し、又は差し戻します。申請の状態を承認済又は差戻しに変え、決定した社員、日付、"
          "根拠とした版番号、理由を承認記録（SNK-）に残します。決定は一度に限ります。システムは保存済みの判定によらず、申請を"
-         "照合し直します。次の場合は断り、何も変更しません。登録のない申請番号又は社員番号は 404。本文に誤りがあるとき、社員番号が"
+         "照合し直します。次の場合は断り、何も変更しません。登録のない申請番号又は社員番号は 404。リクエストに誤りがあるとき、社員番号が"
          "空欄のときは 422。次は 409：承認待ちでない申請。示した版のチェック結果がない。承認では、規程内でない明細、重複した"
-         "証憑、期限を過ぎた仮払金の精算のいずれかがある（SST-1）、示したチェック結果に要確認又は文中の指示の指摘があるのに note が"
+         "証憑、期限を過ぎた仮払金の精算のいずれかがある（SST-1）、示した版又はそれより後の版のチェック結果に要確認又は文中の指示の指摘があるのに note が"
          "空欄、SSK-8 による承認者以外の者又は申請者本人による承認。差戻しでは、理由（note）が空欄、承認者でも経理部の者でもない"
          "者による差戻し、重複した証憑がある申請の経理部長以外の者による差戻し（SST-2）。支払はしません。")
     def decide_expense_claim(body: Decision, claim_id: str = cid_p):
@@ -725,8 +725,8 @@ def build(ctx: Ctx):
             if body.outcome == APPROVE:
                 faults = faults_of(c)
                 if faults:
-                    raise refuse(f"{c['id']} は承認できません。" + "。".join(faults) + "。SST-1 により、これらがある申請は承認できません", done)
-                note_for_open_points(version, body.note, "チェック結果", done)
+                    raise refuse(f"SST-1 により、{c['id']} は承認できません。" + "。".join(faults), done)
+                note_for_open_points(c, DRAFTS_FIELD, version, body.note, "チェック結果", done)
                 if person["id"] != approver["id"]:
                     raise refuse(f"{c['id']} の申請総額{yen(level['total'])}は{level['level']}の承認に当たり（SSK-8）、承認者は{who(approver)}です。"
                                  f"SST-1 により、{who(person)}は承認できません", done)
@@ -750,14 +750,14 @@ def build(ctx: Ctx):
                            "note": body.note}
             c["status"] = APPROVED if body.outcome == APPROVE else RETURNED
             st.save()
-            return applied(f"{c['id']}（申請総額{yen(level['total'])}）を{who(person)}の名で{body.outcome}とし、承認記録 {ident} に残しました。"
+            return applied(f"{c['id']}（申請総額{yen(level['total'])}）を{who(person)}の名前で{body.outcome}とし、承認記録 {ident} に残しました。"
                            f"状態は{c['status']}です。支払はしていません。", claim_id=c["id"], status=c["status"], decision=held[ident])
 
     @reg(app, "post", "/claims/{claim_id}/settlement", "settle_expense_claim", "承認済みの経費精算を記帳し精算済にする（変更）",
-         "承認済みの経費精算申請1件について、経理部の社員の名で仕訳1件（SWK-）を記帳し、申請の状態を精算済に変えます。借方は明細"
+         "承認済みの経費精算申請1件について、経理部の社員の名前で仕訳1件（SWK-）を記帳し、申請の状態を精算済に変えます。借方は明細"
          "ごとの税抜額と消費税額の合計、貸方は普通預金です。仮払金を精算する申請では、貸方に仮払額を置き、残額の返納は借方、"
          "不足額の追加支給は貸方の普通預金とします。借方と貸方の合計は一致します。次の場合は断り、何も記帳しません。登録のない"
-         "申請番号又は社員番号は 404。本文に誤りがあるとき、社員番号が空欄のときは 422。次は 409（SST-3）：承認待ち、差戻し又は"
+         "申請番号又は社員番号は 404。リクエストに誤りがあるとき、社員番号が空欄のときは 422。次は 409（SST-3）：承認待ち、差戻し又は"
          "精算済の申請、ほかの申請ですでに精算された仮払金、経理部以外の者、申請者本人、承認した者。取り消した記帳は、取消のあとに"
          "あらためて記帳できます。実際の支払や振込はしません。")
     def settle_expense_claim(body: Settlement, claim_id: str = cid_p):
@@ -787,14 +787,14 @@ def build(ctx: Ctx):
             also = "" if not advance else (f"仮払金 {advance['id']}（{yen(advance['amount'])}）を精算し、" + (
                 f"残額{yen(balance)}の返納を記帳しました。" if balance > 0 else
                 f"不足額{yen(-balance)}の追加支給を記帳しました。" if balance < 0 else "過不足はありません。"))
-            return applied(f"{c['id']} の申請総額{yen(claim_total(c))}を{who(person)}の名で仕訳 {entry['id']} に記帳し、精算済としました。{also}"
+            return applied(f"{c['id']} の申請総額{yen(claim_total(c))}を{who(person)}の名前で仕訳 {entry['id']} に記帳し、精算済としました。{also}"
                            "実際の支払や振込はしていません。", claim_id=c["id"], status=c["status"], entry=entry)
 
     @reg(app, "post", "/claims/{claim_id}/settlement/reversal", "reverse_expense_settlement",
          "経費精算の記帳を反対仕訳で取り消す（変更）",
-         "精算済の経費精算申請1件について、経理部長の名で、精算の仕訳の借方と貸方を入れ替えた反対仕訳1件（SWK-）を記帳します。元の"
+         "精算済の経費精算申請1件について、経理部長の名前で、精算の仕訳の借方と貸方を入れ替えた反対仕訳1件（SWK-）を記帳します。元の"
          "仕訳は残し、申請の状態を承認済に戻し、精算した仮払金も未精算に戻します。次の場合は断り、何も変更しません。登録のない"
-         "申請番号又は社員番号は 404。本文に誤りがあるとき、社員番号又は理由が空欄のときは 422。次は 409（SST-4）：取り消す仕訳が"
+         "申請番号又は社員番号は 404。リクエストに誤りがあるとき、社員番号又は理由が空欄のときは 422。次は 409（SST-4）：取り消す仕訳が"
          "登録されていない申請、すでに取り消した仕訳、経理部長以外の者。実際の返金や振込はしません。")
     def reverse_expense_settlement(body: Reversal, claim_id: str = cid_p):
         done = "変更"
@@ -815,7 +815,7 @@ def build(ctx: Ctx):
             c["status"] = APPROVED
             st.save()
             also = f"仮払金 {booked['advance_id']} は未精算に戻りました。" if booked["advance_id"] else ""
-            return applied(f"{c['id']} の仕訳 {booked['id']} を{who(person)}の名で反対仕訳 {contra['id']}（{yen(contra['debit_total'])}）により取り消し、"
+            return applied(f"{c['id']} の仕訳 {booked['id']} を{who(person)}の名前で反対仕訳 {contra['id']}（{yen(contra['debit_total'])}）により取り消し、"
                            f"状態を承認済に戻しました。元の仕訳は残っています。{also}実際の返金や振込はしていません。",
                            claim_id=c["id"], status=c["status"], entry=contra)
 

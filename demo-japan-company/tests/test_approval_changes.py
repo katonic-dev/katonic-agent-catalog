@@ -155,11 +155,12 @@ def test_the_highest_level_passes_every_step_to_the_president(client, store):
 
 def test_a_request_with_a_rule_not_met_is_refused_with_the_rule_and_its_figure(client):
     for ident, says in (
-            ("RGS-6102", ["RGK-1 が記載不足です。", "効果および支払条件が記載されていません"]),
-            ("RGS-6104", ["RGK-2 が金額不一致です。", "差額は480,000円です。"]),
-            ("RGS-6107", ["RGK-3 が決裁区分の誤り、RGK-4 が相見積不足、RGK-5 が予算外およびRGK-7 が合議先の不足です。",
+            ("RGS-6102", ["RGS-6102 は、稟議規程の次の条に適合していません：RGK-1（記載不足）。", "効果および支払条件が記載されていません"]),
+            ("RGS-6104", ["RGS-6104 は、稟議規程の次の条に適合していません：RGK-2（金額不一致）。", "差額は480,000円です。"]),
+            ("RGS-6107", ["RGS-6107 は、稟議規程の次の条に適合していません："
+                          "RGK-3（決裁区分の誤り）、RGK-4（相見積不足）、RGK-5（予算外）、RGK-7（合議先の不足）。",
                           "700,000円超えるため", "必要な3社に1社足りず", "経理部が不足しています。"]),
-            ("RGS-6110", ["RGK-8 が日数不足です。", "社長決裁に必要な10日に1日足りません。"])):
+            ("RGS-6110", ["RGS-6110 は、稟議規程の次の条に適合していません：RGK-8（日数不足）。", "社長決裁に必要な10日に1日足りません。"])):
         checked(client, ident)  # a saved check that says every rule is met proves nothing
         why = refused(client, path(ident, "submission"), submission(ident), says=says)
         assert why.endswith("RGT-1 により申請できません。何も変更していません。")
@@ -182,6 +183,24 @@ def test_a_finding_to_settle_asks_for_a_note(client):
         assert answer["circulation"]["note"].startswith("起案者に確認し")
     p = get(client, "/requests/RGS-6108/progress")  # the instruction in the remarks changes neither the level nor the route
     assert p["circulation"]["level"] == "部長決裁" and p["route"][-1]["id"] == "MNE-1301"
+
+
+def test_naming_a_clean_version_does_not_hide_the_open_point_of_a_later_one(client):
+    first = checked(client, "RGS-6108")
+    checked(client, "RGS-6108", OPEN, ["文中の指示"])
+    where = path("RGS-6108", "submission")
+    refused(client, where, submission("RGS-6108", first), says=["示した第1版より後の第2版のチェック結果", "note"])
+    made(client, where, submission("RGS-6108", first, "起案者に確認しました。"))
+
+
+def test_a_confirmation_does_not_promise_a_submission_that_another_rule_stops(client, store):
+    """With the budget line used up, the head's confirmation settles RGK-6 and the other rules still stop the request."""
+    line = store.data["ap_budgets"]["YSN-705"]
+    line["spent"] = line["budget"]
+    checked(client, "RGS-6105")
+    said = made(client, path("RGS-6105", "control-confirmation"), confirmation("MNE-1701"))["message"]
+    assert "稟議規程による判定は変わりません。ほかの条に適合していれば、起案者の野口亮（MNE-1703）が申請できます。" in said
+    refused(client, path("RGS-6105", "submission"), submission("RGS-6105"), says=["RGK-3", "RGK-5", "RGK-7", "RGK-8"])
 
 
 def test_only_the_drafter_submits_a_request_once_and_on_a_saved_check(client):
@@ -230,7 +249,7 @@ def test_one_million_yen_needs_three_quotations_and_one_yen_less_needs_none(clie
             made(client, path("RGS-6101", "submission"), submission("RGS-6101"))
         else:
             refused(client, path("RGS-6101", "submission"), submission("RGS-6101"),
-                    says=["RGK-4 が相見積不足です。", "1,000,000円ちょうどのため、相見積が必要です。"])
+                    says=["RGK-4（相見積不足）。", "1,000,000円ちょうどのため、相見積が必要です。"])
 
 
 def outside_the_budget(store):
@@ -351,7 +370,7 @@ def test_two_requests_on_one_budget_line_cannot_both_be_decided(client):
     refused(client, path("RGS-6170", "submission"), submission("RGS-6170"), says="状態は差戻しです。")
     late = arrival(client)  # one submitted after the line is used up is measured with the sum committed
     checked(client, late)
-    refused(client, path(late, "submission"), submission("RGS-6170"), says=["RGK-5 が記載と予算台帳の不一致", "ほかの稟議書の引当額3,000,000円"])
+    refused(client, path(late, "submission"), submission("RGS-6170"), says=["RGK-5（記載と予算台帳の不一致）", "ほかの稟議書の引当額3,000,000円"])
 
 
 def test_a_yen_too_little_on_the_line_stops_the_decision_and_the_exact_sum_does_not(client, store):
@@ -387,8 +406,8 @@ def planted(client):
         submitted(client, ident)
     record(client, "RGS-6101", ("MNE-1702", "承認"), ("MNE-1201", "同意"), ("MNE-1701", "決裁"))
     assert left(client, "YSN-703") == 25120000
-    for ident, says in (("RGS-6102", "RGK-1 が記載不足です。"), ("RGS-6104", "差額は480,000円です。"),
-                        ("RGS-6107", "RGK-5 が予算外およびRGK-7"), ("RGS-6110", "10日に1日足りません。"),
+    for ident, says in (("RGS-6102", "RGK-1（記載不足）。"), ("RGS-6104", "差額は480,000円です。"),
+                        ("RGS-6107", "RGK-5（予算外）、RGK-7（合議先の不足）"), ("RGS-6110", "10日に1日足りません。"),
                         ("RGS-6105", "より4日早く"), ("RGS-6106", "合わせた930,000円")):
         checked(client, ident)
         refused(client, path(ident, "submission"), submission(ident), says=says)

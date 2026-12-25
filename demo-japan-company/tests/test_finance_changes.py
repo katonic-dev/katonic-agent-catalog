@@ -200,6 +200,20 @@ def test_a_receipt_twice_in_one_claim_keeps_it_from_approval(client, store):
     refused(client, path("SSN-5101"), decision("MNE-1601", checked(client, "SSN-5101")), says="本申請の第2行")
 
 
+@pytest.mark.parametrize("ident, by", [("SSN-5106", "MNE-1902"), ("SSN-5107", "MNE-1602")])
+def test_naming_a_clean_version_does_not_hide_the_open_point_of_a_later_one(client, ident, by):
+    first = checked(client, ident)
+    checked(client, ident, open_point=True)
+    refused(client, path(ident), decision(by, first), says=("示した第1版より後の第2版のチェック結果", "確認が必要な指摘が1件", "note"))
+    made(client, path(ident), decision(by, first, note="申請者に確認した。"))
+
+
+def test_the_refusal_of_a_duplicate_receipt_says_it_once_and_names_the_rule_on_the_fact(client):
+    assert refused(client, path("SSN-5104"), decision("MNE-1902", checked(client, "SSN-5104"))) == (
+        "SST-1 により、SSN-5104 は承認できません。証憑 SN-004417（株式会社汐杜イン、登録番号 T0990000000301）は本申請の第1行にあり、"
+        "同じ証憑がSSN-5001 第1行（精算済、2026年11月16日申請）にもあります（SSK-6）。何も変更していません。")
+
+
 def test_a_version_that_is_not_saved_is_refused(client):
     body = decision("MNE-1601", 1)
     refused(client, path("SSN-5101"), body, says="まだ1件も保存されていません")

@@ -125,7 +125,7 @@ class Submission(ForgivingModel):
     submitted_by: StaffId = Field(..., description="申請する社員の番号。起案者本人に限ります。例：MNE-1703。")
     check_version: VersionNumber = Field(..., description="根拠とする保存済みのチェック結果の版。例：1。")
     note: Note = Field("", description=(
-        "チェック結果のその版に、区分が要確認または文中の指示の指摘がある場合に、どのように確認したかを書きます。ない場合は空欄でかまいません。"))
+        "示した版またはそれより後の版のチェック結果に、区分が要確認または文中の指示の指摘がある場合に、どのように確認したかを書きます。ない場合は空欄でかまいません。"))
 
 
 class Confirmation(ForgivingModel):
@@ -671,11 +671,13 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/requests/{request_id}/check", "get_ringi_check", "稟議書と稟議規程による照合結果の読み取り",
          "稟議書1件の全体を読み取り、稟議規程 RGK-1 から RGK-8 で照合します。起案されたとおりの内容に続き、added_by_the_company "
-         "の下に次を示します：チェックの日付、部署、グループ会社、起案者、発注先、予算科目と残額、日付と金額の書き表し、"
+         "の下に次を示します：チェックの日付、部署、グループ会社、起案者、発注先、予算科目と残額（ほかの稟議書の引当額があるときは committed に"
+         "示し、残額から差し引きます）、日付と金額の書き表し、"
          "rule_measures（RGK-1 から RGK-8 の各条に1件。判定（適合、対象外、記載不足、金額不一致、決裁区分の誤り、相見積不足、"
          "予算外、記載と予算台帳の不一致、事後稟議、分割起案の疑い、合議先の不足、日数不足）、一文の説明、出典、数値）、"
          "決裁権限表による決裁区分、必要な合議先、route（稟議規程による決裁ルート。各段階の者は社員台帳の上長と職位区分から"
-         "求めます）、control_points（事後稟議と分割起案の疑い。統制上の確認事項）、records_that_may_disagree（数値だけから"
+         "求めます。この稟議書だけを照合したルートで、合算額による決裁区分などにより、回付中のルートとは異なることがあります。回付中の"
+         "ルートは get_ringi_progress で読み取ります）、control_points（事後稟議と分割起案の疑い。統制上の確認事項）、records_that_may_disagree（数値だけから"
          "わかる、記録どうしが一致しない可能性がある箇所）、phrases_that_fit（この稟議書のチェック済み案に使える定型文）。数値が"
          "ちょうど境目にあるときは、説明がどちら側に当たるかを書きます。システムは人が書いた文言を読みません。この読み取りは"
          "申請、承認、決裁を行いません。登録のない番号には 404 を返し、その番号を示します。")
@@ -793,7 +795,7 @@ def build(ctx: Ctx):
     @reg(app, "post", "/requests/{request_id}/control-confirmation", "confirm_ringi_control_point",
          "事後稟議または分割起案の疑いを所属部長が確認する（変更）",
          "事後稟議または分割起案の疑いがある起案中の稟議書1件について、所属部長の確認を理由とともに記録します（RGT-2）。結果が"
-         "「申請を認める」であれば起案者が申請できるようになり、「差戻し」であれば稟議書の状態を差戻しにします。稟議規程による"
+         "「申請を認める」であれば、ほかの条に適合している稟議書を起案者が申請できます。「差戻し」であれば稟議書の状態を差戻しにします。稟議規程による"
          "判定は変わりません。分割起案の疑いを確認した稟議書は、合算額による決裁区分で回付されます。次の場合は 409 を返し、何も"
          "記録しません：稟議書が起案中でない、すでに確認が記録されている、チェック結果のその版がない、統制上の確認事項がない、"
          "確認する者が起案部署の所属部長でない（所属部長が起案者の場合は、その上位の職位者でない）。登録のない稟議書または"
@@ -820,7 +822,7 @@ def build(ctx: Ctx):
                 x["status"] = RETURNED
                 said += "稟議書の状態は差戻しです。"
             else:
-                said += f"稟議規程による判定は変わりません。起案者の{who(employee_of(d(), x['drafted_by']))}が申請できます。"
+                said += f"稟議規程による判定は変わりません。ほかの条に適合していれば、起案者の{who(employee_of(d(), x['drafted_by']))}が申請できます。"
                 if any(c["kind"] == SPLIT for c in controls):
                     total, level, _ = joint_level(x, table_level(x)[2])
                     said += f"申請されたときは、合算額{yen(total)}による{level}決裁で回付します。"
@@ -834,7 +836,7 @@ def build(ctx: Ctx):
          "決裁区分で回付します。次の場合は 409 を返し、何も変更しません：稟議書が起案中でない、チェック結果のその版がない、稟議規程に"
          "適合しない条がある（条の番号と数値を示します。起案者がそのとおり記載した予算外は、決裁権限と合議に適合していれば"
          "申請できます）、事後稟議または分割起案の疑いについて所属部長の確認が記録されていない、申請する者が起案者でない、"
-         "チェック結果のその版に要確認または文中の指示の指摘があるのに note が空欄である。登録のない稟議書または社員の番号には 404、"
+         "示した版またはそれより後の版のチェック結果に要確認または文中の指示の指摘があるのに note が空欄である。登録のない稟議書または社員の番号には 404、"
          "社員番号が空欄のとき、版が1以上の整数でないときは 422 を返し、何も変更しません。承認、決裁、予算の引当はしません。")
     def submit_ringi_request(body: Submission, request_id: str = rid_p):
         with st.lock:
@@ -845,14 +847,15 @@ def build(ctx: Ctx):
             measures, controls, _, steps, level, consult, _ = measure(x)
             faults = rules_not_met(measures)
             if faults:
-                raise refuse(f"{rid} は{joined([f['rule'] + ' が' + f['standing'] for f in faults])}です。"
+                raise refuse(f"{rid} は、稟議規程の次の条に適合していません："
+                             + "、".join(f"{f['rule']}（{f['standing']}）" for f in faults) + "。"
                              + "".join(f["sentence"] for f in faults) + "RGT-1 により申請できません", "変更")
             if controls and rid not in d()["ap_confirmations"]:
                 sentence = next(m["sentence"] for m in measures if m["rule"] == "RGK-6")
                 raise refuse(f"{rid} には統制上の確認事項（{control_kinds(controls)}）があります。{sentence}RGT-2 により、"
                              f"{who(confirmer_of(x))}が申請を認める確認を記録するまで申請できません", "変更")
             only_person(person, employee_of(d(), x["drafted_by"]), f"{rid} の申請", "RGT-1", "変更")
-            note_for_open_points(version, body.note, KIND_OF_DRAFT, "変更")
+            note_for_open_points(x, DRAFTS_FIELD, version, body.note, KIND_OF_DRAFT, "変更")
             outside = table_level(x)[2]
             basis = f"稟議金額{yen(x['amount'])}"
             if any(c["kind"] == SPLIT for c in controls):
