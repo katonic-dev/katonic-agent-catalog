@@ -115,7 +115,15 @@ def test_an_invoice_number_claimed_twice_is_listed_on_both_claims_and_points_at_
     claim = store.data["fn_claims"]["BXD-5101"]
     claim["lines"][1]["invoice"]["number"] = claim["lines"][0]["invoice"]["number"]
     dup = review(client, "BXD-5101")["added_by_the_company"]["duplicate_invoices"]
-    assert [(x["lines"], x["elsewhere"]) for x in dup] == [([1, 2], [])] and "也在本单第2行报销过" in dup[0]["sentence"]
+    number = claim["lines"][0]["invoice"]["number"]
+    assert [(x["lines"], x["elsewhere"]) for x in dup] == [([1, 2], [])]
+    assert dup[0]["sentence"] == f"发票号码 {number} 在本单第1行和第2行重复提交。此为控制点，不指向任何人。"
+    # Used twice on this claim and once on another.
+    for line in claim["lines"]:
+        line["invoice"]["number"] = "SIM00500101"
+    dup = review(client, "BXD-5101")["added_by_the_company"]["duplicate_invoices"]
+    assert dup[0]["sentence"].startswith("发票号码 SIM00500101 在本单第1行和第2行重复提交，同一号码也在BXD-5001 第1行（")
+    assert [(x["lines"], len(x["elsewhere"])) for x in dup] == [([1, 2], 2)]
 
 
 def test_the_review_read_is_the_claim_as_submitted_with_the_measures_beside_it(client):
@@ -242,7 +250,7 @@ def test_there_is_a_complete_and_an_incomplete_sample():
 def test_spaces_in_a_save_are_read_as_an_empty_value(client):
     r = client.post("/finance/claims/BXD-5101/reviews", json={**good_body(), "drafted_by": "  "}, headers=H)
     assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
-    for blank in ("  ", "\u3000"):
+    for blank in ("  ", "\u3000", "\u200b"):
         for field in ("item", "what_the_records_show"):
             body = good_body()
             body["rows"][0][field] = blank
