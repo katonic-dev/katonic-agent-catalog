@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, not_found, reg
 from ..store import now_iso
-from . import Drafter, Filled
+from . import MOST, Drafter, Filled, has_words
 
 NOTE_FIELDS = ("note_number, po_number, supplier_id, supplier_name, delivered_on, delivered_to, receipt_id (the goods receipt "
                "made when it was booked in) and status (received or claim_sent)")
@@ -29,9 +29,9 @@ class ClaimLine(BaseModel):
     item: str = Field(..., min_length=1, description="The item as the delivery note or the purchase order names it.")
     note_says: str = Field(..., description="What the delivery note says for this item, for example 500 kg.")
     received: str = Field(..., description="What the goods receipt says was received, for example 300 kg.")
-    quantity_claimed: float = Field(..., allow_inf_nan=False, gt=0, description="The quantity the claim is for.")
+    quantity_claimed: float = Field(..., allow_inf_nan=False, gt=0, le=MOST, description="The quantity the claim is for.")
     unit: str = Field(..., min_length=1, description="The unit of that quantity, for example kg or each.")
-    amount_claimed: float = Field(..., allow_inf_nan=False, ge=0, description="The quantity claimed times the unit price on the purchase order, in "
+    amount_claimed: float = Field(..., allow_inf_nan=False, ge=0, le=MOST, description="The quantity claimed times the unit price on the purchase order, in "
                                                          "US dollars, net of tax.")
 
 
@@ -135,7 +135,7 @@ def add_more(app, ctx: Ctx) -> None:
         if body.proposed_next_step == "no_claim" and body.lines:
             raise HTTPException(422, "no_claim goes with no lines. Nothing was saved. Send lines with send_claim or "
                                      "refer_to_the_buyer, or send no_claim with an empty list.")
-        if body.proposed_next_step == "send_claim" and (not body.lines or not body.message.strip()):
+        if body.proposed_next_step == "send_claim" and (not body.lines or not has_words(body.message)):
             raise HTTPException(422, "send_claim needs at least one line and the message to the supplier. Nothing was saved.")
         payload = {"lines": [x.model_dump() for x in body.lines], "proposed_next_step": body.proposed_next_step,
                    "message": body.message, "summary": body.summary,

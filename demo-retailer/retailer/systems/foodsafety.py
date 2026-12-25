@@ -9,21 +9,20 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..store import now_iso
-from . import Drafter, Filled, is_date
+from . import MOST, PERIOD_RE, Drafter, Filled, is_date
 
 KEY = "foodsafety"
 TITLE = "Food safety"
 LINE = "The food safety plan, each restaurant's monthly temperature, cleaning and delivery records, and the monthly review."
 
-PERIOD_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 SITE_P = Path(..., description="Restaurant id, for example R-014. list_record_periods shows which restaurants have records.")
 PERIOD_P = Path(..., pattern=PERIOD_RE, description="Month as YYYY-MM, for example 2026-10.")
 
 
 class Reading(BaseModel):
-    date: str = Field(..., description="Date of the reading as YYYY-MM-DD.")
+    date: str = Field(..., description="Date of the reading as YYYY-MM-DD, a day of the month that is checked.")
     time: str = Field("", description="Time of the reading, for example 16:00. Leave empty if the log has no time.")
-    value: float | None = Field(None, allow_inf_nan=False, description="The reading in degrees Celsius. Leave it out when the check was not made or "
+    value: float | None = Field(None, allow_inf_nan=False, ge=-MOST, le=MOST, description="The reading in degrees Celsius. Leave it out when the check was not made or "
                                                   "the entry is missing.")
     note: str = Field("", description="Anything else about the reading, for example MISSED or no signed entry.")
 
@@ -141,10 +140,19 @@ def build(ctx: Ctx):
     @reg(app, "post", "/reviews/{site_id}/{period}/checks", "save_record_check", "Save a check of a month's records (draft)",
          "Save the result of checking one restaurant's month against the plan, as a draft. It changes no status. Each call is "
          "kept as a new version with who wrote it and when. Send rows (each with unit_or_check, plan_section, limit, readings, "
-         "mark and note), a proposed_next_step for the whole month, an optional summary, and drafted_by. A person decides what "
+         "mark and note), a proposed_next_step for the whole month, an optional summary, and drafted_by. Refused with 422 when "
+         "the date of a reading is not a day that exists or is outside the month. A person decides what "
          "happens next. Returns the saved version.")
     def save_record_check(body: CheckDraft, site_id: str = SITE_P, period: str = PERIOD_P):
         rev = review_of(site_id, period)
+        for row in body.rows:
+            for reading in row.readings:
+                if not is_date(reading.date):
+                    raise HTTPException(422, f"{row.unit_or_check}: the reading date {reading.date} is not a date. Write it as "
+                                             "YYYY-MM-DD. Nothing was saved.")
+                if not reading.date.startswith(period):
+                    raise HTTPException(422, f"{row.unit_or_check}: the reading date {reading.date} is outside the month "
+                                             f"{period}. Nothing was saved. Copy it from get_food_safety_records.")
         payload = {"rows": [r.model_dump() for r in body.rows], "proposed_next_step": body.proposed_next_step,
                    "summary": body.summary}
         v = st.add_draft(rev, "checks", payload, body.drafted_by)

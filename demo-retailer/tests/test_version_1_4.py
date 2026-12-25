@@ -380,6 +380,10 @@ def test_save_handover_note_is_a_draft_that_rests_on_the_log(client, store):
     post(client, "/stores/shift-logs/R-022/handover-note", HANDOVER, 404)
     post(client, "/stores/shift-logs/R-999/handover-note", HANDOVER, 404)
     post(client, path + "?log_date=2026-11-20", HANDOVER, 404)
+    for day in ("2026-99-99", "2026-02-31", "\uff12\uff10\uff12\uff16-11-23"):
+        for detail in (post(client, path + f"?log_date={day}", HANDOVER, 422)["detail"],
+                       get(client, f"/stores/shift-logs/{LOG_SITE}", 422, log_date=day)["detail"]):
+            assert f"log_date {day} is not a date" in detail
 
 
 # ================================================================ stores: incident accounts

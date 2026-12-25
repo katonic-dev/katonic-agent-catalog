@@ -12,7 +12,7 @@ from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_base import money
 from ..seed_orders import CONDITION_IDS, RETURNS_POLICY
 from ..store import now_iso
-from . import Drafter, Filled
+from . import MOST, Drafter, Filled
 
 KEY = "orders"
 TITLE = "Orders"
@@ -41,7 +41,7 @@ class ReturnAssessment(BaseModel):
     proposed_decision: Literal["approve", "refuse", "refer_to_a_person"] = Field(
         ..., description="What the drafter proposes. approve: the request meets the policy. refuse: a condition is not met. "
                          "refer_to_a_person: the policy does not decide it. A person decides.")
-    refund_amount: float = Field(0.0, allow_inf_nan=False, ge=0, description="The refund proposed, in US dollars: the price paid for the quantity "
+    refund_amount: float = Field(0.0, allow_inf_nan=False, ge=0, le=MOST, description="The refund proposed, in US dollars: the price paid for the quantity "
                                                         "returned. 0 unless the proposal is approve.")
     customer_message: str = Field("", description="The message to the customer, as a draft. A person sends it. Optional.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
@@ -145,7 +145,7 @@ def build(ctx: Ctx):
                       customer_id: str | None = Query(None, description="Only orders of this customer, for example C-4024."),
                       status: STATUSES | None = Query(None, description="Only orders with this status."),
                       limit: int = Query(50, ge=1, le=200, description="Most rows to return, up to 200."),
-                      offset: int = Query(0, ge=0, description="How many matching rows to skip.")):
+                      offset: int = Query(0, ge=0, le=MOST, description="How many matching rows to skip.")):
         wanted = surname_key(customer_surname) if customer_surname is not None else None
         rows = [row(o) for o in d()["orders"].values()
                 if (not order_number or o["order_number"] == order_number.strip().upper())

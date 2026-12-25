@@ -10,13 +10,12 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_base import period_of
 from ..seed_tills import RULES_DOCUMENT
-from . import Drafter
+from . import MOST, PERIOD_RE, Drafter
 
 KEY = "tills"
 TITLE = "Tills"
 LINE = "Refunds, voids and discounts from the tills of the stores and restaurants, the company's till rules, and the audits saved on a month."
 
-PERIOD_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 ROW_FIELDS = ("row_id, date, time, site_id, till, cashier_id, kind (refund, void or discount), amount in US dollars, reason, "
               "approver_id (the manager who approved, or the second person at a void; empty when there is none), "
               "original_receipt (refunds: the receipt number of the sale; empty when none was recorded), sale_amount and "
@@ -81,7 +80,7 @@ def build(ctx: Ctx):
             site_id: str | None = Query(None, description="Only rows from this store or restaurant, for example S-106."),
             kind: Literal["refund", "void", "discount"] | None = Query(None, description="Only this kind of row."),
             limit: int = Query(100, ge=1, le=500, description="Most rows to return, up to 500."),
-            offset: int = Query(0, ge=0, description="How many matching rows to skip.")):
+            offset: int = Query(0, ge=0, le=MOST, description="How many matching rows to skip.")):
         if site_id:
             site_or_404(site_id)
         rows = [x for x in d()["till_rows"].values()

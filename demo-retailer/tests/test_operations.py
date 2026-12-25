@@ -181,7 +181,8 @@ def test_every_operation_of_every_system_is_called_once_and_answers_200(client):
 
 PEOPLE = {"approved_by", "refused_by", "released_by", "held_by", "issued_by", "signed_by", "requested_by", "done_by", "sent_by",
           "published_by", "raised_by", "submitted_by"}
-BLANKS = ["", "   ", "\t", "\u00a0", "\u200b"]
+# spaces, characters that show nothing, and the fillers and blanks that Unicode counts as letters
+BLANKS = ["", "   ", "\t", "\u00a0", "\u200b", "\u2800", "\u115f", "\u1160", "\u3164", "\uffa0", "\U00013441", " \u3164.\u115f "]
 
 
 def drafts_first(client):
@@ -216,6 +217,23 @@ def test_a_blank_is_not_the_name_of_a_person_nor_the_words_of_a_change(client, s
             ("request_corrective_actions", "note"), ("record_corrective_action", "what_was_done")} <= tried
 
 
+def test_a_name_in_any_script_is_a_name_and_a_filler_beside_it_does_no_harm(client):
+    path, body = CALLS["save_record_check"][1:]
+    for name in ("O'Neil", "\uae40\ubbfc\uc218", "\u674e", "\u0645\u0631\u064a\u0645", "Jo\u3164Ann", "7"):
+        assert post(client, path, {**body, "drafted_by": name})["draft"]["drafted_by"] == name
+
+
+def test_a_message_or_a_reason_that_shows_nothing_is_no_message_and_no_reason(client, store):
+    before = copy.deepcopy(store.data)
+    for blank in BLANKS:
+        for name, change in (("save_discrepancy_claim", {"message": blank}),
+                             ("save_review_reply", {"action": "reply", "reply": blank}),
+                             ("save_review_reply", {"action": "mark_for_a_person", "reply": "", "reason": blank})):
+            path, body = CALLS[name][1:]
+            assert "Nothing was saved" in post(client, path, {**body, **change}, 422)["detail"], (name, change)
+    assert store.data == before
+
+
 # every number with decimals that a call takes: the operation, and where the number is in its body
 DECIMALS = [
     ("save_record_check", "rows", 0, "readings", 0, "value"), ("save_invoice_match", "lines", 0, "net_difference"),
@@ -228,6 +246,30 @@ DECIMALS = [
     ("save_price_recommendations", "recommendations", 0, "current_price"),
     ("save_price_recommendations", "recommendations", 0, "proposed_price"), ("save_promotion_review", "net_effect_on_profit"),
     ("save_campaign_brief", "budget")]
+# every whole number that a call takes
+WHOLE = [
+    ("save_visit_report", "findings", 0, "checklist_item"), ("save_feedback_analysis", "themes", 0, "count"),
+    ("save_feedback_analysis", "themes", 0, "counts_by_site", "R-047"), ("save_lease_summary", "break_options", 0, "notice_months"),
+    ("save_site_assessment", "sites", 0, "score"), ("save_replenishment_plan", "lines", 0, "cases"),
+    ("save_recall_pack", "stores", 0, "units_delivered"), ("save_promotion_review", "units_sold"),
+    ("save_promotion_review", "units_planned"), ("save_promotion_review", "displaced", 0, "units_lost"),
+    ("save_campaign_brief", "audience", "size")]
+MOST = 1_000_000_000
+
+
+def refused_with(client, name, place, sent):
+    """Send the call of the table with one number put in as it is written, and see it refused with the field named."""
+    body = copy.deepcopy(CALLS[name][2])
+    if place[0] == "break_options":
+        body["break_options"] = [{"who_may_break": "tenant", "break_date": "2028-01-01", "notice_months": 6,
+                                  "notice_by": "2027-07-01", "clause": "5.1"}]
+    holder = body
+    for step in place[:-1]:
+        holder = holder[step]
+    holder[place[-1]] = "HERE"
+    r = client.post(CALLS[name][1], content=json.dumps(body).replace('"HERE"', sent),
+                    headers={**H, "Content-Type": "application/json"})
+    assert r.status_code == 422 and f"{place[-1]}: Input should be" in r.json()["detail"], (name, place, sent[:12], r.status_code, r.text[:200])
 
 
 def test_a_number_too_large_to_hold_or_not_a_number_is_refused_and_nothing_is_saved(client, store):
@@ -238,17 +280,50 @@ def test_a_number_too_large_to_hold_or_not_a_number_is_refused_and_nothing_is_sa
     assert in_documents == {place[-1] for _, *place in DECIMALS}
     before = copy.deepcopy(store.data)
     for name, *place in DECIMALS:
-        body = copy.deepcopy(CALLS[name][2])
-        holder = body
-        for step in place[:-1]:
-            holder = holder[step]
-        for sent in ("1e999", "-1e999", "NaN"):
-            holder[place[-1]] = "HERE"
-            r = client.post(CALLS[name][1], content=json.dumps(body).replace('"HERE"', sent),
-                            headers={**H, "Content-Type": "application/json"})
-            assert r.status_code == 422 and place[-1] in r.json()["detail"], (name, place, sent, r.status_code, r.text[:200])
+        for sent in ("1e999", "-1e999", "NaN", "1e308", "-1e308", "1000000001", "1" + "0" * 400):
+            refused_with(client, name, place, sent)
+    for name, *place in WHOLE:
+        for sent in ("1000000001", "1e17", "1" + "0" * 400, "9" * 4300, "-1000000001"):
+            refused_with(client, name, place, sent)
     assert store.data == before
     assert get(client, CALLS["get_promotion"][1])["reviews"] == []
+
+
+def test_every_number_of_a_body_and_a_query_has_a_largest_value(client):
+    whole, queries = set(), set()
+    for system in ALL_SYSTEMS:
+        doc = client.get(f"/{system}/openapi.json").json()
+        for schema in doc["components"].get("schemas", {}).values():
+            for name, p in schema.get("properties", {}).items():
+                held = p.get("additionalProperties") or p
+                if held.get("type") in ("number", "integer"):
+                    assert held["maximum"] <= MOST and held["minimum"] >= -MOST, (system, name)
+                if held.get("type") == "integer":
+                    whole.add(name)
+        for item in doc["paths"].values():
+            for op in item.values():
+                for p in op.get("parameters", []):
+                    if p["schema"].get("type") in ("number", "integer"):
+                        assert p["schema"]["maximum"] <= MOST, (op["operationId"], p["name"])
+                        queries.add(p["name"])
+    assert whole == {"counts_by_site" if place[-1] == "R-047" else place[-1] for _, *place in WHOLE}
+    assert queries == {"limit", "offset", "max_rating"}
+    for path in ("/care/feedback", "/tills/entries", "/orders/orders", f"/stock/counts/{PERIOD}"):
+        assert get(client, path, offset=MOST)["count"] == 0
+        assert "offset" in get(client, path, 422, offset=MOST + 1)["detail"]
+
+
+def test_the_largest_figures_are_saved_and_read_back(client):
+    path, body = CALLS["save_discrepancy_claim"][1:]
+    draft = post(client, path, {**body, "lines": [{**body["lines"][0], "amount_claimed": MOST}] * 3})["draft"]
+    assert draft["total_claimed"] == 3 * MOST
+    assert get(client, CALLS["get_delivery_note"][1])["claims"][0]["total_claimed"] == 3 * MOST
+    path, body = CALLS["save_replenishment_plan"][1:]
+    post(client, path, {**body, "lines": [{**body["lines"][0], "cases": MOST}]})
+    assert get(client, path)["plans"][0]["lines"][0]["cases"] == MOST
+    path, body = CALLS["save_price_recommendations"][1:]
+    line = {**body["recommendations"][0], "action": "increase", "proposed_price": MOST}
+    assert "PR-3" in post(client, path, {**body, "recommendations": [line]}, 422)["detail"]
 
 
 # ---------------------------------------------------------------- stores
@@ -467,6 +542,33 @@ def test_a_check_with_a_bad_mark_or_next_step_or_no_rows_is_refused(client):
     assert get(client, f"{FS}/reviews/R-031/{PERIOD}")["checks"] == []
 
 
+@pytest.mark.parametrize("day, words", [
+    ("2026-99-99", "is not a date"), ("2026-10-32", "is not a date"), ("2026-02-31", "is not a date"), ("20261011", "is not a date"),
+    ("2026-W41-7", "is not a date"), ("", "is not a date"), ("2026-10-11 ", "is not a date"), ("\uff12\uff10\uff12\uff16-10-11", "is not a date"),
+    ("2026-09-30", "outside the month"), ("2026-11-01", "outside the month"), ("9999-12-31", "outside the month")])
+def test_a_reading_has_a_real_date_of_the_month_that_is_checked(client, day, words):
+    path = f"{FS}/reviews/R-031/{PERIOD}/checks"
+    first = DRAFT_CHECK["rows"][0]
+    late = {**first, "readings": [*first["readings"], {"date": day, "value": -15.0}]}  # the second reading of the second row
+    detail = post(client, path, {**DRAFT_CHECK, "rows": [first, late]}, 422)["detail"]
+    assert words in detail and first["unit_or_check"] in detail and "Nothing was saved." in detail
+    assert get(client, f"{FS}/reviews/R-031/{PERIOD}")["checks"] == []
+    for held in ("2026-10-01", "2026-10-31"):
+        post(client, path, {**DRAFT_CHECK, "rows": [{**first, "readings": [{"date": held, "value": -15.0}]}]})
+
+
+def test_a_month_is_written_in_plain_digits_wherever_one_is_taken(client, store):
+    before = copy.deepcopy(store.data)
+    for month in ("\u0662\u0660\u0662\u0666-10", "\uff12\uff10\uff12\uff16-10", "0000-10", "2026-13", "2026-1"):
+        for path in ("/stores/visits", "/care/feedback", "/tills/entries"):
+            assert "period" in get(client, path, 422, period=month)["detail"], (path, month)
+        for path in (f"{FS}/records/R-031/", "/care/analysis/", "/performance/restaurants/R-031/", "/tills/audits/",
+                     "/catalogue/search-log/", "/stock/counts/"):
+            assert "period" in get(client, path + month, 422)["detail"], (path, month)
+        assert "period" in post(client, "/care/analysis", {**ANALYSIS, "period": month}, 422)["detail"]
+    assert store.data == before
+
+
 def test_every_mark_and_next_step_is_accepted(client):
     for mark in ("repeated_deviation", "outside_limit", "missing_entry", "missed_check", "within_plan"):
         for step in ("sign_review", "ask_for_corrective_actions", "refer_to_food_safety_lead"):
@@ -643,6 +745,11 @@ def test_a_feedback_analysis_is_refused_when_a_reference_or_site_is_wrong(client
     post(client, "/care/analysis", quoted, 404)
     other_month = {**ANALYSIS, "period": "2026-09"}
     assert "2026-09" in post(client, "/care/analysis", other_month, 404)["detail"]
+    # a month with no feedback has nothing to analyse, also when no comment is quoted
+    for month in ("2026-11", "2031-05", "9999-12"):
+        r = post(client, "/care/analysis", {"period": month, "themes": [{"name": "x", "count": 1}]}, 404)
+        assert month in r["detail"] and f"The periods with feedback are {PERIOD}." in r["detail"]
+        assert get(client, f"/care/analysis/{month}")["count"] == 0
     bad_site = {**ANALYSIS, "themes": [{"name": "x", "count": 1, "counts_by_site": {"R-999": 1}}]}
     post(client, "/care/analysis", bad_site, 404)
     assert client.post("/care/analysis", json={"period": PERIOD, "themes": []}, headers=H).status_code == 422

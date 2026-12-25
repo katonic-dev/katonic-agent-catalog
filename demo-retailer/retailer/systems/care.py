@@ -8,7 +8,7 @@ from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
-from . import Drafter
+from . import MOST, PERIOD_RE, Count, Drafter
 from .care_desk import add_desk
 
 KEY = "care"
@@ -16,14 +16,13 @@ TITLE = "Customer care"
 LINE = ("Guest feedback from the restaurants with the analyses saved on it, and the online shop's customer tickets, help "
         "articles, past cases, complaints with the complaints procedure, and public reviews, with the drafts saved on them.")
 
-PERIOD_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 FIELDS = "reference, date, site_id, channel (call centre, app review, survey or web form), rating (1 to 5) and comment"
 
 
 class Theme(BaseModel):
     name: str = Field(..., min_length=1, description="The theme in plain words, for example late delivery.")
-    count: int = Field(..., ge=0, description="How many comments belong to this theme.")
-    counts_by_site: dict[str, int] = Field(default_factory=dict, description="How many of those comments came from each site, "
+    count: int = Field(..., ge=0, le=MOST, description="How many comments belong to this theme.")
+    counts_by_site: dict[str, Count] = Field(default_factory=dict, description="How many of those comments came from each site, "
                                            "for example {\"R-047\": 20}. The keys are site ids.")
     quoted_references: list[str] = Field(default_factory=list, description="The references of the comments quoted for this theme, "
                                          "for example GF-2610-0042. Each must be a comment of the same period.")
@@ -66,7 +65,7 @@ def build(ctx: Ctx):
             channel: Literal["call centre", "app review", "survey", "web form"] | None = Query(None, description="Only this channel."),
             max_rating: int | None = Query(None, ge=1, le=5, description="Only comments with this rating or lower, 1 to 5."),
             limit: int = Query(100, ge=1, le=500, description="Most rows to return, up to 500."),
-            offset: int = Query(0, ge=0, description="How many matching rows to skip.")):
+            offset: int = Query(0, ge=0, le=MOST, description="How many matching rows to skip.")):
         rows = [x for x in d()["guest_feedback"].values()
                 if (not period or x["date"].startswith(period)) and (not site_id or x["site_id"] == site_id)
                 and (not channel or x["channel"] == channel) and (max_rating is None or x["rating"] <= max_rating)]
@@ -91,9 +90,13 @@ def build(ctx: Ctx):
          "Save an analysis of one month's guest feedback, as a draft. It changes no comment. Each call is kept as a new version "
          "with who wrote it and when. Send period, themes (each with name, count, counts_by_site and quoted_references), "
          "harm_comments (the references of every comment that describes harm or a safety matter), an optional summary, and "
-         "drafted_by. Every reference must be a comment of that month, or the call is refused with 404. A person reads the "
-         "harm comments first. Returns the saved version.")
+         "drafted_by. A month with no feedback is refused with 404, and so is a reference that is not a comment of that "
+         "month. A person reads the harm comments first. Returns the saved version.")
     def save_feedback_analysis(body: FeedbackAnalysis):
+        if not any(x["date"].startswith(body.period) for x in d()["guest_feedback"].values()):
+            held = sorted({x["date"][:7] for x in d()["guest_feedback"].values()}, reverse=True)
+            raise not_found("guest feedback for the period", body.period, f"The periods with feedback are {', '.join(held)}. "
+                                                                          "Nothing was saved.")
         refs = list(body.harm_comments) + [r for t in body.themes for r in t.quoted_references]
         for ref in refs:
             x = feedback_or_404(ref)
