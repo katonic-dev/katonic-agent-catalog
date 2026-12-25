@@ -8,6 +8,7 @@ from conftest import H, TODAY
 
 from insurer.seed import build_all
 from insurer.seed_data_services import build_vehicles
+from insurer.seed_policy import schedule_on
 
 DAY = date.fromisoformat(TODAY)
 OLD, NEW = "PI-9031-C", "PI-7755-N"      # POL-2004: the car at the start of the period, and the car an endorsement puts on it
@@ -166,12 +167,86 @@ def test_a_car_put_back_on_the_policy_is_the_car_it_was():
     assert (cars[NEW]["write_off_marker"], cars[NEW]["keeper_since"]) == (None, "2026-11-21")
 
 
+def test_a_schedule_put_back_word_for_word_in_two_steps_names_the_first_car_again():
+    """POL-2022: another car, then the old number plate and the first vehicle come back in two endorsements, in either
+    order. The schedule then reads word for word as at the start, so the register holds the first car with its case, as
+    built. A car put back with other words for the vehicle is read as another car that takes over the number plate."""
+    start = build_all(DAY)["policies"]["POL-2022"]["schedule"]
+    plate, words = {"registration": start["registration"]}, {"insured_vehicle": start["insured_vehicle"]}
+    for one, two in ((plate, words), (words, plate)):
+        data, cars = company(change_of_vehicle("2026-11-21"), change_of_vehicle("2026-11-23", one, "END-2022-B1"),
+                             change_of_vehicle("2026-11-24", two, "END-2022-B2"), policy_id="POL-2022")
+        assert schedule_on(data["policies"]["POL-2022"], TODAY) == start
+        assert cars[start["registration"]] == data["xd_vehicles"][start["registration"]]
+        assert cars[start["registration"]]["write_off_marker"]["category"] == "repairable_structural_damage"
+        assert (cars[NEW]["write_off_marker"], cars[NEW]["keeper_since"]) == (None, "2026-11-21")
+    other_words = {"insured_vehicle": start["insured_vehicle"][:-4] + "2023", "registration": start["registration"]}
+    data, cars = company(change_of_vehicle("2026-11-22"), change_of_vehicle("2026-11-24", other_words, "END-2022-B1"),
+                         policy_id="POL-2022")
+    back = cars[start["registration"]]
+    assert (back["year_of_manufacture"], back["keeper_since"], back["write_off_marker"]) == (2023, "2026-11-24", None)
+
+
+def test_a_case_of_the_build_stays_on_its_car_when_a_policy_listed_later_names_the_same_car():
+    """One registration is one record, and a case of the build is a fact of the car. An endorsement that puts the car of a
+    case on the motor policy listed last leaves the case on that car. So does a policy added at the end of the list that
+    starts its period on the same car."""
+    facts = {"POL-2025": ("year_of_manufacture",), "POL-2022": ("write_off_marker", "keepers_before"),
+             "POL-2728": ("keeper_since", "keepers_before", "roadworthiness_test_valid_until")}
+    data = build_all(DAY)
+    claims = {**data["claims"], **data["investigation_claims"], **data["leakage_claims"]}
+    last = [p for p in data["policies"].values() if p["product"] == "private_motor"][-1]
+    assert last["policy_id"] not in facts and last["endorsements"] == []
+    for policy_id, fields in facts.items():
+        start = data["policies"][policy_id]["schedule"]
+        same_car = {"insured_vehicle": start["insured_vehicle"], "registration": start["registration"]}
+        planted = {k: data["xd_vehicles"][start["registration"]][k] for k in fields}
+        # the endorsement of 22 Nov 2026 on the policy listed last
+        last["endorsements"] = [change_of_vehicle("2026-11-22", same_car, "END-LAST-T")]
+        cars = build_vehicles(DAY, data["policies"], claims)
+        assert {k: cars[start["registration"]][k] for k in fields} == planted, policy_id
+        last["endorsements"] = []
+        # a second policy at the end of the list that starts on the same car
+        data["policies"]["POL-2999"] = {**last, "policy_id": "POL-2999", "schedule": {**last["schedule"], **same_car}}
+        cars = build_vehicles(DAY, data["policies"], claims)
+        assert {k: cars[start["registration"]][k] for k in fields} == planted, policy_id
+        del data["policies"]["POL-2999"]
+    assert build_vehicles(DAY, data["policies"], claims) == data["xd_vehicles"]      # the company is as it was built
+    # the planted facts are the ones the build names
+    built = data["xd_vehicles"]
+    assert built[data["policies"]["POL-2022"]["schedule"]["registration"]]["write_off_marker"]["category"] == "repairable_structural_damage"
+    assert built[data["policies"]["POL-2025"]["schedule"]["registration"]]["year_of_manufacture"] \
+        == int(data["policies"]["POL-2025"]["schedule"]["insured_vehicle"][-4:]) - 2
+    assert built[data["policies"]["POL-2728"]["schedule"]["registration"]]["keeper_since"] == data["policies"]["POL-2728"]["period_start"]
+
+
+def test_another_car_on_the_number_plate_of_a_case_takes_no_case():
+    """A policy listed later names the number plate of a case of the build with other words for the vehicle: the record is
+    then that other car, and the facts planted on the first car are not on it."""
+    data = build_all(DAY)
+    claims = {**data["claims"], **data["investigation_claims"], **data["leakage_claims"]}
+    last = [p for p in data["policies"].values() if p["product"] == "private_motor"][-1]
+    plate = data["policies"]["POL-2022"]["schedule"]["registration"]
+    other_car = {"insured_vehicle": "Orrin Bay 2.0 estate, 2024", "registration": plate}
+    assert other_car["insured_vehicle"] != data["policies"]["POL-2022"]["schedule"]["insured_vehicle"]
+    assert data["xd_vehicles"][plate]["write_off_marker"] is not None and data["xd_vehicles"][plate]["keepers_before"] == 3
+    last["endorsements"] = [change_of_vehicle("2026-11-22", other_car, "END-LAST-T")]
+    car = build_vehicles(DAY, data["policies"], claims)[plate]
+    assert (car["make"], car["year_of_manufacture"], car["write_off_marker"]) == ("Orrin Bay", 2024, None)
+    last["endorsements"] = []
+    data["policies"]["POL-2999"] = {**last, "policy_id": "POL-2999", "schedule": {**last["schedule"], **other_car}}
+    car = build_vehicles(DAY, data["policies"], claims)[plate]
+    assert (car["make"], car["write_off_marker"]) == ("Orrin Bay", None)
+
+
 def test_the_guide_says_how_the_vehicle_register_follows_a_schedule():
     guide = (Path(__file__).resolve().parent.parent / "docs" / "make-it-your-own.md").read_text(encoding="utf-8")
     row = next(line for line in guide.splitlines() if "`seed_data_services.py`" in line)
-    for words in ("every registration a motor schedule has named up to the insurer date",
+    for words in ("except the watchlist, which is a list of its own (`WATCHLIST`)",
+                  "every registration a motor schedule has named up to the insurer date",
                   "the car the schedule named on the date of the loss", "the same car with a new number plate",
                   "a correction of the same car", "puts another car on the policy, kept by the holder from that day",
+                  "names again, word for word, a registration and a vehicle it named before is the car it named then",
                   "stay on the car the policy started with"):
         assert words in row, words
 
