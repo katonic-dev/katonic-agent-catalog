@@ -976,8 +976,10 @@ def build(ctx: Ctx):
          "means. No alarm found answers with an empty list and a sentence.")
     def list_alarms_as_raised(
             object_id: str = Query(..., description="The id of the equipment, the link or the site, for example RES-2021 or SIT-104."),
-            from_time: str = Query("", description="Only alarms raised at or after this time, as YYYY-MM-DDTHH:MM. Leave empty for no limit."),
-            to_time: str = Query("", description="Only alarms raised at or before this time, as YYYY-MM-DDTHH:MM. Leave empty for no limit.")):
+            from_time: str = Query("", description="Only alarms raised at or after this time, as YYYY-MM-DDTHH:MM. "
+                                                   "A zone sent with it is not used. Leave empty for no limit."),
+            to_time: str = Query("", description="Only alarms raised at or before this time, as YYYY-MM-DDTHH:MM. "
+                                                 "A zone sent with it is not used. Leave empty for no limit.")):
         oid = object_id.strip().upper()
         start = when_or_422(from_time, "from_time") if from_time.strip() else ""
         end = when_or_422(to_time, "to_time") if to_time.strip() else ""

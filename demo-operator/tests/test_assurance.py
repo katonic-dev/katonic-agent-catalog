@@ -959,6 +959,15 @@ def test_the_zones_are_counted_in_when_both_times_carry_one(client, first, secon
     assert (out["minutes"], out["whole_hours"]) == (minutes, hours)
 
 
+def test_a_zone_sent_with_the_times_of_the_plain_alarm_read_is_left_out_and_the_read_says_so(client):
+    def read(zone):
+        return get(client, f"/assurance/alarms?object_id=RES-2021&from_time=2026-11-26T21:14{zone}&to_time=2026-11-26T21:14{zone}")
+    assert read("%2B05:00") == read("Z") == read("") and [a["id"] for a in read("")["items"]] == ["ALM-5031"]
+    params = client.get("/assurance/openapi.json", headers=H).json()["paths"]["/alarms"]["get"]["parameters"]
+    said = {p["name"]: p["description"] for p in params}
+    assert all("A zone sent with it is not used." in said[name] for name in ("from_time", "to_time"))
+
+
 def test_two_times_with_zones_come_back_with_them(client):
     out = client.get("/assurance/time-between", headers=H, params={"from_time": "2026-11-28T09:00Z", "to_time": "2026-11-28T10:00+05:00"}).json()
     assert (out["from_time"], out["to_time"]) == ("2026-11-28T09:00+00:00", "2026-11-28T10:00+05:00")
