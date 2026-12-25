@@ -1,6 +1,8 @@
 """Seed of the finance system (経理): the group's expense rules (経費精算規程) SSK-1 to SSK-8, the expense claims
 (経費精算申請) SSN-, each with its lines, the receipt (証憑) attached to each line and the claimant's notes, and the
-advance (仮払金) KBR-801 that one claim settles.
+advance (仮払金) KBR-801 that one claim settles. The procedures (経費精算手続) SST-1 to SST-4 say who approves, returns,
+settles and reverses. What is decided is held in fn_decisions (承認記録, SNK-) and what is booked in fn_journal (仕訳,
+SWK-), both empty at the start.
 
 A claim is held as submitted: the group company that bears the cost, the claimant, the department, when it was
 submitted, the purpose in the claimant's own words, the advance it settles and the day the business ended, each line
@@ -46,6 +48,13 @@ WINDOW_DAYS, ADDRESSEE_FROM, TAX_SLACK, SETTLE_DAYS = 30, 30000, 1, 7
 RATES = (10, 8)
 DRAFTS_FIELD = "review_drafts"
 PENDING, SETTLED = "承認待ち", "精算済"
+APPROVED, RETURNED = "承認済", "差戻し"
+FINANCE_DEPARTMENT = "MND-3"
+FIRST_DECISION, FIRST_ENTRY = 601, 701  # the first numbers of SNK- and SWK-
+# The account (勘定科目) each category is booked to, and the other accounts of an entry.
+ACCOUNT_OF = {LODGING: "旅費交通費", TRAVEL: "旅費交通費", TAXI: "旅費交通費", DAILY: "旅費交通費",
+              HOSTING: "接待交際費", MEETING: "会議費"}
+INPUT_TAX, BANK, ADVANCE_PAID = "仮払消費税", "普通預金", "仮払金"
 
 ENTITY_NAME = {"MNG-1": "湊葉ホールディングス株式会社", "MNG-2": "湊葉精機株式会社", "MNG-3": "湊葉商事株式会社"}
 
@@ -100,6 +109,28 @@ RULES = [
              "承認する。",
      "levels": [{"level": "所属課長", "up_to": 30000}, {"level": "所属部長", "up_to": 200000},
                 {"level": "担当役員", "up_to": None}]},
+]
+
+# ---------------------------------------------------------------- the procedures
+# Who approves, returns, settles and reverses, and when. The department a procedure names is in its data.
+PROCEDURES = [
+    {"id": "SST-1", "title": "承認",
+     "says": "経費精算の承認は、SSK-8 による承認者が、保存済みのチェック結果を示して一度だけ行う。規程内でない明細、重複した証憑"
+             "又は期限を過ぎた仮払金の精算があるものは承認できない。申請者本人は承認できない。示した版又はそれより後の版の"
+             "チェック結果に文面の確認が必要な指摘があるときは、どのように確認したかを記録する。"},
+    {"id": "SST-2", "title": "差戻し",
+     "says": "差戻しは、承認待ちの申請について、SSK-8 による承認者又は経理部の者が、保存済みのチェック結果を示し、理由を付して"
+             "行う。重複した証憑があるものの差戻しは経理部長が行う。差し戻した申請は承認も精算もせず、その証憑はほかの申請の"
+             "重複の照合に含めない。",
+     "department": FINANCE_DEPARTMENT},
+    {"id": "SST-3", "title": "精算",
+     "says": "精算は承認済みの申請に限り、経理部の者が一度だけ記帳する。申請者本人及び承認した者は精算できない。仮払金がある"
+             "ときは同じ仕訳で仮払金を精算し、一つの仮払金の精算は一度に限る。",
+     "department": FINANCE_DEPARTMENT},
+    {"id": "SST-4", "title": "精算の取消",
+     "says": "精算の取消は、経理部長が理由を付して反対仕訳で行い、元の仕訳は残す。取り消した申請は承認済みに戻り、仮払金は"
+             "未精算に戻る。一つの仕訳の取消は一度に限る。",
+     "department": FINANCE_DEPARTMENT},
 ]
 
 # ---------------------------------------------------------------- issuers of receipts (invented, not counterparties)
@@ -263,6 +294,9 @@ def build(today: date) -> dict:
         "fn_rules": {r["id"]: copy.deepcopy(r) for r in RULES},
         "fn_claims": {row[0]: claim_record(today, row) for row in CLAIMS},
         "fn_advances": {row[0]: advance_record(today, row) for row in ADVANCES},
+        "fn_procedures": {r["id"]: copy.deepcopy(r) for r in PROCEDURES},
+        "fn_decisions": {},
+        "fn_journal": {},
     }
 
 
@@ -272,12 +306,12 @@ def counts(d: dict) -> dict:
 
 # ---------------------------------------------------------------- arrivals
 
-FIRST_ARRIVAL = 5170
+FIRST_ARRIVAL, FIRST_ADVANCE = 5170, 870
 
 
-def _claim_submitted(store, n: int):
-    """An expense claim is submitted: a copy of the clean claim SSN-5101 under the next free id, submitted on the
-    company date, with receipt numbers of its own so that no receipt is claimed twice."""
+def _clean_claim(store, **fields) -> str:
+    """A copy of the clean claim SSN-5101 under the next free id, submitted on the company date, with receipt numbers
+    of its own so that no receipt is claimed twice. fields are set on the copy. Returns its id."""
     today = store.settings.company_today
     data = store.data.setdefault("fn_claims", {})
     ident = store.next_free("expense_claim", FIRST_ARRIVAL, data, lambda k: f"SSN-{k}")
@@ -288,8 +322,27 @@ def _claim_submitted(store, n: int):
         if line["receipt"]:
             line["receipt"]["number"] = "%s-%s%02d" % (line["receipt"]["number"].split("-")[0], ident.split("-")[1],
                                                         line["line"])
+    record.update(fields)
     data[ident] = record
+    return ident
+
+
+def _claim_submitted(store, n: int):
+    """An expense claim is submitted: a copy of the clean claim SSN-5101."""
+    ident = _clean_claim(store)
     return ident, f"経費精算申請 {ident} が提出されました。経理の確認を待っています。"
 
 
-EVENTS = {"expense-claim-submitted": _claim_submitted}
+def _advance_claim_submitted(store, n: int):
+    """A clean claim that settles an advance of its own is submitted: 80,000円 paid, 55,500円 claimed, 24,500円 to be
+    returned, three days after the end of the business."""
+    today = store.settings.company_today
+    advances = store.data.setdefault("fn_advances", {})
+    advance = store.next_free("advance", FIRST_ADVANCE, advances, lambda k: f"KBR-{k}")
+    advances[advance] = advance_record(today, (
+        advance, "MNG-2", "MNE-1603", 80000, 10, "仕入先工場での出荷前検査の立会いに伴う出張旅費の仮払い"))
+    ident = _clean_claim(store, advance_id=advance, business_ended_on=d_ago(today, 3))
+    return ident, f"仮払金 {advance} を精算する経費精算申請 {ident} が提出されました。経理の確認を待っています。"
+
+
+EVENTS = {"expense-claim-submitted": _claim_submitted, "advance-claim-submitted": _advance_claim_submitted}

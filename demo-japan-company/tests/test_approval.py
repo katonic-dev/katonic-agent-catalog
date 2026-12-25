@@ -240,6 +240,10 @@ def test_an_arriving_request_is_a_copy_of_the_clean_one(client):
     assert [m["standing"] for m in w["rule_measures"]] == CASES["RGS-6101"]
     assert check(client, "RGS-6170")["title"] == "包装ライン用検査カメラの更新"
     assert client.post("/admin/simulate/ringi-submitted", headers=H).json()["item_id"] == "RGS-6171"
+    for ident in ("RGS-6170", "RGS-6171"):  # drafted on one day, so neither is before the other (RGK-6)
+        w = worked(client, ident)
+        assert [m["standing"] for m in w["rule_measures"]] == CASES["RGS-6101"] and w["control_points"] == []
+        assert "起案日より前の30日以内に起案された稟議書はありません" in sentence(client, ident, "RGK-6")
 
 
 # ---------------------------------------------------------------- the rules as documents, the sample requests

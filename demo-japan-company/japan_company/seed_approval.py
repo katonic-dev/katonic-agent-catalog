@@ -1,7 +1,10 @@
 """Seed of the approval system (稟議): the group's ringi rules (稟議規程) RGK-1 to RGK-8 with the approval-authority table
 (決裁権限表) inside RGK-3, the standard wordings a checked draft may use (稟議書の定型文) TKB-1 to TKB-6, the ringi requests
 (稟議書) RGS- the departments draft, two of them decided earlier, and the budget table (予算) YSN- the approval system
-holds as its own copy.
+holds as its own copy. Beside the rules it holds the procedure of a circulation (稟議手続) RGT-1 to RGT-4, which the
+submission, the confirmation of a control point and the record of a step keep to. What those three write is held in
+sets that are empty at the start: the circulations (回付), the confirmations (統制上の確認) and the sums committed on a
+budget line (引当), each by the id of its request.
 
 A request is held as drafted: the entity that bears the cost, the drafter, the department, the day it was drafted, the
 kind the drafter picked, the subject, purpose, content, amount (稟議金額, always without tax), the breakdown lines,
@@ -29,6 +32,8 @@ SYSTEM = "approval"
 
 DRAFTS_FIELD = "check_drafts"
 DRAFTING, DECIDED = "起案中", "決裁済"
+CIRCULATING, RETURNED, REJECTED = "回付中", "差戻し", "否決"
+STATUSES = (DRAFTING, CIRCULATING, DECIDED, RETURNED, REJECTED)
 WITHIN, OUTSIDE = "予算内", "予算外"
 
 # 稟議の種別: the kinds a request may be, and those that order or buy from a supplier.
@@ -92,6 +97,33 @@ RULES = [
      "text": "決裁希望日は、決裁権限表による決裁区分に応じ、起案日から次の日数以上をおいて設定する。課長決裁は3日、部長決裁は"
              "5日、担当役員決裁は7日、社長決裁は10日とする。",
      "least_days": dict(LEAST_DAYS)},
+]
+
+# ---------------------------------------------------------------- the procedure of a circulation (稟議手続)
+# What a person may record at each kind of step (RGT-3), and what a department head may record at a control point (RGT-2).
+OUTCOMES = {"承認": ["承認", "差戻し"], "合議": ["同意", "差戻し"], "決裁": ["決裁", "差戻し", "否決"]}
+NEEDS_REASON = ("差戻し", "否決")
+ALLOWED_TO_GO, SENT_BACK = "申請を認める", "差戻し"
+PROCEDURES = [
+    {"id": "RGT-1", "title": "申請",
+     "text": "稟議書は、起案者本人が、保存済みの稟議書チェック結果の版を示して申請する。申請できるのは起案中の稟議書に限る。"
+             "稟議規程に適合しない条があるものは申請できない。予算外の稟議は、起案者が予算外と記載し、決裁権限（RGK-3）と合議"
+             "（RGK-7）に適合していれば申請できる。示した版またはそれより後の版に文面の確認が必要な指摘があるときは、どのように"
+             "確認したかを記録する。"},
+    {"id": "RGT-2", "title": "統制上の確認",
+     "text": "事後稟議または分割起案の疑いがある稟議書は、所属部長が理由を記録して申請を認めたものに限り申請できる。申請を"
+             "認めないものは、起案者に差し戻す。所属部長が起案者である場合は、その上位の職位者が確認する。確認は稟議書1件に"
+             "つき一度とし、稟議規程による判定は変えない。分割起案の疑いを確認したものは、合算額による決裁区分で回付する。",
+     "outcomes": [ALLOWED_TO_GO, SENT_BACK]},
+    {"id": "RGT-3", "title": "回付",
+     "text": "回付は決裁ルートの順に行い、各段階の者だけが、その段階を一度だけ記録する。承認の段階は承認または差戻し、合議の"
+             "段階は同意または差戻し、決裁の段階は決裁、差戻しまたは否決とし、否決は決裁者だけが行う。差戻しと否決には理由を"
+             "記録する。差戻しまたは否決があったとき、回付は終わる。",
+     "outcomes": copy.deepcopy(OUTCOMES), "needs_reason": list(NEEDS_REASON)},
+    {"id": "RGT-4", "title": "予算の引当",
+     "text": "決裁の時点で、稟議金額を予算科目に引き当てる。残額はほかの稟議書の引当額も差し引いて計算し、予算内として回付した"
+             "ものは、残額が稟議金額に足りないときは決裁できない。残額ちょうどのものは決裁できる。予算外として回付したものは、"
+             "1段階上の決裁を経て、残額を超えて引き当てる。"},
 ]
 
 # ---------------------------------------------------------------- the standard wordings (稟議書の定型文)
@@ -322,6 +354,8 @@ def build(today: date) -> dict:
         "ap_phrases": {row[0]: _phrase(row) for row in PHRASES},
         "ap_requests": {x["id"]: x for x in requests(today)},
         "ap_budgets": {row[0]: budget_record(today, row) for row in BUDGETS},
+        "ap_procedures": {r["id"]: copy.deepcopy(r) for r in PROCEDURES},
+        "ap_circulations": {}, "ap_confirmations": {}, "ap_commitments": {},
     }
 
 
