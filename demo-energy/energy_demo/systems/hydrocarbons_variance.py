@@ -16,8 +16,7 @@ from fastapi import Path
 from ..common import listing, reg
 from ..seed_common import days_between, long_date
 from ..seed_hydrocarbons_production import PRODUCING_WELLS, TEST_DAYS, VARIANCE_TOLERANCE_PERCENT
-from .operations_permits import who
-from .shared import Check, join, measure, num, register_check
+from .shared import Check, join, measure, num, register_check, who
 
 SILENT = "for the production engineer, the variance rules are silent"
 OFF = "for the production engineer, wells off target to look into"

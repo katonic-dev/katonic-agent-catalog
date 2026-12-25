@@ -10,9 +10,13 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from fastapi import Path
+
+from ..common import reg
 from ..seed_common import long_date, long_time, minutes_between
 from ..seed_operations import INSTALLATION
-from .shared import Check, join, measure, plural, register_check
+from .decisions import held_or_404
+from .shared import Check, competence_on, join, measure, plural, register_check, who
 
 SILENT = "for the area authority, the rules are silent"
 CONFLICT = "for the area authority, conflicting work to resolve"
@@ -22,25 +26,6 @@ MARKS = ("met", "missing", "expired", "not met", "conflict", "does not apply", "
 GAS_TYPES = ("hot work", "confined space entry")
 KNOWN_TYPES = GAS_TYPES + ("cold work",)
 LIMITS = "flammable gas below 10% LEL, oxygen from 19.5% to 23.5%, hydrogen sulphide below 5 ppm"
-
-
-def who(d: dict, pid: str | None) -> str:
-    p = d["op_people"].get(pid or "")
-    return f"{pid} {p['name']}" if p else (pid or "not named")
-
-
-def competence_on(d: dict, pid: str | None, competence: str, day: str) -> tuple[str, str]:
-    p = d["op_people"].get(pid or "")
-    held = [c for c in (p or {}).get("competences", []) if c["competence"] == competence]
-    if not held:
-        return "missing", f"{who(d, pid)} holds no {competence} competence."
-    expires = held[0]["expires_on"]
-    if expires >= day[:10]:
-        on = " It expires on that day and is in date on it." if expires == day[:10] else ""
-        return "met", (f"{who(d, pid)} holds the {competence} competence, in date on {long_date(day)} (expires "
-                       f"{long_date(expires)}).{on}")
-    return "expired", (f"{who(d, pid)}'s {competence} competence expired on {long_date(expires)}, before the permit starts on "
-                       f"{long_date(day)}.")
 
 
 def lower(text: str) -> str:
@@ -158,4 +143,15 @@ CHECK = Check(
 
 
 def register(app, ctx) -> None:
-    register_check(app, ctx.store, CHECK, lambda: ctx.store.settings.energy_today.isoformat())
+    st = ctx.store
+
+    @reg(app, "get", "/permits/{permit_id}", "get_permit", "Get one permit to work as held",
+         "Read one permit to work as held: id, permit type, installation, asset, area, description, performing authority, gas "
+         "tester, start and end, each isolation point with its certificate and who verified it and when, each gas test with "
+         "its readings, the task risk assessment and the status (requested or live). Nothing is worked out here: the review "
+         "read does that. An id the system does not hold answers 404 with the id written out.")
+    def get_permit(permit_id: str = Path(..., description="The permit's id, for example PTW-4101.")):
+        r = held_or_404(st.data, "op_permits", permit_id, "permit to work", "operations system")
+        return {k: v for k, v in r.items() if not k.endswith("_drafts")}
+
+    register_check(app, st, CHECK, lambda: st.settings.energy_today.isoformat())

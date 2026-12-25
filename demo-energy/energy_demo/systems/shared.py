@@ -51,6 +51,26 @@ def num(n) -> str:
     return f"{int(n):,}"
 
 
+def who(d: dict, pid: str | None) -> str:
+    """A person by id and name. The shore staff are not people of the installation: their names are with their authority."""
+    p = d["op_people"].get(pid or "") or next((a for a in d["op_authorities"].values() if a["person_id"] == pid), None)
+    return f"{pid} {p['name']}" if p else (pid or "not named")
+
+
+def competence_on(d: dict, pid: str | None, competence: str, day: str) -> tuple[str, str]:
+    p = d["op_people"].get(pid or "")
+    held = [c for c in (p or {}).get("competences", []) if c["competence"] == competence]
+    if not held:
+        return "missing", f"{who(d, pid)} holds no {competence} competence."
+    expires = held[0]["expires_on"]
+    if expires >= day[:10]:
+        on = " It expires on that day and is in date on it." if expires == day[:10] else ""
+        return "met", (f"{who(d, pid)} holds the {competence} competence, in date on {long_date(day)} (expires "
+                       f"{long_date(expires)}).{on}")
+    return "expired", (f"{who(d, pid)}'s {competence} competence expired on {long_date(expires)}, before the permit starts on "
+                       f"{long_date(day)}.")
+
+
 def measure(item: str, rule: str, standing: str, sentence: str, source: str, **facts) -> dict:
     return {"item": item, "rule": rule, "standing": standing, "sentence": sentence, "source": source, "facts": facts}
 

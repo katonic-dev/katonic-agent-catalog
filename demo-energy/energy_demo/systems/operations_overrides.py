@@ -11,8 +11,7 @@ from __future__ import annotations
 from ..common import listing, reg
 from ..seed_common import days_between, long_date, long_time
 from ..seed_operations_overrides import COVERED_SYSTEMS
-from .operations_permits import competence_on, who
-from .shared import Check, join, measure, register_check
+from .shared import Check, competence_on, join, measure, register_check, who
 
 SILENT = "for the area authority, the override rules are silent"
 ACT = "for the area authority, overrides to act on"

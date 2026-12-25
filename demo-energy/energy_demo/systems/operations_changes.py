@@ -8,10 +8,13 @@ review. It approves nothing and puts nothing into use.
 
 from __future__ import annotations
 
+from fastapi import Path
+
+from ..common import reg
 from ..seed_common import days_between, long_date
 from ..seed_operations import APPROVALS_BY_CLASS, REVIEWS_BY_CLASS
-from .operations_permits import who
-from .shared import Check, join, measure, register_check
+from .decisions import held_or_404
+from .shared import Check, join, measure, register_check, who
 
 SILENT = "for the change authority, the procedure is silent"
 MISSING = "for the change authority, items missing before decision"
@@ -87,4 +90,15 @@ CHECK = Check(
 
 
 def register(app, ctx) -> None:
-    register_check(app, ctx.store, CHECK, lambda: ctx.store.settings.energy_today.isoformat())
+    st = ctx.store
+
+    @reg(app, "get", "/changes/{change_id}", "get_change", "Get one change request as held",
+         "Read one change request as held: id, title, change type (permanent or temporary), risk class, asset, owner, start "
+         "and end dates, status, each review and approval recorded with who and when, the documents to update and any "
+         "pre-start-up review. Nothing is worked out here: the review read does that. An id the system does not hold answers "
+         "404 with the id written out.")
+    def get_change(change_id: str = Path(..., description="The change's id, for example MOC-3101.")):
+        r = held_or_404(st.data, "op_changes", change_id, "change request", "operations system")
+        return {k: v for k, v in r.items() if not k.endswith("_drafts")}
+
+    register_check(app, st, CHECK, lambda: st.settings.energy_today.isoformat())
