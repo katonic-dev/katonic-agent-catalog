@@ -166,3 +166,25 @@ def test_the_scenarios_file_holds_the_register():
                 "a registered disability", "STF-406"):
         assert cid in text, cid
     assert "| registry | /registry |" in README.read_text(encoding="utf-8")
+
+
+def test_a_beneficial_owner_who_is_not_a_resident_is_named(client):
+    b = get(client, "/businesses/BUS-2159")["added_by_the_authority"]
+    assert b["beneficial_owners_sentence"] == "Lene Asmussen (CPR 210477-5512, not a resident) 100 percent"
+    assert b["beneficial_owners_named"] == [{"resident_id": None, "name": "Lene Asmussen", "share_percent": 100}]
+    d = build_all(TODAY_D)
+    for bid, rec in d["rg_businesses"].items():
+        if rec.get("beneficial_owners"):
+            assert "None" not in get(client, f"/businesses/{bid}")["added_by_the_authority"]["beneficial_owners_sentence"]
+
+
+def test_the_pages_count_what_the_register_holds():
+    d = build_all(TODAY_D)
+    n = {k: len(d[f"rg_{k}"]) for k in ("premises", "businesses", "residents", "staff", "money_owed")}
+    assert n["money_owed"] == 8
+    assert (f"It holds {n['premises']} premises, {n['businesses']} businesses, {n['residents']} residents, {n['staff']} staff "
+            "members, eight entries of money owed") in SCENARIOS.read_text(encoding="utf-8")
+    note = README.read_text(encoding="utf-8")
+    for words in (f"{n['premises']} premises with", f"{n['businesses']} businesses with", f"{n['residents']} residents with",
+                  f"{n['staff']} staff;"):
+        assert words in note, words

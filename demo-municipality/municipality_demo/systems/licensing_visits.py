@@ -28,6 +28,7 @@ from ..seed_licensing_inspections import reports_at
 from ..seed_registry import business_of, business_of_premises, premises_of, staff_of
 from . import licensing_briefs
 from .case_files import drafts_left_out, part
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal, join, same_date_months_before
 from .review_shared import plural
 
@@ -49,11 +50,11 @@ def _plain(text) -> str:
 
 
 class BriefRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description=(
+    part: NeededText = Field(..., description=(
         "The part of the brief the row is about, for example: the inspection booked; the premises and the business; risk "
         "to the inspector; look at first; earlier findings; follow-ups left open; papers that disagree; licences held "
         "here; violation reports open here; not on file."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., description=(
         "What the records or the papers show for the part, in one line, with the figures and dates as the system gave "
         "them."))
     quote: str = Field("", description=(
@@ -72,7 +73,7 @@ class BriefDraft(ForgivingModel):
         "names is not the one the registry holds there); findings to check again; otherwise no earlier finding to "
         "check. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the inspector. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -244,7 +245,7 @@ def register(app, ctx: Ctx) -> None:
             cited = PAPER_ID.findall(row.source.upper())
             faults += [f"row {n} cites {i}, which is not a paper of {b['premises_id']}" for i in cited if i not in papers]
             bare = _plain(row.quote).strip(QUOTE_ENDS)
-            if bare and not any(bare in _plain(papers[i]["text"]) for i in cited if i in papers):
+            if _plain(row.quote) and not (bare and any(bare in _plain(papers[i]["text"]) for i in cited if i in papers)):
                 faults.append(f"the quote of row {n} is not in a paper it cites")
         if faults:
             raise HTTPException(422, "The brief is not saved: " + "; ".join(faults) + ". Nothing was saved.")

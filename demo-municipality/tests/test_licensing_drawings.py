@@ -67,3 +67,11 @@ def test_a_save_with_a_standing_or_proposal_off_the_list_is_refused(client):
     post(client, "/permit-drawings/BPA-5302/drafts", {"rows": [], "proposal": ok}, 422)
     post(client, "/permit-drawings/BPA-5399/drafts", {"rows": [row], "proposal": ok}, 404)
     assert get(client, "/permit-drawings/BPA-5302/drafts")["count"] == 0
+
+
+def test_an_application_held_without_sheets_is_not_said_to_be_unknown(client):
+    get(client, "/building-permit-applications/BPA-5310")
+    for path in ("", "/drafts"):
+        assert get(client, "/permit-drawings/BPA-5310" + path, 404)["detail"] == (
+            "The licensing system holds no drawing sheets for BPA-5310. Nothing else was looked up and nothing was saved.")
+    assert "No building permit application with id BPA-5399" in get(client, "/permit-drawings/BPA-5399", 404)["detail"]

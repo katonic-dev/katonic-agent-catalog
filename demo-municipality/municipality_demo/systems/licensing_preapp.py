@@ -34,6 +34,7 @@ from ..seed_licensing_preapp import (ANSWERS, BUILDING, BUILDING_PERMIT_FEES, EX
 from ..seed_licensing_permits import ZONE_LIMITS
 from ..seed_registry import premises_of
 from .cases_rulings import COMMON, DOTS, QUOTE_ENDS, plain
+from .given_text import DraftedBy, Figure, NeededText
 from .licensing_shared import join, words
 
 PERMIT = Literal[tuple(PERMITS)]
@@ -84,28 +85,28 @@ class PreappFiguresAsked(ForgivingModel):
     premises_id: str | None = Field(None, description=(
         "The premises the work is at, by its id from the register, for example PRM-1100. The zone, the heritage area "
         "and the listing are taken from the register."))
-    width_m: float | None = Field(None, gt=0, description="The width of an extension, in metres, as the applicant gave it.")
-    projects_m: float | None = Field(None, gt=0, description=(
+    width_m: Figure | None = Field(None, gt=0, description="The width of an extension, in metres, as the applicant gave it.")
+    projects_m: Figure | None = Field(None, gt=0, description=(
         "How far an extension comes out from the wall of the house, in metres, as the applicant gave it."))
-    garden_length_m: float | None = Field(None, gt=0, description=(
+    garden_length_m: Figure | None = Field(None, gt=0, description=(
         "The length of the garden or yard behind the house, from the back wall to the rear boundary, in metres. With "
         "how far the extension comes out, the system works out the distance left to the rear boundary."))
-    side_gap_m: float | None = Field(None, ge=0, description=(
+    side_gap_m: Figure | None = Field(None, ge=0, description=(
         "The distance from the extension to the nearest side boundary, in metres, as the applicant gave it."))
-    floor_area_sqm: float | None = Field(None, gt=0, description=(
+    floor_area_sqm: Figure | None = Field(None, gt=0, description=(
         "The new floor area the work adds, in square metres, where the applicant gave it as an area. Leave empty where "
         "a width and a depth were given: the system works the area out."))
-    height_m: float | None = Field(None, gt=0, description="The height of the work, in metres, as the applicant gave it.")
-    fence_height_m: float | None = Field(None, gt=0, description="The height of a fence or a garden wall, in metres.")
+    height_m: Figure | None = Field(None, gt=0, description="The height of the work, in metres, as the applicant gave it.")
+    fence_height_m: Figure | None = Field(None, gt=0, description="The height of a fence or a garden wall, in metres.")
     fence_faces_road: bool | None = Field(None, description=(
         "True where the fence or wall faces a road; false where it stands at the side or the rear of the plot."))
-    sign_width_m: float | None = Field(None, gt=0, description="The width of a sign's face, in metres.")
-    sign_height_m: float | None = Field(None, gt=0, description="The height of a sign's face, in metres.")
+    sign_width_m: Figure | None = Field(None, gt=0, description="The width of a sign's face, in metres.")
+    sign_height_m: Figure | None = Field(None, gt=0, description="The height of a sign's face, in metres.")
     sign_count: int | None = Field(None, ge=1, description="How many signs. One where left empty.")
-    home_floor_area_sqm: float | None = Field(None, gt=0, description="The floor area of the whole home, in square metres.")
-    business_floor_area_sqm: float | None = Field(None, gt=0, description=(
+    home_floor_area_sqm: Figure | None = Field(None, gt=0, description="The floor area of the whole home, in square metres.")
+    business_floor_area_sqm: Figure | None = Field(None, gt=0, description=(
         "The floor area of the home the business uses, in square metres."))
-    trading_floor_area_sqm: float | None = Field(None, gt=0, description=(
+    trading_floor_area_sqm: Figure | None = Field(None, gt=0, description=(
         "The floor area of the premises a business will trade from, in square metres, for the fee band of a licence."))
     permits: list[PERMIT] = Field(default_factory=list, description=(
         "Each permit or licence to give the fee and the usual time of: building permit, heritage consent, listed "
@@ -128,7 +129,7 @@ class NoteAnswer(ForgivingModel):
         "needed when a section says the work needs it. not needed, by an exemption when a section of the zoning rules "
         "exempts the work and every figure it turns on is within its limits. not known, for the planning desk when "
         "no section says, or a fact it turns on is missing."))
-    why: str = Field(..., min_length=1, description="The reason, in plain words, with the figures as the system gave them.")
+    why: NeededText = Field(..., description="The reason, in plain words, with the figures as the system gave them.")
     sections: list[Cited] = Field(default_factory=list, description=(
         "The sections the answer rests on, each with its words. At least one for needed and for not needed, by an "
         "exemption."))
@@ -151,7 +152,7 @@ class PreappNote(ForgivingModel):
     figures_asked: PreappFiguresAsked | None = Field(None, description=(
         "The facts the figures were worked out from, as sent to the figures operation, so that the save can hold each "
         "figure of the note to them. Leave empty where no figure was worked out."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def register(app, ctx: Ctx) -> None:
@@ -462,7 +463,7 @@ def register(app, ctx: Ctx) -> None:
                     continue
                 if any(x in c.words for x in DOTS):
                     faults.append(f"answer {n}: the words cited from {sid} hold three dots")
-                elif plain(c.words).strip(QUOTE_ENDS) not in plain(s["text"]):
+                elif not plain(c.words).strip(QUOTE_ENDS) or plain(c.words).strip(QUOTE_ENDS) not in plain(s["text"]):
                     faults.append(f"answer {n}: the words cited are not in {sid} letter for letter")
                 texts.append(s["text"])
             cited_texts += texts

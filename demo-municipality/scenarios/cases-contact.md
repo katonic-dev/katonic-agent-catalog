@@ -18,7 +18,7 @@ Agent 40, Contact Adviser Assist, helps an adviser of the contact centre while a
 #### Refusals
 
 - The read of a resident's requests: 403, and nothing read, for a caller who is neither the resident nor on file (Orla Fitch for RES-3162) and for a person whose record is withdrawn (Ros Ashcombe, SPK-8803, for RES-3157). A resident the system cannot name: 404.
-- The find: 422 with neither a name nor a reference.
+- The find: 422 with neither a name nor a reference (a name of signs only is no name), and for a date of birth it cannot read.
 - The figures: 404 for a request the system does not hold.
 - The save: 422, and nothing saved, for a section the system does not hold (CCH-9, SG-41); a request it does not hold (REQ-6199) or of another resident; words not in the section or the update cited, or holding three dots; the caller's words, or a sentence aimed at a reader, not in the adviser's messages; a figure in no section cited, in the adviser's words or in the system's figures for the requests named; a person said to be on file who is not; any request named for another caller; a closed request to add to; a service the authority does not hold (GRAFFITI); a team the routing rules and the handbook do not name; and a next step without the request, the service or the team it needs.
 

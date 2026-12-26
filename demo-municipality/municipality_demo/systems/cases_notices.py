@@ -31,6 +31,7 @@ from ..seed_cases_notices import (LANGUAGES, LEGAL_HEADINGS, READING_EASE, STAND
                                   amount_forms, date_forms, en)
 from ..seed_common import long_date
 from ..seed_registry import resident_of
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal
 
 FIELD = "plain_notice_drafts"
@@ -107,7 +108,7 @@ class NoticeFiguresQuestion(ForgivingModel):
 class NoticeRow(ForgivingModel):
     section: Literal[SECTIONS] = Field(..., description="The section of the draft the row is in: " + "; ".join(SECTIONS)
                                                         + ".")
-    finding: str = Field(..., min_length=1, description="What the row says, in one or two plain sentences.")
+    finding: NeededText = Field(..., description="What the row says, in one or two plain sentences.")
     quote: str = Field("", description=(
         "The words of the notice the row rests on, copied exactly from the paragraph's text. Empty when the row rests on "
         "no words of the notice. The paragraph is named in source."))
@@ -134,7 +135,7 @@ class PlainNoticeDraft(ForgivingModel):
         "translation only; no change needed, the notice goes as written; draft ready for the officer. Send the words "
         "without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

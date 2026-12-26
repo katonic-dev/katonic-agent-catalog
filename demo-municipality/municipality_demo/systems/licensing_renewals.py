@@ -21,6 +21,7 @@ from ..seed_common import add_working_days, long_date
 from ..seed_licensing_inspections import finding_of, reports_at
 from ..seed_licensing_renewals import ACTIONS, GRACE_WORKING_DAYS, LATE_FEE_USD
 from ..seed_registry import business_of, money_owed_by, name_of, owed_measure
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal, holidays_between, join, same_date_months_before
 
 ACTION = Literal["the licence has lapsed, for the licensing officer", "records disagree", "ask for the money owed",
@@ -52,7 +53,7 @@ def read_month(text: str) -> tuple[int, int] | None:
 
 
 class RenewalRow(ForgivingModel):
-    licence: str = Field(..., min_length=1, description="The licence's id, for example LIC-5203.")
+    licence: NeededText = Field(..., description="The licence's id, for example LIC-5203.")
     holder_and_kind: str = Field("-", description="The holder named on the licence, the business and the licence kind.")
     expires: str = Field("-", description="The expiry date as the system wrote it, for example 9 Dec 2026.")
     last_day_of_grace: str = Field("-", description="The last day of the grace period as the system wrote it.")
@@ -75,7 +76,7 @@ class RenewalList(ForgivingModel):
         "for the licensing officer, a record to settle first when any row is records disagree; for the licensing officer, "
         "every licence has an action otherwise. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the licensing officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -86,6 +87,8 @@ class RenewalList(ForgivingModel):
     def _month_or_licence(self):
         if not (self.month or "").strip() and not (self.licence_id or "").strip():
             raise ValueError("send a month or a licence id. Nothing was saved.")
+        if (self.month or "").strip() and (self.licence_id or "").strip():
+            raise ValueError("send a month or a licence id, not both. Nothing was saved.")
         return self
 
 
@@ -326,12 +329,17 @@ def register(app, ctx: Ctx) -> None:
          "officer, every licence has an action; for the licensing officer, a record to settle first) and an optional summary. "
          "This is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes "
          "nothing else: no licence is renewed, no lapse is recorded, no reminder is sent and no inspection booked. Refused "
-         "with 422, and nothing saved, when an action or the proposal is not one of the words above, no row is sent, or "
-         "neither a month nor a licence id is sent. A licence id the system does not hold answers 404 and nothing is saved.")
+         "with 422, and nothing saved, when an action or the proposal is not one of the words above, no row is sent, a "
+         "row's licence is not one the system holds, or not exactly one of a month and a licence id is sent. A licence id the "
+         "system does not hold answers 404 and nothing is saved.")
     def save_renewal_list(body: RenewalList):
+        x = licence_or_404(body.licence_id) if (body.licence_id or "").strip() else None
+        not_held = [r.licence for r in body.rows if r.licence.strip().upper() not in d().get("lc_licences", {})]
+        if not_held:
+            raise HTTPException(422, "The renewal list was not saved: " + "; ".join(
+                f"{i} is not a licence the system holds" for i in dict.fromkeys(not_held)) + ". Nothing was saved.")
         payload = {"rows": [r.model_dump() for r in body.rows], "proposal": body.proposal, "summary": body.summary}
-        if (body.licence_id or "").strip():
-            x = licence_or_404(body.licence_id)
+        if x is not None:
             v = st.add_draft(x, "renewal_drafts", {"licence_id": x["id"], **payload}, body.drafted_by)
             return {"applied": True, "kind": "draft", "licence_id": x["id"], "draft": v,
                     "message": f"Renewal row version {v['version']} is saved for {x['id']} as a draft. The licence itself is unchanged."}

@@ -155,3 +155,13 @@ def test_a_summary_is_a_draft_with_versions_and_refuses_a_wrong_word(client):
     bad = summary()
     bad["rows"][0]["count"] = -1
     assert post(client, "/consultations/CST-4401/summaries", bad, 422)["applied"] is False
+
+
+def test_a_response_given_twice_is_counted_once(client):
+    ids = [f"CSR-441{n}" for n in range(1, 6)]
+    question = {"responses": [{"response_id": i, "themes": ["T1"]} for i in ids], "campaigns": [{"responses": [ids[0], ids[0]]}]}
+    r = client.post("/council/consultations/CST-4401/figures", headers=H, json=question).json()
+    assert r["campaigns"][0]["count"] == 1 and r["campaigns"][0]["responses"] == ids[:1]
+    assert r["campaigns"][0]["sentence"].startswith("Campaign 1: 1 response carries one text")
+    alone = client.post("/council/consultations/CST-4401/figures", headers=H, json={**question, "campaigns": []}).json()
+    assert r["counted_once"] == alone["counted_once"]

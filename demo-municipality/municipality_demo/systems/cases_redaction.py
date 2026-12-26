@@ -28,6 +28,7 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date, long_time
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal, join
 
 FIELD = "redaction_drafts"
@@ -142,7 +143,7 @@ class RedactionRow(ForgivingModel):
     section: str = Field("-", description="The section of the exemption, for example EX-1(1). A hyphen when there is none.")
     where: str = Field("-", description="Where the words stand on the page, as the system gave it. A hyphen when there is "
                                         "none.")
-    finding: str = Field(..., min_length=1, description="What the row says, in one or two plain sentences.")
+    finding: NeededText = Field(..., description="What the row says, in one or two plain sentences.")
     mark: MARK = Field(..., description="One of: " + "; ".join(MARKS) + ".")
 
 
@@ -153,7 +154,7 @@ class RedactionPageDraft(ForgivingModel):
         "The first that holds: a passage proposed under a qualified exemption (EX-2, EX-3, EX-4); any passage proposed; "
         "otherwise nothing is marked. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the information officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -376,8 +377,8 @@ def register(app, ctx: Ctx) -> None:
          "redacted, released or refused, the review stays as it was and the request stays open. Refused with 422, and "
          "nothing saved, when no review is saved on the request, a mark or the proposal is not one of the words above, "
          "no row is sent, a row names a record the system does not hold or one that is not in the scope of the saved "
-         "review, a page the record does not have, words that are not on the page the row names, or a section the "
-         "system does not hold. An id the system does not hold answers 404 and nothing is saved.")
+         "review, a page the record does not have, words that are not on the page the row names, no words for a passage "
+         "to redact, or a section the system does not hold. An id the system does not hold answers 404 and nothing is saved.")
     def save_redaction_draft(body: RedactionPageDraft, information_request_id: str = foi_p):
         r = foi_or_404(information_request_id)
         scope = review_scope(r)
@@ -390,6 +391,8 @@ def register(app, ctx: Ctx) -> None:
             doc, words, sid = _plain(row.document).upper(), bare(row.words), _plain(row.section).upper()
             if sid not in ("", "-") and sid not in sections:
                 faults.append(f"row {n} names the section {sid}, which the system does not hold")
+            if row.mark == "to redact" and not words:
+                faults.append(f"row {n} is marked to redact and gives no words")
             if doc in ("", "-"):
                 if words:
                     faults.append(f"row {n} gives words and names no record")
@@ -400,11 +403,11 @@ def register(app, ctx: Ctx) -> None:
             if doc not in scope["in_scope"] and not (row.mark == "set aside by the review" and not words):
                 faults.append(f"row {n} names {doc}, which is not in the scope of the review of {r['id']}")
                 continue
-            if words:
+            if words or row.page is not None:
                 pages = pages_of(held[doc])
                 if row.page is None or not 1 <= row.page <= len(pages):
                     faults.append(f"row {n} names page {row.page} of {doc}, which {doc} does not have")
-                elif not positions(page_text(pages[row.page - 1]), words):
+                elif words and not positions(page_text(pages[row.page - 1]), words):
                     faults.append(f"the words of row {n} are not on page {row.page} of {doc}")
         if faults:
             raise HTTPException(422, "The redaction proposal is not saved: " + "; ".join(faults) + ". Nothing was saved.")

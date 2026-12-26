@@ -32,6 +32,7 @@ from ..seed_common import add_working_days, days_between, long_date
 from ..seed_licensing_renewal_files import REMINDERS, reminder_window, renewal_fee
 from ..seed_licensing_renewals import GRACE_WORKING_DAYS, LATE_FEE_USD
 from ..seed_registry import business_of, name_of, premises_of, resident_of
+from .given_text import DraftedBy, NeededText, shows_nothing
 from .licensing_shared import clean_proposal, holidays_between, join
 
 FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
@@ -274,7 +275,7 @@ class FilesWanted(ForgivingModel):
 
 
 class NoticeRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description="What the row is about, for example: Why it is not renewed.")
+    part: NeededText = Field(..., description="What the row is about, for example: Why it is not renewed.")
     what_the_file_shows: str = Field("-", description="The finding in plain words, or the system's sentence.")
     source: str = Field("-", description="The part, business, rule or licence the row rests on, by id.")
     quote: str = Field("", description="The words of that part or record, copied exactly. Empty where none is quoted.")
@@ -283,8 +284,8 @@ class NoticeRow(ForgivingModel):
 
 class NoticeSentence(ForgivingModel):
     number: int = Field(..., ge=1, description="The sentence's number in the notice, from 1.")
-    part: str = Field(..., description="What the sentence does, for example what is due, by when, how to renew.")
-    text: str = Field(..., min_length=1, description="The sentence as the business reads it.")
+    part: NeededText = Field(..., description="What the sentence does, for example what is due, by when, how to renew.")
+    text: NeededText = Field(..., description="The sentence as the business reads it.")
     sources: list[str] = Field(default_factory=list, description=(
         "The ids it rests on: the licence (for the system's figures), parts of its renewal file, rules or standards."))
     quotes: list[str] = Field(default_factory=list, description="Words of those sources, copied exactly. May be empty.")
@@ -312,11 +313,11 @@ class LicenceNotice(ForgivingModel):
 
 
 class RenewalNotices(ForgivingModel):
-    month: str = Field(..., min_length=1, description="The month of the renewal list, for example December 2026.")
+    month: NeededText = Field(..., description="The month of the renewal list, for example December 2026.")
     notices: list[LicenceNotice] = Field(default_factory=list, description=(
         "One entry for each licence whose renewal file was read. May be empty for a month with none."))
     summary: str = Field("", description="A few lines for the licensing officer. May be empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def read_month(text: str) -> tuple[int, int] | None:
@@ -496,14 +497,20 @@ def register(app, ctx: Ctx) -> None:
          "with earlier versions kept. It sends nothing, renews no licence, records no lapse and waives no fee. Refused "
          "with 422, and nothing saved, for a licence, part, business or rule the system does not hold; a quote that is "
          "not in the part or record its row or sentence cites; a date or an amount in a notice that is not one the "
-         "system holds for the licence or that the sentence quotes; a notice written where no notice is to go, or none "
-         "written where one is; or a month the system cannot read.")
+         "system holds for the licence or that a sentence quotes, in a sentence or in the notice whole; a notice written "
+         "where no notice is to go, or none written where one is; a licence given twice; or a month the system cannot "
+         "read.")
     def save_renewal_notices(body: RenewalNotices):
         year, mon = month_of(body.month)
         faults = []
         rules = {r["id"]: r for r in rule_texts(d())}
+        seen = set()
         for n in body.notices:
             lid = _plain(n.licence_id).upper()
+            if lid in seen:
+                faults.append(f"{lid} is given twice")
+                continue
+            seen.add(lid)
             x = d().get("lc_licences", {}).get(lid)
             if x is None:
                 faults.append(f"{lid} is not a licence the system holds")
@@ -526,23 +533,26 @@ def register(app, ctx: Ctx) -> None:
                 return None
 
             for row in n.rows:
-                quote = _bare(row.quote)
-                if not quote:
-                    continue
+                given, quote = _plain(row.quote), _bare(row.quote)
                 held = None
                 for s in [y.strip() for y in row.source.split(",")]:
+                    if not given and s in ("", "-"):
+                        continue
                     t = texts_of(s)
                     if t is None:
                         faults.append(f"{lid}: the row {row.part!r} cites {s}, which the system does not hold")
                     else:
                         held = (held or []) + t
-                if held is not None and not any(quote in t for t in held):
-                    faults.append(f"{lid}: the words {quote!r} of the row {row.part!r} are not in {row.source}")
+                if given and held is not None and not (quote and any(quote in t for t in held)):
+                    faults.append(f"{lid}: the words {quote or given!r} of the row {row.part!r} are not in {row.source}")
             if n.send == "no" and (n.sentences or _plain(n.notice_text)):
                 faults.append(f"{lid}: a notice is written, and no notice is to go")
-            if n.send == "yes" and not n.sentences:
+            if n.send == "yes" and (not n.sentences or shows_nothing(n.notice_text)):
                 faults.append(f"{lid}: no notice is written, and one is to go")
             dates, amounts = system_dates_and_amounts(d(), x, today())
+            notice_dates, notice_amounts = dates_and_amounts(n.notice_text)
+            notice_dates -= dates
+            notice_amounts -= amounts
             for s in n.sentences:
                 held = []
                 for src in s.sources:
@@ -552,14 +562,20 @@ def register(app, ctx: Ctx) -> None:
                     else:
                         held += t
                 for q in s.quotes:
-                    if _bare(q) and not any(_bare(q) in t for t in held):
-                        faults.append(f"{lid}: the words {_bare(q)!r} of sentence {s.number} are not in its sources")
+                    if _plain(q) and not (_bare(q) and any(_bare(q) in t for t in held)):
+                        faults.append(f"{lid}: the words {_bare(q) or _plain(q)!r} of sentence {s.number} are not in its sources")
                 quoted_dates, quoted_amounts = dates_and_amounts(" ".join(s.quotes))
                 said_dates, said_amounts = dates_and_amounts(s.text)
                 for day in sorted(said_dates - dates - quoted_dates):
                     faults.append(f"{lid}: sentence {s.number} gives the date {long_date(day)}, which is not the system's")
                 for amount in sorted(said_amounts - amounts - quoted_amounts):
                     faults.append(f"{lid}: sentence {s.number} gives {_usd(amount)}, which is not the system's")
+                notice_dates -= quoted_dates
+                notice_amounts -= quoted_amounts
+            faults += [f"{lid}: the notice gives the date {long_date(day)}, which is not the system's"
+                       for day in sorted(notice_dates)]
+            faults += [f"{lid}: the notice gives {_usd(amount)}, which is not the system's"
+                       for amount in sorted(notice_amounts)]
         if faults:
             raise HTTPException(422, "The draft notices are refused, and nothing was saved: " + "; ".join(faults) + ".")
         key = f"{year:04d}-{mon:02d}"

@@ -22,6 +22,7 @@ from ..seed_common import days_between, long_date, long_time, minutes_between, u
 from ..seed_registry import business_of
 from ..seed_procurement_bids import criterion_ids, requirement_ids, tender_texts
 from . import procurement_bids, procurement_notices, procurement_papers, procurement_suppliers
+from .given_text import DraftedBy, NeededText, quoted_in
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "procurement"
@@ -66,12 +67,12 @@ class Quote(ForgivingModel):
 
 
 class SummaryRow(ForgivingModel):
-    lot_and_bid: str = Field(..., min_length=1, description=(
+    lot_and_bid: NeededText = Field(..., description=(
         "The lot and the bid the row is about, for example: LOT-9101-1 BID-9204. A row about a whole lot names only the "
         "lot."))
-    check: str = Field(..., min_length=1, description=(
+    check: NeededText = Field(..., description=(
         "The rule or check, its id and a few words, for example: TE-4 weighted score and rank; TE-6 abnormally low price."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., description=(
         "What the bid and the marks show, in one line, with the figures as the system gave them. Where nothing was found, "
         "say so in plain words."))
     worked_out: str = Field("-", description="The figure the system worked out, for example 71.33, rank 1. A hyphen when "
@@ -90,7 +91,7 @@ class SummarySentence(ForgivingModel):
     lot: str = Field("", description="The lot the sentence is about, by id. Empty for the whole tender.")
     part: str = Field("", description="What the sentence gives: what a bid offers, what the rules flag, what is missing, "
                                       "the same words in two bids, or what the committee has to settle.")
-    text: str = Field(..., min_length=1, description="The sentence, in plain words.")
+    text: NeededText = Field(..., description="The sentence, in plain words.")
     sources: list[str] = Field(..., min_length=1, description=(
         "The ids the sentence rests on: bids, papers, requirements, award criteria, rules, and rows of the summary as "
         "ROW- and the row's number."))
@@ -110,7 +111,7 @@ class EvaluationSummary(ForgivingModel):
     sentences: list[SummarySentence] = Field(default_factory=list, description=(
         "Optional. The sentences of the summary for the evaluation committee chair, lot by lot, each with the ids it rests "
         "on and the words it quotes."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -531,7 +532,7 @@ def build(ctx: Ctx):
         wrong = [f"{q.source.strip().upper()} is not the tender or a paper of its bids" if q.source.strip().upper() not in texts
                  else f"the words given for {q.source.strip().upper()} are not in it" for q in quotes
                  if q.source.strip().upper() not in texts
-                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+                 or not quoted_in(q.words, texts[q.source.strip().upper()])]
         wrong += [f"{s.strip().upper()} is not an id the system holds for {t['id']}" for x in body.sentences
                   for s in x.sources if s.strip().upper() not in held]
         if wrong:

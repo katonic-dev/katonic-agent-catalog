@@ -214,3 +214,12 @@ def test_a_grant_claim_arrives_from_gcl_8570_in_turn_from_three_templates(client
     assert kinds == ["GAG-8302", "GAG-8316", "GAG-8315"]
     client.post("/admin/reset/grants", headers=H)
     assert client.get("/grants/grant-claims/GCL-8570/file", headers=H).status_code == 404
+
+
+def test_a_paper_given_twice_for_one_line_counts_once(client):
+    one = paper("GCP-8501-2", "invoice", "2026-10-31", 1300)
+    once = figures(client, "GCL-8501", [{"line": 1, "papers": [one]}])["lines"][0]
+    twice = figures(client, "GCL-8501", [{"line": 1, "papers": [one, dict(one)]}])["lines"][0]
+    assert once == twice and twice["costs_usd"] == 1300 and twice["covered"] is False
+    both = figures(client, "GCL-8501", [{"line": 1, "papers": [one, {**one, "role": "payment"}]}])["lines"][0]
+    assert both["paid_usd"] == 1300 and both["costs_usd"] == 1300

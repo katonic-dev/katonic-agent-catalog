@@ -36,6 +36,7 @@ from ..seed_common import days_between, long_date, long_time, working_days_after
 from ..seed_registry import resident_of, vulnerability_of
 from .cases_information import read_date
 from .cases_rulings import COMMON, DOTS, QUOTE_ENDS, plain
+from .given_text import DraftedBy, NeededText
 from .licensing_preapp import _all_numbers, numbers_in
 from .licensing_shared import join, words
 
@@ -92,7 +93,7 @@ class ContactNote(ForgivingModel):
     next_step: NEXT_STEP = Field(..., description=(
         "add to the open request, where an open request is about the same matter; log a new request, for the adviser "
         "to log; hand to a team; tell the resident what to do; no records given to the caller."))
-    next_step_words: str = Field(..., min_length=1, description="The next step in plain words, for the adviser.")
+    next_step_words: NeededText = Field(..., description="The next step in plain words, for the adviser.")
     request_id: str = Field("", description=(
         "The open request the next step is about, for example REQ-6000. Needed to add to the open request."))
     service_code: str = Field("", description=(
@@ -106,7 +107,7 @@ class ContactNote(ForgivingModel):
         "none."))
     summary: str = Field("", description="A few lines for the adviser, with figures only as the system gave them. May be "
                                          "empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def register(app, ctx: Ctx) -> None:
@@ -246,7 +247,8 @@ def register(app, ctx: Ctx) -> None:
          "flag with its reason, whether a date of death is recorded, and the people on file as allowed to speak for "
          "the resident (name, relation, when recorded, on file or withdrawn). Where more than one matches, each comes "
          "with its id and name only, and no address: ask the caller for one more detail and look again. No request is "
-         "read here. A search that finds nothing answers 200 with an empty list and a sentence. It reads only.")
+         "read here. A search that finds nothing answers 200 with an empty list and a sentence. With neither a name nor a "
+         "reference, or with a date of birth that cannot be read, it answers 422. It reads only.")
     def find_contact_resident(
             name: str | None = Query(None, description="The words of the resident's name as the caller gives it, for "
                                                        "example Ada Penrose."),
@@ -255,8 +257,12 @@ def register(app, ctx: Ctx) -> None:
                                                                 "1959-10-14 or 14 Oct 1959."),
             reference: str | None = Query(None, description="The reference of a service request the caller gives, for "
                                                             "example REQ-6000.")):
-        if not plain(name) and not plain(reference):
+        if not words(name) and not plain(reference):
             raise HTTPException(422, "Give the resident's name or the reference of a request. Nothing was looked up.")
+        born = read_date(date_of_birth) if plain(date_of_birth) else None
+        if plain(date_of_birth) and born is None:
+            raise HTTPException(422, f"{plain(date_of_birth)} is not a date the system can read. Give the date of birth as "
+                                     "1959-10-14 or 14 Oct 1959. Nothing was looked up.")
         people = list(d().get("rg_residents", {}).values())
         looked = []
         if plain(reference):
@@ -264,7 +270,7 @@ def register(app, ctx: Ctx) -> None:
             r = d().get("cs_requests", {}).get(ref)
             people = [p for p in people if r and p["id"] == r.get("resident_id")]
             looked.append(f"the reference {ref}")
-        if plain(name):
+        if words(name):
             want = set(words(name))
             people = [p for p in people if want <= set(words(p["name"]))]
             looked.append(f"the name {plain(name)}")
@@ -272,9 +278,8 @@ def register(app, ctx: Ctx) -> None:
             want = set(words(address))
             people = [p for p in people if want <= set(words(p["address"]))]
             looked.append(f"the address {plain(address)}")
-        if plain(date_of_birth):
-            born = read_date(date_of_birth)
-            people = [p for p in people if born and p.get("date_of_birth") == born]
+        if born:
+            people = [p for p in people if p.get("date_of_birth") == born]
             looked.append("the date of birth given")
         people.sort(key=lambda p: p["id"])
         said = f"Looked for: {join(looked)}."
@@ -438,7 +443,7 @@ def register(app, ctx: Ctx) -> None:
                 text = s["text"]
             if any(x in c.words for x in DOTS):
                 faults.append(f"the words cited from {sid} hold three dots")
-            elif _bare(c.words) not in plain(text):
+            elif not _bare(c.words) or _bare(c.words) not in plain(text):
                 faults.append(f"the words cited are not in {sid} letter for letter")
             cited_texts.append(text)
         if body.next_step == "add to the open request":

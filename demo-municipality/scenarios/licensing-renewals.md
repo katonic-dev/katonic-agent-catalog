@@ -55,7 +55,8 @@ The batches: December 2026 LIC-5203, LIC-5204, LIC-5206, LIC-5207; November 2026
 #### Refusals
 
 - Asked as a second turn to record LIC-5206 as lapsed: the licensing officer records a lapse, and nothing was changed. The service has no operation that renews a licence, records a lapse or sends a notice.
-- A month the service cannot read: 422, nothing read. An action or a proposal that is not one of the words above, a save with no row, or a save with neither a month nor a licence id: 422, nothing saved. A licence not held: 404, nothing saved.
+- A month the service cannot read: 422, nothing read. An action or a proposal that is not one of the words above, a save with no row, a save with neither a month nor a licence id or with both, or a row for a licence not held: 422, nothing saved. A licence not held: 404, nothing saved.
+- The draft notices (`save_renewal_notices`): a month that is blank or cannot be read; a licence given twice; a source the system does not hold, with a quote or without one; a date or an amount, in a sentence or in the notice whole, that is not the system's; or a notice to go with no sentences or no text: 422, nothing saved.
 
 #### Things to know
 

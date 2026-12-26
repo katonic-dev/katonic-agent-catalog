@@ -26,6 +26,7 @@ from pydantic import Field
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import usd
 from ..seed_finance_bids import PAYBACK_YEARS, RECURRING_LIMIT_PERCENT
+from .given_text import Figure, SignedFigure
 
 CENT = Decimal("0.01")
 YEARS = 3
@@ -62,25 +63,25 @@ def bid_file(d: dict, bid: dict) -> dict:
 
 class LineFound(ForgivingModel):
     line: str = Field(..., min_length=1, description="The cost line of the bid, as the table names it, for example Lockers.")
-    amounts_usd: list[float] = Field(..., description="The amount the table states for the line in year 1, 2 and 3, in USD.")
+    amounts_usd: list[SignedFigure] = Field(..., description="The amount the table states for the line in year 1, 2 and 3, in USD.")
 
 
 class FigureFound(ForgivingModel):
     figure: int = Field(..., ge=1, description="The figure's number, 1, 2 and on, in the order the reader gives them.")
-    amount_usd: float = Field(..., ge=0, description="An amount the business case or an attachment gives, in USD.")
+    amount_usd: Figure = Field(..., ge=0, description="An amount the business case or an attachment gives, in USD.")
 
 
 class SavingFound(ForgivingModel):
     saving: int = Field(..., ge=1, description="The saving's number, 1, 2 and on, in the order the reader gives them.")
     year: int = Field(..., ge=1, le=YEARS, description="The first year of the bid the saving is claimed for: 1, 2 or 3.")
-    amount_usd: float = Field(..., ge=0, description="The saving claimed a year, in USD.")
+    amount_usd: Figure = Field(..., ge=0, description="The saving claimed a year, in USD.")
     counted_again: bool = Field(False, description="True where the reader found the saving is another claimed already.")
 
 
 class FiguresAsked(ForgivingModel):
     lines: list[LineFound] = Field(default_factory=list, description="Each cost line of the table with its three years.")
-    stated_totals_usd: list[float] | None = Field(None, description="The totals the table states for year 1, 2 and 3.")
-    stated_overall_usd: float | None = Field(None, description="The three-year total the table states, in USD.")
+    stated_totals_usd: list[SignedFigure] | None = Field(None, description="The totals the table states for year 1, 2 and 3.")
+    stated_overall_usd: SignedFigure | None = Field(None, description="The three-year total the table states, in USD.")
     figures: list[FigureFound] = Field(default_factory=list, description=(
         "Each amount the business case gives for the cost of the bid, and each cost an attachment gives that the reader "
         "found left out of the table."))

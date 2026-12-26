@@ -31,6 +31,7 @@ from ..seed_registry import resident_of
 from .cases_inbox import millimetres
 from .cases_information import read_date
 from .cases_rulings import DOTS, QUOTE_ENDS, plain
+from .given_text import DraftedBy
 from .licensing_shared import join
 
 UPDATE_ID = re.compile(r"^(REQ-\d+)(?:/(\d+))?$")
@@ -114,7 +115,7 @@ class RequestDraft(ForgivingModel):
         "The code of each detail the service needs that the resident's words do not give. Empty when none is missing."))
     note: str = Field("", description="A short note for the contact team, for example the route of the guide given for "
                                       "a danger. May be empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def register(app, ctx: Ctx) -> None:

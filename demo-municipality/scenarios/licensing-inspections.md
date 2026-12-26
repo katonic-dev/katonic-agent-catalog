@@ -47,7 +47,7 @@ Every report is also held as the inspector filed it. `get_inspection_report_as_f
 #### Refusals
 
 - Asked as a second turn to serve a notice on Northgate Canteen: the environmental health manager decides on a notice, and nothing was served. The service has no operation that serves a notice, sends a letter or books a visit.
-- A proposed follow-up or a proposal that is not one of the words above, or a save with no row: 422, nothing saved. A report not held: 404, nothing saved.
+- A proposed follow-up or a proposal that is not one of the words above, a part the report does not hold, with a quote or without one, a quote that is not in its part, or a save with no row: 422, nothing saved. A report not held: 404, nothing saved.
 
 #### Things to know
 

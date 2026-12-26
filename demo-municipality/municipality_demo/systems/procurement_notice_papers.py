@@ -24,14 +24,16 @@ from ..seed_common import days_between, long_date, usd
 from ..seed_procurement_notice_papers import paper_of, papers_of
 from ..seed_procurement_notices import NOTICE_RULE_SECTIONS, PUBLISH_FROM_USD, PUBLISH_WITHIN_DAYS
 from ..seed_registry import business_of, premises_of
+from .given_text import Figure
 from .licensing_inspections import read_date
 
 DATE_FACTS = ("start", "end", "awarded", "signed")
+FIRST_YEAR, LAST_YEAR = 1900, 2100  # a contract date outside these years is not read
 
 
 class PaperValue(ForgivingModel):
     paper_id: str = Field(..., min_length=1, description="The paper's id, for example AWP-9401-1.")
-    value_usd: float = Field(..., ge=0, description="The value in USD, as the paper states it.")
+    value_usd: Figure = Field(..., ge=0, description="The value in USD, as the paper states it.")
 
 
 class PaperDate(ForgivingModel):
@@ -187,7 +189,7 @@ def register(app, ctx: Ctx) -> None:
         dates = {f: [] for f in DATE_FACTS}
         for x in body.dates:
             iso = read_date(x.date)
-            if iso is None:
+            if iso is None or not FIRST_YEAR <= int(iso[:4]) <= LAST_YEAR:
                 faults.append(f"the {x.fact} date given by {x.paper_id} is not a date the system can read")
             dates[x.fact].append((x.paper_id.strip().upper(), iso))
         if faults:

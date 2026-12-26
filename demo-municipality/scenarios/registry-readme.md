@@ -1,6 +1,6 @@
 ## Table row
 
-| registry | /registry | The fixed city register: 25 premises with district, zone, heritage flag, adjoining premises and heritage consents; 23 businesses with owner, beneficial owners and history; 30 residents with the registry's vulnerability flag and its reason; six staff; money owed to the authority with the days past due worked out | 9 |
+| registry | /registry | The fixed city register: 63 premises with district, zone, heritage flag, adjoining premises and heritage consents; 44 businesses with owner, beneficial owners and history; 78 residents with the registry's vulnerability flag and its reason; 24 staff; money owed to the authority with the days past due worked out | 9 |
 
 ## Things to know
 

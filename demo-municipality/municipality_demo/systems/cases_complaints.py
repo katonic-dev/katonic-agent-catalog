@@ -35,6 +35,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_cases_complaints import STAGE_1_DAYS, STAGE_2_DAYS, TARGET_PERCENT
 from ..seed_common import MONTHS, long_date
 from .case_files import drafts_left_out, part
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal, flat
 from .review_shared import plural
 
@@ -89,12 +90,12 @@ class ThemeFiguresQuestion(ForgivingModel):
 
 
 class ReportRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description=(
+    part: NeededText = Field(..., description=(
         "The part of the report the row is about: a part of the year as the system gives it (The year; Stage 1 answers "
         "(CH-1); Stage 2 answers (CH-2); Outcomes; By service; The ombudsman; Changes made; Records that disagree), or "
         "a part of the reading (a theme, What residents complained about, Lessons recorded, A lesson and a later "
         "complaint, For the complaints manager, Questions)."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., description=(
         "What the row says, in one line, with the figures and dates as the system gave them."))
     quote: str = Field("", description=(
         "Words of a complaint, its final reply or its lesson note that the row rests on, copied exactly. Empty when the "
@@ -115,7 +116,7 @@ class ComplaintsAnnualReportDraft(ForgivingModel):
     summary: str = Field("", description="The few lines of summary for the complaints manager. May be left empty.")
     narrative: str = Field("", description=(
         "The narrative sections of the report as the complaints manager reads them. May be left empty."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
