@@ -142,8 +142,8 @@ def install(app, ctx: Ctx):
          "written out.")
     def get_plan_review(plan_request_id: str = rid_p,
                         answer: str = Query(..., description='The answer as JSON text, for example {"picks": [{"item": '
-                                                             '"action", "choice": "P1", "quote": "brief every cover '
-                                                             'clerk"}]}.')):
+                                                             '"action", "choice": "P1", "quote": "Show the number '
+                                                             'held"}]}.')):
         return whole(request_or_404(plan_request_id), answer)
 
     draft_operations(app, st, path="/plan-requests/{plan_request_id}/plans", id_name="plan_request_id",

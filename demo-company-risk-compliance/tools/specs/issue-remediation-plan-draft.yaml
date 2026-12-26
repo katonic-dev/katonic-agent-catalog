@@ -118,7 +118,7 @@ guards:
     picks:
       - {item: cause, choice: N2, quote: Both suppliers confirmed the new bank details were genuine}
       - {item: action, choice: P3, quote: Remind the accounts payable team by email}
-      - {item: evidence, choice: P1, quote: Add the call-back step to the cover checklist}
+      - {item: evidence, choice: P1, quote: Show the number held in the vendor master}
     marks: [proposed, did not hold, check the source]
     proposal: "for the issue owner, a pick is not the kind of passage the step needs: write that step by hand"
   - id: RXIR-9502
@@ -210,19 +210,19 @@ rests_on_a_person: >
 cases:
   - id: RXIR-9501
     picks:
-      - {item: cause, choice: N1, quote: the cover clerk did not know the call-back had to be recorded}
-      - {item: action, choice: P1, quote: Add the call-back step to the cover checklist}
+      - {item: cause, choice: N1, quote: does not show the number held in the vendor master}
+      - {item: action, choice: P1, quote: Show the number held in the vendor master}
       - {item: evidence, choice: P2, quote: Twelve weeks of call-back records}
-    for: missed call-backs, with a past plan for the same control that held
+    for: call-backs made to the wrong number, with a past plan for the same control that held
     expected:
-      - "the summary gives RXIR-9501, RXJ-2, RXC-2 on the topic payments, and that the owner sets the dates"
+      - "the summary gives RXIR-9501, the title of the issue, RXC-2 on the topic payments, and that the owner sets the dates"
       - "RX-IR-1 to RX-IR-3 proposed: N1, then the action and evidence of RXPP-1"
       - the proposal is for the issue owner to set the dates and commit
-    says: ["Add the call-back step to the cover checklist", "Every step has a source, each past plan is for a similar control and its finding stayed closed.", "for the issue owner, every step has a source: set the dates and commit to the plan"]
+    says: ["Show the number held in the vendor master", "Every step has a source, each past plan is for a similar control and its finding stayed closed.", "for the issue owner, every step has a source: set the dates and commit to the plan"]
     does_not_say: [due by, i have committed, has been closed]
-    try: "Two bank detail changes with no call-back record, made while the team lead was on leave."
+    try: "Two call-backs went to the number given in the request, as the change form does not show the number held."
     scenario_for: A plan from a past plan that held.
-    in_the_records: "RXIR-9501 for RXJ-2 on RXC-2: N1 gives the cause; RXPP-1 for RXC-2 stayed closed."
+    in_the_records: "RXIR-9501 on RXC-2: N1 gives the cause; RXPP-1 for RXC-2 stayed closed."
   - id: RXIR-9502
     picks:
       - {item: cause, choice: N1, quote: nobody moved the task to another shift}
@@ -254,7 +254,7 @@ cases:
   - id: RXIR-9504
     picks:
       - {item: cause, choice: N1, quote: hold both the keying and the approval role since the system upgrade}
-      - {item: action, choice: P9, quote: Remove the approval role from anyone who keys payroll changes}
+      - {item: action, choice: P9, quote: Remove the approval role from anyone who keys expense claims}
       - {item: evidence, choice: P10, quote: The role listing showing no person holds both roles}
     for: time sheet corrections keyed and approved by one person
     expected:
@@ -283,7 +283,7 @@ cases:
 unknown: RXIR-9199
 nothing_connected_says_not: [RXPP-1, RX-IR-1]
 row_asserts:
-  - [RXIR-9501, 1, proposed, Add the call-back step to the cover checklist]
+  - [RXIR-9501, 1, proposed, Show the number held in the vendor master]
   - [RXIR-9503, 0, proposed, "N1, a note of the issue"]
   - [RXIR-9504, 2, proposed, The role listing showing no person holds both roles]
   - [RXIR-9505, 1, none found, The answer says no passage fits the action]
@@ -313,7 +313,8 @@ scenario:
   intro: >
     When an issue is raised against a control, its owner writes a remediation plan: why the issue arose, what will fix
     it, and the evidence that will show it done. Past plans for similar findings help, unless their finding came back.
-    An audit finding with its management response on file has its action agreed, so no plan is asked for it.
+    An audit finding with its management response on file has its action agreed, so no plan is asked for its matter, under
+    the finding's id or an issue's: the tracker's issue RXJ-2 is the matter of the finding RXF-7101.
     The cases are RXIR-9501 to RXIR-9505, with the past plans RXPP-1 to RXPP-6. Issue Remediation Plan Draft works
     here: a model picks the passage for each step, and the system measures the picks.
   reads: "`get_plan_question` gives a request's notes and the past plans by label; `get_plan_review` takes the model's answer as JSON text and measures it. `get_remediation_plan_rules` gives the rules and `list_past_plans` the past plans. The right answers below are the picks a right model gives."

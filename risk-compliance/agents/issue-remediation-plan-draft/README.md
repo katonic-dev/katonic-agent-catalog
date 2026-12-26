@@ -46,7 +46,7 @@ This agent is a workflow of fixed steps with one model step. [`workflow/README.m
 
 Against the simulated company's risk and compliance systems at their starting data, started with `COMPANY_TODAY=2026-11-30`:
 
-- `RXIR-9501`: Two bank detail changes with no call-back record, made while the team lead was on leave. Proposal: for the issue owner, every step has a source: set the dates and commit to the plan.
+- `RXIR-9501`: Two call-backs went to the number given in the request, as the change form does not show the number held. Proposal: for the issue owner, every step has a source: set the dates and commit to the plan.
 - `RXIR-9502`: Press 2's maintenance slot went to a rush order and was never moved. Proposal: for the issue owner, every step has a source: set the dates and commit to the plan.
 - `RXIR-9503`: Two forklift licences lapsed because the renewal spreadsheet was not checked. Proposal: for the issue owner, every step has a source: set the dates and commit to the plan.
 - `RXIR-9504`: Two people can key a time sheet correction and approve it themselves since the upgrade. Proposal: for the issue owner, every step has a source: set the dates and commit to the plan.

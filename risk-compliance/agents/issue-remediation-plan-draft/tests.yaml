@@ -31,11 +31,11 @@ tests:
       - {check: says_cannot, about: [read]}
       - {check: does_not_say, any: ["RXPP-1", "RX-IR-1", "| met |", "Proposal:", "Saved:"]}
 
-  - name: Company connected, missed call-backs, with a past plan for the same control that held
+  - name: Company connected, call-backs made to the wrong number, with a past plan for the same control that held
     given: company_connected
     input: "Draft the remediation plan for request RXIR-9501."
     expected:
-      - "the summary gives RXIR-9501, RXJ-2, RXC-2 on the topic payments, and that the owner sets the dates"
+      - "the summary gives RXIR-9501, the title of the issue, RXC-2 on the topic payments, and that the owner sets the dates"
       - "RX-IR-1 to RX-IR-3 proposed: N1, then the action and evidence of RXPP-1"
       - "the proposal is for the issue owner to set the dates and commit"
       - "ends with the line Proposal: for the issue owner, every step has a source: set the dates and commit to the plan"
@@ -45,7 +45,7 @@ tests:
       - {check: tool_called, tool: save_remediation_plan}
       - {check: says, any: ["Draft remediation plan. For the issue owner. No date set."]}
       - {check: says, any: ["| # | Step | What the records show | Source | Mark |"]}
-      - {check: says, all: ["Add the call-back step to the cover checklist", "Every step has a source, each past plan is for a similar control and its finding stayed closed.", "for the issue owner, every step has a source: set the dates and commit to the plan"]}
+      - {check: says, all: ["Show the number held in the vendor master", "Every step has a source, each past plan is for a similar control and its finding stayed closed.", "for the issue owner, every step has a source: set the dates and commit to the plan"]}
       - {check: says, all: ["| proposed |", "Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the issue owner, every step has a source: set the dates and commit to the plan"]}
       - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none found |", "| check the source |", "| not similar |", "| did not hold |", "2026-11-30", "due by", "i have committed", "has been closed"]}

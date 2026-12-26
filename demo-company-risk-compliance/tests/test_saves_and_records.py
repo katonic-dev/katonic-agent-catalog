@@ -1,6 +1,7 @@
 """The saves of every agent and the records of the systems, held to what the pages say of them. This file is written by
 hand; the generator does not write it."""
 import json
+import re
 from datetime import date, datetime
 from pathlib import Path
 
@@ -318,6 +319,81 @@ def test_no_plan_is_asked_for_a_finding_whose_action_is_agreed():
         taken = {data["au_findings"][f]["title"] for f in agreed}
         for request in data["ct_plan_requests"].values():
             assert request["raised_as"] not in agreed and request["title"] not in taken, (day, request["id"])
+
+
+def words_of(text):
+    """The words of a text that carry its meaning, each cut to its first five letters, so that key, keyed and keying, and
+    record and recorded, count as one word."""
+    text = re.sub(r"'s?\b", "", text.lower()).replace("keying", "key").replace("keyed", "key").replace("keys", "key")
+    small = set("a an the of to on in is are be been by for from and or not no with at it its that this was were will had "
+                "has have did do they their them who which each any".split())
+    return {w[:5].rstrip("s") for w in re.findall(r"[a-z0-9]+", text) if w not in small}
+
+
+def alike(one, other):
+    """The share of the shorter text's words that the other text holds too. A text of under three words is like none."""
+    a, b = words_of(one), words_of(other)
+    return len(a & b) / min(len(a), len(b)) if min(len(a), len(b)) >= 3 else 0
+
+
+SAME = 0.8
+
+
+def agreed_matters(data):
+    """Each finding whose action is agreed or evidenced: the texts that say what it is of, and the steps agreed for it."""
+    out = {}
+    for finding in data["au_findings"].values():
+        closing = [r for r in data["au_closure_requests"].values() if r["finding_id"] == finding["id"]]
+        if finding["response"] or closing:
+            steps = [p["words"] for r in closing for p in r["parts"]]
+            steps += finding["response"]["text"].removeprefix("Agreed. ").split(", ") if finding["response"] else []
+            out[finding["id"]] = [finding["title"], *(p["text"] for p in finding["passages"])], steps
+    return out
+
+
+def same_matter(texts, others):
+    return [(a, b) for a in texts for b in others if alike(a, b) >= SAME]
+
+
+def test_no_plan_is_asked_for_a_matter_whose_action_is_agreed_under_another_id():
+    for day in DAYS:
+        data = build_all(day)
+        matters = agreed_matters(data)
+        assert len(matters) >= 4
+        # the measure sees one matter under two ids: the tracker issue RXJ-2 is the matter of the finding RXF-7101
+        assert same_matter([data["ct_issues"]["RXJ-2"]["title"]], matters["RXF-7101"][0])
+        for request in data["ct_plan_requests"].values():
+            issue = data["ct_issues"].get(request["raised_as"])
+            texts = [request["title"], *(n["text"] for n in request["notes"])] + ([issue["title"]] if issue else [])
+            for ident, (held, steps) in matters.items():
+                assert not same_matter(texts, held + steps), (day, request["id"], ident)
+            for action in data["ct_remediation_actions"].values():
+                assert not same_matter(texts, [action["title"]]), (day, request["id"], action["id"])
+
+
+def test_a_past_plan_that_held_is_of_no_matter_the_records_raise_again():
+    for day in DAYS:
+        data = build_all(day)
+        for plan in data["ct_past_plans"].values():
+            if plan["outcome"] != "stayed closed":
+                continue
+            for ident, (held, _) in agreed_matters(data).items():
+                assert not same_matter([plan["finding"]], held), (day, plan["id"], ident)
+            for closing in data["au_closure_requests"].values():  # the plan is not the agreed action, part for part
+                assert not all(same_matter([plan["action"]], [p["words"]]) for p in closing["parts"]), (
+                    day, plan["id"], closing["id"])
+            for raised in [*data["ct_plan_requests"].values(), *data["ct_issues"].values()]:
+                assert alike(plan["finding"], raised["title"]) < 0.6, (day, plan["id"], raised["id"])
+
+
+def test_no_step_a_plan_case_proposes_is_agreed_for_a_finding():
+    proposed = {c["id"]: pick["quote"] for c in SPECS["issue-remediation-plan-draft"]["cases"] for pick in c["picks"]
+                if pick["item"] == "action" and pick["quote"]}
+    assert len(proposed) >= 4
+    for day in DAYS:
+        for ident, (_, steps) in agreed_matters(build_all(day)).items():
+            for case, step in proposed.items():
+                assert not same_matter([step], steps), (day, case, ident)
 
 
 def test_no_open_action_is_shown_as_done_by_a_closure_request():
