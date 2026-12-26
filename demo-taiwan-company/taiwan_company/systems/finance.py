@@ -455,14 +455,15 @@ def build(ctx: Ctx):
         save keeps none; a version held in the data can carry another text there."""
         out = []
         for n, f in enumerate(version.get("findings") or [], start=1):
+            said = str(f.get("line"))
+            said = f"為「{said[:40]}{'…' if len(said) > 40 else ''}」，"
             try:
-                usable = finding_line(f.get("line")) in (None, *(x["line"] for x in c["lines"]))
+                wrong = "" if finding_line(f.get("line")) in (None, *(x["line"] for x in c["lines"])) else (
+                    f"行號{said}不是這份報銷單的行號")
             except ValueError:
-                usable = False
-            if not usable:
-                said = str(f["line"])
-                out.append(f"{c['id']} 的第{version['version']}版審核意見第{n}項發現的行號為「{said[:40]}{'…' if len(said) > 40 else ''}」，"
-                           "不是這份報銷單的行號")
+                wrong = f" line {said}應為這份報銷單的一個行號，只寫數字，例如 1；與任何一行都無關時為 null"
+            if wrong:
+                out.append(f"{c['id']} 的第{version['version']}版審核意見第{n}項發現的{wrong}")
         return out + ["這一版不能作為依據。請重新儲存審核意見"] if out else []
 
     def submissions_of(c) -> list:
@@ -698,7 +699,7 @@ def build(ctx: Ctx):
          "以一名員工的名義核准或退回一份待審核的報銷單。outcome 為核准時狀態改為已核准，為退回時改為已退回；決定連同決定人、"
          "公司日期、所依據的審核意見版本和理由一起保留。系統不採信審核意見的結論，會重新衡量每一行。它不入帳，也不付款。"
          "以下情形返回 409：報銷單的狀態不是待審核；沒有該版本的審核意見，或該版本儲存於重新提交之前（FYC-4）；"
-         "該版本有發現的 line 既不是報銷單的行號，也不是 null、空白或「無」，須重新儲存審核意見；"
+         "該版本某項發現的 line 既不是報銷單的行號，也不是 null、空白或「無」（須重新儲存審核意見）；"
          "核准時，任何一行不符合制度、有重複的發票號碼（已退回的其他報銷單不計入）、發票所載買受人統一編號不是費用歸屬公司的統一編號，或該版本的發現"
          "所判斷的類別與該行申報的不同（FYC-1）；核准時，決定人不是核決層級的人，或報銷人為總經理（FYR-7、FYC-2，報銷人即為該層級"
          "的人時由其主管核准）；退回時，決定人是報銷人，或既不是核准人也不是財務部人員，或有重複發票號碼而決定人不是財務部經理"

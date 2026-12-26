@@ -2,6 +2,7 @@
 voucher, and a voucher reversed. Also the three reads that show them and the arrival of the larger claims. Every case the
 page names is held here, on the company date of the page and on dates to the end of 2028."""
 import json
+from pathlib import Path
 
 import pytest
 
@@ -154,7 +155,10 @@ def test_the_field_the_decision_and_the_refusal_say_in_full_which_lines_are_take
     field = document["components"]["schemas"]["ReviewFinding"]["properties"]["line"]["description"]
     assert "文字前後的空白不計" in field and "空白文字和「無」視為 null" in field
     says = {op["operationId"]: op["description"] for ops in document["paths"].values() for op in ops.values()}
-    assert "既不是報銷單的行號，也不是 null、空白或「無」" in says["decide_expense_claim"]
+    assert "該版本某項發現的 line 既不是報銷單的行號，也不是 null、空白或「無」（須重新儲存審核意見）；" in says["decide_expense_claim"]
+    page = (Path(__file__).resolve().parents[1] / "scenarios" / "finance.md").read_text(encoding="utf-8")
+    assert "只含行號的半形數字文字，例如 \"1\"，視為該行號，文字前後的空白不計。" in page
+    assert "只要有一項發現的 `line` 既不是這份報銷單的行號" in page
     body = {"rows": [{"item": "第1行", "what_the_records_show": "一致。", "mark": "符合制度"}], "proposal": CLEAN,
             "findings": [finding("FYD-5101", line="1、2")]}
     refused(client, store, path("FYD-5101", "reviews"), body, 422,
@@ -209,7 +213,8 @@ def with_held_line(client, store, ident, line, category="交際費"):
     return version
 
 
-@pytest.mark.parametrize("line, blocks", [("1", True), ("無", False), ("", False)])
+@pytest.mark.parametrize("line, blocks", [
+    ("1", True), ("\u200b1\u200b", True), ("無", False), (" 無\u3000", False), ("", False), ("\u200b", False)])
 def test_a_held_text_that_is_a_number_or_says_no_line_counts_as_that(client, store, line, blocks):
     version = with_held_line(client, store, "FYD-5106", line)
     assert read(client, path("FYD-5106", "reviews"))["items"][0]["findings"][1]["line"] == line
@@ -219,14 +224,17 @@ def test_a_held_text_that_is_a_number_or_says_no_line_counts_as_that(client, sto
         made(client, path("FYD-5106", "decision"), decision("RNE-1000", version, note="同意"))
 
 
-@pytest.mark.parametrize("line", ["第1行", "第一行", "（第 1 件）", "發票（第 1 張）", "1 住宿費（11/02）", "1、2", "2", "0", "01", "9" * 5000])
-def test_a_held_text_that_is_no_line_of_the_claim_stops_the_decision_until_the_review_is_saved_again(client, store, line):
+@pytest.mark.parametrize("line", ["第1行", "第一行", "（第 1 件）", "發票（第 1 張）", "1 住宿費（11/02）", "1、2", "2", "100", "0", "01", "101", "true", "9" * 5000,
+                                  2, 0, 101, True, [1]])
+def test_a_held_line_that_is_none_of_the_claim_stops_the_decision_until_the_review_is_saved_again(client, store, line):
     version = with_held_line(client, store, "FYD-5106", line)
-    shown = line if len(line) <= 40 else line[:40] + "…"
+    shown = str(line) if len(str(line)) <= 40 else str(line)[:40] + "…"
+    wrong = (f"行號為「{shown}」，不是這份報銷單的行號" if line in ("2", "100", 2) else
+             f" line 為「{shown}」，應為這份報銷單的一個行號，只寫數字，例如 1；與任何一行都無關時為 null")
     assert read(client, path("FYD-5106", "reviews"))["items"][0]["findings"][1]["line"] == line
     for outcome in ("核准", "退回"):
         assert refused(client, store, path("FYD-5106", "decision"), decision("RNE-1000", version, outcome, "已核對。"), 409) == (
-            f"FYD-5106 的第1版審核意見第2項發現的行號為「{shown}」，不是這份報銷單的行號。這一版不能作為依據。請重新儲存審核意見。未變更任何內容。")
+            f"FYD-5106 的第1版審核意見第2項發現的{wrong}。這一版不能作為依據。請重新儲存審核意見。未變更任何內容。")
     made(client, path("FYD-5106", "decision"), decision("RNE-1000", reviewed(client, "FYD-5106", [finding("FYD-5106")]), note="已核對。"))
 
 
