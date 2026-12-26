@@ -224,7 +224,7 @@ def cancel_policy(data: dict, policy: dict, *, effective: str, reason: str, sour
                   today: date, transaction_id: str) -> dict:
     """Cancel a policy: the policy record, the transaction on it, and the invoices that fall due on or after the date."""
     figures = return_premium(policy, effective, refund_method)
-    parties = interested_parties(policy, effective)
+    parties = interested_parties(policy, effective, today.isoformat())   # read before the policy is marked cancelled
     policy.update(status="cancelled", cancelled_on=effective, status_note=CANCELLATION_REASONS[reason])
     tx = {"transaction_id": transaction_id, "policy_id": policy["policy_id"], "type": "cancellation", "status": "issued",
           "effective_date": effective, "created_on": today.isoformat(), "term": 1,
