@@ -70,7 +70,7 @@ def test_rt_the_pack_and_the_page_give_a_decision_to_the_people_the_rules_name(c
     assert (rules["AU-7"], rules["AU-8"]) == (["referral coordinator"], ["consultant"])
     tests = Path(__file__).resolve().parent
     pack = tests.parents[1] / "healthcare"
-    pages = [p for p in (pack / "agents" / RT).rglob("*") if p.is_file()]
+    pages = [p for p in (pack / "agents" / RT).rglob("*") if p.is_file() and "__pycache__" not in p.parts]
     pages += [*(pack / "desks" / "patient-access-flow").glob("*.json"), tests.parent / "scenarios" / "access.md",
               tests.parent / "SCENARIOS.md"]
     for page in pages:
