@@ -156,9 +156,10 @@ def install(app, ctx: Ctx):
         else:
             host = f"{a['host']} is not in the host inventory" if a["host"] else "the alert names no host"
             critical = False
-        why = join(x for x, on in ((f"{a['host']} is rated critical", critical),
+        reasons = [x for x, on in ((f"{a['host']} is rated critical", critical),
                                    (f"the account is a {kind}", kind in ("service account", "administrator account")))
-                   if on)
+                   if on]
+        why = join(reasons) if reasons else ""
         return measure("SE-AT-3", "Host and account", "evidence", f"{host}; {acc}.", a["host"] or a["id"],
                        criticality=h["criticality"] if h else "", account_kind=kind), why
 

@@ -38,12 +38,12 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell Security: monitoring` | 56 |
-| `Tarnwell Security: incidents` | 20 |
-| `Tarnwell Security: mail` | 16 |
-| `Tarnwell Security: exposure` | 33 |
-| `Tarnwell Security: access` | 27 |
-| `Tarnwell Security: assurance` | 20 |
+| `Tarnwell Security: monitoring` | 58 |
+| `Tarnwell Security: incidents` | 22 |
+| `Tarnwell Security: mail` | 18 |
+| `Tarnwell Security: exposure` | 36 |
+| `Tarnwell Security: access` | 30 |
+| `Tarnwell Security: assurance` | 22 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
@@ -89,7 +89,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_simulation_summary` | Phishing Simulation Results Summary |
 | `save_metrics_report` | Security Operations Metrics Report |
 
-Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
+Tools that change a record: `accept_fix_shortlist`, `close_incident`, `confirm_email_verdict`, `decide_checked_account`, `decide_containment_ask`, `decide_exception_request`, `decide_group_change`, `decide_privileged_assignment`, `record_retest_result`, `release_questionnaire_answers`, `send_reporter_replies`, `set_incident_severity`, `settle_alert`, `sign_off_supplier_evidence`. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
 ## Step 4: the 35 workflows
 

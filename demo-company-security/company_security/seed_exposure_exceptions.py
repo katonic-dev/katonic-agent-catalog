@@ -50,6 +50,15 @@ REQUESTS = [
      [("SECC-4", "A detection rule watches the laptops for the document preview fault.")], 30, 1, True),
     ("SEXR-9404", "SEF-5213", "EMP-3002", 3, "The report viewer upgrade is booked with the year-end release.",
      [("SECC-5", "The report viewer's script feature is turned off.")], 60, 0, True),
+    # the records the changes are tried on (scenarios/exposure-decisions.md)
+    ("SEXR-9405", "SEF-5231", "EMP-3028", 1, "The test software on the workstation does not run on the fixed version yet.",
+     [("SECC-4", "A detection rule watches the workstation for a program saved under a false name.")], 90, 0, False),
+    ("SEXR-9406", "SEF-5212", "EMP-3002", 1, "The database upgrade follows the year-end close.",
+     [("SECC-1", "The database is reachable from the administration network only.")], 91, 0, False),
+    ("SEXR-9407", "SEF-5205", "EMP-3018", 1, "The gateway is replaced next quarter.",
+     [("SECC-1", "The tunnel settings are reachable from the administration network only.")], 60, 0, False),
+    ("SEXR-9408", "SEF-5212", "EMP-3002", 1, "The database upgrade follows the year-end close.",
+     [("SECC-1", "The database is reachable from the administration network only.")], 90, 0, False),
 ]
 
 

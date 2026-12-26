@@ -396,6 +396,11 @@ def whole_form(doc: dict, form: dict) -> dict:
     return out
 
 
+def example_of(parameter: dict) -> str:
+    """The value a parameter of a path gives as its example, an id or a version number."""
+    return re.search(r"for example ([A-Z0-9-]+)", parameter["description"]).group(1)
+
+
 def changes(client) -> list:
     """Every change served: its system, its path with the example ids of its description, the operation and its body."""
     out = []
@@ -408,9 +413,8 @@ def changes(client) -> list:
                 body = op["requestBody"]["content"]["application/json"]["schema"]
                 body = whole_form(doc, body)
                 for p in op["parameters"]:
-                    example = re.search(r"for example ([A-Z0-9-]+)", p["description"]).group(1)
-                    path = path.replace("{" + p["name"] + "}", example)
-                out.append((system, f"/{system}" + path.removeprefix(f"/{system}"), op, body))
+                    path = path.replace("{" + p["name"] + "}", example_of(p))
+                out.append((system, f"/{system}{path}", op, body))
     return out
 
 
@@ -446,7 +450,7 @@ def test_every_change_refuses_a_body_out_of_form_and_changes_nothing(app, store)
                     assert status == 422 and f"body.{field}" in said, (name, field, ascii(value), said)
                 if form["type"] != "integer":
                     half = HALVES[0] if form["type"] == "string" else [{**PICK, "quote": HALVES[0]}]
-                    ids = dict(zip([p["name"] for p in op["parameters"]], re.findall(r"[A-Z]{2,4}-[0-9A-Z-]+", path)))
+                    ids = {p["name"]: example_of(p) for p in op["parameters"]}
                     call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                             "params": {"name": name, "arguments": {**ids, **right, field: half}}}
                     r = client.post(f"/{system}/mcp", headers=SENT, content=json.dumps(call)).json()["result"]

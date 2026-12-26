@@ -1,11 +1,11 @@
-"""Seed of the reply part of mail protection: the verdicts the security analysts confirmed, SEVC-6501 to SEVC-6504, each
+"""Seed of the reply part of mail protection: the verdicts the security analysts confirmed, SEVC-6501 to SEVC-6505, each
 over one campaign with the reports employees made of it, SECR-6601 and up.
 
 A confirmed verdict is the analyst's word on one campaign: the sender, the subject, the verdict, who confirmed it and
 when. Each report of a campaign gives its sender and subject, the employee who reported it, when, and the day a reply was
 sent where one was.
 Phishing Reporter Reply reads one confirmed verdict and drafts the reply to each employee who reported the campaign, in
-the approved wording for the verdict.
+the approved wording for the verdict. SEVC-6505 is the one the change send_reporter_replies is tried on.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ VERDICTS = [
     ("SEVC-6502", "rota@tarnwell-staffing.example", "Shift swap request", "simulation", "EMP-3713", 2, "15:05"),
     ("SEVC-6503", "scans@copier-docs.example", "Scanned document 4471", "malware", "EMP-3704", 1, "09:40"),
     ("SEVC-6504", "events@tarnwell.example", "Site open day sign-up", "safe", "EMP-3703", 3, "13:30"),
+    ("SEVC-6505", "prizes@gift-draw.example", "You have won a hamper", "spam", "EMP-3702", 1, "10:15"),
 ]
 
 CAMPAIGN = {row[0]: (row[1], row[2]) for row in VERDICTS}
@@ -38,6 +39,9 @@ REPORTS = [
     ("SECR-6621", "SEVC-6503", "EMP-3042", 2, "16:30", None),
     ("SECR-6622", "SEVC-6503", "EMP-3009", 2, "16:44", None),
     ("SECR-6631", "SEVC-6504", "EMP-3051", 4, "12:05", None),
+    ("SECR-6641", "SEVC-6505", "EMP-3037", 2, "08:20", None),
+    ("SECR-6642", "SEVC-6505", "EMP-3038", 2, "08:45", 1),
+    ("SECR-6643", "SEVC-6505", "EMP-3037", 2, "09:05", None),
 ]
 
 
