@@ -265,6 +265,27 @@ def test_what_is_wrong_beside_a_line_end_a_second_date_or_a_year_is_refused(clie
     assert " gives " in _refused(client, text)
 
 
+@pytest.mark.parametrize("text", [
+    "Your licence ends on 21 December. In 2027 the fee is USD 260.", "Your licence ends on 21 December\nIn 2027 the fee is USD 260.",
+    "Your licence ends on 21 December, in 2027 the fee is USD 260.", "Come by 4 January 2027. 9.30 to 16.30 are the opening hours.",
+    "Dated 30 November 2026. 4.1.27 is the last day to renew.", "The last day is 4 January 2027. 21.12.26 is the end of the licence.",
+    "Last day: January 4\nEuros are not taken", "Your licence ends on December 21\nPounds are not taken",
+    "Fee: USD 260.00\nDecember 21.", "Fee: USD 260.00\nDecember 2026 is the month of renewal."])
+def test_a_year_or_a_time_that_begins_a_sentence_and_a_currency_or_a_month_under_a_line_are_taken(client, text):
+    for body in (_notice(notice_text=text),
+                 _notice(sentences=[{"number": 1, "part": "what is due", "text": text, "sources": ["LIC-5204"]}])):
+        assert post(client, "/renewal-notice-drafts", body)["applied"] is True
+
+
+# Guards: a reader that reads a year after in, a space inside 2027. 9.30 or the cents of an amount as a day refuses these
+# too.
+@pytest.mark.parametrize("text", [
+    "Renew by 3 January in 2027.", "January 5\nEuros are not taken", "Last day: January 4\nEUR 260 is the fee",
+    "Come by 3.1.27. 9.30 is the opening hour.", "Fee: USD 260.00\nDecember 25.", "Renew by 00 January 2027."])
+def test_what_is_wrong_beside_the_word_in_or_under_a_line_is_refused(client, text):
+    assert " gives " in _refused(client, text)
+
+
 def test_every_currency_held_is_read_by_its_code_its_signs_and_its_names_and_the_pages_name_it(client):
     root = Path(__file__).resolve().parent.parent
     page = (root / "SCENARIOS.md").read_text(encoding="utf-8")
@@ -304,17 +325,21 @@ READ_AMOUNTS = [
     "260USD", "260$", "260 dollars", "260 US dollars", "260=USD", "260-USD", "a 260-dollar fee", "260 (USD)", "(260) USD",
     "26000 cents"]
 READ_AND_WRONG = [
-    "3 and 4 January 2027", "3, 4 and 5 January 2027", "January 4 and 5, 2027", "USD 260 thousand", "$260k", "USD 260 000", "USD 260,000",
-    "USD 260'000", "260 dollars and 99 cents"]
+    "3 and 4 January 2027", "3, 4 and 5 January 2027", "January 4 and 5, 2027", "USD 260 hundred", "USD 260 thousand", "USD 260 million",
+    "USD 260 billion", "$260k", "$260m", "$260bn", "USD 260 000", "USD 260,000", "USD 260'000", "260 dollars and 99 cents"]
 NOT_READ_NAMED = [
     "January 4 and 5", "3, 4 January 2027", "3rd and 4th day of January 2027", "3 and 4/Jan/2027", "3 and 4-Jan-27", "3-4 January 2027",
     "January 4, 5 and 21 December 2026", "5 January close of business", "Date:20270103", "a fee of 270", "USD 260-270",
     "USD 260 to 270", "USD 260/270", "260 USD: 270", "(99) USD", "270- USD", "270-(USD)", "a 270-Canadian-dollar fee",
-    "270 Hong-Kong dollars", "$260 Australian", "USD 260.000", "270 bucks", "270 dlrs", "260 dollars 50", "USD 26O", "2026 won"]
+    "270 Hong-Kong dollars", "$260 Australian", "USD 260.000", "270 bucks", "270 dlrs", "260 dollars 50", "USD 26O", "2026 won",
+    "3 and 4.Jan.2027", "4 January in 2028", "2027. 01. 03", "USD 260 k", "5TH JANUARY", "JANUARY 5TH", "5 OF JANUARY",
+    "JANUARY THE 5TH"]
 NOT_READ_BESIDE = [
     "January 2028", "two hundred and seventy dollars", "the third of January", "1 to 4 January 2027", "the 3rd or 4th day of January 2027",
     "(27) dollars", "(99) EUR", "5 January court", "5 January place", "5 January way", "5 January yard", "$260 Canadian",
-    "270 Jamaican dollars", "USD 260/03/01/2027", "JAN-5", "5 may"]
+    "270 Jamaican dollars", "USD 260/03/01/2027", "JAN-5", "5 may", "USD 260 m", "USD 260 bn", "$260 k", "3 and 4. January 2027",
+    "2027 - 01 - 03", "January 4 in 2028", "5Th January", "5th OF JANUARY", "5th Day of January", "January The 5th", "Jan-5TH",
+    "the 5TH DAY OF JANUARY"]
 
 
 def _the_line(start):
@@ -342,6 +367,7 @@ def test_what_the_page_names_as_not_read_is_taken(client):
     line = _the_line("What is not read")
     assert all(x in line + _the_line("An amount in another currency") for x in NOT_READ_NAMED)
     assert line.endswith("is not read either: the licensing officer reads the draft for it.")
+    assert "4TH JAN 27 is read as 27 January" in line and dates_and_amounts("Renew by 4TH JAN 27.")[0] == {"JAN 27": {"--01-27"}}
     for text in [f"Pay {x}." for x in NOT_READ_NAMED + NOT_READ_BESIDE]:
         dates, amounts = dates_and_amounts(text)
         assert not not_held(dates, {"2027-01-04", "2026-12-21"}) and not not_held(amounts, {("USD", 260.0)}), text
