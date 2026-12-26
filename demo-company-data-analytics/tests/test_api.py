@@ -104,9 +104,9 @@ def test_the_same_date_gives_the_same_data():
 
 
 def dates_in(value) -> set:
-    """Every date the data holds, as YYYY-MM-DD or written out as 27 Nov 2026."""
+    """Every date and month the data holds, as YYYY-MM-DD, as YYYY-MM or written out as 27 Nov 2026."""
     text = json.dumps(value)
-    return set(re.findall(r"\b\d{4}-\d{2}-\d{2}\b", text)) | set(re.findall(r"\b\d{1,2} [A-Z][a-z]{2} \d{4}\b", text))
+    return set(re.findall(r"\b\d{4}-\d{2}(?:-\d{2}\b|\b(?!-))", text)) | set(re.findall(r"\b\d{1,2} [A-Z][a-z]{2} \d{4}\b", text))
 
 
 def test_another_date_moves_every_date_with_it():

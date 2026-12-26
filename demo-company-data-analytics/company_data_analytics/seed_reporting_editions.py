@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago
+from .seed_reporting_questions import SITES, rows_of
 
 RULES = [
     ("DT-DS-1", "Headline", "The cell the summary leads with, picked with the words of the edition it rests on, with its "
@@ -24,14 +25,31 @@ RULES = [
     ("DT-DS-6", "Decision", "The report owner edits the summary and sends it. The draft sends nothing."),
 ]
 WORDS_RULE = ("A pick rests on words of the edition, a cell's label or a note: a few words, copied as they stand, no "
-              "more than one line. A pick whose words are not there is marked check the words.")
+              "more than one line. A pick whose words are not there is marked check the words. The "
+              "words count as whole words, with three letters or figures or more.")
 STATUS = "published, summary awaiting the report owner"
+
+
+def _stock_cells() -> list:
+    """The days of cover of each site, as ops.StockCover holds them."""
+    return [(f"C{n}", f"Days of cover, {site}", "DTL-4", last_7, before, "days")
+            for n, (site, (last_7, before)) in enumerate(SITES.items(), start=1)]
+
+
+def _order_cells(today: date) -> list:
+    """Orders and net revenue of the 7 days before the company date and of the 7 before them, as sales.DailyRevenue
+    holds them."""
+    weeks = [[r for r in rows_of("DTT-14", today) if d_ago(today, back + 6) <= r["Day"] <= d_ago(today, back)]
+             for back in (1, 8)]
+    return [("C1", "Orders", "DTL-2", *(sum(r["Orders"] for r in week) for week in weeks), "orders"),
+            ("C2", "Net revenue", "DTL-1", *(round(sum(r["Revenue"] for r in week)) for week in weeks), "USD")]
+
+
 # edition, dashboard, cells as (cell, label, metric or None, this, before, unit), notes as (note, words)
+# The cells left None are worked out from the mart tables in build().
 EDITIONS = [
     ("DTPB-701", "DTB-2",
-     [("C1", "Days of cover, Northgate", "DTL-4", 9.8, 12.1, "days"),
-      ("C2", "Days of cover, Riverside", "DTL-4", 11.0, 10.7, "days"),
-      ("C3", "Days of cover, Eastfield", "DTL-4", 8.2, 8.4, "days")],
+     None,
      [("N1", "Northgate held a stock count over two days, and 1,240 units were written off."),
       ("N2", "Riverside took an early delivery of garden lines.")]),
     ("DTPB-702", "DTB-3",
@@ -41,18 +59,18 @@ EDITIONS = [
      [("N1", "North had 412 visits, with two new technicians in their first weeks."),
       ("N2", "South replaced its parts van.")]),
     ("DTPB-703", "DTB-1",
-     [("C1", "Orders", "DTL-2", 1920, 1904, "orders"),
-      ("C2", "Net revenue", "DTL-1", 182400, 181950, "USD")],
+     None,
      [("N1", "Orders held steady at every site, and no site reported a problem.")]),
 ]
 
 
 def build(today: date) -> dict:
+    worked = {"DTPB-701": _stock_cells(), "DTPB-703": _order_cells(today)}
     return {
         "rp_summary_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
         "rp_editions": {e: {"id": e, "dashboard_id": b, "period_from": d_ago(today, 7), "period_to": d_ago(today, 1),
                             "cells": [{"cell": c, "label": lb, "metric_id": m, "this": v, "before": p, "unit": u}
-                                      for c, lb, m, v, p, u in cells],
+                                      for c, lb, m, v, p, u in cells or worked[e]],
                             "notes": [{"note": n, "words": w} for n, w in notes],
                             "published_at": at(today, 0, "06:00"), "status": STATUS}
                         for e, b, cells, notes in EDITIONS},

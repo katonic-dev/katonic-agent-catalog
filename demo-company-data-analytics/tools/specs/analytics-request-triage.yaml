@@ -227,7 +227,7 @@ cases:
     does_not_say: [has been assigned, is now assigned]
     try: "Revenue by region and channel against targets: the regional sales dashboard may answer it, but its target table is not certified."
     scenario_for: A report that may answer it.
-    in_the_records: "DTRQ-501; DTB-5 reads DTT-14 and DTT-21."
+    in_the_records: "DTRQ-501; DTB-5 reads DTT-14, DTT-11 and DTT-21."
   - id: DTRQ-502
     picks:
       - {item: request type, choice: new dashboard, quote: build a new dashboard}
@@ -300,4 +300,4 @@ scenario:
     DT-AT-2: No report is an answer, not a pick off the list.
     DT-AT-4: The size comes from the fixed list of types, never from the model.
 note_things:
-  - "`get_triage_question` gives a request's words and the closed lists for the request type and the existing report, and names no person. `get_triage_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the request, check the words when the words are not there, not a choice when off the list or missing, none fits or no report when the answer says none. `POST /admin/simulate/analytics-request` adds a new request from DTRQ-901."
+  - "`get_triage_question` gives a request's words and the closed lists for the request type and the existing report, and names no person. `get_triage_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the request as whole words, three letters or figures or more, check the words when the words are not there, not a choice when off the list or missing, none fits or no report when the answer says none. `POST /admin/simulate/analytics-request` adds a new request from DTRQ-901."

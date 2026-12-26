@@ -35,6 +35,7 @@ EDGES = [
     ("DTLE-10", "DTT-2", "DTT-15", "DTP-2"), ("DTLE-11", "DTT-16", "DTB-4", None),
     ("DTLE-12", "DTT-4", "DTT-19", "DTP-4"), ("DTLE-13", "DTT-19", "DTT-20", "DTP-4"),
     ("DTLE-14", "DTT-20", "DTB-3", None), ("DTLE-15", "DTT-20", "DTB-6", None),
+    ("DTLE-16", "DTT-11", "DTB-5", None), ("DTLE-17", "DTT-14", "DTB-8", None),
 ]
 STATUS = "open, awaiting the data steward"
 CHECKS = [("DTLC-801", "DTD-1", "EMP-3724"), ("DTLC-802", "DTD-2", "EMP-3727"), ("DTLC-803", "DTD-5", "EMP-3726")]

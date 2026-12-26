@@ -129,7 +129,7 @@ def install(app, ctx: Ctx):
         return whole(pr_or_404(pull_request_id))
 
     draft_operations(app, st, path="/transformation-pull-requests/{pull_request_id}/coverage-checks",
-                     id_name="pull_request_id", id_example="DTPR-201", record_or_404=pr_or_404,
+                     id_name="pull_request_id", id_example="DTPR-201", record_or_404=pr_or_404, review_of=whole,
                      field="coverage_drafts", label="coverage_checks", what="test coverage check",
                      list_op="list_coverage_checks", save_op="save_coverage_check", for_whom="reviewer", marks=MARKS,
                      proposals=PROPOSALS, item_words="a changed or critical model", model_name="CoverageCheck",

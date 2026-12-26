@@ -115,7 +115,7 @@ def install(app, ctx: Ctx):
         return whole(recert_or_404(recertification_id))
 
     draft_operations(app, st, path="/recertifications/{recertification_id}/lists", id_name="recertification_id",
-                     id_example="DTRT-501", record_or_404=recert_or_404, field="recert_drafts",
+                     id_example="DTRT-501", record_or_404=recert_or_404, review_of=whole, field="recert_drafts",
                      label="recertification_lists", what="recertification list", list_op="list_recertification_lists",
                      save_op="save_recertification_list", for_whom="data owner", marks=MARKS, proposals=PROPOSALS,
                      item_words="a grant", model_name="RecertificationList",

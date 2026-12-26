@@ -28,7 +28,8 @@ RULES = [
      "caveat. An analyst checks it before anyone shares it."),
 ]
 WORDS_RULE = ("A pick is proposed only when it is on its list and the words it rests on stand in the question, word for "
-              "word.")
+              "word. The "
+              "words count as whole words, with three letters or figures or more.")
 
 # metric, name, unit, table, expression as written in the query, breakdowns, caveat
 METRICS = [
@@ -71,11 +72,13 @@ QUESTIONS = [
 
 REGIONS = {"North": 41800.0, "South": 36250.0, "East": 29400.0, "West": 23150.0}
 CHANNELS = {"key account": 0.55, "online": 0.27, "trade": 0.18}
-ORDER_SIZE = {"key account": 1840.0, "online": 160.0, "trade": 620.0}
+ORDER_SIZE = {"key account": 870.0, "online": 75.0, "trade": 280.0}
 VISITS = {"North": 118, "South": 104, "East": 87, "West": 72}
 FIX = {"North": 0.81, "South": 0.77, "East": 0.84, "West": 0.74}
-SITES = {"Northgate": 18.5, "Ferry Row": 11.0, "Kilnworth": 24.0}
-PRODUCTS = {"PK-100": 0.0, "PK-200": 2.5, "PK-300": -1.5}
+# site -> days of cover over the 7 days before the company date, and before them
+SITES = {"Northgate": (9.8, 12.1), "Riverside": (11.0, 10.7), "Eastfield": (8.2, 8.4)}
+# product -> days of cover above or below its site's; they come to nothing over the products
+PRODUCTS = {"PK-100": 0.0, "PK-200": 2.5, "PK-300": -2.5}
 DAYS_BACK = 70
 
 
@@ -112,10 +115,12 @@ def rows_of(table_id: str, today: date) -> list:
     if table_id == "DTT-18":
         out = []
         for day in days:
-            for site, base in SITES.items():
+            swing = 0.1 * (day.weekday() - 3)  # comes to nothing over any 7 days
+            for site, (last_7, before) in SITES.items():
+                base = last_7 if (today - day).days <= 7 else before
                 for product, offset in PRODUCTS.items():
                     out.append({"Day": day.isoformat(), "ProductCode": product, "Site": site,
-                                "DaysOfCover": round(base + offset + (day.toordinal() % 3) * 0.5, 1)})
+                                "DaysOfCover": round(base + offset + swing, 1)})
         return out
     return []
 

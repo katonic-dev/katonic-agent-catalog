@@ -9,18 +9,17 @@ describes every column from the column dictionary, and says whether the catalogu
 publishes a description or changes the catalogue.
 """
 
-import ast
-import json
 import re
 
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_catalogue_docs import WORDS_RULE
 from ..seed_catalogue_tables import table_words
 from ..seed_common import long_date, long_time
 from ..seed_register import named
-from .shared import draft_operations, join, measure, plural, received_only, worked
+from .shared import (LONGEST_QUOTE, NO_PICKS, draft_operations, join, measure, not_shown, picks_of, plain, plural,
+                     received_only, visible, worked)
 
 MARKS = ("proposed", "check the words", "not a choice", "none fits", "not unique", "covered", "gaps", "no description",
          "description held")
@@ -34,17 +33,10 @@ PROPOSALS = ("for the steward, a pick is missing or not on its list: document th
              "for the steward, approve or change the description before it is published")
 DRAFTS = {"doc_drafts": "table_descriptions"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("business term", "grain")
 RULE_OF = {"business term": "DT-TD-1", "grain": "DT-TD-2"}
 TITLE_OF = {"business term": "Business term", "grain": "Grain"}
 NAMED = re.compile(r"\b([A-Z][a-z]+(?:[A-Z][a-z]*)+|[A-Z][a-z]+Id)\b")
-
-
-def _text(value) -> str:
-    """Words as a reader compares them: lower case, plain quotes, single spaces, no full stop at either end."""
-    text = str(value or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
-    return " ".join(text.lower().split()).strip(" .\"'")
 
 
 def grain_columns(grain: str) -> list:
@@ -86,25 +78,9 @@ def install(app, ctx: Ctx):
         return {"request": r["id"], "table": t["id"], "name": t["name"], "columns": [c["name"] for c in t["columns"]], "code": r["code"],
                 "queries": r["queries"], "items": [{"item": i, "ask": asks[i], "choices": lists[i]} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(r: dict, item: str, picks: list) -> tuple[dict, str | None]:
         rule, title = RULE_OF[item], TITLE_OF[item]
-        mine = [p for p in picks if _text(p.get("item")) == item]
+        mine = [p for p in picks if plain(p.get("item")) == item]
         if not mine:
             return measure(rule, title, "not a choice", f"The answer gives no pick for the {item}.", r["id"]), None
         if len(mine) > 1:
@@ -112,25 +88,27 @@ def install(app, ctx: Ctx):
                                                         "asked for.", r["id"]), None
         p = mine[0]
         raw, quote = str(p.get("choice") or "").strip(), " ".join(str(p.get("quote") or "").split())
-        listed = {_text(c["choice"]): c for c in choices(r)[item]}
+        listed = {plain(c["choice"]): c for c in choices(r)[item]}
         n = len(listed)
-        if _text(raw) == NONE:
+        if not visible(raw):
+            return measure(rule, title, "not a choice", f"The answer gives no choice for the {item}.", r["id"]), None
+        if plain(raw) == NONE:
             return measure(rule, title, "none fits", f"The answer says that none of the {n} choices for the {item} fits "
                                                      "the table.", r["id"]), None
-        if _text(raw) not in listed:
+        if plain(raw) not in listed:
             return measure(rule, title, "not a choice", f'The answer picks "{raw[:60]}", which is not one of the {n} '
                                                         f"choices for the {item}.", r["id"], picked=raw[:60]), None
-        choice = listed[_text(raw)]["choice"]
+        choice = listed[plain(raw)]["choice"]
         if item == "business term":
             g = d()["ca_glossary"][choice]
             words = f"{g['id']} {g['name']}"
         else:
             words = choice
-        whole = _text(r["code"] + " " + " ".join(r["queries"]))
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in whole:
+        whole = plain(r["code"] + " " + " ".join(r["queries"]))
+        wrong = not_shown(quote, whole, "neither the transformation code nor the queries hold those words")
+        if wrong:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the code or the queries"
-            return measure(rule, title, "check the words", f"The answer picks {words}, {said}, and neither the "
-                                                           "transformation code nor the queries hold those words.",
+            return measure(rule, title, "check the words", f"The answer picks {words}, {said}, and {wrong}.",
                            r["id"], picked=choice), None
         if item == "grain":
             cols = grain_columns(choice)
@@ -185,7 +163,7 @@ def install(app, ctx: Ctx):
                        "the column dictionary")
 
     def whole(r: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows = [pick_measure(r, item, picks)[0] for item in ITEMS]
         rows.append(columns_row(r))
         if r["description"]:
@@ -239,7 +217,8 @@ def install(app, ctx: Ctx):
          "owner, steward, built from, queued, status); and measures, one for each rule DT-TD-1 to DT-TD-4 in order, each "
          "with a standing in the words of the marks (proposed, check the words, not a choice, none fits, not unique, "
          "covered, gaps, no description, description held), a sentence and a source. A pick is proposed only when its "
-         "choice is on the list and its words stand in the code or the queries; a grain is not unique when two rows of "
+         "choice is on the list and its words stand in the code or the queries "
+         "as whole words, three letters or figures or more; a grain is not unique when two rows of "
          "the sample share it. Every column is described from the column dictionary. The read publishes nothing. An "
          "answer that is not one JSON object with a list of picks answers 422. An id the catalogue does not hold answers "
          "404 with the id written out.")
@@ -251,7 +230,8 @@ def install(app, ctx: Ctx):
 
     draft_operations(app, st, path="/doc-requests/{doc_request_id}/descriptions", id_name="doc_request_id",
                      id_example="DTDR-401",
-                     record_or_404=queued_or_404, field="doc_drafts", label="table_descriptions",
+                     record_or_404=queued_or_404, review_of=lambda r: whole(r, NO_PICKS),
+                     field="doc_drafts", label="table_descriptions",
                      what="table description", list_op="list_table_descriptions", save_op="save_table_description",
                      for_whom="steward", marks=MARKS, proposals=PROPOSALS, item_words="a documentation rule",
                      model_name="TableDescription",

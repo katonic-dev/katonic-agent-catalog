@@ -109,7 +109,7 @@ def install(app, ctx: Ctx):
         return whole(request_or_404(record_request_id))
 
     draft_operations(app, st, path="/model-record-requests/{record_request_id}/model-records",
-                     id_name="record_request_id", id_example="DTMD-701", record_or_404=request_or_404,
+                     id_name="record_request_id", id_example="DTMD-701", record_or_404=request_or_404, review_of=whole,
                      field="record_drafts", label="model_records", what="model record", list_op="list_model_records",
                      save_op="save_model_record", for_whom="model owner", marks=MARKS, proposals=PROPOSALS,
                      item_words="a field of the record", model_name="ModelRecord",
