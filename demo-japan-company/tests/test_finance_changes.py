@@ -1,10 +1,14 @@
 """The three changes of the finance system: an expense claim approved or returned, an approved claim booked and marked
 settled, and a settlement reversed with a contra entry. Each planted case with its right answer, each refusal with its
 figure and the unchanged data, the limits, a second call, the journal that adds up, the advance, and the same cases on
-other company dates."""
+other company dates. The line of a finding in a saved check: each form it takes, each it refuses, and the decision,
+which reads none."""
+import json
+from pathlib import Path
+
 import pytest
 
-from change_checks import (SOME_DAYS, blank_name_refused, every_day, held, made, odd_input_survived, on_day, put_back,
+from change_checks import (BLANKS, SOME_DAYS, blank_name_refused, every_day, held, made, odd_input_survived, on_day, put_back,
                            reads_change_nothing, refused, store_of)
 from conftest import H
 
@@ -263,6 +267,97 @@ def test_an_advance_settled_on_the_last_day_is_approved_and_a_day_later_is_not(c
 def test_the_president_does_not_approve_a_claim_of_his_own(client, store):
     store.data["fn_claims"]["SSN-5107"]["claimant"] = "MNE-1000"
     refused(client, path("SSN-5107"), decision("MNE-1000", checked(client, "SSN-5107")), says=("申請者本人", "SST-1"))
+
+
+# ---------------------------------------------------------------- the line of a finding
+
+def check_body(ident, *lines, category="", mark="指摘なし"):
+    """A check with one finding for each line given. A line of ... is left out."""
+    findings = [{"record": ident, "quote": "引用", "mark": mark, "finding": "説明。", "category": category,
+                 **({} if line is ... else {"line": line})} for line in lines]
+    return {"rows": [{"item": "第1行", "what_the_records_show": "照合の結果。", "source": ident, "mark": "規程内"}],
+            "proposal": CLEAN, "findings": findings}
+
+
+def lines_held(client, ident):
+    return [f["line"] for f in get(client, f"/claims/{ident}/reviews")["items"][-1]["findings"]]
+
+
+@pytest.mark.parametrize("line, kept", [
+    (1, 1), (3, 3), ("1", 1), (" 2\u00a0", 2), ("\u30001\n", 1), (None, None), (..., None), ("なし", None), (" なし\u3000", None),
+    *((blank, None) for blank in BLANKS)])
+def test_the_line_of_a_finding_is_kept_as_a_number_or_as_nothing(client, line, kept):
+    draft = made(client, path("SSN-5101", "reviews"), check_body("SSN-5101", line), kind="draft")["draft"]
+    for held_line in (draft["findings"][0]["line"], *lines_held(client, "SSN-5101")):
+        assert held_line == kept and type(held_line) is type(kept)
+
+
+@pytest.mark.parametrize("line", [
+    "第1行", "第一行", "一", "1行", "1、2", "1-2", "1,2", "1 2", "（1）", "1 宿泊費", "行なし", "無", "無し", "null", "１", "01", "+1", "1.0", "1.5",
+    "0", "-1", "101", "9" * 5000, "\ud800", 0, -1, 1.0, 1.5, 101, 10 ** 40, True, False, [1], [], {"line": 1}, {}, float("nan"),
+    float("inf")])
+def test_any_other_line_is_refused_and_nothing_is_saved(client, line):
+    was = held(client)
+    r = client.post(path("SSN-5101", "reviews"), content=json.dumps(check_body("SSN-5101", 1, line)),
+                    headers={**H, "Content-Type": "application/json"})
+    detail = r.json()["detail"]
+    assert r.status_code == 422 and r.json()["applied"] is False, r.text
+    assert detail.startswith("リクエストに誤りがあります。何も保存していません。") and "body.findings.1.line" in detail
+    assert ("行番号は1から100までの整数で書いてください（例：1）。一つの指摘に書く行番号は一つだけです。二つの行に関わるときは指摘を二つに分け、"
+            "どの行にも関わらないときは null にしてください") in detail
+    assert held(client) == was
+
+
+@pytest.mark.parametrize("ident, lines, says", [
+    ("SSN-5101", (4,), "SSN-5101 に第4行はありません。明細は3行です。何も保存していません。"),
+    ("SSN-5101", (1, "100", 4, 4), "SSN-5101 に第4行および第100行はありません。明細は3行です。何も保存していません。"),
+    ("SSN-5106", (2,), "SSN-5106 に第2行はありません。明細は1行です。何も保存していません。")])
+def test_a_line_the_claim_does_not_hold_is_refused_and_nothing_is_saved(client, ident, lines, says):
+    assert refused(client, path(ident, "reviews"), check_body(ident, *lines)) == says
+
+
+def test_the_descriptions_and_the_page_say_in_full_which_lines_are_taken(client):
+    doc = client.get("/finance/openapi.json").json()
+    field = doc["components"]["schemas"]["ReviewFinding"]["properties"]["line"]
+    assert (field["type"], field["nullable"], field["minimum"], field["maximum"]) == ("integer", True, 1, 100)
+    page = (Path(__file__).resolve().parents[1] / "scenarios" / "finance.md").read_text(encoding="utf-8")
+    for text in (field["description"], page):
+        for words in ("半角数字で書いた文字列", "空白だけの文字列と「なし」は null", "文字列の前後の空白は無視", "null にするか省", "指摘を二つに分け"):
+            assert words in text, words
+    save = next(op for item in doc["paths"].values() for op in item.values() if op["operationId"] == "save_expense_claim_review")
+    assert "行番号とも null とも読めないとき" in save["description"] and "この申請にない行番号のときは 409" in save["description"]
+    assert refused(client, path("SSN-5101", "reviews"), check_body("SSN-5101", 4)) in page
+
+
+@pytest.mark.parametrize("lines", [(1,), ("1", 1), (None,), ("なし",)])
+@pytest.mark.parametrize("category", ["会議費", "接待交際費", ""])
+def test_the_line_and_the_category_of_a_finding_change_no_decision(client, lines, category):
+    """No procedure of this company holds a claim back for them: the mark of a finding alone asks for a note."""
+    made(client, path("SSN-5106", "reviews"), check_body("SSN-5106", *lines, category=category), kind="draft")
+    was = held(client)
+    made(client, path("SSN-5106"), decision("MNE-1902", 1))
+    put_back(client, was)
+    made(client, path("SSN-5106"), decision("MNE-1902", 1, "差戻し", "費目を確認してください。"))
+    put_back(client, was)
+    made(client, path("SSN-5106", "reviews"), check_body("SSN-5106", *lines, category=category, mark="要確認"), kind="draft")
+    refused(client, path("SSN-5106"), decision("MNE-1902", 2), says=f"確認が必要な指摘が{len(lines)}件")
+    made(client, path("SSN-5106"), decision("MNE-1902", 2, note="確認した。"))
+
+
+@pytest.mark.parametrize("line", ["1", "第1行", "第一行", "1、2", "9", "なし", "", "9" * 5000])
+def test_a_version_held_with_a_text_in_place_of_the_line_is_shown_as_held_and_decided_as_any_other(client, store, line):
+    made(client, path("SSN-5101", "reviews"), check_body("SSN-5101", 1, 1), kind="draft")
+    for f in store.data["fn_claims"]["SSN-5101"]["review_drafts"][0]["findings"]:
+        f["line"] = line
+    assert lines_held(client, "SSN-5101") == [line, line]
+    reads_change_nothing(client, *READS, "/finance/claims/SSN-5101/reviews")
+    was = held(client)
+    made(client, path("SSN-5101"), decision("MNE-1601", 1, "差戻し", "再提出してください。"))
+    put_back(client, was)
+    made(client, path("SSN-5101"), decision("MNE-1601", 1))
+    made(client, path("SSN-5101", "settlement"), {"settled_by": "MNE-1203"})
+    made(client, path("SSN-5101", "settlement/reversal"), REVERSE)
+    assert lines_held(client, "SSN-5101") == [line, line]
 
 
 # ---------------------------------------------------------------- settle

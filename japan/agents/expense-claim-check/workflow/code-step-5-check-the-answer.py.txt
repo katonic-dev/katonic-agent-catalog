@@ -362,10 +362,9 @@ def _coverage_faults(case, quoted):
 
 
 def _line_of(value):
-    """A line number as the answer gives it: 1, "1", "第1行"; or なし. Anything else is given back as written."""
+    """A line number as the answer gives it: 1 or "1". Anything else, なし among it, is given back as written."""
     text = _plain(value)
-    found = re.fullmatch(r"第?(\d+)行?", text)
-    return int(found.group(1)) if found else text
+    return int(text) if re.fullmatch(r"[1-9][0-9]{0,2}", text) else text
 
 
 def _pick_faults(case, picks, findings):
@@ -450,7 +449,7 @@ def answer_faults(answer, r):
         p = p if isinstance(p, dict) else {}
         line, category, reason = _line_of(p.get("line")), _plain(p.get("category")), _plain(p.get("reason"))
         if line not in numbers:
-            faults.append("費目の判断%d件目の行番号「%s」は、申請の行（%s）のいずれでもありません" % (k, p.get("line"), "、".join(str(n) for n in numbers)))
+            faults.append("費目の判断%d件目の行番号「%s」は、申請の行（%s）のいずれでもありません。その行の番号を数字で一つだけ書いてください" % (k, p.get("line"), "、".join(str(n) for n in numbers)))
         if category not in categories + [UNSURE]:
             faults.append("費目の判断%d件目の費目「%s」は、次のいずれでもありません：%s" % (k, p.get("category"), "、".join(categories + [UNSURE])))
         picks.append(dict(cited("費目の判断", k, p), mark=marked("費目の判断", k, p), line=line, category=category, reason=reason))
@@ -459,7 +458,7 @@ def answer_faults(answer, r):
         f = f if isinstance(f, dict) else {}
         line, issue = _line_of(f.get("line")), _plain(f.get("issue"))
         if line not in numbers + [NO_LINE]:
-            faults.append("指摘%d件目の行番号「%s」は、申請の行番号でも「なし」でもありません" % (k, f.get("line")))
+            faults.append("指摘%d件目の行番号「%s」は、申請の行番号でも「なし」でもありません。行番号の数字を一つだけ書き、二つの行に関わるときは指摘を二つに分け、どの行にも関わらないときは「なし」と書いてください" % (k, f.get("line")))
         if issue not in ISSUES:
             faults.append("指摘%d件目の指摘区分「%s」は、次のいずれでもありません：%s" % (k, f.get("issue"), "、".join(ISSUES)))
         mark = marked("指摘", k, f)

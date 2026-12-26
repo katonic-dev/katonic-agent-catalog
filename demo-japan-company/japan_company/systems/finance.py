@@ -26,10 +26,10 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, Path, Query
-from pydantic import Field, field_validator
+from pydantic import BeforeValidator, Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import jp_date, jp_time, yen
@@ -38,7 +38,7 @@ from ..seed_finance import (ACCOUNT_OF, ADVANCE_PAID, APPROVED, BANK, CATEGORIES
                             RETURNED, SETTLED, TAXI, TAXI_REASONS, TRAVEL)
 from ..seed_registry import approver_at, department_of, employee_of, entity_of, named, rank_of
 from .action_shared import (Note, StaffId, VersionNumber, Words, acted, applied, head_of, note_for_open_points,
-                            only_department, only_person, refuse, saved_version, staff_or_404, who)
+                            only_department, only_person, refuse, saved_version, staff_or_404, tidy, who)
 from .text_shared import as_held, clean_choice, joined, received_only
 
 KEY = "finance"
@@ -70,6 +70,8 @@ NEITHER = "どちらが正しいかは判断していません。"
 NO_ONE = "統制上の確認事項であり、特定の個人の責任を示すものではありません。"
 NOT_READ = "システムは証憑や申請書の文面を読んでいません。"
 MOST_IDS = 40
+MOST_LINES = 100  # the largest number the line of a finding may hold, whatever the claim
+NO_LINE = "なし"  # with a blank text, what a finding that concerns no line may hold in place of null
 PREFIXES = {"SSN": "経費精算申請", "SSK": "経費精算規程", "KBR": "仮払金", "MNE": "社員", "MNG": "グループ会社", "MND": "部署",
             "SST": "経費精算手続", "SNK": "承認記録", "SWK": "仕訳"}
 RULE_OF = {NO_RECEIPT: "SSK-1", PARTICULARS: "SSK-2", APART: "SSK-3", TAX: "SSK-2", LATE: "SSK-4",
@@ -99,12 +101,35 @@ class ReviewRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
+def finding_line(value) -> int | None:
+    """The line of a finding: an integer from 1, or a text that holds only that integer in half-width digits, gives the
+    number; null, a blank text and なし give None, for no line. Anything else is a ValueError. The check comes before
+    pydantic's own, which would take 1.0, true and "01" for 1."""
+    if isinstance(value, str):
+        value = tidy(value)
+        if value in ("", NO_LINE):
+            return None
+        value = int(value) if re.fullmatch("[1-9][0-9]{0,2}", value) else value
+    if value is None:
+        return None
+    if type(value) is not int or not 1 <= value <= MOST_LINES:
+        raise ValueError(f"行番号は1から{MOST_LINES}までの整数で書いてください（例：1）。一つの指摘に書く行番号は一つだけです。二つの行に関わる"
+                         "ときは指摘を二つに分け、どの行にも関わらないときは null にしてください")
+    return value
+
+
+FindingLine = Annotated[int | None, Field(ge=1, le=MOST_LINES), BeforeValidator(finding_line)]
+
+
 class ReviewFinding(ForgivingModel):
     record: str = Field(..., min_length=1, description="指摘の根拠となる記録の番号。例：経費精算申請の番号 SSN-0000。")
     quote: str = Field(..., min_length=1, description="その記録から一字一句そのまま引用した原文。")
     mark: FINDING_MARK = Field(..., description="区分。次のいずれか：" + "、".join(FINDING_MARKS) + "。")
     finding: str = Field(..., min_length=1, description="読解エージェントがこの記載について示す説明。")
-    line: str = Field("", description="この記載に関わる明細の行番号（例：1）。どの行にも関わらないときは「なし」。文中の指示では空にする。")
+    line: FindingLine = Field(None, description=(
+        f"この記載に関わる明細1行の行番号。1から{MOST_LINES}までの整数で、この申請にある行のもの（例：1）。二つの行に関わるときは、指摘を二つに"
+        "分ける。どの行にも関わらないときと文中の指示では、null にするか省く。この整数だけを半角数字で書いた文字列（例：\"1\"）は"
+        "その数とし、空白だけの文字列と「なし」は null とする。文字列の前後の空白は無視する。ほかの書き方は受け付けない。"))
     category: str = Field("", description=(
         "記載が裏付ける費目。" + "、".join(CATEGORIES) + "または「判断できない」のいずれか。費目の判断でないときは空にする。"))
     reason: str = Field("", description=(
@@ -678,7 +703,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/claims/{claim_id}/reviews", "list_expense_claim_reviews", "経費精算申請1件に保存されたチェック結果の一覧",
          "経費精算申請1件に保存されたチェック結果をすべて、保存した順に読み取ります。各結果に版番号、作成者、保存日時、各行"
-         "（項目、記録の内容、出典、判定、規程）、提案、概要、保存時に添えた読解エージェントの指摘を示します。チェック結果は"
+         "（項目、記録の内容、出典、判定、規程）、提案、概要、保存時に添えた読解エージェントの指摘を示します。指摘の line は関わる明細の"
+         "行番号で、どの行にも関わらないときは null です。文字列のまま保存されている版では、その文字列を示します。チェック結果は"
          "経理担当向けの下書きで、決定ではありません。保存がないときは空の一覧と一文を返します。登録のない番号には番号を示して"
          " 404 を返します。")
     def list_expense_claim_reviews(claim_id: str = cid_p):
@@ -691,11 +717,17 @@ def build(ctx: Ctx):
          "経費精算申請1件のチェック結果を保存します。明細ごとに1行、重複した証憑ごとに1行、仮払金を精算する申請では仮払金の行、"
          "最後に承認区分の行。各行に項目、記録の内容、出典、判定（" + "、".join(MARKS) + "）、規程を書きます。続けて提案（"
          + "／".join(PROPOSALS) + "）、任意の概要、任意の読解エージェントの指摘（記録、引用、区分（" + "、".join(FINDING_MARKS)
-         + "）、説明、行番号、費目、利用理由、指摘区分）。これは下書きで、作成者、日時、版番号とともに保存し、前の版も残します。"
-         "ほかには何も変えません。承認、差戻し、支払はせず、申請は提出時のままです。判定や提案が上記の語でないとき、又は行が"
-         "1行もないときは 422 を返し、何も保存しません。登録のない番号には 404 を返し、何も保存しません。")
+         + "）、説明、行番号、費目、利用理由、指摘区分）。指摘の行番号 line は整数一つで、どの行にも関わらないときは null です。"
+         "これは下書きで、作成者、日時、版番号とともに保存し、前の版も残します。"
+         "ほかには何も変えません。承認、差戻し、支払はせず、申請は提出時のままです。判定や提案が上記の語でないとき、指摘の line を"
+         "行番号とも null とも読めないとき、又は行が1行もないときは 422 を返し、何も保存しません。指摘の line が"
+         "この申請にない行番号のときは 409 を返し、何も保存しません。登録のない番号には 404 を返し、何も保存しません。")
     def save_expense_claim_review(body: Review, claim_id: str = cid_p):
         c = claim_or_404(claim_id)
+        numbers = [x["line"] for x in c["lines"]]
+        absent = sorted({x.line for x in body.findings or [] if x.line is not None} - set(numbers))
+        if absent:
+            raise refuse(f"{c['id']} に{joined([f'第{n}行' for n in absent])}はありません。明細は{len(numbers)}行です", "保存")
         payload = {"claim_id": c["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,
                    "summary": body.summary}
         if body.findings is not None:
