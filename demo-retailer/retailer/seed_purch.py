@@ -81,7 +81,7 @@ def make_invoice(number: str, po_number: str, supplier_id: str, invoice_date: st
     inv = {"invoice_number": number, "supplier_id": supplier_id, "supplier_name": SUPPLIERS[supplier_id]["name"],
            "invoice_date": invoice_date, "due_date": due, "po_number": po_number, "status": "received", "currency": "USD",
            "lines": rows, "net": net, "tax": tax, "total": money(net + tax), "matches": [], "query": None,
-           "approved_by": "", "approved_at": None}
+           "query_answer": None, "approved_by": "", "approved_at": None, "payment": None}
     inv["text"] = invoice_text(inv)
     return inv
 

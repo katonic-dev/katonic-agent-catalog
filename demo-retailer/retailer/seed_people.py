@@ -210,7 +210,7 @@ def make_roster(site: dict, week_start: date) -> dict:
     return {"roster_id": roster_id_of(site_id, week_start), "site_id": site_id, "site_name": site["name"], "town": site["town"],
             "week_start": week_start.isoformat(), "week_end": (week_start + timedelta(days=6)).isoformat(),
             "opens": opens, "closes": closes, "status": "draft", "rules_document": f"{DOCUMENT}, version {VERSION}",
-            "colleagues": colleagues, "shifts": shifts, "checks": [], "published_by": "", "published_at": ""}
+            "colleagues": colleagues, "shifts": shifts, "checks": [], "shift_changes": [], "published_by": "", "published_at": ""}
 
 
 def _hhmm(m: int) -> str:
@@ -219,63 +219,81 @@ def _hhmm(m: int) -> str:
 
 def find_breaches(roster: dict) -> list[dict]:
     """Every breach of the rules in one roster, worked out from what get_draft_roster serves."""
+    return [{k: v for k, v in b.items() if k not in ("at", "past")} for b in measure_breaches(roster)]
+
+
+def goes_no_further(now: dict, was: dict) -> bool:
+    """Whether a breach is one that was there before, and no further past its limit. For an opening or a closing with too
+    few people it is the same breach whoever is on shift alone. A gap in cover inside an earlier gap is the same gap."""
+    def about(b):
+        person = ("", "") if b["rule"] == "SR-2" else (b["colleague_id"], b["shift_id"])
+        return b["rule"], *person, b["day"], b["at"]
+    return about(now) == about(was) and all(n <= w for n, w in zip(now["past"], was["past"]))
+
+
+def measure_breaches(roster: dict) -> list[dict]:
+    """The breaches of find_breaches, each with two more facts: at, the opening or the closing, and past, figures that are
+    larger the further the breach is past its limit."""
     out = []
     people = {c["colleague_id"]: c for c in roster["colleagues"]}
     opens, closes = minutes(roster["opens"]), minutes(roster["closes"])
 
-    def add(rule, colleague="", shift="", day="", what=""):
-        out.append({"rule": rule, "colleague_id": colleague, "shift_id": shift, "day": day, "what": what})
+    def add(rule, colleague="", shift="", day="", what="", past=(), at=""):
+        out.append({"rule": rule, "colleague_id": colleague, "shift_id": shift, "day": day, "what": what, "at": at, "past": past})
 
     for cid, person in people.items():
         own = sorted((s for s in roster["shifts"] if s["colleague_id"] == cid), key=lambda s: (s["date"], s["start"]))
         young = person["age_band"] == "young_worker"
         for s in own:
             if s["hours"] > MAX_SHIFT_HOURS:
-                add("WT-1", cid, s["shift_id"], s["day"], f"{s['hours']} hours")
+                add("WT-1", cid, s["shift_id"], s["day"], f"{s['hours']} hours", (s["hours"],))
             if s["hours"] > BREAK_AFTER_HOURS and s["break_minutes"] < BREAK_MINUTES:
-                add("WT-4", cid, s["shift_id"], s["day"], f"{s['hours']} hours with a break of {s['break_minutes']} minutes")
+                add("WT-4", cid, s["shift_id"], s["day"], f"{s['hours']} hours with a break of {s['break_minutes']} minutes",
+                    (-s["break_minutes"], s["hours"]))
             if young and s["hours"] > YOUNG_MAX_SHIFT_HOURS:
-                add("WT-5", cid, s["shift_id"], s["day"], f"{s['hours']} hours")
+                add("WT-5", cid, s["shift_id"], s["day"], f"{s['hours']} hours", (s["hours"],))
             if young and (minutes(s["start"]) < minutes(YOUNG_EARLIEST) or minutes(s["end"]) > minutes(YOUNG_LATEST)):
-                add("WT-7", cid, s["shift_id"], s["day"], f"{s['start']} to {s['end']}")
+                add("WT-7", cid, s["shift_id"], s["day"], f"{s['start']} to {s['end']}",
+                    (max(0, minutes(YOUNG_EARLIEST) - minutes(s["start"])), max(0, minutes(s["end"]) - minutes(YOUNG_LATEST))))
         for before, after in zip(own, own[1:]):
             gap_days = (date.fromisoformat(after["date"]) - date.fromisoformat(before["date"])).days
             rest = gap_days * 1440 + minutes(after["start"]) - minutes(before["end"])
             if rest < MIN_REST_HOURS * 60:
-                add("WT-2", cid, after["shift_id"], after["day"], f"{rest // 60} hours {rest % 60} minutes of rest")
+                add("WT-2", cid, after["shift_id"], after["day"], f"{rest // 60} hours {rest % 60} minutes of rest", (-rest,))
         total = round(sum(s["hours"] for s in own), 2)
         if total > MAX_WEEK_HOURS:
-            add("WT-3", cid, "", "", f"{total} hours")
+            add("WT-3", cid, "", "", f"{total} hours", (total,))
         if young and total > YOUNG_MAX_WEEK_HOURS:
-            add("WT-6", cid, "", "", f"{total} hours")
+            add("WT-6", cid, "", "", f"{total} hours", (total,))
         if len({s["day"] for s in own}) == 7:
             add("WT-8", cid, "", "", "a shift on every day")
     for day in DAYS:
         today = [s for s in roster["shifts"] if s["day"] == day]
 
-        def gaps(wanted) -> list[str]:
+        def gaps(wanted) -> list[tuple]:
             found, start = [], None
             for slot in range(opens, closes, 30):
                 covered = any(wanted(s) and minutes(s["start"]) <= slot and minutes(s["end"]) >= slot + 30 for s in today)
                 if not covered and start is None:
                     start = slot
                 if covered and start is not None:
-                    found.append(f"{_hhmm(start)} to {_hhmm(slot)}")
+                    found.append((start, slot))
                     start = None
             if start is not None:
-                found.append(f"{_hhmm(start)} to {_hhmm(closes)}")
+                found.append((start, closes))
             return found
 
-        for gap in gaps(lambda s: s["role"] == "shift_manager"):
-            add("SR-1", "", "", day, gap)
-        for gap in gaps(lambda s: people[s["colleague_id"]]["first_aider"]):
-            add("SR-3", "", "", day, gap)
+        for start, end in gaps(lambda s: s["role"] == "shift_manager"):
+            add("SR-1", "", "", day, f"{_hhmm(start)} to {_hhmm(end)}", (-start, end))
+        for start, end in gaps(lambda s: people[s["colleague_id"]]["first_aider"]):
+            add("SR-3", "", "", day, f"{_hhmm(start)} to {_hhmm(end)}", (-start, end))
         at_open = [s for s in today if minutes(s["start"]) <= opens < minutes(s["end"])]
         at_close = [s for s in today if minutes(s["start"]) <= closes < minutes(s["end"])]
         for label, there in (("opening", at_open), ("closing", at_close)):
             if len(there) < MIN_PEOPLE_TO_OPEN_AND_CLOSE:
                 lone = there[0] if there else {"colleague_id": "", "shift_id": ""}
-                add("SR-2", lone["colleague_id"], lone["shift_id"], day, f"{len(there)} on shift at the {label} time")
+                add("SR-2", lone["colleague_id"], lone["shift_id"], day, f"{len(there)} on shift at the {label} time",
+                    (-len(there),), label)
     return sorted(out, key=lambda b: (b["rule"], b["colleague_id"], b["day"]))
 
 

@@ -91,6 +91,13 @@ RECALL_PROCEDURE = {
         {"step": "RC-5", "text": "The Head of Quality approves every instruction and every notice before it goes out. "
                                  "Nothing is sent to a store or a customer until then."},
     ],
+    "after_the_notice": [
+        {"step": "RC-6", "text": "Each store on the batch record reports the units it holds apart, once, and so does the "
+                                 "fulfilment centre when it received the batch. A report is never of more units than the "
+                                 "place received. The difference from the units on hand on the record is kept with it."},
+        {"step": "RC-7", "text": "The Head of Quality closes the recall when every one of those places has reported. A "
+                                 "difference that is left needs an explanation when the recall is closed."},
+    ],
 }
 
 # ---------------------------------------------------------------- stock on hand and sales
@@ -228,13 +235,14 @@ def loss_by_line(counts: list) -> dict:
     for c in counts:
         for r in c["rows"]:
             x = out.setdefault(r["sku"], {"sku": r["sku"], "name": r["name"], "category": r["category"], "units_sold": 0,
-                                          "sales_value": 0.0, "loss_units": 0, "loss_value": 0.0, "stores_counted": 0})
+                                          "sales_value": 0.0, "loss_units": 0, "loss_value": 0.0, "stores_counted": set()})
             x["units_sold"] += r["units_sold"]
             x["sales_value"] = money(x["sales_value"] + r["sales_value"])
             x["loss_units"] += r["loss_units"]
             x["loss_value"] = money(x["loss_value"] + r["loss_value"])
-            x["stores_counted"] += 1
+            x["stores_counted"].add(c["site_id"])
     for x in out.values():
+        x["stores_counted"] = len(x["stores_counted"])  # a store counted twice in the month is one store
         x["loss_percent"] = round(x["loss_value"] / x["sales_value"] * 100 + 1e-9, 2) if x["sales_value"] else 0.0
     return out
 
@@ -275,7 +283,17 @@ def make_batch(today: date, batch_id: str, sku: str, received_ago: int, best_bef
                                   "units_on_hand": centre[0] - centre[1]},
             "stores": site_rows, "online_orders": order_rows,
             "note": BOX_NOTE if sku == "AG-4403" else "",
-            "status": "recalled" if recall else "on_sale", "recall": recall, "recall_packs": [], "notice": None}
+            "status": "recalled" if recall else "on_sale", "recall": recall, "recall_packs": [], "notice": None,
+            "recall_counts": [], "recall_closure": None}
+
+
+def recall_places(batch: dict) -> dict:
+    """Each place that reports a count under RC-6: the units it received and the units on hand on the batch record."""
+    out = {s["site_id"]: (s["units_delivered"], s["units_on_hand"]) for s in batch["stores"]}
+    centre = batch["fulfilment_centre"]
+    if centre["units_received"]:
+        out["fulfilment_centre"] = (centre["units_received"], centre["units_on_hand"])
+    return out
 
 
 def make_recall(today: date, supplier_name: str, reason: str) -> dict:

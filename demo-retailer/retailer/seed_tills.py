@@ -30,6 +30,9 @@ RULES = [
      "text": "A void after payment needs a second person. The second person's id is recorded on the row as the approver.",
      "how_to_test": "kind is void, after_payment is true and approver_id is empty. A void before payment needs no second person."},
 ]
+# what a row outside the rule does not hold
+ENTRY_ASKED = {"TC-1": "the approver's id", "TC-2": "the original receipt number", "TC-3": "the reason code",
+               "TC-4": "the second person's id"}
 REASON_CODES = {"D1": "colleague discount", "D2": "damaged packaging", "D3": "short date", "D4": "price match",
                 "D5": "manager's goodwill"}
 RULES_DOCUMENT = {
@@ -111,10 +114,26 @@ def breaks(row: dict) -> list[str]:
     return out
 
 
+def why_within(row: dict) -> str:
+    """What a row within every rule shows, with the figure the rule turns on. breaks() finds the row within them."""
+    if row["kind"] == "refund":
+        approver = "an approver" if row["approver_id"] else "no approver"
+        return (f"it is a refund of {row['amount']:.2f} with its receipt number and {approver}, and TC-1 asks for an approver "
+                f"above {REFUND_LIMIT:.2f}")
+    if row["kind"] == "discount":
+        code = f"reason code {row['reason_code']}" if row["reason_code"] else "no reason code"
+        return (f"it is a discount of {row['discount_percent']:g} percent with {code}, and TC-3 asks for a code above "
+                f"{DISCOUNT_LIMIT:g} percent")
+    if row["after_payment"]:
+        return "it is a void after payment with the second person's id, as TC-4 asks"
+    return "it is a void before payment, and TC-4 asks for a second person after payment only"
+
+
 def _row(period: str, day: int, time: str, site_id: str, till: str, cashier: str, kind: str) -> dict:
     return {"row_id": "", "date": f"{period}-{min(day, days_in(period)):02d}", "time": time, "site_id": site_id, "till": till,
             "cashier_id": cashier, "kind": kind, "amount": 0.0, "currency": "USD", "reason": "", "approver_id": "",
-            "original_receipt": "", "sale_amount": None, "discount_percent": None, "reason_code": "", "after_payment": None}
+            "original_receipt": "", "sale_amount": None, "discount_percent": None, "reason_code": "", "after_payment": None,
+            "review": None}
 
 
 def build_tills(today: date) -> dict:

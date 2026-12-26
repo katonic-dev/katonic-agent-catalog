@@ -9,18 +9,19 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..decisions import DraftVersion, Text, applied, does_not_fit, latest_draft, refuse, who_and_when
 from ..seed_base import period_of
 from ..seed_catalogue import (ADULT_SENTENCE, ATTRIBUTES, BANNED_WORDS, IMAGES_NOTE, MAX_TAGS, MAX_WORDS, MIN_TAGS, MIN_WORDS,
                               STYLE_GUIDE)
 from ..seed_range import CATEGORIES
 from ..store import now_iso
+from . import PERIOD_RE, Drafter, Filled
 
 KEY = "catalogue"
 TITLE = "Catalogue"
 LINE = ("The online shop's product listings, the suppliers' specifications, the style guide for descriptions, new products "
         "with their image descriptions, and the shop's search log.")
 
-PERIOD_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 Category = Literal["ambient_grocery", "chilled_food", "frozen_food", "bakery", "fresh_produce", "drinks", "household",
                    "personal_care"]
 Attribute = Literal["net_quantity", "pack_size", "allergen_statement", "country_of_origin"]
@@ -33,62 +34,82 @@ SPEC_FIELDS = ("sku, specification_ref, version, issued_on, supplier_id, supplie
 
 
 class DescriptionDraft(BaseModel):
-    description: str = Field(..., min_length=1, description="The description, 40 to 80 words, in plain sentences. None of "
+    description: Filled = Field(..., min_length=1, description="The description, 40 to 80 words, in plain sentences. None of "
                              "the words the style guide rules out. An age-restricted line ends with the sentence the style "
                              "guide gives.")
-    image_tags: list[str] = Field(..., description="Three to six tags, in lower case. Each names something the image "
+    image_tags: list[Text] = Field(..., description="Three to six tags, in lower case. Each names something the image "
                                                    "descriptions say is in the picture.")
-    net_quantity: str = Field(..., description="The net quantity, exactly as the supplier's specification gives it.")
-    pack_size: str = Field(..., description="The pack size, exactly as the supplier's specification gives it.")
-    allergen_statement: str = Field(..., description="The allergen statement, copied word for word from the supplier's "
+    net_quantity: Text = Field(..., description="The net quantity, exactly as the supplier's specification gives it.")
+    pack_size: Text = Field(..., description="The pack size, exactly as the supplier's specification gives it.")
+    allergen_statement: Text = Field(..., description="The allergen statement, copied word for word from the supplier's "
                                                      "specification. Never worked out.")
-    country_of_origin: str = Field(..., description="The country of origin, exactly as the supplier's specification gives it.")
-    differences_for_the_content_lead: list[str] = Field(default_factory=list, description="Each place where an image "
+    country_of_origin: Text = Field(..., description="The country of origin, exactly as the supplier's specification gives it.")
+    differences_for_the_content_lead: list[Text] = Field(default_factory=list, description="Each place where an image "
                                                         "description and the specification disagree, in one plain "
                                                         "sentence. Empty when there is none.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class PublishBody(BaseModel):
-    published_by: str = Field(..., min_length=1, description="The content lead who publishes it. Free text.")
-    note: str = Field("", description="Optional note kept with the record.")
+    published_by: Filled = Field(..., min_length=1, description="The content lead who publishes it. Free text.")
+    note: Text = Field("", description="Optional note kept with the record.")
 
 
 class DataFinding(BaseModel):
-    sku: str = Field(..., min_length=1, description="The line, for example AG-4407.")
+    sku: Filled = Field(..., min_length=1, description="The line, for example AG-4407.")
     attribute: Attribute = Field(..., description="The attribute: net_quantity, pack_size, allergen_statement or "
                                                   "country_of_origin.")
     kind: Literal["missing", "does_not_match"] = Field(
         ..., description="missing: the listing has nothing for the attribute and the specification has a value. "
                          "does_not_match: both have a value and they differ.")
-    listing_value: str = Field("", description="What the listing shows. Empty when kind is missing.")
-    specification_value: str = Field(..., min_length=1, description="What the supplier's specification gives.")
+    listing_value: Text = Field("", description="What the listing shows. Empty when kind is missing.")
+    specification_value: Filled = Field(..., min_length=1, description="What the supplier's specification gives.")
 
 
 class DataCheck(BaseModel):
     findings: list[DataFinding] = Field(default_factory=list, description="One entry for each attribute that is missing or "
                                         "does not match. An empty list means nothing was found.")
-    category: str = Field("", description="Leave empty for a check of every listing. Give a category when the check covers one.")
-    summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    category: Text = Field("", description="Leave empty for a check of every listing. Give a category when the check covers one.")
+    summary: Text = Field("", description="A short summary in plain sentences. Optional.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class TermGroup(BaseModel):
-    name: str = Field(..., min_length=1, description="A short name for the group, in plain words.")
-    what_shoppers_seemed_to_want: str = Field(..., min_length=1, description="One plain sentence on what the shoppers "
+    name: Filled = Field(..., min_length=1, description="A short name for the group, in plain words.")
+    what_shoppers_seemed_to_want: Filled = Field(..., min_length=1, description="One plain sentence on what the shoppers "
                                               "who typed these terms seem to have wanted.")
-    terms: list[str] = Field(..., min_length=1, description="The search terms in the group, each written exactly as the "
+    terms: list[Text] = Field(..., min_length=1, description="The search terms in the group, each written exactly as the "
                                                             "search log gives it.")
 
 
 class TermsAnalysis(BaseModel):
     groups: list[TermGroup] = Field(..., min_length=1, description="The groups. Every term is in one group only.")
-    summary: str = Field("", description="A short summary in plain sentences. It proposes no change to the shop. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    summary: Text = Field("", description="A short summary in plain sentences. It proposes no change to the shop. Optional.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
+
+
+class Correction(BaseModel):
+    attribute: Attribute = Field(..., description="The attribute to correct: net_quantity, pack_size, allergen_statement or "
+                                                  "country_of_origin.")
+    new_value: Filled = Field(..., min_length=1, description="The value the supplier's specification gives, copied exactly, "
+                                                             "letter for letter.")
+    draft_version: DraftVersion = Field(..., description="The version of the latest saved data check that lists this line "
+                                                         "and attribute, as get_product_data_checks gives it.")
+    corrected_by: Filled = Field(..., min_length=1, description="The content lead who corrects the listing. Free text.")
+    note: Text = Field("", description="Optional note kept with the correction.")
 
 
 def words(text: str) -> list[str]:
     return re.findall(r"[A-Za-z0-9'°-]+", text)
+
+
+def texts_with(x: dict, value: str) -> list[str]:
+    """Which texts of a listing hold a value as words of their own: its name, its description and its image tags."""
+    if not value:
+        return []
+    found = re.compile(rf"(?<!\w){re.escape(value)}(?!\w)", re.I)
+    held = {"name": x["name"], "description": x["description"], "image_tags": " | ".join(x["image_tags"])}
+    return [field for field, text in held.items() if found.search(text)]
 
 
 def build(ctx: Ctx):
@@ -97,7 +118,7 @@ def build(ctx: Ctx):
                                   "categories, the supplier's specification for each, the style guide, a dozen new products "
                                   "and a month of the shop's search log. It holds no images: an image appears as a "
                                   "description in words. Saving a description, a data check or an analysis is a draft. A "
-                                  "content lead publishes every description.")
+                                  "content lead publishes every description and corrects a live listing.")
     st = ctx.store
     d = lambda: st.data
 
@@ -108,7 +129,7 @@ def build(ctx: Ctx):
         return x
 
     def shown(x: dict) -> dict:
-        return {k: v for k, v in x.items() if k not in ("image_descriptions", "description_drafts", "published")}
+        return {k: v for k, v in x.items() if k not in ("image_descriptions", "description_drafts", "published", "corrections")}
 
     def log_or_error(period: str) -> dict:
         log = d()["search_log"].get(period)
@@ -138,16 +159,17 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/listings/{sku}", "get_product_listing", "Get one product listing",
          f"Read one listing: {LISTING_FIELDS}; description_drafts (every saved description draft, each a version with "
-         "drafted_by, drafted_at, description, image_tags, the four attributes and differences_for_the_content_lead) and "
-         "published (who published the description and when, empty until it is published). Find line ids with "
-         "list_product_listings.")
+         "drafted_by, drafted_at, description, image_tags, the four attributes and differences_for_the_content_lead); "
+         "published (who published the description and when, empty until it is published); and corrections (each attribute a "
+         "content lead has corrected, with old_value, new_value, specification_ref, draft_version, corrected_by, "
+         "corrected_on, corrected_at and note; an empty list until one is made). Find line ids with list_product_listings.")
     def get_product_listing(sku: str = sku_p):
         return {k: v for k, v in product_or_404(sku).items() if k != "image_descriptions"}
 
     @reg(app, "get", "/specifications/{sku}", "get_supplier_specification", "Get the supplier's specification of a line",
          f"Read the supplier's specification of one line: {SPEC_FIELDS}. The specification is what the supplier has signed. "
-         "Where a listing and the specification differ, the specification is the one to go by, and a person corrects the "
-         "listing. Find line ids with list_product_listings.")
+         "Where a listing and the specification differ, the specification is the one to go by, and a content lead corrects "
+         "the listing, which record_listing_correction records. Find line ids with list_product_listings.")
     def get_supplier_specification(sku: str = sku_p):
         product_or_404(sku)
         return d()["supplier_specs"][sku]
@@ -329,5 +351,43 @@ def build(ctx: Ctx):
             item = d()["search_analyses"].setdefault(period, {"period": period, "analyses": []})
             v = st.add_draft(item, "analyses", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v, "period": period}
+
+    # ------------------------------------------------------------ the correction of a live listing
+    @reg(app, "post", "/listings/{sku}/corrections", "record_listing_correction", "Record the correction of a listing (change)",
+         "Correct one attribute of one live listing to the value the supplier's specification gives. This is a change, made "
+         "in the name of the content lead: the listing shows the specification's value, and the old value is kept under "
+         "corrections. Needs attribute, new_value, draft_version (the latest saved data check that lists this line and "
+         "attribute) and corrected_by; note is optional. The answer names, under texts_that_still_hold_the_old_value, each "
+         "text of the listing (name, description, image_tags) that still holds the old value: no operation rewrites them. An "
+         "unknown line is refused with 404. Refused with 409: the listing is not live; the attribute already agrees with "
+         "the specification, so a correction is made once; no saved data check lists this line and attribute; and a "
+         "draft_version that is not the latest check that lists them. Refused with 422: a new_value that is not exactly the "
+         "specification's.")
+    def record_listing_correction(body: Correction, sku: str = sku_p):
+        x = product_or_404(sku)
+        with st.lock:
+            spec, attribute = d()["supplier_specs"][sku], body.attribute
+            if x["status"] != "live":
+                raise refuse(f"{sku} is not live: its status is {x['status']}, and it takes its attributes when its description "
+                             "is published", "Use save_product_description first.")
+            old, right = x["attributes"][attribute], spec[attribute]
+            if old == right:
+                raise refuse(f"The {attribute} of {sku} already agrees with the supplier's specification {spec['specification_ref']}: "
+                             f"'{right}'")
+            if body.new_value != right:
+                raise does_not_fit(f"'{body.new_value}' is not the {attribute} the supplier's specification "
+                                   f"{spec['specification_ref']} gives, which is '{right}'",
+                                   "Copy the value exactly from get_supplier_specification.")
+            listed = [c for c in d()["product_data_checks"]["checks"]
+                      if any((f["sku"], f["attribute"]) == (sku, attribute) for f in c["findings"])]
+            latest_draft(listed, body.draft_version, "product data check", f"the {attribute} of {sku}", "save_product_data_check")
+            x["attributes"][attribute] = right
+            correction = who_and_when(st, "corrected", body.corrected_by, attribute=attribute, old_value=old, new_value=right,
+                                      specification_ref=spec["specification_ref"], draft_version=body.draft_version,
+                                      note=body.note)
+            x["corrections"].append(correction)
+            st.save()
+            return applied("corrected", correction=correction, texts_that_still_hold_the_old_value=texts_with(x, old),
+                           listing=shown(x))
 
     return app

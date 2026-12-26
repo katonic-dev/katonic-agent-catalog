@@ -50,7 +50,7 @@ def test_an_event_belongs_to_the_system_that_holds_what_arrived(client, store):
 
     r = post(client, "/admin/reset/foodsafety")
     assert r["put_back"] == ["fs_records", "fs_reviews"]
-    assert len(store.data["fs_records"]) == 6 and len(store.data["supplier_invoices"]) == 7
+    assert len(store.data["fs_records"]) == 7 and len(store.data["supplier_invoices"]) == 7
     # the same arrival comes again, because the count of foodsafety arrivals went back
     assert post(client, "/admin/simulate/food-safety-records")["item_id"] == "R-071:2026-10"
 
