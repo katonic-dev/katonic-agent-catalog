@@ -273,6 +273,63 @@ def test_a_renewal_that_costs_more_waits_for_the_finance_manager(client, store):
     reset(client, store)
 
 
+def test_a_dearer_renewal_is_refused_by_the_finance_manager_and_goes_back(client, store):
+    brief(client, "RNW-8508")
+    no, again = {"reason": "The price rose by a tenth."}, {"reason": "The vendor gives no lower price."}
+    refused(store, lambda: renewal(client, "RNW-8508", FINANCE, "refuse", **no), "By IT-AU-32 it is held by the contract owner")
+    refused(store, lambda: renewal(client, "RNW-8508", OWNER7, "refuse", **no), "No approval of RNW-8508 waits for the IT finance manager")
+    assert renewal(client, "RNW-8508", OWNER7)[0] == 200
+    refused(store, lambda: renewal(client, "RNW-8508", OWNER7, "refuse", **no), "nobody gives two approvals")
+    refused(store, lambda: renewal(client, "RNW-8508", IT, "refuse", **no), "it is held by the IT finance manager")
+    refused(store, lambda: renewal(client, "RNW-8508", FINANCE, "refuse"), "to refuse needs a reason", status=422)
+    refused(store, lambda: renewal(client, "RNW-8508", FINANCE, "refuse", seats=12, **no), "no seats to renew", status=422)
+    status, body = renewal(client, "RNW-8508", FINANCE, "refuse", **no)
+    assert status == 200 and body["applied"] is True and "goes back to the contract owner" in body["message"], body
+    assert body["decision"] == {
+        "decision": "refuse", "decided_by": FINANCE, "decided_on": TODAY, "as": "IT finance manager", "rule_ids": ["IT-AU-32", "IT-RN-5"],
+        "draft_version": 1, "reason": no["reason"], "note": None, "seats": 12, "cost_of_the_term_before": 720.0, "cost_of_the_new_term": 792.0}
+    after = review(client, RENEWAL.format("RNW-8508", "review"))
+    assert after["status"] == "sent back to the contract owner" and "decision" not in after
+    assert [(a["decision"], a["decided_by"]) for a in after["approvals"]] == [("renew", OWNER7), ("refuse", FINANCE)]
+    # the finance manager does not decide in the owner's place, and the owner answers the refusal
+    refused(store, lambda: renewal(client, "RNW-8508", FINANCE, "refuse", **no), "it is held by the contract owner")
+    refused(store, lambda: renewal(client, "RNW-8508", FINANCE), "it is held by the contract owner")
+    refused(store, lambda: renewal(client, "RNW-8508", OWNER7), "refused by Ythan Carne (EMP-3614) on 30 Nov 2026", "takes a reason")
+    assert renewal(client, "RNW-8508", OWNER7, **again)[1]["renewal"]["status"] == "awaiting the IT finance manager"
+    assert renewal(client, "RNW-8508", FINANCE)[1]["renewal"]["status"] == "renewed"
+    refused(store, lambda: renewal(client, "RNW-8508", FINANCE, "refuse", **no), "already recorded")
+    reset(client, store)
+    brief(client, "RNW-8508")
+    assert renewal(client, "RNW-8508", OWNER7)[0] == 200 and renewal(client, "RNW-8508", FINANCE, "refuse", **no)[0] == 200
+    assert renewal(client, "RNW-8508", OWNER7, "end", reason="It costs too much.")[1]["renewal"]["status"] == "not renewed"
+    refused(store, lambda: renewal(client, "RNW-8508", OWNER7, **again), "already recorded")
+
+
+def test_after_a_refusal_fewer_seats_that_cost_no_more_need_no_second_approval(client, store):
+    brief(client, "RNW-8507")
+    assert renewal(client, "RNW-8507", OWNER7, seats=13, reason="One person joins in January.")[0] == 200
+    assert renewal(client, "RNW-8507", FINANCE, "refuse", reason="No one joins in January.")[0] == 200
+    status, body = renewal(client, "RNW-8507", OWNER7, seats=12, reason="The seats in use are enough.")
+    assert status == 200 and body["renewal"]["status"] == "renewed" and body["decision"]["decided_by"] == OWNER7
+    reset(client, store)
+
+
+def test_a_contract_is_ended_after_its_notice_date_though_no_seat_is_lowered(client, store):
+    why = {"reason": "The finance team signs on paper."}
+    brief(client, "RNW-8505")
+    refused(store, lambda: renewal(client, "RNW-8505", IT, seats=24, **why), "for 24 seats, fewer than the 25 bought (IT-RN-4)")
+    refused(store, lambda: renewal(client, "RNW-8505", "EMP-3059", "end", **why), "By IT-AU-33 it is held by the IT manager")
+    status, body = renewal(client, "RNW-8505", IT, seats=25, **why)
+    assert status == 200
+    status, body = renewal(client, "RNW-8505", FINANCE, "refuse", **why)
+    assert status == 200 and body["renewal"]["status"] == "sent back to the IT manager"
+    status, body = renewal(client, "RNW-8505", IT, "end", **why)
+    assert status == 200 and body["renewal"]["status"] == "not renewed" and body["decision"]["rule_ids"] == ["IT-AU-33"]
+    words = store.data["as_authority_rules"]["IT-AU-33"]["words"]
+    assert "ends the contract" in words and "the seats are not lowered" in words
+    reset(client, store)
+
+
 def test_the_notice_date_is_in_time_and_the_day_after_is_the_it_managers(client, store):
     brief(client, "RNW-8510")
     assert renewal(client, "RNW-8510", OWNER12)[0] == 200
@@ -382,12 +439,19 @@ def test_the_cases_stand_on_other_dates(day):
             brief(client, ident)
         assert renewal(client, "RNW-8507", OWNER7)[1]["renewal"]["status"] == "renewed"
         assert renewal(client, "RNW-8508", OWNER7)[1]["renewal"]["status"] == "awaiting the IT finance manager"
+        no = {"reason": "The price rose by a tenth."}
+        assert renewal(client, "RNW-8508", FINANCE, "refuse", **no)[1]["renewal"]["status"] == "sent back to the contract owner"
+        assert renewal(client, "RNW-8508", OWNER7, **no)[1]["renewal"]["status"] == "awaiting the IT finance manager"
         assert renewal(client, "RNW-8508", FINANCE)[1]["renewal"]["status"] == "renewed"
         assert renewal(client, "RNW-8510", OWNER12)[1]["renewal"]["status"] == "renewed"
         refused(store, lambda: renewal(client, "RNW-8509", OWNER12), "IT-AU-33")
         assert renewal(client, "RNW-8509", IT, reason="The plant plans its work in it.")[1]["renewal"]["status"] == "renewed"
         assert client.post("/admin/reset/assets", headers=H).status_code == 200
         assert store.data == build_all(today)
+        for ident in ("RNW-8505", "RNW-8509"):
+            brief(client, ident)
+        refused(store, lambda: renewal(client, "RNW-8505", IT, seats=24, **no), "fewer than the 25 bought (IT-RN-4)")
+        assert renewal(client, "RNW-8509", IT, "end", **no)[1]["renewal"]["status"] == "not renewed"
 
 
 def test_no_case_of_an_agent_moves_with_the_records_of_this_part(client, store):

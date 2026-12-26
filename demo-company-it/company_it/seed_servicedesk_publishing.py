@@ -22,9 +22,10 @@ RULES = [
      None),
     ("IT-AU-16", "A problem record",
      "The problem manager opens a problem record, adds incidents to an open one, or decides that none "
-     "is opened. (ITP-19)",
+     "is opened. (ITP-19) Where the problem rules are silent, the IT manager decides, and gives a reason.",
      "open_problem_record", ["open", "add", "none"],
-     [{"as": "problem manager", "who": "EMP-3608"}],
+     [{"as": "problem manager", "who": "EMP-3608"},
+      {"as": "IT manager", "who": "EMP-3018", "when": "the problem rules are silent"}],
      None),
     ("IT-AU-17", "An update on a major incident",
      "The major incident manager who runs the incident sends the update to the people affected. "

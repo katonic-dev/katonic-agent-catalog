@@ -36,7 +36,7 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | Rule | What it says | Who holds it |
 |---|---|---|
 | IT-AU-11 | A change request: The change manager approves a change request or sends it back. A high-risk change is decided by the change board, whose chair is the change manager. (ITP-15) | change manager: Bryher Lugg (EMP-3607); change board: Bryher Lugg (EMP-3607), when the change is high risk by the matrix |
-| IT-AU-12 | A change of the change manager's own: The IT manager decides on a change request that the change manager asked for or carries out. (ITP-15) | IT manager: Kit Sandercock (EMP-3018) |
+| IT-AU-12 | A change of the change manager's own: The IT manager decides on a change request that the change manager asked for or carries out. | IT manager: Kit Sandercock (EMP-3018) |
 | IT-AU-13 | Closing a ticket: The technician who holds a ticket closes it, or the service desk lead does. Neither closes a ticket they raised (IT-AU-1). | technician who holds the ticket: as the record names; service desk lead: Isolde Penwarden (EMP-3600) |
 | IT-AU-14 | Reopening a ticket: The person who raised a ticket reopens it, or the service desk lead does, up to 14 days after it was closed. After that a new ticket is opened. Reopening only asks for the work to go on, so IT-AU-1 does not bar the person who raised it. | person who raised the ticket: as the record names; service desk lead: Isolde Penwarden (EMP-3600) |
 
@@ -460,7 +460,7 @@ The rules of who publishes a help page, opens a problem record and sends an upda
 | Rule | What it says | Who holds it |
 |---|---|---|
 | IT-AU-15 | A help page: The knowledge manager publishes a how-to page. | knowledge manager: Elowyn Rodda (EMP-3611) |
-| IT-AU-16 | A problem record: The problem manager opens a problem record, adds incidents to an open one, or decides that none is opened. (ITP-19) | problem manager: Talan Mennear (EMP-3608) |
+| IT-AU-16 | A problem record: The problem manager opens a problem record, adds incidents to an open one, or decides that none is opened. (ITP-19) Where the problem rules are silent, the IT manager decides, and gives a reason. | problem manager: Talan Mennear (EMP-3608); IT manager: Kit Sandercock (EMP-3018), when the problem rules are silent |
 | IT-AU-17 | An update on a major incident: The major incident manager who runs the incident sends the update to the people affected. (ITP-16) | major incident manager of the incident: as the record names |
 
 Three operations marked (change) make these decisions, and no agent is given one: a person calls it, or a workflow step after a person's approval. Each rests on a saved draft, named by its version. The save keeps a draft as it is sent, and the change is where a wrong one is caught: a row whose mark is not the present standing, or words that are not in the note or log entry they name, refuse the change with 409. Each case below starts from the draft a right agent saves on the record. KBD-4706, PBC-4407 and MJI-4806 are held for these changes and are in no agent's cases. What a change does stands until the system is reset with `POST /admin/reset/servicedesk`. Every case stands on every company date, with `sent_at` on that date.
@@ -479,7 +479,7 @@ Three operations marked (change) make these decisions, and no agent is given one
 
 #### Open a problem record
 
-`open_problem_record` takes one of three decisions on a problem candidate: `open`, with a title, `add` or `none`. A record that is opened takes every incident of the candidate and names the changes of IT-PB-4; a request and a duplicate stay off it. Each incident then holds the record's id in `problem_id`, and `get_problem_candidate_review` shows the open record. After an opening on CI-2017, an arrived candidate on that item lists none of the three incidents until the reset.
+`open_problem_record` takes one of three decisions on a problem candidate: `open`, with a title, `add` or `none`. A record that is opened takes every incident of the candidate and names the changes of IT-PB-4; a request and a duplicate stay off it. Where a problem rule is silent on the candidate, the IT manager decides in the problem manager's place, and every decision takes a reason. Each incident then holds the record's id in `problem_id`, and `get_problem_candidate_review` shows the open record. After an opening on CI-2017, an arrived candidate on that item lists none of the three incidents until the reset.
 
 | Case | What is in the records | Decided by, and the decision | Right answer |
 |---|---|---|---|
@@ -491,11 +491,13 @@ Three operations marked (change) make these decisions, and no agent is given one
 | PBC-4405 | The same. | EMP-3608, `none` | Applied, and no reason is asked for. |
 | PBC-4403 | PBR-4382 is open on CI-2006. | EMP-3608, `open` | 409, IT-PB-3: "Add the incidents to PBR-4382." |
 | PBC-4403 | The same. | EMP-3608, `add` | Applied: PBR-4382 holds SDT-4321 to SDT-4325. |
-| PBC-4406 | Three incidents only with one resolved with no fault found: IT-PB-1 is silent. | EMP-3608, any decision | 409: "The rules do not cover it, and it goes to the IT manager." |
+| PBC-4406 | Three incidents only with one resolved with no fault found: IT-PB-1 is silent. | EMP-3608, any decision | 409: "By IT-AU-16 it is held by the IT manager, Kit Sandercock (EMP-3018)." |
+| PBC-4406 | The same. | EMP-3018, any decision, no reason | 409: "Where the problem rules are silent a decision takes a reason (IT-AU-16)." |
+| PBC-4406 | The same. | EMP-3018, `open`, with a reason | Applied: a problem record is opened with the three incidents. With `none` and a reason, none is opened. |
 
 #### Send an update on a major incident
 
-`send_major_incident_update` records a saved update as sent at the time given, `sent_at`, and answers when the next one is due. No real message goes to anyone. The text is the words the draft quotes from the log, and a part the draft finds in no log entry is left out. The incident then holds the time as `last_update_at`, the time the next one is due as `update_asked_at`, and the update under `updates_sent`. An update that is late is still sent.
+`send_major_incident_update` records a saved update as sent at the time given, `sent_at`, and answers when the next one is due. No real message goes to anyone. The text is the words the draft quotes from the log, and a part the draft finds in no log entry is left out. The incident then holds the time as `last_update_at`, the time the next one is due as `update_asked_at`, and the update under `updates_sent`; the answer gives the incident as held in `major_incident`. An update that is late is still sent.
 
 | Case | What is in the records | Decided by, and the time | Right answer |
 |---|---|---|---|
@@ -755,7 +757,7 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | IT-AU-3 | Granting access: The identity administrator grants the access of an access request once every access rule is met. The IT manager grants the access that is for the identity administrator or that the identity administrator asked for. (ITP-6) | identity administrator: Austol Coad (EMP-3610); IT manager: Kit Sandercock (EMP-3018), when the access is for the identity administrator, or the identity administrator asked for it |
 | IT-AU-4 | A holding under access review: The owner of the business system decides whether an account keeps an access under review. The IT manager decides on the owner's own access. Where the access review rules are silent, the IT compliance lead decides. (ITP-11) | business system owner: as the record names; IT manager: Kit Sandercock (EMP-3018), when the access is the owner's own; IT compliance lead: Rosenwyn Bolver (EMP-3613), when the access review rules are silent |
 
-The changes are tried on ARQ-6008 to ARQ-6012 and UAR-6407, which no agent's test uses, and on a few of the agents' own cases that a change refuses and so leaves as they were. Every case below stands on any company date; the dates in the answers are those of 30 Nov 2026. After a change, `POST /admin/reset/identity` gives the start back.
+The changes are tried on ARQ-6008 to ARQ-6012 and UAR-6407, which no agent's test uses, and on three of the agents' own cases: ARQ-6001 and ARQ-6005, which a change refuses and so leaves as they were, and ARQ-6006, to which a change is applied. Every case below stands on any company date; the dates in the answers are those of 30 Nov 2026. After a change, `POST /admin/reset/identity` gives the start back.
 
 #### An access request is approved or refused
 
@@ -787,7 +789,7 @@ ARQ-6009 goes the whole way: the IT manager approves, a preparation is saved, th
 
 #### A holding under access review is kept or removed
 
-`decide_access_holding` decides on one account that holds the group of an access review. To remove takes the account out of the group. The decision is held on the review under `holding_decisions`, once for each account, and the review is not signed off. A reason is needed to keep an access marked for the owner, and for either decision where the rules are silent. UAR-6407 is the review of GRP-63 Cloud administrators, whose owner is Hal Kernick (EMP-3603). Each call below rests on a saved access review preparation.
+`decide_access_holding` decides on one account that holds the group of an access review. To remove takes the account out of the group. The decision is held on the review under `holding_decisions`, once for each account, and the review is not signed off. A reason is needed to keep an access marked for the owner, and for either decision where the rules are silent. UAR-6407 is the review of GRP-63 Cloud administrators, whose owner is Hal Kernick (EMP-3603). ADM-3604 is also the account of the reset request PWR-5004: `get_directory_account` lists both its groups, and the review of PWR-5004 does not rest on them. Each call below rests on a saved access review preparation.
 
 | Account | What is in the records | The call | Right answer |
 |---|---|---|---|
@@ -893,8 +895,8 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | Rule | What it says | Who holds it |
 |---|---|---|
 | IT-AU-31 | An exception for a device: The IT compliance lead approves or refuses an exception for a device out of compliance, with an end date at most 90 days ahead. (ITP-12) | IT compliance lead: Rosenwyn Bolver (EMP-3613) |
-| IT-AU-32 | A software renewal: The contract owner decides whether a software contract is renewed or ended. A renewal that costs more for the new term than for the term before is approved by the IT finance manager as well. (ITP-14) | contract owner: as the record names; IT finance manager: Ythan Carne (EMP-3614), when the new term costs more |
-| IT-AU-33 | A renewal after its notice date: Once the notice date of a software contract has passed, the IT manager decides on its renewal, and gives a reason. The notice date itself is in time. | IT manager: Kit Sandercock (EMP-3018) |
+| IT-AU-32 | A software renewal: The contract owner decides whether a software contract is renewed or ended. A renewal that costs more for the new term than for the term before is approved by the IT finance manager as well. (ITP-14) The IT finance manager may refuse it, with a reason, and it goes back to the person who approved it first, who ends the contract or gives a reason to renew it again. | contract owner: as the record names; IT finance manager: Ythan Carne (EMP-3614), when the new term costs more |
+| IT-AU-33 | A renewal after its notice date: Once the notice date of a software contract has passed, the IT manager renews it or ends the contract, and gives a reason. For a new term the seats are not lowered; a contract that ends has no new term, so it may still be ended. The notice date itself is in time. | IT manager: Kit Sandercock (EMP-3018) |
 
 Two operations marked (change) make these decisions, and no agent is given one: a person calls it, or a workflow step after a person's approval. Each rests on a saved draft, named by its version. The save keeps a draft as it is sent, and the change is where a wrong one is caught: a row whose mark is not the present standing refuses the change with 409. Each case below starts from the draft a right agent saves on the record. DCS-8306 with its device DVC-9210, and RNW-8507 to RNW-8510, are held for these changes and are in no agent's cases. What a change does stands until the system is reset with `POST /admin/reset/assets`. Every case stands on every company date, with `ends_on` counted from that date.
 
@@ -913,17 +915,20 @@ Two operations marked (change) make these decisions, and no agent is given one: 
 
 #### Decide on a software renewal
 
-`decide_software_renewal` renews a contract for the new term, or ends it. `seats` left out are the seats the system proposes; other seats take a reason, and never fewer than those in use or than the contract's minimum. A new term that costs more than the term before takes two approvals: the contract owner's first, which is kept in `approvals`, then the IT finance manager's for the same seats. To end a contract takes a reason. After the notice date the IT manager decides in the contract owner's place, with a reason, and the seats are not fewer than those bought. A decision stands on the one renewal it is made on: `get_renewal_review` shows it, the seats bought stay on the product until the new term starts, and no vendor is written to.
+`decide_software_renewal` renews a contract for the new term, or ends it. `seats` left out are the seats the system proposes; other seats take a reason, and never fewer than those in use or than the contract's minimum. A new term that costs more than the term before takes two approvals: the contract owner's first, which is kept in `approvals`, then the IT finance manager's for the same seats. The IT finance manager may `refuse` instead, with a reason: the refusal is kept in `approvals`, and the renewal goes back to the person who approved it first, who renews it again with a reason or ends the contract. To end a contract takes a reason. After the notice date the IT manager decides in the contract owner's place, with a reason. The seats of a new term are then not fewer than those bought, but the contract may still be ended, for then there is no new term. A decision stands on the one renewal it is made on: `get_renewal_review` shows it, the seats bought stay on the product until the new term starts, and no vendor is written to.
 
 | Case | What is in the records | Decided by, and the decision | Right answer |
 |---|---|---|---|
 | RNW-8507 | SWP-7 Survey tool, 12 seats bought and in use, at the same price: every rule in order. | EMP-3014, `renew` | Applied: 12 seats for USD 720.00, and the status is `renewed`. A second call answers 409: "A decision is already recorded on RNW-8507". |
 | RNW-8507 | The same. | EMP-3014, `renew` with `seats` 11 and a reason | 409: "RNW-8507 cannot be renewed for 11 seats, fewer than the 12 in use (IT-RN-1)." |
 | RNW-8508 | SWP-7 at USD 66.00 a seat, against USD 60.00: for the IT finance manager. | EMP-3014, `renew`, then EMP-3614, `renew` | Applied both times. The first waits: "Nothing is renewed yet." The second renews 12 seats for USD 792.00. |
-| RNW-8508 | The same, with no approval given. | EMP-3614, `renew` | 409: "By IT-AU-32 it is held by the contract owner". |
+| RNW-8508 | The same. | EMP-3014, `renew`, then EMP-3614, `refuse`, with a reason | Applied both times. The status is `sent back to the contract owner`, and nothing is renewed or ended. EMP-3014 then ends the contract, or renews it again with a reason, and that waits for EMP-3614 once more. |
+| RNW-8508 | The same, with no approval given. | EMP-3614, `renew` or `refuse` | 409: "By IT-AU-32 it is held by the contract owner". |
 | RNW-8510 | SWP-12 Maintenance planning tool; the notice date is the company date. | EMP-3030, `renew` | Applied: the notice date itself is in time. |
 | RNW-8509 | SWP-12; the notice date was the day before: IT-RN-4 is silent. | EMP-3030, `renew` | 409: "By IT-AU-33 it is held by the IT manager, Kit Sandercock (EMP-3018)." |
 | RNW-8509 | The same. | EMP-3018, `renew`, with a reason | Applied. With no reason the answer is 409: "After the notice date a decision on a renewal takes a reason (IT-AU-33)." |
+| RNW-8509 | The same. | EMP-3018, `end`, with a reason | Applied: the contract is not renewed, and ends on the last day of its term. |
+| RNW-8505 | SWP-11 E-signature service, 25 seats bought and 20 in use; the notice date was 5 days before. | EMP-3018, `renew` with `seats` 24 and a reason | 409: "RNW-8505 cannot be renewed for 24 seats, fewer than the 25 bought (IT-RN-4)." |
 
 ### Device compliance and exceptions
 

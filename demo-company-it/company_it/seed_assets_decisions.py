@@ -24,14 +24,16 @@ RULES = [
     ("IT-AU-32", "A software renewal",
      "The contract owner decides whether a software contract is renewed or ended. A renewal that costs "
      "more for the new term than for the term before is approved by the IT finance manager as well. "
-     "(ITP-14)",
-     "decide_software_renewal", ["renew", "end"],
+     "(ITP-14) The IT finance manager may refuse it, with a reason, and it goes back to the person who "
+     "approved it first, who ends the contract or gives a reason to renew it again.",
+     "decide_software_renewal", ["renew", "end", "refuse"],
      [{"as": "contract owner", "who": "contract_owner_id of as_software_renewal of product_id"},
       {"as": "IT finance manager", "who": "EMP-3614", "when": "the new term costs more"}],
      None),
     ("IT-AU-33", "A renewal after its notice date",
-     "Once the notice date of a software contract has passed, the IT manager decides on its renewal, "
-     "and gives a reason. The notice date itself is in time.",
+     "Once the notice date of a software contract has passed, the IT manager renews it or ends the "
+     "contract, and gives a reason. For a new term the seats are not lowered; a contract that ends has no "
+     "new term, so it may still be ended. The notice date itself is in time.",
      "decide_software_renewal", ["renew", "end"],
      [{"as": "IT manager", "who": "EMP-3018"}],
      None),

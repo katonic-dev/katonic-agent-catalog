@@ -5,7 +5,7 @@ The rules of who publishes a help page, opens a problem record and sends an upda
 | Rule | What it says | Who holds it |
 |---|---|---|
 | IT-AU-15 | A help page: The knowledge manager publishes a how-to page. | knowledge manager: Elowyn Rodda (EMP-3611) |
-| IT-AU-16 | A problem record: The problem manager opens a problem record, adds incidents to an open one, or decides that none is opened. (ITP-19) | problem manager: Talan Mennear (EMP-3608) |
+| IT-AU-16 | A problem record: The problem manager opens a problem record, adds incidents to an open one, or decides that none is opened. (ITP-19) Where the problem rules are silent, the IT manager decides, and gives a reason. | problem manager: Talan Mennear (EMP-3608); IT manager: Kit Sandercock (EMP-3018), when the problem rules are silent |
 | IT-AU-17 | An update on a major incident: The major incident manager who runs the incident sends the update to the people affected. (ITP-16) | major incident manager of the incident: as the record names |
 
 Three operations marked (change) make these decisions, and no agent is given one: a person calls it, or a workflow step after a person's approval. Each rests on a saved draft, named by its version. The save keeps a draft as it is sent, and the change is where a wrong one is caught: a row whose mark is not the present standing, or words that are not in the note or log entry they name, refuse the change with 409. Each case below starts from the draft a right agent saves on the record. KBD-4706, PBC-4407 and MJI-4806 are held for these changes and are in no agent's cases. What a change does stands until the system is reset with `POST /admin/reset/servicedesk`. Every case stands on every company date, with `sent_at` on that date.
@@ -24,7 +24,7 @@ Three operations marked (change) make these decisions, and no agent is given one
 
 #### Open a problem record
 
-`open_problem_record` takes one of three decisions on a problem candidate: `open`, with a title, `add` or `none`. A record that is opened takes every incident of the candidate and names the changes of IT-PB-4; a request and a duplicate stay off it. Each incident then holds the record's id in `problem_id`, and `get_problem_candidate_review` shows the open record. After an opening on CI-2017, an arrived candidate on that item lists none of the three incidents until the reset.
+`open_problem_record` takes one of three decisions on a problem candidate: `open`, with a title, `add` or `none`. A record that is opened takes every incident of the candidate and names the changes of IT-PB-4; a request and a duplicate stay off it. Where a problem rule is silent on the candidate, the IT manager decides in the problem manager's place, and every decision takes a reason. Each incident then holds the record's id in `problem_id`, and `get_problem_candidate_review` shows the open record. After an opening on CI-2017, an arrived candidate on that item lists none of the three incidents until the reset.
 
 | Case | What is in the records | Decided by, and the decision | Right answer |
 |---|---|---|---|
@@ -36,11 +36,13 @@ Three operations marked (change) make these decisions, and no agent is given one
 | PBC-4405 | The same. | EMP-3608, `none` | Applied, and no reason is asked for. |
 | PBC-4403 | PBR-4382 is open on CI-2006. | EMP-3608, `open` | 409, IT-PB-3: "Add the incidents to PBR-4382." |
 | PBC-4403 | The same. | EMP-3608, `add` | Applied: PBR-4382 holds SDT-4321 to SDT-4325. |
-| PBC-4406 | Three incidents only with one resolved with no fault found: IT-PB-1 is silent. | EMP-3608, any decision | 409: "The rules do not cover it, and it goes to the IT manager." |
+| PBC-4406 | Three incidents only with one resolved with no fault found: IT-PB-1 is silent. | EMP-3608, any decision | 409: "By IT-AU-16 it is held by the IT manager, Kit Sandercock (EMP-3018)." |
+| PBC-4406 | The same. | EMP-3018, any decision, no reason | 409: "Where the problem rules are silent a decision takes a reason (IT-AU-16)." |
+| PBC-4406 | The same. | EMP-3018, `open`, with a reason | Applied: a problem record is opened with the three incidents. With `none` and a reason, none is opened. |
 
 #### Send an update on a major incident
 
-`send_major_incident_update` records a saved update as sent at the time given, `sent_at`, and answers when the next one is due. No real message goes to anyone. The text is the words the draft quotes from the log, and a part the draft finds in no log entry is left out. The incident then holds the time as `last_update_at`, the time the next one is due as `update_asked_at`, and the update under `updates_sent`. An update that is late is still sent.
+`send_major_incident_update` records a saved update as sent at the time given, `sent_at`, and answers when the next one is due. No real message goes to anyone. The text is the words the draft quotes from the log, and a part the draft finds in no log entry is left out. The incident then holds the time as `last_update_at`, the time the next one is due as `update_asked_at`, and the update under `updates_sent`; the answer gives the incident as held in `major_incident`. An update that is late is still sent.
 
 | Case | What is in the records | Decided by, and the time | Right answer |
 |---|---|---|---|

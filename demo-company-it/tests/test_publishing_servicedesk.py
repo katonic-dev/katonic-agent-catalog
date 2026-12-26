@@ -129,7 +129,9 @@ CASES = [  # record, body, the words of the refusal, or None where it is applied
     ("PBC-4403", ADD, None),
     ("PBC-4407", ADD, "No problem record is open on CI-2017 Sign-in service."),
     ("PBC-4407", NONE, "To decide on none needs a reason."),
-    ("PBC-4406", NONE, "The rules do not cover it, and it goes to the IT manager."),
+    ("PBC-4406", NONE, "it is held by the IT manager, Kit Sandercock (EMP-3018)."),
+    ("PBC-4406", {**NONE, "decided_by": "EMP-3018"}, "Where the problem rules are silent a decision takes a reason (IT-AU-16)."),
+    ("PBC-4406", {**OPEN, "decided_by": "EMP-3018", "reason": "The server stopped three times."}, None),
     ("PBC-4407", {**OPEN, "decided_by": "EMP-3603"}, "it is held by the problem manager, Talan Mennear (EMP-3608)."),
     ("MJI-4806", sending(), None),
     ("MJI-4806", sending("10:01"), None),
@@ -349,7 +351,28 @@ def test_none_needs_a_reason_only_where_a_rule_calls_for_a_record(desk):
     assert store_of(desk).data["sd_problems"] == build_all(DAY)["sd_problems"]
     save(desk, "PBC-4406")
     for body in (OPEN, ADD, {**NONE, "reason": "The vendor has the fault in hand."}):
-        refused(desk, "PBC-4406", body, "IT-PB-1 is silent on PBC-4406")
+        refused(desk, "PBC-4406", body, "By IT-AU-16 it is held by the IT manager, Kit Sandercock (EMP-3018).", "IT-PB-1 is silent on PBC-4406")
+
+
+def test_the_it_manager_decides_with_a_reason_where_the_problem_rules_are_silent(desk):
+    mine = {"decided_by": "EMP-3018", "reason": "The server stopped three times."}
+    save(desk, "PBC-4407")  # a rule calls for a record, so it is the problem manager's
+    refused(desk, "PBC-4407", {**OPEN, **mine}, "it is held by the problem manager, Talan Mennear (EMP-3608).")
+    for ident in ("PBC-4406", "PBC-4902"):
+        if ident == "PBC-4902":
+            assert [desk.post("/admin/simulate/problem-candidate", headers=H).json()["item_id"] for _ in range(2)][-1] == ident
+        save(desk, ident)
+        for body in (OPEN, NONE, {**OPEN, "reason": "\u3164"}):
+            refused(desk, ident, {**body, "decided_by": "EMP-3018"}, "takes a reason (IT-AU-16)", f"IT-PB-1 is silent on {ident}")
+        refused(desk, ident, {**ADD, **mine}, "There is nothing to add to.")
+        made = applied(desk, ident, {**NONE, **mine})["decision"]
+        assert made["as"] == "IT manager" and made["reason"] == mine["reason"]
+        refused(desk, ident, {**NONE, **mine}, "A decision is already recorded on")
+    assert desk.post("/admin/reset", headers=H).status_code == 200 and store_of(desk).data == build_all(DAY)
+    save(desk, "PBC-4406")
+    record = applied(desk, "PBC-4406", {**OPEN, **mine})["problem_record"]
+    assert record["opened_by"] == "EMP-3018" and record["incident_ids"] == ["SDT-4351", "SDT-4352", "SDT-4353"]
+    reset(desk)
 
 
 def test_a_title_is_given_to_open_and_only_then(desk):
@@ -369,6 +392,9 @@ def test_an_update_is_in_time_at_exactly_an_hour_and_late_a_minute_after(desk):
     r = get(desk, "major-incidents/MJI-4806/update-question")
     assert r["last_update_at"] == f"{TODAY}T10:00" and r["update_asked_at"] == f"{TODAY}T11:00" and r["status"] == "open"
     assert r["updates_sent"] == [answer["decision"]]
+    held = answer["major_incident"]
+    assert held == {k: v for k, v in store_of(desk).data["sd_major_incidents"]["MJI-4806"].items() if k != "update_drafts"}
+    assert held["last_update_at"] == f"{TODAY}T10:00" and held["updates_sent"] == [answer["decision"]] and "update_drafts" not in held
     assert get(desk, "major-incidents/MJI-4806/update-drafts")["items"][0]["sent_at"] == f"{TODAY}T10:00"
     save(desk, "MJI-4806")  # the next one
     refused(desk, "MJI-4806", sending("09:59", draft_version=2), "The last update on MJI-4806 went out on 30 Nov 2026 at 10:00")
