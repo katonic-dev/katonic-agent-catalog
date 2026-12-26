@@ -30,7 +30,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_cases_visits import ACTION_KINDS, STANDARD_CLOSE, case_record
 from ..seed_common import add_working_days, long_date, working_days_after
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, join
 
 FIELD = "note_drafts"
@@ -68,7 +68,7 @@ def _plain(text) -> str:
 def quote_is_in(turn: dict, quote: str) -> bool:
     """A quote is in a turn when the turn's text holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(turn.get("text"))
+    return says_something(bare) and bare in _plain(turn.get("text"))
 
 
 def _number(word: str) -> int | None:

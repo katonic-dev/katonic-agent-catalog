@@ -31,7 +31,7 @@ from ..seed_registry import resident_of
 from .cases_inbox import millimetres
 from .cases_information import read_date
 from .cases_rulings import DOTS, QUOTE_ENDS, plain
-from .given_text import DraftedBy
+from .given_text import DraftedBy, says_something
 from .licensing_shared import join
 
 UPDATE_ID = re.compile(r"^(REQ-\d+)(?:/(\d+))?$")
@@ -45,7 +45,7 @@ def _bare(text) -> str:
 
 def _in_any(words: str, texts: list[str]) -> bool:
     bare = _bare(words)
-    return bool(bare) and any(bare in plain(t) for t in texts)
+    return says_something(bare) and any(bare in plain(t) for t in texts)
 
 
 def _figure(text) -> float | None:
@@ -255,7 +255,7 @@ def register(app, ctx: Ctx) -> None:
                 faults.append("the words hold three dots, so they are not one unbroken run of the source")
             else:
                 bare = _bare(p.words)
-                found_in = next((name for name, text in fields if bare and bare in plain(text)), None)
+                found_in = next((name for name, text in fields if says_something(bare) and bare in plain(text)), None)
                 if found_in is None:
                     faults.append(f"the words are not in {sid} letter for letter")
         return {"source_id": sid, "words": p.words, "words_found": found_in is not None, "found_in": found_in,
@@ -280,7 +280,7 @@ def register(app, ctx: Ctx) -> None:
                 break
         if found_in is None:
             quoted = [p["words"] for p in passages if p["may_be_used"]]
-            if any(words.lower() in plain(q).lower() for q in quoted):
+            if says_something(words) and any(words.lower() in plain(q).lower() for q in quoted):
                 found_in = "the words of a passage checked in this call"
         if found_in is None and not faults:
             faults.append(f"{words} is not one of the system's figures for the requests checked, and is in no passage "

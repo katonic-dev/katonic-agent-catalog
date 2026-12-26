@@ -29,7 +29,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date
 from ..seed_registry import premises_of
 from .cases_review import read_page_date
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import join, same_date_months_before
 
 QUOTE_ENDS = " .,;:!?\"'"
@@ -113,7 +113,7 @@ def text_parts(item: dict) -> list[str]:
 
 def quote_is_in(item: dict, quote: str) -> bool:
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in text_parts(item))
+    return says_something(bare) and any(bare in part for part in text_parts(item))
 
 
 def licence_file(data: dict, lic: dict) -> dict:

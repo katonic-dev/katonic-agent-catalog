@@ -28,7 +28,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_cases import NONE_MATCH, day_counted_from, route
 from ..seed_common import long_date, long_time
 from ..seed_registry import premises_of, resident_of, vulnerability_of
-from .given_text import DraftedBy, NeededText, SignedFigure
+from .given_text import DraftedBy, NeededText, SignedFigure, says_something
 from .licensing_shared import clean_proposal, flat, join, words
 
 FIELD = "triage_drafts"
@@ -66,7 +66,7 @@ def words_of(message: dict) -> list[str]:
 def quote_is_in(message: dict, quote: str) -> bool:
     """A quote is in the message when one part holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in words_of(message))
+    return says_something(bare) and any(bare in part for part in words_of(message))
 
 
 def millimetres(value) -> float | None:

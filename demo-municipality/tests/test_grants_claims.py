@@ -223,3 +223,20 @@ def test_a_paper_given_twice_for_one_line_counts_once(client):
     assert once == twice and twice["costs_usd"] == 1300 and twice["covered"] is False
     both = figures(client, "GCL-8501", [{"line": 1, "papers": [one, {**one, "role": "payment"}]}])["lines"][0]
     assert both["paid_usd"] == 1300 and both["costs_usd"] == 1300
+
+
+def test_a_paper_given_in_two_roles_that_show_a_cost_is_one_cost(client):
+    one = paper("GCP-8501-2", "invoice", "2026-10-31", 1300)
+    once = figures(client, "GCL-8501", [{"line": 1, "papers": [one]}])["lines"][0]
+    for role in ("receipt", "timesheet", "other"):
+        both = figures(client, "GCL-8501", [{"line": 1, "papers": [one, {**one, "role": role, "tax_usd": 100}]}])["lines"][0]
+        assert both["costs_usd"] == once["costs_usd"] == 1300 and both["covered"] is False and len(both["papers"]) == 1
+        assert both["tax_claimed_usd"] == 100
+        other_way = figures(client, "GCL-8501", [{"line": 1, "papers": [{**one, "role": role, "tax_usd": 100}, one]}])["lines"][0]
+        assert (other_way["costs_usd"], other_way["tax_claimed_usd"], other_way["covered"]) == (1300, 100, False)
+    parted = figures(client, "GCL-8501", [{"line": 1, "papers": [one]}, {"line": 1, "papers": [{**one, "role": "receipt"}]}])
+    assert parted["lines"][0]["costs_usd"] == 1300
+    for role in ("invoice", "receipt"):
+        r = client.post("/grants/grant-claims/GCL-8501/figures", headers=H, json={"lines": [
+            {"line": 1, "papers": [one, {**one, "role": role, "amount_usd": 1200}]}]})
+        assert r.status_code == 422 and "GCP-8501-2 is given for line 1 with two amounts, USD 1,300.00 and USD 1,200.00" in r.text

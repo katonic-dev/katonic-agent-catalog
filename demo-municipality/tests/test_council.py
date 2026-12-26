@@ -165,3 +165,17 @@ def test_a_response_given_twice_is_counted_once(client):
     assert r["campaigns"][0]["sentence"].startswith("Campaign 1: 1 response carries one text")
     alone = client.post("/council/consultations/CST-4401/figures", headers=H, json={**question, "campaigns": []}).json()
     assert r["counted_once"] == alone["counted_once"]
+
+
+def test_a_response_that_stands_in_two_campaigns_is_counted_once_and_none_drops_out(client):
+    ids = [f"CSR-441{n}" for n in range(1, 6)]
+    a, b, c, d, _ = ids
+    for given, kept in (([[a, b], [b, c]], [[a, b], [c]]), ([[a, b], [c, b]], [[a, b], [c]]), ([[a, b], [b, a]], [[a, b]]),
+                        ([[b, c], [a, b]], [[b, c], [a]]), ([[a, b], [b, c], [c, d]], [[a, b], [c], [d]])):
+        r = client.post("/council/consultations/CST-4401/figures", headers=H, json={
+            "responses": [{"response_id": i, "themes": ["T1"]} for i in ids], "campaigns": [{"responses": g} for g in given]}).json()
+        assert [g["responses"] for g in r["campaigns"]] == kept
+        alone = [i for i in ids if not any(i in g for g in kept)]
+        assert r["counted"] == 5 and r["counted_once"] == len(kept) + len(alone) == r["themes"][0]["count"]
+        assert sum(g["count"] for g in r["campaigns"]) + len(alone) == 5
+        assert r["in_two_campaigns"][0]["sentence"].endswith("it is counted in campaign 1 only.")

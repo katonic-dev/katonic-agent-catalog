@@ -9,7 +9,7 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 from municipality_demo.app import create_app
 from municipality_demo.systems import (cases_member_enquiries, cases_ombudsman, licensing_due,
                                        licensing_visits)
-from municipality_demo.systems.given_text import quoted_in, shows_nothing
+from municipality_demo.systems.given_text import quoted_in, says_something, shows_nothing
 from conftest import H, SYSTEMS, make_env
 
 NOT_FIGURES = ["1e999", "-1e999", "Infinity", "NaN", "1e308", "-1e308"]
@@ -125,6 +125,9 @@ def test_a_text_that_shows_nothing_and_a_quote_of_nothing():
     assert all(shows_nothing(b) for b in BLANK) and not shows_nothing("-") and not shows_nothing("\u200ba")
     assert quoted_in("the  rear exit.", "It was the rear exit") and not quoted_in("the front exit", "the rear exit")
     assert not any(quoted_in(q, "the rear exit.") for q in ("", "  ", ".", " , ; "))
+    signs = ("-", "'", "/", "(", "$", "-'", "\u2014", "\u3164")
+    assert not any(says_something(q) or quoted_in(q, f"a {q} b") for q in signs)
+    assert says_something("7") and says_something("\u0627\u0644") and quoted_in("7", "at 7 Quay Street")
 
 
 QUOTE_OF_NOTHING = [
@@ -141,7 +144,7 @@ QUOTE_OF_NOTHING = [
 
 
 @pytest.mark.parametrize("path,source,row,proposal", QUOTE_OF_NOTHING, ids=[q[0].split("/")[2] for q in QUOTE_OF_NOTHING])
-@pytest.mark.parametrize("words", [".", "   ", " .;"])
+@pytest.mark.parametrize("words", [".", "   ", " .;", "-", "'", "/"])
 def test_a_quote_of_nothing_is_not_in_its_document(every, path, source, row, proposal, words):
     if source is None:
         sheets = every.app.state.ctx.store.data["lc_permit_applications"]["BPA-5301"]
@@ -164,7 +167,33 @@ def test_an_optional_quote_of_signs_only_is_refused_and_an_empty_one_is_none(eve
     body = {"rows": [row], "proposal": module.PROPOSALS[0], "reply_paragraphs": [{"text": "x", "sources": "REQ-6124"}]}
     if module is not cases_member_enquiries:
         del body["reply_paragraphs"]
-    for words, status in ((".", 422), (" ;", 422), ("  ", 200), ("", 200)):
+    for words, status in ((".", 422), (" ;", 422), ("-", 422), ("\u3164", 422), ("  ", 200), ("", 200)):
         given = {**row, field: [words] if field == "quotes" else words}
         r = every.post(path, headers=H, json={**body, "rows": [given]})
         assert r.status_code == status, (words, r.text)
+
+
+def test_every_check_of_quoted_words_takes_a_quote_of_signs_for_none():
+    """Every helper of the systems that holds a quote to a text, tried on a text that holds the sign itself."""
+    import importlib
+    import inspect
+    import pkgutil
+
+    from municipality_demo import systems
+    text = "the rear - / ( \u2013 exit"
+    record = {"title": text, "heading": text, "subject": text, "text": text, "complaint": text, "lines": [text], "body": [text],
+              "paragraphs": [text], "parts": [{"text": text}]}
+    seen = 0
+    for found in pkgutil.iter_modules(systems.__path__):
+        module = importlib.import_module(f"municipality_demo.systems.{found.name}")
+        for name, held in inspect.getmembers(module, inspect.isfunction):
+            takes = inspect.signature(held).parameters
+            if held.__module__ != module.__name__ or list(takes)[1:] != ["quote"]:
+                continue
+            seen += 1
+            kind = next(iter(takes.values())).annotation
+            given = text if kind == "str" else [text] if kind == "list[str]" else record
+            assert held(given, "the rear"), (module.__name__, name)
+            for sign in ("-", "/", "(", "\u2013", "- /"):
+                assert not held(given, sign), (module.__name__, name, sign)
+    assert seen >= 20

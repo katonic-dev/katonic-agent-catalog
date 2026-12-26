@@ -28,7 +28,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_licensing_inspections import reports_at
 from ..seed_registry import business_of, business_of_premises, money_owed_by, owed_measure, premises_of, resident_of
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import flat, join, same_date_months_before, words
 
 QUOTE_ENDS = " .,;:!?\"'"
@@ -52,7 +52,7 @@ def text_parts(item: dict) -> list[str]:
 
 def quote_is_in(item: dict, quote: str) -> bool:
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in text_parts(item))
+    return says_something(bare) and any(bare in part for part in text_parts(item))
 
 
 def months_between(earlier: str, later: str) -> int:

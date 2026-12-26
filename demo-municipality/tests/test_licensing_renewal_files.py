@@ -3,6 +3,8 @@ reader found, and the draft notices with every refusal. The right answer of each
 no operation."""
 from datetime import date
 
+import pytest
+
 from conftest import H, TODAY
 from municipality_demo.seed_licensing_renewal_files import RULE_TEXTS, right_answers
 
@@ -139,3 +141,58 @@ def test_the_draft_notices_are_held_to_the_system_in_the_notice_whole_the_month_
     assert get(client, "/renewal-notice-drafts", month="2026-12")["count"] == 0
     assert get(client, "/renewal-notice-drafts", month="2026-11")["count"] == 0
     assert post(client, "/renewal-notice-drafts", _notice(rows=[{"part": "Why", "source": "-"}, {"part": "Why", "source": "RNF-7211"}]))
+
+
+@pytest.mark.parametrize("written", [
+    "1 Jan 2031", "2031-01-01", "January 1, 2031", "1st January 2031", "Jan. 1st, 2031", "the 1st of January 2031", "1-Jan-2031",
+    "01/01/2031", "1.1.2031", "2031/01/01", "2031\u201101\u201101", "9 January", "January 9th", "the 9th of march",
+    "31 February 2027", "4 January 2031"])
+def test_a_wrong_date_in_a_notice_is_refused_in_every_form(client, written):
+    for body in (_notice(notice_text=f"Pay USD 260 by {written}."),
+                 _notice(sentences=[{"number": 1, "part": "by when", "text": f"Renew by {written}.", "sources": ["LIC-5204"]}])):
+        said = post(client, "/renewal-notice-drafts", body, 422)["detail"]
+        assert "gives the date " in said and "which is not the system's" in said and "nothing was saved" in said
+    assert get(client, "/renewal-notice-drafts", month="2026-12")["count"] == 0
+
+
+@pytest.mark.parametrize("written,named", [
+    ("USD 99", "USD 99"), ("$99,999", "USD 99,999"), ("99,999 dollars", "USD 99,999"), ("US$ 99", "USD 99"),
+    ("99 USD", "USD 99"), ("99,999.50 US dollars", "USD 99,999.50"), ("99$", "USD 99"), ("usd 99", "USD 99"),
+    ("USD: 99", "USD 99"), ("$99k", "USD 99,000"), ("USD 50 thousand", "USD 50,000"), ("USD 99 999", "USD 99 999"),
+    ("USD 50'000", "USD 50,000"), ("dollars 99", "USD 99"), ("260 dollars and 99 cents", "USD 260.99"),
+    ("EUR 260", "EUR 260"), ("260 euros", "260 euros"), ("\u00a3260", "\u00a3260"), ("USD 21", "USD 21")])
+def test_a_wrong_amount_in_a_notice_is_refused_in_every_form(client, written, named):
+    # 21 is the count of days to the expiry date, never an amount of its money
+    for body in (_notice(notice_text=f"Pay {written} by 4 January 2027."),
+                 _notice(sentences=[{"number": 1, "part": "what is due", "text": f"Pay {written}.", "sources": ["LIC-5204"]}])):
+        said = post(client, "/renewal-notice-drafts", body, 422)["detail"]
+        assert f"gives {named}, which is not the system's" in said
+    assert get(client, "/renewal-notice-drafts", month="2026-12")["count"] == 0
+
+
+@pytest.mark.parametrize("text", [
+    f"Pay {amount} by {day}." for amount, day in [
+        ("USD 260", "4 Jan 2027"), ("USD 260.00", "2027-01-04"), ("$260", "January 4, 2027"), ("260 dollars", "4th January 2027"),
+        ("US$260.00", "Jan. 4th 2027"), ("260 USD", "04/01/2027"), ("260.00 US dollars", "01/04/2027"), ("260$", "4 January"),
+        ("usd 260", "the 4th of January, 2027"), ("$ 260", "January 4"), ("USD 260", "4.1.2027")]] + [
+    "In December 2026 USD 260 is due.", "Pay 260 usd 30 days before the last day.", "Your licence LIC-5204 USD 260, 4 January 2027.",
+    "You may call 555-0100 from 9.00 to 17.00. In December 21 days remain. We are at 12 March Lane."])
+def test_the_right_date_and_amount_are_taken_in_every_form(client, text):
+    assert post(client, "/renewal-notice-drafts", _notice(notice_text=text))["applied"] is True
+
+
+def test_the_words_a_sentence_quotes_may_be_in_the_notice_in_another_form(client):
+    body = _notice()
+    body["notices"][0]["licence_id"] = "LIC-5206"
+    body["notices"][0].update(rows=[], sentences=[{
+        "number": 1, "part": "what was already done", "text": "You closed on 2026-10-31.", "sources": ["RNF-7223"],
+        "quotes": ["I closed the shop for good on 31 October 2026"]}], notice_text="You closed on October 31, 2026.")
+    assert post(client, "/renewal-notice-drafts", body)["applied"] is True
+    body["notices"][0]["notice_text"] = "You closed on October 29, 2026."
+    assert "gives the date 29 Oct 2026" in post(client, "/renewal-notice-drafts", body, 422)["detail"]
+
+
+def test_a_payment_line_and_a_reminder_given_twice_count_once(client):
+    once, twice = (post(client, "/renewal-figures", {"licences": [
+        {"licence_id": "LIC-5207", "reminders": ["RNF-7231"] * n, "payments": ["RNF-7232", " rnf-7232 "][:n]}]}) for n in (1, 2))
+    assert once == twice and twice["licences"][0]["paid_under_another_reference_usd"] == 420

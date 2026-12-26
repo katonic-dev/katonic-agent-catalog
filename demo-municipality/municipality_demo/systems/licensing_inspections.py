@@ -20,7 +20,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import MONTHS, add_working_days, is_working_day, long_date, whole_months_between
 from ..seed_licensing_inspections import as_filed_of
 from ..seed_registry import business_of_premises, name_of, premises_of, staff_of
-from .given_text import DraftedBy, NeededText, SignedFigure
+from .given_text import DraftedBy, NeededText, SignedFigure, says_something
 from .licensing_shared import clean_proposal, flat, join, received_only, same_date_months_before
 
 DRAFTS = {"follow_up_drafts": "inspection_follow_ups"}
@@ -46,7 +46,7 @@ def _plain(text) -> str:
 def words_in_part(part: dict | None, quote: str) -> bool:
     """Words are in a part of a report as filed when one of its lines holds them letter for letter, end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(part) and bool(bare) and any(bare in _plain(line) for line in [part.get("title")] + part.get("lines", []))
+    return bool(part) and says_something(bare) and any(bare in _plain(line) for line in [part.get("title")] + part.get("lines", []))
 
 
 class FollowUpRow(ForgivingModel):

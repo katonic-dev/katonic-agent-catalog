@@ -28,7 +28,7 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date, long_time
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, join
 
 FIELD = "redaction_drafts"
@@ -52,8 +52,8 @@ def _plain(text) -> str:
 
 
 def bare(words) -> str:
-    """Words as a reader copies them, one line, end marks stripped."""
-    return _plain(words).strip(QUOTE_ENDS)
+    """Words as a reader copies them, one line, end marks stripped. Words that hold no letter and no figure are none."""
+    return _plain(words).strip(QUOTE_ENDS) if says_something(words) else ""
 
 
 def pages_of(record: dict) -> list[list[str]]:
@@ -391,6 +391,8 @@ def register(app, ctx: Ctx) -> None:
             doc, words, sid = _plain(row.document).upper(), bare(row.words), _plain(row.section).upper()
             if sid not in ("", "-") and sid not in sections:
                 faults.append(f"row {n} names the section {sid}, which the system does not hold")
+            if _plain(row.words) and not words:
+                faults.append(f"the words of row {n} hold no letter and no figure")
             if row.mark == "to redact" and not words:
                 faults.append(f"row {n} is marked to redact and gives no words")
             if doc in ("", "-"):

@@ -28,7 +28,7 @@ from ..seed_licensing_inspections import reports_at
 from ..seed_registry import business_of, business_of_premises, premises_of, staff_of
 from . import licensing_briefs
 from .case_files import drafts_left_out, part
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, join, same_date_months_before
 from .review_shared import plural
 
@@ -245,7 +245,7 @@ def register(app, ctx: Ctx) -> None:
             cited = PAPER_ID.findall(row.source.upper())
             faults += [f"row {n} cites {i}, which is not a paper of {b['premises_id']}" for i in cited if i not in papers]
             bare = _plain(row.quote).strip(QUOTE_ENDS)
-            if _plain(row.quote) and not (bare and any(bare in _plain(papers[i]["text"]) for i in cited if i in papers)):
+            if _plain(row.quote) and not (says_something(bare) and any(bare in _plain(papers[i]["text"]) for i in cited if i in papers)):
                 faults.append(f"the quote of row {n} is not in a paper it cites")
         if faults:
             raise HTTPException(422, "The brief is not saved: " + "; ".join(faults) + ". Nothing was saved.")

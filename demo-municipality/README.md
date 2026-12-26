@@ -35,7 +35,7 @@ Where a public standard has words for the records, the systems use them: Open311
 - The authority has a pinned date and no clock. Every date and time in the data is built from `MUNICIPALITY_TODAY`; the right answers are written for `2026-11-30`.
 - The system does the sums: areas, percentages, setbacks, fees, working days, deadlines, thresholds and weighted scores are returned as figures, each with a sentence where a rule turns on it.
 - A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A change needs a named person and is refused with 409 when its precondition fails.
-- A save is refused with 422, and nothing saved, when a text it needs is empty or shows nothing (spaces or invisible characters only), or when a quote it checks is only a full stop, a comma, a colon or a semicolon. A figure sent to be worked with is a number from -1,000,000,000,000 to 1,000,000,000,000; anything else is refused with 422.
+- A save is refused with 422, and nothing saved, when a text it needs is empty or shows nothing (spaces or invisible characters only), or when a quote it checks holds no letter and no figure. A figure sent to be worked with is a number from -1,000,000,000,000 to 1,000,000,000,000; anything else is refused with 422.
 - The register (premises, businesses, residents, staff, money owed) is fixed: every other system reads it and none changes it. A vulnerability flag on a resident is a record of the register, never a judgement.
 
 ### Registry

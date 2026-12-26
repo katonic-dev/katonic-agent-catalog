@@ -28,7 +28,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date, long_time, usd
 from ..seed_parking import APPEAL_DAYS, CONTRAVENTIONS, RESTRICTIONS
 from ..seed_parking_file import GRACE_MINUTES, REDUCED_DAYS
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, flat, join
 
 QUOTE_ENDS = " .,;:!?\"'"
@@ -145,7 +145,7 @@ def text_parts(item: dict) -> list[str]:
 
 def quote_is_in(item: dict, quote: str) -> bool:
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in text_parts(item))
+    return says_something(bare) and any(bare in part for part in text_parts(item))
 
 
 # ------------------------------------------------------------------ the save

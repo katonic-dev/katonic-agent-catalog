@@ -20,7 +20,6 @@ record it cites, an amount or a date in a notice that is not the system's, or a 
 from __future__ import annotations
 
 import calendar
-import re
 from datetime import date
 from typing import Literal
 
@@ -32,18 +31,16 @@ from ..seed_common import add_working_days, days_between, long_date
 from ..seed_licensing_renewal_files import REMINDERS, reminder_window, renewal_fee
 from ..seed_licensing_renewals import GRACE_WORKING_DAYS, LATE_FEE_USD
 from ..seed_registry import business_of, name_of, premises_of, resident_of
-from .given_text import DraftedBy, NeededText, shows_nothing
+from .dates_and_money import dates_and_amounts, not_held, readings
+from .given_text import DraftedBy, NeededText, says_something, shows_nothing
 from .licensing_shared import clean_proposal, holidays_between, join
 
 FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
                "december")
-SHORT = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 NOTICE_PROPOSAL = Literal["notice drafted, for the licensing officer to approve",
                           "notice drafted, the accounts differ: for the licensing officer to approve",
                           "no notice: a question for the licensing officer",
                           "the reading and the sum differ: for the licensing officer"]
-DATE_WORDS = re.compile(r"\b(\d{1,2}) (%s)[a-z]*\.?,? (\d{4})\b" % "|".join(SHORT), re.I)
-USD = re.compile(r"\bUSD ?(\d[\d,]*(?:\.\d+)?)\b")
 
 
 def _plain(text) -> str:
@@ -58,17 +55,16 @@ def _usd(amount) -> str:
     return f"USD {int(amount):,}" if float(amount).is_integer() else f"USD {amount:,.2f}"
 
 
-def dates_and_amounts(text) -> tuple[set, set]:
-    """The dates (as ISO) and the USD amounts a text gives."""
-    t = _plain(text)
-    dates = set()
-    for d, m, y in DATE_WORDS.findall(t):
-        try:
-            dates.add(date(int(y), SHORT.index(m.lower()[:3]) + 1, int(d)).isoformat())
-        except ValueError:
-            continue
-    amounts = {float(a.replace(",", "")) for a in USD.findall(t)}
-    return dates, amounts
+def not_the_systems(who: str, dates: dict, amounts: dict) -> list[str]:
+    """The faults of the dates and the amounts a text gives and the system does not hold, each named."""
+    out = []
+    for written, days in dates.items():
+        day = next(iter(days)) if len(days) == 1 else ""
+        out.append(f"{who} gives the date {long_date(day) if day[:1].isdigit() else written}, which is not the system's")
+    for written, values in amounts.items():
+        currency, value = next(iter(values)) if len(values) == 1 else ("", 0)
+        out.append(f"{who} gives {_usd(value) if currency == 'USD' else written}, which is not the system's")
+    return list(dict.fromkeys(out))
 
 
 def file_of(data: dict, licence_id: str) -> dict | None:
@@ -160,8 +156,7 @@ def licence_figures(data: dict, x: dict, today: str, reminders=(), payments=()) 
 
     out_reminders = []
     first, last = reminder_window(exp)
-    for pid in reminders:
-        pid = _plain(pid).upper()
+    for pid in dict.fromkeys(_plain(x).upper() for x in reminders):
         p = parts.get(pid)
         if p is None:
             not_held.append(pid)
@@ -185,8 +180,7 @@ def licence_figures(data: dict, x: dict, today: str, reminders=(), payments=()) 
                          + ("inside" if inside else "outside") + f" the time RN-8 sets, {window}.")})
 
     out_payments, matched, other = [], 0, 0
-    for pid in payments:
-        pid = _plain(pid).upper()
+    for pid in dict.fromkeys(_plain(x).upper() for x in payments):  # a payment line given twice is one payment
         p = parts.get(pid)
         if p is None:
             not_held.append(pid)
@@ -231,21 +225,19 @@ def system_dates_and_amounts(data: dict, x: dict, today: str) -> tuple[set, set]
                               [p["id"] for p in parts if p.get("payment")])
     dates, amounts = set(), set()
 
-    def walk(value):
+    def walk(value, name=""):
         if isinstance(value, dict):
-            for v in value.values():
-                walk(v)
+            for k, v in value.items():
+                walk(v, k)
         elif isinstance(value, list):
             for v in value:
                 walk(v)
         elif isinstance(value, str):
             d, a = dates_and_amounts(value)
-            dates.update(d)
-            amounts.update(a)
-            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-                dates.add(value)
-        elif isinstance(value, (int, float)) and not isinstance(value, bool):
-            amounts.add(float(value))
+            dates.update(readings(d))
+            amounts.update(readings(a))
+        elif name.endswith("_usd"):  # a count of days is no amount of money
+            amounts.add(("USD", float(value)))
 
     walk(figures)
     walk([p["dated"] for p in parts])
@@ -456,7 +448,8 @@ def register(app, ctx: Ctx) -> None:
          "where the licence has expired; the last day to renew before a new application is needed (the last day of the "
          "grace period of 10 working days, the holidays of Meridia passed over) and whether it has passed; and for each "
          "payment line its amount, day and reference, whether the reference is the licence's id, the money paid "
-         "against the fee under that id, the money paid under another reference and what is still to pay. A part that "
+         "against the fee under that id, the money paid under another reference and what is still to pay. A payment line or a "
+         "reminder given twice for a licence counts once. A part that "
          "is not of the licence's file is listed under ids_not_held, a part given as a reminder that is not one under "
          "not_a_reminder, and one given as a payment that is not one under not_a_payment. Sums, dates and table "
          "look-ups only: it reads no words, marks nothing and saves nothing. A licence the system does not hold is "
@@ -497,7 +490,11 @@ def register(app, ctx: Ctx) -> None:
          "with earlier versions kept. It sends nothing, renews no licence, records no lapse and waives no fee. Refused "
          "with 422, and nothing saved, for a licence, part, business or rule the system does not hold; a quote that is "
          "not in the part or record its row or sentence cites; a date or an amount in a notice that is not one the "
-         "system holds for the licence or that a sentence quotes, in a sentence or in the notice whole; a notice written "
+         "system holds for the licence or that a sentence quotes, in a sentence or in the notice whole. A date is read in "
+         "each of these forms: 4 Jan 2027, 4th January 2027, January 4, 2027, 2027-01-04, 04/01/2027 (day or month "
+         "first), and a day and a month with no year. An amount is read with a currency's sign, code or name before or "
+         "after it: USD 260, $260.00, 260 dollars; one in another currency is not the system's. A date or an amount "
+         "written in words is not read. Refused too are a notice written "
          "where no notice is to go, or none written where one is; a licence given twice; or a month the system cannot "
          "read.")
     def save_renewal_notices(body: RenewalNotices):
@@ -543,16 +540,14 @@ def register(app, ctx: Ctx) -> None:
                         faults.append(f"{lid}: the row {row.part!r} cites {s}, which the system does not hold")
                     else:
                         held = (held or []) + t
-                if given and held is not None and not (quote and any(quote in t for t in held)):
+                if given and held is not None and not (says_something(quote) and any(quote in t for t in held)):
                     faults.append(f"{lid}: the words {quote or given!r} of the row {row.part!r} are not in {row.source}")
             if n.send == "no" and (n.sentences or _plain(n.notice_text)):
                 faults.append(f"{lid}: a notice is written, and no notice is to go")
             if n.send == "yes" and (not n.sentences or shows_nothing(n.notice_text)):
                 faults.append(f"{lid}: no notice is written, and one is to go")
             dates, amounts = system_dates_and_amounts(d(), x, today())
-            notice_dates, notice_amounts = dates_and_amounts(n.notice_text)
-            notice_dates -= dates
-            notice_amounts -= amounts
+            all_dates, all_amounts = set(dates), set(amounts)
             for s in n.sentences:
                 held = []
                 for src in s.sources:
@@ -562,20 +557,19 @@ def register(app, ctx: Ctx) -> None:
                     else:
                         held += t
                 for q in s.quotes:
-                    if _plain(q) and not (_bare(q) and any(_bare(q) in t for t in held)):
+                    if _plain(q) and not (says_something(_bare(q)) and any(_bare(q) in t for t in held)):
                         faults.append(f"{lid}: the words {_bare(q) or _plain(q)!r} of sentence {s.number} are not in its sources")
-                quoted_dates, quoted_amounts = dates_and_amounts(" ".join(s.quotes))
+                quoted = [dates_and_amounts(q) for q in s.quotes]
+                quoted_dates = {r for found, _ in quoted for r in readings(found)}
+                quoted_amounts = {r for _, found in quoted for r in readings(found)}
                 said_dates, said_amounts = dates_and_amounts(s.text)
-                for day in sorted(said_dates - dates - quoted_dates):
-                    faults.append(f"{lid}: sentence {s.number} gives the date {long_date(day)}, which is not the system's")
-                for amount in sorted(said_amounts - amounts - quoted_amounts):
-                    faults.append(f"{lid}: sentence {s.number} gives {_usd(amount)}, which is not the system's")
-                notice_dates -= quoted_dates
-                notice_amounts -= quoted_amounts
-            faults += [f"{lid}: the notice gives the date {long_date(day)}, which is not the system's"
-                       for day in sorted(notice_dates)]
-            faults += [f"{lid}: the notice gives {_usd(amount)}, which is not the system's"
-                       for amount in sorted(notice_amounts)]
+                faults += not_the_systems(f"{lid}: sentence {s.number}", not_held(said_dates, dates | quoted_dates),
+                                          not_held(said_amounts, amounts | quoted_amounts))
+                all_dates |= quoted_dates
+                all_amounts |= quoted_amounts
+            notice_dates, notice_amounts = dates_and_amounts(n.notice_text)
+            faults += not_the_systems(f"{lid}: the notice", not_held(notice_dates, all_dates),
+                                      not_held(notice_amounts, all_amounts))
         if faults:
             raise HTTPException(422, "The draft notices are refused, and nothing was saved: " + "; ".join(faults) + ".")
         key = f"{year:04d}-{mon:02d}"

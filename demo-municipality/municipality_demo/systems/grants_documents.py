@@ -266,7 +266,8 @@ def register(app, ctx: Ctx) -> None:
          "amount of each match funding letter, the planned dates each record gives), work out the figures the fund "
          "criteria turn on, for the day of the screening. The amount applied for against the round's cap (an amount equal "
          "to the cap is within it). The match funding the letters give, as a percentage of the project cost to one decimal "
-         "from exact figures, against the round's minimum, with any shortfall (a share exactly on the minimum reaches it). "
+         "from exact figures, against the round's minimum, with any shortfall (a share exactly on the minimum reaches it; "
+         "a letter given twice counts once). "
          "The application form's budget lines added up against its project cost, and each budget's lines added up against "
          "its stated total and the project cost. The planned dates of each record against the project window (a date on "
          "the window's first or last day is inside), with the days outside. Each grant report the applicant owes, with the "
@@ -275,7 +276,8 @@ def register(app, ctx: Ctx) -> None:
          "date (a debt due on the day of the screening is not past due). records_read names the records the sums were "
          "drawn from, with the names of the applicant's owners and the staff declarations that name the applicant and "
          "whether each staff member sits on the round's panel. Sums only: it marks no criterion, saves nothing and changes nothing. A document id that is not a "
-         "document of the application, or a date it cannot read, is refused with 422. An application id the system does "
+         "document of the application, a letter given with two amounts, or a date it cannot read, is refused with 422. An "
+         "application id the system does "
          "not hold answers 404.")
     def work_out_grant_figures(
             application_id: str = Path(..., description="The grant application's id, for example GAP-8101."),
@@ -287,6 +289,11 @@ def register(app, ctx: Ctx) -> None:
         faults = [f"{x.document_id} is not a document of {a['id']}" for x in
                   list(body.budget_lines) + list(body.stated_totals) + list(body.match)
                   if x.document_id.strip().upper() not in held]
+        given: dict[str, float] = {}  # a letter given twice is one letter
+        for x in body.match:
+            ident = x.document_id.strip().upper()
+            if given.setdefault(ident, x.amount_usd) != x.amount_usd:
+                faults.append(f"{ident} is given with two amounts, {usd(_dec(given[ident]))} and {usd(_dec(x.amount_usd))}")
         accounts = []
         for x in body.planned_dates:
             start, end = read_date(x.start), read_date(x.end)
@@ -312,7 +319,7 @@ def register(app, ctx: Ctx) -> None:
                        "over_the_cap_usd": _money(max(-under, Decimal(0))), "within_the_cap": amount <= cap, "sentence": said}
 
         # the match share
-        letters = [{"document_id": x.document_id.strip().upper(), "amount_usd": x.amount_usd} for x in body.match]
+        letters = [{"document_id": ident, "amount_usd": amount} for ident, amount in given.items()]
         match = sum((_dec(x["amount_usd"]) for x in letters), Decimal(0))
         form_match = sum((_dec(m["amount_usd"]) for m in a.get("match_funding", [])), Decimal(0))
         minimum = _dec(rnd["match_funding_minimum_percent"])

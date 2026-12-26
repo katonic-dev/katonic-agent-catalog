@@ -32,7 +32,7 @@ from ..seed_cases_complaints import STAGE_1_DAYS, STAGE_2_DAYS
 from ..seed_common import long_date, working_days_after
 from .case_files import drafts_left_out, part
 from .cases_information import read_date
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, join
 from .review_shared import plural
 
@@ -59,7 +59,7 @@ def _plain(text) -> str:
 
 def _quote_in(texts: list[str], quote: str) -> bool:
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in _plain(t) for t in texts)
+    return says_something(bare) and any(bare in _plain(t) for t in texts)
 
 
 class PackRow(ForgivingModel):

@@ -29,7 +29,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_cases import day_counted_from
 from ..seed_common import add_working_days, long_date, long_time, working_days_after
 from ..seed_registry import resident_of, vulnerability_of
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, flat, join, words
 
 FIELD = "summary_drafts"
@@ -59,7 +59,7 @@ def _plain(text) -> str:
 def quote_is_on(page: dict, quote: str) -> bool:
     """A quote is on a page when the page's text holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(page.get("text"))
+    return says_something(bare) and bare in _plain(page.get("text"))
 
 
 def read_page_date(text, page_dated: str) -> str | None:
