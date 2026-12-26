@@ -132,8 +132,10 @@ def build(ctx: Ctx):
         "the containers with their events, holds and yard slots; the dangerous goods declarations with the operator's simulated "
         "class table and the rules SG-1 to SG-9; and the customer contracts, terminal closures, demurrage and detention "
         "disputes and the charge rules DD-1 to DD-9. The system does the sums and the matching; every check is saved as a "
-        "draft. A decision is a change, made in the name of a member of staff who holds the role and refused where a rule "
-        "forbids it. Nothing here allocates a berth or moves a container."))
+        "draft. A text that cannot be written as UTF-8 is refused with 422. "
+        "Seven operations are changes, refused where a rule forbids them. Six name a member of staff by id, who "
+        "holds the role; send_dispute_reply records the reply under the name given for the commercial manager. Nothing "
+        "here allocates a berth or moves a container."))
     st = ctx.store
 
     def d() -> dict:
@@ -368,8 +370,9 @@ def build(ctx: Ctx):
     @reg(app, "get", "/vessel-calls", "list_vessel_calls", "List or search the vessel calls",
          "List the vessel calls as held: id, vessel_id, line_id, berth_id, estimated_arrival, estimated_departure, "
          "previous_port, purpose, cranes_planned, berth_booked_at, status (departed, expected, in port on the operator date), "
-         "the pre-arrival notice, the departure report, the documents, the dangerous goods manifest and the stowage plan. "
-         "Filters, all optional: a vessel, a line, a berth, a date (2026-12-01 or 1 Dec 2026: calls whose window touches that "
+         "the pre-arrival notice, the departure report, the documents, the dangerous goods manifest, the stowage plan "
+         "and, once the call is cleared or returned, the decision. Filters, all optional: a vessel, a line, a berth, a date "
+         "(2026-12-01 or 1 Dec 2026: calls whose window touches that "
          "day) and words over the id, the vessel's name and the previous port, matching any word. A search that finds nothing "
          "answers 200 with an empty list and a sentence. Saved readiness checks are not listed: drafts_on_file counts them. It "
          "reads only.")

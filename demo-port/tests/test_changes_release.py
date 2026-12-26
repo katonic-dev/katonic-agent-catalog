@@ -230,6 +230,8 @@ def test_what_cannot_be_paid(client):
     for who in (OFFICER, MANAGER):
         pay(client, "RRQ-5403", "storage", 10, "TT-1", who, status=409, says="(DA-1)")
     pay(client, "RRQ-5403", "storage", 10, "TT-1", status=409, says="after the operator date", on="2026-12-01")
+    for early in ("0001-01-01", "2016-11-30", "2026-11-26"):  # its terminal handling was paid on 27 Nov 2026
+        pay(client, "RRQ-5403", "storage", 10, "TT-1", status=409, says=["is before 27 Nov 2026", "(DA-6)"], on=early)
     pay(client, "RRQ-5403", "storage", 1e300, "TT-1", status=409, says="(DA-6)")
     for wrong in (0, -0.01, -5, 0.001, 239.999, 1e-9, True, "ten", "", None, [], {}):
         pay(client, "RRQ-5403", "storage", wrong, "TT-1", status=422)
@@ -239,6 +241,14 @@ def test_what_cannot_be_paid(client):
         pay(client, "RRQ-5403", "storage", 10, blank, status=422)
         pay(client, "RRQ-5403", blank, 10, "TT-1", status=422)
         pay(client, "RRQ-5403", "storage", 10, "TT-1", blank, status=422)
+
+
+def test_a_payment_is_taken_from_the_first_day_the_requests_records_give(client):
+    pay(client, "RRQ-5403", "storage", 10, "TT-1", on="2026-11-27")
+    pay(client, "RRQ-5403", "storage", 10, "TT-2", on="2026-11-27")
+    arrived = [client.post("/admin/simulate/release-request", headers=H).json()["item_id"] for _ in range(2)][1]
+    pay(client, arrived, "storage", 10, "TT-3", status=409, says="is before 30 Nov 2026", on="2026-11-29")
+    pay(client, arrived, "storage", 10, "TT-3")
 
 
 def test_one_reference_is_one_payment_on_any_request(client):

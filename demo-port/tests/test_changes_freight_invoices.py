@@ -86,7 +86,7 @@ def test_a_charge_of_a_shipment_is_approved_on_one_invoice_only(client, store):
     with Unchanged(store):
         for decision in ("approve", "approve in part"):
             said = decide(client, again, decision, MANAGER, 409)["detail"]
-            assert f"already approved on {first}" in said and "(DA-7)" in said and said.endswith("Nothing was approved or disputed.")
+            assert f"already approved on {first}" in said and "(DA-7) (DA-7)" not in said and "(DA-7)" in said and said.endswith("Nothing was approved or disputed.")
     asked = query(client, again)["draft"]
     assert asked["amount_withheld"] == 430.0 and f"is already approved on {first}" in asked["lines_withheld"][0]["sentence"]
     assert decide(client, again, "dispute")["decision"]["amount_approved"] == 0.0
@@ -101,6 +101,51 @@ def test_a_charge_on_a_disputed_invoice_is_still_payable_on_another(client, stor
         audited(client, cid)
     decide(client, first, "dispute")
     assert decide(client, again, "approve in part")["decision"]["amount_approved"] == 418.0
+
+
+@pytest.mark.parametrize("disputed, paid", [(0, 11), (11, 0)])
+def test_a_duplicate_is_payable_on_one_invoice_once_the_other_is_disputed(client, store, disputed, paid):
+    """SHP-7150 is billed twice with its container: neither invoice is approved before one of the two is decided."""
+    ids = [arrival(client) for _ in range(12)]
+    for i in (disputed, paid):
+        assert "a duplicate" in audited(client, ids[i])
+    with Unchanged(store):
+        for i in (disputed, paid):
+            for decision in ("approve", "approve in part"):
+                assert "501.60 is withheld" in decide(client, ids[i], decision, status=409)["detail"]
+    decide(client, ids[disputed], "dispute")
+    with Unchanged(store):
+        assert "no part to dispute" in decide(client, ids[paid], "dispute", status=409)["detail"]
+        query(client, ids[paid], status=409)
+    d = decide(client, ids[paid], "approve")["decision"]
+    assert d["amount_approved"] == 501.6 and {(x["rule"], x["standing"]) for x in d["lines"]} == {
+        ("AU-2", "as expected"), ("AU-3", "as expected")}
+    pay(client, ids[paid])
+    more = [arrival(client) for _ in range(11)]  # billed a third time: one of the two before is approved
+    assert store.data["fr_carrier_invoices"][more[-1]]["lines"][0]["shipment_id"] == "SHP-7150"
+    audited(client, more[-1])
+    with Unchanged(store):
+        assert "is payable: all of USD 501.60" in decide(client, more[-1], "approve in part", status=409)["detail"]
+
+
+def test_a_duplicate_line_the_other_invoice_left_out_is_payable_and_one_it_approved_is_not(client, store):
+    ids = [arrival(client) for _ in range(12)]
+    invs = store.data["fr_carrier_invoices"]
+    fuel = next(ln for ln in invs[ids[0]]["lines"] if ln["charge"] == "fuel")
+    base = next(ln for ln in invs[ids[0]]["lines"] if ln["charge"] == "base")
+    moved = invs.pop(ids[11])
+    fuel["amount"] = 100.0  # overcharged: approved at 61.60, so the charge is approved
+    audited(client, ids[0])
+    assert decide(client, ids[0], "approve in part")["decision"]["amount_approved"] == 501.6
+    invs[ids[11]] = moved
+    audited(client, ids[11])
+    with Unchanged(store):
+        decide(client, ids[11], "approve in part", status=409)
+    # had the first left its fuel out, the second is paid the fuel and not the base
+    entry = invs[ids[0]]["decision"]
+    next(x for x in entry["lines"] if x["line"] == fuel["line"])["payable"] = 0.0
+    d = decide(client, ids[11], "approve in part")["decision"]
+    assert d["amount_approved"] == 61.6 and d["amount_withheld"] == base["amount"]
 
 
 @pytest.mark.parametrize("cid", CASES)

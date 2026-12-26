@@ -179,7 +179,7 @@ def register(app, ctx: Ctx) -> None:
                                       worked_out["proposal_the_rules_give"], SPEC.draft_words, NOT_DECIDED)
 
             def found(*standings) -> list[str]:
-                return [f"{m['item']}: {m['sentence']} ({m['rule']})" for m in worked_out["rule_measures"]
+                return [f"{m['item']} ({m['rule']}): {m['sentence']}" for m in worked_out["rule_measures"]
                         if m["standing"] in standings]
 
             silent = found("rules silent")

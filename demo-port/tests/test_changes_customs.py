@@ -102,7 +102,8 @@ def test_dec_6101_is_filed_once_with_the_figures_of_the_check(client, store):
 
 @pytest.mark.parametrize("did, named, not_named", [
     ("DEC-6102", ["CU-1, error", "terms of sale", "CU-2, error", "USD 2,400.00", "CU-4, error", "CU-7, error"], ["CU-5", "CU-8"]),
-    ("DEC-6103", ["CU-5, disagree", "18,200 kg", "19,300 kg", "The duty and the import tax are not worked out."], ["CU-1", "CU-2"]),
+    ("DEC-6103", ["CU-5, disagree", "18,200 kg", "19,300 kg", "The duty and the import tax are not worked out.",
+                 "CU-3, warning: No tariff heading is declared"], ["CU-1", "CU-2"]),
     ("DEC-6105", ["CU-7, rules silent", "CU-8, rules silent", "CU-9, rules silent", "TH-G770"], ["error", "disagree"])])
 def test_an_error_a_disagreement_or_a_silent_rule_refuses_the_filing_and_is_named(client, did, named, not_named):
     save_check(client, did)
@@ -179,6 +180,7 @@ def test_the_two_arrivals_one_is_filed_and_one_has_no_duty(client):
     assert (filing["customs_value"], filing["rate"], filing["duty"], filing["import_tax"]) == (37500.0, 8, 3000.0, 4050.0)
     said = refused(client, file_it, second, 409, rate_basis="general", grounds="The heading follows.", ending=NOT_FILED)
     assert "The duty and the import tax are not worked out." in said
+    assert "CU-3, warning: No tariff heading is declared" in said and "CU-8, warning: " in said
 
 
 def test_a_filing_rests_on_a_saved_check_that_still_stands(client, store):
@@ -291,6 +293,10 @@ def test_odd_input_is_refused_and_changes_nothing(client):
     for body in ({"decision": "write off"}, {"decision": None}, {"decision": ""}, {"quantity": 10 ** 400}, {"reasons": 1}):
         refused(client, decide, "FZM-6309", status=422, ending=None, **body)
     before = copy.deepcopy(client.app.state.ctx.store.data)
+    half = b'{"decision": "refuse", "reasons": "\\ud83d broken", "decided_by": "STF-902"}'  # half an emoji
+    r = client.post("/customs/free-zone/movements/FZM-6309/loss-decision", headers={**H, "Content-Type": "application/json"},
+                    content=half)
+    assert r.status_code == 422 and "reasons" in r.json()["detail"] and r.json()["applied"] is False
     for path in ("/declarations/DEC-6101/filing", "/free-zone/movements/FZM-6309/loss-decision"):
         for raw in (b"", b"[]", b"null", b"\"text\"", b"{", b"12", b"{}"):
             r = client.post(f"/customs{path}", headers={**H, "Content-Type": "application/json"}, content=raw)

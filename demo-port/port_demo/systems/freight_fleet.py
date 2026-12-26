@@ -549,7 +549,7 @@ def register(app, ctx: Ctx) -> None:
                                  "record.", NOT_DECIDED)
 
             def stop_at(rows: list[dict], first: str) -> None:
-                stops = [f"{r['item']}: {r['sentence']} ({r['rule']})" for r in rows if r["counts_as"] in STOPS_A_DISPATCH]
+                stops = [f"{r['item']} ({r['rule']}): {r['sentence']}" for r in rows if r["counts_as"] in STOPS_A_DISPATCH]
                 if stops:
                     raise dc.refused(f"{x['id']} cannot be dispatched{first}. {' '.join(stops)}", NOT_DECIDED)
 

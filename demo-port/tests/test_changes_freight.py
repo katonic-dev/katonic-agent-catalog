@@ -101,7 +101,7 @@ def test_a_duty_record_with_nothing_against_it_is_dispatched(client):
 def test_a_point_against_a_duty_record_stops_the_dispatch_and_not_the_stand_down(client, did, says, not_in_it):
     day_check(client)
     said = refused(client, 409, duty, did, "dispatch", says=[f"{did} cannot be dispatched.", *says])
-    assert not_in_it not in said
+    assert not_in_it not in said and ". (" not in said
     refused(client, 422, duty, did, "stand down", says="Reasons are needed")
     refused(client, 422, duty, did, "stand down", reasons="\u00a0", says="Reasons are needed")
     entry = duty(client, did, "stand down", reasons="as the check shows")["decision"]
@@ -118,7 +118,8 @@ def test_a_gap_is_answered_by_the_driver_before_the_dispatch(client):
     refused(client, 422, duty, "DTY-7404", "dispatch", answer_from_the_driver="I was at home", says=[ask, "gap_was is needed"])
     for was in ("driving", "other duty"):  # the rest is then 10 h 00
         refused(client, 409, duty, "DTY-7404", "dispatch", answer_from_the_driver="I moved a trailer", gap_was=was,
-                says=[f"counted as {was}", "Rest 10 h 00 before the 08:00 start, 1 h 00 short", "FL-3"])
+                says=[f"counted as {was}", "Rest 10 h 00 before the 08:00 start, 1 h 00 short", "FL-3"] + (
+                    ["10 h 30", "0 h 30 over the 10 hours", "(FL-1)"] if was == "driving" else []))
     entry = duty(client, "DTY-7404", "dispatch", answer_from_the_driver="I was at home", gap_was="Rest")["decision"]
     assert entry["answer_from_the_driver"] == "I was at home" and entry["gap_was"] == "rest"
     rows = get(client, "/driver-checks")["added_by_the_operator"]["rule_measures"]
@@ -231,7 +232,8 @@ def test_goods_within_the_limit_are_released_once(client):
 
 def test_an_excursion_stops_the_release_and_a_hold_is_followed_by_a_rejection(client):
     cold_review(client, "RFS-7702")
-    refused(client, 409, goods, "RFS-7702", "release", grounds="g", says=["75 minutes", "CC-4", "DA-13"])
+    said = refused(client, 409, goods, "RFS-7702", "release", grounds="g", says=["75 minutes", "(CC-2; CC-4): Above", "DA-13"])
+    assert ". (" not in said
     for decision in ("hold", "reject"):
         refused(client, 422, goods, "RFS-7702", decision, says=f"Reasons are needed to {decision}")
     first = goods(client, "RFS-7702", "hold", reasons="a sample is tested")["decision"]

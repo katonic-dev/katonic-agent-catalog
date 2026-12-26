@@ -22,18 +22,18 @@ from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
 from ..seed_common import long_date, usd
 from ..seed_registry import staff_of
 from ..store import now_iso
-from .terminal_shared import visible
+from .terminal_shared import visible, writable
 
 
 # ------------------------------------------------------------------ the body of a change
 class DecisionModel(ForgivingModel):
     """The body of a change. A needed text with nothing to see in it is refused as an empty one is; one that may be left
-    empty is then read as empty. Spaces around a text are taken off."""
+    empty is then read as empty. Spaces around a text are taken off. A text that cannot be written is refused."""
 
     @field_validator("*")
     @classmethod
     def _something_to_see(cls, value, info):
-        if not isinstance(value, str):
+        if not isinstance(writable(value), str):
             return value
         if visible(value):
             return value.strip()

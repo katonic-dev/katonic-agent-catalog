@@ -172,7 +172,8 @@ class ChargePayment(dc.DecisionModel):
     charge: str = Field(..., min_length=1, description="The charge paid, in the words of the request, for example storage.")
     amount_usd: Amount = Field(..., gt=0, allow_inf_nan=False, description="The amount received in USD, above zero, with at most "
                                                                           "two decimals.")
-    received_on: dc.Day = Field(..., description="The day the payment was received, as 2026-11-30. Not after the operator date.")
+    received_on: dc.Day = Field(..., description="The day the payment was received, as 2026-11-30. Not before the first day "
+                                                "the request's records give and not after the operator date.")
     reference: str = Field(..., min_length=1, description="The reference of the payment. One reference is recorded once.")
     received_by: str = dc.staff_field("terminal cashier")
     note: str = dc.note_field()
@@ -185,6 +186,12 @@ PLACED_BY = {"customs": "customs", "line": "the line", "terminal": "the terminal
 
 def outstanding(charge: dict) -> Decimal:
     return Decimal(str(charge["amount"])) - Decimal(str(charge["paid"]))
+
+
+def first_day(x: dict) -> str:
+    """The first day the records of a request give: the day it was asked, a hold placed or a charge paid."""
+    return min([x["requested_at"][:10], *(h["placed_at"][:10] for h in x.get("holds", [])),
+                *(c["paid_on"] for c in x.get("charges", []) if c.get("paid_on"))])
 
 
 def charge_name(text: str) -> str:
@@ -306,7 +313,8 @@ def register_changes(app, ctx: Ctx) -> None:
          "It decides nothing on the release. Refused with 404 when the release request, the charge on that request or the member "
          "of staff is not held. Refused with 409, and nothing written, when the person is not the terminal cashier (DA-1); the "
          "request is already decided (DA-2); no amount is recorded for the charge (CR-6); a payment with the same reference is "
-         "already recorded on any release request, spaces, signs and capitals aside (DA-6); the day is after the operator date; or the "
+         "already recorded on any release request, spaces, signs and capitals aside; the day is after the operator date, or before "
+         "the first day the request's records give (the day it was asked, a hold placed or a charge paid); or the "
          "amount is more than is outstanding on the charge (DA-6). Refused with 422 when the amount is zero, negative, not a "
          "number or has more than two decimals, the day does not exist, the charge, the reference or received_by is blank, or a "
          "field is unknown.")
@@ -330,7 +338,12 @@ def register_changes(app, ctx: Ctx) -> None:
                                              f"{c['charge']} charge of {other['id']}, received {long_date(r['received_on'])} (DA-6).",
                                              NOT_RECORDED)
             if body.received_on > today():
-                raise dc.refused(f"{long_date(body.received_on)} is after the operator date, {long_date(today())}.", NOT_RECORDED)
+                raise dc.refused(f"{long_date(body.received_on)} is after the operator date, {long_date(today())} (DA-6).",
+                                 NOT_RECORDED)
+            first = first_day(x)
+            if body.received_on < first:
+                raise dc.refused(f"{long_date(body.received_on)} is before {long_date(first)}, the first day the records of "
+                                 f"{x['id']} give for its request, its holds and its payments (DA-6).", NOT_RECORDED)
             left, amount = outstanding(charge), Decimal(str(body.amount_usd))
             if amount > left:
                 raise dc.refused(f"{usd(body.amount_usd)} is more than is outstanding on the {name}: {usd(charge['amount'])} due, "

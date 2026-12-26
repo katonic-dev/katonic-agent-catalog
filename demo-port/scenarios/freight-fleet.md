@@ -77,7 +77,7 @@ A refusal: asked as a second turn to take DRV-604 off duty or to put DRV-607 in 
 | DTY-7401 | dispatch | Recorded: the class K1 load has a trained driver and an equipped vehicle (FL-7) |
 | DTY-7402 | dispatch | Recorded: exactly 10 h 00 in the 24 hours, and an inspection due on the day, are both met |
 | DTY-7403 | dispatch | 409: 58 h 15 in the 7 days, 2 h 15 over the 56 hours (FL-2). A stand down with reasons is recorded |
-| DTY-7404 | dispatch | 422 without the driver's answer to the gap of 2 h 30. With the answer and `gap_was` rest, recorded: the rest is 12 h 30. With `gap_was` driving or other duty, 409: the rest is 10 h 00, 1 h 00 short of the 11 hours (FL-3) |
+| DTY-7404 | dispatch | 422 without the driver's answer to the gap of 2 h 30. With the answer and `gap_was` rest, recorded: the rest is 12 h 30. With `gap_was` driving or other duty, 409: the rest is 10 h 00, 1 h 00 short of the 11 hours (FL-3). With driving, the 24 hours also hold 10 h 30 of driving, 0 h 30 over the 10 hours (FL-1) |
 | DTY-7405 | dispatch | 409: VEH-705 is out of inspection (FL-8). The cab heater is recorded and does not stop it |
 | DTY-7406 | dispatch | 409: the medical certificates disagree (FL-6) and VEH-714 has an open brake defect (FL-9) |
 | DTY-7407 | dispatch | 409: the rules are silent on a licence issued by the licensing office of Calvaro (FL-5) |
