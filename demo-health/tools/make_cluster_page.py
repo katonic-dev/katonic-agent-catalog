@@ -146,10 +146,12 @@ def main() -> str:
                     "the test that sends that message.")
     if calls:
         stand = [f"`{e}` for {n}" for n, e in calls if e]
+        others = [n for n, e in calls if not e]
         know.append(f"- **{words(len(calls)).capitalize()} workflows start by a call:** "
                     f"{and_list([n for n, _ in calls])}. "
                     + (f"The organisation's arrivals {and_list(stand)} stand in for that call. " if stand else "")
-                    + ("The organisation has no arrival for the others: start them by hand to try them." if len(stand) < len(calls) else ""))
+                    + (f"The organisation has no arrival for {and_list(others)}: start {'it' if len(others) == 1 else 'them'} by hand to try "
+                       f"{'it' if len(others) == 1 else 'them'}." if others else ""))
     desks = sorted(p.name for p in (PACK / "desks").glob("*/desk.config.json"))
     return TEMPLATE.format(
         n_agents=len(agents), n_flows=n_flows, n_conn=len(used), n_drafts=len(draft_rows), desks=len(desks),

@@ -6,7 +6,8 @@ the patient owes per line and in total (the patient share and any amount not cov
 carried by the patient; never an amount carried by the organisation under the contract), the balance after payments, where
 the bill and the response differ with the difference, whether a payment plan is open with the instalments, the due date, who
 the letter goes to and in what format, and whether the billing rules cover the patient's question. The letter is saved as a
-draft; the one change records that the named billing team leader approved and sent it. Nothing here changes an amount.
+draft. Two changes are the billing team leader's: a bill is corrected to the amounts the complete claim response gives, which
+the caller never names (AU-14), and an approved letter is recorded as sent.
 """
 
 from __future__ import annotations
@@ -23,7 +24,8 @@ from ..seed_common import long_date, usd
 from ..seed_registry import name_of, patient_of
 from ..seed_revenue import DUE_AFTER_DAYS, PATIENT, PLAN_FROM, PLAN_INSTALMENTS, POLICY_TOPICS
 from ..store import now_iso
-from .flow_shared import clean_proposal, flat, join, plural, received_only
+from .decisions import CHANGED, ChangeModel, StaffId, Text, holder, once, refused, signed
+from .flow_shared import DraftModel, as_sent, clean_proposal, flat, is_a_name, join, only_what_can_be_written, plural, received_only
 from .revenue_shared import (ceil_cent, contract_difference, flag_measure, latest_response, measure, money, patient_brief,
                              procedure_text, reason_entry, response_complete, response_line, said, standings_sentence)
 
@@ -37,7 +39,7 @@ PROPOSAL = Literal["for the billing team leader to approve and send",
 NO_DRAFT = "No draft letter is saved for this bill. Nothing was sent."
 
 
-class LetterRow(ForgivingModel):
+class LetterRow(DraftModel):
     what_the_letter_must_hold: str = Field(..., min_length=1, description=(
         "What the letter must hold, for example: the balance, the payment plan, the format. A row for a vulnerable patient "
         "names the patient, for example: PAT-1167 vulnerability."))
@@ -54,7 +56,7 @@ class LetterRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Letter(ForgivingModel):
+class Letter(DraftModel):
     rows: list[LetterRow] = Field(..., min_length=1, description="One row for each thing the letter must hold, and a row of its own "
                                                                  "for a vulnerable patient.")
     letter_text: str = Field(..., min_length=1, description="The text of the letter to the patient, as the agent wrote it under "
@@ -80,12 +82,34 @@ class SendLetter(ForgivingModel):
                                                               "latest saved version.")
     approval_note: str = Field("", description="The team leader's note from the approval. May be left empty.")
 
+    @field_validator("sent_by", "approval_note", mode="before")
+    @classmethod
+    def _characters_that_can_be_written(cls, value):
+        try:
+            return only_what_can_be_written(value)
+        except ValueError as problem:
+            raise ValueError(f"{problem} Nothing was sent.") from None
+
     @field_validator("sent_by")
     @classmethod
     def _a_name(cls, value):
-        if not str(value).strip():
-            raise ValueError("a name is needed: the billing team leader who sends the letter")
-        return str(value).strip()
+        if not is_a_name(value):
+            raise ValueError("a name is needed: the billing team leader who sends the letter. Nothing was sent.")
+        return as_sent(value)
+
+    @field_validator("draft_version", mode="before")
+    @classmethod
+    def _a_number(cls, value):
+        if isinstance(value, bool):
+            raise ValueError("a version is a number, for example 1. Nothing was sent.")
+        return value
+
+
+class Correction(ChangeModel):
+    corrected_by: StaffId = Field(..., description="The staff id of the billing team leader who corrects the bill, for example "
+                                                   "STF-9904.")
+    reason: Text = Field(..., description="Why the bill is corrected. No amount is sent: the system takes it from the claim "
+                                          "response.")
 
 
 def by_format(fmt: str) -> str:
@@ -111,11 +135,11 @@ def register(app, ctx: Ctx) -> None:
 
     bil_p = Path(..., description="The bill's id, for example BIL-8501.")
 
-    def bill_or_404(bill_id: str) -> dict:
+    def bill_or_404(bill_id: str, nothing: str = "Nothing else was looked up and nothing was saved.") -> dict:
         b = d().get("rv_bills", {}).get(bill_id.strip().upper())
         if b is None:
             raise not_found("patient bill", bill_id.strip().upper(), "The revenue system holds no patient bill with that id. "
-                                                                     "Nothing else was looked up and nothing was saved.")
+                                                                     f"{nothing}")
         return b
 
     def recipients(p: dict | None) -> dict:
@@ -273,8 +297,10 @@ def register(app, ctx: Ctx) -> None:
                                 "that line, says the amount is being checked, and gives the undisputed lines only.", b["id"],
                                 item="amounts that differ", lines=[x["line"] for x in differ]))
         else:
-            rows.append(measure("BL-5", "does not apply", "The bill and the claim response give the same amounts." if not self_pay
-                                else "A self-pay bill has no claim response to differ from.", b["id"],
+            fixed = "".join(f" Line {x['line']} was corrected from {usd(x['from'])} to {usd(x['to'])} on "
+                            f"{long_date(b['correction']['on'])}." for x in (b.get("correction") or {}).get("lines", []))
+            rows.append(measure("BL-5", "does not apply", "The bill and the claim response give the same amounts." + fixed
+                                if not self_pay else "A self-pay bill has no claim response to differ from.", b["id"],
                                 item="amounts that differ"))
 
         # BL-6 due date
@@ -349,7 +375,8 @@ def register(app, ctx: Ctx) -> None:
             "rule_measures": m["rows"],
             "standings_sentence": standings_sentence(m["rows"]),
             "proposal_the_rules_give": m["proposal"],
-            "note": "The system sends nothing and changes no amount. The billing team leader approves and sends the letter.",
+            "note": "This read sends nothing and changes no amount. The billing team leader corrects a bill, and approves and "
+                    "sends the letter.",
         }}
 
     def letter_ids() -> set:
@@ -363,7 +390,8 @@ def register(app, ctx: Ctx) -> None:
          "List the patient bills as held: id, patient_id, claim_id (empty for a patient who pays for themselves), dated, status "
          "(sent, drafted, not sent, paid in full), lines (line number, the claim line, procedure code, the amount the bill asks "
          "for), payments (date and amount) and question (the patient's question with its date and the topics the billing desk "
-         "logged; empty when none). Filters, both optional: a patient and a status. A list that finds nothing answers 200 with an "
+         "logged; empty when none). A corrected bill also gives correction, with the amount each line held before. Filters, both "
+         "optional: a patient and a status. A list that finds nothing answers 200 with an "
          "empty list and a sentence. Saved letters are not listed: drafts_on_file counts them. It reads only.")
     def list_bills(patient_id: str | None = Query(None, description="Only bills of this patient, for example PAT-1165."),
                    status: str | None = Query(None, description="Only bills in this status, for example paid in full.")):
@@ -376,7 +404,8 @@ def register(app, ctx: Ctx) -> None:
                                         f"Looked for: {looked}. The revenue system holds no patient bill that matches."))
 
     @reg(app, "get", "/bills/{bill_id}", "get_bill", "Get one patient bill as held",
-         "Read one patient bill as held: id, patient_id, claim_id, dated, status, lines, payments and the patient's question. "
+         "Read one patient bill as held: id, patient_id, claim_id, dated, status, lines, payments and the patient's question. A "
+         "corrected bill also gives correction: who corrected it, when and why, and the amount each line held before. "
          "Nothing is worked out here: the explanation read does that. Saved draft letters are not part of this read: "
          "drafts_on_file only counts them. An id the system does not hold answers 404 with the id written out.")
     def get_bill(bill_id: str = bil_p):
@@ -402,6 +431,46 @@ def register(app, ctx: Ctx) -> None:
     def get_bill_explanation_case(bill_id: str = bil_p):
         return whole(bill_or_404(bill_id))
 
+    @reg(app, "post", "/bills/{bill_id}/correction", "correct_patient_bill",
+         "Correct a bill to the payer's claim response (change)",
+         "Set each line of one bill that differs from its claim response to the amount the patient owes by that response, in the "
+         "name of the billing team leader (corrected_by, a staff id) and with a reason (AU-14, BL-1, BL-5). The caller names no "
+         "amount. The amount each line held before is kept in correction, with who corrected it and when. The bill date, and with "
+         "it the due date, is not moved (BL-6). Payments, letters and drafts stay as they are: a draft letter saved before the "
+         "correction still gives the old amount, and the answer says so. Refused with 404 for a bill or a member of staff that is "
+         "not held. Refused with 409 when the person is not the billing team leader (AU-1); the bill is already corrected (AU-2); "
+         "it is a self-pay bill, which has no claim response; the claim response is not complete (BL-2); or the bill and the "
+         "response give the same amounts (BL-5). Refused with 422 when corrected_by or the reason is missing or blank. Every "
+         "refusal ends by saying that nothing was changed.")
+    def correct_patient_bill(body: Correction, bill_id: str = bil_p):
+        with st.lock:
+            b = bill_or_404(bill_id, CHANGED)
+            person = holder(d(), body.corrected_by, "AU-14")
+            once(b, "correction", "A correction")
+            m = case_of(b)
+            by = {x["rule"]: x["sentence"] for x in m["rows"]}
+            if m["claim"] is None:
+                raise refused(f"{by['BL-5']} A bill is corrected only to a claim response (AU-14).")
+            if not m["complete"]:
+                raise refused(f"{by['BL-2']} A bill is corrected only to a complete claim response (AU-14, BL-2).")
+            fixes = [{"line": x["line"], "procedure_code": x["procedure_code"], "from": x["on_the_bill"],
+                      "to": x["owed_by_the_response"]} for x in m["lines"] if x["differ"]]
+            if not fixes:
+                raise refused(f"{by['BL-5']} There is nothing to correct on {b['id']} (AU-14).")
+            to = {x["line"]: x["to"] for x in fixes}
+            for bl in b["lines"]:
+                bl["amount"] = to.get(bl["line"], bl["amount"])
+            b["correction"] = signed(st, person, body.note, reason=body.reason, claim_response_id=m["resp"]["id"], lines=fixes)
+            after = {x["rule"]: x["sentence"] for x in case_of(b)["rows"]}
+            old = len(b.get("letter_drafts", []))
+            st.save()
+            return {"applied": True, "kind": "change", "bill_id": b["id"], "bill": received_only(b, DRAFTS),
+                    "message": f"{b['id']} is corrected to {m['resp']['id']} by {person['id']} {person['name']}: " +
+                               join(f"line {x['line']} from {usd(x['from'])} to {usd(x['to'])}" for x in fixes) +
+                               f". {after['BL-1']} {after['BL-6']}" +
+                               (f" {plural(old, 'draft letter')} saved before the correction still "
+                                f"{'gives' if old == 1 else 'give'} the old amount." if old else "")}
+
     @reg(app, "get", "/bills/{bill_id}/letters", "list_patient_letters", "List the draft letters saved on a bill",
          "Read every draft letter saved on one bill, oldest first, each with its version number, its draft letter id (LTR-8621 "
          "upward), who wrote it and when, its rows, the letter's text, its proposal and its summary. A draft letter is not sent: "
@@ -422,7 +491,8 @@ def register(app, ctx: Ctx) -> None:
          "disagree; for the billing team leader, the policy is silent) and an optional summary. This is a draft: stored with a "
          "draft letter id from LTR-8621 upward, who wrote it, a time and a version number, with earlier versions kept. It sends "
          "nothing and changes no amount. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words "
-         "above, or no row or no letter text is sent. An id the system does not hold answers 404 and nothing is saved.")
+         "above, or no row or no letter text, or a blank one, is sent. An id the system does not hold answers 404 and nothing "
+         "is saved.")
     def save_patient_letter(body: Letter, bill_id: str = bil_p):
         b = bill_or_404(bill_id)
         with st.lock:
@@ -442,8 +512,8 @@ def register(app, ctx: Ctx) -> None:
          "letter from LTR-8601 upward with the bill, the patient, who sent it, when, to whom, in what format, the draft it came "
          "from and the text. With no version given, the latest saved draft is sent. Refused with 409 and \"No draft letter is "
          "saved for this bill. Nothing was sent.\" when no draft is saved; refused with 409, and nothing changed, when no saved "
-         "draft has the version given or that version is already recorded as sent. Refused with 422 when no name is given. It "
-         "changes no amount on the bill.")
+         "draft has the version given or that version is already recorded as sent. Refused with 422 when no name is given, or "
+         "one with no letter in it. It changes no amount on the bill.")
     def send_patient_letter(body: SendLetter, bill_id: str = bil_p):
         b = bill_or_404(bill_id)
         drafts = b.get("letter_drafts", [])

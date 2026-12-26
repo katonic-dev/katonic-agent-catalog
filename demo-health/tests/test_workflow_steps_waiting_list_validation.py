@@ -290,3 +290,13 @@ def test_wl_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, se
     saved = save(client, saved_path(args["service"]), args, "service")
     reply = run(pasted(files["4"], sent, {"read_the_waiting_list": got, "save_waiting_list_validation": saved}, as_json))
     assert reply == s.render_reply(got, saved)
+
+
+def test_a_clock_a_consultant_restarted_is_set_out_from_its_restart_date(client):
+    r = client.post("/access/waiting-list-entries/WLE-6305/clock-restart", headers=H,
+                    json={"decided_by": "PRC-201", "appointment_id": "APT-6206", "reason": "No reply to two calls."})
+    assert r.status_code == 200, r.text
+    _, args, _, reply = wl_run(client, for_entry("WLE-6305"), True)
+    row = args["rows"][0]
+    assert (row["clock_start"], row["weeks_waited"], row["weeks_to_breach"], row["mark"]) == ("21 Oct 2026", "5", "12", "no action")
+    assert "The clock was restarted from 21 Oct 2026" in row["what_the_records_show"] and "may restart" not in reply

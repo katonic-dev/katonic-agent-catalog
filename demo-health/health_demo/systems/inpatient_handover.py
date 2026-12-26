@@ -25,11 +25,11 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import clock, long_date, long_time, minutes_between
 from ..seed_handover import LATE_MINUTES, TRIGGER
 from ..seed_registry import age_on, name_of, patient_of, practitioner_of
-from .flow_shared import clean_proposal, join, plural, received_only, words
+from .flow_shared import DraftModel, clean_proposal, join, plural, received_only, words
 
 DRAFTS = {"handover_drafts": "nursing_handovers"}
 SILENT = "for the incoming nurse, the handover rules are silent"
@@ -57,7 +57,7 @@ SMALL_WORDS = {"a", "an", "and", "at", "for", "in", "of", "on", "the", "to"}
 MOST_IDS = 40
 
 
-class HandoverRow(ForgivingModel):
+class HandoverRow(DraftModel):
     check: str = Field(..., min_length=1, description="What the row checks, as the system names it, for example: "
                                                       "observations due at 08:00.")
     what_the_records_show: str = Field(..., min_length=1, description="The system's sentence, whole.")
@@ -71,7 +71,7 @@ class HandoverRow(ForgivingModel):
         return clean_proposal(value, MARKS)
 
 
-class HandoverFinding(ForgivingModel):
+class HandoverFinding(DraftModel):
     record: str = Field(..., min_length=1, description="The id of the record the finding rests on.")
     quote: str = Field(..., min_length=1, description="The words of that record the finding rests on, copied exactly.")
     mark: FINDING_MARK = Field(..., description="One of: " + ", ".join(FINDING_MARKS) + ".")
@@ -85,7 +85,7 @@ class HandoverFinding(ForgivingModel):
         return clean_proposal(value, FINDING_MARKS)
 
 
-class HandoverSections(ForgivingModel):
+class HandoverSections(DraftModel):
     identification: list[str] = Field(default_factory=list, description="The lines of the Identification section.")
     situation: list[str] = Field(default_factory=list, description="The lines of the Situation section.")
     background: list[str] = Field(default_factory=list, description="The lines of the Background section.")
@@ -95,7 +95,7 @@ class HandoverSections(ForgivingModel):
     transfer: list[str] = Field(default_factory=list, description="The lines of the Transfer section.")
 
 
-class Handover(ForgivingModel):
+class Handover(DraftModel):
     rows: list[HandoverRow] = Field(..., min_length=1, description="One row for each measure of the handover read, in its "
                                                                    "order.")
     proposal: PROPOSAL = Field(..., description="One of: " + "; ".join(PROPOSAL.__args__) + ". Without the word Proposal "

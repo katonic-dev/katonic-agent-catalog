@@ -50,7 +50,7 @@ needs:
 demo_health_systems: [access]
 
 stops_for_a_person:
-  - The clinician grades the referral and decides on the urgency and the care. The referral coordinator accepts the referral, returns it to the referrer or books the first appointment. The agent does none of these.
+  - The clinician grades the referral, decides on the urgency and the care, and accepts it or returns it to the referrer. The referral coordinator books the first appointment. The agent does none of these.
   - Where two records of the referral state the urgency differently, the agent shows both and chooses neither. The referral coordinator settles it.
   - Where the criteria hold nothing for the case, such as a referral from inside the organisation, the agent says the rules are silent and the referral coordinator decides how it is dealt with.
   - A patient with the register's safeguarding or vulnerability flag is named in a row of their own with the register's reason. It changes no urgency, no other criterion and no proposal, and the agent judges no person.

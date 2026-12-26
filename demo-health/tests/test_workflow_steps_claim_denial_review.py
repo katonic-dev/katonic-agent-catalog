@@ -6,9 +6,11 @@ read of a claim's denial review case gives every amount, standing and sentence, 
 import json
 
 import pytest
+import yaml
 
 from conftest import H
-from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
+from health_demo.seed_revenue import DENIAL_TEMPLATES
+from test_workflow_steps import AGENTS, FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
 
 CD = "claim-denial-review"
 if CD not in FORMS:
@@ -198,3 +200,24 @@ def test_cd_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, se
     saved = save(client, reviews_path(args["claim_id"]), args, "claim_id")
     reply = run(pasted(files["3"], sent, {"get_denial_review_case": case, "save_denial_review": saved}, as_json))
     assert reply == s.render_reply(case, saved)
+
+
+def test_cd_the_pack_names_every_claim_that_arrives(client):
+    said = next(x for x in yaml.safe_load((AGENTS / CD / "workflow.yaml").read_text(encoding="utf-8"))["checks_on_a_cluster"]
+                if x.startswith("Claims arrive from"))
+    assert len(DENIAL_TEMPLATES) == 4 and said.startswith("Claims arrive from four templates in turn")
+    for patient, *_ in DENIAL_TEMPLATES:
+        made = client.post("/admin/simulate/claim-response-denial", headers=H).json()
+        worked = read(client, case_path(made["item_id"]))["added_by_the_organisation"]
+        assert patient in said and worked["proposal_the_rules_give"].split(", ")[1] in said, made["item_id"]
+        over = [m["facts"]["amount"] for m in worked["line_measures"] if m["facts"].get("reason_code") == "TMH-410"]
+        assert all(f"({patient}, USD {amount:.2f} above the agreed fee)" in said for amount in over), over
+
+
+def test_cd_a_claim_whose_denial_is_decided_ends_the_run_with_nothing_saved(client):
+    r = client.post("/revenue/claims/CLM-8201/denial-decision", headers=H,
+                    json={"decided_by": "STF-9902", "decision": "appeal", "grounds": "PA-8111 covers the date."})
+    assert r.status_code == 200, r.text
+    assert stopped(step(CD).checked_read, read(client, case_path("CLM-8201")), "CLM-8201") == (
+        "The denial of CLM-8201 is decided: appeal, by STF-9902 Amos Trevick on 30 Nov 2026. Nothing is left to propose. Nothing was "
+        "saved.")

@@ -157,3 +157,14 @@ def test_rg_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, se
     saved = save(client, drafts_path(found), args, "week")
     reply = run(pasted(files["3"], sent, {"get_rota_gap_review": case, "save_rota_gap_review": saved}, as_json))
     assert reply == s.render_reply(case, saved)
+
+
+def test_rg_a_week_whose_gaps_the_staffing_manager_covered_reads_every_shift_filled(client):
+    for ward, day, shift, grade in (("WRD-31", "2026-12-15", "early", "registered nurse"),
+                                    ("WRD-32", "2026-12-17", "night", "healthcare assistant")):
+        r = client.post("/inpatient/rota-weeks/2026-12-14/cover", headers=H, json={
+            "covered_by": "STF-9908", "ward_id": ward, "date": day, "shift": shift, "grade": grade, "number": 1, "source": "bank"})
+        assert r.status_code == 200, r.text
+    _, args, _, reply = rg_run(client, message("14 Dec 2026"))
+    assert args["proposal"] == "for the staffing manager, every shift filled"
+    assert "The early of 15 Dec 2026 is filled with 1 bank or agency registered nurse" in reply

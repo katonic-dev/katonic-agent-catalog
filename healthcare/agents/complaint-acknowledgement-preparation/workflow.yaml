@@ -13,7 +13,7 @@ trigger:
   kind: call                     # a call when a complaint is logged
   also_by_hand: true             # the complaints office starts it from Work Room, Automations with the form
   called_by: The organisation's quality system, when a complaint is logged
-  event: null                    # the organisation has no arrival for a complaint: start it by hand to try it
+  event: complaint-received      # the organisation's arrival, which stands in for the call: POST /admin/simulate/complaint-received adds a complaint, CMP-9470 onward
   schedule: null
 form:
   - {id: complaint_id, label: Complaint, kind: text, required: true, example: CMP-0000}

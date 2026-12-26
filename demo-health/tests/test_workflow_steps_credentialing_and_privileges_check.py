@@ -126,6 +126,16 @@ def test_cp_a_decided_file_is_checked_and_its_state_given(client):
     assert "state: decided by the credentials committee." in args["summary"].splitlines()[0]
 
 
+def test_cp_a_file_the_chair_has_decided_ends_the_run_with_nothing_saved(client):
+    for file_id, sent, how in (("CRD-9301", {"decision": "grant", "last_day": "2029-11-30"}, "granted to 30 Nov 2029"),
+                               ("CRD-9302", {"decision": "decline", "reason": "Three cases short."}, "declined")):
+        r = client.post("/quality/credentialing-files/%s/decision" % file_id, headers=H, json={"decided_by": "STF-9906", **sent})
+        assert r.status_code == 200, r.text
+        assert stopped(step(CP).checked_read, read(client, case_path(file_id)), file_id) == (
+            "%s is decided: %s, by STF-9906 Soren Valcke, chair of the credentials committee, on 30 Nov 2026. Nothing is left to "
+            "propose. Nothing was saved." % (file_id, how))
+
+
 def test_cp_a_file_that_arrives_is_checked_from_the_arrivals_message(client):
     """The arrival's message names the file twice, in its own words and in the message the tests send."""
     made = client.post("/admin/simulate/privileges-request", headers=H).json()

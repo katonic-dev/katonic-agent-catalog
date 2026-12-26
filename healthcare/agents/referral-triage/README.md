@@ -63,4 +63,4 @@ Everyone and everything in the simulated organisation is made up.
 
 ## Where it stops for a person
 
-The clinician grades the referral and decides on the urgency and the care. The referral coordinator accepts it, returns it to the referrer, books the first appointment and settles a disagreement between the form and the letter. The agent decides nothing, judges no one, gives no clinical advice and changes nothing.
+The clinician grades the referral, decides on the urgency and the care, and accepts it or returns it to the referrer. The referral coordinator books the first appointment and settles a disagreement between the form and the letter. The agent decides nothing, judges no one, gives no clinical advice and changes nothing.

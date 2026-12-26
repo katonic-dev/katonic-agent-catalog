@@ -588,3 +588,14 @@ def test_the_code_steps_pasted_as_text_give_what_step_py_gives(client, ident):
         assert json.loads(run(pasted(files["5"], "", values, as_json))) == s.checked_summary(got["checked"])
         assert json.loads(run(pasted(files["6"], "", values, as_json))) == got["body"]
         assert run(pasted(files["7"], "", values, as_json)) == got["reply"]
+
+
+def test_an_admission_whose_plan_is_signed_off_or_whose_discharge_is_approved_is_still_reviewed(client):
+    for path, body in (("ENC-7102/safeguarding-plan/sign-off", {"signed_off_by": "PRC-228", "statement": "Read with the ward."}),
+                       ("ENC-7101/discharge-decision", {"decided_by": "PRC-201"})):
+        r = client.post("/inpatient/encounters/" + path, headers=H, json=body)
+        assert r.status_code == 200, r.text
+    got = one_run(client, "ENC-7102")
+    assert got["body"]["proposal"] == STILL_OPEN
+    assert "The safeguarding plan was signed off by PRC-228 Marek Dunlin on 30 Nov 2026." in got["reply"]
+    assert one_run(client, "ENC-7101")["body"]["proposal"] == MET_ALL

@@ -16,10 +16,10 @@ from typing import Literal
 from fastapi import HTTPException, Path
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, reg
+from ..common import Ctx, listing, reg
 from ..seed_common import MONTHS, days_between, long_date, long_time
 from ..seed_registry import beds_of_ward, flag_of, name_of, patient_of, wards
-from .flow_shared import clean_proposal, percent, plural, received_only
+from .flow_shared import DraftModel, clean_proposal, percent, plural, received_only
 
 DRAFTS = {"huddle_drafts": "capacity_huddle_summaries"}
 MARK = Literal["level 1", "level 2", "level 3", "level 4", "rules silent", "disagree", "flag on record"]
@@ -28,7 +28,7 @@ PROPOSAL = Literal["for the site manager, no ward above level 2", "for the site 
 BED_BOARD = "the bed board"
 
 
-class HuddleRow(ForgivingModel):
+class HuddleRow(DraftModel):
     ward: str = Field(..., min_length=1, description="The ward, its id and name, for example WRD-31 Kestrel Ward. A flag row "
                                                      "names the patient, for example: PAT-1122 flag.")
     beds_and_occupancy: str = Field("-", description="Beds, open beds, occupied and the occupancy as the system gave them, for "
@@ -47,7 +47,7 @@ class HuddleRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Huddle(ForgivingModel):
+class Huddle(DraftModel):
     rows: list[HuddleRow] = Field(..., min_length=1, description="One row for each ward, a quiet ward included, and a flag row "
                                                                  "after a ward with a flagged delayed patient.")
     proposal: PROPOSAL = Field(..., description=(
@@ -89,7 +89,7 @@ def parse_day(text: str) -> str | None:
         if month in MONTHS:
             try:
                 return date(int(bits[2]), MONTHS.index(month) + 1, int(bits[0])).isoformat()
-            except ValueError:
+            except (ValueError, OverflowError):
                 return None
     return None
 

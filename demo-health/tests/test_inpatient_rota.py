@@ -3,8 +3,11 @@ saved reviews and the refusals. Every right answer of scenarios/inpatient-rota.m
 from datetime import date
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
+from health_demo.app import create_app
 from health_demo.seed import build_all
-from conftest import H, TODAY
+from conftest import H, TODAY, make_env
 
 TODAY_D = date.fromisoformat(TODAY)
 ROOT = Path(__file__).resolve().parent.parent
@@ -58,6 +61,33 @@ def test_a_week_with_no_rota_is_a_404(client):
     b = get(client, "/rota-weeks/2027-01-04/gap-review", 404)
     assert b["detail"] == ("No rota week with id 2027-01-04. The inpatient system holds no rota for the week of 4 Jan 2027 to "
                            "10 Jan 2027. Nothing else was looked up and nothing was saved.")
+
+
+def on_day(day):
+    """A client of the organisation on another date."""
+    return TestClient(create_app(make_env(HEALTH_TODAY=day)))
+
+
+def test_every_week_listed_can_be_read_and_saved_whatever_day_the_organisation_date_is():
+    body = {"rows": [{"item": "WRD-31 Kestrel Ward, registered nurses", "what_the_records_show": "Filled.", "mark": "filled"}],
+            "proposal": "for the staffing manager, every shift filled"}
+    for day in ("2026-12-26", "2026-12-27", "2027-01-01"):  # a Saturday, a Sunday and a Friday
+        with on_day(day) as client:
+            weeks = [w["id"] for w in get(client, "/rota-weeks")["items"]]
+            assert len(weeks) == 4 and all(date.fromisoformat(w).weekday() == 0 and w > day for w in weeks), day
+            for week in weeks:
+                assert get(client, f"/rota-weeks/{week}/gap-review")["id"] == week
+                assert post(client, f"/rota-weeks/{week}/gap-reviews", body)["week"] == week
+                assert get(client, f"/rota-weeks/{week}/gap-reviews")["count"] == 1
+            assert open_rows(client, weeks[1]) == {"WRD-31 Kestrel Ward, registered nurses": "unfilled",
+                                                   "WRD-32 Heron Ward, healthcare assistants": "unfilled"}
+
+
+def test_the_last_week_of_the_calendar_and_a_year_past_it_are_404s(client):
+    for path in ("gap-review", "gap-reviews"):
+        b = get(client, f"/rota-weeks/9999-12-31/{path}", 404)
+        assert "holds no rota for the week of 27 Dec 9999 to 31 Dec 9999." in b["detail"]
+        assert "That is not a date." in get(client, f"/rota-weeks/1 Nov 99999999999/{path}", 404)["detail"]
 
 
 def test_a_save_is_a_draft_with_versions_and_refuses_a_word_it_does_not_hold(client, store):

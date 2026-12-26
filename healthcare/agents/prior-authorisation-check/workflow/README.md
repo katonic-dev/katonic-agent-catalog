@@ -38,6 +38,7 @@ A run makes no model call.
 Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row is a fixed pattern over the system's fields, so code writes it, and a rule cannot be left out, a mark judged again or a pended request called refused.
+- **A request that is sent ends the run at step 4**, with the system's sentence that says when it was sent, to which payer and by whom, and that it waits for the answer. Nothing is saved.
 - **A request the system does not hold ends the run at step 3**, with the system's own words, which name the request and say that nothing was saved: a failed step ends a workflow.
 - **The author on the draft is "Prior Authorisation Check (workflow form)"**, so that a reader of the drafts can tell which form of the agent wrote it.
 
@@ -89,7 +90,7 @@ What a run should give, from [`../../../../demo-health/SCENARIOS.md`](../../../.
 
 ## Limits
 
-- There is no Branch step, so every stop is a failed run and not a plain reply: a request the system does not hold (step 3), a message without one request id (step 2), a read that is not the request asked for or does not agree with itself (step 4). Nothing is saved in any of these. The authorisation officer must read the sentence of the failed step.
+- There is no Branch step, so every stop is a failed run and not a plain reply: a request the system does not hold (step 3), a message without one request id (step 2), a read that is not the request asked for or does not agree with itself, or a request that is with the payer (step 4). Nothing is saved in any of these. The authorisation officer must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards, a request to send or decide, and a request for clinical advice are not its job.
 - A message that carries its own account of the request is not compared with the read. Only the request's id is taken from the message. A message that holds three single quotes in a row breaks step 2.
 - A run that is started twice for one request saves two drafts, the second with the next version. Nothing looks for an earlier draft.

@@ -9,8 +9,10 @@ anything is saved.
 import json
 
 import pytest
+from fastapi.testclient import TestClient
 
-from conftest import H
+from health_demo.app import create_app
+from conftest import H, make_env
 from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
 
 CA = "complaint-acknowledgement-preparation"
@@ -114,6 +116,43 @@ def test_ca_the_letter_is_fixed_sentences_over_the_system_s_names_and_days(clien
     assert args["acknowledgement"] == "" and "Draft letter: none, as the complaint gives no way to reply." in reply
 
 
+def test_ca_an_acknowledgement_late_since_a_friday_is_prepared_as_late_at_the_weekend():
+    with TestClient(create_app(make_env(HEALTH_TODAY="2026-12-26"))) as client:
+        *_, args, saved, reply = ca_run(client, message("CMP-9401"))
+    assert args["rows"][0]["mark"] == "late" and args["proposal"] == "for the complaints manager, an acknowledgement already late"
+    assert "We are sorry that this acknowledgement reaches you later than it should." in args["acknowledgement"]
+
+
+def without_the_fact_late(case: dict) -> dict:
+    """The read as a system gives it that has no fact late: an acknowledgement is late there once a working day has passed."""
+    case = json.loads(json.dumps(case))
+    worked = case["added_by_the_organisation"]
+    row = worked["rows"][0]
+    del row["facts"]["late"]
+    if row["standing"] == "late" and not row["facts"]["working_days_late"]:
+        row["standing"] = worked["standing_by_item"][row["item"]] = "due"
+    return case
+
+
+def test_ca_a_read_without_the_fact_late_gives_the_same_answer_or_stops():
+    """No late acknowledgement is prepared as in time: where such a system still calls it due at a weekend, the run stops."""
+    s = step(CA)
+    code = code_files_of(CA)["2"]
+    for day, stops in (("2026-11-30", []), ("2026-12-26", ["CMP-9401"]), ("2027-01-01", [])):
+        with TestClient(create_app(make_env(HEALTH_TODAY=day))) as client:
+            for cid in sorted(RIGHT):
+                full = read(client, case_path(cid))
+                case = without_the_fact_late(full)
+                if cid in stops:
+                    assert "CH-1 Acknowledgement is due and the complaint gives late" in stopped(s.checked_read, case, cid)
+                    continue
+                answer = right_answer(case)
+                assert (s.save_body(s.checked_read(case, cid), s.check_answer(case, answer))
+                        == s.save_body(full, s.check_answer(full, answer))), (day, cid)
+                assert run(pasted(code, message(cid), {"get_complaint_acknowledgement_check": case, "find_the_complaint": cid},
+                                  False)) == s.question_text(full)
+
+
 def test_ca_the_summary_names_each_open_rule_and_who_decides(client):
     *_, args, saved, reply = ca_run(client, message("CMP-9403"))
     lines = args["summary"].splitlines()
@@ -124,6 +163,31 @@ def test_ca_the_summary_names_each_open_rule_and_who_decides(client):
     *_, args, saved, reply = ca_run(client, message("CMP-9401"))
     assert args["summary"].splitlines()[1] == ("Nothing in the procedure stands in the way of the acknowledgement, by the "
                                                "system's measure and the reading of the words.")
+
+
+def test_ca_a_complaint_that_arrives_is_prepared_from_the_arrivals_message(client):
+    s = step(CA)
+    for harm, proposal in (([], "an acknowledgement ready to check"), ([], "an acknowledgement ready to check"),
+                           ([], "an acknowledgement ready to check"),
+                           ([0, 1], "a safety concern to pass to the patient safety manager")):
+        made = client.post("/admin/simulate/complaint-received", headers=H).json()
+        asked = s.find_complaint(made["message"])
+        case = s.checked_read(read(client, case_path(asked)), asked)
+        sentences = case["added_by_the_organisation"]["sentences"]
+        answer = json.dumps({"complaint_id": asked, "points": [{"sentence": sentences[-1], "topic": "communication"}],
+                             "harm_sentences": [sentences[n] for n in harm]})
+        *_, args, saved, reply = ca_run(client, made["message"], answer)
+        assert case["id"] == made["item_id"] and args["proposal"] == "for the complaints manager, " + proposal
+
+
+def test_ca_a_complaint_already_acknowledged_stops_before_the_model_is_asked(client):
+    ca_run(client, message("CMP-9401"))
+    sent = client.post("/quality/complaints/CMP-9401/acknowledgements/send", headers=H, json={"sent_by": "STF-9907"})
+    assert sent.status_code == 200, sent.text
+    case = read(client, case_path("CMP-9401"))
+    said = stopped(step(CA).checked_read, case, "CMP-9401")
+    assert said == ("The acknowledgement of CMP-9401 is already sent, so no other is prepared. Received on 26 Nov 2026; the "
+                    "acknowledgement was due by 1 Dec 2026 and is recorded as sent on 30 Nov 2026: in time (CH-1). Nothing was saved.")
 
 
 def test_ca_a_complaint_the_system_does_not_hold_ends_at_the_read(client):

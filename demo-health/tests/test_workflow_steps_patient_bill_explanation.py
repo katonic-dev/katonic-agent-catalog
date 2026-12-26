@@ -258,3 +258,12 @@ def test_pb_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, se
     assert reply == s.render_reply(case, saved)
     take = json.loads(run(pasted(files["4"], sent, {"get_bill_explanation_case": case, "save_patient_letter": saved}, as_json)))
     assert take == s.version_to_send(case, saved)
+
+
+def test_pb_a_corrected_bill_is_explained_with_the_corrected_amount(client):
+    r = client.post("/revenue/bills/BIL-8504/correction", headers=H, json={"corrected_by": "STF-9904", "reason": "The response."})
+    assert r.status_code == 200, r.text
+    *_, args, saved, reply = pb_run(client, message("BIL-8504"))
+    assert args["proposal"] == "for the billing team leader to approve and send"
+    assert "Your balance is USD 168.00." in args["letter_text"] and "24 Dec 2026" in args["letter_text"]
+    assert "Line 1 was corrected from USD 240.00 to USD 140.00 on 30 Nov 2026." in reply

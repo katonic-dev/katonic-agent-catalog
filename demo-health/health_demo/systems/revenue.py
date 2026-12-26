@@ -6,22 +6,26 @@ Bill Explanation).
 For a prior authorisation request the system measures each payer rule PR-1 to PR-9: the coverage on the planned date, the
 payer's answer for the procedure, an approved authorisation that already covers it with the units left, each document the
 payer asks for, the referral's procedure code against the request's, the units against the limit, self-pay and a pended
-reply. Nothing here sends a request, decides one or writes that a request is refused.
+reply. The check sends nothing and never writes that a request is refused. The one change here is made in the name of the
+authorisation officer: a request the check says is ready to send goes to the payer, once (AU-4).
 """
 
 from __future__ import annotations
 
-from typing import Literal
+import re
+from typing import ClassVar, Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date
 from ..seed_registry import name_of
 from ..seed_revenue import DOC_KIND, FEES, FILING_LIMITS, NEEDED, POLICY_TOPICS, documents_asked, unit_limit
 from . import revenue_claims, revenue_coding, revenue_letters
-from .flow_shared import clean_proposal, flat, join, plural, received_only, words
+from .check_shared import as_date
+from .decisions import SENT, ChangeModel, StaffId, holder, once, refused, signed
+from .flow_shared import DraftModel, clean_proposal, flat, join, plural, received_only, words
 from .revenue_shared import (approvals_for, coverage_active, coverage_of, coverage_whole, covers, flag_measure, measure,
                              patient_brief, payer_text, procedure_text, standings_sentence, window_text)
 
@@ -40,9 +44,17 @@ PROPOSAL = Literal["for the authorisation officer, ready to send", "back to the 
                    "for the authorisation officer, not needed", "for the authorisation officer, the records disagree",
                    "for the authorisation officer, the rules are silent"]
 RULES = [f"PR-{n}" for n in range(1, 10)]
+BOOKED = "booked, not sent"
+CAUSES = {  # what makes the check give each proposal but ready to send
+    SILENT: lambda m: m["standing"] == "rules silent",
+    DISAGREE: lambda m: m["standing"] == "disagree",
+    NOT_NEEDED: lambda m: (m["rule"], m["standing"]) in (("PR-8", "recorded"), ("PR-2", "not needed"), ("PR-3", "satisfied")),
+    BACK: lambda m: (m["rule"], m["standing"]) in (("PR-1", "not met"), ("PR-4", "incomplete"), ("PR-4", "missing"),
+                                                   ("PR-7", "not met"), ("PR-9", "pended")),
+}
 
 
-class CheckRow(ForgivingModel):
+class CheckRow(DraftModel):
     check: str = Field(..., min_length=1, description=(
         "What the row checks, with the rule where there is one, for example: coverage on the planned date, or documents. A row "
         "for a vulnerable patient names the patient, for example: PAT-1153 vulnerability."))
@@ -62,7 +74,7 @@ class CheckRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Check(ForgivingModel):
+class Check(DraftModel):
     rows: list[CheckRow] = Field(..., min_length=1, description="One row for each check, and a row of its own for a vulnerable "
                                                                 "patient.")
     proposal: PROPOSAL = Field(..., description=(
@@ -79,6 +91,12 @@ class Check(ForgivingModel):
         return clean_proposal(value, PROPOSAL.__args__)
 
 
+class SendRequest(ChangeModel):
+    NOTHING: ClassVar[str] = SENT
+    sent_by: StaffId = Field(..., description="The staff id of the authorisation officer who sends the request, for example "
+                                              "STF-9901.")
+
+
 def units_text(code: str, n: int) -> str:
     return plural(n, "session") if code == "HX-PT105" else plural(n, "unit")
 
@@ -92,9 +110,10 @@ def build(ctx: Ctx):
         "rules CO-1 to CO-6; and the patient bills with the payments, the patient's question and the billing rules BL-1 to "
         "BL-7, and the letters sent. The three payers are ORG-501 Meridia Health Fund, ORG-502 Harbourline Health Insurance and "
         "ORG-503 Tallowby Mutual Health. For each case one read gives the whole case with every rule measured under "
-        "added_by_the_organisation. The saves are drafts. The one change, the sending of a patient letter, is for the named "
-        "billing team leader after approval. Nothing here sends an authorisation request, appeals, resubmits or writes off a "
-        "claim, assigns a code or changes an amount."))
+        "added_by_the_organisation. The saves are drafts. Four changes are made in the name of a member of staff and refused "
+        "when a rule forbids them: the authorisation officer sends a prior authorisation request (AU-4), the billing officer or "
+        "the revenue manager decides a denied claim (AU-5), and the billing team leader corrects a bill to the claim response "
+        "(AU-14) and sends an approved letter. Nothing here assigns a code."))
     st = ctx.store
 
     def d() -> dict:
@@ -105,12 +124,12 @@ def build(ctx: Ctx):
 
     req_p = Path(..., description="The prior authorisation request's id, for example PA-8101.")
 
-    def req_or_404(request_id: str) -> dict:
+    def req_or_404(request_id: str, nothing: str = "Nothing else was looked up and nothing was saved.") -> dict:
         r = d().get("rv_authorisation_requests", {}).get(request_id.strip().upper())
         if r is None:
             raise not_found("prior authorisation request", request_id.strip().upper(),
-                            "The revenue system holds no prior authorisation request with that id. Nothing else was looked up "
-                            "and nothing was saved.")
+                            "The revenue system holds no prior authorisation request with that id. "
+                            f"{nothing}")
         return r
 
     # ------------------------------------------------------------ the measures of a request
@@ -164,7 +183,8 @@ def build(ctx: Ctx):
                                "the payer's rules", answer=answer))
 
         # PR-3 and PR-6 an approval already on file
-        approvals = [] if self_pay else approvals_for(d(), pid, payer, code, leave_out=r["id"])
+        own = r.get("status") == "approved" and bool(r.get("authorisation"))  # an approved request rests on its own approval
+        approvals = [] if self_pay else [r] if own else approvals_for(d(), pid, payer, code, leave_out=r["id"])
         satisfied = None
         if self_pay:
             out.append(measure("PR-3", "does not apply", "No payer rule applies to a patient who pays for themselves.", pid))
@@ -178,17 +198,19 @@ def build(ctx: Ctx):
                 auth = a["authorisation"]
                 inside = covers(a, planned)
                 left = auth["units_approved"] - auth["units_used"]
-                ok = inside and left >= units
+                ok = inside and (auth["units_approved"] if own else left) >= units
                 satisfied = satisfied or (a["id"] if ok else None)
                 out.append(measure("PR-6", "met" if inside else "not met",
                                    f"{a['id']} covers {on}, inside {window_text(a)}." if inside else
                                    f"{a['id']} does not cover {on}: its window is {window_text(a)}.", a["id"],
                                    approval_id=a["id"], first_day=auth["first_day"], last_day=auth["last_day"], inside=inside))
+                rest = ("is this request's own approval" if own else
+                        f"has {left} left after {auth['units_used']} used; {units} asked")
                 out.append(measure("PR-3", "satisfied" if ok else "not met", (
                     f"{a['id']}, approved by {payer} on {long_date(auth['approved_on'])} for "
-                    f"{units_text(code, auth['units_approved'])}, has {left} left after {auth['units_used']} used; {units} "
-                    f"asked. " + ("Authorisation is satisfied and no new request is needed." if ok else
-                                  "It does not satisfy this request.")), a["id"], approval_id=a["id"], units_left=left,
+                    f"{units_text(code, auth['units_approved'])}, {rest}. "
+                    + ("Authorisation is satisfied and no new request is needed." if ok else
+                       "It does not satisfy this request.")), a["id"], approval_id=a["id"], units_left=left,
                     units_asked=units, inside=inside))
 
         # PR-4 documents
@@ -235,8 +257,10 @@ def build(ctx: Ctx):
             out.append(measure("PR-4", overall, sentence, r["id"], documents=docs_asked))
 
         # PR-5 referral and request
-        if ref is None:
-            out.append(measure("PR-5", "not met", f"The access system holds no referral {r.get('referral_id')} for {r['id']}.",
+        if not r.get("referral_id"):
+            out.append(measure("PR-5", "not met", f"No referral is named on {r['id']}.", r["id"]))
+        elif ref is None:
+            out.append(measure("PR-5", "not met", f"The access system holds no referral {r['referral_id']} for {r['id']}.",
                                r["id"]))
         elif ref_code == code:
             out.append(measure("PR-5", "met", f"{ref['id']} names {procedure_text(code)}, the code {r['id']} names.", ref["id"],
@@ -274,6 +298,11 @@ def build(ctx: Ctx):
                                                  f"\"{last['words']}\". The request stays open and is not refused. No new "
                                                  "request is sent for the same item while it is pended.", r["id"],
                                pended_on=last["on"], asked_for=last["words"]))
+        elif r.get("status") == "sent":
+            by_whom = f" by {r['sending']['by']} {r['sending']['name']}" if r.get("sending") else ""
+            out.append(measure("PR-9", "recorded", f"{r['id']} was sent to {payer_text(d(), payer)} on {long_date(r['sent_on'])}"
+                                                   f"{by_whom} and waits for the payer's answer. No second request is sent while "
+                                                   "it waits.", r["id"], sent_on=r["sent_on"]))
         else:
             out.append(measure("PR-9", "does not apply", f"{r['id']} is not pended.", r["id"]))
 
@@ -287,7 +316,9 @@ def build(ctx: Ctx):
         by["PR-3"] = "satisfied" if "satisfied" in pr3 else pr3[0]
         by["PR-6"] = "met" if "met" in pr6 else pr6[0]
         by = {k: by[k] for k in RULES}
-        if "rules silent" in by.values():
+        if r.get("status") == "sent":
+            proposal = None  # it is with the payer: there is nothing to propose until the answer comes
+        elif "rules silent" in by.values():
             proposal = SILENT
         elif by["PR-5"] == "disagree":
             proposal = DISAGREE
@@ -329,7 +360,7 @@ def build(ctx: Ctx):
             "documents_asked": m["documents_asked"],
             "approvals_on_file": m["approvals_on_file"],
             "proposal_the_rules_give": m["proposal_the_rules_give"],
-            "note": "The system sends no request and decides none. A pended request is open, not refused.",
+            "note": "This read sends no request and decides none. A pended request is open, not refused.",
         }}
 
     # ------------------------------------------------------------ rules and tables
@@ -395,21 +426,27 @@ def build(ctx: Ctx):
          "Read one coverage record: id, patient_id, payer_id, member_number, first_day, last_day and eligibility_replies. Under "
          "added_by_the_organisation: the payer by name, the window written out, each eligibility reply written out, whether the "
          "record and a reply differ with the system's sentence \"the coverage record and the payer's eligibility reply differ\", "
-         "and, when a date is given, whether the coverage is active on it (a coverage is active on its last day). An id the "
-         "system does not hold answers 404 with the id written out. It reads only.")
+         "and, when a date is given, whether the coverage is active on it (a coverage is active on its last day). A text that "
+         "is not a date is refused with 422. An id the system does not hold answers 404 with the id written out. It reads "
+         "only.")
     def get_coverage(coverage_id: str = Path(..., description="The coverage id, for example COV-8002."),
-                     on: str | None = Query(None, description="A date as YYYY-MM-DD to say whether the coverage is active on it.")):
+                     on: str | None = Query(None, description="A date as YYYY-MM-DD or 1 Nov 2026 to say whether the coverage is "
+                                                                   "active on it.")):
         c = coverage_of(d(), coverage_id)
         if c is None:
             raise not_found("coverage record", coverage_id.strip().upper(),
                             "The revenue system holds no coverage record with that id. Nothing else was looked up.")
-        return coverage_whole(d(), c, on)
+        day = as_date(re.split(r"[Tt ](?=\d\d:)", on.strip())[0]) if on else None  # a time after the date is left out
+        if on and day is None:
+            raise HTTPException(422, f"{on} is not a date. Write it as 1 Nov 2026 or 2026-11-01. Nothing else was looked up.")
+        return coverage_whole(d(), c, day)
 
     # ------------------------------------------------------------ prior authorisation
     @reg(app, "get", "/authorisation-requests", "list_authorisation_requests", "List or search prior authorisation requests",
          "List the prior authorisation requests as held: id, patient_id, payer_id (empty for a patient who pays for themselves), "
          "coverage_id, procedure_code, units, planned_on, booked_on, referral_id, clinic_id, documents, status (booked, not "
-         "sent; pended; approved), sent_on, payer_replies and, for an approved one, the authorisation with its window and units. "
+         "sent; sent; pended; approved), sent_on, payer_replies and, for an approved one, the authorisation with its window and "
+         "units. A request sent here also gives sending: who sent it, when, to which payer and with which documents. "
          "Filters, all optional: a patient, a payer, a status and words. The words match any word, never all of them, over the "
          "id, the patient, the payer and the procedure code and name; with no words everything is listed. A list that finds "
          "nothing answers 200 with an empty list and a sentence. Saved checks are not listed: drafts_on_file counts them. It "
@@ -417,7 +454,7 @@ def build(ctx: Ctx):
     def list_authorisation_requests(
             patient_id: str | None = Query(None, description="Only requests of this patient, for example PAT-1151."),
             payer_id: str | None = Query(None, description="Only requests to this payer, for example ORG-501."),
-            status: str | None = Query(None, description="booked, not sent; pended; or approved."),
+            status: str | None = Query(None, description="booked, not sent; sent; pended; or approved."),
             q: str | None = Query(None, description="Words to look for. Any word matches. Leave empty to list everything.")):
         want = set(words(q))
         items = []
@@ -444,7 +481,8 @@ def build(ctx: Ctx):
          "Read one prior authorisation request as held: id, patient_id, payer_id (empty for self-pay), coverage_id, "
          "procedure_code, units, planned_on, booked_on, referral_id, clinic_id, documents (each with its name, kind, who it is by, "
          "its date and what it lacks, empty when nothing), status, sent_on, payer_replies (each with its date, outcome approved "
-         "or pended, and the payer's words) and authorisation (the approved window and units, empty unless approved). Nothing is "
+         "or pended, and the payer's words) and authorisation (the approved window and units, empty unless approved). A request "
+         "sent here also gives sending: who sent it, when, to which payer and with which documents. Nothing is "
          "worked out here: the check read measures each rule. Saved checks are not part of this read: drafts_on_file only "
          "counts them. An id the system does not hold answers 404 with the id written out.")
     def get_prior_authorisation(request_id: str = req_p):
@@ -460,10 +498,12 @@ def build(ctx: Ctx):
          "standing in the words of the marks (met, not met, needed, not needed, satisfied, complete, incomplete, missing, "
          "pended, disagree, rules silent, recorded, does not apply), a sentence, a source and the facts: the coverage's last "
          "day, the payer's answer (or the system's sentence that the payer's rules do not say), each approved authorisation with "
-         "whether its window covers the planned date and the units left, each document asked with complete, incomplete or "
-         "missing, the referral's code against the request's, the units against the limit (equal to the limit is within it), "
+         "whether its window covers the planned date and the units left (an approved request is measured against its own "
+         "approval), each document asked with complete, incomplete or missing, the "
+         "referral's code against the request's, the units against the limit (equal to the limit is within it), "
          "and a pended reply with what the payer asked for; a row of its own for a flagged patient. standing_by_rule gives one "
-         "standing per rule; proposal_the_rules_give follows the order of the proposals. The read sends nothing and never "
+         "standing per rule; proposal_the_rules_give follows the order of the proposals. For a request that is sent and waits for "
+         "the payer, PR-9 says when it was sent and the proposal is empty. The read sends nothing and never "
          "says a request is refused. An id the system does not hold answers 404 with the id written out.")
     def get_authorisation_check(request_id: str = req_p):
         return whole(req_or_404(request_id))
@@ -498,6 +538,40 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "draft", "request_id": r["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {r['id']} as a draft. The request itself is unchanged and "
                            "nothing was sent."}
+
+    @reg(app, "post", "/authorisation-requests/{request_id}/send", "send_authorisation_request",
+         "Send a prior authorisation request to the payer (change)",
+         "Record that the authorisation officer (sent_by, a staff id) sent one prior authorisation request to its payer. The check "
+         "of the request is read again, and the request goes only when it says ready to send (AU-3, AU-4). It sets the status to "
+         "sent and sent_on to the organisation's day, and keeps who sent it, to which payer and with which documents. The "
+         "simulated organisation sends nothing real. Refused with 404 for a request or a member of staff that is not held. "
+         "Refused with 409 when the person is not the authorisation officer (AU-1); the request was sent here already (AU-2); it "
+         "is approved, as only a request that is booked and not sent goes to the payer; the payer's rules are silent (PR-2); the "
+         "referral and the request disagree (PR-5); no authorisation is needed, because the patient pays for themselves (PR-8), "
+         "the payer asks for none (PR-2) or an approval covers it (PR-3); or the coverage is not active on the planned date "
+         "(PR-1), a document is incomplete or missing (PR-4), the units are over the limit (PR-7) or the payer has pended it "
+         "(PR-9). The refusal quotes the sentence of each rule that stands in the way. Refused with 422 when sent_by is missing "
+         "or blank. Every refusal ends by saying that nothing was sent.")
+    def send_authorisation_request(body: SendRequest, request_id: str = req_p):
+        with st.lock:
+            r = req_or_404(request_id, SENT)
+            person = holder(d(), body.sent_by, "AU-4", nothing=SENT)
+            once(r, "sending", "The sending", SENT)
+            if r.get("status") not in (BOOKED, "pended"):
+                raise refused(f"The status of {r['id']} is {r.get('status')}. Only a request that is booked and not sent goes to the "
+                              "payer (AU-4).", SENT)
+            m = check_of(r)
+            if m["proposal_the_rules_give"] != READY:
+                why = [f"{x['rule']}: {x['sentence']}" for x in m["rule_measures"] if CAUSES[m["proposal_the_rules_give"]](x)]
+                raise refused(f"{r['id']} is not ready to send (AU-4). {' '.join(why)}", SENT)
+            documents = [x["document"] for x in m["documents_asked"]]
+            r["status"], r["sent_on"] = "sent", today()
+            r["sending"] = signed(st, person, body.note, payer_id=r["payer_id"], documents=documents)
+            st.save()
+            return {"applied": True, "kind": "change", "request_id": r["id"], "request": received_only(r, DRAFTS),
+                    "message": f"{r['id']} is recorded as sent to {payer_text(d(), r['payer_id'])} on {long_date(today())} by "
+                               f"{person['id']} {person['name']}, with {plural(len(documents), 'document')}: {join(documents)}. It "
+                               "waits for the payer's answer. Nothing real was sent: the organisation is simulated."}
 
     revenue_claims.register(app, ctx)
     revenue_coding.register(app, ctx)

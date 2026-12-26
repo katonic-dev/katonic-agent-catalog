@@ -42,6 +42,16 @@ def test_the_rules_and_the_lists_of_the_next_day(client):
     assert none["count"] == 0 and none["sentence"].endswith("The inpatient system holds no theatre list that matches.")
 
 
+def test_the_day_of_the_list_may_be_written_another_way_and_is_refused_when_it_is_not_a_date(client):
+    for day in ("2026-12-01", "20261201", "1 Dec 2026", " 1 December 2026 "):
+        found = get(client, f"/theatre-lists?list_date={day}")
+        assert found["count"] == 5 and found["sentence"] == "Looked for: the lists of 1 Dec 2026. Found 5.", day
+    for day in ("yesterday", "2026-99-99", "  "):
+        b = get(client, f"/theatre-lists?list_date={day}", 422)
+        assert b["detail"] == f"{day} is not a date. Write it as 1 Dec 2026 or 2026-12-01. Nothing was looked up."
+    assert get(client, "/theatre-lists?list_date=")["count"] == 5
+
+
 def test_each_list_measured_as_the_scenarios_say(client):
     want = {"THL-4101": ["ready", "ready", "ready"], "THL-4102": ["ready", "not ready"], "THL-4103": ["ready", "not ready"],
             "THL-4104": ["not ready", "ready"], "THL-4105": ["cannot tell", "ready"]}

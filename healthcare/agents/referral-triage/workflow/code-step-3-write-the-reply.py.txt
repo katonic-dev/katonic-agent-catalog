@@ -12,7 +12,7 @@ BACK = "back to the referrer for information"
 NOT_MET = "for the referral coordinator, a criterion not met"
 ALL_MET = "for the clinician to grade, every criterion met"
 EVERY_ONE_MET = "Every criterion that applies is met."
-DECIDES = "The clinician grades the referral and the referral coordinator accepts it, returns it to the referrer or books the first appointment."
+DECIDES = "The clinician grades the referral and accepts it or returns it to the referrer, and the referral coordinator books the first appointment."
 
 
 def _loaded(value):

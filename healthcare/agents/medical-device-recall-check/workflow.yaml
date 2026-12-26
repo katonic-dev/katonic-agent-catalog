@@ -12,7 +12,7 @@ trigger:
   kind: call                     # a call when a recall notice is logged
   also_by_hand: true             # the medical devices officer starts it from Work Room, Automations with the form
   called_by: The organisation's quality system, when a maker's recall notice is logged
-  event: null                    # the organisation has no arrival for a recall notice: start it by hand to try it
+  event: recall-notice           # the organisation's arrival, which stands in for the call: POST /admin/simulate/recall-notice adds a notice, RCL-7770 onward
   schedule: null
 form:
   - {id: notice_id, label: Recall notice, kind: text, required: true, example: RCL-0000}
