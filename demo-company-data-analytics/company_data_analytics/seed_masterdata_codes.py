@@ -1,7 +1,7 @@
 """Seed of the code lists part of the master data hub: the code list rules DT-CL-1 to DT-CL-4, the external code lists
-DTCL-1 to DTCL-3 each with its version in use and a new version, the internal code list (DTIC-*) that maps the company's
+DTCL-1 to DTCL-5 each with its version in use and a new version, the internal code list (DTIC-*) that maps the company's
 own codes to the external ones, where each internal code is used in the warehouse (DTCU-*), and the code list reviews
-DTRL-601 to DTRL-603, one for each new version.
+DTRL-601 to DTRL-605, one for each new version. decide_code_list_version is tried on DTRL-604 and DTRL-605.
 
 Reference Code List Change Review reads one review with each external code added, renamed or retired measured, with
 the tables and dashboards that use it.
@@ -33,6 +33,12 @@ LISTS = [
     ("DTCL-3", "Account classes", "EMP-3727",
      ("v5", {"AS": "Asset", "LI": "Liability", "EQ": "Equity", "RV": "Revenue", "EX": "Expense", "SU": "Suspense"}),
      ("v6", {"AS": "Asset", "LI": "Liability", "EQ": "Equity", "RV": "Revenue", "EX": "Operating expense"})),
+    ("DTCL-4", "Contact topic codes", "EMP-3737",
+     ("v2", {"BI": "Billing", "DL": "Delivery", "RP": "Repair", "OT": "Other"}),
+     ("v3", {"BI": "Billing", "DL": "Delivery", "RP": "Repair", "GQ": "General question"})),
+    ("DTCL-5", "Region codes", "EMP-3732",
+     ("v1", {"N": "North", "S": "South", "E": "East", "W": "West"}),
+     ("v2", {"N": "North", "S": "South", "E": "East", "W": "West", "C": "Central"})),
 ]
 # internal code list: external list, internal code, external code it maps to
 INTERNAL = [
@@ -41,6 +47,8 @@ INTERNAL = [
     ("DTCL-2", "retail", "RT"), ("DTCL-2", "trade", "TR"), ("DTCL-2", "key account", "KA"),
     ("DTCL-3", "asset", "AS"), ("DTCL-3", "liability", "LI"), ("DTCL-3", "equity", "EQ"), ("DTCL-3", "revenue", "RV"),
     ("DTCL-3", "expense", "EX"), ("DTCL-3", "suspense", "SU"),
+    ("DTCL-4", "billing", "BI"), ("DTCL-4", "delivery", "DL"), ("DTCL-4", "other", "OT"),
+    ("DTCL-5", "north", "N"), ("DTCL-5", "south", "S"), ("DTCL-5", "east", "E"), ("DTCL-5", "west", "W"),
 ]
 # where an internal code is held: use, external list, internal code, table, column, rows
 USES = [
@@ -51,9 +59,11 @@ USES = [
     ("DTCU-5", "DTCL-2", "trade", "DTT-13", "Segment", 1220),
     ("DTCU-6", "DTCL-3", "expense", "DTT-15", "AccountCode", 48210),
     ("DTCU-7", "DTCL-1", "second visit", "DTT-19", "Outcome", 1480),
+    ("DTCU-8", "DTCL-4", "other", "DTT-24", "Topic", 310),
 ]
 STATUS = "open, awaiting the reference data owner"
-REVIEWS = [("DTRL-601", "DTCL-1"), ("DTRL-602", "DTCL-2"), ("DTRL-603", "DTCL-3")]
+REVIEWS = [("DTRL-601", "DTCL-1"), ("DTRL-602", "DTCL-2"), ("DTRL-603", "DTCL-3"), ("DTRL-604", "DTCL-4"),
+           ("DTRL-605", "DTCL-5")]
 
 
 def build(today: date) -> dict:

@@ -1,6 +1,6 @@
 ### Access recertifications
 
-Grants of read access on restricted and personal tables (DTGR-1 to DTGR-9) are held with the holder, the department the holder was in when each was granted, and when each was last used. The holder's department now is the company register's. A recertification is opened for each data owner. The cases are DTRT-501 to DTRT-503. Sensitive Data Access Recertification works here.
+Grants of read access on restricted and personal tables (DTGR-1 to DTGR-14) are held with the holder, the department the holder was in when each was granted, and when each was last used. The holder's department now is the company register's. A recertification is opened for each data owner. The cases are DTRT-501 to DTRT-503. Sensitive Data Access Recertification works here.
 
 `get_recertification_review` gives the whole case in one call, with one measure for each grant under `added_by_the_company`. `get_recertification_rules` gives the rules; `list_grants` gives the grants.
 

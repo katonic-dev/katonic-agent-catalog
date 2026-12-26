@@ -1,9 +1,10 @@
 """Seed of the access part of the data warehouse: the check rules DT-AR-1 to DT-AR-4, the access policy by
-classification (DTZ-1 to DTZ-3) and the access requests DTY-801 to DTY-804, each for read access to one table.
+classification (DTZ-1 to DTZ-3) and the access requests DTY-801 to DTY-809, each for read access to one table.
 
 The policy says, for each classification, which departments may be granted read access, for how long at most, who
 approves, and, for personal data, which personal columns each purpose needs. Data Set Access Request Check reads one
-request with the policy measured against it.
+request with the policy measured against it. DTY-805 to DTY-809 are for the customer service tables: they are the
+requests a named member of staff decides on (systems/warehouse_decisions.py).
 """
 
 from __future__ import annotations
@@ -39,6 +40,11 @@ REQUESTS = [
     ("DTY-802", "EMP-3021", "DTT-15", ["AccountCode", "Amount", "CostCentre"], "reporting", 30, 1, "15:20"),
     ("DTY-803", "EMP-3043", "DTT-13", ["CustomerId", "Name", "Email"], "customer contact", 120, 0, "09:10"),
     ("DTY-804", "EMP-3050", "DTT-20", None, "reporting", 180, 2, "11:00"),
+    ("DTY-805", "EMP-3040", "DTT-24", ["CaseId", "Name", "Phone"], "customer contact", 90, 0, "09:30"),
+    ("DTY-806", "EMP-3055", "DTT-24", ["CaseId", "Topic"], "reporting", 60, 0, "09:40"),
+    ("DTY-807", "EMP-3041", "DTT-24", None, "reporting", 120, 1, "14:00"),
+    ("DTY-808", "EMP-3731", "DTT-24", ["CaseId", "Topic"], "reporting", 30, 1, "16:10"),
+    ("DTY-809", "EMP-3050", "DTT-25", ["CallbackId", "ContactName", "Region"], "reporting", 365, 0, "10:20"),
 ]
 
 

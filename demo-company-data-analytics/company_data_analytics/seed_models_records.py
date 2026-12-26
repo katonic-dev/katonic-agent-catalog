@@ -1,5 +1,6 @@
 """Seed of the records part of the model operations system: the model record rules DT-MR-1 to DT-MR-6 and the model
-record requests DTMD-701 to DTMD-703, each asking for the model record of one registry entry before it is signed.
+record requests DTMD-701 to DTMD-706, each asking for the model record of one registry entry before it is signed.
+sign_model_record is tried on DTMD-704 to DTMD-706.
 
 Model Record Draft reads one request with each field of the record filled from the registry, or marked blank where the
 registry lacks it.
@@ -23,7 +24,8 @@ RULES = [
      "fills no blank."),
 ]
 STATUS = "open, awaiting the model owner"
-REQUESTS = [("DTMD-701", "DTRG-2"), ("DTMD-702", "DTRG-3"), ("DTMD-703", "DTRG-1")]
+REQUESTS = [("DTMD-701", "DTRG-2"), ("DTMD-702", "DTRG-3"), ("DTMD-703", "DTRG-1"),
+            ("DTMD-704", "DTRG-7"), ("DTMD-705", "DTRG-8"), ("DTMD-706", "DTRG-9")]
 
 
 def build(today: date) -> dict:

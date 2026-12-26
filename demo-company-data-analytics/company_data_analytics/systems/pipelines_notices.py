@@ -84,7 +84,8 @@ def install(app, ctx: Ctx):
     @reg(app, "get", "/change-notices/{notice_id}/review", "get_change_notice_review",
          "Get one change notice with the change, each consumer that breaks and the migration measured",
          "Read one change notice whole, in one call. First the notice as held: its approved schema change, who approved "
-         "it and when, the day it takes effect and how a consumer migrates, where that is on file. Then, under "
+         "it and when, the day it takes effect, how a consumer migrates, where that is on file, the owners named for "
+         "assets that have none, and, once it is sent, the decision with who is told of each asset. Then, under "
          "added_by_the_company: the day of the review; the facts the reply opens with (notice, schema change, table, "
          "change, takes effect, change owner, consumers that break, consumers unaffected, status); and measures, first "
          "the change, then one for each table, dashboard and model feature that breaks, then the migration, each with "

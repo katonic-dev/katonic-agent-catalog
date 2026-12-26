@@ -1,5 +1,5 @@
 """Seed of the profiles part of the pipelines and data quality system: the check rules DT-QR-1 to DT-QR-4 and the column
-profiles DTQ-501 to DTQ-504, one for each of four tables.
+profiles DTQ-501 to DTQ-506, one for each of six tables. DTQ-505 and DTQ-506 are the records the decisions are tried on.
 
 A profile holds, for each column of a table, how many queries read it over the days of history, whether it is the
 table's key, the values a short code column held, and the daily history of its share of empty values and, for a key,
@@ -69,6 +69,19 @@ PROFILES = [
         ("ArrivedAt", 88, False, None, (1.0, 5.0, 11)),
         ("FinishedAt", 92, False, None, (2.0, 9.0, 8)),
         ("Outcome", 104, False, ["fixed", "no access", "parts ordered", "second visit"], (0.0, 0.0, 0)),
+    ]),
+    ("DTQ-505", "DTT-25", 30, 0, [
+        ("CallbackId", 64, True, None, (0.0, 0.0, 0)),
+        ("ContactName", 12, False, None, (0.0, 0.0, 0)),
+        ("ContactPhone", 58, False, None, (0.2, 1.5, 12)),
+        ("RequestedDate", 71, False, None, (1.0, 6.2, 9)),
+        ("Region", 50, False, ["East", "North", "South", "West"], (0.0, 0.0, 0)),
+    ]),
+    ("DTQ-506", "DTT-24", 13, 0, [
+        ("CaseId", 80, True, None, (0.0, 0.0, 0)),
+        ("Name", 22, False, None, (0.0, 0.0, 0)),
+        ("Phone", 75, False, None, (0.1, 0.3, 5)),
+        ("Topic", 40, False, ["billing", "delivery", "other"], (0.0, 0.0, 0)),
     ]),
 ]
 
