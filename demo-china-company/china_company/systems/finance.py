@@ -410,14 +410,15 @@ def build(ctx: Ctx):
         save keeps none; a version held in the data can carry another text there."""
         out = []
         for n, f in enumerate(version.get("findings") or [], start=1):
+            said = str(f.get("line"))
+            said = f"为“{said[:40]}{'…' if len(said) > 40 else ''}”，"
             try:
-                usable = finding_line(f.get("line")) in (None, *(x["line"] for x in c["lines"]))
+                wrong = "" if finding_line(f.get("line")) in (None, *(x["line"] for x in c["lines"])) else (
+                    f"行号{said}不是这份报销单的行号")
             except ValueError:
-                usable = False
-            if not usable:
-                said = str(f["line"])
-                out.append(f"{c['id']} 的{WHAT}第{version['version']}版第{n}项发现的行号为“{said[:40]}{'…' if len(said) > 40 else ''}”，"
-                           "不是这份报销单的行号")
+                wrong = f" line {said}应为这份报销单的一个行号，只写数字，例如 1；与任何一行都无关时为 null"
+            if wrong:
+                out.append(f"{c['id']} 的{WHAT}第{version['version']}版第{n}项发现的{wrong}")
         return out + [f"依 BXL-1，这一版不能作为依据。请重新保存{WHAT}"] if out else []
 
     def grade_reasons(c) -> list:
@@ -650,7 +651,7 @@ def build(ctx: Ctx):
          "读取一份报销单办理到哪一步：status，即状态；approver 和 why_this_approver，即应由谁审批及原因；who_may_return，即待审核时"
          "由谁退回；报销单所填职级和登记的职级；已保存的审核意见份数和最新版本号；stands_in_the_way_of_approval，即待审核时不能"
          "批准的每一项原因，按最新一版审核意见和重新衡量的结果给出，"
-         "该版有发现的 line 不能使用时也在此写明；note_needed，即审批人是否应写明处理理由；decision，即已作出的"
+         "该版某项发现的 line 不能使用时，也在此写明；note_needed，即审批人是否应写明处理理由；decision，即已作出的"
          "决定，含决定人、日期、所依据的版本和理由；voucher，即记账凭证；stands_in_the_way_of_booking，即不能入账的原因；"
          "corrects 和 corrected_by，即本单所补正的报销单和补正本单的报销单。没有的项目为 null 或空列表。只读，不作出任何决定。"
          "系统中没有的编号返回 404，并写明该编号。")
@@ -673,7 +674,7 @@ def build(ctx: Ctx):
          "以一名员工的名义对一份待审核的报销单作出一次决定：批准或退回。状态相应变为已批准或已退回，决定人、日期、所依据的审核意见"
          "版本和理由一并保存，用办理进度读取。系统重新衡量报销单，不采信审核意见中的标记。它不付款，不修改明细，不通知任何人。"
          "以下情形返回 409，未变更任何内容，并写明每一项原因：报销单不是待审核；还没有保存审核意见，所依据的不是最新一版，或该版没有附文字阅读者的"
-         "发现，或该版有发现的 line 既不是报销单的行号，也不是 null、空白或“无”，应重新保存审核意见；"
+         "发现，或该版某项发现的 line 既不是报销单的行号，也不是 null、空白或“无”（须重新保存审核意见）；"
          "批准时，有一行不符合制度、有重复的发票号码、审核意见判断的类别与申报不同、所填职级与登记不一致，或决定人不是 BXZ-7 和 "
          "BXL-2 所定的审批人；退回时，决定人不是审批人或财务部人员，有重复发票号码而不是财务部经理（BXL-3），或决定人即为报销人；"
          "退回没有写明理由，或审核意见有需关注的发现或文中指令而没有写明处理理由。报销单或员工编号不存在时返回 404，未变更任何内容。"
