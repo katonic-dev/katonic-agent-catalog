@@ -130,7 +130,8 @@ def test_a_weak_supplier_is_refused_or_taken_with_every_shortfall_recorded(clien
 
 def test_a_part_shortfall_needs_a_condition_and_no_exception(client, store):
     save(client, "TPA-3007")
-    refused(client, store, "TPA-3007", decide(), "partly met: 2.1")
+    said = refused(client, store, "TPA-3007", decide(), "partly met: 2.1", "at least one condition", "approve_with_conditions")
+    assert "7.5" not in said and "exception" not in said
     refused(client, store, "TPA-3007", decide("approve_with_conditions", exceptions=excuse(["2.1"])),
             "does not mark 2.1 not met")
     refused(client, store, "TPA-3007", decide("approve_with_conditions", conditions=[]), "at least one condition", status=422)
@@ -219,7 +220,7 @@ def test_an_exception_ends_after_the_banks_date_and_is_for_a_shortfall(client, s
     for odd in ("", "soon", "2027-02-30", "2027-01-01T00:00:00Z", "31/12/2027"):
         go([{**excuse(["2.4"])[0], "ends_on": odd}], 422, "YYYY-MM-DD")
     for blank in BLANKS[1:]:
-        go([{**excuse(["2.4"])[0], "reason": blank}], 422, "exception to 2.4")
+        go([{**excuse(["2.4"])[0], "reason": blank}], 422, "exceptions.0.reason", "no visible character")
         refused(client, store, "TPA-3008", decide("approve_with_conditions", conditions=["Good.", blank]), "condition", status=422)
         refused(client, store, "TPA-3008", decide("do_not_approve", reason=blank), "reason", status=422)
     refused(client, store, "TPA-3008", decide("do_not_approve", exceptions=excuse(["2.4"])), "belong to approve_with_conditions", status=422)

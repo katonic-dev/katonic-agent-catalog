@@ -93,6 +93,18 @@ def test_a_personal_loan_is_approved_by_a_lending_officer_and_every_read_shows_i
     assert get(client, "/admin/changes")["record_sets"] == {} and get(client, "/lending/applications/LAP-8001")["status"] == "received"
 
 
+def test_an_approval_rests_on_the_latest_memo(client, store):
+    memo(client, "LAP-8001", recommendation="approve")
+    memo(client, "LAP-8001", by=OFFICER, recommendation="decline")
+    for who in (OFFICER, OTHER_OFFICER):
+        refused(client, store, "LAP-8001", body(by=who), "Version 1 is not the latest credit memo", "version 2")
+    refused(client, store, "LAP-8001", body(version=2), f"{OFFICER} wrote the draft", "MTB-AUTH-10")
+    assert decide(client, "LAP-8001", by=OTHER_OFFICER, version=2)["decision"]["memo_recommendation"] == "decline"
+    for _ in range(2):
+        memo(client, "LAP-8002")
+    assert decide(client, "LAP-8002", "decline", MANAGER, 1)["status"] == "declined", "only an approval needs the latest"
+
+
 def test_missing_documents_stop_an_approval_and_not_a_question(client, store):
     memo(client, "LAP-8002")
     for who in (MANAGER, CHAIR):

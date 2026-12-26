@@ -9,14 +9,13 @@ taken from the memo. It opens no loan and pays nothing out.
 from __future__ import annotations
 
 import re
-from typing import Annotated, Literal
+from typing import Literal
 
 from fastapi import HTTPException, Path
-from pydantic import AfterValidator, BaseModel, Field
-from pydantic_core import PydanticCustomError
+from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, not_found, reg
-from ..fields import DraftVersion, PersonName, shows_a_name
+from ..fields import DraftVersion, PersonName, PlainText, ReadableText, shows_a_name
 from .authority import draft_named, require, signed
 from .lending_credit import RATIO_NAMES, STATEMENT_LINES, money, work_out
 
@@ -27,22 +26,16 @@ PAYSLIP_ROW = re.compile(r"^(Month -\d+)\s+(\d[\d,.]*)")
 TAXABLE_PROFIT = re.compile(r"Taxable profit (\d[\d,]*)")
 
 
-def _with_words(text: str) -> str:
-    if not shows_a_name(text):
-        raise PydanticCustomError("blank_text", "It needs words, and it holds no visible character. Nothing was changed.")
-    return text
-
-
 class LoanDecision(BaseModel):
     draft_version: DraftVersion = Field(..., description="The version of the saved credit memo the decision rests on, as get_loan_application gives it.")
     decision: Literal["approve", "decline", "ask_applicant"] = Field(..., description=(
         "approve, decline, or ask_applicant: the application stays open and the applicant is asked for something."))
     decided_by: PersonName = Field(..., description="The person who decides, by the name or the staff_id of list_bank_staff. For the Credit "
                                                     "Committee, its chair.")
-    reason: Annotated[str, AfterValidator(_with_words)] = Field(..., description="Why, with the figures or the documents it rests on, in a sentence.")
-    exception_reason: str = Field("", description="Only for an approval by the Credit Committee outside a ratio of the credit policy: why the "
+    reason: ReadableText = Field(..., description="Why, with the figures or the documents it rests on, in a sentence.")
+    exception_reason: PlainText = Field("", description="Only for an approval by the Credit Committee outside a ratio of the credit policy: why the "
                                                   "committee makes the exception.")
-    message_to_applicant: str = Field("", description="Only for ask_applicant, and needed there: what the applicant is asked, in the words "
+    message_to_applicant: PlainText = Field("", description="Only for ask_applicant, and needed there: what the applicant is asked, in the words "
                                                       "the applicant reads.")
 
 
@@ -136,10 +129,11 @@ def register(app, ctx: Ctx) -> None:
          "is for the Credit Committee only, with exception_reason. approve and decline set the status to approved or declined and write "
          "the decision on the application. ask_applicant sets it to in_review and records message_to_applicant as sent; the "
          "application can still be decided. It opens no loan and pays nothing out. Refused with 404: an application the system does "
-         "not hold. Refused with 422: a value of the wrong kind; a reason or a name with no visible character; ask_applicant without "
+         "not hold. Refused with 422: a value of the wrong kind; a name or a reason with no visible character; ask_applicant without "
          "message_to_applicant; message_to_applicant with another decision; exception_reason with a decision that is not approve. Refused "
          "with 409: the application is already approved or declined; no credit memo with that version; ask_applicant a second time on the "
-         "same version; approve while a document the policy requires is missing (LEND-RULE-001); approve outside a ratio by anyone but the "
+         "same version; approve when a later memo is on file, because an approval rests on the latest; approve while a document the policy "
+         "requires is missing (LEND-RULE-001); approve outside a ratio by anyone but the "
          "Credit Committee, or by the committee without exception_reason; approve with exception_reason while every ratio is inside; a "
          "person who is not on the register, whose role does not cover the amount, or who wrote the memo (MTB-AUTH-10).")
     def decide_loan_application(body: LoanDecision, application_id: str = Path(..., description="Application id, for example LAP-8001.")):
@@ -159,6 +153,10 @@ def register(app, ctx: Ctx) -> None:
                 raise conflict(f"{application_id} was already {a['status']}{' on ' + made['decided_on'] if made.get('decided_on') else ''}, and an "
                                "application is decided once. Nothing was changed.")
             memo = draft_named(a, "credit_memo_drafts", body.draft_version, f"credit memo on {application_id}")
+            latest = a["credit_memo_drafts"][-1]["version"]
+            if body.decision == "approve" and body.draft_version != latest:
+                raise conflict(f"Version {body.draft_version} is not the latest credit memo on {application_id}: version {latest} is on file. An "
+                               "approval rests on the latest. Nothing was changed.")
             asked = next((q for q in a.get("questions_sent", []) if q["draft_version"] == body.draft_version), None)
             if body.decision == "ask_applicant" and asked:
                 raise conflict(f"The applicant of {application_id} was already asked on {asked['sent_on']}, on version {body.draft_version} of the "
