@@ -38,11 +38,11 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell IT: servicedesk` | 85 |
-| `Tarnwell IT: identity` | 32 |
-| `Tarnwell IT: assets` | 35 |
-| `Tarnwell IT: operations` | 14 |
-| `Tarnwell IT: cloud` | 24 |
+| `Tarnwell IT: servicedesk` | 86 |
+| `Tarnwell IT: identity` | 33 |
+| `Tarnwell IT: assets` | 36 |
+| `Tarnwell IT: operations` | 15 |
+| `Tarnwell IT: cloud` | 25 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
