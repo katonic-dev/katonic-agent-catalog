@@ -215,7 +215,7 @@ def test_a_grading_of_two_week_is_measured_as_one(client, store):
 
 
 def test_a_return_closes_the_referral_and_cancels_its_booking(client, store):
-    book(client, "REF-6103")
+    assert "cancelled_because" not in book(client, "REF-6103", note="by phone")["appointment"]
     b = back(client, "REF-6103", "PRC-229", reason="Two items are missing.")
     assert b["message"] == ("REF-6103 is returned to the referrer by PRC-229 Dr Elodie Fenn and closed on 30 Nov 2026. Its booking "
                             "is cancelled: APT-6401.")
@@ -223,10 +223,23 @@ def test_a_return_closes_the_referral_and_cancels_its_booking(client, store):
     assert (r["status"], r["state"], r["closed_on"]) == ("closed, returned to the referrer", "closed", TODAY)
     assert r["decision"]["reason"] == "Two items are missing." and r["decision"]["cancelled_appointment_ids"] == ["APT-6401"]
     a = ask(client, "/appointments/APT-6401")
-    assert (a["state"], a["note"]) == ("cancelled by the hospital", "REF-6103 was returned to the referrer on 30 Nov 2026.")
+    assert (a["state"], a["note"], a["cancelled_because"]) == (
+        "cancelled by the hospital", "by phone", "REF-6103 was returned to the referrer on 30 Nov 2026.")
     assert "is not open" in book(client, "REF-6103", status=409)["detail"]
     assert "It is made once (AU-2)" in decide(client, "REF-6103", "PRC-203", 409, urgency="routine")["detail"]
     assert not [e for e in store.data["ac_waiting_list_entries"].values() if e["referral_id"] == "REF-6103"]
+
+
+def test_the_triage_of_a_decided_referral_says_how_it_was_decided(client):
+    def sentence(rid):
+        return ask(client, f"/referrals/{rid}/triage")["added_by_the_organisation"].get("decision_sentence")
+
+    assert [sentence(rid) for rid in ("REF-6101", "REF-6103", "REF-6110", "REF-6120")] == [None] * 4
+    decide(client, "REF-6101", "PRC-201", urgency="routine")
+    back(client, "REF-6103", "PRC-203")
+    assert sentence("REF-6101") == ("REF-6101 is decided: accepted and graded routine, by PRC-201 Dr Ansel Varro, consultant, on "
+                                    "30 Nov 2026. Nothing is left to propose.")
+    assert "REF-6103 is decided: returned to the referrer, by PRC-203" in sentence("REF-6103")
 
 
 # ------------------------------------------------------------------ work that crosses the records
@@ -346,11 +359,12 @@ def test_a_misshapen_body_is_refused_and_changes_nothing(client, untouched, path
     odd += [{**good, field: x} for field in needed for x in (*BLANKS, None, 7, 1.5, True, [], {}, 10 ** 400, "\ud800", "A\ud800")]
     odd += [{k: v for k, v in good.items() if k != field} for field in needed] + [{**good, "amount": 1}, {**good, "note": 5}]
     for body in odd:
-        r = client.post(f"/access{path}", headers=H, content=json.dumps(body))  # a lone surrogate is sent as its escape
+        r = client.post(f"/access{path}", headers={**H, "Content-Type": "application/json"},
+                        content=json.dumps(body))  # a lone surrogate is sent as its escape
         assert r.status_code == 422 and r.json()["applied"] is False, (ascii(body), r.text)
         if isinstance(body, dict) and "amount" not in body:
             assert r.json()["detail"].endswith(NONE), (ascii(body), r.text)
-    assert client.post(f"/access{path}", headers=H, content=b"{").status_code == 422
+    assert client.post(f"/access{path}", headers={**H, "Content-Type": "application/json"}, content=b"{").status_code == 422
 
 
 def test_what_each_decision_needs(client, untouched):

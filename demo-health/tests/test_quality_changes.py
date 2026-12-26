@@ -161,6 +161,43 @@ def test_a_file_that_is_not_ready_is_neither_granted_nor_declined(client, store)
         assert "only with every requirement met (AU-6). CP-5 not met: 27 cases" in said and "3 short" in said
 
 
+def test_a_document_that_is_out_of_date_or_missing_stops_a_decline_too(client, store):
+    training = store.data["ql_credentialing_files"]["CRD-9301"]["training"][0]
+    training["expires_on"] = "2026-11-29"
+    with Untouched(store):
+        for body in (DECIDE, DECLINE):
+            said = decide(client, "CRD-9301", body, 409)
+            assert f"CP-3 not met: The {training['course']} training certificate ended on 29 Nov 2026" in said and "(AU-6)" in said
+    training["expires_on"] = TODAY  # in date on its last day
+    decide(client, "CRD-9301", DECLINE)
+    references = store.data["ql_credentialing_files"]["CRD-9302"]["references"]
+    second = references.pop()
+    with Untouched(store):
+        for body in (DECIDE, DECLINE):
+            assert "CP-8 missing: 1 reference received and signed of the 2 needed" in decide(client, "CRD-9302", body, 409)
+    references.append({**second, "signed": False})
+    with Untouched(store):
+        assert "CP-8 not met: 1 reference received and signed of the 2 needed" in decide(client, "CRD-9302", DECLINE, 409)
+    references[-1] = second
+    decide(client, "CRD-9302", DECLINE)
+
+
+def test_a_file_decided_by_the_chair_has_no_proposal_left(client, store):
+    def check(cid):
+        return get(client, f"/credentialing-files/{cid}/check")["added_by_the_organisation"]
+
+    before = {cid: check(cid) for cid in ("CRD-9301", "CRD-9302", "CRD-9311")}
+    assert all(a["proposal_the_rules_give"] and "decision_sentence" not in a for a in before.values())
+    decide(client, "CRD-9301")
+    decide(client, "CRD-9302", DECLINE)
+    for cid, how in (("CRD-9301", "granted to 30 Nov 2029"), ("CRD-9302", "declined")):
+        a = check(cid)
+        assert a["proposal_the_rules_give"] is None
+        assert a["decision_sentence"] == (f"{cid} is decided: {how}, by STF-9906 Soren Valcke, chair of the credentials committee, on "
+                                          "30 Nov 2026. Nothing is left to propose.")
+    assert check("CRD-9311") == before["CRD-9311"]  # decided before, with no record of who decided
+
+
 def test_a_request_short_of_cases_is_declined_and_the_register_stays(client, store):
     register = copy.deepcopy(store.data["ql_privileges"])
     b = decide(client, "CRD-9302", DECLINE)
@@ -449,7 +486,7 @@ def test_the_person_the_record_and_the_shape(client, store, path, body, person, 
         for odd in ([], "text", 5, None, [body]):
             r = client.post(f"/quality{path}", headers=H, json=odd)
             assert r.status_code == 422, r.text
-        r = client.post(f"/quality{path}", headers=H, content=b"{")
+        r = client.post(f"/quality{path}", headers={**H, "Content-Type": "application/json"}, content=b"{")
         assert r.status_code == 422, r.text
     ask(client, path, body)
     fresh = build_all(date.fromisoformat(TODAY))

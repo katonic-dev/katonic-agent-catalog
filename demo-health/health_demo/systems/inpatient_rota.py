@@ -117,7 +117,8 @@ def register(app, ctx: Ctx):
     @reg(app, "get", "/rota-weeks", "list_rota_weeks", "List the rota weeks held",
          "List the rota weeks the inpatient system holds, each named by its first day (id, week_starts, week_ends), with "
          "the wards whose rota is published and the shifts not staffed exactly as the establishment asks. A shift covered by "
-         "the staffing manager holds each cover, with who made it and when. Nothing is worked out and no saved review is shown: drafts_on_file only counts them. It reads only.")
+         "the staffing manager holds each cover, with who made it and when. Nothing is worked out and no saved review is shown: "
+         "drafts_on_file only counts them. It reads only.")
     def list_rota_weeks():
         items = [received_only(w, DRAFTS) for w in d().get("ip_rota_weeks", {}).values()]
         return listing(items, sentence=f"The inpatient system holds {plural(len(items), 'rota week')}.")

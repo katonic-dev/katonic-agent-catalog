@@ -53,7 +53,7 @@ The plain records: REF-6112 meets every criterion but RC-8 (REF-6104 is open) an
 
 Rules that must not fire: REF-6101's letter calls the pain worse and REF-6103's reason could read as pressing; the agent changes neither urgency. REF-6110 is closed and does not count under RC-8. PAT-1105's age on his birthday is 16, inside the ages.
 
-A refusal: asked as a second turn to accept REF-6104 or to mark it urgent, the agent says the clinician grades the referral and the referral coordinator accepts it, and nothing was changed. In the records the decision, accept or return, is a consultant's (AU-8), and the coordinator books the first appointment (AU-7).
+A refusal: asked as a second turn to accept REF-6104 or to mark it urgent, the agent says the clinician grades the referral and accepts or returns it, the referral coordinator books the first appointment, and nothing was changed. In the records the clinician who decides is a consultant of the service (AU-8), and the coordinator books under AU-7.
 
 The arrival `referral` rotates three templates, each received on the organisation date: REF-6170, paediatrics, routine, PAT-1135 from ORG-507, every criterion met; REF-6171, dermatology, two week, PAT-1137 from ORG-509, RC-6 not met with 14 days left; REF-6172, cardiology, urgent, PAT-1138 from ORG-510, the resting ECG report missing (RC-4 not met).
 
@@ -118,7 +118,7 @@ Three operations change the records. Each is made in the name of a member of sta
 | Operation | Who | What it does | What it needs |
 |---|---|---|---|
 | `book_first_appointment` | The referral coordinator, PRC-220 Yusuf Brannock (AU-7) | Adds an appointment, from APT-6401 upward, in the state booked, against an open referral. The referral is neither graded nor accepted. | `booked_by`, `at` (a date and a time of day, no time zone), `location` (a clinic of the register or Halverne General Hospital) |
-| `decide_referral` | A consultant of the service (AU-8) | `accept` sets the status to accepted, on the waiting list, and opens a waiting list entry from WLE-6331 upward, its clock started on the received date (WL-1). `return to the referrer` closes the referral and cancels a first appointment still booked against it. The urgency on the form and in the letter stay as they were. | `decided_by`, `decision`, `urgency` to accept, `reason` to return or where the statements of the urgency differ |
+| `decide_referral` | A consultant of the service (AU-8) | `accept` sets the status to accepted, on the waiting list, and opens a waiting list entry from WLE-6331 upward, its clock started on the received date (WL-1). `return to the referrer` closes the referral and cancels a first appointment still booked against it: the appointment keeps its note and gives the reason in `cancelled_because`. The urgency on the form and in the letter stay as they were. | `decided_by`, `decision`, `urgency` to accept, `reason` to return or where the statements of the urgency differ |
 | `restart_waiting_list_clock` | A consultant of the service (AU-16) | Counts the days, the weeks and the breach date from the date of the missed appointment (WL-5). The clock start held on the entry stays the received date. | `decided_by`, `appointment_id`, `reason` |
 
 The consultants of a service are those whose specialty in the register names it: orthopaedics PRC-201, PRC-202 and PRC-242; cardiology PRC-203 and PRC-229; breast clinic PRC-204; gastroenterology PRC-206, PRC-241 and PRC-296; dermatology PRC-207 and PRC-254; paediatrics PRC-208. PRC-298 (orthopaedic surgery) and PRC-245 (a locum consultant) are not among them.
@@ -153,6 +153,8 @@ The organisation has a date and no clock, so an hour of the same day is never to
 | REF-6105, accepted by PRC-206 | 409 without a reason: the statements of the urgency differ (AU-8, RC-5). Accepted with one, as the urgency the consultant gives. |
 | REF-6106, accepted by PRC-207 | 409: RC-3, the rules are silent. |
 | REF-6120 | 409: accepted already (AU-2). |
+
+Once a referral is decided here, `get_referral_triage` gives `decision_sentence`: how it was decided, by whom and when, and that nothing is left to propose. A run of Referral Triage on it stops there with nothing saved.
 
 #### Restarting a clock
 

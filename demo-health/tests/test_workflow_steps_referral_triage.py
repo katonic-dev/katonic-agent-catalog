@@ -5,6 +5,8 @@ read of a referral's triage gives every criterion RC-1 to RC-9 with its title, s
 statement of the urgency with the record that gives it and the register's flag, and code writes the triage.
 """
 import json
+import re
+from pathlib import Path
 
 import pytest
 
@@ -48,6 +50,32 @@ def stopped(function, *args) -> str:
 
 def rows_of(reply: str) -> list:
     return [[c.strip() for c in line.strip("|").split("|")] for line in reply.splitlines() if line.startswith("| ") and line[2].isdigit()]
+
+
+def test_rt_a_decided_referral_ends_the_run_with_nothing_saved(client):
+    for referral_id, sent, how in (
+            ("REF-6101", {"decided_by": "PRC-201", "decision": "accept", "urgency": "routine"}, "accepted and graded routine"),
+            ("REF-6104", {"decided_by": "PRC-201", "decision": "return to the referrer", "reason": "Held twice."},
+             "returned to the referrer")):
+        r = client.post("/access/referrals/%s/decision" % referral_id, headers=H, json=sent)
+        assert r.status_code == 200, r.text
+        assert stopped(step(RT).checked_read, read(client, case_path(referral_id)), referral_id) == (
+            "%s is decided: %s, by PRC-201 Dr Ansel Varro, consultant, on 30 Nov 2026. Nothing is left to propose. Nothing was saved."
+            % (referral_id, how))
+
+
+def test_rt_the_pack_and_the_page_give_a_decision_to_the_people_the_rules_name(client):
+    """AU-8 gives accepting and returning to a consultant of the service, AU-7 the first appointment to the coordinator."""
+    rules = {r["id"]: r["decided_by"] for r in read(client, "/registry/decision-rules")["items"]}
+    assert (rules["AU-7"], rules["AU-8"]) == (["referral coordinator"], ["consultant"])
+    tests = Path(__file__).resolve().parent
+    pack = tests.parents[1] / "healthcare"
+    pages = [p for p in (pack / "agents" / RT).rglob("*") if p.is_file()]
+    pages += [*(pack / "desks" / "patient-access-flow").glob("*.json"), tests.parent / "scenarios" / "access.md",
+              tests.parent / "SCENARIOS.md"]
+    for page in pages:
+        assert not re.search(r"coordinator (accepts|returns)", page.read_text(encoding="utf-8")), page
+    assert "accepts it or returns it" in step(RT).DECIDES and "coordinator books the first appointment" in step(RT).DECIDES
 
 
 @pytest.mark.parametrize("referral_id", REFERRALS)
@@ -220,11 +248,10 @@ def test_rt_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, se
     assert reply == s.render_reply(case, saved)
 
 
-def test_a_referral_whose_booking_and_decision_are_recorded_is_still_triaged_from_the_read(client):
-    for path, body in (("appointments", {"booked_by": "PRC-220", "at": "2026-11-30T16:00", "location": "CLN-41"}),
-                       ("decision", {"decided_by": "PRC-204", "decision": "accept", "urgency": "two week"})):
-        r = client.post("/access/referrals/REF-6102/%s" % path, headers=H, json=body)
-        assert r.status_code == 200, r.text
+def test_a_referral_whose_booking_is_recorded_is_triaged_from_the_read(client):
+    r = client.post("/access/referrals/REF-6102/appointments", headers=H,
+                    json={"booked_by": "PRC-220", "at": "2026-11-30T16:00", "location": "CLN-41"})
+    assert r.status_code == 200, r.text
     _, args, _, reply = rt_run(client, message("REF-6102"))
     assert args["proposal"] == "for the clinician to grade, every criterion met"
-    assert "status: accepted, on the waiting list" in reply and "The first appointment, APT-6401, is on 30 Nov 2026" in reply
+    assert "status: received, awaiting triage" in reply and "The first appointment, APT-6401, is on 30 Nov 2026" in reply

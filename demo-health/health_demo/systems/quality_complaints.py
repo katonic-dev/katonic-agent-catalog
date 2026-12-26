@@ -149,9 +149,9 @@ def register(app, ctx: Ctx):
                   "topic list; the text cut into its sentences; and rows CH-1 Acknowledgement, CH-2 Consent and CH-5 Full "
                   "response, each with a standing (due, late, sent, not needed, held, missing, cannot tell), a sentence, a "
                   "source and the facts; and standing_by_item. An acknowledgement sent is marked sent, and its sentence gives "
-                  "the day and whether it was in time: no further one is prepared. Working days pass over the public holidays of Meridia. The read does "
-                  "not say which sentences are points, under which topic, or whether any tells of harm. An id the system "
-                  "does not hold answers 404.",
+                  "the day and whether it was in time: no further one is prepared. Working days pass over the public holidays of "
+                  "Meridia. The read does not say which sentences are points, under which topic, or whether any tells of harm. "
+                  "An id the system does not hold answers 404.",
         measure=measure, drafts_path="acknowledgements", drafts_field="acknowledgement_drafts",
         drafts_label="complaint_acknowledgements", draft_word="complaint acknowledgement",
         list_drafts_op="list_complaint_acknowledgements",

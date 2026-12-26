@@ -25,7 +25,7 @@ from ..seed_registry import name_of, patient_of
 from ..seed_revenue import DUE_AFTER_DAYS, PATIENT, PLAN_FROM, PLAN_INSTALMENTS, POLICY_TOPICS
 from ..store import now_iso
 from .decisions import CHANGED, ChangeModel, StaffId, Text, holder, once, refused, signed
-from .flow_shared import DraftModel, as_sent, clean_proposal, flat, is_a_name, join, plural, received_only
+from .flow_shared import DraftModel, as_sent, clean_proposal, flat, is_a_name, join, only_what_can_be_written, plural, received_only
 from .revenue_shared import (ceil_cent, contract_difference, flag_measure, latest_response, measure, money, patient_brief,
                              procedure_text, reason_entry, response_complete, response_line, said, standings_sentence)
 
@@ -81,6 +81,14 @@ class SendLetter(ForgivingModel):
     draft_version: int | None = Field(None, ge=1, description="The version of the saved draft letter to send. Leave empty for the "
                                                               "latest saved version.")
     approval_note: str = Field("", description="The team leader's note from the approval. May be left empty.")
+
+    @field_validator("sent_by", "approval_note", mode="before")
+    @classmethod
+    def _characters_that_can_be_written(cls, value):
+        try:
+            return only_what_can_be_written(value)
+        except ValueError as problem:
+            raise ValueError(f"{problem} Nothing was sent.") from None
 
     @field_validator("sent_by")
     @classmethod
