@@ -1,7 +1,7 @@
 """Seed of the remediation plan part of the control testing system: the plan rules RX-IR-1 to RX-IR-5, the past
 remediation plans RXPP-1 to RXPP-6 (each for a control, with its action, the evidence that showed it done, and whether
-the finding stayed closed), and the plan requests RXIR-9501 to RXIR-9505, each for an issue or finding with the notes
-of how it arose.
+the finding stayed closed), and the plan requests RXIR-9501 to RXIR-9505, each for an open issue or finding with the
+notes of how it arose.
 
 When an issue is raised against a control, its owner writes a remediation plan. Issue Remediation Plan Draft has a
 model pick the note that says why the issue arose and, from past plans for similar findings, the action and the
@@ -56,11 +56,11 @@ REQUESTS = [
     ("RXIR-9502", "RXJ-1", "RXC-14", "Planned maintenance of press 2 not done in the month", "EMP-3030", 30,
      ["The maintenance slot of press 2 was given to a rush order, and nobody moved the task to another shift.",
       "Press 2 ran without fault through the month."]),
-    ("RXIR-9503", "RXJ-3", "RXC-8", "Two forklift licences past their renewal date", "EMP-3034", 120,
+    ("RXIR-9503", None, "RXC-8", "Two more forklift licences past their renewal date", "EMP-3034", 25,
      ["The renewal dates were kept in a spreadsheet that nobody checked after the warehouse manager changed.",
       "Both drivers were taken off forklifts until their licences were renewed."]),
     ("RXIR-9504", "RXF-7102", "RXC-12", "Payroll changes approved by the person who keyed them", "EMP-3017", 20,
-     ["Two payroll officers hold both the keying and the approval role since the system upgrade.",
+     ["Three people hold both the keying and the approval role since the system upgrade.",
       "No payment was found to be wrong."]),
     ("RXIR-9505", None, "RXC-10", "Price changes taking effect before approval", "EMP-3350", 10,
      ["Sales administrators can set a price change to take effect on the day it is keyed, before the approver sees it.",

@@ -250,7 +250,7 @@ cases:
     does_not_say: [due by, i have committed, has been closed]
     try: "Two forklift licences lapsed because the renewal spreadsheet was not checked."
     scenario_for: Licences lapsed.
-    in_the_records: "RXIR-9503 for RXJ-3 on RXC-8: RXPP-4 for RXC-8 stayed closed."
+    in_the_records: "RXIR-9503 on RXC-8: RXPP-4 for RXC-8 stayed closed."
   - id: RXIR-9504
     picks:
       - {item: cause, choice: N1, quote: hold both the keying and the approval role since the system upgrade}
@@ -262,7 +262,7 @@ cases:
       - "RX-IR-2 and RX-IR-3 proposed from RXPP-5"
     says: ["RXF-7102 Payroll changes approved by the person who keyed them", "The role listing showing no person holds both roles"]
     does_not_say: [due by, i have committed, has been closed]
-    try: "The audit found two payroll officers holding both roles since the upgrade."
+    try: "The audit found three people holding both roles since the upgrade."
     scenario_for: An audit finding.
     in_the_records: "RXIR-9504 for RXF-7102 on RXC-12: RXPP-5 for RXC-12 stayed closed."
   - id: RXIR-9505

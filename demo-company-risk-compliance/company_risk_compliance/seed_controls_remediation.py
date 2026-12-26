@@ -1,8 +1,8 @@
 """Seed of the remediation part of the control testing system: the remediation rules RX-RA-1 to RX-RA-4, the remediation
 actions of the issue tracker RXRA-1 to RXRA-12, and the weekly digests of a function's actions RXOD-6101 to RXOD-6105.
 
-An issue or an audit finding is put right by remediation actions. Each action belongs to a function, has an owner and
-a due date, and keeps the number of times its due date was moved. Each week the issue manager reads a digest of a
+An issue, an audit finding or a risk is put right by remediation actions. Each action belongs to a function, has
+an owner and a due date, and keeps the number of times its due date was moved. Each week the issue manager reads a digest of a
 function's open actions: those past due, with a reminder drafted for each owner, and those that meet the escalation
 rule, for the head of function. Overdue Remediation Action Digest reads one digest with every open action measured.
 """
@@ -30,11 +30,11 @@ RULES = [
 # times the due date moved, closed (days before the company date) or None
 ACTIONS = [
     ("RXRA-1", "DEP-11", "Add the call-back step to the cover checklist", "RXF-7101", "EMP-3006", 12, 0, None),
-    ("RXRA-2", "DEP-11", "Reconcile the suspense account each month end", "RXJ-2", "EMP-3011", 45, 1, None),
-    ("RXRA-3", "DEP-11", "Record the second signature on cash counts", "RXJ-2", "EMP-3008", 20, 0, 10),
-    ("RXRA-4", "DEP-13", "Disable leavers' accounts on their last working day", "RXF-7103", "EMP-3019", -10, 2, None),
+    ("RXRA-2", "DEP-11", "Reconcile the suspense account each month end", "RXR-8", "EMP-3011", 45, 1, None),
+    ("RXRA-3", "DEP-11", "Record the second signature on cash counts", "RXR-8", "EMP-3008", 20, 0, 10),
+    ("RXRA-4", "DEP-13", "Disable leavers' accounts on their last working day", "RXR-16", "EMP-3019", -10, 2, None),
     ("RXRA-5", "DEP-13", "Test a restore of the finance system backup", "RXT-62", "EMP-2990", 5, 0, None),
-    ("RXRA-6", "DEP-15", "Keep the guard check sheets at the night shift", "RXJ-1", "EMP-3025", 18, 1, None),
+    ("RXRA-6", "DEP-15", "Keep the guard check sheets at the night shift", "RXR-1", "EMP-3025", 18, 1, None),
     ("RXRA-7", "DEP-15", "Brief relief setters on clearing a jam", "RXI-1", "EMP-3024", 30, 0, None),
     ("RXRA-8", "DEP-14", "Approve a second source for galvanised coil", "RXR-12", "EMP-3021", 40, 0, None),
     ("RXRA-9", "DEP-14", "Add a conflict declaration to tender scoring", "RXR-13", "EMP-3022", -5, 0, None),
