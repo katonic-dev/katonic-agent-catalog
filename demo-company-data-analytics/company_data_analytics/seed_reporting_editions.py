@@ -9,10 +9,10 @@ the note picked against the edition's cells, and gives every other cell's moveme
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from .seed_common import at, d_ago
-from .seed_reporting_questions import SITES, rows_of
+from .seed_reporting_questions import SITES, last_whole_week, rows_of
 
 RULES = [
     ("DT-DS-1", "Headline", "The cell the summary leads with, picked with the words of the edition it rests on, with its "
@@ -45,35 +45,46 @@ def _order_cells(today: date) -> list:
             ("C2", "Net revenue", "DTL-1", *(round(sum(r["Revenue"] for r in week)) for week in weeks), "USD")]
 
 
-# edition, dashboard, cells as (cell, label, metric or None, this, before, unit), notes as (note, words)
-# The cells left None are worked out from the mart tables in build().
+def _visit_cells(today: date) -> list:
+    """The first-time fix rates and the visits of the last whole week and of the week before it, as
+    service.VisitPerformance holds them. The table has one row for each week and region."""
+    last = last_whole_week(today)
+    held = {(r["Region"], r["WeekStarts"]): r for r in rows_of("DTT-20", today)}
+    weeks = [last.isoformat(), (last - timedelta(days=7)).isoformat()]
+    rates = {region: [round(held[region, w]["FirstTimeFixRate"] * 100, 1) for w in weeks] for region in ("North", "South")}
+    return [("C1", "First-time fix rate, North", "DTL-3", *rates["North"], "percent"),
+            ("C2", "First-time fix rate, South", "DTL-3", *rates["South"], "percent"),
+            ("C3", "Visits, North", None, *(held["North", w]["Visits"] for w in weeks), "visits")]
+
+
+# edition, dashboard, notes as (note, words). The cells are worked out from the mart tables in build().
 EDITIONS = [
     ("DTPB-701", "DTB-2",
-     None,
      [("N1", "Northgate held a stock count over two days, and 1,240 units were written off."),
       ("N2", "Riverside took an early delivery of garden lines.")]),
     ("DTPB-702", "DTB-3",
-     [("C1", "First-time fix rate, North", "DTL-3", 78.4, 81.0, "percent"),
-      ("C2", "First-time fix rate, South", "DTL-3", 83.5, 83.1, "percent"),
-      ("C3", "Visits, North", None, 412, 398, "visits")],
      [("N1", "North had 412 visits, with two new technicians in their first weeks."),
       ("N2", "South replaced its parts van.")]),
     ("DTPB-703", "DTB-1",
-     None,
      [("N1", "Orders held steady at every site, and no site reported a problem.")]),
 ]
 
 
 def build(today: date) -> dict:
-    worked = {"DTPB-701": _stock_cells(), "DTPB-703": _order_cells(today)}
+    # each edition's cells, and the first and last day of its period: its table is held by day, or by calendar week
+    monday = last_whole_week(today)
+    week = (monday.isoformat(), (monday + timedelta(days=6)).isoformat())
+    days = (d_ago(today, 7), d_ago(today, 1))
+    worked = {"DTPB-701": (_stock_cells(), *days), "DTPB-702": (_visit_cells(today), *week),
+              "DTPB-703": (_order_cells(today), *days)}
     return {
         "rp_summary_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-        "rp_editions": {e: {"id": e, "dashboard_id": b, "period_from": d_ago(today, 7), "period_to": d_ago(today, 1),
+        "rp_editions": {e: {"id": e, "dashboard_id": b, "period_from": worked[e][1], "period_to": worked[e][2],
                             "cells": [{"cell": c, "label": lb, "metric_id": m, "this": v, "before": p, "unit": u}
-                                      for c, lb, m, v, p, u in cells or worked[e]],
+                                      for c, lb, m, v, p, u in worked[e][0]],
                             "notes": [{"note": n, "words": w} for n, w in notes],
                             "published_at": at(today, 0, "06:00"), "status": STATUS}
-                        for e, b, cells, notes in EDITIONS},
+                        for e, b, notes in EDITIONS},
     }
 
 

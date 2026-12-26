@@ -13,7 +13,7 @@ from company_data_analytics.app import create_app
 from company_data_analytics.seed import build_all
 from company_data_analytics.seed_common import month_name, period_of
 from company_data_analytics.seed_reporting_questions import rows_of
-from conftest import H, TODAY, make_env
+from conftest import H, SYSTEMS, TODAY, make_env
 
 SPECS = {s["id"]: s for s in (yaml.safe_load(p.read_text(encoding="utf-8")) for p in sorted(
     (Path(__file__).resolve().parents[1] / "tools" / "specs").glob("*.yaml"))) if s.get("drafts_path")}
@@ -131,6 +131,115 @@ def test_no_list_shows_the_drafts_saved_on_its_records(client):
     assert "/pipelines/runs" in read and len(read) > 20
 
 
+SENT = {**H, "Content-Type": "application/json"}  # for a body the test writes out itself
+HALVES = ("x\ud800", "\udfff", "\ude00\ud83d", "a \udbff b")
+
+
+def saves_of(client, system):
+    """The OpenAPI document of a system, and every operation of it that is not a read, by name."""
+    doc = client.get("/%s/openapi.json" % system, headers=H).json()
+    return doc, {op["operationId"]: op for item in doc["paths"].values() for method, op in item.items()
+                 if method != "get" and isinstance(op, dict) and "operationId" in op}
+
+
+def test_the_saves_are_the_only_operations_that_take_a_body(client):
+    named = [name for system in SYSTEMS for name in saves_of(client, system)[1]]
+    assert sorted(named) == sorted(s["save_op"] for s in SPECS.values()) and len(named) == 33
+
+
+def text_fields(client, spec):
+    """Every field of the body of a save that takes a text, as (the field, whether it is a field of a row)."""
+    doc, saves = saves_of(client, spec["system"])
+    forms = doc["components"]["schemas"]
+    body = forms[saves[spec["save_op"]]["requestBody"]["content"]["application/json"]["schema"]["$ref"].split("/")[-1]]
+    row = forms[body["properties"]["rows"]["items"]["$ref"].split("/")[-1]]
+    found = [(name, form, held is row) for held in (body, row) for name, form in held["properties"].items()
+             if name != "rows"]
+    assert all(form["type"] == "string" for _, form, _ in found)
+    assert sorted(name for name, _, _ in found) == ["drafted_by", "item", "mark", "proposal", "source", "summary",
+                                                    "what_the_records_show"]
+    return [(name, in_row) for name, _, in_row in found]
+
+
+def with_text(body, name, in_row, text):
+    """The body with the text in one field, of its last row where it is a field of a row."""
+    body = {**body, "rows": [dict(row) for row in body["rows"]]}
+    (body["rows"][-1] if in_row else body)[name] = text
+    return body
+
+
+@pytest.mark.parametrize("agent", SPECS)
+def test_a_save_refuses_half_of_a_character_pair_in_every_text(client, agent):
+    spec = SPECS[agent]
+    path, body = drafts_path(spec), body_of(client, spec)
+    assert client.post(path, json=body, headers=H).status_code == 200
+    before, record = client.get(path, headers=H).json(), review(client, spec)
+    quiet = TestClient(client.app, raise_server_exceptions=False)
+    for name, in_row in text_fields(client, spec):
+        for half in HALVES:
+            got = quiet.post(path, content=json.dumps(with_text(body, name, in_row, half)), headers=SENT)
+            assert got.status_code == 422, (name, ascii(half), got.text)
+            said = got.json()["detail"]
+            place = "body.rows.%d.%s: " % (len(body["rows"]) - 1, name) if in_row else "body.%s: " % name
+            assert place in said and "half of a character pair" in said and said.endswith("Nothing was saved."), said
+            after = quiet.get(path, headers=H)
+            assert after.status_code == 200 and after.json() == before, (name, ascii(half))
+    assert review(client, spec) == record
+
+
+@pytest.mark.parametrize("agent", SPECS)
+def test_a_save_over_mcp_refuses_half_of_a_character_pair_in_every_text(client, agent):
+    spec = SPECS[agent]
+    body = body_of(client, spec)
+    quiet = TestClient(client.app, raise_server_exceptions=False)
+    for name, in_row in text_fields(client, spec):
+        call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": spec["save_op"], "arguments": {
+            spec["id_field"]: spec["cases"][0]["id"], **with_text(body, name, in_row, HALVES[0])}}}
+        got = quiet.post("/%s/mcp" % spec["system"], content=json.dumps(call), headers=SENT)
+        assert got.status_code == 200, (name, got.text)
+        said = got.json()["result"]
+        assert said["isError"] and said["content"][0]["text"].startswith("HTTP 422"), (name, said)
+        assert "half of a character pair" in said["content"][0]["text"]
+        assert said["content"][0]["text"].endswith("Nothing was saved.")
+    assert client.get(drafts_path(spec), headers=H).json()["count"] == 0
+
+
+@pytest.mark.parametrize("agent", SPECS)
+def test_a_save_keeps_every_text_that_can_be_written(client, agent):
+    spec = SPECS[agent]
+    path, sound = drafts_path(spec), body_of(client, spec)
+    for text in ("\U0001f600", "a \U0001d11e b \U0010ffff", "\ufffd \ud7ff\ue000\uffff",
+                 "caf\u00e9 \u6f22\u5b57 " * 5000):
+        body = {**sound, "summary": text, "drafted_by": text}
+        for name in ("what_the_records_show", "source"):
+            body = with_text(body, name, True, text)
+        body = with_text(body, "item", True, sound["rows"][-1]["item"] + " " + text)  # a row is about an item of the review
+        for escaped in (True, False):  # the character as a full pair of escapes, and as itself
+            got = client.post(path, content=json.dumps(body, ensure_ascii=escaped).encode("utf-8"), headers=SENT)
+            assert got.status_code == 200, (ascii(text[:20]), got.text[:300])
+            draft = client.get(path, headers=H).json()["items"][-1]
+            assert {k: draft[k] for k in body} == body
+
+
+def test_a_state_file_that_holds_half_of_a_character_pair_is_read(tmp_path):
+    env = make_env(DATA_DIR=str(tmp_path))
+    first = TestClient(create_app(env))
+    for spec in SPECS.values():
+        body = {**with_text(body_of(first, spec), "source", True, "x HALF"), "summary": "HALF y", "drafted_by": "z HALF"}
+        assert first.post(drafts_path(spec), json=body, headers=H).status_code == 200
+    held, = tmp_path.glob("*.json")
+    held.write_text(held.read_text(encoding="utf-8").replace("HALF", "\\ud800"), encoding="utf-8")
+    client = TestClient(create_app(env), raise_server_exceptions=False)
+    for agent, spec in SPECS.items():
+        got = client.get(drafts_path(spec), headers=H)
+        assert got.status_code == 200, (agent, got.text)
+        draft, = got.json()["items"]
+        assert (draft["rows"][-1]["source"], draft["summary"], draft["drafted_by"]) == ("x \ufffd", "\ufffd y", "z \ufffd")
+        body = body_of(client, spec)  # reads the record, which answers too
+        assert client.post(drafts_path(spec), json=body, headers=H).json()["draft"]["version"] == 2
+        assert [d["version"] for d in client.get(drafts_path(spec), headers=H).json()["items"]] == [1, 2]
+
+
 # ------------------------------------------------------------ one figure for one month
 
 def month_rows(day, back):
@@ -186,6 +295,32 @@ def test_an_edition_shows_the_figures_of_the_table_it_reads(day):
     orders, revenue = editions["DTPB-703"]["cells"]
     assert [sum(r["Orders"] for r in rows) for rows in sales] == [orders["this"], orders["before"]]
     assert [round(sum(r["Revenue"] for r in rows)) for rows in sales] == [revenue["this"], revenue["before"]]
+
+
+@pytest.mark.parametrize("day", DAYS)
+def test_a_week_has_one_first_time_fix_rate_for_each_region(day):
+    client = TestClient(create_app(make_env(COMPANY_TODAY=day.isoformat())))
+    edition = review(client, SPECS["dashboard-summary-draft"], "DTPB-702")
+    monday = day - timedelta(days=day.weekday() + 7)
+    assert (edition["period_from"], edition["period_to"]) == (monday.isoformat(), (monday + timedelta(days=6)).isoformat())
+    picks = [("metric", "DTL-3", "first-time fix rate"), ("breakdown", "region", "across the regions"),
+             ("period", "last full week", "over the last four weeks")]
+    answer = json.dumps({"picks": [dict(zip(("item", "choice", "quote"), p)) for p in picks]})
+    got = client.get("/reporting/questions/DTJ-302/answer-review", params={"answer": answer}, headers=H).json()
+    figures = {m["item"]: m for m in got["added_by_the_company"]["measures"]}["DT-QA-5"]["facts"]["figures"]
+    rows = {(r["Region"], r["WeekStarts"]): r for r in rows_of("DTT-20", day)}
+    weeks = [(monday - timedelta(days=n)).isoformat() for n in (0, 7)]
+    north, south, visits = edition["cells"]
+    for region, cell in (("North", north), ("South", south)):
+        assert cell["label"] == "First-time fix rate, " + region
+        assert cell["this"] == round(figures[region] * 100, 1), region
+        assert [cell["this"], cell["before"]] == [round(rows[region, w]["FirstTimeFixRate"] * 100, 1) for w in weeks]
+    assert visits["label"] == "Visits, North"
+    assert [visits["this"], visits["before"]] == [rows["North", w]["Visits"] for w in weeks]
+    # the case keeps its reading: North's rate fell the most, and the note's figure is a cell's
+    assert north["this"] < north["before"] and north["before"] - north["this"] > abs(south["this"] - south["before"])
+    assert table(client, SPECS["dashboard-summary-draft"], "DTPB-702")["DT-DS-3"]["standing"] == "all in the report"
+    assert table(client, SPECS["analysis-query-check"], "DTAN-103")["DT-AQ-5"]["standing"] == "matches"
 
 
 # ------------------------------------------------------------ the council's register
