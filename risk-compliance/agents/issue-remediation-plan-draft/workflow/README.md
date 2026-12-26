@@ -94,7 +94,7 @@ Answered:
 - Company connected, missed call-backs, with a past plan for the same control that held
 - Company connected, missed press maintenance, with a past plan for the same control
 - Company connected, forklift licences past renewal
-- Company connected, an audit finding on payroll roles
+- Company connected, time sheet corrections keyed and approved by one person
 - Company connected, an issue on price changes, with no past plan on its topic
 - Company connected, a plan request the system does not hold
 

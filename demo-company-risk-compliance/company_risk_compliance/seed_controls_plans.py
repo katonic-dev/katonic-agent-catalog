@@ -1,7 +1,8 @@
 """Seed of the remediation plan part of the control testing system: the plan rules RX-IR-1 to RX-IR-5, the past
 remediation plans RXPP-1 to RXPP-6 (each for a control, with its action, the evidence that showed it done, and whether
-the finding stayed closed), and the plan requests RXIR-9501 to RXIR-9505, each for an open issue or finding with the
-notes of how it arose.
+the finding stayed closed), and the plan requests RXIR-9501 to RXIR-9505, each for an open issue with the notes of how it
+arose. An issue the tracker holds is named by its id. An audit finding with its management response on file has its action
+agreed, so no plan is asked for it.
 
 When an issue is raised against a control, its owner writes a remediation plan. Issue Remediation Plan Draft has a
 model pick the note that says why the issue arose and, from past plans for similar findings, the action and the
@@ -59,8 +60,8 @@ REQUESTS = [
     ("RXIR-9503", None, "RXC-8", "Two more forklift licences past their renewal date", "EMP-3034", 25,
      ["The renewal dates were kept in a spreadsheet that nobody checked after the warehouse manager changed.",
       "Both drivers were taken off forklifts until their licences were renewed."]),
-    ("RXIR-9504", "RXF-7102", "RXC-12", "Payroll changes approved by the person who keyed them", "EMP-3017", 20,
-     ["Three people hold both the keying and the approval role since the system upgrade.",
+    ("RXIR-9504", None, "RXC-12", "Time sheet corrections approved by the person who keyed them", "EMP-3017", 20,
+     ["In the time sheet system two people hold both the keying and the approval role since the system upgrade.",
       "No payment was found to be wrong."]),
     ("RXIR-9505", None, "RXC-10", "Price changes taking effect before approval", "EMP-3350", 10,
      ["Sales administrators can set a price change to take effect on the day it is keyed, before the approver sees it.",
