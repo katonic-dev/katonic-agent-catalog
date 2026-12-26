@@ -1,6 +1,7 @@
 """Seed of the retirement part of the reporting and metrics system: the retirement rules DT-DR-1 to DT-DR-3, the view
 log of each dashboard (its last view and its views over the last 90 days), the BI workspaces, and the retirement
-reviews DTRV-301 to DTRV-304, one for each workspace.
+reviews: DTRV-301 to DTRV-304, one for each workspace, and DTRV-305 over dashboards of two of them, which
+decide_dashboard_retirement is tried on.
 
 Dashboard Retirement Review reads one review with every dashboard of its workspace measured against the window: in
 use, unused, or owner missing. It deletes nothing.
@@ -28,10 +29,11 @@ VIEWS = [
     ("DTB-9", 1100, 141, 0), ("DTB-10", 760, 233, 0), ("DTB-11", 160, None, 0),
 ]
 WORKSPACES = {"sales": ["DTB-1", "DTB-5", "DTB-8", "DTB-9", "DTB-10"], "operations": ["DTB-2", "DTB-7"],
-              "service": ["DTB-3", "DTB-6"], "finance and people": ["DTB-4", "DTB-11"]}
+              "service": ["DTB-3", "DTB-6"], "finance and people": ["DTB-4", "DTB-11"],
+              "sales and people": ["DTB-1", "DTB-8", "DTB-9", "DTB-10", "DTB-11"]}
 STATUS = "open, awaiting the BI lead"
 REVIEWS = [("DTRV-301", "sales"), ("DTRV-302", "operations"), ("DTRV-303", "service"),
-           ("DTRV-304", "finance and people")]
+           ("DTRV-304", "finance and people"), ("DTRV-305", "sales and people")]
 
 
 def build(today: date) -> dict:

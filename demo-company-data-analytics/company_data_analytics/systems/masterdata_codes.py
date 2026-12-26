@@ -1,7 +1,7 @@
 """Master data hub, the code lists part: the code list rules DT-CL-1 to DT-CL-4, the external code lists with their
 versions, the internal code list, where each internal code is used and the code list reviews. One read gives each
 external code a new version adds, renames or retires, with the internal codes that map to it and the tables and
-dashboards that use them. Nothing here changes a code list or data.
+dashboards that use them. The part masterdata_decisions takes or holds a new version; nothing here changes a code list or data.
 """
 
 from fastapi import Path
@@ -94,7 +94,7 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/code-lists", "list_code_lists", "List the external code lists with their versions",
          "List the external code lists: id, name, owner_id, in_use and new (each a version and its codes with their "
-         "labels). No filter. It reads only.")
+         "labels) and, once the owner has taken or held the new version, new_version_decision. No filter. It reads only.")
     def list_code_lists():
         items = list(d().get("ma_code_lists", {}).values())
         return listing(items, sentence=f"The hub holds {len(items)} external code lists.")
@@ -103,8 +103,9 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/code-list-reviews/{code_review_id}/review", "get_code_list_review",
          "Get one code list review with each code added, renamed or retired measured",
-         "Read one code list review whole, in one call. First the review as opened: its external code list, when and its "
-         "status. Then, under added_by_the_company: the day of the review; the facts the reply opens with (review, code "
+         "Read one code list review whole, in one call. First the review as opened: its external code list, when, its "
+         "status and, once the owner has decided, the decision. Then, under added_by_the_company: the "
+         "day of the review; the facts the reply opens with (review, code "
          "list, versions, owner, codes, opened, status); and measures, first one for each code retired, then one for "
          "each renamed, then one for each added, each with the code as the item, its label as the title, a standing in "
          "the words of the marks (added, renamed, retired, retired in use), a sentence with the internal codes that map "

@@ -1,11 +1,12 @@
 """Seed of the documentation part of the data catalogue: the documentation rules DT-TD-1 to DT-TD-4, the business
-glossary DTG-1 to DTG-8, the column dictionary, and the documentation requests DTDR-401 to DTDR-404, each for one table, with its transformation
+glossary DTG-1 to DTG-8, the column dictionary, and the documentation requests DTDR-401 to DTDR-405, each for one table, with its transformation
 code, the queries of its query log, a sample of its rows, the grains it could have and the description the catalogue
 holds now (None where it holds none).
 
 Table Documentation Draft reads a queued table with the glossary and its grains as closed lists, has a model pick the
 business term and the grain from the words of the code and the queries, and reads it again with the picks measured:
 the grain checked against the sample, and every column described from the column dictionary.
+DTDR-405 is the request a named member of staff publishes from (systems/catalogue_decisions.py).
 """
 
 from __future__ import annotations
@@ -107,6 +108,19 @@ DOCS = [
       {"VisitId": 51203, "ContractId": "SC-127", "TechnicianId": "EMP-3101", "ArrivedAt": "{d3}T08:45",
        "FinishedAt": "{d3}T09:20", "Outcome": "fixed"}],
      "Visits.", 400),
+    ("DTDR-405", "DTT-25", 1,
+     "-- One row per callback asked for on the support line, built every night.\n"
+     "SELECT CallbackId, ContactName, ContactPhone, RequestedDate, Region FROM upload.CallbackList",
+     ["SELECT Region, COUNT(CallbackId) FROM support.CallbackRequests GROUP BY Region",
+      "SELECT ContactName FROM support.CallbackRequests -- the customer to call"],
+     ["one row per CallbackId", "one row per Region"],
+     [{"CallbackId": 71001, "ContactName": "Tegen Rosewarne", "ContactPhone": "01632 960701", "RequestedDate": "{d2}",
+       "Region": "North"},
+      {"CallbackId": 71002, "ContactName": "Piran Hocking", "ContactPhone": "01632 960702", "RequestedDate": "{d2}",
+       "Region": "East"},
+      {"CallbackId": 71003, "ContactName": "Loveday Skewes", "ContactPhone": "01632 960703", "RequestedDate": "{d1}",
+       "Region": "North"}],
+     None, None),
 ]
 
 

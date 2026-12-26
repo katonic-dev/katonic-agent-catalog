@@ -1,5 +1,6 @@
 """Seed of the quality incidents part of the pipelines and data quality system: the brief rules DT-QI-1 to DT-QI-4, the
-monitors DTN-1 to DTN-5 with their readings, and the quality incidents DTI-401 to DTI-405.
+monitors DTN-1 to DTN-7 with their readings, and the quality incidents DTI-401 to DTI-407. DTI-406 and DTI-407, from
+DTN-6 and DTN-7, are the records the closing is tried on.
 
 A monitor watches one measure of one table on each run of the pipeline that builds it, against a limit: at least so
 many rows loaded, or at most so much of a column left empty. Its readings are the measure as each run left it. A
@@ -38,14 +39,19 @@ MONITORS = [
     ("DTN-4", "DTT-19", "DTP-4", "{} rows loaded", "at least", 150, "rows",
      [("DTR-131", 212), ("DTR-132", 198), ("DTR-133", 41), ("DTR-134", 38)]),
     ("DTN-5", "DTT-24", "DTP-5", "{} of Phone values left empty", "at most", 1.0, "%", [("DTR-141", 0.1), ("DTR-142", 0.3)]),
+    ("DTN-6", "DTT-2", "DTP-2", "{} of PostingDate values left empty", "at most", 1.0, "%",
+     [("DTR-111", 0.2), ("DTR-112", 0.1), ("DTR-113", 4.0), ("DTR-114", 3.6), ("DTR-115", 1.0)]),
+    ("DTN-7", "DTT-4", "DTP-4", "{} of Outcome values left empty", "at most", 2.0, "%",
+     [("DTR-131", 0.5), ("DTR-132", 0.4), ("DTR-133", 0.6), ("DTR-134", 2.1)]),
 ]
 
 # the column a monitor watches, where it watches one
-COLUMNS = {"DTN-2": "CostCentre", "DTN-3": "Site", "DTN-5": "Phone"}
+COLUMNS = {"DTN-2": "CostCentre", "DTN-3": "Site", "DTN-5": "Phone", "DTN-6": "PostingDate", "DTN-7": "Outcome"}
 
 # incident, monitor, days back and clock it was opened
 INCIDENTS = [("DTI-401", "DTN-1", 0, "08:20"), ("DTI-402", "DTN-2", 0, "02:40"), ("DTI-403", "DTN-3", 0, "08:15"),
-             ("DTI-404", "DTN-4", 0, "02:35"), ("DTI-405", "DTN-3", 38, "03:10")]
+             ("DTI-404", "DTN-4", 0, "02:35"), ("DTI-405", "DTN-3", 38, "03:10"),
+             ("DTI-406", "DTN-6", 2, "02:45"), ("DTI-407", "DTN-7", 0, "02:50")]
 STATUS = "open, awaiting the data engineer"
 
 

@@ -172,7 +172,7 @@ def install(app, ctx: Ctx):
     @reg(app, "get", "/monitors", "list_monitors", "List the data quality monitors",
          "List the data quality monitors: id, table_id, pipeline_id, the measure watched, the kind of limit (at least or "
          "at most), the limit and its unit, the column it watches (or null), and the readings, one for each run of the pipeline, oldest first, each with "
-         "its run_id and value. No filter. It reads only.")
+         "its run_id and value. A monitor switched on by decide_check_proposal has no reading. No filter. It reads only.")
     def list_monitors():
         items = list(d().get("pi_monitors", {}).values())
         return listing(items, sentence=f"{len(items)} monitors are on record.")
@@ -182,7 +182,8 @@ def install(app, ctx: Ctx):
     @reg(app, "get", "/quality-incidents/{quality_incident_id}/review", "get_quality_incident_review",
          "Get one quality incident with its brief worked out",
          "Read one quality incident whole, in one call, with its brief worked out. First the incident as opened: the "
-         "monitor it was opened from, when, and its status. Then, under added_by_the_company: the day of the review; the "
+         "monitor it was opened from, when, its status and, once it is closed, the decision with the cause and what was done. "
+         "Then, under added_by_the_company: the day of the review; the "
          "facts the reply opens with (table, monitor, pipeline, opened, status); the monitor with its readings; and "
          "measures, one for each rule DT-QI-1 to DT-QI-4 in order, each with a standing in the words of the marks (found, "
          "not found, affected, none affected, owner missing), a sentence and a source: the first bad run, from the "

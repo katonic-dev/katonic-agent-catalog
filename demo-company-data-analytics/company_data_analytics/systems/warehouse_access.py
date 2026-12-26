@@ -123,7 +123,8 @@ def install(app, ctx: Ctx):
          "Then, under added_by_the_company: the day of the review; the facts the reply opens with (requester, table, "
          "purpose, asked, status); and measures, one for each rule DT-AR-1 to DT-AR-4 in order, each with a standing in "
          "the words of the marks (allowed, not allowed, as asked, narrower, within, too long, listed), a sentence and a "
-         "source. Days exactly at the most the policy allows are within. The read grants nothing. An id the system does "
+         "source. Days exactly at the most the policy allows are within. A request decided "
+         "on also gives approvals, one for each person who approved, and decision, once it is made. The read grants nothing. An id the system does "
          "not hold answers 404 with the id written out.")
     def get_access_request_review(access_request_id: str = rid_p):
         return whole(request_or_404(access_request_id))

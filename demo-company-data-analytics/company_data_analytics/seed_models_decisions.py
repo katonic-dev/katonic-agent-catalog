@@ -14,8 +14,8 @@ SET = "mo_authority_rules"
 FIELDS = ("id", "title", "words", "operation_id", "decision", "held_by", "limit")
 RULES = [
     ("DT-AU-41", "A model record",
-     "The owner named on the registry entry fills the blank fields of a model record and signs it. (DT- "
-     "MR-6)",
+     "The owner named on the registry entry fills the blank fields of a model record and signs it. "
+     "(DT-MR-6)",
      "sign_model_record", ["sign"],
      [{"as": "model owner", "who": "owner_id of mo_registry of entry_id"}],
      None),

@@ -1,6 +1,7 @@
 """Model operations, the records part: the model record rules DT-MR-1 to DT-MR-6, the registry entries with their
 training data sets and evaluations, and the model record requests. One read gives each field of a model record filled
-from the registry, or marked blank where the registry lacks it. Nothing here signs a record or changes the registry.
+from the registry, or marked blank where the registry lacks it. The part models_decisions signs a
+record; nothing here changes the registry.
 """
 
 from fastapi import Path
@@ -97,8 +98,9 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/model-record-requests/{record_request_id}/review", "get_model_record_request",
          "Get one model record request with each field of the record filled or marked blank",
-         "Read one model record request whole, in one call. First the request as opened: its registry entry, when and "
-         "its status. Then, under added_by_the_company: the day of the review; the facts the reply opens with (request, "
+         "Read one model record request whole, in one call. First the request as opened: its registry entry, when, "
+         "its status and, once signed, the decision. Then, under "
+         "added_by_the_company: the day of the review; the facts the reply opens with (request, "
          "model, registry entry, fields, opened, status); and measures, one for each field of the record in order "
          "(intended use, training data, one metrics field for each segment the entry expects, numbered DT-MR-3.1 on, "
          "limits, owner), each with "

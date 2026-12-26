@@ -1,6 +1,7 @@
 """Seed of the change notices part of the pipelines and data quality system: the notice rules DT-CN-1 to DT-CN-4 and the
-change notices DTCN-701 to DTCN-703, one for each approved schema change DTS-605 to DTS-607, each with when the change
-takes effect, who approved it and how a consumer migrates, where that is on file.
+change notices DTCN-701 to DTCN-706, one for each approved schema change DTS-605 to DTS-607 and DTS-611 to DTS-613, each
+with when the change takes effect, who approved it and how a consumer migrates, where that is on file. DTCN-704 to
+DTCN-706 are the records the sending is tried on.
 
 Schema Change Notice reads one notice with the change, each consumer that breaks and the migration measured.
 """
@@ -26,6 +27,9 @@ NOTICES = [
     ("DTCN-702", "DTS-606", "EMP-3723", 2, 21, None),
     ("DTCN-703", "DTS-607", "EMP-3723", 1, 10, "Read Week as the date of the first day of the week in place of the "
      "label YYYY-Www; a filter on the label compares dates instead."),
+    ("DTCN-704", "DTS-611", "EMP-3723", 3, 7, "Read CoverDate in place of Day; the values are the same."),
+    ("DTCN-705", "DTS-612", "EMP-3723", 2, 14, None),
+    ("DTCN-706", "DTS-613", "EMP-3723", 1, 6, "Round the rate to three decimals before comparing it."),
 ]
 STATUS = "drafting, awaiting the change owner"
 
