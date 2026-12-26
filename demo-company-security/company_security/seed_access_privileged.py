@@ -9,7 +9,7 @@ each assignment, for the role's owner to certify.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from .seed_common import d_ago
 
@@ -41,7 +41,7 @@ ASSIGNMENTS = [
     ("SEPA-8502", "SEPR-1", "SEU-8112", 400, 89),
     ("SEPA-8503", "SEPR-1", "SEU-8113", 300, 90),
     ("SEPA-8504", "SEPR-1", "SEU-8114", 700, 1),
-    ("SEPA-8511", "SEPR-7", "SEU-8115", 1200, 5),
+    ("SEPA-8511", "SEPR-7", "SEU-8115", 900, 5),
     ("SEPA-8512", "SEPR-7", "SEU-8116", 200, 30),
     ("SEPA-8513", "SEPR-7", "SEU-8117", 150, 12),
     ("SEPA-8521", "SEPR-6", "SEU-8118", 800, 3),
@@ -52,12 +52,12 @@ ASSIGNMENTS = [
 ]
 
 
-def quarter_of(today: date) -> str:
-    return f"Q{(today.month - 1) // 3 + 1} {today.year}"
+def quarter_of(day: date) -> str:
+    return f"Q{(day.month - 1) // 3 + 1} {day.year}"
 
 
 def review_record(today: date, rid, role, departments, opened) -> dict:
-    return {"id": rid, "role_id": role, "quarter": quarter_of(today), "departments_allowed": list(departments),
+    return {"id": rid, "role_id": role, "quarter": quarter_of(today - timedelta(days=opened)), "departments_allowed": list(departments),
             "opened_on": d_ago(today, opened), "status": STATUS}
 
 

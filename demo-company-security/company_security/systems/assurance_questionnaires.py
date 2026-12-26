@@ -8,16 +8,13 @@ and measures each pick: on the list or not, its words in the question or not, an
 each answer word for word, with its source. Nothing here sends an answer to a customer or approves one.
 """
 
-import ast
-import json
-
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_assurance import SET as POLICIES
 from ..seed_assurance_questionnaires import AREAS, REVIEW_DAYS
 from ..seed_common import days_between, long_date
-from .shared import draft_operations, measure, plural, received_only, worked
+from .shared import draft_operations, measure, picks_of, plural, received_only, visible, worked
 
 MARKS = ("not a choice", "check the words", "no approved source", "source out of date", "answer drafted")
 PROPOSALS = (
@@ -74,22 +71,6 @@ def install(app, ctx: Ctx):
                           "choices": [{"choice": a["id"], "means": a["answer"]} for a in answers_of(area)]})
         return {"questionnaire": q["id"], "items": items}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def source_of(a: dict) -> tuple[bool, str]:
         """Whether the approved answer's source is current, and the words that say what it is."""
         src = a["source_id"]
@@ -126,6 +107,8 @@ def install(app, ctx: Ctx):
         raw, quote = str(p.get("choice") or "").strip(), " ".join(str(p.get("quote") or "").split())
         listed = {a["id"].lower(): a for a in answers_of(area)}
         n = len(listed)
+        if not visible(raw):
+            return measure(rule, title, "not a choice", f"{said} The answer gives no choice for {area}.", q["id"])
         if _text(raw) == NONE:
             return measure(rule, title, "no approved source", f"{said} None of the {n} approved answers for {area} "
                                                               "answers it, by the answer given: no answer is drafted.",
@@ -149,7 +132,7 @@ def install(app, ctx: Ctx):
                        f"{a['id']}; {a['source_id']}", picked=a["id"], quote=quote)
 
     def whole(q: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows = [area_measure(q, area, picks) for area in AREAS]
         facts = [("customer", q["customer"]), ("received on", long_date(q["received_on"])),
                  ("due on", long_date(q["due_on"])), ("questions", str(len(q["questions"]))), ("status", q["status"])]
