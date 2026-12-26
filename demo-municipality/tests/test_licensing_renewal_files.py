@@ -11,7 +11,7 @@ from conftest import H, TODAY, make_env
 from municipality_demo.app import create_app
 from municipality_demo.seed_licensing_renewal_files import RULE_TEXTS, right_answers
 from municipality_demo.systems import licensing_renewal_files as renewal_files
-from municipality_demo.systems.dates_and_money import CURRENCIES, dates_and_amounts, readings
+from municipality_demo.systems.dates_and_money import CURRENCIES, dates_and_amounts, not_held, readings
 
 ANSWERS = right_answers(date.fromisoformat(TODAY))
 
@@ -214,8 +214,7 @@ def _refused(client, text):
 @pytest.mark.parametrize("written", [
     "USD 260 000", "USD 260\u00a0000", "USD 260\u2009000", "260 000 USD", "USD 260 000.00", "a 270-dollar fee", "270 US-dollars",
     "270-USD", "USD=270", "USD = 270", "USD: (270)", "fee: 270 (USD)", "Fee (USD): 270", "270 (US dollars)", "USD (270)", "USD [270]", "(270) USD",
-    "USD **270**", "**USD** 270", "`USD` 270", "USD_270", "USD ~270", "dollars: 270", "dollars-270", "270 United States dollars", "270-280 USD",
-    "Fees in USD:\n1. 270"])
+    "USD **270**", "**USD** 270", "`USD` 270", "USD_270", "USD ~270", "dollars: 270", "dollars-270", "270 United States dollars", "270-280 USD"])
 def test_a_wrong_amount_joined_bracketed_or_emphasised_is_refused(client, written):
     assert " gives " in _refused(client, f"Pay {written}.")
 
@@ -223,7 +222,7 @@ def test_a_wrong_amount_joined_bracketed_or_emphasised_is_refused(client, writte
 @pytest.mark.parametrize("written", [
     "3-Jan-27", "3/Jan/27", "3.Jan.27", "Jan-3-27", "3/Jan/2027", "Jan/3/2027", "4-Jan-28", "3rd day of January 2027", "4th day of March 2027",
     "3 **January** 2027", "_2027-01-03_", "3_January_2027", "`3` January 2027", "20270103", "3.2.27", "03.02.27", "3-2-27", "3 and 4 January 2027",
-    "3, 4 and 5 January 2027", "4, 5 and 6 January 2027", "4th or 5th of January 2027", "3 & 4 January", "January 4 and 5, 2027",
+    "3 & 4 January", "January 4 and 5, 2027",
     "4 January of 2028", "4 Jan 28", "3-January", "2027/Jan/03"])
 def test_a_wrong_date_joined_listed_or_emphasised_is_refused(client, written):
     assert "gives the date " in _refused(client, f"Renew by {written}.")
@@ -232,9 +231,38 @@ def test_a_wrong_date_joined_listed_or_emphasised_is_refused(client, written):
 @pytest.mark.parametrize("written", [
     "HKD 270", "270 HKD", "MXN 270", "270 MXN", "BRL 270", "KRW 270", "270 won", "270 pesos", "Rs 270", "USDT 270",
     "HKD 260", "Rs. 260", "A$260", "HK$260", "HK $260", "R$ 260", "$260 CAD", "$260 (AUD)", "260 Canadian dollars", "Hong Kong dollars 260",
-    "260 Swiss francs", "\u20b1260", "TRY 260", "260 kroner", "hkd 260"])
+    "260 Swiss francs", "\u20b1260", "TRY 260", "hkd 260"])
 def test_an_amount_in_another_currency_is_refused(client, written):
     assert " gives " in _refused(client, f"Pay {written}.")
+
+
+# Guards: a reader that knows neither brackets, nor marks of emphasis, nor a list of two days refuses these five too.
+@pytest.mark.parametrize("written", [
+    "Fees in USD:\n1. 270", "3, 4 and 5 January 2027", "4, 5 and 6 January 2027", "4th or 5th of January 2027", "260 kroner"])
+def test_a_wrong_form_that_a_plain_reader_refuses_too_is_refused(client, written):
+    assert " gives " in _refused(client, f"{written}.")
+
+
+@pytest.mark.parametrize("text", [
+    "Fee: USD 260\n120 Rope Walk, Kiln Quarter", "Fee: USD 260\n555 0142", "Pay USD 260\n100 copies are kept",
+    "Fee: USD 260\n\n120 Rope Walk, Kiln Quarter", "Fee: USD 260\n\n555 0142", "Pay USD 260\n\n100 copies are kept",
+    "Unit 4\nUSD: 260", "Unit 4\nUSD=260", "Unit 4 USD: 260",
+    "Your licence ends on December 21 and 4 January 2027 is the last day to renew.", "Come between November 30 and 4 January 2027.",
+    "Renew by January 4 or 21 December 2026.", "December 21 and 4 Jan 2027", "Dec 21 and 4 Jan 2027", "21 Dec 26 and 4 January 2027",
+    "The shop in 2026 won an award.", "The shop at Unit 4 won an award.", "Fee\tUSD 260\t120 copies"])
+def test_figures_on_two_lines_two_dates_in_one_sentence_and_a_year_before_won_are_taken(client, text):
+    for body in (_notice(notice_text=text),
+                 _notice(sentences=[{"number": 1, "part": "what is due", "text": text, "sources": ["LIC-5204"]}])):
+        assert post(client, "/renewal-notice-drafts", body)["applied"] is True
+
+
+@pytest.mark.parametrize("text", [
+    "Fee: USD 270\n120 Rope Walk", "Fee: 270 USD\n9 Rope Walk", "Fee: 270 USD:\n50 USD when late", "Pay USD\n270", "Pay 270\nUSD",
+    "Pay 270\nUSD (3 copies)", "Unit 4\nUSD: 270", "Unit 4 USD: 270", "Pay 270 USD: 3 copies", "By 4.1.27 USD\n270 is due",
+    "Renew by 3\nJanuary 2027.", "December 21 and 3 January 2027", "December 22 and 4 January 2027", "3 and 4 January 2027 or December 21",
+    "We won 270 won."])
+def test_what_is_wrong_beside_a_line_end_a_second_date_or_a_year_is_refused(client, text):
+    assert " gives " in _refused(client, text)
 
 
 def test_every_currency_held_is_read_by_its_code_its_signs_and_its_names_and_the_pages_name_it(client):
@@ -265,12 +293,109 @@ def test_what_is_right_or_is_no_date_and_no_amount_is_taken(client, text):
     assert post(client, "/renewal-notice-drafts", _notice(notice_text=text))["applied"] is True
 
 
-@pytest.mark.parametrize("text", [
-    "Pay two hundred and seventy dollars by the third of January.", "Pay in January 2028.", "Pay USD 260-270.", "Pay USD 260 to 270.",
-    "Pay USD 260/270.", "Pay USD 260.000.", "Pay 270 bucks.", "Pay 270 dlrs.", "Pay 260 dollars 50.", "Pay USD 26O.", "Pay a fee of 270.",
-    "We are shut from 1 to 4 January 2027."])
-def test_what_the_page_names_as_not_read_is_taken(client, text):
+# The forms the two "read from" lines of SCENARIOS.md name, each with a right value.
+READ_DATES = [
+    "4 Jan 2027", "4 January 2027", "4th January 2027", "4th of January 2027", "4th day of January 2027", "4 January of 2027",
+    "January 4, 2027", "Jan 4th 2027", "2027 January 4", "4-Jan-2027", "4/Jan/2027", "4-Jan-27", "4/Jan/27", "4.Jan.27", "Jan-4-27",
+    "2027-Jan-4", "2027-01-04", "2027/01/04", "2027.01.04", "04/01/2027", "04-01-2027", "4.1.2027", "04/01/27", "4-1-27", "4.1.27",
+    "20270104", "4 Jan '27", "4 Jan 27", "4 January", "4th of January", "January 4", "4-Jan", "Jan-4"]
+READ_AMOUNTS = [
+    "USD 260", "USD260", "$260.00", "US$260", "dollars 260", "USD-260", "USD=260", "USD: 260", "USD (260)", "(USD) 260", "260 USD",
+    "260USD", "260$", "260 dollars", "260 US dollars", "260=USD", "260-USD", "a 260-dollar fee", "260 (USD)", "(260) USD",
+    "26000 cents"]
+READ_AND_WRONG = [
+    "3 and 4 January 2027", "3, 4 and 5 January 2027", "January 4 and 5, 2027", "USD 260 thousand", "$260k", "USD 260 000", "USD 260,000",
+    "USD 260'000", "260 dollars and 99 cents"]
+NOT_READ_NAMED = [
+    "January 4 and 5", "3, 4 January 2027", "3rd and 4th day of January 2027", "3 and 4/Jan/2027", "3 and 4-Jan-27", "3-4 January 2027",
+    "January 4, 5 and 21 December 2026", "5 January close of business", "Date:20270103", "a fee of 270", "USD 260-270",
+    "USD 260 to 270", "USD 260/270", "260 USD: 270", "(99) USD", "270- USD", "270-(USD)", "a 270-Canadian-dollar fee",
+    "270 Hong-Kong dollars", "$260 Australian", "USD 260.000", "270 bucks", "270 dlrs", "260 dollars 50", "USD 26O", "2026 won"]
+NOT_READ_BESIDE = [
+    "January 2028", "two hundred and seventy dollars", "the third of January", "1 to 4 January 2027", "the 3rd or 4th day of January 2027",
+    "(27) dollars", "(99) EUR", "5 January court", "5 January place", "5 January way", "5 January yard", "$260 Canadian",
+    "270 Jamaican dollars", "USD 260/03/01/2027", "JAN-5", "5 may"]
+
+
+def _the_line(start):
+    page = (Path(__file__).resolve().parent.parent / "SCENARIOS.md").read_text(encoding="utf-8")
+    return next(line for line in page.splitlines() if line.startswith(f"- {start}"))
+
+
+def test_each_form_the_page_names_as_read_is_taken_when_right_and_refused_when_wrong(client):
+    dates, amounts = _the_line("What a renewal notice's dates are read from"), _the_line("What its amounts are read from")
+    assert all(x in dates for x in READ_DATES) and all(x in amounts for x in READ_AMOUNTS)
+    assert all(x in dates + amounts for x in READ_AND_WRONG)
+    text = "\n\n".join([f"Renew by {x}." for x in READ_DATES] + [f"Pay {x}." for x in READ_AMOUNTS])
     assert post(client, "/renewal-notice-drafts", _notice(notice_text=text))["applied"] is True
+    held_dates, held_amounts = {"2027-01-04"}, {("USD", 260.0)}
+    wrong = [f"Renew by {x.replace('04', '05').replace('4', '5')}." for x in READ_DATES]
+    wrong += [f"Pay {x.replace('26', '27')}." for x in READ_AMOUNTS] + [f"Pay {x}." for x in READ_AND_WRONG]
+    for text in wrong:
+        found = dates_and_amounts(text)
+        assert not_held(found[0], held_dates) or not_held(found[1], held_amounts), text
+    said = post(client, "/renewal-notice-drafts", _notice(notice_text="\n\n".join(wrong)), 422)["detail"]
+    assert "which is not the system's" in said and "nothing was saved" in said
+
+
+def test_what_the_page_names_as_not_read_is_taken(client):
+    line = _the_line("What is not read")
+    assert all(x in line + _the_line("An amount in another currency") for x in NOT_READ_NAMED)
+    assert line.endswith("is not read either: the licensing officer reads the draft for it.")
+    for text in [f"Pay {x}." for x in NOT_READ_NAMED + NOT_READ_BESIDE]:
+        dates, amounts = dates_and_amounts(text)
+        assert not not_held(dates, {"2027-01-04", "2026-12-21"}) and not not_held(amounts, {("USD", 260.0)}), text
+    text = "\n\n".join(f"Pay {x}." for x in NOT_READ_NAMED + NOT_READ_BESIDE)
+    assert post(client, "/renewal-notice-drafts", _notice(notice_text=text))["applied"] is True
+
+
+def _date_forms(iso):
+    d = date.fromisoformat(iso)
+    month, day, year = d.strftime("%B"), d.day, d.year
+    end = "th" if 10 < day < 20 else {1: "st", 2: "nd", 3: "rd"}.get(day % 10, "th")
+    return [f"{day} {month} {year}", f"{day} {month[:3]} {year}", f"the {day}{end} of {month} {year}", f"{month} {day}, {year}",
+            f"{month[:3]} {day}{end}, {year}", f"{month} {day}", f"{month[:3]} {day}", f"{day} {month}", f"{day}-{month[:3]}-{year % 100}",
+            f"{day}/{month[:3]}/{year}", iso, iso.replace("-", ""), f"{day:02d}/{d.month:02d}/{year}", f"{day}.{d.month}.{year % 100}",
+            f"{day} {month[:3]} {year % 100}", f"{month[:3]} {day} '{year % 100}"]
+
+
+def _amount_forms(usd):
+    return [f"USD {usd}", f"USD {usd}.00", f"${usd}", f"${usd} USD", f"{usd} USD", f"{usd}$", f"{usd} dollars", f"dollars {usd}",
+            f"USD={usd}", f"USD: {usd}", f"USD ({usd})", f"{usd} (USD)", f"({usd}) USD", f"{usd}-USD", f"**USD** {usd}"]
+
+
+UNDER = ["120 Rope Walk, Kiln Quarter", "9 Rope Walk, Kiln Quarter", "555 0142", "555-0142", "100 copies are kept", "2 copies are kept",
+         "(3 copies)", "1. Bring the form", "2) Bring the form", "30 days are left", "Unit 4, 30 Tannery Lane", "{own}",
+         "USD 50 when late", "USD: 50 when late", "50 USD when late", "$50 when late", "Euros are not taken", "2027 begins", "- 3 copies"]
+OVER = ["Unit 4", "30 Tannery Lane, 9", "Telephone 555 0142", "Copies: 120", "LIC 5204", "{own}", "In 2027", "Open 9 to 17"]
+JOINED = [" and ", " or ", " to ", " until ", ", ", "\n", " and by ", " & "]
+
+
+@pytest.mark.parametrize("day", ["2026-11-30", "2027-01-12", "2028-02-29"])
+def test_right_values_in_ordinary_layouts_are_taken(day):
+    """The fees and dates of the licences: an amount over and under another line, and two dates in one sentence."""
+    with TestClient(create_app(make_env(MUNICIPALITY_TODAY=day))) as client:
+        data = client.app.state.ctx.store.data
+        said, taken = 0, []
+        for n, (lid, x) in enumerate(data["lc_licences"].items()):
+            f = renewal_files.licence_figures(data, x, day, [], [])
+            dates, amounts = renewal_files.system_dates_and_amounts(data, x, day)
+            texts = [f"Fee: {a}{end}{u}" for usd in {f["fee_usd"], f["total_due_usd"]} for a in _amount_forms(usd)
+                     for end in ("\n", "\n\n", ".\n") for u in UNDER]
+            texts += [f"{o}\n{a} is due" for a in _amount_forms(f["fee_usd"]) for o in OVER]
+            for one, two in ((f["expires_on"], f["last_day_to_renew"]), (f["last_day_to_renew"], f["expires_on"])):
+                texts += [f"Come between {a}{j}{b} to renew." for a in _date_forms(one) for b in _date_forms(two) for j in JOINED]
+            texts = [t.replace("{own}", renewal_files.long_date(f["expires_on"])) for t in texts]
+            for text in texts[n % 31::31]:
+                found = dates_and_amounts(text)
+                assert not not_held(found[0], dates) and not not_held(found[1], amounts), (lid, text)
+                said += 1
+            if lid == "LIC-5204":
+                taken = texts[::97]
+        assert said > 1000
+        for text in taken[:20]:
+            assert post(client, "/renewal-notice-drafts", _notice(notice_text=text, rows=[], sentences=[
+                {"number": 1, "part": "p", "text": text, "sources": ["LIC-5204"]}]))["applied"] is True, text
 
 
 @pytest.mark.parametrize("day", ["2026-11-30", "2027-01-12", "2028-02-29"])
