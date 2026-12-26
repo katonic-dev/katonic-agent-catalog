@@ -19,7 +19,7 @@ SAMPLE_READ = ("get_counterparty", {"counterparty_id": "RNP-201"}, "id", "RNP-20
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "榕汐集團（模擬）的組織登記系統。它儲存集團的三家法人主體、各部門、各系統記錄中提到的員工（編號、姓名、職務、部門、"
-        "上級），以及與公司有采購或銷售往來的單位（編號、名稱、往來角色、首次交易日期）。這裡的操作都只讀，不改變任何記錄。"))
+        "上級），以及與公司有採購或銷售往來的單位（編號、名稱、往來角色、首次交易日期）。這裡的操作都只讀，不改變任何記錄。"))
     st = ctx.store
 
     def d() -> dict:
@@ -56,7 +56,7 @@ def build(ctx: Ctx):
         return {**e, "department_name": dep.get("name")}
 
     @reg(app, "get", "/counterparties", "list_counterparties", "列出往來單位",
-         "列出與公司有采購或銷售往來的單位，每一項給出編號（RNP-）、名稱、往來角色（供應商或客戶）和首次交易日期。"
+         "列出與公司有採購或銷售往來的單位，每一項給出編號（RNP-）、名稱、往來角色（供應商或客戶）和首次交易日期。"
          "可按往來角色篩選。沒有符合條件的單位時返回空列表和一句說明。只讀，不改變任何記錄。")
     def list_counterparties(role: str | None = Query(None, description="只列出這個往來角色的單位：供應商或客戶。")):
         wanted = (role or "").strip()
