@@ -4,10 +4,11 @@ a letter to the system's own figures.
 A date: 4 Jan 2027, 4th day of January 2027, January 4, 2027, 4-Jan-27, 2027-01-04, 20270104, 04/01/2027 and 4.1.27 (read
 both ways round), a day and a month with no year, and each day of a list before one month (3 and 4 January 2027). An
 amount: a figure directly beside a currency's sign, code or name, with or without separators, decimals and brackets.
-Marks of emphasis are no part of either.
+Marks of emphasis are no part of either. A figure at the end of a line and the figures that begin the next are two.
 
-Not read: a date or an amount in words, a month with no day, the first day of a range of days, and in a range of amounts
-the figure that has no currency beside it.
+SCENARIOS.md names each form that is read. No other is, such as a date or an amount in words, a month with no day, the
+first day of a range of days, and in a range of amounts the figure that has no currency beside it. Where a form can be
+right or wrong, it is taken: a licensing officer reads the draft.
 
 Each is given as it is written, with what it can be read as. A date no calendar holds can be read as nothing."""
 
@@ -37,7 +38,8 @@ YEAR_FIRST = re.compile(rf"(?<![\w-])((?:19|20|21)\d\d)[ ,/-]+{_MONTH}\.?[ /-]+{
 DAY_FIRST_SHORT_YEAR = re.compile(rf"(?<![\w.-])(\d{{1,2}})([-/.]){_MONTH}\2(\d{{2}})(?!\w|[-/.]\d)", re.I)
 MONTH_FIRST_SHORT_YEAR = re.compile(rf"(?<![\w./-]){_MONTH}([-/.])(\d{{1,2}})\2(\d{{2}})(?!\w|[-/.]\d)", re.I)
 ENDING_SHORT_YEAR = re.compile(rf"\b{_DAY} (?:of )?{_NAMED} ([2-4]\d)(?=[.;)!?](?!\d)|,(?! ?\d)|$)")
-FIGURES_YEAR_FIRST = re.compile(r"(?<![\w-])(\d{4}) ?([-/.]) ?(\d{1,2}) ?\2 ?(\d{1,2})(?!\d)")
+# 2027. 21.12.2026 is the end of a sentence and the next date.
+FIGURES_YEAR_FIRST = re.compile(r"(?<![\w-])(\d{4}) ?([-/.]) ?(\d{1,2}) ?\2 ?(\d{1,2})(?!\d| ?\2 ?\d{4}(?!\d))")
 FIGURES_YEAR_LAST = re.compile(r"(?<![\w./-])(\d{1,2}) ?([-/.]) ?(\d{1,2}) ?\2 ?(\d{4})(?!\d)")
 FIGURES_SHORT_YEAR = re.compile(r"(?<![\w./-])(\d{1,2})(?:(/)(\d{1,2})/(\d{2})(?![\d/])|(\.)(\d{1,2})\.(\d{2})(?!\w|[./-]\d)"
                                 r"|(-)(\d{1,2})-([2-4]\d)(?!\w|[./-]\d))")
@@ -54,6 +56,8 @@ DAYS_AFTER_A_MONTH = re.compile(rf"\b({_MONTH}\.?) {_DAYS}({_YEAR})".replace(r"(
 NUMBERED = re.compile(r"\b(?:desk|counter|window|room|unit|flat|suite|floor|level|block|building|door|gate|bay|box|section"
                       r"|clause|article|paragraph|chapter|part|page|line|step|item|rule|form|table|annex|schedule|number|no)s?"
                       r"\.? ?$", re.I)
+# A date whose month and day, or month, stand before a number: December 21 and 4 January, 21 Dec 26 and 4 January.
+A_MONTH_BEFORE = re.compile(rf"\b{_NAMED}\.? (?:(?:the )?\d{{1,2}},? )?'?$")
 A_CAPITAL = re.compile(r" [A-Z]")
 A_REFERENCE = re.compile(r"(?:\b(?:tel|telephone|phone|mobile|fax|call|ring|ref|reference|number|no|nr|id|code|account|receipt"
                          r"|invoice|order|form|licence|permit|(?:call|ring|phone)(?: us)? (?:on|at))(?: is)?[.:#]* ?"
@@ -132,20 +136,37 @@ _WHOSE = rf"(?: ?[(\[]?\b({_CODES})\b[)\]]?(?!-?\d| ?[:=]? ?[$(]?\d))?"
 MONEY_BEFORE = re.compile(rf"(\b(?:{_CODES}|RMB|Rs\.?|kr\.?|zł|Kč)|(?<!\d)(?:{_SIGNS}))([ :=()\[\]$-]{{0,4}})"
                           rf"{_NUMBER}{_TIMES}(?!\w)(?! ?{_SPAN}){_WHOSE}", re.I)
 _AFTER = rf"((?:(?<![A-Za-z])(?:{_CODES}|{_NAMES}|{_WON})(?!\w))|{_SIGNS})"
-MONEY_AFTER = re.compile(rf"(?:(?<![\w.,-])(?<!\bLIC )|(?<=\d-)){_NUMBER}{_TIMES}(?:[.,]-)?(?: ?=? ?| ?-){_AFTER}"
+MONEY_AFTER = re.compile(rf"(?:(?<![\w.,-])(?<!\bLIC )|(?<=\d-)){_NUMBER}{_TIMES}(?:[.,]-)?(?: ?=? ?| ?-| ¦ ){_AFTER}"
                          rf"(?:,? (?:and )?(\d{{1,2}}) cents?\b)?{_WHOSE}", re.I)
-MONEY_BRACKETED = re.compile(rf"(?:(?<![\w.,-])|(?<=\d-)){_NUMBER}{_TIMES} ?[(\[] ?(?:in )?{_AFTER} ?[)\]]", re.I)
+MONEY_BRACKETED = re.compile(rf"(?:(?<![\w.,-])|(?<=\d-)){_NUMBER}{_TIMES}(?: ¦)? ?[(\[] ?(?:in )?{_AFTER} ?[)\]]", re.I)
 BRACKETED_MONEY = re.compile(rf"[(\[] ?(?=[\d][\d.,' ]{{2}}){_NUMBER}{_TIMES} ?[)\]] ?{_AFTER}", re.I)
 MONEY_NAMED_BEFORE = re.compile(rf"\b({_NAMES})(?:-|[ :=()\[\]]{{0,4}}){_NUMBER}{_TIMES}(?!\w)(?! ?{_SPAN})", re.I)
-A_FIGURE_BEFORE = re.compile(r"(?<![\w.,-])(?<!\bLIC )\d(?:[\d,.]*\d)?"
-                             r"(?: ?(?:hundred|thousand|million|billion|k|m|bn))? ?([(\[]?) ?$", re.I)
+_TIMED = r"(?: ?(?:hundred|thousand|million|billion|k|m|bn))?"
+A_FIGURE_BEFORE = re.compile(rf"(?:(?<![\w.,-])(?<!\bLIC )\d(?:[\d,.]*\d)?{_TIMED}(?: ?-(?!.)|(?: ¦)?)"
+                             rf"|[(\[] ?\d[\d.,' ]{{2,30}}{_TIMED} ?[)\]]) ?([(\[]?) ?$", re.I)
 MONEY_BESIDE_BEFORE = re.compile(rf"(?:\b(?:{_CODES}|{_NAMES})|{_SIGNS})[ :=(\[-]*$", re.I)
 MONEY_BESIDE_AFTER = re.compile(rf" ?[(\[-]?(?:(?:{_CODES}|{_NAMES}|{_WON})(?!\w)|{_SIGNS})[)\]]?(?![ :=(\[$-]*\d)", re.I)
 A_FIGURE_WITH_ITS_CURRENCY = re.compile(rf"\d[)\]]?[ =(\[.,-]*{_AFTER}[)\] :=(\[.,;-]*$", re.I)
+# A currency's mark and the figure after it: the : 260 of Unit 4 USD: 260.
+A_FIGURE_AFTER = re.compile(rf"(?=[ )\]]*([:=(\[-]|(?=\d)))[ :=()\[\]$-]{{1,4}}{_NUMBER}{_TIMES}(?!\w|[.,]\d)"
+                            rf"(?! ?{_SPAN}| ?{_AFTER})", re.I)
 A_YEAR = re.compile(r"(?<![\w.,-])(?:19|20|21)\d\d ?$")
 # The number a line of a list begins with. It is no part of the amount or the date at the end of the line above.
 A_LIST_NUMBER = re.compile(rf"(?:^|\n)[^\S\n]*[(]?\d{{1,2}}[.)][^\S\n]+"
                            rf"(?!{_MONTH}\b(?!\.?[ /-](?:the )?\d{{1,2}}(?!\d)))(?=\S)", re.I)
+# What the end of a line parts from the line under it: an amount from a number (260 USD, then 9 Rope Walk), a figure from
+# three figures (USD 260, then 120 Rope Walk), the number of a room or a form from anything, a date from a house number.
+# A tab ends a column as a line's end does.
+_LINE_END = r"[^\S\t\n\r\v\f\x1c-\x1e\x85\u2028\u2029]*[\t\n\r\v\f\x1c-\x1e\x85\u2028\u2029]\s*"
+AN_AMOUNT_ENDS_A_LINE = re.compile(rf"(?<![\w.,/-])(?<!\bLIC )(?!(?:19|20|21)\d\d\b)(\d+(?:,\d+)*(?:\.\d+)?[^\S\n]?[)\]]?"
+                                   rf"[^\S\n]?[=(\[-]?{_AFTER}[)\]]?){_LINE_END}(?=\d)", re.I)
+A_FIGURE_ENDS_A_LINE = re.compile(rf"(\d){_LINE_END}(?=\d{{3}}(?!\d))")
+A_NUMBERED_LINE_END = re.compile(rf"({NUMBERED.pattern[:-1]}\d{{1,4}}){_LINE_END}(?=\S)", re.I)
+A_MONTH_ENDS_A_LINE = re.compile(rf"({_NAMED}){_LINE_END}(?=\d\d, [A-Z])")
+A_DAY_ENDS_A_LINE = re.compile(rf"({_NAMED}\.?[ /-](?:the )?\d{{1,2}}(?:st|nd|rd|th)?){_LINE_END}(?={_NAMED})")
+A_NAMED_AMOUNT_ENDS_A_LINE = re.compile(rf"(\b(?:{_NAMES})(?:-|[ :=]{{0,4}})\d[\d.,]*){_LINE_END}(?=[(\[]?{_AFTER})", re.I)
+# 260 on one line and USD (3 copies) on the next, or Unit 4 and USD: 260: either figure may be the amount.
+A_CURRENCY_BEGINS_A_LINE = re.compile(rf"(\d){_LINE_END}(?=[(\[]?{_AFTER}[ )\]]*[:=(\[-]?[ (\[$]*\d)", re.I)
 A_STREET = re.compile(r" (?:%s)\b" % "|".join(x.title() for x in _STREETS.split("|")))
 TIMES = {"hundred": 100, "thousand": 1000, "k": 1000, "million": 10 ** 6, "m": 10 ** 6, "billion": 10 ** 9, "bn": 10 ** 9}
 
@@ -189,16 +210,25 @@ def _without_a_list_number(m) -> str:
     return " " if m.string[m.end()].isdigit() else m[0]
 
 
+def _parted_from_the_next_line(m) -> str:
+    """An amount at the end of a line. In Unit 4 USD and in 4 January USD the currency waits for the figure under it."""
+    before = _before(m)
+    return m[0] if NUMBERED.search(before) or A_MONTH_BEFORE.search(before) else f"{m[1]} | "
+
+
 def _written(text) -> str:
     """A text with its look-alike characters made plain: wide figures, long dashes, curly quotes, hidden characters,
     marks of emphasis."""
-    t = unicodedata.normalize("NFKC", str(text or "")).replace("’", "'").replace("‘", "'")
+    t = unicodedata.normalize("NFKC", str(text or "")).replace("’", "'").replace("‘", "'").replace("¦", "|")
     t = "".join("-" if unicodedata.category(c) == "Pd" or c == "−" else c for c in t if unicodedata.category(c) != "Cf")
     t = re.sub(r"(?<=[^\W\d_])[*_`~]+(?=\d)|(?<=\d)[*_`~]+(?=[^\W\d_])", " ", t)
     t = re.sub(r"[*_`~]+", "", t)
     t = A_LIST_NUMBER.sub(_without_a_list_number, t)
-    # A figure that ends a line is not the thousands of an amount that begins the next.
-    t = re.sub(rf"(\d)[^\S\n]*\n\s*(?=\d{{3}} ?(?:(?:{_CODES}|{_NAMES})(?!\w)|{_SIGNS}))", r"\1 | ", t, flags=re.I)
+    t = AN_AMOUNT_ENDS_A_LINE.sub(_parted_from_the_next_line, t)
+    for parted in (A_FIGURE_ENDS_A_LINE, A_NAMED_AMOUNT_ENDS_A_LINE, A_NUMBERED_LINE_END, A_MONTH_ENDS_A_LINE,
+                   A_DAY_ENDS_A_LINE):
+        t = parted.sub(r"\1 | ", t)
+    t = A_CURRENCY_BEGINS_A_LINE.sub(r"\1 ¦ ", t)
     return " ".join(t.split())
 
 
@@ -228,12 +258,13 @@ def _named_day(day: str, month: str, year: str | None) -> set[str]:
 
 
 def _each_day(t: str) -> str:
-    """A text in which each day of a list has its own month: 3 and 4 January 2027 as 3 January 2027 and 4 January 2027."""
+    """A text in which each day of a list has its own month: 3 and 4 January 2027 as 3 January 2027 and 4 January 2027.
+    December 21 and 4 January 2027 is no list, as the 21 has its month."""
     def days(m, listed):
         before = _before(m)
         found = re.findall(r"\d+", listed)
         return found if all(0 < int(x) <= 31 for x in found) and not (
-            NUMBERED.search(before) or _awaits_a_figure(before)) else None
+            NUMBERED.search(before) or A_MONTH_BEFORE.search(before) or _awaits_a_figure(before)) else None
 
     def month_after(m):
         found = days(m, m[1])
@@ -258,7 +289,7 @@ def dates_and_amounts(text) -> tuple[dict, dict]:
             found = read(m)
             if found is None:
                 return m.group(0)
-            into.setdefault(m.group(0).strip(" ,"), set()).update(found)
+            into.setdefault(m.group(0).replace("¦ ", "").strip(" ,"), set()).update(found)
             return " | "
         t = pattern.sub(one, t)
 
@@ -326,14 +357,27 @@ def dates_and_amounts(text) -> tuple[dict, dict]:
         taken = figure and (figure[1] and re.match(r" ?[)\]]", m[2]) or re.match(r" ?[(\[:=-]", m[2]))
         return None if a_record or taken else money(m[3], m[4] or m[5], m[1], m[6])
 
+    def or_the_figure_after(m, found):
+        """Unit 4 USD: 260 and 260 USD: 3 copies are written alike, so either figure can be the amount. A bracket or a
+        hyphen after the currency opens another matter, except after the number of a room or a form or at a line's start."""
+        other = A_FIGURE_AFTER.match(m.string, m.end())
+        if other and ("¦" in m[0] or NUMBERED.search(_before(m)) or other[1] and other[1] in ":=" and "$" not in other[0]):
+            return found | money(other[2], other[3] or other[4], m[4])
+        return found
+
     def after(m):
         if m[4].istitle() and A_STREET.match(m.string, m.end(4)):  # 12 Crown Street
             return None
-        return money(m[1], m[2] or m[3], m[4], m[6], m[5])
+        if m[4].lower() == "won" and (re.fullmatch(r"(?:19|20|21)\d\d", m[1]) or NUMBERED.search(_before(m))):
+            return None  # the shop in 2026 won an award, and so did Unit 4
+        return or_the_figure_after(m, money(m[1], m[2] or m[3], m[4], m[6], m[5]))
+
+    def bracketed(m):
+        return or_the_figure_after(m, money(m[1], m[2] or m[3], m[4]))
 
     take(MONEY_BEFORE, before, amounts)
-    take(MONEY_BRACKETED, lambda m: money(m[1], m[2] or m[3], m[4]), amounts)
-    take(BRACKETED_MONEY, lambda m: money(m[1], m[2] or m[3], m[4]), amounts)
+    take(MONEY_BRACKETED, bracketed, amounts)
+    take(BRACKETED_MONEY, bracketed, amounts)
     take(MONEY_AFTER, after, amounts)
     take(MONEY_NAMED_BEFORE, lambda m: money(m[2], m[3] or m[4], m[1]), amounts)
     return dates, amounts
