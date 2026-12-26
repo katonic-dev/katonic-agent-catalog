@@ -16,7 +16,7 @@ from jsonschema import Draft202012Validator
 
 from conftest import H
 from taiwan_company.mcp_doors import build_tools
-from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
+from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test, workflow
 
 AGENT = "expense-claim-check"
 if AGENT not in FORMS:
@@ -493,6 +493,16 @@ def test_a_corrected_second_answer_is_the_one_saved(client):
     assert sent.startswith("閱讀報銷單 FYD-5108，供報銷審核使用。\n\n你的回答因以下問題被退回：\n- ")
     assert "你的回答是：" in sent and "餐飲費新臺幣3,900元" in sent
     assert got["saved"]["draft"]["findings"][0]["quote"] == MEAL
+
+
+@pytest.mark.parametrize("line", [None, "整張報銷單", "1、2"])
+def test_a_refused_line_of_a_finding_may_be_mended_to_a_number_to_none_or_to_two_findings(client, line):
+    got = one_run(client, "FYD-5101", _finding("FYD-5101", line=line), canned("FYD-5101"))
+    asked = "請只寫一個行號的數字，例如 1；發現涉及兩行的，請寫成兩條；發現與任何一行都無關的，請寫「無」。"
+    assert got["first"]["passed"] is False and asked in got["first"]["message"]
+    assert [x["line"] for x in got["saved"]["draft"]["findings"]] == [1, 2, None, 1]
+    # The instructions of the reader say the same for the second reading.
+    assert asked.replace("請", "") in (workflow(AGENT).parent / "instructions.md").read_text(encoding="utf-8")
 
 
 def test_a_skipped_text_or_line_is_mended_by_the_second_reading(client):
