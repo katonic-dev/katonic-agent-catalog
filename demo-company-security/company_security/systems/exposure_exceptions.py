@@ -145,7 +145,7 @@ def install(app, ctx: Ctx):
         return listing(list(d().get("ex_exception_rules", {}).values()),
                        accepted_controls=list(d().get("ex_accepted_controls", {}).values()),
                        limits=[{"score_from": lo, "most_days": days} for lo, days in LIMITS],
-                       sentence="The exception rules are SE-EX-1 to SE-EX-5: at most 30, 90 or 180 days.")
+                       sentence="The exception rules are SE-EX-1 to SE-EX-5: at most 30 or 90 days.")
 
     rid_p = Path(..., description="The exception request's id, for example SEXR-9401.")
 

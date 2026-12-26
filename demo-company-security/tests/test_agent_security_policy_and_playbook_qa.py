@@ -83,6 +83,20 @@ def test_a_search_with_each_questions_words_finds_what_its_right_answer_rests_on
     assert "the head of information security approves it as well" in stuck["SEPY-4"]["text"]
 
 
+def test_one_page_found_is_said_as_one_page(client):
+    def said(words):
+        return client.get("/assurance/security-pages/search", params={"q": words}, headers=H).json()["sentence"]
+
+    assert said("removable drive") == "1 page matches." and said("course") == "1 page matches."
+    assert said("suspicious mail").endswith(" pages match.") and not said("suspicious mail").startswith("1 ")
+
+
+def test_the_pages_and_the_exception_rule_give_one_limit_of_days(client):
+    rules = client.get("/exposure/exception-requests/rules", headers=H).json()
+    assert max(limit["most_days"] for limit in rules["limits"]) == 90
+    assert "at most 90 days" in page(client, "SEPC-5")["text"] and "at most 90 days" in page(client, "SEPY-4")["text"]
+
+
 def test_the_time_to_report_a_suspicious_mail_is_two_pages_and_both_come_back(client):
     found = {p["id"]: p for p in search(client, "How quickly must I report a suspicious mail?")}
     assert "within 1 hour of noticing it" in found["SEPC-1"]["text"]
