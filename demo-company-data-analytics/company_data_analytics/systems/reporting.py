@@ -20,9 +20,10 @@ LINE = (
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The reporting and metrics system of the simulated company. It holds the dashboards and reports, each "
-        "with its owner. Beside them it holds the records each agent reads, under added_by_the_company with "
-        "every rule measured. The saves are drafts for a named person: nothing here publishes, retires or "
-        "changes a dashboard, publishes or certifies a metric, or sends a report."))
+        "with its owner. Beside them it holds the records each agent reads, under added_by_the_company with every "
+        "rule measured. The saves are drafts for a named person. A dashboard is retired only by an operation "
+        "marked (change), in the name of a member of staff: get_reporting_authority_rules says who decides. No "
+        "operation publishes or certifies a metric, sends a report or deletes a dashboard."))
     st = ctx.store
 
     def d() -> dict:

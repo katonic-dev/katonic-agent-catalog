@@ -38,12 +38,12 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell Data and analytics: catalogue` | 32 |
-| `Tarnwell Data and analytics: warehouse` | 24 |
-| `Tarnwell Data and analytics: pipelines` | 42 |
-| `Tarnwell Data and analytics: reporting` | 49 |
-| `Tarnwell Data and analytics: models` | 21 |
-| `Tarnwell Data and analytics: masterdata` | 12 |
+| `Tarnwell Data and analytics: catalogue` | 33 |
+| `Tarnwell Data and analytics: warehouse` | 25 |
+| `Tarnwell Data and analytics: pipelines` | 43 |
+| `Tarnwell Data and analytics: reporting` | 50 |
+| `Tarnwell Data and analytics: models` | 22 |
+| `Tarnwell Data and analytics: masterdata` | 13 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 

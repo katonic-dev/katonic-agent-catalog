@@ -81,12 +81,16 @@ def counts(d: dict) -> dict:
 
 
 def _arrive(store, n: int):
-    """A new match review of the customer records, a copy of DTMB-301 over the same pairs."""
+    """A new match review of the customer records, a copy of DTMB-301 over the same pairs, less any with a
+    record that is merged into another."""
     rid = f"DTMB-{901 + n}"
-    source = store.data["ma_match_reviews"]["DTMB-301"]
-    store.data["ma_match_reviews"][rid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")},
+    source = build(store.settings.company_today)["ma_match_reviews"]["DTMB-301"]  # as at the start, undecided
+    store.data["ma_match_reviews"][rid] = {**source,
                                            "id": rid, "opened_at": at(store.settings.company_today, 0, "06:00")}
-    for p in [p for p in store.data["ma_match_pairs"].values() if p["review_id"] == "DTMB-301"]:
+    records = store.data["ma_records"]
+    for p in [p for p in build(store.settings.company_today)["ma_match_pairs"].values() if p["review_id"] == "DTMB-301"]:
+        if any(records[p[side]].get("merged_into") for side in ("first_id", "second_id")):
+            continue
         pid = f"{p['id']}-{901 + n}"
         store.data["ma_match_pairs"][pid] = {**p, "id": pid, "review_id": rid}
     return rid, f"A match review of the customer records, {rid}, was opened. It awaits the steward."

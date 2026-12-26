@@ -41,8 +41,8 @@ def counts(d: dict) -> dict:
 def _arrive(store, n: int):
     """A new model record request, a copy of DTMD-701 for the same registry entry."""
     rid = f"DTMD-{901 + n}"
-    source = store.data["mo_record_requests"]["DTMD-701"]
-    store.data["mo_record_requests"][rid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")},
+    source = build(store.settings.company_today)["mo_record_requests"]["DTMD-701"]  # as at the start, undecided
+    store.data["mo_record_requests"][rid] = {**source,
                                              "id": rid, "opened_at": at(store.settings.company_today, 0, "06:00")}
     return rid, f"A model record request, {rid}, was opened for DTRG-2. It awaits the model owner."
 

@@ -1,16 +1,18 @@
-"""Seed of the tables part of the data catalogue: the tables of the warehouse DTT-1 to DTT-23, each with its schema, its
+"""Seed of the tables part of the data catalogue: the tables of the warehouse DTT-1 to DTT-25, each with its schema, its
 domain, its layer, its owner and steward, its classification, whether it is certified, how often it is refreshed, the
 pipeline that loads or builds it, the tables it is built from (its lineage) and its columns.
 
 The tables are the company's shared map of its data: the agents of every system name a table by its id, and the system
 parts read its owner, its lineage and its columns from here. A table of the source layer is loaded by a pipeline from a
 business system; a table of the core and mart layers is built from other tables. A column marked personal is one the
-classification register holds as personal data.
+classification register holds as personal data. DTT-24 and DTT-25 give the description the catalogue holds too, or None.
 """
 
 from __future__ import annotations
 
 from datetime import date
+
+from .seed_common import d_ago
 
 SET = "ca_tables"
 
@@ -73,14 +75,32 @@ TABLES = [
     ("DTT-23", "sandbox.OrdersCopy", "DTD-1", "sandbox", "EMP-3725", "EMP-3725", "internal", False, "by hand", None,
      ["DTT-11"], False, [("OrderId", "integer", False), ("OrderDate", "date", False), ("Region", "text", False),
                          ("NetAmount", "decimal", False)]),
+    ("DTT-24", "support.CaseContacts", "DTD-4", "core", "EMP-3043", "EMP-3737", "personal", False, "every night", "DTP-5",
+     [], False, [("CaseId", "integer", False), ("Name", "text", True), ("Phone", "text", True),
+                 ("Topic", "text", False)]),
+    ("DTT-25", "support.CallbackRequests", "DTD-4", "core", "EMP-3043", "EMP-3737", "internal", False, "every night",
+     "DTP-5", [], False, [("CallbackId", "integer", False), ("ContactName", "text", False),
+                          ("ContactPhone", "text", False), ("RequestedDate", "date", False),
+                          ("Region", "text", False)]),
 ]
+# table: the description the catalogue holds and the days back it was written, or None where it holds none
+DESCRIBED = {"DTT-24": ("One row for each support case, with the person to call back and what the case is about.", 30),
+             "DTT-25": None}
+
+
+def _described(table: str, today: date) -> dict:
+    if table not in DESCRIBED:
+        return {}
+    text, back = DESCRIBED[table] or (None, None)
+    return {"description": text, "described_on": d_ago(today, back) if text else None}
 
 
 def build(today: date) -> dict:
     return {SET: {t: {"id": t, "name": name, "domain_id": domain, "layer": layer, "owner_id": owner, "steward_id": steward,
                       "classification": cls, "certified": certified, "refresh": refresh, "pipeline_id": pipeline,
                       "built_from": list(built), "critical": critical,
-                      "columns": [{"name": c, "type": ty, "personal": p} for c, ty, p in cols]}
+                      "columns": [{"name": c, "type": ty, "personal": p} for c, ty, p in cols],
+                      **_described(t, today)}
                   for t, name, domain, layer, owner, steward, cls, certified, refresh, pipeline, built, critical, cols
                   in TABLES}}
 

@@ -78,8 +78,8 @@ def counts(d: dict) -> dict:
 def _arrive(store, n: int):
     """A new review of the visit outcome codes, a copy of DTRL-601."""
     rid = f"DTRL-{901 + n}"
-    source = store.data["ma_code_reviews"]["DTRL-601"]
-    store.data["ma_code_reviews"][rid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")},
+    source = build(store.settings.company_today)["ma_code_reviews"]["DTRL-601"]  # as at the start, undecided
+    store.data["ma_code_reviews"][rid] = {**source,
                                           "id": rid, "opened_at": at(store.settings.company_today, 0, "06:40")}
     return rid, f"A code list review, {rid}, was opened for a new version of DTCL-1. It awaits the reference data owner."
 
