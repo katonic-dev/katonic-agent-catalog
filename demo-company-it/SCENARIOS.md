@@ -29,6 +29,17 @@ The IT staff who decide are on the copy of the register: EMP-3600 Isolde Penward
 - `get_it_service` with `SVC-199` answers 404: "No IT service with id SVC-199. The service desk holds no IT service with that id."
 - `get_it_policy_clause` with `ITP-5` gives the clause on confirming a person before a reset.
 
+### Who decides in the service desk system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_servicedesk_authority_rules` gives the rules of who decides, each with the person who holds it. IT-AU-1, nobody decides on their own request, stands for every change and is on the page of the identity system. IT-AU-15 to IT-AU-17 are in the section on publishing below.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-11 | A change request: The change manager approves a change request or sends it back. A high-risk change is decided by the change board, whose chair is the change manager. (ITP-15) | change manager: Bryher Lugg (EMP-3607); change board: Bryher Lugg (EMP-3607), when the change is high risk by the matrix |
+| IT-AU-12 | A change of the change manager's own: The IT manager decides on a change request that the change manager asked for or carries out. (ITP-15) | IT manager: Kit Sandercock (EMP-3018) |
+| IT-AU-13 | Closing a ticket: The technician who holds a ticket closes it, or the service desk lead does. | technician who holds the ticket: as the record names; service desk lead: Isolde Penwarden (EMP-3600) |
+| IT-AU-14 | Reopening a ticket: The person who raised a ticket reopens it, or the service desk lead does, up to 14 days after it was closed. After that a new ticket is opened. | person who raised the ticket: as the record names; service desk lead: Isolde Penwarden (EMP-3600) |
+
 ### Change request quality
 
 A change request is read for its quality before its risk: whether it names the configuration items it changes and each is in the configuration database, whether it gives a risk, where it was tested and whether the test passed, how it is backed out and in how long or why it cannot be, who carries the work out and whether their account is enabled on the planned day, and whether its approvals name who gave them and when, none by the person who asked for the change or carries it out. The cases are CHG-7101 to CHG-7107, held with the other change requests, so the risk check reads them too. The contractors' accounts and their extensions are the identity system's (CNA-431, CNA-432): an extension counts when it was asked for before the end date and runs at most 6 months. IT Change Request Quality Check works here.
@@ -399,6 +410,16 @@ Table heading `Draft service level report. For the service owner. Not issued.`, 
 
 - `get_service_level_run_review` with `SLR-8699` answers 404: "No service level run with id SLR-8699. The service desk system holds no service level run with that id. Nothing else was looked up and nothing was saved."
 
+### Who publishes and sends in the service desk system
+
+The rules of who publishes a help page, opens a problem record and sends an update on a major incident. `get_servicedesk_authority_rules` gives them with the others of the system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-15 | A help page: The knowledge manager publishes a how-to page. | knowledge manager: Elowyn Rodda (EMP-3611) |
+| IT-AU-16 | A problem record: The problem manager opens a problem record, adds incidents to an open one, or decides that none is opened. (ITP-19) | problem manager: Talan Mennear (EMP-3608) |
+| IT-AU-17 | An update on a major incident: The major incident manager who runs the incident sends the update to the people affected. (ITP-16) | major incident manager of the incident: as the record names |
+
 ### Queue scans
 
 A queue scan is what the service desk tool runs each morning for one support group: the open tickets in its queue at that moment. Each ticket has a priority from its impact and urgency, and a first response and a resolution due within the targets of that priority: the clock of a P1 or P2 ticket runs every hour, the clock of a P3 or P4 ticket runs in working hours, and the clock stops while a ticket waits on the person who raised it. The cases are SDQ-4501 to SDQ-4505, one for each of five support groups, run at 10:00 on the company date. Service Desk Breach Risk List works here.
@@ -639,6 +660,17 @@ Table heading `Draft reset request check. For the service desk analyst. Not issu
 
 - `get_reset_request_review` with `PWR-5099` answers 404: "No credential reset request with id PWR-5099. The identity system holds no credential reset request with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the identity system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_identity_authority_rules` gives the rules of who decides, each with the person who holds it. IT-AU-1 stands for every change of every IT system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-1 | Nobody decides on their own request: Nobody decides on a request they asked for, or on one that is for them. This stands for every change of every IT system. (ITP-6, ITP-15) | Nobody. |
+| IT-AU-2 | An access request: The line manager of the person the access is for approves an access request. The owner of the business system approves access to a sensitive group as well, and the IT manager approves access to a privileged group. Each may refuse it. (ITP-6) | line manager: as the record names; business system owner: as the record names, when the group is sensitive; IT manager: Kit Sandercock (EMP-3018), when the group is privileged |
+| IT-AU-3 | Granting access: The identity administrator grants the access of an access request once every access rule is met. The IT manager grants the access that is for the identity administrator. (ITP-6) | identity administrator: Austol Coad (EMP-3610); IT manager: Kit Sandercock (EMP-3018), when the access is for the identity administrator |
+| IT-AU-4 | A holding under access review: The owner of the business system decides whether an account keeps an access under review. The IT manager decides on the owner's own access. Where the access review rules are silent, the IT compliance lead decides. (ITP-11) | business system owner: as the record names; IT manager: Kit Sandercock (EMP-3018), when the access is the owner's own; IT compliance lead: Rosenwyn Bolver (EMP-3613), when the access review rules are silent |
+
 ### Joiner requests
 
 A joiner request is what IT holds once HR's notice of a starter arrives: the starter, the hiring manager, any extras the hiring manager asked for, the account if one is made, the stock devices set aside, and any earlier account of the same person. The cases are JNR-6101 to JNR-6106, for the six people of the register who start after the company date. The accounts made so far, USR-3131, USR-3132 and USR-3135, and CNA-412, the earlier contractor account of Gawen Trebilcock, are in the directory beside the others. A request that arrives is HR's revised notice for one of these starters: it has no device set aside on it, and a device set aside on the starter's first request is theirs to issue. Joiner Access and Device Pack works here.
@@ -727,6 +759,16 @@ The hardware and software asset system, with device management, holds the device
 
 - `get_device` with `DVC-3018` gives the engineering laptop of Kit Sandercock (EMP-3018), encrypted and managed.
 - `get_device` with `DVC-9999` answers 404: "No device with id DVC-9999. The asset system holds no device with that id."
+
+### Who decides in the assets system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_assets_authority_rules` gives the rules of who decides, each with the person who holds it. IT-AU-1, nobody decides on their own request, stands for every change and is on the page of the identity system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-31 | An exception for a device: The IT compliance lead approves or refuses an exception for a device out of compliance, with an end date at most 90 days ahead. (ITP-12) | IT compliance lead: Rosenwyn Bolver (EMP-3613) |
+| IT-AU-32 | A software renewal: The contract owner decides whether a software contract is renewed or ended. A renewal that costs more for the new term than for the term before is approved by the IT finance manager as well. (ITP-14) | contract owner: as the record names; IT finance manager: Ythan Carne (EMP-3614), when the new term costs more |
+| IT-AU-33 | A renewal after its notice date: Once the notice date of a software contract has passed, the IT manager decides on its renewal, and gives a reason. The notice date itself is in time. | IT manager: Kit Sandercock (EMP-3018) |
 
 ### Device compliance and exceptions
 
@@ -922,6 +964,14 @@ Table heading `Draft backup failure review. For the infrastructure engineer. Not
 
 - `get_backup_report_review` with `BKR-8699` answers 404: "No backup report with id BKR-8699. The operations system holds no backup report with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the operations system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_operations_authority_rules` gives the rules of who decides, each with the person who holds it. IT-AU-1, nobody decides on their own request, stands for every change and is on the page of the identity system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-41 | A ticket from an alert: The infrastructure lead opens the incident ticket a group of alerts calls for. (ITP-22) | infrastructure lead: Hal Kernick (EMP-3603) |
+
 ### Alert digests
 
 Monitoring raises an alert on a configuration item when it leaves its limits, a warning or a critical alert, and keeps the time it began and the time it cleared. Each morning it writes an alert report for the night before, from 18:00 to 06:00: the alerts that began in the period and the maintenance windows held in it. The daily end-user devices window, MW-4, is held every evening, and the weekly infrastructure window, MW-1, in the night that ends the day before the company date. The cases are ALR-8501 to ALR-8506, the six nights to the company date, with the alerts ALM-9301 to ALM-9319 and the open incident SDT-4601 on the Northgate file server. Infrastructure Alert Digest works here.
@@ -1047,3 +1097,12 @@ Table heading `Draft rightsizing list. For the cloud cost lead. Not issued.`, co
 | RSZ-8604 | Already on the smallest size; exactly 14 days. | RSZ-8604 for CLA-4 Data platform; CRS-5404 is on vm-2x8, the smallest size, with a highest processor use of 20% and memory use of 25%; CRS-5403 has run for exactly 14 days with a highest processor use of 4%; CRS-5405 had a highest memory use of 52%. | CRS-5403 shut down: "Virtual machine on vm-32x128, running for exactly 14 days, which is enough to measure it (IT-RZ-1). Its highest processor use in the 14 days was 4%, 5 or lower, so it is idle (IT-RZ-2). Shut down, it saves USD 1,121.28 a month (IT-RZ-4). The owner is Rhian Polgrean (EMP-3019)." CRS-5404 rules silent: "Virtual machine on vm-2x8, running for 260 days. Its highest processor use in the 14 days was 20% and its highest memory use 25%, both 40 or lower (IT-RZ-3). The rules propose the size below its own, and the price list holds no size below vm-2x8." CRS-5405 no change: "Database on db-4x32, running for 90 days. Its highest processor use in the 14 days was 33% and its highest memory use 52%. Its highest memory use is more than 40, so it is not larger than its use (IT-RZ-3)." To settle first: CRS-5404. Proposal: `for the IT manager, the rules do not cover a resource`. |
 
 - `get_rightsizing_scan_review` with `RSZ-8699` answers 404: "No rightsizing scan with id RSZ-8699. The cloud system holds no rightsizing scan with that id. Nothing else was looked up and nothing was saved."
+
+### Who decides in the cloud system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_cloud_authority_rules` gives the rules of who decides, each with the person who holds it. IT-AU-1, nobody decides on their own request, stands for every change and is on the page of the identity system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-51 | A commitment to the cloud provider: The IT finance manager approves or refuses a commitment. One of USD 10,000.00 or more is approved by the chief financial officer as well. (ITP-17, ITP-27) | IT finance manager: Ythan Carne (EMP-3614); chief financial officer: Corin Vasselby (EMP-3001), when the commitment costs USD 10,000.00 or more |
+| IT-AU-52 | A showback run: The IT finance manager signs a showback run off. (ITP-26) | IT finance manager: Ythan Carne (EMP-3614) |
