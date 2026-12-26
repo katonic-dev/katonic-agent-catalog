@@ -34,7 +34,7 @@ from ..seed_licensing_preapp import (ANSWERS, BUILDING, BUILDING_PERMIT_FEES, EX
 from ..seed_licensing_permits import ZONE_LIMITS
 from ..seed_registry import premises_of
 from .cases_rulings import COMMON, DOTS, QUOTE_ENDS, plain
-from .given_text import DraftedBy, Figure, NeededText
+from .given_text import DraftedBy, Figure, NeededText, says_something
 from .licensing_shared import join, words
 
 PERMIT = Literal[tuple(PERMITS)]
@@ -444,7 +444,7 @@ def register(app, ctx: Ctx) -> None:
 
         def in_words(text: str) -> bool:
             bare = plain(text).strip(QUOTE_ENDS)
-            return bool(bare) and any(bare in q for q in quoted)
+            return says_something(bare) and any(bare in q for q in quoted)
 
         if not in_words(body.project):
             faults.append("the project's words are not in the applicant's quoted messages letter for letter")
@@ -463,7 +463,7 @@ def register(app, ctx: Ctx) -> None:
                     continue
                 if any(x in c.words for x in DOTS):
                     faults.append(f"answer {n}: the words cited from {sid} hold three dots")
-                elif not plain(c.words).strip(QUOTE_ENDS) or plain(c.words).strip(QUOTE_ENDS) not in plain(s["text"]):
+                elif not says_something(c.words) or plain(c.words).strip(QUOTE_ENDS) not in plain(s["text"]):
                     faults.append(f"answer {n}: the words cited are not in {sid} letter for letter")
                 texts.append(s["text"])
             cited_texts += texts

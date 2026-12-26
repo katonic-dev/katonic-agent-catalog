@@ -320,3 +320,12 @@ def test_no_sentence_the_new_reads_return_holds_a_field_name(client):
     for text in (t for a in answers for t in values(a)):
         if " " in text:
             assert "_" not in text, text
+
+
+def test_a_match_letter_given_twice_counts_once(client):
+    letter = {"document_id": "GAD-8101-3", "amount_usd": 3000}
+    once = post(client, "/applications/GAP-8101/figures", {"match": [letter]})["match"]
+    twice = post(client, "/applications/GAP-8101/figures", {"match": [letter, {**letter, "document_id": " gad-8101-3 "}]})["match"]
+    assert once == twice and twice["match_usd"] == 3000 and twice["reaches_the_minimum"] is False
+    said = post(client, "/applications/GAP-8101/figures", {"match": [letter, {**letter, "amount_usd": 5000}]}, 422)["detail"]
+    assert "GAD-8101-3 is given with two amounts, USD 3,000.00 and USD 5,000.00" in said and "Nothing was saved" in said

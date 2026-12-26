@@ -29,7 +29,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_cases import day_counted_from
 from ..seed_common import MONTHS, add_working_days, days_between, long_date, long_time, working_days_after
 from ..seed_registry import resident_of, vulnerability_of
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, flat, holidays_between, join, words
 
 DRAFTS = {"review_drafts": "information_request_reviews"}
@@ -58,7 +58,7 @@ def record_parts(record: dict) -> list[str]:
 def quote_is_in(record: dict, quote: str) -> bool:
     """A quote is in a record when its title or one paragraph holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in record_parts(record))
+    return says_something(bare) and any(bare in part for part in record_parts(record))
 
 
 def read_date(text) -> str | None:

@@ -31,7 +31,7 @@ from ..seed_cases_inbox import MONTH_NAMES
 from ..seed_cases_post import DATE_KINDS, URGENCY_NOTE
 from ..seed_common import long_date, long_time, working_days_after
 from ..seed_registry import business_of, premises_of, resident_of, vulnerability_of
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, join, words
 
 FIELD = "post_triage_drafts"
@@ -79,7 +79,7 @@ def words_of(item: dict) -> list[str]:
 def quote_is_in(item: dict, quote: str) -> bool:
     """A quote is in the item when one part holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in words_of(item))
+    return says_something(bare) and any(bare in part for part in words_of(item))
 
 
 def read_date(text: str, check: date) -> date | None:

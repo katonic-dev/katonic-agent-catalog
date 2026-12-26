@@ -28,7 +28,7 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, not_found, reg
 from ..seed_common import long_date
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal
 from .review_shared import plural
 
@@ -52,7 +52,7 @@ def _plain(text) -> str:
 
 def quote_is_in(text: str, quote: str) -> bool:
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(text)
+    return says_something(bare) and bare in _plain(text)
 
 
 def texts_of(data: dict, mid: str) -> dict:

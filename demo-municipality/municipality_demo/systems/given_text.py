@@ -20,6 +20,11 @@ def shows_nothing(text: str) -> bool:
     return all(c.isspace() or c in FILLERS or unicodedata.category(c) in ("Cc", "Cf") for c in text)
 
 
+def says_something(text) -> bool:
+    """True for a text that holds a letter or a figure. A quote or a name of signs, spaces and fillers only says nothing."""
+    return any(c.isalnum() and c not in FILLERS for c in str(text or ""))
+
+
 def _shown(value: str) -> str:
     if shows_nothing(value):
         raise ValueError("a text is needed, and this one shows nothing. Nothing was saved.")
@@ -27,9 +32,10 @@ def _shown(value: str) -> str:
 
 
 def quoted_in(given: str, text: str) -> bool:
-    """The words of a quote are in the text letter for letter, end marks stripped. A quote of nothing is in no text."""
+    """The words of a quote are in the text letter for letter, end marks stripped. A quote that holds no letter and no figure is
+    in no text."""
     bare = " ".join(given.split()).strip(" .,;:")
-    return bool(bare) and bare in text
+    return says_something(bare) and bare in text
 
 
 NeededText = Annotated[str, Field(min_length=1), AfterValidator(_shown)]

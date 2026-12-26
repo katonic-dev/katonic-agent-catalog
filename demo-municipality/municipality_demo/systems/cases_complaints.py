@@ -35,7 +35,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_cases_complaints import STAGE_1_DAYS, STAGE_2_DAYS, TARGET_PERCENT
 from ..seed_common import MONTHS, long_date
 from .case_files import drafts_left_out, part
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, flat
 from .review_shared import plural
 
@@ -66,7 +66,7 @@ def quote_is_in(texts: dict, quote: str) -> bool:
     """A quote is in a complaint's words when the complaint, the final reply or the lesson note holds it letter for
     letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in _plain(texts.get(k)) for k in ("complaint", "reply", "lesson_note"))
+    return says_something(bare) and any(bare in _plain(texts.get(k)) for k in ("complaint", "reply", "lesson_note"))
 
 
 def _month(received_in: str) -> str:

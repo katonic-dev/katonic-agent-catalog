@@ -101,6 +101,10 @@ class CheckDraft(ForgivingModel):
         return clean_proposal(value, PROPOSALS)
 
 
+# What a paper given a second time for a line may add to the first giving.
+MORE_OF_A_PAPER = ("supplier", "reference", "tax_usd", "hours", "total_hours", "rate_usd")
+
+
 class PaperFound(ForgivingModel):
     paper_id: str = Field(..., min_length=1, description="The paper of the claim, for example GCP-8501-2.")
     role: Literal[ROLES] = Field(..., description=(
@@ -269,15 +273,17 @@ def register(app, ctx: Ctx) -> None:
          "any tax it states; for a timesheet the hours of each session, the total hours and the rate it states), work out "
          "the sums and dates. For each line: the papers that show a cost added up against the amount claimed, with any "
          "amount short; any tax inside the amount claimed; the payments added up; each paper's date against the days the "
-         "agreement begins and ends and the period of the claim (a paper given twice for one line in the same role and "
-         "amount counts once); a paper already used in a claim paid before (the same "
+         "agreement begins and ends and the period of the claim (a paper that shows a cost counts once for a "
+         "line, given twice or in two roles, such as invoice and receipt, and so does a payment given twice in one "
+         "amount); a paper already used in a claim paid before (the same "
          "reference, or the same supplier, date and amount); a timesheet's hours added up against its total and, at its "
          "rate, against its amount; an approval's date against the purchase. A paper that shows a cost tied to more than "
          "one line, with the amounts claimed on them against its amount. Each budget line's total claimed to date, with "
          "the claims paid before, against its budget and against what the agreement lets be moved without asking. The "
          "payment claimed against the next payment of the schedule. The claim form's lines added up against the total it "
          "states. Sums, dates and look-ups only: it marks no line, decides no payment, saves nothing and changes nothing. "
-         "A line or a paper that is not the claim's, or a date it cannot read, is refused with 422. A claim id the system "
+         "A line or a paper that is not the claim's, a paper that shows a cost given for one line with two amounts, or a "
+         "date it cannot read, is refused with 422. A claim id the system "
          "does not hold answers 404.")
     def work_out_claim_figures(claim_id: str = claim_p, body: ClaimFiguresAsked | None = Body(None)):
         c = claim_or_404(claim_id)
@@ -286,11 +292,32 @@ def register(app, ctx: Ctx) -> None:
         lines = {x["line"]: x for x in c["lines"]}
         papers = {p["paper_id"]: p for p in c["papers"]}
         faults, found = [], {}
+
+        def tie(line: int, got: list, pid: str, day: str, p: PaperFound) -> None:
+            """Tie a paper to a line once. The roles that show a cost are one use of a paper: an invoice given again as a
+            receipt is the same cost, and what the second giving adds is kept with the first."""
+            use = "cost" if p.role in COST_ROLES else p.role
+            for k, (held_pid, held_day, held) in enumerate(got):
+                if held_pid != pid or use != ("cost" if held.role in COST_ROLES else held.role):
+                    continue
+                if held.amount_usd == p.amount_usd:
+                    if use == "cost":
+                        more = {f: getattr(p, f) for f in MORE_OF_A_PAPER if not getattr(held, f) and getattr(p, f)}
+                        if p.role == "timesheet":
+                            more["role"] = p.role
+                        got[k] = (pid, held_day, held.model_copy(update=more))
+                    return
+                if use == "cost":
+                    faults.append(f"{pid} is given for line {line} with two amounts, {usd(_dec(held.amount_usd))} and "
+                                  f"{usd(_dec(p.amount_usd))}")
+                    return
+            got.append((pid, day, p))
+
         for x in body.lines:
             if x.line not in lines:
                 faults.append(f"line {x.line} is not a line of {c['id']}")
                 continue
-            got = []
+            got = found.setdefault(x.line, [])
             for p in x.papers:
                 pid = p.paper_id.strip().upper()
                 day = read_date(p.dated)
@@ -300,9 +327,8 @@ def register(app, ctx: Ctx) -> None:
                     faults.append(f"the date given for {pid} is not a date the system can read")
                 elif p.role != "approval" and p.amount_usd is None:
                     faults.append(f"{pid} is given as {p.role} with no amount")
-                elif not any(pid == q[0] and (p.role, p.amount_usd) == (q[2].role, q[2].amount_usd) for q in got):
-                    got.append((pid, day, p))  # a paper given twice for the line, in one role and amount, counts once
-            found[x.line] = got
+                else:
+                    tie(x.line, got, pid, day, p)
         if faults:
             raise HTTPException(422, "The figures were not worked out: " + "; ".join(dict.fromkeys(faults))
                                 + ". Nothing was saved.")

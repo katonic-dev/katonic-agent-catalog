@@ -31,7 +31,7 @@ from ..seed_cases_notices import (LANGUAGES, LEGAL_HEADINGS, READING_EASE, STAND
                                   amount_forms, date_forms, en)
 from ..seed_common import long_date
 from ..seed_registry import resident_of
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal
 
 FIELD = "plain_notice_drafts"
@@ -55,7 +55,7 @@ def _plain(text) -> str:
 def quote_is_in(text: str, quote: str) -> bool:
     """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(text)
+    return says_something(bare) and bare in _plain(text)
 
 
 def _syllables(word: str) -> int:

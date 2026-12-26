@@ -31,7 +31,7 @@ from ..seed_licensing_setup import (BUILDING, CHANGE, HOME, HOME_WORKING_DAYS, I
                                     STEPS)
 from ..seed_registry import premises_of
 from .cases_rulings import DOTS, QUOTE_ENDS, plain
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import join
 
 STEP = Literal[STEPS]
@@ -340,7 +340,7 @@ def register(app, ctx: Ctx) -> None:
                     faults.append(f"row {n} quotes {src}, which the system does not hold for {e['id']}")
                 elif any(x in q.words for x in DOTS):
                     faults.append(f"row {n}: the words quoted from {src} hold three dots")
-                elif not plain(q.words).strip(QUOTE_ENDS) or plain(q.words).strip(QUOTE_ENDS) not in plain(texts[src]):
+                elif not says_something(q.words) or plain(q.words).strip(QUOTE_ENDS) not in plain(texts[src]):
                     faults.append(f"row {n}: the words quoted are not in {src} letter for letter")
         if faults:
             raise HTTPException(422, "The setup pack was not saved, because " + "; ".join(dict.fromkeys(faults))

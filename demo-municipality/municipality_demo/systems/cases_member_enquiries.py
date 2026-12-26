@@ -33,7 +33,7 @@ from ..seed_cases_member_enquiries import REPLY_WORKING_DAYS
 from ..seed_common import add_working_days, long_date, long_time, working_days_after
 from ..seed_registry import premises_of, resident_of
 from .case_files import drafts_left_out
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, join
 from .review_shared import plural
 
@@ -61,7 +61,7 @@ def _plain(text) -> str:
 
 def _quote_in(texts: list[str], quote: str) -> bool:
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in _plain(t) for t in texts)
+    return says_something(bare) and any(bare in _plain(t) for t in texts)
 
 
 def request_words(req: dict) -> list[str]:

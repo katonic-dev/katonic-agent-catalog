@@ -28,7 +28,7 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date
-from .given_text import DraftedBy, NeededText
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, flat, join, received_only
 
 FIELD = "data_drafts"
@@ -58,7 +58,7 @@ def _plain(text) -> str:
 def is_in(text: str, quote: str) -> bool:
     """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(text)
+    return says_something(bare) and bare in _plain(text)
 
 
 def read_date(words: str) -> str | None:

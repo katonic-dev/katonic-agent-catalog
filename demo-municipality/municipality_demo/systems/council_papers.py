@@ -25,7 +25,7 @@ from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date, usd, working_days_after
-from .given_text import Figure
+from .given_text import Figure, says_something
 from .licensing_shared import flat, received_only, words
 
 KEY_DECISION_USD = 500000.0
@@ -46,7 +46,7 @@ def _plain(text) -> str:
 def quote_is_in(text: str, quote: str) -> bool:
     """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(text)
+    return says_something(bare) and bare in _plain(text)
 
 
 def _strings(node):
