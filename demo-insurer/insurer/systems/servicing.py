@@ -16,7 +16,7 @@ from ..seed_policy import annual_premium, long_date
 from ..servicing_checks import check_reading, measure_as_read
 from ..seed_servicing import (ENDORSEMENT_HOW_TO_USE, RATING_AREAS, RULES_HOW_TO_READ, book_of, broker_record, check_certificate_request,
                               claim_for_broker, claims_on_policy, find_claim, find_policy, gap_between, last_day_of_cover,
-                              measure_change, policy_as_it_stands, premium_pro_rata, request_as_it_reads,
+                              measure_change, parties_of_a_cancellation, policy_as_it_stands, premium_pro_rata, request_as_it_reads,
                               return_premium_on_cancellation, wording_on_date)
 
 KEY = "servicing"
@@ -251,9 +251,11 @@ def build(ctx: Ctx):
          "and a sentence; then rules_that_apply, referral_needed, refer_to and next_step_by_the_rules. premium_adjustment is the "
          "system's sum: whether it was worked out, the kind (additional_premium, return_premium, no_change or not_worked_out), "
          "the amount, the days counted and the working in a sentence; for a cancellation it also lists in "
-         "interested_parties_to_notify a lender or another party the schedule names, who must be told of it (empty for most "
-         "policies). gap_in_cover gives the days without cover between the end "
-         "of this cover and new cover, with the dates. points_to_raise_by_rule_sr_7 lists what must be pointed out to the "
+         "interested_parties_to_notify a lender or another party who must be told of it, as the policy system's cancellation "
+         "lists it: a party the schedule names on the last day of cover or on the insurer date (empty for most policies; with no "
+         "effective date only the insurer date is read; for a policy cancelled already, the parties named on that cancellation; "
+         "calculate_premium_adjustment gives the rule in full). gap_in_cover gives the days without cover between the end of "
+         "this cover and new cover, with the dates. points_to_raise_by_rule_sr_7 lists what must be pointed out to the "
          "officer. Use these figures and do not add up, count days or compare yourself. Saved drafts are not part of the request: "
          "drafts_on_file only counts them, and list_change_drafts and list_endorsement_drafts read them. It changes nothing.")
     def get_change_request(change_request_id: str = chg_p):
@@ -421,11 +423,17 @@ def build(ctx: Ctx):
          "true: the answer gives the return premium for the days after that date, and works out nothing when the policy has an "
          "open claim (rule SR-4) or is not in force (cancelled already, or lapsed). Where an endorsement has moved the premium in the period, the return "
          "premium is, of each amount charged, the part for the days after that date, as the policy system works it out. "
-         "interested_parties_to_notify lists a lender or another party the schedule names on the last day of cover, as the policy system's cancellation "
-         "lists it, on every answer, worked out or not (for a policy cancelled already, the parties of that cancellation), and the note of a return premium says that party must be told; it is "
-         "empty for every policy whose schedule names no such party. A "
-         "cancellation on the last day of the period is the expiry of the policy: the amount is 0.00 and "
-         "policy_system_cancellation_date is empty. When the date is outside the policy period nothing is worked out and the note "
+         "interested_parties_to_notify lists a lender or another party who must be told, as the policy system's "
+         "cancellation lists it: first the parties the schedule names on the last day of cover, which is the date sent, "
+         "then any other party it names on the insurer date, the day the cancellation would be made. When the date sent "
+         "is before the first day of the period, as for a cancellation from the first day, the schedule as issued is read "
+         "in place of the last day of cover: the schedule on the first day with the endorsements dated on that day. A "
+         "policy that has not started on the insurer date is read as issued for that day too. The list is empty when "
+         "neither of these two schedules names such a party. For a policy cancelled already no schedule is read: the list "
+         "is the parties named on the transaction of that cancellation. The list is on every answer for a cancellation, "
+         "worked out or not, and the note of a return premium says that party must be told. A cancellation on the last "
+         "day of the period is the expiry of the policy: the amount is 0.00 and policy_system_cancellation_date is empty. "
+         "When the date is outside the policy period nothing is worked out and the note "
          "says why. The present annual premium is the annual premium on the effective date, with every endorsement in effect by "
          "then; the billing account shows the same figure for the insurer date. Nothing is worked out for a change dated on or "
          "after the day a cancelled policy stopped: the policy is not in force then (rule SR-8). For a change dated before that "
@@ -444,7 +452,8 @@ def build(ctx: Ctx):
         eff = iso(effective_on, "effective_on")
         annual = annual_premium(p, eff)   # the annual premium on that date, with any endorsement in effect by then
         if cancellation:
-            answer = return_premium_on_cancellation(p, annual, eff, [c for c in claims_on_policy(d(), policy_id) if c["open"]])
+            answer = return_premium_on_cancellation(p, annual, eff, [c for c in claims_on_policy(d(), policy_id) if c["open"]],
+                                                    parties=parties_of_a_cancellation(d(), p, eff, today()))
         elif new_annual_premium is None:
             raise conflict("Send new_annual_premium for a change of premium, or cancellation=true for a cancellation. Nothing was "
                            "worked out.")
@@ -494,8 +503,10 @@ def build(ctx: Ctx):
          "it sends the request to and a sentence; then rules_that_apply, refer_to and next_step_by_the_rules. "
          "premium_adjustment is the pro rata sum under rule SR-6 with its working, using the rating engine's quote on the "
          "request where the change is of the kind the request was keyed as; for a cancellation it also lists in "
-         "interested_parties_to_notify a lender or another party the schedule names, who must be told of it (empty for most "
-         "policies). gap_in_cover counts the days without cover for a "
+         "interested_parties_to_notify a lender or another party who must be told of it, as the policy system's cancellation "
+         "lists it: a party the schedule names on the last day of cover or on the insurer date (empty for most policies; "
+         "with no effective date only the insurer date is read; for a policy cancelled already, the parties named on that "
+         "cancellation; calculate_premium_adjustment gives the rule in full). gap_in_cover counts the days without cover for a "
          "cancellation. With no effective date nothing is measured, and the answer says so. The policy, the date received and "
          "the quote come from the request. A value exactly on a limit does not make a rule apply. Use these answers and do not "
          "add up, count days or compare yourself. It saves nothing and changes nothing.")
