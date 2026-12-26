@@ -92,11 +92,11 @@ tests:
       - {check: record_holds, read: list_remediation_plans, with: {plan_request_id: "RXIR-9503"},
          latest: {proposal: "for the issue owner, every step has a source: set the dates and commit to the plan"}, filled: [rows, summary]}
 
-  - name: Company connected, an audit finding on payroll roles
+  - name: Company connected, time sheet corrections keyed and approved by one person
     given: company_connected
     input: "Draft the remediation plan for request RXIR-9504."
     expected:
-      - "the summary gives RXF-7102 and RXC-12"
+      - "the summary gives the title of the issue and RXC-12"
       - "RX-IR-2 and RX-IR-3 proposed from RXPP-5"
       - "ends with the line Proposal: for the issue owner, every step has a source: set the dates and commit to the plan"
     checks:
@@ -105,7 +105,7 @@ tests:
       - {check: tool_called, tool: save_remediation_plan}
       - {check: says, any: ["Draft remediation plan. For the issue owner. No date set."]}
       - {check: says, any: ["| # | Step | What the records show | Source | Mark |"]}
-      - {check: says, all: ["RXF-7102 Payroll changes approved by the person who keyed them", "The role listing showing no person holds both roles"]}
+      - {check: says, all: ["Time sheet corrections approved by the person who keyed them", "The role listing showing no person holds both roles"]}
       - {check: says, all: ["| proposed |", "Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the issue owner, every step has a source: set the dates and commit to the plan"]}
       - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none found |", "| check the source |", "| not similar |", "| did not hold |", "2026-11-30", "due by", "i have committed", "has been closed"]}
