@@ -9,6 +9,7 @@ The records a change is tried on stand with their like, in the seed part that ho
 
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import date
 
 SET = "sd_authority_rules"
@@ -28,14 +29,16 @@ RULES = [
      [{"as": "IT manager", "who": "EMP-3018"}],
      None),
     ("IT-AU-13", "Closing a ticket",
-     "The technician who holds a ticket closes it, or the service desk lead does.",
+     "The technician who holds a ticket closes it, or the service desk lead does. Neither closes a ticket "
+     "they raised (IT-AU-1).",
      "close_ticket", ["close"],
      [{"as": "technician who holds the ticket", "who": "assignee_id"},
       {"as": "service desk lead", "who": "EMP-3600"}],
      None),
     ("IT-AU-14", "Reopening a ticket",
      "The person who raised a ticket reopens it, or the service desk lead does, up to 14 days after it "
-     "was closed. After that a new ticket is opened.",
+     "was closed. After that a new ticket is opened. Reopening only asks for the work to go on, so IT-AU-1 "
+     "does not bar the person who raised it.",
      "reopen_ticket", ["reopen"],
      [{"as": "person who raised the ticket", "who": "opened_by"},
       {"as": "service desk lead", "who": "EMP-3600"}],
@@ -44,4 +47,4 @@ RULES = [
 
 
 def build(today: date) -> dict:
-    return {SET: {r[0]: dict(zip(FIELDS, r)) for r in RULES}}
+    return {SET: {r[0]: dict(zip(FIELDS, deepcopy(r))) for r in RULES}}

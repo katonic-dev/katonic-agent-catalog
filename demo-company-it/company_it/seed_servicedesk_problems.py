@@ -1,5 +1,5 @@
 """Seed of the problems part of the service desk system: the problem rules IT-PB-1 to IT-PB-4, the problem candidates
-PBC-4401 to PBC-4406, the tickets on their configuration items, the problem records PBR-4381 and PBR-4382, and the made
+PBC-4401 to PBC-4407, the tickets on their configuration items, the problem records PBR-4381 and PBR-4382, and the made
 changes CHG-7301 and CHG-7302.
 
 The trend scan of the service desk tool runs each morning. It flags a configuration item with more than one incident,
@@ -122,7 +122,7 @@ PROBLEMS = [
      "open, root cause being looked for", None),
 ]
 
-# problem candidate, configuration item, tickets the trend scan listed
+# problem candidate, configuration item, tickets the trend scan listed, the time of the scan where it is not 06:00
 CANDIDATES = [
     ("PBC-4401", "CI-2009", ["SDT-4301", "SDT-4302", "SDT-4303"]),
     ("PBC-4402", "CI-2016", ["SDT-4313", "SDT-4314", "SDT-4315"]),
@@ -130,6 +130,8 @@ CANDIDATES = [
     ("PBC-4404", "CI-2013", ["SDT-4331"]),
     ("PBC-4405", "CI-2001", ["SDT-4341", "SDT-4342", "SDT-4343", "SDT-4344"]),
     ("PBC-4406", "CI-2014", ["SDT-4351", "SDT-4352", "SDT-4353"]),
+    # the candidate a problem record is opened from, no agent's case: flagged at 12:00, after SDT-4363 of that day
+    ("PBC-4407", "CI-2017", ["SDT-4361", "SDT-4362", "SDT-4363"], "12:00"),
 ]
 ARRIVAL_ITEMS = ["CI-2017", "CI-2014", "CI-2001"]
 
@@ -203,9 +205,9 @@ def listed_by_scan(held: dict, ci: str, flagged: str) -> list[str]:
 
 def build(today: date) -> dict:
     held = tickets(today)
-    flagged = at(today, 0, FLAG_CLOCK)
     candidates = {}
-    for cid, ci, ids in CANDIDATES:
+    for cid, ci, ids, *clock in CANDIDATES:
+        flagged = at(today, 0, *(clock or [FLAG_CLOCK]))
         if listed_by_scan(held, ci, flagged) != ids:
             raise ValueError(f"{cid} lists {ids}, and the trend scan finds {listed_by_scan(held, ci, flagged)}")
         candidates[cid] = {"id": cid, "configuration_item_id": ci, "flagged_at": flagged, "ticket_ids": list(ids),
