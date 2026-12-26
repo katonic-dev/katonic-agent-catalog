@@ -222,6 +222,97 @@ def test_no_draft_is_saved_with_two_rows_for_one_item(client, store):
         assert r.status_code == 200 and len(r.json()["draft"]["rows"]) == 2, (name, r.text)
 
 
+SENT = {**H, "Content-Type": "application/json"}  # for a body the test writes out itself
+HALVES = ("x\ud800", "\udfff", "\ude00\ud83d", "a \udbff b")
+
+
+def every_post(client) -> list:
+    return [op["operationId"] for system in ALL_SYSTEMS for item in client.get(f"/{system}/openapi.json").json()["paths"].values()
+            for method, op in item.items() if method != "get"]
+
+
+def with_text(body: dict, field: str, text: str) -> dict:
+    """The body with a second row, and the text in one field: of that row, or of the body."""
+    second = {**body["rows"][0], "item": "Another item"}
+    if field in second:
+        return {**body, "rows": [body["rows"][0], {**second, field: text}]}
+    return {**body, "rows": [body["rows"][0], second], field: text}
+
+
+def text_fields(client, system: str, name: str) -> list:
+    """Every field of a save's body and of its rows, as its document gives them. Each takes one text."""
+    doc = client.get(f"/{system}/openapi.json").json()
+    op, = [op for item in doc["paths"].values() for op in item.values() if op["operationId"] == name]
+    body = dict(resolved(doc, op["requestBody"]["content"]["application/json"]["schema"])["properties"])
+    fields = {**resolved(doc, body.pop("rows")["items"])["properties"], **body}
+    assert all(form["type"] == "string" for form in fields.values()), name
+    assert sorted(fields) == ["drafted_by", "item", "mark", "proposal", "source", "summary", "what_the_records_show"], name
+    return list(fields)
+
+
+def test_no_save_takes_a_text_with_half_of_a_character_pair(store, app):
+    with TestClient(app, raise_server_exceptions=False) as client:
+        saves = draft_saves(client)
+        assert sorted(name for name, _, _ in saves) == sorted(every_post(client)) and len(saves) == 36
+        for name, path, body in saves:
+            assert client.post(path, headers=H, json=body).status_code == 200, name
+            before, held = client.get(path, headers=H).json(), json.dumps(store.data)
+            system = path.split("/")[1]
+            for field in text_fields(client, system, name):
+                for half in HALVES:
+                    r = client.post(path, headers=SENT, content=json.dumps(with_text(body, field, half)))
+                    assert r.status_code == 422, (name, field, ascii(half), r.text)
+                    said = r.json()["detail"]
+                    assert f"{'body.rows.1' if field in body['rows'][0] else 'body'}.{field}: " in said, (name, said)
+                    assert "half of a character pair" in said and said.endswith("Nothing was saved."), (name, said)
+                    after = client.get(path, headers=H)
+                    assert after.status_code == 200 and after.json() == before, (name, field, ascii(half))
+                call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": {
+                    path_argument(client, system, name): path.split("/")[-2], **with_text(body, field, HALVES[0])}}}
+                r = client.post(f"/{system}/mcp", headers=SENT, content=json.dumps(call))
+                said = r.json()["result"]["content"][0]["text"]
+                assert r.json()["result"]["isError"] and said.startswith("HTTP 422"), (name, field, said)
+                assert "half of a character pair" in said and said.endswith("Nothing was saved."), (name, field, said)
+            assert json.dumps(store.data) == held, name
+
+
+def path_argument(client, system: str, name: str) -> str:
+    doc = client.get(f"/{system}/openapi.json").json()
+    op, = [op for item in doc["paths"].values() for op in item.values() if op["operationId"] == name]
+    return op["parameters"][0]["name"]
+
+
+def test_every_save_keeps_a_text_that_can_be_written(client):
+    for name, path, body in draft_saves(client):
+        for text in ("\U0001f600", "a \U0001d11e b \U0010ffff", "\ufffd \ud7ff\ue000\uffff", "caf\u00e9 \u6f22\u5b57 " * 5000):
+            row = {**body["rows"][0], "item": text, "what_the_records_show": text, "source": text}
+            sent = {**body, "rows": [row], "summary": text, "drafted_by": text}
+            for escaped in (True, False):  # the character as a full pair of escapes, and as itself
+                r = client.post(path, headers=SENT, content=json.dumps(sent, ensure_ascii=escaped).encode("utf-8"))
+                assert r.status_code == 200, (name, ascii(text[:20]), r.text[:300])
+                draft = client.get(path, headers=H).json()["items"][-1]
+                assert {k: draft[k] for k in sent} == sent, (name, ascii(text[:20]))
+
+
+def test_a_state_file_with_half_of_a_character_pair_is_read(tmp_path):
+    env = make_env(DATA_DIR=str(tmp_path))
+    with TestClient(create_app(env)) as client:
+        saves = draft_saves(client)
+        for name, path, body in saves:
+            sent = {**with_text(body, "source", "x HALF"), "summary": "HALF y", "drafted_by": "z HALF"}
+            assert client.post(path, headers=H, json=sent).status_code == 200, name
+    held, = tmp_path.glob("*.json")
+    held.write_text(held.read_text(encoding="utf-8").replace("HALF", "\\ud800"), encoding="utf-8")
+    with TestClient(create_app(env), raise_server_exceptions=False) as client:
+        for name, path, body in saves:
+            r = client.get(path, headers=H)
+            assert r.status_code == 200, (name, r.text)
+            draft, = r.json()["items"]
+            assert (draft["rows"][1]["source"], draft["summary"], draft["drafted_by"]) == ("x \ufffd", "\ufffd y", "z \ufffd"), name
+            assert client.post(path, headers=H, json=body).json()["draft"]["version"] == 2, name
+            assert client.get(path, headers=H).json()["count"] == 2, name
+
+
 def test_no_id_is_given_to_two_records_however_many_arrive(client, store):
     given = [client.post(f"/admin/simulate/{kind}", headers=H).json()["item_id"] for _ in range(40) for kind in events.KINDS]
     assert len(given) == len(set(given))

@@ -90,8 +90,9 @@ def counts(d: dict) -> dict:
 
 
 def _arrive(store, n: int):
-    """A new joiner request: HR's revised notice for a starter who already has one, with nothing yet set aside. The
-    accounts the directory holds for the starter stay on it."""
+    """A new joiner request: HR's revised notice for a starter who already has one, with no device set aside on
+    it. The accounts the directory holds for the starter stay on it, and a device set aside on the first request stays the
+    starter's."""
     first = store.data["id_joiner_requests"][("JNR-6105", "JNR-6106", "JNR-6103")[n % 3]]
     emp = first["employee_id"]
     rid = f"JNR-{6901 + n}"
