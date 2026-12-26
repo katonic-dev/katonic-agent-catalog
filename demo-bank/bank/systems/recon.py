@@ -10,7 +10,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, a_date
+from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, PlainText, ReadableText, a_date
 from ..seed_recon import MOST_ADJUSTED, MOST_DAYS_APART
 from ..store import now_iso
 from .authority import draft_named, require, signed
@@ -61,10 +61,10 @@ class LeadDecision(BaseModel):
     decision: Literal["match_net", "ask_the_other_bank", "keep_open"] = Field(
         ..., description="match_net: match the statement item with the named ledger entries, whose net is exactly its amount. "
                          "ask_the_other_bank: the break stays open while the correspondent bank is asked. keep_open: the break stays open.")
-    matched_entry_ids: list[str] = Field(default_factory=list, max_length=20, description="The ledger entries to match with the statement item, "
+    matched_entry_ids: list[PlainText] = Field(default_factory=list, max_length=20, description="The ledger entries to match with the statement item, "
                                          "for example LED-7601 and LED-7602. Needed for match_net, and left empty for the others.")
     decided_by: PersonName = Field(..., description="The person who decides, by name or staff id as list_bank_staff gives it.")
-    reason: str = Field(..., min_length=1, description="Why, in a sentence.")
+    reason: ReadableText = Field(..., description="Why, in a sentence.")
 
 
 def cents(x: float) -> int:
@@ -522,7 +522,8 @@ def build(ctx: Ctx):
          "The decisions are those of RECON-RULE-006. match_net matches the statement item with the ledger entries named, those in "
          "its direction less those in the other, and resolves the break. ask_the_other_bank and keep_open are kept on the break, "
          "which stays open; nothing is sent to the other bank. Nothing can be written off or adjusted here. Refused with 404 for a "
-         "break or an entry the bank does not hold. Refused with 422 when match_net names no entry, names one twice or names a "
+         "break or an entry the bank does not hold. Refused with 422 for a reason with no visible character, when match_net names no "
+         "entry, names one twice or names a "
          "statement entry, or when another decision names entries. Refused with 409, and nothing changes, when the break is already "
          "resolved, when it has no proposal with this version, when a later version exists, when the proposal does not refer the "
          "break to a person, when this version was already decided (save a further proposal first), when the break's item is a "

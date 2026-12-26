@@ -107,7 +107,8 @@ def test_a_ground_that_does_not_hold_pays_nothing(client, store):
     refused(client, store, FEES, fee("TXN-100901-0017"), "1 monthly account fee was charged in 2026-10", "clause 2.3")
     refused(client, store, ISOLDE, fee("TXN-101601-0020", "fee_waived"), "not known", "The records begin on 2026-08-27")
     refused(client, store, ISOLDE, fee("TXN-101601-0022", "fee_waived"), "already paid back with TXN-101601-0023")
-    copy_fee = refused(client, store, "/accounts/ACC-1011-01/fee-refunds", fee("TXN-101101-0019", "fee_waived"), "Copy statement fee", "reads the tariff")
+    copy_fee = refused(client, store, "/accounts/ACC-1011-01/fee-refunds", fee("TXN-101101-0019", "fee_waived"), "Copy statement fee", "on an account of the product Everyday Current Account",
+                       "reads the tariff")
     assert "monthly account fee" in copy_fee
     refused(client, store, "/accounts/ACC-1008-01/fee-refunds", fee("TXN-100801-0020"), "Unarranged overdraft fee")
     refused(client, store, ISOLDE, fee("TXN-101601-0023"), "is not a fee charged")
@@ -266,6 +267,12 @@ def test_a_reason_the_records_do_not_bear_out_can_only_be_rejected(client, store
     refused(client, store, path, decide("pay", by=HEAD), "already decided", "reject")
     claim(client, "DDM-4002", ["DDC-5003"], "collected_after_cancellation", store.data["dep_collections"]["DDC-5003"]["amount"])
     refused(client, store, AFTER, decide(by=HEAD), "not after it")
+
+
+def test_a_collection_that_is_no_longer_collected_is_not_paid_back(client, store):
+    claim(client, "DDM-4001", ["DDC-5001"], "amount_above_mandate_limit", 446.42)
+    store.data["dep_collections"]["DDC-5001"]["status"] = "returned"
+    refused(client, store, OVER, decide(), "Collection DDC-5001 is returned, so there is nothing to pay back")
 
 
 def test_one_of_two_equal_collections_is_paid_back_and_never_both(client, store):

@@ -92,6 +92,17 @@ def test_the_same_person_is_declined(client, store):
     refused(client, store, DECIDE % "ONB-1003", approve(), "already declined")
 
 
+def test_a_near_spelling_of_the_applicants_name_is_a_match_when_the_birth_and_the_nationality_agree(client, store):
+    form, entry = store.data["onb_applications"]["ONB-1001"]["form"], store.data["watchlist"]["WL-9001"]
+    form.update(full_name="Wynn Castellanx", date_of_birth=entry["date_of_birth"], nationality=entry["nationality"])
+    refused(client, store, DECIDE % "ONB-1001", approve(), "match WL-9001", "MTB-AUTH-08")
+    form["nationality"] = "XM"
+    assert post(client, DECIDE % "ONB-1001", approve())["status"] == "approved"
+    for system_path, method in (("/applications/{application_id}/decision", "post"), ("/reviews/{review_id}/complete", "post")):
+        text = get(client, "/onboarding/openapi.json")["paths"][system_path][method]["description"]
+        assert "near spelling of one" in text and "a score of 90 or more" in text
+
+
 def test_somebody_else_goes_back_to_the_officer(client, store):
     save_file(client, "ONB-1007", "WL-9019", "possible_match")
     refused(client, store, DECIDE % "ONB-1007", approve(), "WL-9019", "referred to Compliance")

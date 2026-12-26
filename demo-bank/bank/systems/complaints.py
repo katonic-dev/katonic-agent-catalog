@@ -10,10 +10,11 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import FiniteNumber, NameOrAgent, PersonName
+from ..fields import FiniteNumber, NameOrAgent, PersonName, PlainText
 from ..seed_cmp import add_working_days, as_received_text, working_days_between, written
 from ..store import now_iso
 from .authority import credit_account
+from .processing import card_payments_already_paid, words_of
 
 KEY = "complaints"
 TITLE = "Complaints"
@@ -81,7 +82,7 @@ class ResponseDraft(BaseModel):
 
 class SendBody(BaseModel):
     approved_by: PersonName = Field(..., description="Name of the person who approves the response.")
-    note: str = Field("", description="Optional note.")
+    note: PlainText = Field("", description="Optional note.")
 
 
 OPTIONAL_LISTS = ("findings", "statements", "instructions", "refund_transaction_ids")
@@ -250,23 +251,27 @@ def redress_faults(dd: dict, c: dict, draft: dict) -> tuple[dict, list]:
     faults = list(sums["problems"])
     if not ids and faults:
         faults.append("The response names no transaction it pays back, so the whole redress is a goodwill payment.")
-    said = " ".join(draft.get(k) or "" for k in ("response_text", "log_entry", "redress_description"))
+    faults += card_payments_already_paid(dd, c, draft)
+    said = words_of(draft)
     for tid in ids or dict.fromkeys([*c["linked"]["transaction_ids"], *re.findall(r"TXN-[0-9A-Z]+-[0-9A-Z]+", said)]):
         t = dd["transactions"].get(tid)
         if not t or not ids and t["amount"] != amount:
             continue
         paid = next((x for x in sorted(dd["complaints"].values(), key=lambda x: x["complaint_id"])
                      if x is not c and (x["sent"] or {}).get("redress_amount", 0) > 0 and (
-                         tid in x["linked"]["transaction_ids"] or tid in " ".join(x["sent"].get(k) or "" for k in (
-                             "response_text", "log_entry", "redress_description")))), None)
+                         tid in x["linked"]["transaction_ids"] or tid in words_of(x["sent"]))), None)
         if paid:
             faults.append(f"{tid} is named by complaint {paid['complaint_id']}, answered on {paid['sent']['sent_on']} with a redress of "
                           f"{paid['sent']['redress_currency']} {paid['sent']['redress_amount']:,.2f}.")
         if not ids:  # a redress that names nothing and is the amount of an entry already paid back would pay it a second time
             row = redress_check(dd, c, dd["complaints_procedure"], [tid], 0.0, "")["refunds"][0]
             if row["direction"] == "debit" and row["reversed_by"] and not row["refundable"]:
-                faults.append(f"The redress is {ccy} {amount:,.2f}, the amount of {tid}, which was already paid back with "
-                              f"{', '.join(row['reversed_by'])}.")
+                same, back = row["same_entries"], row["reversed_by"]
+                named = [i for i in same if any(i in dd["transactions"][x]["narrative"] for x in back)]
+                fault = (f"The redress is {ccy} {amount:,.2f}, the amount of {', '.join(named)}, which was already paid back with {', '.join(back)}."
+                         + (f" Of the {len(same)} equal entries {', '.join(same)} one was due, so nothing more of them is left to refund." if len(same) > 1 else ""))
+                if fault not in faults:
+                    faults.append(fault)
     return sums, faults
 
 
@@ -499,7 +504,9 @@ def build(ctx: Ctx):
          "changes, if there is no saved response or if the response was already sent; if the goodwill payment is above the limit of the complaints "
          "procedure, USD 50.00; if a transaction it pays back was already paid back, was named by another answered complaint with redress, or is "
          "not an entry taken more than once; if it names no transaction and is the amount of one that this complaint names and that was already "
-         "paid back; and if the account is not open.")
+         "paid back; if the response, its log entry or what the redress is for names a card payment (CTX-) of the customer, or its chargeback "
+         "(CBK-), that was already credited for the chargeback, refunded by a fraud case or named by another answered complaint with "
+         "redress; and if the account is not open.")
     def send_complaint_response(body: SendBody, complaint_id: str = cmp_p):
         c = cmp_or_404(complaint_id)
         today = ctx.settings.bank_today.isoformat()

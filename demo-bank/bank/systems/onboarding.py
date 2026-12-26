@@ -10,7 +10,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import FiniteNumber, NameOrAgent, PartyName, PersonName, shows_a_name
+from ..fields import FiniteNumber, NameOrAgent, PartyName, PersonName, PlainText, shows_a_name
 from ..store import now_iso
 from . import onboarding_reads, onboarding_referrals, onboarding_review_reads, onboarding_shares
 from .authority import find_staff, require, signed, wrote
@@ -96,8 +96,8 @@ class DecisionBody(BaseModel):
     decision: Literal["approve", "decline", "ask_applicant"] = Field(
         ..., description="approve: open the account. decline: do not open it. ask_applicant: wait for the applicant to send what is missing.")
     decided_by: PersonName = Field(..., description="Name of the person who decides.")
-    note: str = Field("", description="Optional note with the reason.")
-    message_to_applicant: str = Field("", description="Optional text of what the applicant is told. For ask_applicant, say exactly what is needed.")
+    note: PlainText = Field("", description="Optional note with the reason.")
+    message_to_applicant: PlainText = Field("", description="Optional text of what the applicant is told. For ask_applicant, say exactly what is needed.")
 
 
 class FieldChange(BaseModel):
@@ -144,10 +144,10 @@ class ProfileDraft(BaseModel):
 
 class CompleteBody(BaseModel):
     signed_off_by: PersonName = Field(..., description="Name of the person who signs off the review.")
-    rating_change_approved_by: str = Field("", description="Name of the person who approves a change of risk rating. Needed if the latest draft proposes a rating different from the current one, and never the person who signs off.")
-    match_cleared_in_compliance: str = Field("", description="The Head of Compliance, by name or staff id as list_bank_staff gives it, who decided that a watchlist match is not the same person. Needed when the bank finds a match in the review's records.")
-    match_cleared_reason: str = Field("", description="Why the customer or the owner is not the person on the watchlist, in a sentence. Needed with match_cleared_in_compliance.")
-    note: str = Field("", description="Optional note.")
+    rating_change_approved_by: PlainText = Field("", description="Name of the person who approves a change of risk rating. Needed if the latest draft proposes a rating different from the current one, and never the person who signs off.")
+    match_cleared_in_compliance: PlainText = Field("", description="The Head of Compliance, by name or staff id as list_bank_staff gives it, who decided that a watchlist match is not the same person. Needed when the bank finds a match in the review's records.")
+    match_cleared_reason: PlainText = Field("", description="Why the customer or the owner is not the person on the watchlist, in a sentence. Needed with match_cleared_in_compliance.")
+    note: PlainText = Field("", description="Optional note.")
 
 
 def a_year_after(day: date) -> date:
@@ -293,7 +293,8 @@ def build(ctx: Ctx):
          "for the applicant. A strong watchlist match is not decided here: it is referred to Compliance, which decides it with "
          "decide_compliance_referral. Until Compliance has decided that it is not the same person, approve is refused with 409 when the latest "
          "saved file gives strong_match or recommends refer_to_compliance, and, with or without a file, when the form or a document holds the "
-         "name or an alias of a watchlist entry with its date of birth, or its identity number.")
+         "name or an alias of a watchlist entry with its date of birth, or its identity number, or when the applicant's own name is a near "
+         "spelling of one (a score of 90 or more, as screen_name gives it) and the date of birth and the nationality agree.")
     def decide_onboarding_application(body: DecisionBody, application_id: str = app_p):
         a = app_or_404(application_id)
         with st.lock:
@@ -386,7 +387,10 @@ def build(ctx: Ctx):
          "set to the proposed one, and the next review is set one year ahead. This is a change and needs the name of the person who signs off. If "
          "the proposed risk rating differs from the current one it also needs rating_change_approved_by, a second person. If the bank finds a "
          "watchlist match in the review's records (the customer, the profile held or a fresh document holds the name or an alias of an entry with "
-         "its date of birth, or its identity number), it also needs match_cleared_in_compliance and match_cleared_reason: the Head of Compliance, under MTB-AUTH-08, "
+         "its date of birth, or its identity number, or the customer's own name is a near spelling of one, a score of 90 or more, as "
+         "screen_name gives it, and the "
+         "date of birth and the nationality agree), it also needs match_cleared_in_compliance and match_cleared_reason: the Head of "
+         "Compliance, under MTB-AUTH-08, "
          "says that it is not the same person. A match that is the same person is not completed here. Refused with 409 if there is no draft, if the approval for a "
          "rating change is missing or is by the person who signs off, if a match is not cleared, if the person who clears it is not on the "
          "register, is not the Head of Compliance or wrote the draft, or if the review is already completed.")

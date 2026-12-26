@@ -21,7 +21,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, not_found, reg
-from ..fields import DraftVersion, NameOrAgent, PersonName, a_date, shows_a_name
+from ..fields import DraftVersion, NameOrAgent, PersonName, ReadableText, a_date
 from .authority import draft_named, require, signed
 
 STANDARD = "MTB-STD-041"
@@ -70,7 +70,7 @@ class SupplierAssessmentDraft(BaseModel):
 
 class ExceptionGiven(BaseModel):
     requirement: str = Field(..., min_length=1, description="The clause the draft marks not met, for example 2.1.")
-    reason: str = Field(..., min_length=1, description="Why the bank accepts the shortfall until the end date.")
+    reason: ReadableText = Field(..., description="Why the bank accepts the shortfall until the end date.")
     ends_on: str = Field(..., description="The day the exception ends, YYYY-MM-DD, after the bank's date.")
     approved_by: PersonName = Field(..., description="The person who approves the exception for the Risk Committee, by the name or the "
                                                      "staff_id of list_bank_staff, whoever decides the assessment.")
@@ -84,8 +84,8 @@ class SupplierDecision(BaseModel):
                          "exception for each requirement not met. do_not_approve: the supplier is not used. ask_supplier: wait for the "
                          "evidence that is missing.")
     decided_by: PersonName = Field(..., description="The person who decides, by the name or the staff_id of list_bank_staff.")
-    reason: str = Field(..., min_length=1, description="Why, in a sentence.")
-    conditions: list[str] = Field(default_factory=list, description="For approve_with_conditions, at least one: what the supplier must do, "
+    reason: ReadableText = Field(..., description="Why, in a sentence.")
+    conditions: list[ReadableText] = Field(default_factory=list, description="For approve_with_conditions, at least one: what the supplier must do, "
                                                                     "each in a sentence.")
     exceptions: list[ExceptionGiven] = Field(default_factory=list, description="For approve_with_conditions: one for each requirement the "
                                                                                "draft marks not met, and for no other.")
@@ -336,8 +336,9 @@ def register(app, ctx: Ctx) -> None:
          "MTB-STD-041 clause 7.4 the Risk Committee chair for a tier 1 supplier and the Head of Procurement for a tier 2 supplier, and not "
          "the person who wrote the draft (MTB-AUTH-10). An exception is the Risk Committee's whatever the tier (clause 7.5), so a tier 2 "
          "supplier with an exception needs both names. Nothing is sent to the supplier. After ask_supplier a further draft can be saved and "
-         "any other decision taken; the other three decisions are final. Refused with 404 for an unknown assessment. Refused with 422 when "
-         "the reason, a condition or an exception's reason is blank, when approve_with_conditions has no condition, when another decision has "
+         "any other decision taken; the other three decisions are final. Refused with 404 for an unknown assessment. Refused with 422 for a "
+         "name, a reason with no visible character, a condition or an exception's reason of that kind, when approve_with_conditions has no "
+         "condition, when another decision has "
          "conditions or exceptions, when a requirement has two exceptions or does not "
          "apply to the tier, and when ends_on is not a date. Refused with 409, and nothing changes, when the assessment is already decided, or "
          "already waits for the supplier and is asked again; when no draft has that version; when the person is not on the register, does not "
@@ -351,10 +352,6 @@ def register(app, ctx: Ctx) -> None:
         a = assessment(assessment_id)
         tier = d()["suppliers"][a["supplier_id"]]["tier"]
         wrong = lambda text: HTTPException(422, f"{text} Nothing was changed.")
-        for label, text in [("reason", body.reason), *(("A condition", x) for x in body.conditions),
-                            *((f"The reason of the exception to {x.requirement}", x.reason) for x in body.exceptions)]:
-            if not shows_a_name(text):
-                raise wrong(f"{label} holds no visible character.")
         if body.decision == "approve_with_conditions":
             if not body.conditions:
                 raise wrong("approve_with_conditions needs at least one condition.")
@@ -402,8 +399,10 @@ def register(app, ctx: Ctx) -> None:
                                    "Nothing was changed.")
                 if body.decision == "approve" and (marks["not met"] or marks["partly met"]):
                     short = "; ".join(f"{m}: {', '.join(marks[m])}" for m in ("not met", "partly met") if marks[m])
-                    raise conflict(f"{assessment_id} cannot be approved without conditions ({short}). Under {STANDARD} clause 7.5 a requirement "
-                                   "that is not met needs a recorded exception: use approve_with_conditions. Nothing was changed.")
+                    needs = (["A requirement that is partly met needs at least one condition."] if marks["partly met"] else []) + (
+                        [f"Under {STANDARD} clause 7.5 a requirement that is not met needs a recorded exception."] if marks["not met"] else [])
+                    raise conflict(f"{assessment_id} cannot be approved without conditions ({short}). {' '.join(needs)} Use approve_with_conditions. "
+                                   "Nothing was changed.")
                 lacking = [c for c in marks["not met"] if c not in ends] if body.decision == "approve_with_conditions" else []
                 if lacking:
                     raise conflict(f"{assessment_id} cannot be approved: {', '.join(lacking)} {'is' if len(lacking) == 1 else 'are'} not met "

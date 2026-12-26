@@ -10,7 +10,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, shows_a_name
+from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, ReadableText
 from ..seed_base import COUNTRIES
 from ..seed_scen1 import ALERT_PRIORITY_RULE, alert_priority
 from ..store import now_iso
@@ -94,7 +94,7 @@ class Closing(BaseModel):
     draft_version: DraftVersion = Field(..., description="The version of the saved investigation the closing rests on, as get_monitoring_alert "
                                                          "gives it in investigation_drafts. It must recommend no_case.")
     decided_by: PersonName = Field(..., description="The person who closes the alert, by the name or the staff_id of list_bank_staff.")
-    note: str = Field(..., min_length=1, description="The innocent explanation, in a sentence. It stays in the customer's alert history.")
+    note: ReadableText = Field(..., description="The innocent explanation, in a sentence. It stays in the customer's alert history.")
 
 
 def _words(text: str) -> str:
@@ -276,13 +276,12 @@ def build(ctx: Ctx):
          "medium priority, the Head of Financial Crime only for a high one, and not the person who wrote the investigation (MTB-AUTH-10). The "
          "priority is the one the bank's alert priority rule gives the risk score. The alert moves to status closed with a closure that "
          "list_customer_alert_history shows. No case is opened and no report is filed. Refused with 404 for an unknown alert, and with 422 "
-         "when the note is blank. Refused with 409, and nothing changes, when the alert is not open, when it has no investigation with that "
+         "for a note with no visible character. Refused with 409, and nothing changes, when the alert is not open, when it has no "
+         "investigation with that "
          "version, when that version or a later one recommends open_case (use open_case), and when the person is not on the register, does "
          "not hold the authority or wrote the investigation.")
     def close_monitoring_alert(body: Closing, alert_id: str = alert_id):
         a = alert_or_404(alert_id)
-        if not shows_a_name(body.note):
-            raise HTTPException(422, "The note holds no visible character. Nothing was changed.")
         with st.lock:
             if a["status"] != "open" or a["case_id"]:
                 raise conflict(f"Alert {alert_id} is {a['status']}, not open. Nothing was changed.")

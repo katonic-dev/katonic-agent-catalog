@@ -10,7 +10,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName
+from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, ReadableText
 from ..store import now_iso
 from .authority import credit_account, draft_named, require, signed
 from .core_checks import fee_kind, fee_sums
@@ -52,20 +52,20 @@ class FeeRefund(BaseModel):
         ..., description="second_fee_in_month: more than one monthly account fee stands in the calendar month. fee_waived: enough was paid "
                          "in during the month before.")
     approved_by: PersonName = Field(..., description="The person who approves the refund, by name or staff id as list_bank_staff gives it.")
-    reason: str = Field(..., min_length=1, description="Why the fee is paid back, in a sentence.")
+    reason: ReadableText = Field(..., description="Why the fee is paid back, in a sentence.")
 
 
 class PaymentRefund(BaseModel):
     transaction_id: str = Field(..., min_length=1, description="The payment made in error, the id of its booked entry, for example TXN-101401-0013.")
     approved_by: PersonName = Field(..., description="The person who approves the refund, by name or staff id as list_bank_staff gives it.")
-    reason: str = Field(..., min_length=1, description="Why the payment is paid back, in a sentence.")
+    reason: ReadableText = Field(..., description="Why the payment is paid back, in a sentence.")
 
 
 class ClaimDecision(BaseModel):
     draft_version: DraftVersion = Field(..., description="The version of the saved claim that is decided, as list_direct_debit_refund_claims gives it.")
     decision: Literal["pay", "reject"] = Field(..., description="pay credits the amount claimed to the account. reject pays nothing.")
     decided_by: PersonName = Field(..., description="The person who decides, by name or staff id as list_bank_staff gives it.")
-    reason: str = Field(..., min_length=1, description="Why the claim is paid or rejected, in a sentence.")
+    reason: ReadableText = Field(..., description="Why the claim is paid or rejected, in a sentence.")
 
 
 def money(x: float, ccy: str = "USD") -> str:
@@ -298,7 +298,8 @@ def build(ctx: Ctx):
         return listing(sorted(d()["dep_products"].values(), key=lambda p: p["product_id"]))
 
     @reg(app, "get", "/products/{product_id}", "get_deposit_product", "Get one deposit product",
-         "Read the terms of one deposit product: its fee, its interest tiers (each with the top of the tier and the rate in "
+         "Read the terms of one deposit product: its fee, fee_waived_from (the amount paid in during the month before from which the fee is "
+         "waived, null where the bank holds no such term), its interest tiers (each with the top of the tier and the rate in "
          "percent a year; the last tier has no top), how interest is worked out, the notice a withdrawal needs and the terms "
          "document. The terms document is the authority: where it is given, quote it from the policy library.")
     def get_deposit_product(product_id: str = Path(..., description="Product id, for example DEP-SAV-01.")):
@@ -340,7 +341,8 @@ def build(ctx: Ctx):
          "has not been refunded (clause 2.3). fee_waived holds when at least the product's fee_waived_from was paid in during the "
          "calendar month before, the customer's own accounts not counted (clause 2.2); a month the records hold only in part is "
          "enough once the part reaches it. The caller sends no amount: the fee is paid back whole. Refused with 404 for an account or a "
-         "transaction the bank does not hold. Refused with 409, and nothing changes, when the transaction is not of this account or "
+         "transaction the bank does not hold, and with 422 for a reason with no visible character. Refused with 409, and nothing changes, "
+         "when the transaction is not of this account or "
          "is not a fee, when it is another kind of fee or the bank holds no terms for the account's fee (a person reads the tariff), "
          "when the fee was already paid back, with the id of the refund, when an answered complaint with redress names the fee, "
          "when the ground does not hold, with the figures, when the records do not show enough of the month before, when "
@@ -357,7 +359,7 @@ def build(ctx: Ctx):
                 raise conflict(f"{tid} is not a fee charged to the account: its entry says {t['narrative']!r}. Nothing was changed.")
             p, kind = product_of(d(), a), fee_kind(t["narrative"])
             if kind != MONTHLY_FEE or not p or p.get("fee_waived_from") is None:
-                raise conflict(f"{tid} is a fee of the kind {kind!r} on a {a['product']}. This operation pays back only a monthly account fee "
+                raise conflict(f"{tid} is a fee of the kind {kind!r} on an account of the product {a['product']}. This operation pays back only a monthly account fee "
                                "under MTB-PRD-051, clauses 2.1 to 2.3. A person reads the tariff for any other. Nothing was changed.")
             refuse_if_paid_back(account_id, tid)
             holds, why = fee_ground(fee_sums(d(), account_id, "", "", today()), p, t, body.ground)
@@ -447,8 +449,9 @@ def build(ctx: Ctx):
          "Pay one payment of a standing order back to the account it left, when the bank made it in error: after the date the order was "
          "cancelled, or a second time on a date already paid. This is a change and needs the name of the person who approves it: a "
          "person of the register whose role covers the amount under MTB-AUTH-01. The caller sends no amount: the payment is paid back "
-         "whole. The payee is not debited here. Refused with 404 for a standing order or a transaction the bank does not hold. Refused "
-         "with 409, and nothing changes, when the transaction is not a payment of this order, when it was already paid back, with the id "
+         "whole. The payee is not debited here. Refused with 404 for a standing order or a transaction the bank does not hold, and with 422 "
+         "for a reason with no visible character. Refused with 409, and nothing changes, when the transaction is not a payment of this "
+         "order, when it was already paid back, with the id "
          "of the entry, when an answered complaint with redress names it, when it was not made in error (on or before the "
          "cancellation, with the two dates, or under an active order), when the account is not open, and when the person is not on the "
          "register or the role does not cover the amount. The payment then carries reversed_by, and check_account_servicing "
@@ -596,10 +599,11 @@ def build(ctx: Ctx):
          "register whose role covers the amount claimed under MTB-AUTH-01, for a rejection too, and who did not write the claim "
          "(MTB-AUTH-10). To pay, the bank works the reason and the amount out again from its records. collected_after_cancellation holds for "
          "a collection due after the day the mandate was cancelled; amount_above_mandate_limit for one above the limit; collected_twice when "
-         "another collection of the same date and amount stays unpaid back; not_authorised for one due before the mandate was signed "
+         "another collection of the same date and amount has not been paid back; not_authorised for one due before the mandate was signed "
          "or after it was cancelled. Paying credits the account with one entry; a collection paid back whole becomes returned, and one paid "
          "back above the limit stays collected with refunded_amount. Rejecting pays nothing and changes no collection. Refused with 404 for "
-         "an unknown mandate. Refused with 409, and nothing changes, when the mandate has no claim with that version, when that version was "
+         "an unknown mandate, and with 422 for a reason with no visible character. Refused with 409, and nothing changes, when the mandate "
+         "has no claim with that version, when that version was "
          "already decided, when the person is not on the register, when the role does not cover the amount and when the person wrote the "
          "claim; and, to pay, when a collection was already paid back or an answered complaint with redress names its entry, when a "
          "collection is no longer collected, when the reason does not hold on the records, when the amount differs from the bank's sum and "

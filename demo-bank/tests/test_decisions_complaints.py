@@ -90,7 +90,8 @@ def test_a_fee_refunded_in_account_servicing_is_not_refunded_by_a_complaint(clie
     paid = post(client, "/deposits/accounts/ACC-1009-01/fee-refunds", refund)["refund"]["transaction_id"]
     refused(client, store, SEND % "CMP-1001", BY, FEE, paid, "already reversed")
     post(client, DRAFT % "CMP-1001", response(12.0))
-    refused(client, store, SEND % "CMP-1001", BY, "USD 12.00, the amount of TXN-100901-0018, which was already paid back with " + paid)
+    said = refused(client, store, SEND % "CMP-1001", BY, "USD 12.00, the amount of TXN-100901-0019, which was already paid back with " + paid)
+    assert "TXN-100901-0018, which was already" not in said and said.count(paid) == 1, "0018 still stands: no entry names it"
     post(client, DRAFT % "CMP-1001", response(10.0))
     assert post(client, SEND % "CMP-1001", BY)["sent"]["redress_amount"] == 10.0, "a goodwill payment of another amount"
 

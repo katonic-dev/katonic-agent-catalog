@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from .. import ibanutil
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import LARGEST_AMOUNT, DraftVersion, FiniteNumber, NameOrAgent, PersonName, a_date
+from ..fields import LARGEST_AMOUNT, DraftVersion, FiniteNumber, NameOrAgent, PersonName, PlainText, ReadableText, a_date
 from ..store import now_iso
 from .authority import OWN_DRAFT_RULE, draft_named, find_staff, require, signed, wrote
 
@@ -220,13 +220,13 @@ class ChargeClaim(BaseModel):
     amount: FiniteNumber = Field(..., gt=0, le=LARGEST_AMOUNT, description="The charge to claim back, as the message gives it, for example 37.50. "
                                                                            "The bank holds it to the messages of the payment.")
     approved_by: PersonName = Field(..., description="The person who approves the claim, by name or staff id as list_bank_staff gives it.")
-    reason: str = Field(..., min_length=1, description="Why the charge is claimed back, in a sentence.")
+    reason: ReadableText = Field(..., description="Why the charge is claimed back, in a sentence.")
 
 
 class SendReply(BaseModel):
     draft_version: DraftVersion = Field(..., description="The version of the saved reply to send, as get_payment_investigation gives it.")
     sent_by: PersonName = Field(..., description="The person who sends the reply, by name or staff id as list_bank_staff gives it.")
-    note: str = Field("", description="Optional note.")
+    note: PlainText = Field("", description="Optional note.")
 
 
 class RecallBody(BaseModel):
@@ -401,7 +401,8 @@ def build(ctx: Ctx):
          "and needs the name of the person who approves it: a person of the register whose role covers the amount under "
          "MTB-AUTH-03. The claim is on the bank the payment's message names, or on the correspondent bank when the message names "
          "none, and the answer says which. It moves no money and sends nothing. Refused with 404 for an investigation the bank does "
-         "not hold and with 422 for an amount that is not a sum of money in whole cents. Refused with 409, and nothing changes, when the "
+         "not hold, and with 422 for a reason with no visible character and for an amount that is not a sum of money in whole cents. "
+         "Refused with 409, and nothing changes, when the "
          "investigation is closed, when the charge of this payment was already claimed, with the date, when no message says a "
          "charge was deducted, when the payment was sent with other charges than OUR (under SHA the beneficiary bears them, "
          "MTB-PAY-RULE-107), when the amount is not the one the message gives, with both, and when the person is not on the register or "

@@ -9,7 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, a_date
+from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, ReadableText, a_date
 from ..store import now_iso
 from .authority import draft_named, require, signed
 
@@ -42,14 +42,14 @@ class Arrangement(BaseModel):
 class Agreement(BaseModel):
     draft_version: DraftVersion = Field(..., description="The version of the saved draft that is agreed, as list_arrangement_drafts gives it.")
     agreed_by: PersonName = Field(..., description="The person who agrees the arrangement for the bank, by the name or the staff_id of list_bank_staff.")
-    reason: str = Field(..., min_length=1, description="Why the bank agrees, with the records it rests on, in a sentence.")
+    reason: ReadableText = Field(..., description="Why the bank agrees, with the records it rests on, in a sentence.")
     customer_agreed_on: str = Field(..., description="The day the customer agreed to the arrangement, YYYY-MM-DD: after the last of its "
                                                      "instalments fell due, and not after the bank's date.")
 
 
 class ArrearsCorrection(BaseModel):
     corrected_by: PersonName = Field(..., description="The person who corrects the record, by the name or the staff_id of list_bank_staff.")
-    reason: str = Field(..., min_length=1, description="What shows that the arrears on record are wrong, in a sentence.")
+    reason: ReadableText = Field(..., description="What shows that the arrears on record are wrong, in a sentence.")
 
 
 def money(x: float) -> str:
@@ -401,7 +401,8 @@ def build(ctx: Ctx):
          "arrangement for each late instalment: these are then deferred and count for no arrears, and the arrears on record are written "
          "again. A catch_up_plan writes one arrangement: its instalments stay late, and in the arrears, until they are paid. The maturity date "
          "in the loan record is not changed: the terms say how much longer the loan runs. Refused with 404 for an unknown loan. "
-         "Refused with 422 when customer_agreed_on is not a date or is after the bank's date. Refused with 409, and nothing changes, when the "
+         "Refused with 422 for a reason with no visible character, and when customer_agreed_on is not a date or is after the bank's date. "
+         "Refused with 409, and nothing changes, when the "
          "loan has no draft with that version, when that version was already agreed, when the loan is not active, when nothing is overdue, "
          "when an agreed arrangement already covers a late instalment, when the late instalments or the amount overdue differ from the "
          "draft's, when it runs longer than CR-05 allows (3 months deferred on the loan in all, 6 months for a plan), when an unallocated receipt "
@@ -499,7 +500,8 @@ def build(ctx: Ctx):
          "of the person who corrects it: under MTB-AUTH-02 the Collections team lead for a loan to a person and the Business lending manager "
          "for a loan to a company. The caller sends no figure: the bank works the arrears out from the instalments, the repayments and the "
          "agreed arrangements. What stood on record is kept in arrears_corrections of get_loan_account, with who corrected it and why. No "
-         "instalment, repayment or arrangement changes. Refused with 404 for an unknown loan. Refused with 409, and nothing changes, when the "
+         "instalment, repayment or arrangement changes. Refused with 404 for an unknown loan, and with 422 for a reason with no visible "
+         "character. Refused with 409, and nothing changes, when the "
          "record already agrees with the arrears worked out, with the figures, and when the person is not on the register or does not hold "
          "the authority.")
     def correct_loan_arrears_record(body: ArrearsCorrection, loan_id: str = loan_path):

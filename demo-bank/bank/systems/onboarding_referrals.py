@@ -3,7 +3,8 @@ Registered on the onboarding app by onboarding.build.
 
 The bank looks for a match itself, in the records of an application or of a review, so that a file or a profile that
 leaves a match out does not hide it. A match is an entry of the watchlist whose name or alias stands in the records
-together with the entry's date of birth or its identity number.
+together with the entry's date of birth, or whose identity number does, or whose name is a near spelling of the
+applicant's or the customer's own when the date of birth and the nationality agree.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from fastapi import Path
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, not_found, reg
-from ..fields import DraftVersion, PersonName
+from ..fields import DraftVersion, PersonName, ReadableText
 from ..store import now_iso
 from .authority import draft_named, require, signed
 from .screening import name_score
@@ -32,7 +33,7 @@ class ComplianceDecision(BaseModel):
         ..., description="same_person: the match is the person on the watchlist, and the application is declined. "
                          "not_the_same_person: it is somebody else, and the onboarding officer goes on with the application.")
     decided_by: PersonName = Field(..., description="The person who decides, by name or staff id as list_bank_staff gives it.")
-    reason: str = Field(..., min_length=1, description="Why, in a sentence: what agrees and what differs between the person and the entry.")
+    reason: ReadableText = Field(..., description="Why, in a sentence: what agrees and what differs between the person and the entry.")
 
 
 def _plain(text) -> str:
@@ -127,7 +128,8 @@ def register(app, ctx: Ctx) -> None:
          "Compliance, under MTB-AUTH-08, and not the person who wrote the file (MTB-AUTH-10). same_person declines the application. "
          "not_the_same_person leaves its status as it is, and the onboarding officer then decides it with decide_onboarding_application. The "
          "decision holds for the watchlist entries the file names, given in entry_ids. Nothing is sent, and the applicant is told nothing "
-         "about the reason. Refused with 404 for an unknown application, and with 409, and nothing changes, when the application is already "
+         "about the reason. Refused with 404 for an unknown application, with 422 for a reason with no visible character, and with 409, "
+         "and nothing changes, when the application is already "
          "approved or declined; when the file has no such version, or a later one is on file; when the file does not recommend "
          "refer_to_compliance; when Compliance already decided the entries it names; when the records match an entry the file does not name "
          "and the decision is not_the_same_person; and when the person is not on the register, is not the Head of Compliance or wrote the file.")

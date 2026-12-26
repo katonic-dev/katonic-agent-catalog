@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..fields import NameOrAgent
 from ..store import now_iso
+from .processing import bank_paid
 
 KEY = "cards"
 TITLE = "Cards"
@@ -108,7 +109,8 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/cards/{card_id}/disputes", "open_card_dispute", "Open a dispute (change)",
          "Open a dispute for one or more payments on a card. This is a change. Refused with 409 if a payment is already "
-         "disputed or was already refunded by a fraud case, with 404 if a payment does not belong to this card, and with 422 if "
+         "disputed, was already refunded by a fraud case or was already credited to the cardholder for a chargeback, with 404 if a payment "
+         "does not belong to this card, and with 422 if "
          "a payment is given twice. Returns the new dispute with its id.")
     def open_card_dispute(body: DisputeBody, card_id: str = card_id):
         get_or_404(card_id)
@@ -122,8 +124,9 @@ def build(ctx: Ctx):
                     raise not_found("transaction on this card", tid, "Use list_card_transactions to see valid ids.")
                 if t["disputed"]:
                     raise conflict(f"Payment {tid} is already disputed. Nothing was changed.")
-                if t["status"] == "refunded":
-                    raise conflict(f"Payment {tid} was already refunded under fraud case {t['refund']['case_id']}. Nothing was changed.")
+                paid = bank_paid(d(), tid)
+                if paid:
+                    raise conflict(f"{paid} Nothing was changed.")
                 txs.append(t)
             did = f"DSP-{st.next_number('dispute', 6002)}"
             rec = {"dispute_id": did, "card_id": card_id, "customer_id": d()["cards"][card_id]["customer_id"],
