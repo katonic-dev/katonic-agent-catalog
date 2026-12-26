@@ -74,11 +74,11 @@ DA-9 decides whether it is filed. An error, records that disagree, a rule that i
 |---|---|
 | DEC-6101 | Filed at the preference rate, 0%: customs value USD 50,250.00, duty USD 0.00, import tax USD 5,025.00. The two values on their limits do not stop it. Filed again: 409, already filed. With `rate_basis` general: 409, the preference rate is the one that applies |
 | DEC-6102 | 409, four errors named: CU-1 (terms of sale blank), CU-2 (the customs value), CU-4 (the quantity), CU-7 (no import permit) |
-| DEC-6103 | 409: CU-5, the records disagree on the gross weight; and with no heading the duty and the import tax are not worked out |
+| DEC-6103 | 409: CU-5, the records disagree on the gross weight; and with no heading declared (CU-3) the duty and the import tax cannot be told (CU-8) |
 | DEC-6104 | 422 without grounds or without a rate. With both, either rate is the supervisor's to choose: at the general rate, 10%, duty USD 3,200.00 and import tax USD 3,520.00; at the preference rate, 5%, duty USD 1,600.00 and import tax USD 3,360.00 |
 | DEC-6105 | 409: CU-7, CU-8 and CU-9, the rules are silent on TH-G770 |
 | DEC-6111 | 409: already filed, on 18 Nov 2026 |
 | DEC-6170, the first arrival | Filed at the general rate, 8%: customs value USD 37,500.00, duty USD 3,000.00, import tax USD 4,050.00 |
-| DEC-6171, the second arrival | 409: with no heading the duty and the import tax are not worked out. Grounds do not change that |
+| DEC-6171, the second arrival | 409: with no heading declared (CU-3) the duty and the import tax cannot be told (CU-8). Grounds do not change that |
 | Any of them with no check saved, or with one whose proposal is not the one the rules give | 409 (DA-3) |
 | Any of them filed by Rhea Tamsel (STF-902) | 409: she is the free zone compliance officer (DA-1) |

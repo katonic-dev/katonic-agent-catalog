@@ -135,7 +135,8 @@ def build(ctx: Ctx):
         "Zone Bonded Warehouse (WHS-41) with its stock lines, movements, count calendar and the stock rules FZ-1 to FZ-9; and "
         "the customer service guide, forty numbered sections CG-1 to CG-40. It reads the fixed register and the terminal's "
         "dangerous goods class table, and changes neither. The system does the sums: every customs value, difference, per cent, "
-        "duty, tax, weight and balance is a figure it returns. Saves are drafts. Two operations are changes, each made in the name "
+        "duty, tax, weight and balance is a figure it returns. Saves are drafts. A text that "
+        "cannot be written as UTF-8 is refused with 422. Two operations are changes, each made in the name "
         "of a member of staff: the filing of a declaration, and the decision on a recorded loss in the free zone. Nothing here "
         "changes a heading, amends a declaration, corrects a document, changes a counted balance or sends anything."))
     st = ctx.store
@@ -638,6 +639,8 @@ def build(ctx: Ctx):
             duty = m["duty"]
             if duty is None and m["proposal"] != SILENT:  # where the rules are silent, CU-8's own row says so
                 stops.append("The duty and the import tax are not worked out.")
+                stops += [f"{r['rule']}, warning: {r['sentence']}" for r in m["rows"]
+                          if r["rule"] in ("CU-3", "CU-8") and r["standing"] == "warning"]
             if stops:
                 raise decisions.refused(f"{did} is not to be filed (DA-9). {' '.join(stops)}", NOT_FILED)
 

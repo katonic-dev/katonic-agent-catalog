@@ -10,6 +10,8 @@ from port_demo.seed import build_all
 from port_demo.seed_authority import APPROVAL_LIMITS, CREDIT_LIMITS, STAFF
 from port_demo.seed_registry import named
 from port_demo.systems import decisions as dc
+from port_demo.systems.terminal_dnd import SendReply
+from port_demo.systems.terminal_shared import DraftModel
 from conftest import H, TODAY
 
 NOTHING = "Nothing was released."
@@ -86,6 +88,26 @@ def test_a_body_needs_a_name_and_reads_a_blank_text_as_none_given():
     for version in (0, -1, "one"):
         with pytest.raises(ValidationError):
             Body(decided_by="STF-905", draft_version=version)
+
+
+def models(base):
+    return {m for sub in base.__subclasses__() for m in ({sub} | models(sub))}
+
+
+def test_no_body_takes_a_text_that_cannot_be_written_as_utf_8():
+    """Half an emoji: stored, it would make every read of the record fail."""
+    bodies = {m for base in (dc.DecisionModel, DraftModel, SendReply) for m in {base} | models(base)}
+    tried = 0
+    for model in bodies:
+        for name, field in model.model_fields.items():
+            if field.annotation is str:
+                for text in ("\ud83d", "\ud83d broken", "whole \udc00"):
+                    with pytest.raises(ValidationError) as said:
+                        model(**{name: text})
+                    assert [e for e in said.value.errors() if e["loc"] == (name,) and e["type"] != "missing"], (model, name, text)
+                    tried += 1
+    assert len(bodies) > 25 and tried > 150
+    assert Body(decided_by="STF-905", note="whole \U0001f600").note == "whole \U0001f600"
 
 
 def test_a_date_is_a_day_the_calendar_has():

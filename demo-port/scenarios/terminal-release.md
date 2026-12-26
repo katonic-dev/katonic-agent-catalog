@@ -64,6 +64,7 @@ The holds and the charges:
 | HLD-5406 on RRQ-5406 | lifted on port health's reference | Lifted. Its row stays `rules silent` (CR-7) and the proposal stays the same |
 | RRQ-5403, storage | USD 239.99, then USD 0.01 with another reference | Both recorded. After the first, USD 0.01 is outstanding and still blocks release; after the second, the charge is paid in full and nothing blocks release |
 | RRQ-5403, storage | USD 240.01 | 409: more than the USD 240.00 outstanding (DA-6) |
+| RRQ-5403, storage | received on 26 Nov 2026, or on 1 Jan 0001 | 409: before 27 Nov 2026, the first day the request's records give, when its terminal handling was paid (DA-6). For any request that day is the first of the day it was asked, a hold placed and a charge paid |
 | RRQ-5403, storage | a second payment with a reference already recorded | 409: one reference is one payment, on every release request, spaces, signs and capitals aside |
 | RRQ-5405, reefer power | any amount | 409: no amount is recorded for the charge (CR-6) |
 | RRQ-5401, storage | USD 1.00 | 409: paid in full, USD 0.00 outstanding (DA-6) |

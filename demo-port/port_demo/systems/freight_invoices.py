@@ -531,27 +531,40 @@ def register(app, ctx: Ctx) -> None:
                 "message": f"Audit version {v['version']} is saved on {x['id']}. Nothing was approved, disputed or paid."}
 
     # ------------------------------------------------------------ what is paid and what is withheld (DA-7)
+    def approved_lines(x: dict) -> list | None:
+        """The lines approved on an invoice; None while it is not decided."""
+        entry = x.get("decision")
+        if not entry:  # an invoice paid in the starting data holds no decision: all of it is approved
+            return x.get("lines", []) if x.get("state") == PAID else None
+        on = {ln["line"] for ln in entry["lines"] if ln["payable"] and entry["amount_approved"]}
+        return [ln for ln in x.get("lines", []) if ln["line"] in on]
+
     def approved_elsewhere(inv: dict) -> dict:
         """The charges approved on the other invoices: (shipment, charge) -> the invoice."""
-        out = {}
-        for x in d().get("fr_carrier_invoices", {}).values():
-            if x["id"] == inv["id"]:
-                continue
-            paid = x.get("decision")  # an invoice paid in the starting data holds no decision: all of it is approved
-            on = {ln["line"] for ln in paid["lines"] if ln["payable"] and paid["amount_approved"]} if paid else \
-                 {ln["line"] for ln in x.get("lines", []) if x.get("state") == PAID}
-            out.update({(ln.get("shipment_id"), flat(ln.get("charge"))): x["id"] for ln in x.get("lines", []) if ln["line"] in on})
-        return out
+        return {(ln.get("shipment_id"), flat(ln.get("charge"))): x["id"] for x in d().get("fr_carrier_invoices", {}).values()
+                if x["id"] != inv["id"] for ln in approved_lines(x) or []}
+
+    def still_a_duplicate(p: dict) -> bool:
+        """Whether an invoice that a duplicate line repeats is not decided, or has the charge approved. Where neither holds,
+        nothing has approved the charge, and it stays payable once."""
+        for xid in p["duplicate_of"]:
+            on = approved_lines(d()["fr_carrier_invoices"][xid])
+            if on is None or any(o.get("container") == p["container"] and shipment_date(o) == p["shipment_date"]
+                                 and flat(o.get("charge")) == flat(p["charge"]) for o in on):
+                return True
+        return False
 
     def payable_of(inv: dict) -> dict:
         """Each line by its standing in the audit: paid as invoiced, paid at the amount expected, or withheld whole. A charge
-        approved on another invoice is withheld whatever the audit says of it."""
+        approved on another invoice is withheld whatever the audit says of it. A duplicate line goes by its own standing once
+        the invoice it repeats is decided without approving the charge."""
         m = audit_of(inv)
         lines, before, sentences = [], approved_elsewhere(inv), {r["item"]: r["sentence"] for r in m["rows"]}
         for p, row in zip(m["lines"], m["rows"]):  # the audit's first rows are the lines, in their order
-            pays = (p["invoiced"] if row["standing"] in PAID_AS_INVOICED else
-                    p["expected"] if row["standing"] == "overcharged" else 0.0)
             rule, standing = row["rule"], row["standing"]
+            if standing == "duplicate" and not still_a_duplicate(p):
+                rule, standing = p["rule"], p["standing"]
+            pays = p["invoiced"] if standing in PAID_AS_INVOICED else p["expected"] if standing == "overcharged" else 0.0
             other = before.get((p["shipment_id"], flat(p["charge"]))) if pays else None
             if other:
                 pays, rule, standing = 0.0, "DA-7", f"already approved on {other}"
@@ -566,6 +579,10 @@ def register(app, ctx: Ctx) -> None:
 
     def withheld_text(lines: list) -> str:
         return "; ".join(f"{x['item']}, {x['standing']}, {usd(x['withheld'])} ({x['rule']})" for x in withheld_of(lines))
+
+    def under_da_7(text: str) -> str:
+        """The rule named once, before the lines withheld, where none of them names it."""
+        return ("" if "(DA-7)" in text else " (DA-7)") + f". {text}."
 
     def not_paid_yet(inv: dict, nothing: str) -> None:
         if inv.get("state") == PAID:
@@ -607,8 +624,10 @@ def register(app, ctx: Ctx) -> None:
          "Record the decision on one carrier invoice in the name of a member of staff: approve, approve in part or dispute. The "
          "system works out the amounts under DA-7 and no amount is sent: a line as expected, within the tolerance or "
          "undercharged is payable as invoiced, a line overcharged at the amount expected, and every other line is withheld, as is "
-         "a charge of a shipment already approved on another invoice. An "
-         "approval approves the amount payable; a dispute approves nothing. The decision is kept on the invoice with every line, "
+         "a charge of a shipment already approved on another invoice. A duplicate is withheld on both invoices until one of them "
+         "is decided; where that decision does not approve the charge, as a dispute does not, the line on the other is payable by "
+         "its own standing. An approval approves the amount payable; a dispute approves nothing. "
+         "The decision is kept on the invoice with every line, "
          "the person, the role, the date, the version of the saved audit it rests on and, when the latest saved query is on the "
          "lines withheld, the version of that query. It pays nothing and sends the carrier nothing. An id not held, of the "
          "invoice or of the member of staff, answers 404. Refused with 409 when the person is neither the freight payables "
@@ -629,14 +648,15 @@ def register(app, ctx: Ctx) -> None:
             held_back = withheld_of(now["lines"])
             if body.decision == "approve" and held_back:
                 raise dc.refused(f"{x['id']} is not approved whole: {usd(now['amount_withheld'])} of "
-                                 f"{usd(now['amount_invoiced'])} is withheld. {withheld_text(now['lines'])} (DA-7).", NOT_DECIDED)
+                                 f"{usd(now['amount_invoiced'])} is withheld{under_da_7(withheld_text(now['lines']))}",
+                                 NOT_DECIDED)
             if body.decision != "approve" and not held_back:
                 raise dc.refused(f"No line of {x['id']} is withheld: the whole {usd(now['amount_invoiced'])} is payable, and "
                                  f"there is no part to {'leave out' if body.decision == IN_PART else 'dispute'} (DA-7).",
                                  NOT_DECIDED)
             if body.decision == IN_PART and not now["amount_payable"]:
                 raise dc.refused(f"No line of {x['id']} is payable: all of {usd(now['amount_invoiced'])} is withheld, and there "
-                                 f"is no part to approve. {withheld_text(now['lines'])} (DA-7).", NOT_DECIDED)
+                                 f"is no part to approve{under_da_7(withheld_text(now['lines']))}", NOT_DECIDED)
             if body.decision != "dispute":
                 dc.within_authority(person, now["amount_payable"], APPROVAL_LIMITS, "DA-8", NOT_DECIDED)
                 approved = now["amount_payable"]

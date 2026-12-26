@@ -102,7 +102,8 @@ def build(ctx: Ctx):
         "records with the drivers' logs, licences and medical certificates, the vehicle inspections and defects, and the fleet "
         "rules FL-1 to FL-9. It reads the fixed register and the terminal's containers, dangerous goods declarations and class "
         "table, and changes neither. The system does the sums: every hour late, count, amount, variance, tolerance, minute and "
-        "driving total is a figure it returns. Saves are drafts. Five operations are changes, each made in the name "
+        "driving total is a figure it returns. Saves are drafts. A text that cannot be written as UTF-8 is refused with 422. "
+        "Five operations are changes, each made in the name "
         "of a member of staff: the decision on a carrier invoice and its payment, the settlement of a delivery dispute, the "
         "dispatch or stand down on a duty record, and the decision on a reefer shipment's goods. Nothing here reroutes a "
         "shipment, opens a claim, credits a customer, swaps a vehicle or tells a customer anything."))

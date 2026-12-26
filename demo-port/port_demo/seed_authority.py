@@ -68,14 +68,16 @@ DECISION_RULES = [
                             "terminal's own check record. The lift is not before the hold was placed and not after the "
                             "operator date."),
     ("DA-6", ("terminal",), "A payment on a container's charge is at most what is outstanding on that charge. One payment "
-                            "reference is recorded once."),
+                            "reference is recorded once. The payment is not before the first day the request's records "
+                            "give and not after the operator date."),
     ("DA-7", ("freight",), "A carrier is paid the lines the audit supports. A line as expected, within the tolerance or "
                            "undercharged is paid at the amount invoiced; a line overcharged is paid at the amount expected; every "
                            "other line is withheld. A charge of a shipment that is approved on another invoice is not "
-                           "paid again: it is withheld."),
+                           "paid again: it is withheld. A duplicate is withheld until the invoice it repeats is decided; "
+                           "where that decision does not approve the charge, the line is paid by its own standing."),
     ("DA-8", ("freight",), f"The freight payables officer approves a carrier invoice up to {usd(APPROVAL_LIMITS[PAYABLES_OFFICER])}, "
-                           "exactly that included; the freight finance manager approves any amount. Whoever approved an invoice "
-                           "does not pay it."),
+                           "exactly that included; the freight finance manager approves any amount. Only an approved invoice "
+                           "is paid, at the amount approved. Whoever approved an invoice does not pay it."),
     ("DA-9", ("customs",), "An import declaration is filed with no error, no disagreement between the records and its duty worked "
                            "out. With a warning, the customs broker supervisor gives grounds and, where the duty is worked out at "
                           "two rates, names the rate."),
@@ -91,8 +93,8 @@ DECISION_RULES = [
                             "Where the product sheet holds no limit, the quality manager gives grounds."),
     ("DA-14", ("terminal",), "A demurrage or detention invoice is corrected to the system's figure when the records give one "
                              "figure, below the invoice. The commercial officer credits up to "
-                             f"{usd(CREDIT_LIMITS[COMMERCIAL_OFFICER])}, exactly that included; the commercial manager credits "
-                             "any amount."),
+                             f"{usd(CREDIT_LIMITS[COMMERCIAL_OFFICER])}, exactly that included, on the "
+                             "commercial manager's behalf; the commercial manager credits any amount."),
 ]
 
 

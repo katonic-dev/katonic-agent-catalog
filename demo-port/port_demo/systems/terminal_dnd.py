@@ -26,7 +26,7 @@ from ..seed_registry import named, read_container_number
 from ..seed_terminal_dnd import DEMURRAGE_TARIFF, DETENTION_TARIFF, contract_of
 from ..store import now_iso
 from . import decisions as dc
-from .terminal_shared import DraftModel, at_text, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, visible
+from .terminal_shared import DraftModel, at_text, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, visible, writable
 
 DRAFTS = {"review_drafts": "dispute_reviews"}
 MARK = Literal["as invoiced", "differs from the invoice", "not counted", "claim matches", "claim does not match", "disagree",
@@ -83,6 +83,11 @@ class SendReply(ForgivingModel):
     draft_version: int | None = Field(None, ge=1, description="The version of the saved draft to send. Leave empty for the latest "
                                                               "saved version.")
     approval_note: str = Field("", description="The commercial manager's note from the approval. May be left empty.")
+
+    @field_validator("*")
+    @classmethod
+    def _can_be_written(cls, value):
+        return writable(value)
 
     @field_validator("sent_by")
     @classmethod
@@ -544,8 +549,9 @@ def register(app, ctx: Ctx) -> None:
          "name of a member of staff, not for an agent. The caller types no amount: the system writes its own chargeable days and "
          "amounts on the invoice's lines and its own total, keeps the invoice as it was under invoice_as_first_issued, and writes "
          "under correction the credit, the reason, who corrected it, the role, the date and the version of the saved review it "
-         "rests on. The commercial officer credits up to USD 500.00 on a case, exactly that included; the commercial manager "
-         "credits any amount (DA-14). It sends nothing to the customer. Refused with 404 when the case or the member of staff is "
+         "rests on. The commercial officer credits up to USD 500.00 on a case, exactly that included, on the commercial "
+         "manager's behalf; the commercial manager credits any amount (DA-14). "
+         "It sends nothing to the customer. Refused with 404 when the case or the member of staff is "
          "not held. Refused with 409, and nothing changed: the person holds neither role (DA-1); the invoice is already corrected "
          "(DA-2); no review is saved, the version named is not saved, or its proposal is not the one the rules give at that moment "
          "(DA-3); the contract says nothing about a public holiday in the days (DD-5); the system's figure is above the invoice (DD-9); the "

@@ -307,6 +307,17 @@ def test_who_may_and_on_which_draft(client, store, ident, person, body):
     assert change(client, ident.lower(), person, draft_version=2, **body)["applied"] is True
 
 
+def test_the_descriptions_name_the_decision_and_who_makes_a_change(client):
+    doc = call(client, "GET", "/openapi.json")
+    assert "once the call is cleared or returned, the decision" in doc["paths"]["/vessel-calls"]["get"]["description"]
+    about = doc["info"]["description"]
+    assert "Six name a member of staff by id" in about and "send_dispute_reply records the reply under the name given" in about
+    rules = {r["id"]: r["text"] for r in call(client, "GET", "/decision-rules")["items"]}
+    assert "on the commercial manager's behalf" in rules["DA-14"]  # DD-9: a credit is the commercial manager's
+    rules = {r["id"]: r["text"] for r in client.get("/freight/decision-rules", headers=H).json()["items"]}
+    assert "Only an approved invoice is paid, at the amount approved." in rules["DA-8"]
+
+
 def test_the_same_changes_over_mcp(client, store):
     def tool(name, arguments):
         r = client.post("/terminal/mcp", headers=H, json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
