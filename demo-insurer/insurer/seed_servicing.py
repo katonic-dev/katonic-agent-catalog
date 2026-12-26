@@ -23,7 +23,7 @@ from decimal import Decimal
 from .seed_claim_money import money_id, payments_that_pay
 from .seed_producers import BROKERS, book_of_producer, broker_of
 from .seed_policy import (accommodation_limit, accommodation_share_in_words, annual_premium, cover_on, d_ago, d_ahead, endorsement_premiums, endorsements_that_change,
-                          interested_parties, long_date, overtaken, return_premium, schedule_on, told_to)
+                          long_date, overtaken, parties_of_the_cancellation_made, parties_to_tell, return_premium, schedule_on, told_to)
 
 BACKDATING_DAYS = 14
 SUM_INSURED_INCREASE_PERCENT = 20.0
@@ -346,7 +346,17 @@ def premium_pro_rata(policy: dict, present_annual: float, new_annual: float, eff
             "working": working, "note": note}
 
 
-def return_premium_on_cancellation(policy: dict, annual: float, cancel_on_iso: str, open_claims: list) -> dict:
+def parties_of_a_cancellation(data: dict, policy: dict, last_day_of_cover: str | None, today_iso: str) -> list[str]:
+    """A lender or another party who must be told of a cancellation, as the policy system's cancellation names them
+    (interested_parties of the policy system gives the rule). The day a customer asks for is the last day of cover, and the
+    cancellation would be made on the insurer date. A request that names no date reads only the schedule on the insurer
+    date. A policy cancelled already gives the list of the cancellation that was made, read from its transaction."""
+    if policy["status"] == "cancelled":
+        return parties_of_the_cancellation_made(data["policy_transactions"], policy)
+    return parties_to_tell(policy, last_day_of_cover, today_iso)
+
+
+def return_premium_on_cancellation(policy: dict, annual: float, cancel_on_iso: str, open_claims: list, *, parties: list[str]) -> dict:
     """A customer asks to cancel "on" a day and keeps cover to the end of it. The policy system records a cancellation by
     its first day without cover, so the same cancellation is the next day there: policy_system_cancellation_date. Counted
     that way the two systems return the premium of the same days. Where an endorsement moved the premium in the period the
@@ -354,16 +364,13 @@ def return_premium_on_cancellation(policy: dict, annual: float, cancel_on_iso: s
 
     Nothing is worked out for a policy that is not in force: one cancelled already, or one that lapsed at the end of its
     period. The last day of the period is the expiry of the policy, not a cancellation: nothing is returned and the policy
-    system has no date for it."""
+    system has no date for it.
+
+    parties is the list of parties_of_a_cancellation for the same policy and day: a lender or another party who must be
+    told. It goes on every answer, worked out or not, and the note of a return premium says that the party must be told."""
     start, end = policy["period_start"], policy["period_end"]
-    # A lender or another party the schedule names, as the policy system's cancellation names it, on every answer. The day
-    # asked for is the last day of cover. A policy cancelled already gives the list of the cancellation that was made.
-    if policy["status"] == "cancelled":
-        parties = interested_parties(policy, policy["cancelled_on"])
-    else:
-        parties = list(schedule_on(policy, cancel_on_iso).get("interested_parties", []))
     base = {"worked_out": False, "kind": "not_worked_out", "amount": None, "present_annual_premium": annual, "new_annual_premium": None,
-            "currency": C.currency, "interested_parties_to_notify": parties}
+            "currency": C.currency, "interested_parties_to_notify": list(parties)}
     if policy["status"] == "cancelled":
         return {**base, "working": "", "note": f"{policy['policy_id']} is cancelled already, with effect from "
                                                f"{long_date(policy['cancelled_on'])}. The return premium of that cancellation is on its "
@@ -526,6 +533,7 @@ NO_EFFECTIVE_DATE = "The request names no effective date, so the change cannot b
 def _not_measured(change: dict, data: dict, today_iso: str) -> dict:
     """A change request with no effective date: no rule, no sum and no gap can be measured until the requester gives one."""
     pid = change["policy_id"]
+    p, _held = find_policy(data, pid)
     stands = policy_as_it_stands(data, pid, today_iso, today_iso)
     claims = claims_on_policy(data, pid)
     rules = [{"rule_id": r, "heading": SERVICING_RULES[r]["heading"], "applies": False, "measured": "", "limit": "", "sends_to": "",
@@ -540,7 +548,7 @@ def _not_measured(change: dict, data: dict, today_iso: str) -> dict:
             "premium_adjustment": {"worked_out": False, "kind": "not_worked_out", "amount": None,
                                    "present_annual_premium": stands["annual_premium"], "new_annual_premium": None, "currency": C.currency,
                                    "working": "", "note": "The request names no effective date, so no adjustment is worked out.",
-                                   **({"interested_parties_to_notify": list(stands.get("interested_parties") or [])}
+                                   **({"interested_parties_to_notify": parties_of_a_cancellation(data, p, None, today_iso)}
                                       if change["change_type"] == "cancellation" else {})},
             "gap_in_cover": {"checked": False, "gap_in_cover": None, "days_without_cover": None, "cover_ends_on": None,
                              "new_cover_starts_on": None, "sentence": "The request names no effective date, so no gap can be measured."},
@@ -645,7 +653,8 @@ def measure_change(change: dict, data: dict, today_iso: str) -> dict:
     # premium adjustment (SR-6)
     rating = change.get("rating")
     if kind == "cancellation":
-        premium = return_premium_on_cancellation(p, annual, det["cancel_on"], open_claims)
+        premium = return_premium_on_cancellation(p, annual, det["cancel_on"], open_claims,
+                                                 parties=parties_of_a_cancellation(data, p, det["cancel_on"], today_iso))
     elif kind == "address" and same_area:
         premium = premium_pro_rata(p, annual, annual, eff)
         if premium["worked_out"]:   # otherwise its note says why nothing was worked out
