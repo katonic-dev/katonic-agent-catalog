@@ -462,12 +462,14 @@ def build(ctx: Ctx):
          "Cancel the policy of an open delinquency for non-payment. This is a change and needs the name of the billing "
          "supervisor. The policy is cancelled in the policy system with effect from the cancellation date in the notice, pro "
          "rata, a cancellation transaction is added to the policy, the invoices that fall due on or after that date are void, "
-         "and the delinquency ends as policy_cancelled (BR-7). When the schedule on the last day of cover names an interested party, such as a lender, "
-         "the answer and the transaction list it in `interested_parties_to_notify`: that party must be told of the "
-         "cancellation. The company holds no notice period for such a party and records no notice to it, in the notice of "
-         "cancellation or after. Refused with 409, with the measure in a sentence, when the rules "
-         "do not give cancellation as the next step: no notice of cancellation, a cancellation date still to come, nothing past "
-         "due any more, or money held unapplied that covers what is past due.")
+         "and the delinquency ends as policy_cancelled (BR-7). When the schedule names an interested party, such as a "
+         "lender, on the last day of cover or on the day this cancellation is made, the answer and the transaction list it "
+         "in `interested_parties_to_notify`, as the policy system's cancellation lists it: that party must be told of the "
+         "cancellation. So a party an endorsement added after the cancellation date in the notice is named too, when the "
+         "schedule names it on the day this cancellation is made. The company holds no notice period for such a party and "
+         "records no notice to it, in the notice of cancellation or after. Refused with 409, with the measure in a "
+         "sentence, when the rules do not give cancellation as the next step: no notice of cancellation, a cancellation "
+         "date still to come, nothing past due any more, or money held unapplied that covers what is past due.")
     def cancel_policy_for_non_payment(body: CancelForNonPayment, delinquency_id: str = dlq_p):
         q = delinquency_or_404(delinquency_id)
         m = measure_delinquency(d(), q, today())

@@ -141,9 +141,15 @@ def build(ctx: Ctx):
     @reg(app, "get", "/transactions/{transaction_id}", "get_policy_transaction", "Get one transaction on a policy",
          "Read one transaction on a policy in full: the policy, the type, the status, the effective date, the date it was "
          "created, the premium change and the annual premium after it, the reason, who asked for it (the insured or the "
-         "insurer), for a cancellation the refund method (pro_rata, short_rate or flat), a note in a sentence, and who made it. The "
-         "cancellation of a policy whose schedule names an interested party, such as a lender, also carries "
-         "`interested_parties_to_notify`, the parties who must be told of it; no other transaction has that key.")
+         "insurer), for a cancellation the refund method (pro_rata, short_rate or flat), a note in a sentence, and who made it. "
+         "The cancellation of a policy that names an interested party, such as a lender, on its last day of cover or on the day "
+         "the cancellation was made also carries `interested_parties_to_notify`, the parties who must be told of it; for a "
+         "cancellation from the first day of the period the schedule as issued, with the endorsements dated on that day, is "
+         "read in place of the last day of cover, and a policy that had not started on the day the cancellation was made is "
+         "read as issued for that day too. No other transaction has that key, and a cancellation without it named nobody. It is "
+         "the record of who was to be told: for a policy cancelled already, read the list here and not from the schedule. The "
+         "schedule of a cancelled policy on a date holds only the endorsements in effect on that date and leaves out every "
+         "endorsement the cancellation overtook, so it can lack a party the list names or show a party the list does not name.")
     def get_policy_transaction(transaction_id: str = Path(..., description="Transaction id, for example PTX-5001.")):
         t = d()["policy_transactions"].get(transaction_id)
         if not t:
@@ -177,13 +183,21 @@ def build(ctx: Ctx):
          "short_rate keeps 10 percent of the unearned premium of the cover that ran, and leaves out of that the premium, added "
          "or returned, of an endorsement that had not started by the cancellation date (no return premium is below zero, so "
          "a reduction that had not started and returns more than that 90 percent gives 0.00); flat cancels from the first day "
-         "and returns everything charged for the period. The answer "
-         "gives the working, line by line. It is the premium for the period, not what the policyholder has paid: the billing "
-         "system holds that. It saves nothing and changes nothing. `interested_parties_to_notify` lists a lender or another "
-         "party the schedule names on the last day of cover, who must be told of the cancellation: it is empty for most "
-         "policies. An endorsement dated on the cancellation date never takes effect, so it changes nobody on the list; a "
-         "cancellation from the first day of the period reads the schedule at the start of the period. The company holds no "
-         "notice period for such a party and records no notice to it. Refused with 409 "
+         "and returns everything charged for the period. The answer gives the working, line by line. It is the premium for the "
+         "period, not what the policyholder has paid: the billing system holds that. It saves nothing and changes nothing. "
+         "`interested_parties_to_notify` lists every lender or other party who must be told of the cancellation, each once: "
+         "first the parties the schedule names on the last day of cover, then any other party the schedule names on the day "
+         "the cancellation is made, which for this answer is the insurer date. So a cancellation dated back to before an "
+         "endorsement added a party still names that party when the schedule names it on the day the cancellation is made, and "
+         "a party named on the last day of cover stays on the list whatever a later endorsement says. A cancellation from the "
+         "first day of the period has no day of cover: in place of the last day of cover it reads the schedule as issued, with "
+         "the endorsements dated on that first day, and a policy that has not started on the day the cancellation is made is "
+         "read as issued for that day too. These two schedules decide the list. A party that neither of them names is not "
+         "listed, even one the schedule named between them, and an endorsement in effect in neither of them changes nobody on "
+         "the list. The list is empty for most policies. Once the policy is cancelled its schedule can differ from the list: "
+         "the schedule on a date holds only the endorsements in effect on that date, and the cancellation overtakes an "
+         "endorsement dated on or after its date. The schedule can lack a party the list names or show a party the list does "
+         "not name. The company holds no notice period for such a party and records no notice to it. Refused with 409 "
          "when the policy is not in force (cancelled already: the return premium of that cancellation is on its transaction; "
          "or lapsed: its period ran to its end, so there is no cancellation), when the date is outside the policy period, when "
          "flat is asked for any day but the first, or when short_rate is asked for the first day, on which nothing is earned "
@@ -201,18 +215,23 @@ def build(ctx: Ctx):
                            "person to decide: no rule measures the lapse. The servicing rules still apply to the request "
                            "(SR-1 for its date, SR-4 for an open claim). Nothing was worked out.")
         effective_or_422(p, effective_date, refund_method)
+        made_on = ctx.settings.insurer_today.isoformat()   # a cancellation asked about now would be made on the insurer date
         return {"policy_id": policy_id, "effective_date": effective_date, "currency": C.currency,
                 **return_premium(p, effective_date, refund_method),
-                "interested_parties_to_notify": interested_parties(p, effective_date), "saved": False}
+                "interested_parties_to_notify": interested_parties(p, effective_date, made_on), "saved": False}
 
     @reg(app, "post", "/policies/{policy_id}/cancel", "cancel_policy", "Cancel a policy (change)",
          "Cancel a policy that is in force. This is a change and needs the name of the person who cancels it. It sets the policy "
          "to cancelled from the effective date, adds a cancellation transaction with the reason, who asked for it, the refund "
          "method and the return premium, and makes void the unpaid invoices of the billing system that fall due on or after that "
-         "date. When the schedule on the last day of cover (for a cancellation from the first day of the period, the schedule at "
-         "the start of the period) names an interested party, such as a lender, the answer and the transaction list it in "
-         "`interested_parties_to_notify`: that party must be told of the cancellation. The company holds no notice period for "
-         "such a party and records no notice to it: the cancellation takes effect on its date. Refused with 409 when the policy "
+         "date. When the schedule names an interested party, such as a lender, on the last day of cover or on the "
+         "day the cancellation is made, the answer and the transaction list it in `interested_parties_to_notify`: "
+         "that party must be told of the cancellation. So a cancellation dated back to before an endorsement added a "
+         "party still names that party when the schedule names it on the day the cancellation is made. A "
+         "cancellation from the first day of the period reads, in place of the last day of cover, the schedule as "
+         "issued, with the endorsements dated on that first day. `calculate_cancellation_figures` gives the rule in "
+         "full and, asked on the same day, the same list. The company holds no notice period for such a party and "
+         "records no notice to it: the cancellation takes effect on its date. Refused with 409 when the policy "
          "is not in force, when the date is outside the policy period, when flat is asked for any day but the first, when short_rate "
          "is asked for the first day or for a cancellation the insurer makes (the source is insurer, or the reason is "
          "non_payment, underwriting_reasons or misrepresentation: a short rate is kept only when the policyholder cancels), "
