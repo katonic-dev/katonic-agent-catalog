@@ -91,7 +91,7 @@ From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held 
 
 Answered:
 
-- Company connected, missed call-backs, with a past plan for the same control that held
+- Company connected, call-backs made to the wrong number, with a past plan for the same control that held
 - Company connected, missed press maintenance, with a past plan for the same control
 - Company connected, forklift licences past renewal
 - Company connected, time sheet corrections keyed and approved by one person

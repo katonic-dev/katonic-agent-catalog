@@ -2,7 +2,8 @@
 remediation plans RXPP-1 to RXPP-6 (each for a control, with its action, the evidence that showed it done, and whether
 the finding stayed closed), and the plan requests RXIR-9501 to RXIR-9505, each for an open issue with the notes of how it
 arose. An issue the tracker holds is named by its id. An audit finding with its management response on file has its action
-agreed, so no plan is asked for it.
+agreed, so no plan is asked for its matter, under the finding's id or an issue's: RXJ-2 is the matter of the finding
+RXF-7101. A past plan that held is of a matter no other record raises again.
 
 When an issue is raised against a control, its owner writes a remediation plan. Issue Remediation Plan Draft has a
 model pick the note that says why the issue arose and, from past plans for similar findings, the action and the
@@ -30,20 +31,20 @@ TOPICS = {"RXC-2": "payments", "RXC-12": "payroll", "RXC-14": "maintenance", "RX
           "RXC-10": "pricing", "RXC-1": "payments"}
 # past plan, control, finding, outcome, action words, evidence words
 PAST = [
-    ("RXPP-1", "RXC-2", "Call-backs missed while the team lead was away", "stayed closed",
-     "Add the call-back step to the cover checklist and brief every cover clerk on recording it.",
-     "Twelve weeks of call-back records with no change left unrecorded."),
+    ("RXPP-1", "RXC-2", "Urgent bank detail changes confirmed on a number from an email", "stayed closed",
+     "Show the number held in the vendor master on the urgent change form, and refuse a form with any other number.",
+     "Twelve weeks of call-back records, each to the number held in the vendor master."),
     ("RXPP-2", "RXC-1", "Invoices paid before the goods receipt was matched", "raised again",
      "Remind the accounts payable team by email that every invoice needs a matched receipt.",
      "The email reminder sent to the accounts payable team."),
     ("RXPP-3", "RXC-14", "Maintenance tasks of press 4 missed in two months", "stayed closed",
      "Move a missed maintenance task to the next shift, with the press stopped until it is done.",
      "The maintenance log showing each missed task done within one shift, for three months."),
-    ("RXPP-4", "RXC-8", "Forklift licences expired before renewal", "stayed closed",
+    ("RXPP-4", "RXC-8", "Forklift licences at the second warehouse expired before renewal", "stayed closed",
      "Set a reminder in the HR system 60 days before each licence expires, sent to the driver and the manager.",
      "The reminder report, and every licence renewed before it expired for three months."),
-    ("RXPP-5", "RXC-12", "Payroll changes keyed and approved by one person", "stayed closed",
-     "Remove the approval role from anyone who keys payroll changes, and report monthly on anyone holding both.",
+    ("RXPP-5", "RXC-12", "Expense claims keyed and approved by one person", "stayed closed",
+     "Remove the approval role from anyone who keys expense claims, and report monthly on anyone holding both.",
      "The role listing showing no person holds both roles, and three monthly reports."),
     ("RXPP-6", "RXC-7", "Batches dispatched before final inspection", "stayed closed",
      "Block dispatch in the warehouse system until the inspector's release is recorded.",
@@ -51,9 +52,9 @@ PAST = [
 ]
 # request, raised as, control, title, owner, opened (days ago), notes (words)
 REQUESTS = [
-    ("RXIR-9501", "RXJ-2", "RXC-2", "No call-back record for two bank detail changes", "EMP-3006", 44,
-     ["The two changes were made while the team lead was on leave, and the cover clerk did not know the call-back had to "
-      "be recorded.", "Both suppliers confirmed the new bank details were genuine."]),
+    ("RXIR-9501", None, "RXC-2", "Two call-backs made to the number given in the request", "EMP-3006", 44,
+     ["The standard change form does not show the number held in the vendor master, so the clerk rang the number given in "
+      "the request.", "Both suppliers confirmed the new bank details were genuine."]),
     ("RXIR-9502", "RXJ-1", "RXC-14", "Planned maintenance of press 2 not done in the month", "EMP-3030", 30,
      ["The maintenance slot of press 2 was given to a rush order, and nobody moved the task to another shift.",
       "Press 2 ran without fault through the month."]),
