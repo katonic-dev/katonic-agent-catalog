@@ -142,11 +142,23 @@ def test_a_finding_blocks_only_when_it_names_the_line_and_another_category(clien
 
 
 @pytest.mark.parametrize("line, kept", [
-    (1, 1), (2, 2), ("1", 1), (" 2\u00a0", 2), (None, None), ("無", None), *((blank, None) for blank in BLANKS)])
+    (1, 1), (2, 2), ("1", 1), (" 2\u00a0", 2), ("1\n", 1), (None, None), ("無", None), (" 無 ", None), *((blank, None) for blank in BLANKS)])
 def test_the_line_of_a_finding_is_kept_as_a_number_or_as_nothing(client, line, kept):
     reviewed(client, "FYD-5101", [finding("FYD-5101", line=line)])
     held_line = read(client, path("FYD-5101", "reviews"))["items"][0]["findings"][0]["line"]
     assert held_line == kept and type(held_line) is type(kept)
+
+
+def test_the_field_the_decision_and_the_refusal_say_in_full_which_lines_are_taken(client, store):
+    document = read(client, "/finance/openapi.json")
+    field = document["components"]["schemas"]["ReviewFinding"]["properties"]["line"]["description"]
+    assert "文字前後的空白不計" in field and "空白文字和「無」視為 null" in field
+    says = {op["operationId"]: op["description"] for ops in document["paths"].values() for op in ops.values()}
+    assert "既不是報銷單的行號，也不是 null、空白或「無」" in says["decide_expense_claim"]
+    body = {"rows": [{"item": "第1行", "what_the_records_show": "一致。", "mark": "符合制度"}], "proposal": CLEAN,
+            "findings": [finding("FYD-5101", line="1、2")]}
+    refused(client, store, path("FYD-5101", "reviews"), body, 422,
+            "行號應為1至100的整數，例如 1；一項發現只寫一個行號，涉及兩行的寫成兩項發現；與任何一行都無關時為 null")
 
 
 def test_a_finding_without_a_line_concerns_no_line(client):

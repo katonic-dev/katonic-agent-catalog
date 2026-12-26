@@ -92,7 +92,8 @@ def finding_line(value) -> int | None:
     if value is None:
         return None
     if type(value) is not int or not 1 <= value <= MOST_LINES:
-        raise ValueError(f"行號應為1至{MOST_LINES}的整數，一項發現只寫一行，例如 1；與任何一行都無關時為 null")
+        raise ValueError(f"行號應為1至{MOST_LINES}的整數，例如 1；一項發現只寫一個行號，涉及兩行的寫成兩項發現；"
+                         "與任何一行都無關時為 null")
     return value
 
 
@@ -106,7 +107,7 @@ class ReviewFinding(TrimmedModel):
     finding: str = Field(..., min_length=1, description="閱讀者對這段文字所示內容的說明。")
     line: FindingLine = Field(None, description=(
         "這段文字涉及的一行明細的行號，整數，例如 1。涉及兩行的，寫成兩項發現。與任何一行都無關時，以及文中指令，為 null 或不寫。"
-        "只含這個整數的半形數字文字，例如 \"1\"，視為該數字；空白文字和「無」視為 null。其他寫法一律不接受。"))
+        "只含這個整數的半形數字文字，例如 \"1\"，視為該數字；空白文字和「無」視為 null；文字前後的空白不計。其他寫法一律不接受。"))
     category: str = Field("", description=(
         "閱讀者判斷文字所支持的費用類別，取" + "、".join(CATEGORIES) + "或「無法判斷」之一；不是對某一行的判斷時留空。"))
 
@@ -451,7 +452,7 @@ def build(ctx: Ctx):
 
     def unusable_lines(c, version) -> list:
         """The findings of this version whose line is neither a line of the claim nor empty, one sentence for each. The
-        save keeps none; a version held in the data can carry a text there, and no line is read out of a text."""
+        save keeps none; a version held in the data can carry another text there."""
         out = []
         for n, f in enumerate(version.get("findings") or [], start=1):
             try:
@@ -697,7 +698,7 @@ def build(ctx: Ctx):
          "以一名員工的名義核准或退回一份待審核的報銷單。outcome 為核准時狀態改為已核准，為退回時改為已退回；決定連同決定人、"
          "公司日期、所依據的審核意見版本和理由一起保留。系統不採信審核意見的結論，會重新衡量每一行。它不入帳，也不付款。"
          "以下情形返回 409：報銷單的狀態不是待審核；沒有該版本的審核意見，或該版本儲存於重新提交之前（FYC-4）；"
-         "該版本有發現的 line 是報銷單行號以外的文字或數字，須重新儲存審核意見；"
+         "該版本有發現的 line 既不是報銷單的行號，也不是 null、空白或「無」，須重新儲存審核意見；"
          "核准時，任何一行不符合制度、有重複的發票號碼（已退回的其他報銷單不計入）、發票所載買受人統一編號不是費用歸屬公司的統一編號，或該版本的發現"
          "所判斷的類別與該行申報的不同（FYC-1）；核准時，決定人不是核決層級的人，或報銷人為總經理（FYR-7、FYC-2，報銷人即為該層級"
          "的人時由其主管核准）；退回時，決定人是報銷人，或既不是核准人也不是財務部人員，或有重複發票號碼而決定人不是財務部經理"
