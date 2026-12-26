@@ -17,9 +17,9 @@ FIRST_DAY, LAST_DAY = date(2026, 12, 25), date(2028, 12, 31)
 
 
 @contextmanager
-def company_on(day: str):
+def company_on(day: str, **env):
     """A client and the store of a company whose date is this day."""
-    app = create_app(make_env(CHINA_TODAY=day))
+    app = create_app(make_env(CHINA_TODAY=day, **env))
     with TestClient(app) as client:
         yield client, app.state.ctx.store
 

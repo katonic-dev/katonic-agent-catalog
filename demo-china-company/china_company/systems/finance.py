@@ -25,16 +25,16 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Literal
 
 from fastapi import HTTPException, Path, Query
-from pydantic import Field, field_validator
+from pydantic import BeforeValidator, Field, field_validator
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import cn_date, cn_time, yuan
 from ..seed_finance import (ACCOUNT_OF, CATEGORIES, DETAIL_OF, DRAFTS_FIELD, ENTITY_TAX, MANAGER, OWED, RUNNING,
                             STAFF)
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .action_shared import (BODY_CAUSES, GENERAL_OFFICE, NOTHING_CHANGED, PERSON_CAUSES, VERSION_CAUSES, Note,
-                            StaffId, Version, applied, called, done_by, entries, head_of, is_of, keep, latest_or_409,
-                            note_reasons, refusal, refuse_if, staff_or_404)
+from .action_shared import (BODY_CAUSES, GENERAL_OFFICE, NOTHING_CHANGED, NOTHING_SAVED, PERSON_CAUSES, VERSION_CAUSES,
+                            Note, StaffId, Version, applied, called, done_by, entries, head_of, is_of, keep,
+                            latest_or_409, note_reasons, refusal, refuse_if, staff_or_404, visible)
 from .text_shared import KEEPS_INDENT, TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "finance"
@@ -69,7 +69,8 @@ FINANCE = "LCD-5"
 FIRST_VOUCHER = 5301
 WHAT = "审核意见"
 UNSURE = ("", "无", "-", "无法判断")   # a finding with one of these judges no category
-NUMERALS = str.maketrans("一二三四五六七八九", "123456789")
+MOST_LINES = 100   # the largest line number a finding can name
+NO_LINE = "无"      # with a blank text, what a finding that concerns no line may hold in place of null
 
 
 class ReviewRow(TrimmedModel):
@@ -87,12 +88,34 @@ class ReviewRow(TrimmedModel):
         return clean_choice(value, MARKS)
 
 
+def finding_line(value) -> int | None:
+    """The line of a finding: an integer from 1, or a text that holds only that integer in digits, gives the number;
+    null, a blank text and 无 give None, for no line. Anything else is a ValueError."""
+    if isinstance(value, str):
+        value = visible(value)
+        if value in ("", NO_LINE):
+            return None
+        value = int(value) if re.fullmatch("[1-9][0-9]{0,2}", value) else value
+    if value is None:
+        return None
+    if type(value) is not int or not 1 <= value <= MOST_LINES:
+        raise ValueError(f"行号应为1至{MOST_LINES}的整数，例如 1；一项发现只写一个行号，涉及两行的写成两项发现；"
+                         "与任何一行都无关时为 null")
+    return value
+
+
+FindingLine = Annotated[int | None, Field(ge=1, le=MOST_LINES), BeforeValidator(finding_line)]
+
+
 class ReviewFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="发现所依据的记录编号，例如报销单编号 BXD-5101。")
     quote: str = Field(..., min_length=1, description="该记录中发现所依据的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="标记，取以下之一：" + "、".join(FINDING_MARKS) + "。")
     finding: str = Field(..., min_length=1, description="阅读者对这段文字所示内容的说明。")
-    line: str = Field("", description="这段文字涉及的明细行号，例如 1；与任何一行都无关时写“无”。文中指令留空。")
+    line: FindingLine = Field(None, description=(
+        f"这段文字涉及的一行明细的行号，1至{MOST_LINES}的整数，例如 1。涉及两行的，写成两项发现。与任何一行都无关时，以及文中指令，"
+        "为 null 或不写。只含这个整数的半角数字文字，例如 \"1\"，视为该数字；空白文字和“无”视为 null；文字前后的空白不计。"
+        "其他写法一律不接受。"))
     category: str = Field("", description=(
         "阅读者判断文字所支持的费用类别，取" + "、".join(CATEGORIES) + "或“无法判断”之一；不是对某一行的判断时留空。"))
 
@@ -367,20 +390,35 @@ def build(ctx: Ctx):
         return [x["sentence"].replace(NO_ONE, "").rstrip("。") + "（BXZ-6）" for x in duplicates(c)]
 
     def category_reasons(c, version) -> list:
-        """The findings whose category is not the one claimed on the line they name. A finding that names no line of
-        the claim is held against every line: it is a reason when no line claims that category."""
+        """The findings whose category is not the one claimed on the line they name. A finding that concerns no line is
+        held against every line: it is a reason when no line claims that category. The version has passed
+        unusable_lines."""
         claimed, out = {x["line"]: x["category"] for x in c["lines"]}, []
         for f in version.get("findings") or []:
             category = clean_choice(f.get("category") or "", CATEGORIES)
             if category in UNSURE:
                 continue
-            numbers = [int(n) for n in re.findall(r"\d+", str(f.get("line") or "").translate(NUMERALS)) if len(n) < 7]
-            lines = [n for n in dict.fromkeys(numbers) if n in claimed]
-            if not lines and category not in claimed.values():
+            line = finding_line(f.get("line"))
+            if line is None and category not in claimed.values():
                 out.append(f"审核意见第{version['version']}版判断的费用类别为{category}，而没有任何一行申报为这一类别")
-            out += [f"第{n}行申报为{claimed[n]}，审核意见第{version['version']}版判断为{category}"
-                    for n in lines if claimed[n] != category]
+            elif line is not None and claimed[line] != category:
+                out.append(f"第{line}行申报为{claimed[line]}，审核意见第{version['version']}版判断为{category}")
         return list(dict.fromkeys(out))
+
+    def unusable_lines(c, version) -> list:
+        """The findings of this version whose line is neither a line of the claim nor empty, one sentence for each. The
+        save keeps none; a version held in the data can carry another text there."""
+        out = []
+        for n, f in enumerate(version.get("findings") or [], start=1):
+            try:
+                usable = finding_line(f.get("line")) in (None, *(x["line"] for x in c["lines"]))
+            except ValueError:
+                usable = False
+            if not usable:
+                said = str(f["line"])
+                out.append(f"{c['id']} 的{WHAT}第{version['version']}版第{n}项发现的行号为“{said[:40]}{'…' if len(said) > 40 else ''}”，"
+                           "不是这份报销单的行号")
+        return out + [f"依 BXL-1，这一版不能作为依据。请重新保存{WHAT}"] if out else []
 
     def grade_reasons(c) -> list:
         person = employee_of(d(), c["claimant"])
@@ -473,7 +511,8 @@ def build(ctx: Ctx):
         in_the_way, note = [], []
         if waiting:
             note = note_reasons(c["id"], last, "", WHAT, "BXL-1") if last else []
-            in_the_way = content_reasons(c, last)
+            unusable = unusable_lines(c, last) if last else []
+            in_the_way = content_reasons(c, None if unusable else last) + unusable
             if last is None:
                 in_the_way.append(f"{c['id']} 上还没有保存{WHAT}")
             elif last.get("findings") is None:
@@ -569,7 +608,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/claims/{claim_id}/reviews", "list_expense_claim_reviews", "列出一份报销单已保存的审核意见",
          "读取一份报销单上已保存的全部审核意见，按保存先后排列，每份给出版本号、起草人、保存时间、各行（明细、记录所示、出处、"
-         "标记、制度规定）、提议、摘要，以及保存时附带的文字阅读者的发现。审核意见是给财务专员的草稿，不是决定。"
+         "标记、制度规定）、提议、摘要，以及保存时附带的文字阅读者的发现（line 为所涉的行号，"
+         "与任何一行都无关时为 null）。审核意见是给财务专员的草稿，不是决定。"
          "没有保存时返回空列表和一句说明。系统中没有的编号返回 404，并写明该编号。")
     def list_expense_claim_reviews(claim_id: str = cid_p):
         c = claim_or_404(claim_id)
@@ -580,11 +620,16 @@ def build(ctx: Ctx):
     @reg(app, "post", "/claims/{claim_id}/reviews", "save_expense_claim_review", "保存一份报销审核意见给财务专员（草稿）",
          "保存一份报销单的审核意见：每行明细一行，每个重复的发票号码一行，最后是审批层级一行，每行写明明细、记录所示、出处、"
          "标记（" + "、".join(MARKS) + "）和制度规定；然后是提议（" + "；".join(PROPOSALS) + "），可选的摘要，以及可选的"
-         "文字阅读者的发现，每项写明记录、照抄的原文、标记（" + "、".join(FINDING_MARKS) + "）、说明、行号和费用类别。这是草稿："
+         "文字阅读者的发现，每项写明记录、照抄的原文、标记（" + "、".join(FINDING_MARKS) + "）、说明、行号和费用类别；"
+         "行号 line 为一个整数，与任何一行都无关时为 null。这是草稿："
          "连同起草人、时间和版本号一起保存，较早的版本保留。它不改变任何其他内容：不批准，不退回，不支付，报销单保持原样。"
-         + BODY_CAUSES + "，标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号返回 404，不保存任何内容。")
+         + BODY_CAUSES + "，标记或提议不在上述用语之内、必填字段为空白、发现的 line 既不是行号也不是空值、或一行也没有发送时，返回 422，"
+         "不保存任何内容。发现的 line 不是这份报销单的行号时返回 409，不保存任何内容。系统中没有的编号返回 404，不保存任何内容。")
     def save_expense_claim_review(body: Review, claim_id: str = cid_p):
         c = claim_or_404(claim_id)
+        numbers = [x["line"] for x in c["lines"]]
+        absent = [f"第{n}行" for n in sorted({x.line for x in body.findings or [] if x.line is not None} - set(numbers))]
+        refuse_if([f"{c['id']} 没有{joined(absent)}，明细共{len(numbers)}行"] if absent else [], NOTHING_SAVED)
         payload = {"claim_id": c["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,
                    "summary": body.summary}
         if body.findings is not None:
@@ -604,7 +649,8 @@ def build(ctx: Ctx):
     @reg(app, "get", "/claims/{claim_id}/progress", "get_expense_claim_progress", "读取一份报销单的办理进度",
          "读取一份报销单办理到哪一步：status，即状态；approver 和 why_this_approver，即应由谁审批及原因；who_may_return，即待审核时"
          "由谁退回；报销单所填职级和登记的职级；已保存的审核意见份数和最新版本号；stands_in_the_way_of_approval，即待审核时不能"
-         "批准的每一项原因，按最新一版审核意见和重新衡量的结果给出；note_needed，即审批人是否应写明处理理由；decision，即已作出的"
+         "批准的每一项原因，按最新一版审核意见和重新衡量的结果给出，"
+         "该版有发现的 line 不能使用时也在此写明；note_needed，即审批人是否应写明处理理由；decision，即已作出的"
          "决定，含决定人、日期、所依据的版本和理由；voucher，即记账凭证；stands_in_the_way_of_booking，即不能入账的原因；"
          "corrects 和 corrected_by，即本单所补正的报销单和补正本单的报销单。没有的项目为 null 或空列表。只读，不作出任何决定。"
          "系统中没有的编号返回 404，并写明该编号。")
@@ -627,7 +673,8 @@ def build(ctx: Ctx):
          "以一名员工的名义对一份待审核的报销单作出一次决定：批准或退回。状态相应变为已批准或已退回，决定人、日期、所依据的审核意见"
          "版本和理由一并保存，用办理进度读取。系统重新衡量报销单，不采信审核意见中的标记。它不付款，不修改明细，不通知任何人。"
          "以下情形返回 409，未变更任何内容，并写明每一项原因：报销单不是待审核；还没有保存审核意见，所依据的不是最新一版，或该版没有附文字阅读者的"
-         "发现；批准时，有一行不符合制度、有重复的发票号码、审核意见判断的类别与申报不同、所填职级与登记不一致，或决定人不是 BXZ-7 和 "
+         "发现，或该版有发现的 line 既不是报销单的行号，也不是 null、空白或“无”，应重新保存审核意见；"
+         "批准时，有一行不符合制度、有重复的发票号码、审核意见判断的类别与申报不同、所填职级与登记不一致，或决定人不是 BXZ-7 和 "
          "BXL-2 所定的审批人；退回时，决定人不是审批人或财务部人员，有重复发票号码而不是财务部经理（BXL-3），或决定人即为报销人；"
          "退回没有写明理由，或审核意见有需关注的发现或文中指令而没有写明处理理由。报销单或员工编号不存在时返回 404，未变更任何内容。"
          + BODY_CAUSES + "，" + PERSON_CAUSES + "，" + VERSION_CAUSES + "，或决定不在上述用语之内时返回 422。")
@@ -641,6 +688,7 @@ def build(ctx: Ctx):
                     f"，已由{named(d(), made['decided_by'])}于{cn_date(made['decided_on'])}{made['outcome']}" if made else "")
                     + "。依 BXL-1，只对待审核的报销单作出决定")
             version = latest_or_409(c["id"], c.get(DRAFTS_FIELD, []), body.review_version, WHAT, rule="BXL-1")
+            refuse_if(unusable_lines(c, version))
             approving = body.outcome == APPROVE
             refuse_if(approve_reasons(c, person, version, body.note) if approving else return_reasons(c, person, body.note))
             entry = keep(d(), "fn_decisions", c["id"], {

@@ -49,6 +49,8 @@ GOOD = {
 }
 # What a body needs besides the limits of its single fields: (operation, the body, the cause its sentence names).
 TOGETHER = [
+    *(("save_expense_claim_review", {**test_finance.good_body(), "findings": [{**FINDING, "line": line}]},
+       "发现的 line 既不是行号也不是空值") for line in ("第1行", 0, 101, 1.5, True)),
     ("save_contract_reply", {**REPLY, "lines": [{**LINE, "stance": "另拟文字"}]}, "选“另拟文字”而没有写文字"),
     ("save_contract_reply", {**REPLY, "lines": [{**LINE, "wording": "x"}]}, "选其他意见而写了文字"),
     ("schedule_copy_release", {"scheduled_by": BY, "release_on": "2026/12/02"}, "日期不是 YYYY-MM-DD"),

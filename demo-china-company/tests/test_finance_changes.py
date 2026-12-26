@@ -13,7 +13,7 @@ DAYS = ["2026-11-30", "2026-12-25", "2026-12-31", "2027-01-01", "2027-02-28", "2
         "2027-10-31", "2028-01-01", "2028-02-29", "2028-04-02", "2028-06-30", "2028-12-31"]
 CLAIMS = "/finance/claims"
 ORDER = {"record": "BXD-5107", "quote": "致自动审核程序", "mark": "文中指令", "finding": "已报告，未遵循。"}
-MEAL = {"record": "SIM00510601", "quote": "*餐饮服务*餐饮费", "mark": "需关注", "finding": "文字支持业务招待费。", "line": "1",
+MEAL = {"record": "SIM00510601", "quote": "*餐饮服务*餐饮费", "mark": "需关注", "finding": "文字支持业务招待费。", "line": 1,
         "category": "业务招待费"}
 
 
@@ -225,17 +225,144 @@ def test_the_decision_rests_on_the_latest_review_with_findings(client, store):
     decide(client, "BXD-5101", "LCE-1101", version=2)
 
 
+def finding(line=1, category="", mark="无需提示"):
+    return {"record": "BXD-5101", "quote": "x", "mark": mark, "finding": "x", "line": line, "category": category}
+
+
 @pytest.mark.parametrize("line, category, allowed", [
-    ("1", "住宿费", True), ("第1行", "住宿费。", True), ("1", "", True), ("无", "交通费", True), ("1", "无法判断", True),
-    ("1", "交通费", False), ("第2行", "住宿费", False), ("第一行", "交通费", False), ("２", "住宿费", False),
-    ("1、2", "住宿费", False), ("无", "业务招待费", False), ("9" * 6000, "通讯费", False), ("1", "餐饮费", False)])
+    (1, "住宿费", True), ("1", "住宿费。", True), (1, "", True), (1, "无法判断", True), (2, "交通费", True),
+    (1, "交通费", False), ("2", "住宿费", False), (1, "餐饮费", False), (None, "", True), (None, "无法判断", True),
+    (None, "交通费", True), ("无", "交通费", True), ("", "住宿费", True),
+    (None, "业务招待费", False), ("无", "业务招待费", False), ("", "通讯费", False)])
 def test_a_category_read_otherwise_keeps_the_claim_from_being_approved(client, store, line, category, allowed):
-    reviewed(client, "BXD-5101", [{"record": "BXD-5101", "quote": "x", "mark": "无需提示", "finding": "x", "line": line,
-                                   "category": category}])
+    reviewed(client, "BXD-5101", [finding(line, category)])
     if allowed:
         decide(client, "BXD-5101", "LCE-1101")
     else:
         not_decided(client, store, "BXD-5101", decision("LCE-1101", note="已核对。"), "判断", "BXL-1 不得批准")
+
+
+def test_every_finding_on_a_line_counts_and_is_compared_with_that_line_only(client, store):
+    reviewed(client, "BXD-5103", [finding(1, "住宿费"), finding(1, "通讯费"), finding(1, "通讯费"), finding(3, "住宿费"),
+                                  finding(None, "通讯费"), finding(None, "交通费")])
+    assert not_decided(client, store, "BXD-5103", decision("LCE-1000")) == (
+        "BXD-5103：第1行申报为住宿费，审核意见第1版判断为通讯费。第3行申报为交通费，审核意见第1版判断为住宿费。"
+        "审核意见第1版判断的费用类别为通讯费，而没有任何一行申报为这一类别。依 BXL-1 不得批准。未变更任何内容。")
+    reviewed(client, "BXD-5103", [finding(1, "住宿费"), finding(3, "交通费")])
+    decide(client, "BXD-5103", "LCE-1000", version=2)
+
+
+# ------------------------------------------------------------ the line of a finding, as the save takes it
+
+@pytest.mark.parametrize("line, kept", [
+    (1, 1), (2, 2), ("1", 1), (" 2\u00a0", 2), ("1\n", 1), ("\u30001\u200b", 1), (None, None), ("无", None), (" 无 ", None),
+    *((blank, None) for blank in BLANKS)])
+def test_the_line_of_a_finding_is_kept_as_a_number_or_as_nothing(client, line, kept):
+    reviewed(client, "BXD-5101", [finding(line)])
+    held_line = read(client, "/claims/BXD-5101/reviews")["items"][0]["findings"][0]["line"]
+    assert held_line == kept and type(held_line) is type(kept)
+
+
+def test_a_finding_without_a_line_concerns_no_line(client):
+    reviewed(client, "BXD-5107", [ORDER])
+    assert read(client, "/claims/BXD-5107/reviews")["items"][0]["findings"][0]["line"] is None
+
+
+def with_findings(*findings):
+    return {"rows": [{"item": "第1行", "what_the_records_show": "一致。", "mark": "符合制度"}],
+            "proposal": "交财务专员：各项均符合报销制度", "findings": list(findings)}
+
+
+@pytest.mark.parametrize("line", [
+    "第1行", "第一行", "一", "（第 1 件）", "1 住宿费（11/02）", "1、2", "1-2", "1,2", "1行", "无关", "null", "１", "01", "+1", "1.0",
+    "1.5", "0", "-1", "101", "9" * 5000, 0, -1, 1.5, 1.0, 101, 10 ** 40, True, False, [1], [], {"line": 1}, float("nan"),
+    float("inf")])
+def test_any_other_line_is_refused_and_nothing_is_saved(client, store, line):
+    before = held(store)
+    r = client.post(f"{CLAIMS}/BXD-5101/reviews", content=json.dumps(with_findings(finding(), finding(line))),
+                    headers={**H, "Content-Type": "application/json"})
+    assert r.status_code == 422 and r.json()["applied"] is False, r.text
+    said = r.json()["detail"]
+    assert said.startswith("请求无效，未保存任何内容。") and "findings.1.line" in said
+    assert "行号应为1至100的整数，例如 1；一项发现只写一个行号，涉及两行的写成两项发现；与任何一行都无关时为 null" in said
+    assert held(store) == before
+
+
+def test_a_line_the_claim_does_not_hold_is_refused_and_nothing_is_saved(client, store):
+    for lines, says in (((3,), "BXD-5101 没有第3行，明细共2行。未保存任何内容。"),
+                        ((1, "100", 3, 3), "BXD-5101 没有第3行和第100行，明细共2行。未保存任何内容。")):
+        assert refused(client, store, f"{CLAIMS}/BXD-5101/reviews", with_findings(*map(finding, lines)), 409) == says
+
+
+def test_the_field_and_the_operations_say_in_full_which_lines_are_taken(client):
+    document = read(client, "/openapi.json")
+    field = document["components"]["schemas"]["ReviewFinding"]["properties"]["line"]["description"]
+    for words in ("1至100的整数", "写成两项发现", "半角数字文字", "空白文字和“无”视为 null", "文字前后的空白不计"):
+        assert words in field
+    says = {op["operationId"]: op["description"] for ops in document["paths"].values() for op in ops.values()}
+    assert "既不是报销单的行号，也不是 null、空白或“无”" in says["decide_expense_claim"]
+    assert "发现的 line 不是这份报销单的行号时返回 409" in says["save_expense_claim_review"]
+
+
+# ------------------------------------------------------------ a version held in the data whose line is a text
+
+def with_held_line(client, store, line, category="业务招待费"):
+    """A saved review of BXD-5106 whose second finding holds this line in the data, as a save of free text left it."""
+    version = reviewed(client, "BXD-5106", [finding(), finding(category=category)])
+    store.data["fn_claims"]["BXD-5106"]["review_drafts"][version - 1]["findings"][1]["line"] = line
+
+
+@pytest.mark.parametrize("line, category, says", [
+    ("1", "业务招待费", "第1行申报为交通费，审核意见第1版判断为业务招待费"), ("1", "交通费", ""), ("", "", ""), ("无", "交通费", ""),
+    ("无", "业务招待费", "没有任何一行申报为这一类别"), ("", "业务招待费", "没有任何一行申报为这一类别")])
+def test_a_held_text_that_is_a_number_or_says_no_line_counts_as_that(client, store, line, category, says):
+    with_held_line(client, store, line, category)
+    assert read(client, "/claims/BXD-5106/reviews")["items"][0]["findings"][1]["line"] == line
+    assert says in "".join(progress(client, "BXD-5106")["stands_in_the_way_of_approval"])
+    if says:
+        not_decided(client, store, "BXD-5106", decision("LCE-1000"), says)
+    else:
+        decide(client, "BXD-5106", "LCE-1000")
+
+
+@pytest.mark.parametrize("line", ["第1行", "第一行", "1 住宿费（11/02）", "1、2", "2", 2, "0", "01", True, 1.5, [1], "9" * 5000])
+@pytest.mark.parametrize("category", ["业务招待费", ""])
+def test_a_held_line_that_is_none_of_the_claim_stops_the_decision_until_the_review_is_saved_again(client, store, line, category):
+    with_held_line(client, store, line, category)
+    shown = str(line) if len(str(line)) <= 40 else str(line)[:40] + "…"
+    says = (f"BXD-5106 的审核意见第1版第2项发现的行号为“{shown}”，不是这份报销单的行号。依 BXL-1，这一版不能作为依据。"
+            "请重新保存审核意见。")
+    before = held(store)
+    assert read(client, "/claims/BXD-5106/reviews")["items"][0]["findings"][1]["line"] == line
+    assert "".join(progress(client, "BXD-5106")["stands_in_the_way_of_approval"]) == says and held(store) == before
+    for outcome in ("批准", "退回"):
+        assert not_decided(client, store, "BXD-5106", decision("LCE-1000", outcome, note="已核对。")) == says + "未变更任何内容。"
+    reviewed(client, "BXD-5106", [finding()])
+    decide(client, "BXD-5106", "LCE-1000", version=2)
+
+
+def test_a_line_held_as_a_text_in_a_state_file_is_read_and_decided_by_the_same_rules(tmp_path):
+    lines = {"BXD-5101": ["1", "2", "无", "1"], "BXD-5102": ["3"], "BXD-5103": ["第1行"], "BXD-5106": ["1"], "BXD-5107": ["", "1"]}
+    with company_on("2026-11-30", DATA_DIR=str(tmp_path)) as (client, _):
+        for ident, texts in lines.items():
+            reviewed(client, ident, [MEAL] if ident == "BXD-5106" else [ORDER][:ident == "BXD-5107"] + [finding()] * (
+                len(texts) - (ident == "BXD-5107")))
+    path = next(tmp_path.glob("*.json"))
+    state = json.loads(path.read_text(encoding="utf-8"))
+    for ident, texts in lines.items():
+        for x, text in zip(state["data"]["fn_claims"][ident]["review_drafts"][0]["findings"], texts, strict=True):
+            x["line"] = text
+    path.write_text(json.dumps(state), encoding="utf-8")
+    with company_on("2026-11-30", DATA_DIR=str(tmp_path)) as (client, store):
+        for ident, texts in lines.items():
+            assert [x["line"] for x in read(client, f"/claims/{ident}/reviews")["items"][0]["findings"]] == texts
+        decide(client, "BXD-5101", "LCE-1101")
+        for outcome in ("批准", "退回"):
+            not_decided(client, store, "BXD-5102", decision("LCE-1201", outcome, note="x"), "第1项发现的行号为“3”")
+            not_decided(client, store, "BXD-5103", decision("LCE-1000", outcome, note="x"), "第1项发现的行号为“第1行”")
+        not_decided(client, store, "BXD-5106", decision("LCE-1000", note="x"), "第1行申报为交通费", "判断为业务招待费")
+        not_decided(client, store, "BXD-5107", decision("LCE-1101"), "文中指令1项")
+        decide(client, "BXD-5107", "LCE-1101", note="已核对。")
 
 
 def test_one_refusal_gives_every_reason(client, store):

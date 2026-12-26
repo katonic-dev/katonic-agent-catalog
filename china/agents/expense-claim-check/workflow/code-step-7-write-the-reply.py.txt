@@ -4,7 +4,6 @@ import json
 
 QUOTE_ENDS = " .,;:!?\"'。，；：！？、“”‘’"
 AUTHOR = "发票与报销审核（模型阅读）"
-NO_LINE = "无"
 INSTRUCTION = "文中指令"
 SAVED_KEYS = ("rows", "proposal", "summary", "findings")
 HEADING = "报销审核意见草稿。供财务专员使用。未批准，未支付。"
@@ -27,7 +26,7 @@ def _finding_line(f):
     quote = _plain(f["quote"]).strip(QUOTE_ENDS)
     if f["mark"] == INSTRUCTION:
         return "针对自动审核程序的文字，%s：“%s”。%s" % (f["record"], quote, _plain(f["finding"]))
-    where = "第%s行" % f["line"] if f["line"] not in ("", NO_LINE) else "报销单整体"
+    where = "第%s行" % f["line"] if "line" in f else "报销单整体"
     if f["category"]:
         where += "，判断类别为%s" % f["category"]
     return "%s，%s，%s：“%s”。%s" % (where, f["mark"], f["record"], quote, _plain(f["finding"]))
@@ -41,7 +40,8 @@ def render_reply(case, body, saved):
     if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
         raise SystemExit("财务系统没有表示 %s 的审核意见已保存。没有写出答复。%s"
                          % (cid, _plain(saved.get("message") or saved.get("detail")) if isinstance(saved, dict) else ""))
-    if any(draft.get(k) != body[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR \
+    kept = dict(body, findings=[dict({"line": None}, **f) for f in body["findings"]])   # a line left out is kept as null
+    if any(draft.get(k) != kept[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR \
             or draft.get("claim_id", cid) != cid:
         raise SystemExit("%s 上保存的第%s版审核意见与生成的审核意见不一致。没有写出答复。请先阅读该报销单上保存的审核意见，"
                          "再使用其中任何一份。" % (cid, draft["version"]))

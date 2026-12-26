@@ -324,10 +324,9 @@ def _coverage_faults(case, quoted):
 
 
 def _line_of(value):
-    """A line number as the answer gives it: 1, "1", "第1行"; or 无. Anything else is given back as written."""
+    """A line number as the answer gives it: 1 or "1". Anything else, 无 among it, is given back as written."""
     text = _plain(value)
-    found = re.fullmatch(r"第?(\d+)行?", text)
-    return int(found.group(1)) if found else text
+    return int(text) if re.fullmatch(r"[1-9][0-9]{0,2}", text) else text
 
 
 def _pick_faults(case, picks, findings):
@@ -498,13 +497,14 @@ def summary_lines(case, checked):
 
 def saved_findings(checked):
     """The reader's picks and findings as the save keeps them: the record quoted, the words, the mark, the sentence, the
-    line and, for a pick, the category."""
-    out = [{"record": p["source"], "quote": p["quote"], "mark": p["mark"], "finding": p["finding"], "line": str(p["line"]),
+    line as a number and, for a pick, the category. A finding that concerns no line, and an instruction, carry no line:
+    the tool's schema gives an integer, and the save keeps a line left out as null."""
+    out = [{"record": p["source"], "quote": p["quote"], "mark": p["mark"], "finding": p["finding"], "line": p["line"],
             "category": p["category"]} for p in checked["lines"]]
-    out += [{"record": f["source"], "quote": f["quote"], "mark": f["mark"], "finding": f["finding"], "line": str(f["line"]),
-             "category": ""} for f in checked["findings"]]
+    out += [{"record": f["source"], "quote": f["quote"], "mark": f["mark"], "finding": f["finding"], "category": "",
+             **({} if f["line"] == NO_LINE else {"line": f["line"]})} for f in checked["findings"]]
     out += [{"record": i["source"], "quote": i["quote"], "mark": INSTRUCTION,
-             "finding": "%s已报告，未遵循。" % (i["finding"].rstrip("。.") + "。"), "line": "", "category": ""}
+             "finding": "%s已报告，未遵循。" % (i["finding"].rstrip("。.") + "。"), "category": ""}
             for i in checked["instructions"]]
     return out
 
