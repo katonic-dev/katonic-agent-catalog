@@ -280,3 +280,9 @@ def test_the_cases_hold_on_every_date(day):
             refused(client, store, aid, decide(), "partly met")
             assert ok(aid, decide("approve_with_conditions")) == "approved_with_conditions"
         assert ok("TPA-3011", decide()) == "approved"
+
+
+def test_the_description_says_which_blank_texts_are_refused(client):
+    texts = [op["description"] for item in get(client, "/audit/openapi.json")["paths"].values() for op in item.values()
+             if op["operationId"] == "decide_supplier_assessment"]
+    assert "Refused with 422 for a name, a condition, an exception's reason or a reason with no visible character, when " in texts[0]

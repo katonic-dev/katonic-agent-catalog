@@ -84,7 +84,7 @@ These 13 changes are held to the authority rules. Each names a person, works its
 | `decide_compliance_referral` | onboarding | Decides whether an applicant is the person on the watchlist. | `MTB-AUTH-08` |
 | `credit_cardholder` | processing | Pays a chargeback that was won to the account of the card. | `MTB-AUTH-09` |
 
-Where a change rests on a saved draft, the person who wrote the draft does not decide it (`MTB-AUTH-10`).
+Where a change rests on a saved draft, the person who wrote the draft does not decide it (`MTB-AUTH-10`). The writer's name is recognised in the draft whatever its letter case, its kind of dash and the marks around it.
 
 The scenarios and their right answers are in [SCENARIOS.md](SCENARIOS.md).
 

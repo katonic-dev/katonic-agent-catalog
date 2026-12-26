@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import date, timedelta
 from typing import Literal
 
@@ -12,7 +11,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, ReadableText
 from ..store import now_iso
-from .authority import credit_account, draft_named, require, signed
+from .authority import credit_account, draft_named, names_id, require, signed
 from .core_checks import fee_kind, fee_sums
 
 KEY = "deposits"
@@ -96,14 +95,10 @@ def interest_for_a_day(balance: float, tiers: list) -> list[float]:
     return out
 
 
-def names_entry(text: str, transaction_id: str) -> bool:
-    return re.search(rf"(?<![\w-]){re.escape(transaction_id)}(?![\w-])", text) is not None
-
-
 def paid_back_by(data: dict, account_id: str, transaction_id: str) -> str:
     """The id of the first credit on the account that names this entry, whichever system booked it, or an empty text."""
     return min((t["transaction_id"] for t in data["transactions"].values() if t["account_id"] == account_id
-                and t["direction"] == "credit" and names_entry(t["narrative"], transaction_id)), default="")
+                and t["direction"] == "credit" and names_id(t["narrative"], transaction_id)), default="")
 
 
 def complaint_with_redress(data: dict, transaction_id: str) -> dict | None:
@@ -113,7 +108,7 @@ def complaint_with_redress(data: dict, transaction_id: str) -> dict | None:
         sent = c.get("sent") or {}
         if sent.get("redress_amount", 0) > 0:
             said = " ".join(sent.get(k) or "" for k in ("response_text", "log_entry", "redress_description"))
-            if transaction_id in (c.get("linked") or {}).get("transaction_ids", []) or names_entry(said, transaction_id):
+            if transaction_id in (c.get("linked") or {}).get("transaction_ids", []) or names_id(said, transaction_id):
                 return c
     return None
 

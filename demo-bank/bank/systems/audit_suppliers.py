@@ -337,7 +337,7 @@ def register(app, ctx: Ctx) -> None:
          "the person who wrote the draft (MTB-AUTH-10). An exception is the Risk Committee's whatever the tier (clause 7.5), so a tier 2 "
          "supplier with an exception needs both names. Nothing is sent to the supplier. After ask_supplier a further draft can be saved and "
          "any other decision taken; the other three decisions are final. Refused with 404 for an unknown assessment. Refused with 422 for a "
-         "name, a reason with no visible character, a condition or an exception's reason of that kind, when approve_with_conditions has no "
+         "name, a condition, an exception's reason or a reason with no visible character, when approve_with_conditions has no "
          "condition, when another decision has "
          "conditions or exceptions, when a requirement has two exceptions or does not "
          "apply to the tier, and when ends_on is not a date. Refused with 409, and nothing changes, when the assessment is already decided, or "
