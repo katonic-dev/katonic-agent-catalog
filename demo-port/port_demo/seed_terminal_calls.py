@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at, long_date
+from .seed_common import NEVER_HELD, at, long_date
 from .seed_registry import container_number
 
 BERTH_RULES = [
@@ -198,12 +198,22 @@ NOTICE_TEMPLATES = [
 ]
 
 
+def arriving_serial(store, key: str, start: int) -> str:
+    """The serial of a container that arrives with a record: the next number from start that no container held, no manifest
+    and no stowage plan of a call has, and that no pre-arrival notice brings. Six digits, for any number of arrivals."""
+    taken = {c[5:11] for c in store.data.get("tm_containers", {})}
+    taken |= {c["container"][5:11] for call in store.data.get("tm_vessel_calls", {}).values()
+              for c in call["dangerous_goods_manifest"] + call["stowage_plan"]}
+    taken |= {serial for t in NOTICE_TEMPLATES for serial, _, _ in t[-1]}
+    return store.next_free(key, start, taken, lambda k: f"{k:06d}")
+
+
 def pre_arrival_notice(store, n: int):
     today = store.settings.port_today
     calls = store.data.setdefault("tm_vessel_calls", {})
     vessel, berth, eta, etd, prev, draught, cranes, dg = NOTICE_TEMPLATES[n % len(NOTICE_TEMPLATES)]
     week = 7 * (n // len(NOTICE_TEMPLATES))
-    cid = store.next_free("vessel-call", 5170, calls, lambda k: f"VC-{k}")
+    cid = store.next_free("vessel-call", 5170, {*calls, *NEVER_HELD}, lambda k: f"VC-{k}")
     rec = make_call(today, dict(id=cid, vessel=vessel, berth=berth, eta=(eta[0] - week, eta[1]), etd=(etd[0] - week, etd[1]),
                                 prev=prev, notice=(0, "11:00"), draught=draught, cranes=cranes, booked=(2, "09:00"), dg=dg))
     calls[cid] = rec

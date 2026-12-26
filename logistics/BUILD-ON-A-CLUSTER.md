@@ -38,9 +38,9 @@ In Control Room, Tools, import `<operator>/<system>/openapi.json` once for each 
 
 | Connection | Tools |
 |---|---|
-| `Ilvane demo port: terminal` | 39 |
-| `Ilvane demo port: customs` | 27 |
-| `Ilvane demo port: freight` | 45 |
+| `Ilvane demo port: terminal` | 46 |
+| `Ilvane demo port: customs` | 30 |
+| `Ilvane demo port: freight` | 52 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
@@ -68,7 +68,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_exception_triage` | Shipment Exception Triage |
 | `save_cycle_count_review` | Warehouse Cycle Count Review |
 
-Tools that change a record: `send_dispute_reply`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_dispute_reply` is a step of one workflow, after that workflow's approval by the commercial manager.
+Tools that change a record: `correct_dispute_invoice`, `decide_carrier_invoice`, `decide_dangerous_goods_declaration`, `decide_duty_record`, `decide_reefer_goods`, `decide_release_request`, `decide_stock_loss`, `decide_vessel_call`, `file_import_declaration`, `lift_container_hold`, `pay_carrier_invoice`, `record_container_charge_payment`, `send_dispute_reply`, `settle_delivery_dispute`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_dispute_reply` is a step of one workflow, after that workflow's approval by the commercial manager. The others are made by staff, in the name of a member of staff given by id: no workflow of the pack calls one.
 
 ## Step 4: build and test the chat agents
 

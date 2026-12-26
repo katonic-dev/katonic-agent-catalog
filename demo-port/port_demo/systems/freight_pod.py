@@ -5,23 +5,25 @@ For each disputed fact the system answers yes, no or unknown from the records, w
 delivery event and the vehicle tracker's times inside the customer's geofence, the delivery time against the promised time
 (EX-2) by each record where the two differ, the count at delivery against the transport document, what the notes say of the
 goods' condition, and the printed name against the customer's list of authorised receivers. A customer's statement about a
-signature is recorded as the customer's account and never judged. The review is saved as a draft. Nothing here settles a
-dispute, credits a customer or writes to one.
+signature is recorded as the customer's account and never judged. The review is saved as a draft. The settlement a member of
+staff decides is recorded on the dispute, gated on the same review. Nothing here credits a customer or writes to one.
 """
 
 from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
+from ..seed_authority import SERVICE_MANAGER, SERVICE_TEAM_LEADER
 from ..seed_common import clock, long_date
 from ..seed_freight_pod import FACTS, TEAM_LEADER
 from ..seed_registry import OWN_FLEET, named, party_of
-from .freight_shared import actual, against_promise, contract_of, hm, promised_of, when, with_written_out
-from .terminal_shared import clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
+from . import decisions as dc
+from .freight_shared import actual, against_promise, contract_of, hm, promised_of, unit_for, when, with_written_out
+from .terminal_shared import DraftModel, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
 
 DRAFTS = {"review_drafts": "delivery_dispute_reviews"}
 MARK = Literal["yes", "no", "unknown", "disagree", "rules silent", "recorded"]
@@ -37,9 +39,12 @@ PROPOSAL = Literal["for the customer service team leader, every disputed fact ye
                    "for the customer service team leader, the rules do not cover it"]
 RULE_OF = {"delivered": "PD-1", "on time": "PD-2", "complete": "PD-3", "undamaged": "PD-4",
            "signed by an authorised person": "PD-5"}
+FACT = Literal["delivered", "on time", "complete", "undamaged", "signed by an authorised person"]
+STANDS, UPHELD = "the delivery stands", "the dispute is upheld"
+NOT_SETTLED = "Nothing was settled."
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(DraftModel):
     disputed_fact: str = Field(..., min_length=1, description=(
         "The disputed fact: delivered, on time, complete, undamaged, signed by an authorised person, or the customer's "
         "statement about the signature. Never a hyphen."))
@@ -55,7 +60,7 @@ class ReviewRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class DisputeReview(ForgivingModel):
+class DisputeReview(DraftModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description=(
         "One row per disputed fact in the order delivered, on time, complete, undamaged, signed by an authorised person; a "
         "fact the customer does not dispute takes no row. A customer's statement about a signature takes a row of its own, "
@@ -65,12 +70,32 @@ class DisputeReview(ForgivingModel):
         "disputed fact no; a disputed fact unknown; every disputed fact yes. Send the words without the word Proposal in "
         "front."))
     summary: str = Field("", description="The few lines of summary for the customer service team leader. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
         return clean_proposal(value, PROPOSAL.__args__)
+
+
+class Settlement(dc.DecisionModel):
+    outcome: Literal["the delivery stands", "the dispute is upheld"] = Field(..., description=(
+        "the delivery stands: no disputed fact is upheld. the dispute is upheld: the customer is right on the facts named."))
+    facts_upheld: list[FACT] = Field(default_factory=list, description=(
+        "The disputed facts the customer is right on, when the dispute is upheld: delivered, on time, complete, undamaged, "
+        "signed by an authorised person. Every fact the records answer no is among them. Leave empty when the delivery stands."))
+    grounds: str = Field("", description=(
+        "What the settlement rests on. Needed where a disputed fact is unknown, the records disagree or the rules are silent. "
+        "It judges no signature."))
+    draft_version: int | None = dc.version_field()
+    note: str = dc.note_field()
+    settled_by: str = dc.staff_field("customer service team leader, or customer service manager where the records or the rules "
+                                     "give no answer")
+
+    @field_validator("facts_upheld", mode="before")
+    @classmethod
+    def _facts_as_written(cls, value):
+        return [clean_proposal(v, FACTS) for v in value] if isinstance(value, list) else value
 
 
 def short_time(iso: str) -> str:
@@ -184,8 +209,8 @@ def register(app, ctx: Ctx) -> None:
                 else:
                     facts.append({"fact": fact, "rule": rule, "answer": "no", "count_on_the_transport_document": on_td,
                                   "count_at_delivery": counted, "short_by": on_td - counted,
-                                  "sentence": f"{counted} against {on_td}, {on_td - counted} {unit} short, by "
-                                              f"{pr.get('count_at_delivery_by')} (\"{pr.get('consignee_note')}\"){same}."})
+                                  "sentence": f"{counted} against {on_td}, {on_td - counted} {unit_for(on_td - counted, unit)} "
+                                              f"short, by {pr.get('count_at_delivery_by')} (\"{pr.get('consignee_note')}\"){same}."})
             elif fact == "undamaged":
                 drv, con = pr.get("damage_noted_by_driver"), pr.get("damage_noted_by_consignee")
                 cond = flat(pr.get("goods_condition"))
@@ -268,7 +293,7 @@ def register(app, ctx: Ctx) -> None:
             "standings_sentence": standings_sentence(m["rows"]) if m["rows"] else "No fact is disputed.",
             "rules_silent_sentence": " ".join(silent) if silent else "The rules hold something for every disputed fact.",
             "proposal_the_rules_give": m["proposal"],
-            "note": "The system settles nothing, credits nothing and writes nothing to the customer, and never judges whether a "
+            "note": "This read settles nothing, credits nothing and writes nothing to the customer, and never judges whether a "
                     f"signature is genuine. {TEAM_LEADER[0].upper()}{TEAM_LEADER[1:]} decides.",
         }}
 
@@ -283,7 +308,8 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "get", "/delivery-disputes", "list_delivery_disputes", "List or search the proof of delivery disputes",
          "List the customers' disputes of a delivery as held: id, customer_id, shipment_id, raised_at, the customer's account in "
          "its words, the facts it disputes, any statement about the signature, and state (open, or settled with who settled it "
-         "and when). Filters, all optional: a customer (party id or words of the name), a shipment id and a state. A search "
+         "and when, and the settlement where one is recorded). "
+         "Filters, all optional: a customer (party id or words of the name), a shipment id and a state. A search "
          "that finds nothing answers 200 with an empty list and a sentence. Saved reviews are not listed: drafts_on_file counts "
          "them. It works nothing out and changes nothing.")
     def list_delivery_disputes(customer: str | None = Query(None, description="A party id such as PTY-1176, or words of the "
@@ -361,3 +387,74 @@ def register(app, ctx: Ctx) -> None:
         return {"applied": True, "kind": "draft", "dispute_id": x["id"], "draft": v,
                 "message": f"Review version {v['version']} is saved on {x['id']}. Nothing was settled or credited and nothing "
                            "was sent to the customer."}
+
+    @reg(app, "post", "/delivery-disputes/{dispute_id}/settlement", "settle_delivery_dispute",
+         "Settle a proof of delivery dispute (change)",
+         "Record how one open dispute is settled: the delivery stands, or the dispute is upheld on the facts named. This is a "
+         "change made in the name of the customer service team leader or the customer service manager. It rests on a saved review, "
+         "the latest or the version named, whose proposal must be the one the rules give at that moment. It sets the dispute to "
+         "settled and keeps the settlement with who settled it, the day and the draft version. It credits nothing, writes nothing "
+         "to the customer and judges no signature. Answers 404 when the dispute or the member of staff is not held. Refused with "
+         "409 when the person has neither role (DA-1); when the dispute is already settled (DA-2); when no review is saved, none "
+         "has the version named or the rules give another proposal (DA-3); when a disputed fact is unknown, the records disagree or "
+         "the rules are silent and the person is not the customer service manager (DA-12); when the delivery stands and the records "
+         "answer a disputed fact no; and when the dispute is upheld on a fact the records answer yes, on a fact the customer does "
+         "not dispute, or without a fact the records answer no (PD-1 to PD-8). Refused with 422 when the customer service manager "
+         "gives no grounds where the records or the rules give no answer, when the dispute is upheld with no fact named, when a "
+         "fact is named and the delivery stands, or when a field is missing, blank, unknown or not one of its words. After a "
+         "refusal nothing is changed.")
+    def settle_delivery_dispute(body: Settlement, dispute_id: str = pod_p):
+        with st.lock:
+            x = d().get("fr_delivery_disputes", {}).get(dispute_id.strip().upper())
+            if x is None:
+                raise not_found("proof of delivery dispute", dispute_id.strip().upper(),
+                                f"The freight system holds no proof of delivery dispute with that id. {NOT_SETTLED}")
+            person = dc.holder(d(), body.settled_by, (SERVICE_TEAM_LEADER, SERVICE_MANAGER), NOT_SETTLED)
+            dc.once(x["id"], x.get("settlement"), "settled", NOT_SETTLED)
+            if x.get("state") == "settled":  # a dispute of the starting data: a role settled it, no member of staff is named
+                raise dc.refused(f"{x['id']} is already settled, by {x['settled_by']} on {long_date(x['settled_on'])} (DA-2).",
+                                 NOT_SETTLED)
+            m = review_of(x)
+            draft = dc.standing_draft(x["id"], x.get("review_drafts", []), body.draft_version, m["proposal"],
+                                      "proof of delivery review", NOT_SETTLED)
+            answers = {f["fact"]: f for f in m["facts"]}
+
+            def said(facts) -> str:
+                return " ".join(f"{f['fact'].capitalize()} is answered {f['answer']} ({f['rule']}): {f['sentence']}" for f in facts)
+
+            open_facts = [f for f in answers.values() if f["answer"] not in ("yes", "no")]
+            if open_facts and person["role"] != SERVICE_MANAGER:
+                raise dc.refused(f"{said(open_facts)} This belongs to the {SERVICE_MANAGER}, who gives grounds (DA-12).", NOT_SETTLED)
+            against = [f for f in answers.values() if f["answer"] == "no"]
+            upheld = [f for f in FACTS if f in body.facts_upheld]
+            if body.outcome == STANDS:
+                if upheld:
+                    raise HTTPException(422, f"facts_upheld names {join(upheld)}, and the outcome is that the delivery stands: "
+                                             f"send one or the other. {NOT_SETTLED}")
+                if against:
+                    raise dc.refused(f"The delivery cannot stand on {x['id']}. {said(against)}", NOT_SETTLED)
+            else:
+                if not upheld:
+                    raise HTTPException(422, f"facts_upheld is needed when the dispute is upheld: {join(answers)} disputed on "
+                                             f"{x['id']}. {NOT_SETTLED}")
+                strange = [f for f in upheld if f not in answers]
+                if strange:
+                    raise dc.refused(f"The customer does not dispute {join(strange)} on {x['id']}; disputed: {join(answers)}.",
+                                     NOT_SETTLED)
+                proved = [answers[f] for f in upheld if answers[f]["answer"] == "yes"]
+                if proved:
+                    raise dc.refused(f"{x['id']} is not upheld on a fact the records answer yes. {said(proved)}", NOT_SETTLED)
+                left_out = [f for f in against if f["fact"] not in upheld]
+                if left_out:
+                    raise dc.refused(f"facts_upheld leaves out {join(f['fact'] for f in left_out)}. {said(left_out)}", NOT_SETTLED)
+            if open_facts:
+                dc.needed(body.grounds, f"{said(open_facts)} Grounds are needed (DA-12).", NOT_SETTLED)
+            today = st.settings.port_today.isoformat()
+            x["state"], x["settled_by"], x["settled_on"] = "settled", f"the {person['role']}", today
+            x["settlement"] = dc.signed(person, "settled", today, outcome=body.outcome, facts_upheld=upheld or None,
+                                        grounds=body.grounds, draft_version=draft["version"], note=body.note)
+            st.save()
+            on = f" ({join(upheld)})" if upheld else ""
+            return {"applied": True, "kind": "change", "dispute_id": x["id"], "settlement": x["settlement"],
+                    "message": f"{x['id']} is settled by {dc.person_text(person)}: {body.outcome}{on}. Nothing was credited and "
+                               "nothing was sent to the customer."}

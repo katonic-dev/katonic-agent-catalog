@@ -3,14 +3,17 @@
 import asyncio
 import importlib
 import json
+from typing import get_args
 
 import httpx
 import pytest
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
+from pydantic import ValidationError
 
 import conftest
 from conftest import ALL_SYSTEMS, H, KEY
+from operations_held import held
 
 events = importlib.import_module(conftest.create_app.__module__.rsplit(".", 1)[0] + ".events")
 
@@ -122,3 +125,64 @@ def test_an_arrival_shows_in_the_changes_and_putting_its_system_back_clears_it(c
     client.post(f"/admin/reset/{events.SYSTEM_OF[kind]}", headers=H)
     after = changes(client)
     assert after["changed"] is False and after["record_sets"] == {} and after["arrivals"] == {}
+
+
+# ------------------------------------------------------------ what a draft may not leave blank
+
+NOTHING_TO_SEE = ("   ", "\t", "\u00a0", "\u200b", "\u3164", "\u115f")
+
+
+def bodies_of(client, system, ending="(draft)"):
+    """The body model of each operation of a system whose summary ends so."""
+    mounted = next(r.app for r in client.app.routes if getattr(r, "path", "") == f"/{system}")
+    return [(r.operation_id, r.body_field.field_info.annotation) for r in mounted.routes
+            if (getattr(r, "summary", None) or "").endswith(ending)]
+
+
+def a_value(field):
+    """A value the field takes: the first of its fixed words, or a plain text."""
+    words = get_args(field.annotation)
+    return words[0] if words else "a text"
+
+
+def test_no_draft_takes_a_blank_text_and_a_blank_writer_is_agent(client):
+    """Every body of a saved draft: a needed text with nothing to see in it is refused, a blank writer is read as agent."""
+    saves = 0
+    for system in ALL_SYSTEMS:
+        for name_of_save, body in bodies_of(client, system):
+            saves += 1
+            if "rows" not in body.model_fields:  # a draft that is one text
+                good = {n: a_value(f) for n, f in body.model_fields.items()}
+                for blank in NOTHING_TO_SEE:
+                    assert body(**{**good, "drafted_by": blank}).drafted_by == "agent", name_of_save
+                    for name, field in body.model_fields.items():
+                        if field.is_required():
+                            with pytest.raises(ValidationError):
+                                body(**{**good, name: blank})
+                continue
+            row = body.model_fields["rows"].annotation.__args__[0]
+            good_row = {n: a_value(f) for n, f in row.model_fields.items()}
+            good = {n: [good_row] if n == "rows" else a_value(f) for n, f in body.model_fields.items()}
+            for blank in NOTHING_TO_SEE:
+                assert body(**{**good, "drafted_by": blank}).drafted_by == "agent", name_of_save
+                for name, field in row.model_fields.items():
+                    if field.is_required():
+                        with pytest.raises(ValidationError):
+                            body(**{**good, "rows": [{**good_row, name: blank}]})
+            assert body(**{**good, "drafted_by": "Mara Test"}).drafted_by == "Mara Test"
+    assert saves == 17 + sum(len(held(system, "drafts")) for system in ALL_SYSTEMS)
+
+
+def test_no_change_takes_a_blank_name(client):
+    """Every body of a change names who makes it, in one needed field that ends in _by, and refuses a name with nothing to see."""
+    changes_made = 0
+    for system in ALL_SYSTEMS:
+        for name_of_change, body in bodies_of(client, system, "(change)"):
+            changes_made += 1
+            who = [n for n, f in body.model_fields.items() if n.endswith("_by") and f.is_required()]
+            assert len(who) == 1, name_of_change
+            for blank in ("", *NOTHING_TO_SEE):
+                with pytest.raises(ValidationError) as refused:
+                    body(**{who[0]: blank})
+                assert (who[0],) in [e["loc"] for e in refused.value.errors()], name_of_change
+    assert changes_made == 1 + sum(len(held(system, "changes")) for system in ALL_SYSTEMS)

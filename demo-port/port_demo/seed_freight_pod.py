@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at
+from .seed_common import NEVER_HELD, at
 from .seed_freight import CUSTOMER_CONTRACTS, HANDHELD, ev, shipment
 from .seed_registry import OWN_FLEET
 
@@ -159,8 +159,8 @@ def pod_dispute(store, n: int):
     disp = store.data.setdefault("fr_delivery_disputes", {})
     customer, carrier, goods, count, unit, facts, account, counted, note, condition, damage = \
         POD_TEMPLATES[n % len(POD_TEMPLATES)]
-    sid = store.next_free("pod-shipment", 7180, ships, lambda k: f"SHP-{k}")
-    pid = store.next_free("pod-dispute", 7370, disp, lambda k: f"POD-{k}")
+    sid = store.next_free("pod-shipment", 7180, {*ships, *NEVER_HELD}, lambda k: f"SHP-{k}")
+    pid = store.next_free("pod-dispute", 7370, {*disp, *NEVER_HELD}, lambda k: f"POD-{k}")
     receivers = next(c[2] for c in CUSTOMER_CONTRACTS if c[0] == customer) or ["nobody"]
     ships[sid] = delivered(t, sid, customer, carrier, None, None, goods, count, unit, (0, "06:10"), 0, "09:30",
                            (0, "09:20", "09:50"),

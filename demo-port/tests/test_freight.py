@@ -10,6 +10,7 @@ from pathlib import Path
 from port_demo.seed import build_all
 from port_demo.seed_registry import container_number
 from conftest import H, TODAY
+from operations_held import held
 
 
 def design_notes(path):
@@ -34,7 +35,9 @@ ALL_OPS |= {"get_route_cost_rules", "list_route_cost_months", "get_route_cost_mo
             "list_route_cost_reviews", "save_route_cost_review"}  # Route Cost Variance Review
 ALL_OPS |= {"get_cold_chain_rules", "list_reefer_shipments", "get_reefer_shipment", "get_cold_chain_excursion_review",
             "list_cold_chain_excursion_reviews", "save_cold_chain_excursion_review"}  # Cold Chain Excursion Review
-NEW_SAVES = {"save_cycle_count_review", "save_route_cost_review", "save_cold_chain_excursion_review"}
+NEW_SAVES = {"save_cycle_count_review", "save_route_cost_review", "save_cold_chain_excursion_review"} | held("freight", "drafts")
+CHANGES = held("freight", "changes")
+ALL_OPS |= {"get_freight_decision_rules"} | NEW_SAVES | CHANGES
 
 
 def get(client, path, status=200):
@@ -76,8 +79,8 @@ def test_the_operations_and_their_marks(client):
     assert set(ops) == ALL_OPS
     posts = {k for k, (m, _) in ops.items() if m == "post"}
     assert posts == {"save_exception_triage", "save_carrier_invoice_audit", "save_delivery_dispute_review",
-                     "save_driver_and_vehicle_check"} | NEW_SAVES
-    assert all(ops[k][1].endswith("(draft)") for k in posts)
+                     "save_driver_and_vehicle_check"} | NEW_SAVES | CHANGES
+    assert all(ops[k][1].endswith("(change)" if k in CHANGES else "(draft)") for k in posts)
 
 
 def test_the_register_additions(client):
@@ -451,6 +454,40 @@ def test_a_day_check_is_a_draft(client, store):
     post(client, "/driver-checks?check_date=2026-12-01", body, 404)
     client.post("/admin/reset/freight", headers=H)
     assert get(client, "/driver-checks/saved")["count"] == 0
+
+
+def test_a_triage_is_refused_on_a_shipment_with_no_exception(client, store):
+    body = {"rows": [{"point": "kind and evidence", "what_the_records_show": "nothing raised", "rule": "EX-1", "mark": "recorded"}],
+            "proposal": "for the claims team, a claim to open"}
+    refused = post(client, "/shipments/SHP-7150/exception-triages", body, 409)
+    assert refused["detail"] == "No exception is raised on SHP-7150: there is nothing to triage. Nothing was saved."
+    assert "triage_drafts" not in store.data["fr_shipments"]["SHP-7150"]
+
+
+def test_one_pallet_short_is_written_in_the_singular(client):
+    assert "21 pallets counted" in str(triage(client, "SHP-7112")) and ", 1 pallet short." in str(triage(client, "SHP-7112"))
+    assert "4 pallets short" in str(triage(client, "SHP-7103"))
+
+
+def test_a_contract_is_read_by_the_party_id_or_its_own_id_only(client):
+    for path in ("/carrier-contracts/VEH-1129", "/carrier-contracts/CTR-1129", "/customer-contracts/XYZ-1170",
+                 "/customer-contracts/CCN-1170"):
+        assert path.rsplit("/", 1)[1] in get(client, path, 404)["detail"]
+    for path in ("/carrier-contracts/PTY-1129", "/carrier-contracts/CCN-1129", "/customer-contracts/PTY-1170",
+                 "/customer-contracts/CTR-1170"):
+        assert get(client, path)["id"][4:] == path[-4:]
+
+
+def test_a_day_with_other_text_after_it_is_not_read_as_that_day(client):
+    for word in ("2026-11-30garbage", "20261130", "2026-W49-1"):
+        assert "cannot read it as a date" in get(client, f"/driver-checks?check_date={word}", 404)["detail"], word
+        assert get(client, f"/duty-records?day={word}")["count"] == 0, word
+
+
+def test_the_example_of_a_duty_record_is_one_that_is_held(client, store):
+    doc = client.get("/freight/openapi.json").json()
+    words = doc["paths"]["/duty-records/{duty_id}"]["get"]["parameters"][0]["description"]
+    assert re.search(r"for example (\S+)\.", words)[1] in store.data["fr_duty_records"]
 
 
 # ------------------------------------------------------------------ arrivals, another date and the scenarios

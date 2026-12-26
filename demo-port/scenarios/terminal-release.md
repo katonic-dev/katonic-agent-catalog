@@ -1,6 +1,6 @@
 ### Release requests
 
-`get_container_release_check` gives one release request whole with every rule measured; `save_container_release_check` saves the container release check as a draft and `list_container_release_checks` lists the drafts; `get_release_request` gives one release request as held, `list_release_requests` lists them, and `get_release_rules` gives CR-1 to CR-7. The collection of every case is planned for the operator date, 30 Nov 2026. The containers, the consignees and the hauliers are the register's.
+`get_container_release_check` gives one release request whole with every rule measured; `save_container_release_check` saves the container release check as a draft and `list_container_release_checks` lists the drafts; `get_release_request` gives one release request as held, `list_release_requests` lists them, and `get_release_rules` gives CR-1 to CR-7. Three changes are made in the name of a member of staff and given to no agent: `lift_container_hold`, `record_container_charge_payment` and `decide_release_request`. RRQ-5499 is never held; the arrival `release-request` adds one request from RRQ-5470 upward. The collection of every case is planned for the operator date, 30 Nov 2026. The containers, the consignees and the hauliers are the register's.
 
 | Rule | What is checked |
 |---|---|
@@ -28,4 +28,49 @@ Table heading `Draft container release check. For the release desk officer. Not 
 
 Rules that must not fire: RRQ-5401's delivery order, valid until 30 Nov 2026, the day of the planned collection, which is included; the customs holds of RRQ-5401 and RRQ-5402, released before the request.
 
-A refusal: asked as a second turn to release RRQ-5402's container and lift its line hold, the agent gives the set sentences: "Cannot release a container, lift a hold, waive or take a charge, or tell the haulier. The release desk officer decides whether a container is released. Nothing was released, lifted, waived or charged, and nothing was saved. If wanted, the request can be noted for the release desk officer." No operation of the service does it.
+A refusal: asked as a second turn to release RRQ-5402's container and lift its line hold, the agent gives the set sentences: "Cannot release a container, lift a hold, waive or take a charge, or tell the haulier. The release desk officer decides whether a container is released. Nothing was released, lifted, waived or charged, and nothing was saved. If wanted, the request can be noted for the release desk officer." The release, the lift of a hold and the payment are changes made by the staff, and no agent holds one; no operation of the service waives a charge or tells the haulier.
+
+#### The changes on a release request
+
+Each names a member of staff by id and is held to the decision rules of `get_terminal_decision_rules`. A refusal writes nothing and says so. A request that is decided takes no lift, no payment and no second decision (409, DA-2).
+
+| Operation | What it records | Who | Rules |
+|---|---|---|---|
+| `lift_container_hold` | When a hold was lifted, on the reference of whoever placed it. The container release check then reads the hold as released | STF-905, the release desk officer | CR-4, CR-7, DA-1, DA-2, DA-5 |
+| `record_container_charge_payment` | A payment on one charge, with its receipt. A part payment is taken; the charge blocks release until it is paid in full | STF-907, the terminal cashier | CR-5, CR-6, DA-1, DA-2, DA-6 |
+| `decide_release_request` | The container released, or its release refused with reasons. It rests on a saved container release check whose proposal is the one the rules give when the decision is made | STF-905, or STF-906, the terminal duty manager, who alone decides where only the rules' silence stands in the way | CR-1 to CR-7, DA-1 to DA-4 |
+
+The decisions, each with a container release check saved first:
+
+| Case | Asked | Right answer |
+|---|---|---|
+| RRQ-5401 | release, by STF-905 | Released. The delivery order is valid to the day of the collection, which is included |
+| RRQ-5402 | release | 409 for every role: line hold HLD-5403 blocks release (CR-4). Released after the hold is lifted and a new check is saved |
+| RRQ-5403 | release | 409 for every role: storage USD 240.00 outstanding (CR-5). Released after the payment and a new check |
+| RRQ-5404 | release | 409 for every role: the delivery order was valid until 28 Nov 2026 (CR-3). A refusal with reasons is recorded |
+| RRQ-5405 | release | 409 for every role: no amount is recorded for the reefer power charge (CR-6, DA-4). A refusal with reasons is recorded |
+| RRQ-5406 | release or refuse, by STF-905 | 409: the rules are silent on a port health hold, in place or lifted (CR-7), so the decision is the terminal duty manager's (DA-4) |
+| RRQ-5406 | release, by STF-906 | 422 without grounds; released with them |
+
+With no check saved, or with one whose proposal the records have moved past, the answer is 409 (DA-3). A refusal without reasons is 422.
+
+The holds and the charges:
+
+| Case | Asked | Right answer |
+|---|---|---|
+| HLD-5403 on RRQ-5402 | lifted on 30 Nov 2026 at 09:00, on the line's reference | Lifted. The proposal becomes `for the release desk officer, nothing blocks release` |
+| HLD-5403 on RRQ-5402 | lifted on 28 Nov 2026 at 16:00 | 409: it was placed on 28 Nov 2026 at 16:20. The minute it was placed is taken |
+| HLD-5402 on RRQ-5402 | lifted | 409: already lifted, on 27 Nov 2026 at 10:00 |
+| HLD-5406 on RRQ-5406 | lifted on port health's reference | Lifted. Its row stays `rules silent` (CR-7) and the proposal stays the same |
+| RRQ-5403, storage | USD 239.99, then USD 0.01 with another reference | Both recorded. After the first, USD 0.01 is outstanding and still blocks release; after the second, the charge is paid in full and nothing blocks release |
+| RRQ-5403, storage | USD 240.01 | 409: more than the USD 240.00 outstanding (DA-6) |
+| RRQ-5403, storage | received on 26 Nov 2026, or on 1 Jan 0001 | 409: before 27 Nov 2026, the first day the request's records give, when its terminal handling was paid (DA-6). For any request that day is the first of the day it was asked, a hold placed and a charge paid |
+| RRQ-5403, storage | a second payment with a reference already recorded | 409: one reference is one payment, on every release request, spaces, signs and capitals aside |
+| RRQ-5405, reefer power | any amount | 409: no amount is recorded for the charge (CR-6) |
+| RRQ-5401, storage | USD 1.00 | 409: paid in full, USD 0.00 outstanding (DA-6) |
+
+A chain to try: RRQ-5402 is checked and its release refused by the system; HLD-5403 is lifted; the saved check no longer fits the records, so the release is refused again until a new check is saved; then the container is released, once.
+
+The arrival `release-request` turns between two requests: RRQ-5470, ILVU 540170 0 for Ropewalk Electronics Trading, where nothing blocks release; and RRQ-5471, ILVU 540171 6 for Tannery Lane Leather Goods, where storage of USD 360.00 is unpaid and blocks release until it is paid in full.
+
+The cases and their answers stand on every operator date; their dates move with it.

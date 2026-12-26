@@ -15,7 +15,7 @@ from datetime import date
 from . import seed_customs_freezone as freezone
 from . import seed_customs_guide as guide
 from . import seed_customs_holds as holds
-from .seed_common import at
+from .seed_common import NEVER_HELD, at
 from .seed_registry import container_number
 
 BROKER_TEAM = "the operator's customs broker team"
@@ -271,7 +271,7 @@ def review_sets(today: date) -> dict:
              "remark": "an earlier draft, superseded by the issued bill"}
     s["transport_documents"] = [draft, issued]
     out[s["id"]] = s
-    s = doc_set(today, "DOC-6216", consignee="PTY-1168", consignor="PTY-1160", goods="knitted cotton shirts", packages=100,
+    s = doc_set(freezone.stock_day(today), "DOC-6216", consignee="PTY-1168", consignor="PTY-1160", goods="knitted cotton shirts", packages=100,
                 kind="cartons", quantity=2400, unit="pieces", gross=1300, net=1150, invoice_no="WRG-X-0218", total=14400.0,
                 serials=["620113"], carrier="PTY-1104", bill_ref="TCL-B-71688", shipped_day=14, marks="DEH/WRG/1-100",
                 origin="Ostrenia", invoiced_day=18)
@@ -287,7 +287,7 @@ def review_sets(today: date) -> dict:
 
 # The filed declarations for home use out of the free zone: (declaration, document set, container serial,
 # depositor, consignor, goods, heading, cartons, quantity, unit, gross kg, invoice total, freight, insurance, drafted day,
-# filed day). DEC-6111 to DEC-6113 are November's exits, DEC-6114 to DEC-6119 October's.
+# filed day), the days counted back from the free zone's stock day. DEC-6111 to DEC-6113 are November's exits, DEC-6114 to DEC-6119 October's.
 FILED = [
     ("DEC-6111", "DOC-6221", "620190", "PTY-1159", "PTY-1163", "frozen fish fillets", "TH-A110", 300, 6000, "kg", 6150, 12000.0, 0.0, 0.0, 13, 12),
     ("DEC-6112", "DOC-6222", "620191", "PTY-1160", "PTY-1166", "knitted cotton shirts", "TH-B220", 200, 4800, "pieces", 2600, 28800.0, 0.0, 0.0, 21, 20),
@@ -302,6 +302,7 @@ FILED = [
 
 
 def filed_sets(today: date) -> tuple[dict, dict]:
+    today = freezone.stock_day(today)
     sets, decs = {}, {}
     for (did, sid, serial, importer, consignor, goods, heading, cartons, qty, unit, gross, total, freight, insurance,
          drafted, filed) in FILED:
@@ -375,8 +376,8 @@ def declaration_drafted(store, n: int):
     sets = store.data.setdefault("cu_document_sets", {})
     importer, consignor, goods, heading, origin, pk, qty, unit, gross, total, freight, ins, carrier = \
         DECLARATION_TEMPLATES[n % len(DECLARATION_TEMPLATES)]
-    did = store.next_free("declaration", 6170, decs, lambda k: f"DEC-{k}")
-    sid = store.next_free("declaration-set", 6270, sets, lambda k: f"DOC-{k}")
+    did = store.next_free("declaration", 6170, {*decs, *NEVER_HELD}, lambda k: f"DEC-{k}")
+    sid = store.next_free("declaration-set", 6270, {*sets, *NEVER_HELD}, lambda k: f"DOC-{k}")
     serial = _serial(store)
     s = doc_set(today, sid, consignee=importer, consignor=consignor, goods=goods, packages=pk, kind="cartons", quantity=qty,
                 unit=unit, gross=gross, net=round(gross * 0.95), invoice_no=f"INV-{did[4:]}", total=total, serials=[serial],
@@ -393,7 +394,7 @@ def document_set_complete(store, n: int):
     today = store.settings.port_today
     sets = store.data.setdefault("cu_document_sets", {})
     consignee, consignor, goods, pk, gross, bill_gross, carrier, status = SET_TEMPLATES[n % len(SET_TEMPLATES)]
-    sid = store.next_free("document-set", 6280, sets, lambda k: f"DOC-{k}")
+    sid = store.next_free("document-set", 6280, {*sets, *NEVER_HELD}, lambda k: f"DOC-{k}")
     serial = _serial(store)
     s = doc_set(today, sid, consignee=consignee, consignor=consignor, goods=goods, packages=pk, kind="cartons", quantity=pk,
                 unit="pieces", gross=gross, net=round(gross * 0.94), invoice_no=f"INV-{sid[4:]}", total=float(pk * 40),
@@ -407,5 +408,6 @@ def document_set_complete(store, n: int):
                  f"transport document are held. Review document set {sid}.")
 
 
-EVENTS = {"declaration-drafted": declaration_drafted, "document-set-complete": document_set_complete}
+EVENTS = {"declaration-drafted": declaration_drafted, "document-set-complete": document_set_complete,
+          **freezone.EVENTS}
 

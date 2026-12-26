@@ -20,6 +20,7 @@ def build_terminal(today: date) -> dict:
     part = dnd.build_dnd(today)
     for c in part.pop("dnd_containers"):
         data["tm_containers"][c["id"]] = c
+    data["tm_vessel_calls"].update(part.pop("dnd_calls"))
     data.update(part)
     data.update(plan.build_plans(today, data))
     data.update(release.build_release(today))
@@ -34,4 +35,5 @@ def counts(d: dict) -> dict:
                                                          if c.get("status") == "open")}
 
 
-EVENTS = {"pre-arrival-notice": calls.pre_arrival_notice, "dg-declaration": dg.dg_declaration, "dd-dispute": dnd.dd_dispute}
+EVENTS = {"pre-arrival-notice": calls.pre_arrival_notice, "dg-declaration": dg.dg_declaration, "dd-dispute": dnd.dd_dispute,
+          **release.EVENTS}

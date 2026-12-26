@@ -19,12 +19,12 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_freight import CLAIM_THRESHOLD_HOURS, SERVICE_HOURS, contract_id
 from ..seed_registry import OWN_FLEET, named, party_of
-from . import freight_coldchain, freight_counts, freight_fleet, freight_invoices, freight_pod, freight_routes
-from .freight_shared import actual, against_promise, contract_of, estimated, hm, promised_of, when
-from .terminal_shared import clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
+from . import decisions, freight_coldchain, freight_counts, freight_fleet, freight_invoices, freight_pod, freight_routes
+from .freight_shared import actual, against_promise, contract_of, estimated, hm, promised_of, unit_for, when
+from .terminal_shared import DraftModel, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
 
 KEY = "freight"
 TITLE = "Freight"
@@ -47,7 +47,7 @@ ROUTE_WORDS = {MOVE: "for the operations controller", CLAIM: "for the claims tea
 HOLDERS = {"carrier": "the carrier", "customs": "customs", "terminal": "the terminal"}
 
 
-class TriageRow(ForgivingModel):
+class TriageRow(DraftModel):
     point: str = Field(..., min_length=1, description=(
         "The point, in a few words: kind and evidence, promised time, hours late, who holds it, contract promise, dangerous "
         "goods, earlier exceptions on the lane. Never a hyphen."))
@@ -64,7 +64,7 @@ class TriageRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class ExceptionTriage(ForgivingModel):
+class ExceptionTriage(DraftModel):
     rows: list[TriageRow] = Field(..., min_length=1, description=(
         "One row for each point in this order: kind and evidence, promised time, hours late, who holds it, contract promise, "
         "dangerous goods (only where carried), earlier exceptions on the lane."))
@@ -74,7 +74,7 @@ class ExceptionTriage(ForgivingModel):
         "shipment to move; for the claims team, a claim to open; for the customer service team, the customer to be told. Send "
         "the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the operations controller. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -102,8 +102,11 @@ def build(ctx: Ctx):
         "records with the drivers' logs, licences and medical certificates, the vehicle inspections and defects, and the fleet "
         "rules FL-1 to FL-9. It reads the fixed register and the terminal's containers, dangerous goods declarations and class "
         "table, and changes neither. The system does the sums: every hour late, count, amount, variance, tolerance, minute and "
-        "driving total is a figure it returns. Saves are drafts. Nothing here reroutes a shipment, opens a claim, approves, "
-        "disputes or pays an invoice, settles a dispute, takes a driver off duty or tells a customer anything."))
+        "driving total is a figure it returns. Saves are drafts. A text that cannot be written as UTF-8 is refused with 422. "
+        "Five operations are changes, each made in the name "
+        "of a member of staff: the decision on a carrier invoice and its payment, the settlement of a delivery dispute, the "
+        "dispatch or stand down on a duty record, and the decision on a reefer shipment's goods. Nothing here reroutes a "
+        "shipment, opens a claim, credits a customer, swaps a vehicle or tells a customer anything."))
     st = ctx.store
 
     def d() -> dict:
@@ -197,7 +200,7 @@ def build(ctx: Ctx):
                 short = {"count_on_the_transport_document": on_td, "count_at_delivery": counted, "short_by": on_td - counted,
                          "unit": unit}
                 text = (f"Short: {counted} {unit} counted at delivery ({ev_.get('record')}) against {on_td} on the transport "
-                        f"document, {on_td - counted} {unit} short.")
+                        f"document, {on_td - counted} {unit_for(on_td - counted, unit)} short.")
             else:
                 text = "Short: no count at delivery is held, so the difference cannot be told."
         elif kind == "damaged":
@@ -422,7 +425,7 @@ def build(ctx: Ctx):
     def get_freight_contract(party_id: str = Path(..., description="The customer's party id, for example PTY-1176, or the "
                                                                     "contract id CTR-1176.")):
         raw = party_id.strip().upper()
-        c = d().get("fr_customer_contracts", {}).get(raw if raw.startswith("CTR-") else contract_id(raw))
+        c = d().get("fr_customer_contracts", {}).get(contract_id(raw) if raw.startswith("PTY-") else raw)
         if c is None:
             raise not_found("customer contract", raw, "The freight system holds no contract for that customer.")
         return {**c, "added_by_the_operator": {"customer": named(d(), c["customer_id"]),
@@ -550,11 +553,13 @@ def build(ctx: Ctx):
          "a shipment to move; for the claims team, a claim to open; for the customer service team, the customer to be told; for "
          "the operations controller, the records disagree; for the operations controller, the rules do not cover it) and an "
          "optional summary. This is a draft: stored with who wrote it, a time and a version number, earlier versions kept. It "
-         "reroutes nothing, opens no claim and tells the customer nothing. Refused with 422, and nothing saved, when a mark or "
-         "the proposal is not one of the words above or no row is sent. An id the freight system does not hold answers 404 and "
+         "reroutes nothing, opens no claim and tells the customer nothing. Refused with 409, and nothing saved, when no "
+         "exception is raised on the shipment; refused with 422, and nothing saved, when a mark or the proposal is not one of the words above or no row is sent. An id the freight system does not hold answers 404 and "
          "nothing is saved.")
     def save_exception_triage(body: ExceptionTriage, shipment_id: str = shp_p):
         s = shipment_or_404(shipment_id)
+        if not s.get("exception"):
+            raise conflict(f"No exception is raised on {s['id']}: there is nothing to triage. Nothing was saved.")
         v = st.add_draft(s, "triage_drafts", {"shipment_id": s["id"], "rows": [r.model_dump() for r in body.rows],
                                               "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "shipment_id": s["id"], "draft": v,
@@ -567,4 +572,5 @@ def build(ctx: Ctx):
     freight_counts.register(app, ctx)
     freight_routes.register(app, ctx)
     freight_coldchain.register(app, ctx)
+    decisions.register(app, ctx, KEY)
     return app

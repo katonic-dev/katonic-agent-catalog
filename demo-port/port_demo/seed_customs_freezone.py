@@ -2,16 +2,18 @@
 the count calendar with each month's count, the balances on the day the stock records start, the stock movements FZM- and
 the stock rules FZ-1 to FZ-9.
 
-The count calendar holds four months, each with its count date built from the operator date: day 66, day 31, day 3 and day
--24 (a day ahead, so that month's count is not taken). The stock records start on the first day of the month of the first
-count date. A month runs from the day after the count before it to its own count date.
+The count calendar holds four calendar months in a row, each with its count date: day 66, day 31, day 3 and day -24 (a day
+ahead, so that month's count is not taken), counted back from the stock day. The stock day is the operator date, or the
+nearest day before it from which the four counts fall in four months in a row (stock_day); the counts, the movements, their
+declarations and their proof of export are all counted back from it. The stock records start on the first day of the month of
+the first count date. A month runs from the day after the count before it to its own count date.
 """
 
 from __future__ import annotations
 
 from datetime import date, timedelta
 
-from .seed_common import MONTHS, at
+from .seed_common import MONTHS, NEVER_HELD, at
 
 WAREHOUSE = "WHS-41"
 COMPLIANCE_OFFICER = "Rhea Tamsel"
@@ -52,7 +54,7 @@ STOCK_LINES = [
     ("L06", "PTY-1159", "machine spare parts", "cases"),
 ]
 
-COUNT_DAYS = [66, 31, 3, -24]  # September, October, November and December of the operator year, as days before the date
+COUNT_DAYS = [66, 31, 3, -24]  # September, October, November and December of 2026, as days before the stock day
 # the counted balance of each line at each count; None: the count is not taken
 COUNTED = [
     {"L01": 1250, "L02": 1000, "L03": 2000, "L04": 1360, "L05": 690, "L06": 75},
@@ -93,6 +95,18 @@ def day(today: date, n: int) -> str:
     return at(today, n, "00:00")[:10]
 
 
+def stock_day(today: date) -> date:
+    """The day the free zone's days are counted back from: the operator date, or the nearest day before it from which the four
+    counts fall in four calendar months in a row and the first movement, the repack, is on or after the first of its month."""
+    first_moved = max(row[4] for row in MOVEMENTS)
+    while True:
+        counts = [date.fromisoformat(day(today, n)) for n in COUNT_DAYS]
+        months = [x.year * 12 + x.month for x in counts]
+        if months == list(range(months[0], months[0] + len(counts))) and counts[0].day > first_moved - COUNT_DAYS[0]:
+            return today
+        today -= timedelta(days=1)
+
+
 def month_key(iso: str) -> str:
     return iso[:7]
 
@@ -123,6 +137,7 @@ def movement(today: date, row) -> dict:
 
 
 def build_freezone(today: date) -> dict:
+    today = stock_day(today)
     counts = [day(today, n) for n in COUNT_DAYS]
     start = counts[0][:8] + "01"
     calendar = {}
@@ -141,3 +156,26 @@ def build_freezone(today: date) -> dict:
         "cu_stock_movements": {row[0]: movement(today, row) for row in MOVEMENTS},
         "cu_stock_rules": {rid: {"id": rid, "text": text} for rid, text in STOCK_RULES},
     }
+
+
+# ------------------------------------------------------------------ arrivals
+LOSS_TEMPLATES = [  # line, quantity, the reason the loss record gives
+    ("L04", 8, "cartons cracked in handling"),
+    ("L01", 6, "cartons thawed after a power cut"),
+    ("L05", 3, "cartons stained by leaking bottles"),
+]
+
+
+def stock_loss(store, n: int):
+    """A loss recorded on the operator date, which lies in the month whose count is not taken."""
+    moves = store.data.setdefault("cu_stock_movements", {})
+    line, qty, reason = LOSS_TEMPLATES[n % len(LOSS_TEMPLATES)]
+    goods, unit = next((x[2], x[3]) for x in STOCK_LINES if x[0] == line)
+    mid = store.next_free("stock-loss", 6370, {*moves, *NEVER_HELD}, lambda k: f"FZM-{k}")
+    moves[mid] = movement(store.settings.port_today, (mid, line, "recorded loss", qty, 0,
+                                                      {"loss": {"reason": reason, "approval": None}}))
+    return mid, (f"A loss of {qty} {unit} is recorded on stock line {line}, {goods}, of the free zone: \"{reason}\". It waits for "
+                 f"the free zone compliance officer. Read free zone stock movement {mid}.")
+
+
+EVENTS = {"stock-loss": stock_loss}  # the arrivals of this part: kind -> maker; seed_customs adds them to the system's

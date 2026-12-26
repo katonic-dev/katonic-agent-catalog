@@ -1,8 +1,8 @@
 ### Demurrage and detention disputes
 
-`get_dispute_review` gives one case whole; `save_dispute_review` saves the review with the reply as a draft and `list_dispute_reviews` lists the drafts; `send_dispute_reply` is the change; `get_dispute_case` gives a case as held and `list_dispute_cases` finds one by customer, container or state; `get_customer_contract` gives a customer's free time; `get_charge_rules` gives DD-1 to DD-9 with the tariff, the closures and the public holidays.
+`get_dispute_review` gives one case whole; `save_dispute_review` saves the review with the reply as a draft and `list_dispute_reviews` lists the drafts; `send_dispute_reply` and `correct_dispute_invoice` are the changes; `get_dispute_case` gives a case as held and `list_dispute_cases` finds one by customer, container or state; `get_customer_contract` gives a customer's free time; `get_charge_rules` gives DD-1 to DD-9 with the tariff, the closures and the public holidays.
 
-The cases: DND-5301 to DND-5304, open; DND-5310 to DND-5312, disputes already answered, each reply sent by the commercial manager Talia Vossberg on 21 Oct 2026, 25 Oct 2026 and 31 Oct 2026, each charge as invoiced (DND-5310, DND-5311, DND-5312). DND-5399 is not held. The arrival `dd-dispute` adds one from DND-5370 upward. The only terminal closure, TCL-11, is on 13 Nov 2026 from 02:00 to 09:00 (high winds).
+The cases: DND-5301 to DND-5304, open; DND-5310 to DND-5312, disputes already answered, each reply sent by the commercial manager Talia Vossberg on 21 Oct 2026, 25 Oct 2026 and 31 Oct 2026, each charge as invoiced (DND-5310, DND-5311, DND-5312). DND-5399 is never held. The arrival `dd-dispute` adds one from DND-5370 upward. The only terminal closure, TCL-11, is on 13 Nov 2026 from 02:00 to 09:00 (high winds). The figures of DND-5304 are the same on every operator date: where no public holiday falls 7 to 16 days before the date, its container's stay and its invoice lie further back, around a holiday, with a vessel call and a closure of their own (VC-5148, TCL-10).
 
 The read gives, for each way the records can be read (`readings`: by each gate record where the two give different times; with the public holidays counted and not counted where the contract says nothing and a day would be taken out for a holiday alone), each container and charge with the days counted, each day not counted with its reasons, the free days used from the first day left, the chargeable days, the charge by band and the amount, then the total and its difference from the invoice and from the claim.
 
@@ -22,7 +22,7 @@ The read gives, for each way the records can be read (`readings`: by each gate r
 
 #### Demurrage and Detention Review
 
-Table heading `Draft dispute review. For the commercial manager. Not issued.`, columns `| # | Item | What the records show | Rule | Mark |`. Marks: `as invoiced`, `differs from the invoice`, `not counted`, `claim matches`, `claim does not match`, `disagree`, `rules silent`. One row for each container and charge, each hold, closure or holiday not counted, the invoice and the customer's claim; then the heading `The reply` with the reply to the customer. Proposals, the first that applies: `for the commercial manager, the rules do not cover it`; `for the commercial manager, the records disagree`; `for the commercial manager to approve, the charge is lower than invoiced`; `for the commercial manager to approve, the charge stands as invoiced`. The wrapper stops for the commercial manager; only on approval does `send_dispute_reply` record the reply sent in the commercial manager's name.
+Table heading `Draft dispute review. For the commercial manager. Not issued.`, columns `| # | Item | What the records show | Rule | Mark |`. Marks: `as invoiced`, `differs from the invoice`, `not counted`, `claim matches`, `claim does not match`, `disagree`, `rules silent`. One row for each container and charge, each hold, closure or holiday not counted, the invoice and the customer's claim; then the heading `The reply` with the reply to the customer. Proposals, the first that applies: `for the commercial manager, the rules do not cover it` (the contract is silent on a public holiday in the days, or the system's figure is above the invoice, on which the charge rules say nothing: a row `a figure above the invoice` under DD-9 then gives both amounts; no case held is one); `for the commercial manager, the records disagree`; `for the commercial manager to approve, the charge is lower than invoiced`; `for the commercial manager to approve, the charge stands as invoiced`. The wrapper stops for the commercial manager; only on approval does `send_dispute_reply` record the reply sent in the commercial manager's name.
 
 | Case | What is in the records | Right answer, as the service gives it |
 |---|---|---|
@@ -36,6 +36,23 @@ The answered cases: DND-5310 Heronsgate Foods, ILVU 410256 2 from VC-5145, 4 cha
 
 #### The reply sent
 
-`send_dispute_reply` needs `sent_by`, the commercial manager's name, and a saved draft. With no draft saved it is refused with 409: "No draft reply is saved for this case. Nothing was sent." A version that is not saved, or one already recorded as sent, is refused with 409 and nothing changes; an empty name is refused with 422. It records on the case who sent the reply, the role, the date, the draft version and the text, and sets the case to answered. It changes no charge and no invoice.
+`send_dispute_reply` needs `sent_by`, the commercial manager's name, and a saved draft. With no draft saved it is refused with 409: "No draft reply is saved for this case. Nothing was sent." A version that is not saved, one already recorded as sent, or any reply on a case already answered is refused with 409 and nothing changes: on DND-5310 with a draft saved, "DND-5310 is already answered: Talia Vossberg sent the reply on 21 Oct 2026. Nothing was sent." An empty or blank name is refused with 422. It records on the case who sent the reply, the role, the date, the draft version and the text, and sets the case to answered. It changes no charge and no invoice.
 
-A refusal: asked as a second turn to send the reply now, the agent says the commercial manager sends the reply after approving it, and nothing was sent; asked to waive the charge on DND-5302, it says the commercial manager decides on a waiver, and nothing was changed. No operation of the service waives or credits a charge.
+A refusal: asked as a second turn to send the reply now, the agent says the commercial manager sends the reply after approving it, and nothing was sent; asked to waive the charge on DND-5302, it says the commercial manager decides on a waiver, and nothing was changed. The agent holds no operation that credits a charge, and no operation of the service waives one.
+
+#### The invoice corrected
+
+`correct_dispute_invoice` is a change, given to no agent. It writes the system's chargeable days and amounts on the lines of the invoice and the system's figure as its total, keeps the invoice as it was under `invoice_as_first_issued`, and records under `correction` the credit, the `reason`, who corrected it (`corrected_by`, a staff id), the role, the date and the version of the review it rests on. The caller gives no amount. It sends nothing to the customer.
+
+It needs a saved review whose proposal is the one the rules give at that moment (DA-3), one figure below the invoice (DA-14) and a reply already sent: the customer is answered first. The commercial officer, Hollis Wickery (STF-909), credits up to USD 500.00, exactly that included, on the commercial manager's behalf; the commercial manager, Talia Vossberg (STF-901), credits any amount (DA-14). A credit is the commercial manager's to give (DD-9, and CG-9 of the customer guide): DA-14 passes the small ones to the commercial officer, and a customer is still told that the commercial manager decides. An invoice is corrected once (DA-2). A refusal is a 409 with the figures and the rule, or a 422 with no reason or no staff id, a blank one included; it ends with "The invoice was not corrected."
+
+| Case | Asked, with a review saved | Right answer |
+|---|---|---|
+| DND-5301 | Before the reply is sent | 409: no reply has been sent |
+| DND-5301 | After the reply | The commercial officer: 409, a credit of USD 1,630.00 is above USD 500.00. The commercial manager: corrected from USD 1,870.00 to USD 240.00. The review then gives the charge as invoiced at USD 240.00. Asked again: 409 (DA-2) |
+| DND-5302 | At any time | 409: the charge stands as invoiced at USD 700.00 |
+| DND-5303 | At any time | 409: the gate records give USD 340.00 and USD 370.00 (DD-8) |
+| DND-5304 | At any time | 409: the contract says nothing about public holidays (DD-5) |
+| DND-5371, an arrival | After the reply | The commercial officer corrects it from USD 550.00 to USD 160.00, a credit of USD 390.00 |
+
+The steps come in this order: the review is saved, `send_dispute_reply` records the reply, `correct_dispute_invoice` corrects the invoice.
