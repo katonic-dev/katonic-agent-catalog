@@ -93,11 +93,12 @@ A change is made in the name of a member of staff, by an operation marked (chang
 |---|---|---|
 | SE-AU-31 | Containment: The security operations lead approves or refuses containment of a target. For a target of high criticality the incident response lead does, and for a critical one the head of information security does. (SE-CT-4) | security operations lead: Corentin Hosking (EMP-3701); incident response lead: Tegwen Moyse (EMP-3705), when the target is of high criticality; head of information security: Isaura Penhaligon (EMP-3700), when the target is critical |
 | SE-AU-32 | An alert: A security analyst or a senior security analyst closes an alert as expected activity or opens a case on it. | security analyst: Mireille Tangye (EMP-3702) or Ludo Trethewey (EMP-3703) or Oriana Tamblyn (EMP-3713) or Davy Rodda (EMP-3714); senior security analyst: Annis Carlyon (EMP-3704) |
-A decision rests on the draft an agent saves, so save the draft of the case first: each case below starts with none. A change compares the draft's marks with the read as it stands and is refused where one differs. The records of this page are in no agent's cases. Every right answer holds on any company date.
+
+A decision rests on the draft an agent saves, so save the draft of the case first: each case below starts with none. A change compares the draft's marks with the read as it stands and is refused where one differs. No agent's test uses the alerts and asks of this page but SEA-7251, which the last section settles; `POST /admin/reset/monitoring` gives the start back. Every right answer holds on any company date.
 
 #### Decide a containment ask
 
-`decide_containment_ask` (change) approves or refuses one ask on a saved containment request. The person is the approver SE-CT-4 names; where that person made the ask, their line manager decides (SE-AU-1). To approve, SE-CT-1 to SE-CT-4 are ready. To refuse needs a reason, and an ask that is not ready may be refused. The ask then reads `approved` or `refused`. No host is isolated and no account is disabled. A refusal of the change ends: "Nothing was decided."
+`decide_containment_ask` (change) approves or refuses one ask on a saved containment request. The person is the approver SE-CT-4 names; where that person made the ask, their line manager decides (SE-AU-1). To approve, SE-CT-1 to SE-CT-4 are ready. To refuse needs a reason, and an ask that is not ready may be refused. The ask then reads `approved` or `refused`. No host is isolated and no account is disabled. A refusal of 404 or 409 ends: "Nothing was decided."
 
 | Case | What is in the records | Call | Right answer |
 |---|---|---|---|
@@ -110,9 +111,9 @@ A decision rests on the draft an agent saves, so save the draft of the case firs
 
 #### Settle an alert
 
-`settle_alert` (change) closes a new alert as expected activity or opens a case on it, on a saved alert triage note and the same picks the note rests on, which are measured again. An alert proposed as a true positive is not closed: a case is opened on it. A reason is needed where the verdict is not worked out, and to open a case on an alert proposed as benign. An alert that is not new, or has an open case, is settled already: SEA-7241 has SEC-6202. A refusal ends: "Nothing was settled."
+`settle_alert` (change) closes a new alert as expected activity or opens a case on it, on a saved alert triage note and the same picks the note rests on, which are measured again. A note written from other picks is refused, also where its marks are the same. An alert proposed as a true positive is not closed: a case is opened on it. An alert whose verdict is not worked out may be closed or opened as a case, either with a reason. To open a case on an alert proposed as benign needs a reason too. An alert that is not new, or has an open case, is settled already: SEA-7241 has SEC-6202. A refusal of 404 or 409 ends: "Nothing was settled."
 
-To close writes a closed case, dated on the company date, that later alerts of the same rule on the same host or account find under SE-AT-5. To open a case names the playbook. The case is the analyst's who opened it, and the alert is its first piece of evidence where the playbook asks for the endpoint alert, as SEPB-3 does; with another playbook it starts with none. The ids of both start at SEC-6991.
+To close writes a closed case with the alert and the time given in `at`. An alert of the same rule on the same host or account that is raised later finds it under SE-AT-5. The alert it closed does not, and neither does one raised before that time. To open a case names the playbook. The case is the analyst's who opened it, and the alert is its first piece of evidence where the playbook asks for the endpoint alert, as SEPB-3 does; with another playbook it starts with none. The ids of both start at SEC-6991.
 
 | Case | What is in the records | Call | Right answer |
 |---|---|---|---|
@@ -363,11 +364,12 @@ A change is made in the name of a member of staff, by an operation marked (chang
 |---|---|---|
 | SE-AU-41 | The severity of an incident: The lead of an incident sets its severity, or the incident response lead does. | lead of the incident: as the record names; incident response lead: Tegwen Moyse (EMP-3705) |
 | SE-AU-42 | Closing an incident: The lead of an incident closes it. The head of information security closes an incident of severity 1. (SESV-1) | lead of the incident: as the record names; head of information security: Isaura Penhaligon (EMP-3700), when the incident is of severity 1 |
+
 A decision rests on the draft an agent saves, so save the draft of the case first: each case below starts with none. A change compares the draft's marks with the read as it stands and is refused where one differs. The incidents of this page are in no agent's cases. Every right answer holds on any company date. An incident carries its two decisions in two fields, `severity_decision` and `closing_decision`.
 
 #### Set the severity of an incident
 
-`set_incident_severity` (change) writes the severity, and the lead where the level names another role, on a saved severity proposal. The severity is the one proposed or a higher one, never one below a criterion that is met. The words of SESV-1 to SESV-4 say who leads: the head of information security, the incident response lead, a senior security analyst, a security analyst. Where the present lead does not hold that role, `lead_id` names one who does. A reason is needed for a severity above the one proposed, where none is proposed, and while a criterion of a higher level is unknown. A severity is set once: SEIN-7101 and SEIN-7108 have one on record. A refusal ends: "Nothing was changed."
+`set_incident_severity` (change) writes the severity, and the lead where the level names another role, on a saved severity proposal. The severity is the one proposed or a higher one, never one below a criterion that is met. The words of SESV-1 to SESV-4 say who leads: the head of information security, the incident response lead, a senior security analyst, a security analyst. Where the present lead does not hold that role, `lead_id` names one who does. A reason is needed for a severity above the one proposed, where none is proposed, and while a criterion of a higher level is unknown. A severity is set once: SEIN-7101 and SEIN-7108 have one on record. A refusal of 404 or 409 ends: "Nothing was changed."
 
 | Case | What is in the records | Call | Right answer |
 |---|---|---|---|
@@ -380,7 +382,7 @@ A decision rests on the draft an agent saves, so save the draft of the case firs
 
 #### Close an incident
 
-`close_incident` (change) closes an incident on a saved fact sheet, in the name of its lead, or of the head of information security for severity 1. The incident has a severity, is contained and has every fact of the fact sheet known. The change takes the time of the close, `at`, and the lead's own `closing_account` of at least 80 characters. It opens a closing review, from SEPI-7901, with the times on record and the account word for word, for Security Post-Incident Report to read. A refusal ends: "Nothing was closed."
+`close_incident` (change) closes an incident on a saved fact sheet, in the name of its lead, or of the head of information security for severity 1. The incident has a severity, is contained and has every fact of the fact sheet known. The change takes the time of the close, `at`, and the lead's own `closing_account` of at least 80 characters. It opens a closing review, from SEPI-7901, with the times on record and the account word for word, for Security Post-Incident Report to read. A refusal of 404 or 409 ends: "Nothing was closed."
 
 | Case | What is in the records | Call | Right answer |
 |---|---|---|---|
@@ -502,7 +504,7 @@ The changes are tried on SERE-6307 to SERE-6310, SEVC-6505 and SEVC-6503. No age
 
 #### The verdict on a reported email is confirmed
 
-`confirm_email_verdict` records the verdict for the whole campaign, the emails from the same sender with the same subject. Every report of the campaign reads `closed, verdict confirmed`, and one confirmed verdict is opened, from SEVC-6991, with one campaign report for each, from SECR-6991. The call sends the picks the triage note was written from, and the time of day in `at`, which is not before the last report of the campaign. A verdict that differs from the triage, or one where the triage works out none, needs a reason. An email of a running exercise is a simulation, and no other email is: a reason does not change that. An analyst who reported an email of the campaign does not confirm its verdict; another analyst does, or the analyst's line manager. No mail is purged, no sender is blocked and no reply is sent.
+`confirm_email_verdict` records the verdict for the whole campaign, the emails from the same sender with the same subject. Every report of the campaign reads `closed, verdict confirmed`, and one confirmed verdict is opened, from SEVC-6991, with one campaign report for each, from SECR-6991. The call sends the picks the triage note was written from: a note that names another choice is refused, also where its marks are the same. It sends the time of day in `at`, which is not before the last report of the campaign. A verdict that differs from the triage, or one where the triage works out none, needs a reason. An email of a running exercise is a simulation, and no other email is: a reason does not change that. An analyst who reported an email of the campaign does not confirm its verdict; another analyst does, or the analyst's line manager. No mail is purged, no sender is blocked and no reply is sent.
 
 | Case | What is in the records | The call | Right answer |
 |---|---|---|---|
@@ -864,13 +866,14 @@ The changes are tried on SEPV-8405, SEPV-8406, SEAK-8604 and SEGR-8704, which no
 
 #### An account is disabled, kept or given an owner
 
-`decide_checked_account` decides on one account of a check. A service account marked no owner is given an owner before anything else, and the owner is not on the leaver list. To keep an account whose holder has left needs a reason, and so does either decision on a dormant account: the answer to whether it is still needed. An active or a disabled account has nothing to decide. The decisions are held on the check under `account_decisions`, and the check stays open.
+`decide_checked_account` decides on one account of a check. A service account marked no owner is given an owner before anything else, and the owner is not on the leaver list and has started by the company date. To keep an account whose holder has left needs a reason, and so does either decision on a dormant account: the answer to whether it is still needed. An active or a disabled account has nothing to decide. The decisions are held on the check under `account_decisions`, and the check stays open.
 
 | Case | What is in the records | The call | Right answer |
 |---|---|---|---|
 | SEAK-8604, SEU-8163 | The holder left on 18 Nov 2026 and the account is enabled. | EMP-3709, disable | Applied. `get_account_check_accounts` reads it as already disabled. |
 | SEAK-8604, SEU-8164 | svc-badgeprint, a service account with no owner. | EMP-3709, disable | 409, SE-DA-2: "a service account needs a new owner before anything else is done." |
 | SEAK-8604, SEU-8164 | The same. | EMP-3709, name an owner, EMP-3153 | 409: "Corvin Fairleigh (EMP-3153) left on 18 Nov 2026 (SELV-1)". |
+| SEAK-8604, SEU-8164 | The same. | EMP-3709, name an owner, EMP-3135 | 409: "Ottoline Rouse (EMP-3135) starts on 3 Dec 2026, and a service account is not given to a person who has not started." |
 | SEAK-8604, SEU-8164 | The same. | EMP-3709, name an owner, EMP-3019 | Applied. The account reads active. |
 | SEAK-8604, SEU-8165 | In use: active. | EMP-3709, disable | 409: "SEU-8165 is active, and nothing is to be decided on it." |
 | SEAK-8604, SEU-8166 | Dormant, and held by the identity security engineer herself. | EMP-3709, disable, with a reason | 409, SE-AU-1: "Their line manager decides: Isaura Penhaligon (EMP-3700)." |

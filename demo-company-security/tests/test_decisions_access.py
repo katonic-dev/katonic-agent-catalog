@@ -199,6 +199,14 @@ def test_a_service_account_gets_an_owner_before_anything_else(client, store):
     reset_gives_the_start(client)
 
 
+def test_a_service_account_is_not_given_to_a_person_who_has_not_started(client, store):
+    saved(client, CHECK)
+    assert ("Ottoline Rouse (EMP-3135) starts on 3 Dec 2026, and a service account is not given to a person who has not started."
+            in refused(client, CHECK, "SEU-8164", "EMP-3709", "name an owner", owner_id="EMP-3135"))
+    store.data["rg_employees"]["EMP-3135"]["start_date"] = TODAY  # a person who starts on the day has started
+    assert decide(client, CHECK, "SEU-8164", "EMP-3709", "name an owner", owner_id="EMP-3135")[0] == 200
+
+
 def test_a_dormant_account_is_decided_with_the_answer_of_its_holder(client):
     saved(client, CHECK)
     for decision in ("disable", "keep"):
@@ -373,6 +381,7 @@ def test_the_cases_stand_on_any_day(day):
         ("SEPV-8405", "SEPA-8544", "EMP-3014", "keep", {}, True), ("SEPV-8406", "SEPA-8551", "EMP-3018", "keep", {}, True),
         (CHECK, "SEU-8163", "EMP-3709", "disable", {}, True), (CHECK, "SEU-8164", "EMP-3709", "disable", {}, False),
         (CHECK, "SEU-8164", "EMP-3709", "name an owner", {"owner_id": "EMP-3153"}, False),
+        (CHECK, "SEU-8164", "EMP-3709", "name an owner", {"owner_id": "EMP-3135"}, False),
         (CHECK, "SEU-8164", "EMP-3709", "name an owner", {"owner_id": "EMP-3019"}, True),
         (CHECK, "SEU-8165", "EMP-3709", "disable", {}, False), (CHECK, "SEU-8166", "EMP-3709", "disable", {"reason": REASON}, False),
         (CHECK, "SEU-8166", "EMP-3700", "disable", {"reason": REASON}, True), (CHECK, "SEU-8162", "EMP-3709", "disable", {}, False),

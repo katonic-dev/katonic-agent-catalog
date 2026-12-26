@@ -6,11 +6,12 @@ A change is made in the name of a member of staff, by an operation marked (chang
 |---|---|---|
 | SE-AU-31 | Containment: The security operations lead approves or refuses containment of a target. For a target of high criticality the incident response lead does, and for a critical one the head of information security does. (SE-CT-4) | security operations lead: Corentin Hosking (EMP-3701); incident response lead: Tegwen Moyse (EMP-3705), when the target is of high criticality; head of information security: Isaura Penhaligon (EMP-3700), when the target is critical |
 | SE-AU-32 | An alert: A security analyst or a senior security analyst closes an alert as expected activity or opens a case on it. | security analyst: Mireille Tangye (EMP-3702) or Ludo Trethewey (EMP-3703) or Oriana Tamblyn (EMP-3713) or Davy Rodda (EMP-3714); senior security analyst: Annis Carlyon (EMP-3704) |
-A decision rests on the draft an agent saves, so save the draft of the case first: each case below starts with none. A change compares the draft's marks with the read as it stands and is refused where one differs. The records of this page are in no agent's cases. Every right answer holds on any company date.
+
+A decision rests on the draft an agent saves, so save the draft of the case first: each case below starts with none. A change compares the draft's marks with the read as it stands and is refused where one differs. No agent's test uses the alerts and asks of this page but SEA-7251, which the last section settles; `POST /admin/reset/monitoring` gives the start back. Every right answer holds on any company date.
 
 #### Decide a containment ask
 
-`decide_containment_ask` (change) approves or refuses one ask on a saved containment request. The person is the approver SE-CT-4 names; where that person made the ask, their line manager decides (SE-AU-1). To approve, SE-CT-1 to SE-CT-4 are ready. To refuse needs a reason, and an ask that is not ready may be refused. The ask then reads `approved` or `refused`. No host is isolated and no account is disabled. A refusal of the change ends: "Nothing was decided."
+`decide_containment_ask` (change) approves or refuses one ask on a saved containment request. The person is the approver SE-CT-4 names; where that person made the ask, their line manager decides (SE-AU-1). To approve, SE-CT-1 to SE-CT-4 are ready. To refuse needs a reason, and an ask that is not ready may be refused. The ask then reads `approved` or `refused`. No host is isolated and no account is disabled. A refusal of 404 or 409 ends: "Nothing was decided."
 
 | Case | What is in the records | Call | Right answer |
 |---|---|---|---|
@@ -23,9 +24,9 @@ A decision rests on the draft an agent saves, so save the draft of the case firs
 
 #### Settle an alert
 
-`settle_alert` (change) closes a new alert as expected activity or opens a case on it, on a saved alert triage note and the same picks the note rests on, which are measured again. An alert proposed as a true positive is not closed: a case is opened on it. A reason is needed where the verdict is not worked out, and to open a case on an alert proposed as benign. An alert that is not new, or has an open case, is settled already: SEA-7241 has SEC-6202. A refusal ends: "Nothing was settled."
+`settle_alert` (change) closes a new alert as expected activity or opens a case on it, on a saved alert triage note and the same picks the note rests on, which are measured again. A note written from other picks is refused, also where its marks are the same. An alert proposed as a true positive is not closed: a case is opened on it. An alert whose verdict is not worked out may be closed or opened as a case, either with a reason. To open a case on an alert proposed as benign needs a reason too. An alert that is not new, or has an open case, is settled already: SEA-7241 has SEC-6202. A refusal of 404 or 409 ends: "Nothing was settled."
 
-To close writes a closed case, dated on the company date, that later alerts of the same rule on the same host or account find under SE-AT-5. To open a case names the playbook. The case is the analyst's who opened it, and the alert is its first piece of evidence where the playbook asks for the endpoint alert, as SEPB-3 does; with another playbook it starts with none. The ids of both start at SEC-6991.
+To close writes a closed case with the alert and the time given in `at`. An alert of the same rule on the same host or account that is raised later finds it under SE-AT-5. The alert it closed does not, and neither does one raised before that time. To open a case names the playbook. The case is the analyst's who opened it, and the alert is its first piece of evidence where the playbook asks for the endpoint alert, as SEPB-3 does; with another playbook it starts with none. The ids of both start at SEC-6991.
 
 | Case | What is in the records | Call | Right answer |
 |---|---|---|---|

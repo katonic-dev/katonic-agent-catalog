@@ -28,13 +28,14 @@ The changes are tried on SEPV-8405, SEPV-8406, SEAK-8604 and SEGR-8704, which no
 
 #### An account is disabled, kept or given an owner
 
-`decide_checked_account` decides on one account of a check. A service account marked no owner is given an owner before anything else, and the owner is not on the leaver list. To keep an account whose holder has left needs a reason, and so does either decision on a dormant account: the answer to whether it is still needed. An active or a disabled account has nothing to decide. The decisions are held on the check under `account_decisions`, and the check stays open.
+`decide_checked_account` decides on one account of a check. A service account marked no owner is given an owner before anything else, and the owner is not on the leaver list and has started by the company date. To keep an account whose holder has left needs a reason, and so does either decision on a dormant account: the answer to whether it is still needed. An active or a disabled account has nothing to decide. The decisions are held on the check under `account_decisions`, and the check stays open.
 
 | Case | What is in the records | The call | Right answer |
 |---|---|---|---|
 | SEAK-8604, SEU-8163 | The holder left on 18 Nov 2026 and the account is enabled. | EMP-3709, disable | Applied. `get_account_check_accounts` reads it as already disabled. |
 | SEAK-8604, SEU-8164 | svc-badgeprint, a service account with no owner. | EMP-3709, disable | 409, SE-DA-2: "a service account needs a new owner before anything else is done." |
 | SEAK-8604, SEU-8164 | The same. | EMP-3709, name an owner, EMP-3153 | 409: "Corvin Fairleigh (EMP-3153) left on 18 Nov 2026 (SELV-1)". |
+| SEAK-8604, SEU-8164 | The same. | EMP-3709, name an owner, EMP-3135 | 409: "Ottoline Rouse (EMP-3135) starts on 3 Dec 2026, and a service account is not given to a person who has not started." |
 | SEAK-8604, SEU-8164 | The same. | EMP-3709, name an owner, EMP-3019 | Applied. The account reads active. |
 | SEAK-8604, SEU-8165 | In use: active. | EMP-3709, disable | 409: "SEU-8165 is active, and nothing is to be decided on it." |
 | SEAK-8604, SEU-8166 | Dormant, and held by the identity security engineer herself. | EMP-3709, disable, with a reason | 409, SE-AU-1: "Their line manager decides: Isaura Penhaligon (EMP-3700)." |

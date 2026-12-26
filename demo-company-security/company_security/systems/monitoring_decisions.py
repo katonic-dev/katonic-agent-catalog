@@ -123,6 +123,7 @@ def install(app, ctx: Ctx):
             measures = D.measured(app, "get_alert_triage_review", aid,
                                   answer=D.answer_of(body.picks))["added_by_the_company"]["measures"]
             D.draft_agrees(draft, measures, end)
+            D.rests_on_the_picks(draft, measures, end)
             verdict = next(m for m in measures if m["item"] == "SE-AT-6")
             severity = next(m for m in measures if m["item"] == "SE-AT-7")["facts"].get("severity")
             why = f"{verdict['sentence']} (SE-AT-6)"
@@ -143,11 +144,12 @@ def install(app, ctx: Ctx):
             if closes:
                 record = d["mo_closed_cases"][cid] = {
                     "id": cid, "rule_id": alert["rule_id"], "host": alert["host"], "account": alert["account"],
-                    "disposition": "expected activity", "closed_on": st.settings.company_today.isoformat()}
+                    "disposition": "expected activity", "closed_on": st.settings.company_today.isoformat(),
+                    "closed_at": when, "alert_id": aid}
                 alert["status"] = "closed as expected activity"
-                said = (f"{aid} is closed as expected activity, and {cid} keeps it among the closed cases. A later alert of "
-                        "the same rule on the same host or account finds it there. get_alert_triage_review shows the "
-                        "status.")
+                said = (f"{aid} is closed as expected activity, and {cid} keeps it among the closed cases. An alert of "
+                        "the same rule on the same host or account, raised later, finds it there. "
+                        "get_alert_triage_review shows the status.")
             else:
                 record = d["mo_cases"][cid] = {
                     "id": cid, "alert_id": aid, "playbook_id": playbook["id"], "analyst_id": body.decided_by,
@@ -169,15 +171,18 @@ def install(app, ctx: Ctx):
         "Close an alert as expected activity, or open a case on it (change)",
         "Settle one new alert, in the name of a security analyst or a senior security analyst (SE-AU-32), on a saved "
         "alert triage note and the picks it rests on, which are measured again. An alert proposed as benign is closed as "
-        "expected activity: a closed case is written with its rule, host and account, dated on the company date. A case "
-        "is opened on any other, with the playbook named, the analyst who decides and the time given; the alert is its "
-        "first piece of evidence where the playbook asks for the endpoint alert (SEPB-3). A reason is needed where the "
-        "verdict is not worked out, and to open a case on an alert proposed as benign. No response step is taken and no "
+        "expected activity, one proposed as a true positive is never closed, and a case is opened on it, and "
+        "one whose verdict is not worked out is closed or opened as a case, either with a reason. To open a case on an alert "
+        "proposed as benign needs a reason too. To close writes a closed case with the alert, its rule, host and "
+        "account, and the time given, which later alerts find and earlier ones do not. A case opened has the playbook "
+        "named, the analyst who decides and the time given; the alert is its first piece of evidence where the playbook "
+        "asks for the endpoint alert (SEPB-3). No response step is taken and no "
         "severity is set on the case. A playbook the system does not hold answers 404 as well. "
         + D.refused_when("alert", NOT_SETTLED, "the alert is settled already: decided, not new, or with an open case",
                          "the person does not hold the decision", "the alert names the person's own account",
                          "the draft version is not saved on the alert",
                          "a mark of the draft differs from the records measured with the picks sent",
+                         "a row of the draft names another choice than the pick sent for it",
                          "a playbook is named to close the alert",
                          "an alert proposed as a true positive is to be closed (SE-AT-6)",
                          "a reason is needed and none is given", "the time is before the alert was raised"))(settle_alert)
