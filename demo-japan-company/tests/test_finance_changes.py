@@ -322,10 +322,11 @@ def test_the_descriptions_and_the_page_say_in_full_which_lines_are_taken(client)
     assert (field["type"], field["nullable"], field["minimum"], field["maximum"]) == ("integer", True, 1, 100)
     page = (Path(__file__).resolve().parents[1] / "scenarios" / "finance.md").read_text(encoding="utf-8")
     for text in (field["description"], page):
-        for words in ("半角数字で書いた文字列", "空白だけの文字列と「なし」は null", "文字列の前後の空白は無視", "null にするか省", "指摘を二つに分け"):
+        for words in ("半角数字で書いた文字列", "空の文字列、空白だけの文字列、「なし」は null", "文字列の前後の空白は無視", "null にするか省", "指摘を二つに分け"):
             assert words in text, words
     save = next(op for item in doc["paths"].values() for op in item.values() if op["operationId"] == "save_expense_claim_review")
-    assert "行番号とも null とも読めないとき" in save["description"] and "この申請にない行番号のときは 409" in save["description"]
+    assert "true、配列、" in page
+    assert "指摘の line が項目の説明にある書き方でないとき" in save["description"] and "この申請にない行番号のときは 409" in save["description"]
     assert refused(client, path("SSN-5101", "reviews"), check_body("SSN-5101", 4)) in page
 
 
