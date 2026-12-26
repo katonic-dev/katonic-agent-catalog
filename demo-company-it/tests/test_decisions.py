@@ -87,6 +87,17 @@ def test_each_system_reads_its_rules_after_the_one_for_every_change(client, stor
     assert store.data == build_all(date.fromisoformat(TODAY))
 
 
+def test_a_rule_changed_in_one_store_is_not_changed_at_the_start_of_another(store):
+    for rule in D.authority_rules(store.data).values():
+        rule["held_by"].append({"as": "nobody", "who": "EMP-9999"})
+        for part in (rule["decision"], rule["limit"]):
+            if part:
+                part.clear()
+    rules = D.authority_rules(build_all(date.fromisoformat(TODAY))).values()
+    assert all(h["who"] != "EMP-9999" for r in rules for h in r["held_by"])
+    assert all(r["decision"] for r in rules if r["operation_id"]) and any(r["limit"] for r in rules)
+
+
 # ------------------------------------------------------------------ the helper
 
 def test_a_holder_is_found_by_id_by_title_by_a_field_and_by_a_field_of_a_named_record(store):

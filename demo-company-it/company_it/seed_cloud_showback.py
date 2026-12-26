@@ -1,5 +1,5 @@
 """Seed of the showback part of the cloud system: the showback rules IT-SB-1 to IT-SB-4, the provider's bill lines
-CBL-1 to CBL-24, and the showback runs CSB-8801 to CSB-8805.
+CBL-1 to CBL-24, and the showback runs CSB-8801 to CSB-8807.
 
 A bill line is what the provider charged one cloud account in one month for one resource, or for a charge of the account
 that belongs to no resource, such as the support plan. A showback run is the monthly run of one account: it lists, by
@@ -48,7 +48,7 @@ BILL = [
 
 # run, account, months back
 RUNS = [("CSB-8801", "CLA-1", 1), ("CSB-8802", "CLA-2", 2), ("CSB-8803", "CLA-2", 1), ("CSB-8804", "CLA-4", 1),
-        ("CSB-8805", "CLA-3", 1)]
+        ("CSB-8805", "CLA-3", 1), ("CSB-8806", "CLA-1", 1), ("CSB-8807", "CLA-4", 1)]
 ARRIVAL_ACCOUNTS = ["CLA-1", "CLA-4", "CLA-3"]
 
 

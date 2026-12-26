@@ -8,6 +8,7 @@ The records a change is tried on stand with their like, in the seed part that ho
 
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import date
 
 SET = "op_authority_rules"
@@ -22,4 +23,4 @@ RULES = [
 
 
 def build(today: date) -> dict:
-    return {SET: {r[0]: dict(zip(FIELDS, r)) for r in RULES}}
+    return {SET: {r[0]: dict(zip(FIELDS, deepcopy(r))) for r in RULES}}

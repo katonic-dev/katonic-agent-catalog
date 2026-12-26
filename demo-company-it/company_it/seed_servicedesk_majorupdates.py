@@ -1,5 +1,5 @@
 """Seed of the major incident part of the service desk system: the update rules IT-MU-1 to IT-MU-5 and the open major
-incidents MJI-4801 to MJI-4805, each with the log of its incident call since the last update and an update asked for.
+incidents MJI-4801 to MJI-4806, each with the log of its incident call since the last update and an update asked for.
 
 While a major incident is open, the major incident manager sends an update to the people affected at least every hour
 (ITP-16). An update says where things stand, who is affected, what is done next and what people can do meanwhile, each
@@ -59,6 +59,14 @@ INCIDENTS = [
         ("14:40", "The primary database of the payroll system has failed, and payroll staff cannot open the pay run."),
         ("15:10", "The standby database is being started."),
     ]),
+    # the incident an update is sent on: no agent's case
+    ("MJI-4806", "File shares cannot be opened at Northgate", "No one at Northgate can open the file shares.", "08:30",
+     "09:00", "09:50", [
+         ("09:10", "The file server at Northgate stopped when its disk controller failed."),
+         ("09:20", "No one at Northgate can open or save a file on the shares."),
+         ("09:35", "The shares are being started on the standby server."),
+         ("09:40", "Files can be saved on the laptop and sent by email until the shares are back."),
+     ]),
 ]
 
 
