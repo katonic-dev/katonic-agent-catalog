@@ -128,7 +128,8 @@ def install(app, ctx: Ctx):
         return whole(request_or_404(movement_request_id))
 
     draft_operations(app, st, path="/movement-requests/{movement_request_id}/breakdowns",
-                     id_name="movement_request_id", id_example="DTKM-201", record_or_404=request_or_404,
+                     id_name="movement_request_id", id_example="DTKM-201",
+                     record_or_404=request_or_404, review_of=whole,
                      field="breakdown_drafts", label="movement_breakdowns", what="KPI movement breakdown",
                      list_op="list_movement_breakdowns", save_op="save_movement_breakdown", for_whom="analyst",
                      marks=MARKS, proposals=PROPOSALS, item_words="a rule of the breakdown",

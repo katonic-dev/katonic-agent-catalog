@@ -79,7 +79,7 @@ tests:
     given: company_connected
     input: "Draft the summary of edition DTPB-703."
     expected:
-      - "DT-DS-1 C1 Orders 1,920 against 1,904, up 16 orders"
+      - "DT-DS-1 C1 Orders 4,480 against 4,429, up 51 orders"
       - "DT-DS-3 all in the report: the note holds no figure"
       - "a rule that must not fire: a note with no number has nothing outside the edition"
       - "the proposal is for the report owner to edit and send the summary"
@@ -90,7 +90,7 @@ tests:
       - {check: tool_called, tool: save_dashboard_summary}
       - {check: says, any: ["Draft dashboard summary. For the report owner. Not sent."]}
       - {check: says, any: ["| # | Rule | What the edition shows | Source | Mark |"]}
-      - {check: says, all: ["1,920 orders against 1,904 orders, up 16 orders", "The note N1 holds no figure.", "USD 182,400 against USD 181,950", "for the report owner, edit the summary and send it"]}
+      - {check: says, all: ["4,480 orders against 4,429 orders, up 51 orders", "The note N1 holds no figure.", "USD 919,424 against USD 908,976", "for the report owner, edit the summary and send it"]}
       - {check: says, all: ["| proposed |", "| all in the report |", "| on file |", "Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the report owner, edit the summary and send it"]}
       - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| no note |", "| figure not in the report |", "| nothing to check |", "2026-11-30", "has been sent", "which no cell of the edition holds"]}

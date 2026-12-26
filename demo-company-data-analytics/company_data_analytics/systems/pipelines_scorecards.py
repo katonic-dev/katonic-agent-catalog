@@ -141,7 +141,7 @@ def install(app, ctx: Ctx):
         return whole(scorecard_or_404(scorecard_id))
 
     draft_operations(app, st, path="/quality-scorecards/{scorecard_id}/drafts", id_name="scorecard_id",
-                     id_example="DTSC-801", record_or_404=scorecard_or_404, field="scorecard_drafts",
+                     id_example="DTSC-801", record_or_404=scorecard_or_404, review_of=whole, field="scorecard_drafts",
                      label="quality_scorecards", what="data quality scorecard", list_op="list_quality_scorecards",
                      save_op="save_quality_scorecard", for_whom="domain owner and the chief data officer", marks=MARKS,
                      proposals=PROPOSALS, item_words="a quality dimension or an open incident",

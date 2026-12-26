@@ -97,7 +97,8 @@ def install(app, ctx: Ctx):
         return whole(review_or_404(retirement_review_id))
 
     draft_operations(app, st, path="/retirement-reviews/{retirement_review_id}/retirement-lists",
-                     id_name="retirement_review_id", id_example="DTRV-301", record_or_404=review_or_404,
+                     id_name="retirement_review_id", id_example="DTRV-301",
+                     record_or_404=review_or_404, review_of=whole,
                      field="retirement_drafts", label="retirement_lists", what="dashboard retirement list",
                      list_op="list_retirement_lists", save_op="save_retirement_list", for_whom="BI lead",
                      marks=MARKS, proposals=PROPOSALS, item_words="a dashboard", model_name="RetirementList",

@@ -95,7 +95,7 @@ def install(app, ctx: Ctx):
         return whole(notice_or_404(notice_id))
 
     draft_operations(app, st, path="/change-notices/{notice_id}/drafts", id_name="notice_id", id_example="DTCN-701",
-                     record_or_404=notice_or_404, field="notice_drafts", label="change_notices",
+                     record_or_404=notice_or_404, review_of=whole, field="notice_drafts", label="change_notices",
                      what="schema change notice", list_op="list_change_notices", save_op="save_change_notice",
                      for_whom="change owner", marks=MARKS, proposals=PROPOSALS,
                      item_words="the change, a consumer or the migration", model_name="ChangeNotice",

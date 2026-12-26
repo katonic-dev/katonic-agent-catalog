@@ -18,7 +18,7 @@ CASES = ('DTLC-801', 'DTLC-802', 'DTLC-803')
 UNKNOWN = "DTLC-499"
 FIELD = "lineage_check_id"
 # (case, row, mark, words): the row a case is for, with the standing and the words of the system's sentence it must give.
-ROWS = (('DTLC-801', 2, 'broken lineage', 'DTP-9'), ('DTLC-801', 5, 'missing lineage', 'DTT-21'), ('DTLC-801', 7, 'broken lineage', 'with no owner on file'), ('DTLC-802', 1, 'missing lineage', 'DTT-15'), ('DTLC-802', 2, 'broken lineage', 'whose own lineage is missing'), ('DTLC-803', 2, 'traced', 'with no owner on file'))
+ROWS = (('DTLC-801', 2, 'broken lineage', 'DTP-9'), ('DTLC-801', 5, 'missing lineage', 'DTT-21'), ('DTLC-801', 8, 'broken lineage', 'with no owner on file'), ('DTLC-802', 1, 'missing lineage', 'DTT-15'), ('DTLC-802', 2, 'broken lineage', 'whose own lineage is missing'), ('DTLC-803', 2, 'traced', 'with no owner on file'))
 
 
 def message(ident: str) -> str:

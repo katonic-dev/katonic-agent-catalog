@@ -1,6 +1,6 @@
 """Seed of the registry part of the model registry system: the registry entries DTRG-1 to DTRG-6 (one for each model
 version, with its owner, intended use, limits, training data set, evaluation segments and when its model record was
-signed), the training data sets DTDS-1 to DTDS-4, the evaluation results DTEV-*, the validations DTVA-* and the
+signed), the training data sets DTDS-1 to DTDS-5, the evaluation results DTEV-*, the validations DTVA-* and the
 deployments DTDP-*.
 
 These are shared records: Model Record Draft, Model Registry Gap Review and Training Data Datasheet each read them
@@ -29,7 +29,7 @@ ENTRIES = [
      "Not for sites with fewer than 13 weeks of stock history.", "DTDS-4", ["Northgate", "Riverside"], 70),
     ("DTRG-5", "DTM-2", "v1", "EMP-3736",
      "Score each open order for the risk that it is delivered late, for the dispatch team.",
-     "Not for orders shipped by a carrier it was not trained on.", "DTDS-2", ["key account", "online"], 300),
+     "Not for orders shipped by a carrier it was not trained on.", "DTDS-5", ["key account", "online"], 300),
     ("DTRG-6", "DTM-3", "v2", "EMP-3730",
      "Estimate how long a service visit will take, for the visit schedulers.",
      "Not for visits under a contract type it was not trained on.", "DTDS-3", ["North", "South"], 20),
@@ -52,6 +52,10 @@ SETS = [
     ("DTDS-4", "Stock cover history", "EMP-3033", ["DTT-18"], ["Day", "ProductCode", "Site", "DaysOfCover"],
      600, 75, 220500, "Built nightly from the stock movements by DTP-3.", "None known.",
      "Stock-out risk scoring for the stock controllers."),
+    ("DTDS-5", "Delivered orders of the first late delivery model", "EMP-3350", ["DTT-11", "DTT-13"],
+     ["OrderId", "OrderDate", "Channel", "CustomerId", "Region"], 1060, 330, 366000,
+     "Loaded from the order system by DTP-1 and joined to the customer records loaded by DTP-5.",
+     "It holds no trade orders.", "Late delivery risk scoring."),
 ]
 # evaluation: entry, segment, measure, value, rows
 EVALUATIONS = [

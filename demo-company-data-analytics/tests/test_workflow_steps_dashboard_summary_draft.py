@@ -26,7 +26,7 @@ RIGHT = {
     'DTPB-703': [{'item': 'headline', 'choice': 'C1', 'quote': 'Orders held steady'}, {'item': 'explanation', 'choice': 'N1', 'quote': 'Orders held steady at every site'}],
 }
 # (case, row, mark, words): the row a case is for, with the standing and the words of the system's sentence it must give.
-ROWS = (('DTPB-701', 0, 'proposed', 'down 2.3 days'), ('DTPB-701', 2, 'figure not in the report', '1,240'), ('DTPB-702', 2, 'all in the report', '412'), ('DTPB-702', 4, 'on file', 'No metric is defined for C3'), ('DTPB-703', 3, 'on file', 'USD 182,400'))
+ROWS = (('DTPB-701', 0, 'proposed', 'down 2.3 days'), ('DTPB-701', 2, 'figure not in the report', '1,240'), ('DTPB-702', 2, 'all in the report', '412'), ('DTPB-702', 4, 'on file', 'No metric is defined for C3'), ('DTPB-703', 3, 'on file', 'USD 919,424'))
 # (case, the answer, the marks of the rows in order, the proposal): wrong answers the second read must mark.
 GUARDS = [
     ('DTPB-701', {'picks': [{'item': 'headline', 'choice': 'C9', 'quote': 'Days of cover, Northgate'}, {'item': 'explanation', 'choice': 'N1', 'quote': 'Northgate held a stock count'}]}, ['not a choice', 'proposed', 'figure not in the report', 'on file', 'on file'], 'for the report owner, a pick is missing or not on its list: write the summary by hand'),

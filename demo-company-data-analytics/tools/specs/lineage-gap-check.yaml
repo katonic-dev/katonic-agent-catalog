@@ -130,19 +130,19 @@ rests_on_a_person: >
 
 cases:
   - id: DTLC-801
-    for: a table built by a job not on file, a dashboard with a read the graph lacks, and dashboards broken by the table they read
+    for: a table built by a job not on file, two dashboards with a read the graph lacks, and dashboards broken by the table they read
     expected:
       - "the summary gives DTLC-801, the domain DTD-1 Sales, the critical tables, the dashboards reading them, the steward, when it was opened and its status, and names DTT-13 and DTB-5"
       - "DTT-13 broken lineage: built from DTT-5 by the job DTP-9, which the job inventory does not hold"
-      - "DTB-5 missing lineage: the graph holds no edge for DTT-21"
+      - "DTB-5 and DTB-8 missing lineage: the graph holds no edge for DTT-21"
       - "DTB-10 broken lineage through DTT-13, with no owner on file"
       - "DTT-14 traced back to DTT-1, loaded by DTP-1"
       - the proposal is for the data steward to find how each table or dashboard with missing lineage is built
     says: ["by the job DTP-9, which the job inventory does not hold", "the inventory says DTB-5 reads DTT-21, but the lineage graph holds no edge for it", "with no owner on file", "for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"]
     does_not_say: [has been repaired, was recorded]
-    try: "Sales: customers built by a retired job, and a dashboard whose target read is not in the graph."
+    try: "Sales: customers built by a retired job, and two dashboards whose target read is not in the graph."
     scenario_for: Missing and broken lineage.
-    in_the_records: "DTLC-801, the sales domain DTD-1: DTLE-1 to DTLE-9."
+    in_the_records: "DTLC-801, the sales domain DTD-1: DTLE-1 to DTLE-9, DTLE-16 and DTLE-17."
   - id: DTLC-802
     for: a table the graph holds no edge for and the dashboard that reads it
     expected:
@@ -172,7 +172,7 @@ nothing_connected_says_not: [DTP-9, DTLE-3]
 row_asserts:
   - [DTLC-801, 2, broken lineage, DTP-9]
   - [DTLC-801, 5, missing lineage, DTT-21]
-  - [DTLC-801, 7, broken lineage, with no owner on file]
+  - [DTLC-801, 8, broken lineage, with no owner on file]
   - [DTLC-802, 1, missing lineage, DTT-15]
   - [DTLC-802, 2, broken lineage, whose own lineage is missing]
   - [DTLC-803, 2, traced, with no owner on file]

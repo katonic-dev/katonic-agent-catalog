@@ -30,7 +30,7 @@ CHANGES = [
     ("DTS-601", "DTT-11", "Channel", "drop the column", None, "EMP-3724", 1, "11:20"),
     ("DTS-602", "DTT-19", "Outcome", "rename the column", "VisitOutcome", "EMP-3726", 0, "09:05"),
     ("DTS-603", "DTT-15", "Amount", "change the type of the column", "text", "EMP-3727", 2, "14:40"),
-    ("DTS-604", "DTT-13", "Segment", "drop the column", None, "EMP-3724", 0, "10:15"),
+    ("DTS-604", "DTT-13", "Name", "drop the column", None, "EMP-3724", 0, "10:15"),
     ("DTS-605", "DTT-14", "Orders", "rename the column", "OrderCount", "EMP-3724", 6, "10:40", APPROVED),
     ("DTS-606", "DTT-13", "Region", "drop the column", None, "EMP-3724", 5, "15:10", APPROVED),
     ("DTS-607", "DTT-20", "Week", "change the type of the column", "date", "EMP-3726", 4, "09:30", APPROVED),

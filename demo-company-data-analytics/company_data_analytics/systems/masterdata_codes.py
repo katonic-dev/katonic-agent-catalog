@@ -114,7 +114,7 @@ def install(app, ctx: Ctx):
         return whole(review_or_404(code_review_id))
 
     draft_operations(app, st, path="/code-list-reviews/{code_review_id}/change-lists", id_name="code_review_id",
-                     id_example="DTRL-601", record_or_404=review_or_404, field="code_drafts",
+                     id_example="DTRL-601", record_or_404=review_or_404, review_of=whole, field="code_drafts",
                      label="code_change_lists", what="code list change list", list_op="list_code_change_lists",
                      save_op="save_code_change_list", for_whom="reference data owner", marks=MARKS,
                      proposals=PROPOSALS, item_words="a code", model_name="CodeChangeList",
