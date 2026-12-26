@@ -10,6 +10,7 @@ each agent is a draft kept with its author, a time and a version number; it chan
 
 import importlib
 import pkgutil
+import re
 import unicodedata
 from typing import Callable, Literal
 
@@ -48,6 +49,19 @@ def visible(text) -> bool:
     """Whether a reader sees anything in the text. Spaces, control and format characters, marks with no letter under them
     and the letters that print as a blank (the Hangul fillers and the empty Braille cell) show nothing."""
     return any(unicodedata.category(c)[0] in "LNPS" and c not in "\u115f\u1160\u2800\u3164\uffa0" for c in str(text))
+
+
+HALF_A_PAIR = re.compile("[\ud800-\udfff]")  # a character outside the basic plane sent as its two halves is read as one
+
+
+def writable(value):
+    """The value with every half of a character pair in its texts shown as the replacement character, U+FFFD. JSON can
+    hold such a half, as \\ud800, and UTF-8 cannot, so an answer that held one could not be sent."""
+    if isinstance(value, str):
+        return HALF_A_PAIR.sub("\ufffd", value)
+    if isinstance(value, dict):
+        return {k: writable(v) for k, v in value.items()}
+    return [writable(v) for v in value] if isinstance(value, list) else value
 
 
 def picks_of(answer: str) -> list:
@@ -178,10 +192,17 @@ def draft_models(name: str, marks: tuple, proposals: tuple, item_words: str):
             raise ValueError("the text is blank, with no visible character. Nothing was saved.")
         return value
 
+    def _whole(cls, value):
+        if isinstance(value, str) and HALF_A_PAIR.search(value):
+            raise ValueError("the text holds half of a character pair, which cannot be written. Nothing was saved.")
+        return value
+
     row = create_model(
         f"{name}Row", __base__=ForgivingModel,
         __validators__={"_mark_as_written": field_validator("mark", mode="before")(classmethod(_mark)),
-                        "_text_is_shown": field_validator("item", "what_the_records_show")(classmethod(_shown))},
+                        "_text_is_shown": field_validator("item", "what_the_records_show")(classmethod(_shown)),
+                        "_text_is_whole": field_validator("item", "what_the_records_show", "source", "mark",
+                                                          mode="before")(classmethod(_whole))},
         item=(str, Field(..., min_length=1, description=f"What the row is about: {item_words}, by its id and title.")),
         what_the_records_show=(str, Field(..., min_length=1, description="What the records show for the row, in one line, "
                                                                           "with the figures and dates as the system gave them.")),
@@ -191,7 +212,9 @@ def draft_models(name: str, marks: tuple, proposals: tuple, item_words: str):
     body = create_model(
         name, __base__=ForgivingModel,
         __validators__={"_proposal_as_written": field_validator("proposal", mode="before")(classmethod(_proposal)),
-                        "_author_is_shown": field_validator("drafted_by")(classmethod(_shown))},
+                        "_author_is_shown": field_validator("drafted_by")(classmethod(_shown)),
+                        "_text_is_whole": field_validator("proposal", "summary", "drafted_by",
+                                                          mode="before")(classmethod(_whole))},
         rows=(list[row], Field(..., min_length=1, description="One row for each row of the reply's table, in order.")),
         proposal=(proposal_type, Field(..., description="One of: " + "; ".join(proposals) + ". Send the words without "
                                                                                             "the word Proposal in front.")),
@@ -226,7 +249,7 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
 
     def list_drafts(record_id: str = ident):
         r = record_or_404(record_id)
-        items = r.get(field, [])
+        items = writable(r.get(field, []))  # a state file may hold a draft with a text that cannot be written
         return listing(items, **{id_name: r["id"]}, sentence=(
             f"{plural(len(items), 'saved ' + what)} on {r['id']}." if items else f"No {what} is saved on {r['id']}."))
 
@@ -252,9 +275,9 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
         "a mark (" + ", ".join(marks) + "), then the proposal (" + "; ".join(proposals) + ") and an optional summary. This "
         "is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing "
         f"else: {unchanged[0].lower()}{unchanged[1:]} Refused with 422, and nothing saved, when a mark or the proposal is "
-        "not one of the words above, no row is sent, two rows are about the same item, or an item, what the records show "
-        "or the author is blank. An id the system does not hold answers 404 and nothing is "
-        "saved.")(save_draft)
+        "not one of the words above, no row is sent, two rows are about the same item, an item, what the records show or "
+        "the author is blank, or a text holds half of a character pair. An id the system does not hold answers 404 and "
+        "nothing is saved.")(save_draft)
     return body_model
 
 
