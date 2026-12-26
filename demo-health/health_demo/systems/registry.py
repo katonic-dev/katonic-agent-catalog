@@ -172,8 +172,8 @@ def build(ctx: Ctx):
          "the roles the decision belongs to (empty for AU-1 to AU-3, which hold for every decision). Under roles: each role the "
          "rules name, the rules that name it, and its holders by id and name, a consultant with the specialty, a ward manager "
          "with the ward, and the billing officer and the revenue manager with the most each accepts for one claim. A change under "
-         "these rules takes the id of the person who makes it. The people with an id from STF-9901 upward are not practitioners, and the list of "
-         "practitioners does not hold them. It takes no argument and reads only.")
+         "these rules takes the id of the person who makes it. The people with an id from STF-9901 upward are not practitioners, "
+         "and the list of practitioners does not hold them. It takes no argument and reads only.")
     def get_decision_rules():
         rules = list(d().get("rg_decision_rules", {}).values())
         roles = []

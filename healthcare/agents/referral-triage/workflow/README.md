@@ -17,9 +17,10 @@ What code guarantees, when the steps are wired as written:
 - **A patient the register flags is named in the RC-9 row**, marked flag on record, with the register's reason in the system's sentence and the patient's id as the Source, and in a line of the Summary. If the register flags the patient and RC-9 is not flag on record, or the other way round, the run stops. The flag changes no mark and no proposal.
 - **The read is held to itself.** The standings by criterion must be the standings of the measures, RC-5 marked disagree must have two statements that differ, and RC-6 must be does not apply exactly when no record states two week. Otherwise the run stops and saves nothing.
 - **The proposal is the first of the six of the instructions that holds**, worked out from the marks.
+- **A referral that is decided ends the run at step 4**, with the system's sentence that says how it was decided, by whom and when. Nothing is saved.
 - **The reply matches the draft.** It is written only when the system said the draft was applied and the saved draft holds the rows, the proposal and the Summary that were built.
 
-What still rests on a person: everything the triage leads to. The clinician grades the referral and decides on the urgency and the care. The referral coordinator accepts the referral, returns it to the referrer, books the first appointment, settles a referral form and a referral letter that state the urgency differently, and decides how to deal with a referral the criteria do not cover.
+What still rests on a person: everything the triage leads to. The clinician grades the referral, decides on the urgency and the care, and accepts it or returns it to the referrer. The referral coordinator books the first appointment, settles a referral form and a referral letter that state the urgency differently, and decides how to deal with a referral the criteria do not cover.
 
 ## The steps
 
@@ -88,7 +89,7 @@ What a run should give, from [`../../../../demo-health/SCENARIOS.md`](../../../.
 
 ## Limits
 
-- There is no Branch step, so every stop is a failed run and not a plain reply: a referral the system does not hold (step 3), a message without one referral id (step 2), a read that is not the referral asked for or does not agree with itself (step 4). Nothing is saved in any of these. The referral coordinator must read the sentence of the failed step.
+- There is no Branch step, so every stop is a failed run and not a plain reply: a referral the system does not hold (step 3), a message without one referral id (step 2), a read that is not the referral asked for or does not agree with itself, or a referral that is decided (step 4). Nothing is saved in any of these. The referral coordinator must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards, a request to accept, grade or change the urgency, and a request for clinical advice are not its job.
 - A message that carries its own account of the referral is not compared with the read. Only the referral's id is taken from the message. A message that holds three single quotes in a row breaks step 2.
 - A run that is started twice for one referral saves two drafts, the second with the next version. Nothing looks for an earlier draft.

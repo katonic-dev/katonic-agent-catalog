@@ -11,13 +11,13 @@ from __future__ import annotations
 from typing import Annotated, ClassVar
 
 from fastapi import HTTPException
-from pydantic import AfterValidator, BeforeValidator, Field, ValidationError, WithJsonSchema, model_validator
+from pydantic import AfterValidator, BeforeValidator, Field, ValidationError, WithJsonSchema, field_validator, model_validator
 
 from ..common import ForgivingModel, conflict, not_found
 from ..seed_authority import holders_of, person_of
 from ..seed_common import long_date, usd
 from .check_shared import as_date
-from .flow_shared import as_sent, can_be_read, is_a_name
+from .flow_shared import as_sent, can_be_read, is_a_name, only_what_can_be_written
 
 CHANGED = "Nothing was changed."
 SENT = "Nothing was sent."
@@ -57,11 +57,17 @@ WholeNumber = Annotated[int, Field(ge=1), BeforeValidator(_not_a_yes)]  # a vers
 
 
 class ChangeModel(ForgivingModel):
-    """The body of a change. A body that is not valid is refused in one sentence that ends with NOTHING."""
+    """The body of a change. A body that is not valid is refused in one sentence that ends with NOTHING. A text with a
+    character that cannot be written is not valid in any field."""
 
     NOTHING: ClassVar[str] = CHANGED  # a change that sends something writes: NOTHING: ClassVar[str] = SENT
 
     note: OptionalText = Field("", description="A note kept with the change. May be left empty.")
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _characters_that_can_be_written(cls, value):
+        return only_what_can_be_written(value)
 
     @model_validator(mode="wrap")
     @classmethod

@@ -310,8 +310,16 @@ def register(app, ctx: Ctx):
                                     "expires_on_written_out": long_date(m["facts"]["expires_on"])} for m in within],
                 "proposal_the_rules_give": proposal}
 
+    def decision_sentence(f: dict) -> str:
+        x = f["decision"]
+        how = f"granted to {long_date(x['last_day'])}" if x["decision"] == "grant" else "declined"
+        return (f"{f['id']} is decided: {how}, by {x['by']} {x['name']}, {x['role']}, on {long_date(x['on'])}. Nothing is left to "
+                "propose.")
+
     def whole(f: dict) -> dict:
         m = check_of(f)
+        if f.get("decision"):
+            m.update(proposal_the_rules_give=None, decision_sentence=decision_sentence(f))
         since = logbook_window_start(st.settings.health_today)
         return {**received_only(f, DRAFTS), "added_by_the_organisation": {
             "day_of_the_check": long_date(today()),
@@ -383,8 +391,8 @@ def register(app, ctx: Ctx):
          "registrations (each with its body, number and records: the copy of the certificate in the file and any check of the "
          "body's register, with who checked and when, each with an expiry date), indemnity (end date), training (the three "
          "certificates with their expiry dates), logbook (where it was kept and its lines: procedure code, role, the run of days "
-         "and the cases), qualifications, references (who from, received date, signed), supervisor_id and, where a decision was recorded by the chair, decision "
-         "(who, the day, grant or decline, the last day, the reason). Nothing is worked out "
+         "and the cases), qualifications, references (who from, received date, signed), supervisor_id and, where a decision was "
+         "recorded by the chair, decision (who, the day, grant or decline, the last day, the reason). Nothing is worked out "
          "here: the check read does that. Saved checks are not part of this read: drafts_on_file only counts them. An id the "
          "system does not hold answers 404 with the id written out.")
     def get_credentialing_file(file_id: str = crd_p):
@@ -404,8 +412,10 @@ def register(app, ctx: Ctx):
          "day against the minimum with the difference and the earlier cases not counted (a count equal to the minimum meets "
          "it), each qualification recorded as held and not a privilege, whether the supervisor holds the privilege today, the "
          "references received and signed, the sentence where two records give different values (both stand, neither chosen) "
-         "and the sentence where the rules hold nothing; standing_by_rule; within_90_days; and proposal_the_rules_give. The "
-         "read grants nothing and refuses nothing. An id the system does not hold answers 404 with the id written out.")
+         "and the sentence where the rules hold nothing; standing_by_rule; within_90_days; and proposal_the_rules_give. "
+         "Once the chair has recorded a decision on the file the proposal is empty, and decision_sentence says what was decided, "
+         "by whom and when. The read grants nothing and refuses nothing. An id the system does not hold answers 404 with the id "
+         "written out.")
     def get_credentialing_check(file_id: str = crd_p):
         return whole(crd_or_404(file_id))
 

@@ -168,15 +168,15 @@ def register(app, ctx: Ctx, *, referral_of, measures_of, appointments_for, booke
          "Record the decision of a consultant of the service (decided_by, a staff id) on one referral that awaits triage. accept, "
          "with the urgency the consultant grades it, sets the status to accepted, on the waiting list, and opens a waiting list "
          "entry, from WLE-6331 upward, whose clock starts on the received date (WL-1). return to the referrer, with a reason, "
-         "closes the referral on the organisation's day and cancels a first appointment that is still booked against it. The "
-         "urgency on the form and in the letter stay as the referrer gave them. The decision is kept on the referral with who "
-         "made it and when. Refused with 404 for a referral or a member of staff that is not held. Refused with 409 when the "
-         "person is not a consultant, or not one of the service (AU-1, AU-8); the referral is already accepted, returned or "
-         "closed (AU-2); accept is asked for and a criterion is not met or rules silent, each named with its sentence, a "
-         "referral graded two week being measured as one (AU-3, RC-1 to RC-8); or accept is asked for with no reason where the "
-         "statements of the urgency differ (AU-8, RC-5). Refused with 422 when decided_by is missing or blank, the decision or "
-         "the urgency is not one of the words, accept has no urgency, or a return has no reason or has an urgency. A refusal says "
-         "that nothing was changed.")
+         "closes the referral on the organisation's day and cancels a first appointment that is still booked against it: the "
+         "appointment keeps its note and gives the reason in cancelled_because. The urgency on the form and in the letter stay "
+         "as the referrer gave them. The decision is kept on the referral with who made it and when. Refused with 404 for a "
+         "referral or a member of staff that is not held. Refused with 409 when the person is not a consultant, or not one of "
+         "the service (AU-1, AU-8); the referral is already accepted, returned or closed (AU-2); accept is asked for and a "
+         "criterion is not met or rules silent, each named with its sentence, a referral graded two week being measured as one "
+         "(AU-3, RC-1 to RC-8); or accept is asked for with no reason where the statements of the urgency differ (AU-8, RC-5). "
+         "Refused with 422 when decided_by is missing or blank, the decision or the urgency is not one of the words, accept has "
+         "no urgency, or a return has no reason or has an urgency. A refusal says that nothing was changed.")
     def decide_referral(body: ReferralDecision, referral_id: str = ref_p):
         with st.lock:
             r = referral_of(referral_id, CHANGED)
@@ -210,7 +210,7 @@ def register(app, ctx: Ctx, *, referral_of, measures_of, appointments_for, booke
                 cancelled = [a for a in appointments_for(r["id"]) if a["state"] == "booked"]
                 for a in cancelled:
                     a["state"] = "cancelled by the hospital"
-                    a["note"] = f"{a['note']} {r['id']} was returned to the referrer on {long_date(today())}.".strip()
+                    a["cancelled_because"] = f"{r['id']} was returned to the referrer on {long_date(today())}."
                 r["decision"] = signed(st, person, body.note, decision=body.decision, reason=body.reason,
                                        cancelled_appointment_ids=[a["id"] for a in cancelled])
                 r["status"], r["state"], r["closed_on"] = RETURNED, "closed", today()

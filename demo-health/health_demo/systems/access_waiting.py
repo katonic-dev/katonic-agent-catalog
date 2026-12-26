@@ -1,11 +1,11 @@
 """Access, part 2: waiting list entries and the waiting list rules WL-1 to WL-8, registered on the access app.
 
 For every open entry the system counts the days (calendar days from the clock start, or from the date a consultant restarted
-the clock from, to the day of the read, less the days of pauses the patient asked for), the weeks waited, the weeks to breach, the breach date, whether the entry has breached,
-the days since the last activity, for a missed appointment the figures a restart would give, where the entry and the
-referral differ the figures by each, where a pause was not asked for by the patient the figures with and without it, and
-the action the rules give. No read and no saved validation books, restarts, pauses or removes: a restart is a change of its
-own (access_changes).
+the clock from, to the day of the read, less the days of pauses the patient asked for), the weeks waited, the weeks to breach,
+the breach date, whether the entry has breached, the days since the last activity, for a missed appointment the figures a
+restart would give, where the entry and the referral differ the figures by each, where a pause was not asked for by the
+patient the figures with and without it, and the action the rules give. No read and no saved validation books, restarts,
+pauses or removes: a restart is a change of its own (access_changes).
 """
 
 from __future__ import annotations

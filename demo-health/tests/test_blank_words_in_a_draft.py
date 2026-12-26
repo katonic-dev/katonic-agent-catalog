@@ -1,6 +1,7 @@
 """A draft is kept only with words that can be read: every save of every system refuses a row whose required text is blank,
 and keeps a draft with a blank author as the agent's. A blank is not only spaces: a zero-width space and a Hangul filler
-show nothing either."""
+show nothing either. A text with a character that cannot be written is refused in every field."""
+import copy
 import json
 
 from conftest import ALL_SYSTEMS, H
@@ -83,6 +84,41 @@ def required_texts(schema, doc, at=()):
             yield (*at, k)
         else:
             yield from required_texts(v, doc, (*at, k))
+
+
+def texts(schema, doc, at=()):
+    """The place of each field of a body that is a text, a choice among words included."""
+    for option in (schema, *schema.get("anyOf", []), *schema.get("allOf", [])):
+        if "$ref" in option:
+            yield from texts(doc["components"]["schemas"][option["$ref"].rsplit("/", 1)[1]], doc, at)
+        elif option.get("type") == "array":
+            yield from texts(option["items"], doc, (*at, 0))
+        elif option.get("type") == "string":
+            yield at
+        for k, v in option.get("properties", {}).items():
+            yield from texts(v, doc, (*at, k))
+
+
+def test_every_save_refuses_a_text_that_cannot_be_written(client, store):
+    held = copy.deepcopy(store.data)
+    seen = 0
+    for path, op, doc in saves(client):
+        name = path.split("{")[1].split("}")[0]
+        url = path.replace("{" + name + "}", WEEKS[op["operationId"]] if name == "week" else IDS.get(name, name))
+        schema = op["requestBody"]["content"]["application/json"]["schema"]
+        places = list(texts(schema, doc))
+        assert ("drafted_by",) in places and any(0 in place for place in places), url
+        for place in places:
+            sent = json.loads(json.dumps(example(schema, doc)))
+            part = sent
+            for key in place[:-1]:
+                part = part[key]
+            part[place[-1]] = "ab\ud800"  # half of a surrogate pair, sent as its escape
+            refused = client.post(url, headers={**H, "Content-Type": "application/json"}, content=json.dumps(sent))
+            assert refused.status_code == 422, (url, place, refused.text)
+            assert "holds a character that cannot be written. Nothing was saved." in refused.json()["detail"], (url, place)
+        seen += 1
+    assert seen == 18 and store.data == held
 
 
 def test_every_save_refuses_blank_words_and_names_the_author(client):

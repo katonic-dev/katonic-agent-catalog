@@ -160,6 +160,8 @@ Each change is made in the name of a member of staff, given by id, and is refuse
 | CRD-9311 | 409: decided on 1 Oct 2026 (AU-2). |
 | The arrival CRD-9373, grant to 30 Nov 2029 | Granted: PRC-242, knee joint replacement, supervised by PRC-201 to 30 May 2027. To 29 May 2027: 409, before the supervised months end (CP-7). |
 
+Once a file is decided here, `get_credentialing_check` gives no proposal, and `decision_sentence` says what was decided, by whom and when. A run of Credentialing and Privileges Check on it stops there with nothing saved. CRD-9311 holds the day of its decision and no record of who made it: its check still works out the proposal its documents give, and its state says it is decided.
+
 A first request for a privilege the practitioner already holds is not granted. A within 90 days mark stops no grant.
 
 #### Setting the harm level of record

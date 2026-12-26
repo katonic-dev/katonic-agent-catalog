@@ -24,6 +24,15 @@ def is_a_name(text: str) -> bool:
     return any(c.isalpha() and c not in FILLERS for c in text)
 
 
+def only_what_can_be_written(value):
+    """The value as it came. A text, or a list of texts, that holds half of a surrogate pair is refused: it cannot be written
+    in UTF-8, so no read could give it back."""
+    texts = [x for x in (value if isinstance(value, list) else [value]) if isinstance(x, str)]
+    if any("\ud800" <= c <= "\udfff" for x in texts for c in x):
+        raise ValueError("the text holds a character that cannot be written.")
+    return value
+
+
 def as_sent(name: str) -> str:
     """A name as it was sent, less the white space, U+200B, U+FEFF and U+2060 at its two ends. Nothing inside it is changed."""
     while (less := name.strip().strip(BLANK_ENDS)) != name:
@@ -33,7 +42,16 @@ def as_sent(name: str) -> str:
 
 class DraftModel(ForgivingModel):
     """The body of a save, or a row of it: a required text that shows nothing is refused, a draft whose author shows
-    nothing is the agent's, and an author's name is kept by as_sent. A text that may be left empty is kept as sent."""
+    nothing is the agent's, and an author's name is kept by as_sent. A text that may be left empty is kept as sent. A text
+    with a character that cannot be written is refused in every field."""
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _characters_that_can_be_written(cls, value):
+        try:
+            return only_what_can_be_written(value)
+        except ValueError as problem:
+            raise ValueError(f"{problem} Nothing was saved.") from None
 
     @field_validator("*")
     @classmethod

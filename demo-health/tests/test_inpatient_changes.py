@@ -319,11 +319,12 @@ def test_a_misshapen_body_is_refused_and_changes_nothing(client, untouched, path
     else:
         odd += [{**good, "later_record_settled": 5}] if "decided_by" in good else []
     for body in odd:
-        r = client.post(f"/inpatient{path}", headers=H, content=json.dumps(body))  # a lone surrogate is sent as its escape
+        r = client.post(f"/inpatient{path}", headers={**H, "Content-Type": "application/json"},
+                        content=json.dumps(body))  # a lone surrogate is sent as its escape
         assert r.status_code == 422 and r.json()["applied"] is False, (ascii(body), r.text)
         if isinstance(body, dict) and "amount" not in body:
             assert r.json()["detail"].endswith(NONE), (ascii(body), r.text)
-    assert client.post(f"/inpatient{path}", headers=H, content=b"{").status_code == 422
+    assert client.post(f"/inpatient{path}", headers={**H, "Content-Type": "application/json"}, content=b"{").status_code == 422
 
 
 def test_a_date_is_read_in_the_forms_the_reads_take(client):
