@@ -2,6 +2,7 @@
 that show them and the two arrivals that bring a corrected claim and a claim of an upper level."""
 import json
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -302,6 +303,10 @@ def test_the_field_and_the_operations_say_in_full_which_lines_are_taken(client):
     says = {op["operationId"]: op["description"] for ops in document["paths"].values() for op in ops.values()}
     assert "既不是报销单的行号，也不是 null、空白或“无”" in says["decide_expense_claim"]
     assert "发现的 line 不是这份报销单的行号时返回 409" in says["save_expense_claim_review"]
+    page = (Path(__file__).resolve().parents[1] / "scenarios" / "finance.md").read_text(encoding="utf-8")
+    assert "只含行号的半角数字文字，例如 \"1\"，视为该行号，文字前后的空白不计。" in page
+    assert "只要有一项发现的 `line` 既不是这份报销单的行号" in page
+    assert all("该版某项发现的 line" in says[name] for name in ("decide_expense_claim", "get_expense_claim_progress"))
 
 
 # ------------------------------------------------------------ a version held in the data whose line is a text
@@ -313,7 +318,8 @@ def with_held_line(client, store, line, category="业务招待费"):
 
 
 @pytest.mark.parametrize("line, category, says", [
-    ("1", "业务招待费", "第1行申报为交通费，审核意见第1版判断为业务招待费"), ("1", "交通费", ""), ("", "", ""), ("无", "交通费", ""),
+    ("1", "业务招待费", "第1行申报为交通费，审核意见第1版判断为业务招待费"), ("1", "交通费", ""),
+    ("\u200b1\u200b", "业务招待费", "第1行申报为交通费，审核意见第1版判断为业务招待费"), (" 无 ", "交通费", ""), ("", "", ""), ("无", "交通费", ""),
     ("无", "业务招待费", "没有任何一行申报为这一类别"), ("", "业务招待费", "没有任何一行申报为这一类别")])
 def test_a_held_text_that_is_a_number_or_says_no_line_counts_as_that(client, store, line, category, says):
     with_held_line(client, store, line, category)
@@ -330,8 +336,9 @@ def test_a_held_text_that_is_a_number_or_says_no_line_counts_as_that(client, sto
 def test_a_held_line_that_is_none_of_the_claim_stops_the_decision_until_the_review_is_saved_again(client, store, line, category):
     with_held_line(client, store, line, category)
     shown = str(line) if len(str(line)) <= 40 else str(line)[:40] + "…"
-    says = (f"BXD-5106 的审核意见第1版第2项发现的行号为“{shown}”，不是这份报销单的行号。依 BXL-1，这一版不能作为依据。"
-            "请重新保存审核意见。")
+    wrong = (f"行号为“{shown}”，不是这份报销单的行号" if line in ("2", 2) else
+             f" line 为“{shown}”，应为这份报销单的一个行号，只写数字，例如 1；与任何一行都无关时为 null")
+    says = f"BXD-5106 的审核意见第1版第2项发现的{wrong}。依 BXL-1，这一版不能作为依据。请重新保存审核意见。"
     before = held(store)
     assert read(client, "/claims/BXD-5106/reviews")["items"][0]["findings"][1]["line"] == line
     assert "".join(progress(client, "BXD-5106")["stands_in_the_way_of_approval"]) == says and held(store) == before
@@ -359,7 +366,7 @@ def test_a_line_held_as_a_text_in_a_state_file_is_read_and_decided_by_the_same_r
         decide(client, "BXD-5101", "LCE-1101")
         for outcome in ("批准", "退回"):
             not_decided(client, store, "BXD-5102", decision("LCE-1201", outcome, note="x"), "第1项发现的行号为“3”")
-            not_decided(client, store, "BXD-5103", decision("LCE-1000", outcome, note="x"), "第1项发现的行号为“第1行”")
+            not_decided(client, store, "BXD-5103", decision("LCE-1000", outcome, note="x"), "第1项发现的 line 为“第1行”，应为这份报销单的一个行号")
         not_decided(client, store, "BXD-5106", decision("LCE-1000", note="x"), "第1行申报为交通费", "判断为业务招待费")
         not_decided(client, store, "BXD-5107", decision("LCE-1101"), "文中指令1项")
         decide(client, "BXD-5107", "LCE-1101", note="已核对。")
