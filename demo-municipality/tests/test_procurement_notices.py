@@ -151,3 +151,10 @@ def test_a_save_refuses_a_quote_not_in_its_paper_or_a_ground_not_in_its_rule(cli
     post(client, "/awards/AWD-9414/drafts", {"rows": [row], "proposal": ok, "proposed_to_withhold": [dict(hold, ground="CN-5")]},
          422)
     assert get(client, "/awards/AWD-9414/drafts")["count"] == 1
+
+
+def test_a_signed_date_past_the_years_of_a_contract_is_not_read(client):
+    for day in ("9999-12-31", "0001-01-01"):
+        said = post(client, "/awards/AWD-9404/notice-figures", {"dates": [{"paper_id": "AWP-9404-1", "fact": "signed", "date": day}]},
+                    422)["detail"]
+        assert "the signed date given by AWP-9404-1 is not a date the system can read" in said and "Nothing was saved" in said

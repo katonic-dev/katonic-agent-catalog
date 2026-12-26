@@ -31,6 +31,7 @@ from ..seed_licensing_setup import (BUILDING, CHANGE, HOME, HOME_WORKING_DAYS, I
                                     STEPS)
 from ..seed_registry import premises_of
 from .cases_rulings import DOTS, QUOTE_ENDS, plain
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import join
 
 STEP = Literal[STEPS]
@@ -67,11 +68,11 @@ class Quote(ForgivingModel):
 
 
 class PackRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description=(
+    part: NeededText = Field(..., description=(
         "The part of the pack the row belongs to, for example Plan, Licence checklist, Permit checklist, Inspection, "
         "Order, fee and time."))
     step: str = Field("-", description="The step the row is about, or a hyphen.")
-    what: str = Field(..., min_length=1, description="What the pack shows, in one line.")
+    what: NeededText = Field(..., description="What the pack shows, in one line.")
     source: str = Field("-", description="The ids the row rests on, joined with a semicolon, or a hyphen.")
     mark: MARK = Field(..., description=(
         "needed, not needed or not known for a step of the plan; held or missing for a document; to send for what "
@@ -92,7 +93,7 @@ class SetupPack(ForgivingModel):
     summary: str = Field("", description="The few lines of summary for the business support officer. May be empty.")
     questions_for_the_resident: list[str] = Field(default_factory=list, description=(
         "Optional. The questions the business support officer may put to the resident."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def register(app, ctx: Ctx) -> None:
@@ -339,7 +340,7 @@ def register(app, ctx: Ctx) -> None:
                     faults.append(f"row {n} quotes {src}, which the system does not hold for {e['id']}")
                 elif any(x in q.words for x in DOTS):
                     faults.append(f"row {n}: the words quoted from {src} hold three dots")
-                elif plain(q.words).strip(QUOTE_ENDS) not in plain(texts[src]):
+                elif not plain(q.words).strip(QUOTE_ENDS) or plain(q.words).strip(QUOTE_ENDS) not in plain(texts[src]):
                     faults.append(f"row {n}: the words quoted are not in {src} letter for letter")
         if faults:
             raise HTTPException(422, "The setup pack was not saved, because " + "; ".join(dict.fromkeys(faults))

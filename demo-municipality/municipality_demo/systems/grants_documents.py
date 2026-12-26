@@ -20,23 +20,24 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date, long_time, usd
 from ..seed_grants_documents import document_of, documents_of
 from ..seed_registry import business_of, money_owed_by, name_of, owed_measure, premises_of, resident_of
+from .given_text import Figure
 from .licensing_inspections import read_date
 
 
 class BudgetLine(ForgivingModel):
     document_id: str = Field(..., min_length=1, description="The budget's id, for example GAD-8101-2.")
     line: str = Field("", description="The line's name as the budget writes it.")
-    amount_usd: float = Field(..., ge=0, description="The line's amount in USD, as the budget gives it.")
+    amount_usd: Figure = Field(..., ge=0, description="The line's amount in USD, as the budget gives it.")
 
 
 class StatedTotal(ForgivingModel):
     document_id: str = Field(..., min_length=1, description="The budget's id, for example GAD-8101-2.")
-    total_usd: float = Field(..., ge=0, description="The total the budget states, in USD.")
+    total_usd: Figure = Field(..., ge=0, description="The total the budget states, in USD.")
 
 
 class MatchAmount(ForgivingModel):
     document_id: str = Field(..., min_length=1, description="The match funding letter's id, for example GAD-8101-3.")
-    amount_usd: float = Field(..., ge=0, description="The amount the letter gives, in USD.")
+    amount_usd: Figure = Field(..., ge=0, description="The amount the letter gives, in USD.")
 
 
 class PlannedDates(ForgivingModel):

@@ -30,6 +30,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_cases_visits import ACTION_KINDS, STANDARD_CLOSE, case_record
 from ..seed_common import add_working_days, long_date, working_days_after
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal, join
 
 FIELD = "note_drafts"
@@ -253,7 +254,7 @@ class NoteFiguresQuestion(ForgivingModel):
 class NoteRow(ForgivingModel):
     section: Literal[SECTIONS] = Field(..., description="The section of the note the row is in: " + "; ".join(SECTIONS)
                                                         + ".")
-    finding: str = Field(..., min_length=1, description="What the row says, in one or two plain sentences.")
+    finding: NeededText = Field(..., description="What the row says, in one or two plain sentences.")
     quote: str = Field("", description=(
         "The words of a turn the row rests on, copied exactly from the turn's text. Empty when the row rests on no words "
         "of a turn. The turn is named in source."))
@@ -270,7 +271,7 @@ class VisitNoteDraft(ForgivingModel):
         "The first that holds: concerns raised, for the officer today; the transcript cannot support a note; draft "
         "ready, with questions; draft ready for the officer. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

@@ -67,3 +67,13 @@ def test_a_save_with_a_standing_or_proposal_off_the_list_is_refused(client):
     post(client, "/meetings/MTG-4604/drafts", {"rows": [], "proposal": ok}, 422)
     post(client, "/meetings/MTG-4699/drafts", {"rows": [row], "proposal": ok}, 404)
     assert get(client, "/meetings/MTG-4604/drafts")["count"] == 0
+
+
+def test_a_member_given_twice_as_out_of_the_room_is_counted_once(client):
+    m = get(client, "/meetings/MTG-4601/record")
+    member = next(p for p in m["attendance"]["present"] if p in m["attendance"]["members"] and p != m["attendance"]["chair"])
+    item = m["agenda"]["items"][0]["number"]
+    said = [post(client, "/meetings/MTG-4601/minutes-figures", {
+        "votes": [{"item": item, "kind": "motion", "for": 1, "against": 0}],
+        "left_the_room": [{"item": item, "member": member}] * n})["votes"][0]["may_vote"] for n in (0, 1, 2)]
+    assert said[1] == said[2] == said[0] - 1

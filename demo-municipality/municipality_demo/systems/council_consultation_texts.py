@@ -28,6 +28,7 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, not_found, reg
 from ..seed_common import days_between, long_date
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal
 from .review_shared import plural
 
@@ -106,9 +107,9 @@ class ConsultationFiguresQuestion(ForgivingModel):
 
 
 class ReportRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description="The part of the summary the row is about, for example: Theme T1: "
-                                                     "Children's safety on the way to school.")
-    what_the_responses_show: str = Field(..., min_length=1, description=(
+    part: NeededText = Field(..., description="The part of the summary the row is about, for example: Theme T1: "
+                                              "Children's safety on the way to school.")
+    what_the_responses_show: NeededText = Field(..., description=(
         "What the responses show for the part, in one line, with the counts as the system gave them."))
     quote: str = Field("", description="Words of a response or of the document, copied exactly. Empty when the row "
                                        "quotes none.")
@@ -122,7 +123,7 @@ class ConsultationReportDraft(ForgivingModel):
     proposal: Literal[PROPOSALS] = Field(..., description=(
         "The first that applies: " + "; ".join(PROPOSALS) + ". Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the engagement lead. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -224,7 +225,8 @@ def register(app, ctx: Ctx) -> None:
          "onward, and its stance on each question it answers), the campaigns it found and the number of signatures each "
          "petition states, work out the counts. Whether the consultation is still open on the day of the figures. The "
          "responses received after the closing day, each with its day and the days after the close: these count in "
-         "nothing else. Each campaign, counted once, with the number of its responses, how many carry its first text "
+         "nothing else. Each campaign, counted once, with the number of its responses (a response given twice is one), how "
+         "many carry its first text "
          "word for word and how many differ from it. Any text sent more than once that no campaign given holds. For each "
          "theme given, the responses that raise it, a campaign counted once, and whether it is on the consultation's "
          "list. The responses on no theme. For each question of the document, the responses that answer it, by stance. "
@@ -253,7 +255,7 @@ def register(app, ctx: Ctx) -> None:
         # campaigns: the first response stands for the campaign; the others count in nothing else
         campaigns, member_of = [], {}
         for k, g in enumerate(body.campaigns, start=1):
-            ids = [i.strip().upper() for i in g.responses]
+            ids = list(dict.fromkeys(i.strip().upper() for i in g.responses))
             not_held += [i for i in ids if i not in held]
             ids = [i for i in ids if i in held and i not in late_ids]
             if not ids:
@@ -264,7 +266,7 @@ def register(app, ctx: Ctx) -> None:
                 member_of[i] = ids[0]
             campaigns.append({"number": k, "responses": ids, "count": len(ids), "word_for_word": len(same),
                               "with_changes": len(ids) - len(same),
-                              "sentence": (f"Campaign {k}: {plural(len(ids), 'response')} carry one text, "
+                              "sentence": (f"Campaign {k}: {plural(len(ids), 'response')} {'carries' if len(ids) == 1 else 'carry'} one text, "
                                            f"{ids[0]} first; {len(same)} the same word for word, {len(ids) - len(same)} "
                                            "with changes. Counted once.")})
         counted = [r["id"] for r in c["responses"] if r["id"] not in late_ids]
@@ -307,7 +309,7 @@ def register(app, ctx: Ctx) -> None:
             stances = {s: [] for s in STANCES}
             for i in units:
                 for a in (tagged[i].answers if i in tagged else []):
-                    if a.question.strip().upper() == q:
+                    if a.question.strip().upper() == q and i not in stances[a.stance]:
                         stances[a.stance].append(i)
             answering = sorted({i for v in stances.values() for i in v}, key=units.index)
             parts = [f"{s} {len(v)}" for s, v in stances.items() if v]

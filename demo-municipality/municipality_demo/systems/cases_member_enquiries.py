@@ -33,6 +33,7 @@ from ..seed_cases_member_enquiries import REPLY_WORKING_DAYS
 from ..seed_common import add_working_days, long_date, long_time, working_days_after
 from ..seed_registry import premises_of, resident_of
 from .case_files import drafts_left_out
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal, join
 from .review_shared import plural
 
@@ -80,11 +81,11 @@ def request_words(req: dict) -> list[str]:
 
 
 class BriefingRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description=(
+    part: NeededText = Field(..., description=(
         "The part of the briefing the row is about: The enquiry; Question 1, 2 and on; a record read for a question; "
         "Consent; Ward; Declared interest; History 1, 2 and on; Protocol; Words aimed at a reader; Struck from the "
         "draft reply."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., description=(
         "What the records show for the part, in one line, with the figures and dates as the system gave them."))
     source: str = Field("-", description="The records the row rests on, by id: the enquiry or an earlier one (MEQ-), a "
                                          "service request (REQ-), a section of the service guide (SG-) or of the "
@@ -96,7 +97,7 @@ class BriefingRow(ForgivingModel):
 
 
 class ReplyParagraph(ForgivingModel):
-    text: str = Field(..., min_length=1, description="One paragraph of the draft reply to the member.")
+    text: NeededText = Field(..., description="One paragraph of the draft reply to the member.")
     sources: str = Field(..., min_length=1, description="The records and sections the paragraph rests on, by id, for "
                                                         "example REQ-6112, SG-20.")
 
@@ -112,7 +113,7 @@ class BriefingDraft(ForgivingModel):
         "The first that applies: a declared interest; a complaint about an officer; consent needed; questions the "
         "records cannot answer; another ward; otherwise ready. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -451,7 +452,7 @@ def register(app, ctx: Ctx) -> None:
                 else:
                     places += found
             for q in row.quotes:
-                if _plain(q).strip(QUOTE_ENDS) and not _quote_in(places, q):
+                if _plain(q) and not _quote_in(places, q):
                     faults.append(f"the words of row {n} are not in a record it names: {_plain(q)!r}")
         named = {_plain(x).upper() for x in body.constituents}
         for x in sorted(named):

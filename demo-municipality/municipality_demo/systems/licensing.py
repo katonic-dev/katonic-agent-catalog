@@ -27,6 +27,7 @@ from ..seed_registry import (business_of, businesses_owned_by, money_owed_by, na
                              resident_of)
 from . import (licensing_documents, licensing_drawings, licensing_due, licensing_enforcement, licensing_inspections,
                licensing_permits, licensing_preapp, licensing_premises, licensing_renewals, licensing_visits)
+from .given_text import DraftedBy, NeededText, quoted_in
 from .licensing_shared import clean_proposal, flat, join, received_only, same_date_months_before, words
 
 KEY = "licensing"
@@ -47,9 +48,9 @@ class Quote(ForgivingModel):
 
 
 class CheckRow(ForgivingModel):
-    rule: str = Field(..., min_length=1, description=(
+    rule: NeededText = Field(..., description=(
         "The rule the row is about, its id and a few words, for example: LR-1 documents held and in date."))
-    what_the_application_shows: str = Field(..., min_length=1, description=(
+    what_the_application_shows: NeededText = Field(..., description=(
         "What the application and the records show for the rule, in one line, with the figures and dates as the system gave "
         "them. Where nothing was found, say so in plain words, for example: no inspection of the premises is held."))
     source: str = Field("-", description="The record the fact comes from: the application, the business, the premises, the "
@@ -72,7 +73,7 @@ class LicenceCheck(ForgivingModel):
     summary: str = Field("", description="The few lines of summary for the licensing officer. May be left empty.")
     questions_for_the_applicant: list[str] = Field(default_factory=list, description=(
         "Optional. The questions the licensing officer may put to the applicant, where a document is missing or unclear."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -429,7 +430,7 @@ def build(ctx: Ctx):
                  f"the words given for {q.source.strip().upper()} are not in it"
                  for r in body.rows for q in r.quotes
                  if q.source.strip().upper() not in texts
-                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+                 or not quoted_in(q.words, texts[q.source.strip().upper()])]
         if wrong:
             raise HTTPException(422, "The check was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")
         rows = [{k: v for k, v in r.model_dump().items() if k != "quotes" or v} for r in body.rows]

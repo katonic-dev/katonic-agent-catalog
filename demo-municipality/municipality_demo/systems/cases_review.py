@@ -29,6 +29,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_cases import day_counted_from
 from ..seed_common import add_working_days, long_date, long_time, working_days_after
 from ..seed_registry import resident_of, vulnerability_of
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal, flat, join, words
 
 FIELD = "summary_drafts"
@@ -139,7 +140,7 @@ class FiguresQuestion(ForgivingModel):
 class SummaryRow(ForgivingModel):
     section: Literal[SECTIONS] = Field(..., description="The section of the summary the row is in: " + "; ".join(SECTIONS)
                                                         + ".")
-    finding: str = Field(..., min_length=1, description="What the row says, in one or two plain sentences.")
+    finding: NeededText = Field(..., description="What the row says, in one or two plain sentences.")
     quote: str = Field("", description=(
         "The words of a page the row rests on, copied exactly from the page's text. Empty when the row rests on no words "
         "of a page. The page is named in source."))
@@ -157,7 +158,7 @@ class ReviewFileSummary(ForgivingModel):
         "deadline is passed or within two working days; back to the records team, a page misfiled or not held; for the "
         "reviewing officer, the summary as it stands. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the reviewing officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

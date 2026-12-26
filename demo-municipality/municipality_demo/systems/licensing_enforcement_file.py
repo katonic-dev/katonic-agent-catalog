@@ -28,6 +28,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_licensing_inspections import reports_at
 from ..seed_registry import business_of, business_of_premises, money_owed_by, owed_measure, premises_of, resident_of
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import flat, join, same_date_months_before, words
 
 QUOTE_ENDS = " .,;:!?\"'"
@@ -89,12 +90,12 @@ PROPOSAL = Literal["for the licensing manager, the records disagree: settle them
 
 
 class CaseFileRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description=(
+    part: NeededText = Field(..., description=(
         "The part of the file the row is about: the violation reported; the kind and the policy section; the premises and "
         "the business; earlier violations here; inspections here; enforcement steps taken; parts that disagree; money "
         "owed; options under the enforcement policy; what the file lacks; words aimed at a reader; a question for the "
         "licensing manager."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., description=(
         "What the records show for the part, in one line, with the figures and dates as the system gave them."))
     source: str = Field("-", description="The records the fact comes from, by id. A hyphen when there is none.")
     standing: STANDING = Field(..., description="One of: on file; nothing held; records disagree; policy silent; cannot tell.")
@@ -114,7 +115,7 @@ def draft_model(st):
             "cover it (any row is policy silent); otherwise the options of the enforcement policy are set out. Send the "
             "words without the word Proposal in front."))
         summary: str = Field("", description="The few lines of summary for the licensing manager. May be left empty.")
-        drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+        drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
         @model_validator(mode="before")
         @classmethod

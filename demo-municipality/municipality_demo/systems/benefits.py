@@ -25,6 +25,8 @@ from ..seed_benefits_evidence import documents_of
 from ..seed_common import add_working_days, days_between, long_date, usd, whole_months_between
 from ..seed_registry import premises_of, resident_of, vulnerability_of
 from . import benefits_evidence
+from .benefits_evidence import from_application
+from .given_text import DraftedBy, NeededText, quoted_in
 from .licensing_shared import clean_proposal, flat, join, same_date_months_before, words
 
 KEY = "benefits"
@@ -57,10 +59,10 @@ class Quote(ForgivingModel):
 
 
 class AssessmentRow(ForgivingModel):
-    rule: str = Field(..., min_length=1, description=(
+    rule: NeededText = Field(..., description=(
         "The rule the row is about, its id and a few words, for example: EL-2 household income. The first row may be the "
         "amount applied for and the amount awarded."))
-    what_the_application_shows: str = Field(..., min_length=1, description=(
+    what_the_application_shows: NeededText = Field(..., description=(
         "What the application and the records show for the rule, in one line, with the figures and dates as the system gave "
         "them. Where nothing was found, say so in plain words, for example: no tenancy or ownership evidence is held."))
     source: str = Field("-", description="The record the fact comes from, by id: the application, a payment, the resident. A "
@@ -83,7 +85,7 @@ class EligibilityAssessment(ForgivingModel):
         "officer, the records disagree; back to the applicant for evidence (EL-6 or EL-7 missing); for the benefits officer, "
         "a rule is not met; for the benefits officer, the rules are met. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the benefits officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -184,17 +186,19 @@ def build(ctx: Ctx):
     def el4(a, pays):
         on = a["applied_on"]
         start = same_date_months_before(on, 12)
-        same = [p for p in pays if p["kind"] == a["kind"]]
-        other = [p for p in pays if p["kind"] != a["kind"]]
-        inside = [p for p in same if start <= p["paid_on"] <= on]
+        later = [p for p in pays if p["paid_on"] > on]
+        same = [p for p in pays if p["kind"] == a["kind"] and p not in later]
+        other = [p for p in pays if p["kind"] != a["kind"] and p not in later]
+        inside = [p for p in same if start <= p["paid_on"]]
 
         def said(p):
             return (f"{p['id']}, {p['kind']}, {usd(p['amount_usd'])}, paid {long_date(p['paid_on'])}, "
-                    f"{_days(days_between(p['paid_on'], on))} before the application date")
+                    f"{from_application(p['paid_on'], on)}")
 
         window = f"The 12 months start on {long_date(start)}."
         tail = (" " + "; ".join(said(p) for p in other) + (": another kind, which does not count." if len(other) == 1
                                                            else ": other kinds, which do not count.")) if other else ""
+        tail += (" " + "; ".join(said(p) for p in later) + ": not before the application, so not counted.") if later else ""
         last = same[0] if same else None
         facts = dict(window_starts=start, last_same_kind=last["id"] if last else None,
                      days_since_last_same_kind=days_between(last["paid_on"], on) if last else None,
@@ -208,6 +212,9 @@ def build(ctx: Ctx):
         if other:
             return measure("EL-4", "met", f"No assistance of the same kind was paid to the household.{tail} {window}",
                            "; ".join(p["id"] for p in other), **facts)
+        if later:
+            return measure("EL-4", "met", f"No assistance was paid to the household before the application.{tail} {window}",
+                           "; ".join(p["id"] for p in later), **facts)
         return measure("EL-4", "met", f"No assistance was ever paid to the household. {window}", a["id"], **facts)
 
     def el5(a):
@@ -456,7 +463,7 @@ def build(ctx: Ctx):
                  f"the words given for {q.source.strip().upper()} are not in it"
                  for r in body.rows for q in r.quotes
                  if q.source.strip().upper() not in texts
-                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+                 or not quoted_in(q.words, texts[q.source.strip().upper()])]
         if wrong:
             raise HTTPException(422, "The assessment was not saved: " + "; ".join(dict.fromkeys(wrong)) +
                                 ". Nothing was saved.")

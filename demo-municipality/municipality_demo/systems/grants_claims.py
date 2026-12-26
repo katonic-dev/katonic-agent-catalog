@@ -27,6 +27,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date, usd
 from ..seed_grants_claims import claim_sections
 from ..seed_grants_monitoring import agreement_sections
+from .given_text import DraftedBy, Figure, NeededText, SignedFigure, quoted_in
 from .licensing_inspections import read_date
 from .licensing_shared import clean_proposal
 from .review_shared import plural
@@ -70,11 +71,11 @@ class Quote(ForgivingModel):
 
 
 class CheckRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description=(
+    part: NeededText = Field(..., description=(
         "The part of the check the row is about: The grant; The payment claimed; The claim form's total; one row for each "
         "line of the claim (Line 1, Line 2 and on); one for each budget line; and any row for a place where the form and "
         "a paper differ, or words aimed at the reader."))
-    what_the_papers_show: str = Field(..., min_length=1, description=(
+    what_the_papers_show: NeededText = Field(..., description=(
         "What the papers and the system's figures show for the part, in one line."))
     source: str = Field("-", description="The records the row rests on, by id. A hyphen when there is none.")
     standing: Literal[STANDINGS] = Field(..., description="One of: " + "; ".join(STANDINGS) + ".")
@@ -92,7 +93,7 @@ class CheckDraft(ForgivingModel):
         "(any row is not supported, missing, claimed before, needs approval or off plan); the agreement is silent (any row "
         "is rules silent); otherwise every cost claimed is supported. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the grants officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -109,14 +110,14 @@ class PaperFound(ForgivingModel):
     supplier: str = Field("", description="Who the paper names as the supplier or the payee, as it writes it. Empty if none.")
     reference: str = Field("", description="The paper's own reference, as it writes it. Empty if none.")
     dated: str = Field(..., min_length=1, description="The date the paper gives, as it writes it, for example 2 November 2026.")
-    amount_usd: float | None = Field(None, ge=0, description=(
+    amount_usd: Figure | None = Field(None, ge=0, description=(
         "The amount the paper states, in USD: the total of an invoice or receipt, the amount due of a timesheet, the "
         "amount of a payment. Empty for an approval."))
-    tax_usd: float | None = Field(None, ge=0, description="The sales tax the paper states inside its amount, in USD, if any.")
-    hours: list[float] = Field(default_factory=list, description=(
+    tax_usd: Figure | None = Field(None, ge=0, description="The sales tax the paper states inside its amount, in USD, if any.")
+    hours: list[SignedFigure] = Field(default_factory=list, description=(
         "For a timesheet, the hours of each day or session as it lists them."))
-    total_hours: float | None = Field(None, ge=0, description="For a timesheet, the total hours it states.")
-    rate_usd: float | None = Field(None, ge=0, description="For a timesheet, the rate an hour it states, in USD.")
+    total_hours: Figure | None = Field(None, ge=0, description="For a timesheet, the total hours it states.")
+    rate_usd: Figure | None = Field(None, ge=0, description="For a timesheet, the rate an hour it states, in USD.")
 
 
 class LineFound(ForgivingModel):
@@ -268,7 +269,8 @@ def register(app, ctx: Ctx) -> None:
          "any tax it states; for a timesheet the hours of each session, the total hours and the rate it states), work out "
          "the sums and dates. For each line: the papers that show a cost added up against the amount claimed, with any "
          "amount short; any tax inside the amount claimed; the payments added up; each paper's date against the days the "
-         "agreement begins and ends and the period of the claim; a paper already used in a claim paid before (the same "
+         "agreement begins and ends and the period of the claim (a paper given twice for one line in the same role and "
+         "amount counts once); a paper already used in a claim paid before (the same "
          "reference, or the same supplier, date and amount); a timesheet's hours added up against its total and, at its "
          "rate, against its amount; an approval's date against the purchase. A paper that shows a cost tied to more than "
          "one line, with the amounts claimed on them against its amount. Each budget line's total claimed to date, with "
@@ -298,8 +300,8 @@ def register(app, ctx: Ctx) -> None:
                     faults.append(f"the date given for {pid} is not a date the system can read")
                 elif p.role != "approval" and p.amount_usd is None:
                     faults.append(f"{pid} is given as {p.role} with no amount")
-                else:
-                    got.append((pid, day, p))
+                elif not any(pid == q[0] and (p.role, p.amount_usd) == (q[2].role, q[2].amount_usd) for q in got):
+                    got.append((pid, day, p))  # a paper given twice for the line, in one role and amount, counts once
             found[x.line] = got
         if faults:
             raise HTTPException(422, "The figures were not worked out: " + "; ".join(dict.fromkeys(faults))
@@ -523,7 +525,7 @@ def register(app, ctx: Ctx) -> None:
                 src = q.source.strip().upper()
                 if src not in texts:
                     wrong.append(f"{src} is not a paper of {c['id']} or a section of {g['id']}")
-                elif _flat(q.words).strip(" .,;:") not in texts[src]:
+                elif not quoted_in(q.words, texts[src]):
                     wrong.append(f"the words given for {src} are not in it")
         if wrong:
             raise HTTPException(422, "The check draft was not saved: " + "; ".join(dict.fromkeys(wrong))

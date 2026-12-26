@@ -275,3 +275,13 @@ def test_no_sentence_the_new_reads_return_holds_a_field_name(client):
     for text in (t for a in answers for t in values(a)):
         if " " in text:
             assert "_" not in text, text
+
+
+def test_a_payment_or_a_document_after_the_application_date_is_said_to_be_after_it(client):
+    paid = post(client, "/applications/HAA-7110/figures", {})["payments"]["items"][0]
+    assert paid["id"] == "PAY-7201" and paid["inside_the_12_months"] is False
+    assert paid["sentence"].endswith("paid 3 Jul 2026, 10 days after the application date: the same kind, after the 12 months.")
+    e = post(client, "/applications/HAA-7101/figures", {"evidence": [{"document_id": "HAE-7101-1", "dated": "2027-02-01"}]})
+    e = e["evidence"]["items"][0]
+    assert e["on_or_after_the_earliest_date"] is False
+    assert e["sentence"].endswith("is dated 1 Feb 2027, 66 days after the application date.")

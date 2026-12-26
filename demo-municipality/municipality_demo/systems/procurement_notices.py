@@ -25,6 +25,7 @@ from ..seed_procurement_notices import NOTICE_RULE_SECTIONS, PUBLISH_WITHIN_DAYS
 from ..seed_registry import business_of, premises_of
 from . import procurement_notice_papers
 from .case_files import drafts_left_out, part
+from .given_text import DraftedBy, NeededText, quoted_in
 from .licensing_shared import clean_proposal
 
 FIELD = "notice_drafts"
@@ -43,9 +44,9 @@ class NoticeQuote(ForgivingModel):
 
 
 class NoticeRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description="The field of the notice the row is about: one for each notice rule, "
-                                                     "CN-1 to CN-9, in that order.")
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    part: NeededText = Field(..., description="The field of the notice the row is about: one for each notice rule, "
+                                              "CN-1 to CN-9, in that order.")
+    what_the_records_show: NeededText = Field(..., description=(
         "What the notice gives for the field, in one line, with the figures and dates as the papers and the system gave "
         "them."))
     source: str = Field("-", description="The records the field rests on, by id. A hyphen when there is none.")
@@ -56,8 +57,8 @@ class NoticeRow(ForgivingModel):
 
 
 class ProposedToWithhold(ForgivingModel):
-    field: str = Field(..., min_length=1, description="The field of the notice, for example CN-5.")
-    what: str = Field(..., min_length=1, description="What of the field is proposed to be withheld, in plain words.")
+    field: NeededText = Field(..., description="The field of the notice, for example CN-5.")
+    what: NeededText = Field(..., description="What of the field is proposed to be withheld, in plain words.")
     ground: str = Field(..., min_length=1, description="The section of the notice rules that gives the ground, for "
                                                        "example CW-2.")
     words: str = Field(..., min_length=1, description="The words of that section that give the ground, copied exactly.")
@@ -76,7 +77,7 @@ class NoticeDraft(ForgivingModel):
     proposed_to_withhold: list[ProposedToWithhold] = Field(default_factory=list, description=(
         "Optional. What is proposed to be withheld from publication, each with the rule's words for the ground. The "
         "procurement officer decides."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -206,13 +207,13 @@ def register(app, ctx: Ctx) -> None:
             source = q.source.strip().upper()
             if source not in texts:
                 wrong.append(f"{q.source} is not a paper of {a['id']} or a section of the notice rules")
-            elif " ".join(q.words.split()).strip(" .,;:") not in texts[source]:
+            elif not quoted_in(q.words, texts[source]):
                 wrong.append(f"the words given for {source} are not in it")
         for w in body.proposed_to_withhold:
             ground = w.ground.strip().upper()
             if ground not in texts or not ground.startswith("CW-"):
                 wrong.append(f"{w.ground} is not a section of the notice rules on what may be withheld")
-            elif " ".join(w.words.split()).strip(" .,;:") not in texts[ground]:
+            elif not quoted_in(w.words, texts[ground]):
                 wrong.append(f"the words given for {ground} are not in it")
         if wrong:
             raise HTTPException(422, "The notice draft was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")

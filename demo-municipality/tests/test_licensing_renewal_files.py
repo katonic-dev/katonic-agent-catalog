@@ -120,3 +120,22 @@ def test_every_right_answer_quotes_its_part_word_for_word(client):
             assert q in parts[pid]["text"] + " " + parts[pid]["came_back"], (lid, pid, q)
         assert sorted(a["reminders"]) == sorted(p for p in parts if parts[p]["kind"] in ("renewal reminder", "late reminder"))
         assert sorted(a["payments"]) == sorted(p for p in parts if parts[p].get("payment"))
+
+
+def test_the_draft_notices_are_held_to_the_system_in_the_notice_whole_the_month_the_licences_and_the_sources(client):
+    one = _notice()["notices"][0]
+    none = {"licence_id": "LIC-5204", "send": "no", "proposal": "no notice: a question for the licensing officer"}
+    refused = [
+        (_notice(notice_text="Pay USD 99,999.00 by 1 January 2031."), "the notice gives the date 1 Jan 2031, which is not the system's"),
+        (_notice(notice_text="Pay USD 99,999.00 by 1 January 2031."), "the notice gives USD 99,999, which is not the system's"),
+        (_notice(notice_text=""), "no notice is written, and one is to go"),
+        (_notice(notice_text="\u200b"), "no notice is written, and one is to go"),
+        ({**_notice(), "month": "   "}, "Nothing was saved"),
+        ({**_notice(), "notices": [one, none]}, "LIC-5204 is given twice"),
+        (_notice(rows=[{"part": "Why", "source": "ZZZ-1"}]), "cites ZZZ-1, which the system does not hold")]
+    for body, words in refused:
+        r = client.post("/licensing/renewal-notice-drafts", headers=H, json=body)
+        assert r.status_code == 422 and words in r.text, (words, r.text)
+    assert get(client, "/renewal-notice-drafts", month="2026-12")["count"] == 0
+    assert get(client, "/renewal-notice-drafts", month="2026-11")["count"] == 0
+    assert post(client, "/renewal-notice-drafts", _notice(rows=[{"part": "Why", "source": "-"}, {"part": "Why", "source": "RNF-7211"}]))

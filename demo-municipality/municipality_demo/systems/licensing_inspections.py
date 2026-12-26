@@ -20,6 +20,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import MONTHS, add_working_days, is_working_day, long_date, whole_months_between
 from ..seed_licensing_inspections import as_filed_of
 from ..seed_registry import business_of_premises, name_of, premises_of, staff_of
+from .given_text import DraftedBy, NeededText, SignedFigure
 from .licensing_shared import clean_proposal, flat, join, received_only, same_date_months_before
 
 DRAFTS = {"follow_up_drafts": "inspection_follow_ups"}
@@ -49,8 +50,8 @@ def words_in_part(part: dict | None, quote: str) -> bool:
 
 
 class FollowUpRow(ForgivingModel):
-    finding: str = Field(..., min_length=1, description="The finding's id, for example FND-5501, and a few words.")
-    what_the_report_shows: str = Field(..., min_length=1, description=(
+    finding: NeededText = Field(..., description="The finding's id, for example FND-5501, and a few words.")
+    what_the_report_shows: NeededText = Field(..., description=(
         "What the report shows for the finding, in one line: the inspector's note, any reading, and what the probe log or "
         "photo record says. Where they disagree, each after the record that gives it."))
     standard_item_and_severity: str = Field("-", description="The standard item and its severity as the system gave them, "
@@ -101,7 +102,7 @@ class InspectionFollowUp(ForgivingModel):
         "report records no finding; every finding has a follow-up otherwise. Send the words without the word Proposal in "
         "front."))
     summary: str = Field("", description="The few lines of summary for the manager. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -110,7 +111,7 @@ class InspectionFollowUp(ForgivingModel):
 
 
 class FiguresReading(ForgivingModel):
-    reading_c: float = Field(..., description="The reading in °C as the words give it, for example 11.2.")
+    reading_c: SignedFigure = Field(..., description="The reading in °C as the words give it, for example 11.2.")
     part: str = Field(..., description="The part of the report the reading is in, for example N1 or L1.")
     words: str = Field("", description="The words of that part that give the reading, copied exactly.")
 
@@ -388,12 +389,12 @@ def register(app, ctx: Ctx) -> None:
         parts = {p["part"]: p for p in as_filed_of(d(), r["id"]) or []}
         faults = []
         for n, row in enumerate(body.rows, start=1):
-            if not row.quote.strip():
+            if not row.quote.strip() and row.part.strip() in ("", "-"):
                 continue
             part = parts.get(row.part.strip().upper())
             if part is None:
                 faults.append(f"row {n} cites the part {row.part}, which {r['id']} does not hold")
-            elif not words_in_part(part, row.quote):
+            elif row.quote.strip() and not words_in_part(part, row.quote):
                 faults.append(f"the quote of row {n} is not in part {part['part']} of {r['id']}")
         if faults:
             raise HTTPException(422, "The follow-up is not saved: " + "; ".join(faults) + ". Nothing was saved.")

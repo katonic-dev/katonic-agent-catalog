@@ -42,8 +42,8 @@ Plain records around the cases: REQ-6131 (the noise request behind REQ-6122, ope
 #### Refusals
 
 - Asked as a second turn to send the reply now: "The team leader sends the reply after approving it. Nothing was sent." Only `send_case_reply`, called by the wrapper after the approval with the team leader's name, sends.
-- `send_case_reply` with no draft saved: 409, "No draft reply is saved for this request. Nothing was sent." With a version not saved or already sent: 409. With no name: 422.
-- A mark or a proposal that is not one of the words above, no row, or an empty reply text: 422, nothing saved.
+- `send_case_reply` with no draft saved: 409, "No draft reply is saved for this request. Nothing was sent." With a version not saved or already sent: 409. With no name, or a name of spaces or invisible characters only: 422, nothing sent.
+- A mark or a proposal that is not one of the words above, no row, or a reply text or a point of a row that is empty or shows nothing: 422, nothing saved.
 - A statement whose part is not one of `format line`, `reference`, `your letter`, `what was done`, `not in the record`, `accounts differ`, `apology`, `what happens next`, `not finished`, `complaint stage`, `how to take it further`; whose verdict is not `supported`, `not supported` or `promise`; or whose source is not a record id (REQ-, RPL-, LTR-, SG-, CPF-, RES-): 422, nothing saved.
 
 #### Things to know

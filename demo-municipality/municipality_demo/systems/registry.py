@@ -107,8 +107,16 @@ def build(ctx: Ctx):
 
     def business_whole(b: dict) -> dict:
         owner = resident_of(d(), b.get("owner_resident_id")) or {}
-        owners = [{"resident_id": o["resident_id"], "name": name_of(d(), o["resident_id"]), "share_percent": o["share_percent"]}
-                  for o in b.get("beneficial_owners", [])]
+        owners = [{"resident_id": o["resident_id"], "name": name_of(d(), o["resident_id"]) or o.get("name"),
+                   "share_percent": o["share_percent"]} for o in b.get("beneficial_owners", [])]
+
+        def owner_said(o: dict) -> str:
+            if o["resident_id"]:
+                return f"{o['resident_id']} {name_of(d(), o['resident_id'])} {o['share_percent']} percent"
+            ident = o.get("personal_identifier") or {}
+            number = f"{ident['scheme']} {ident['id']}, " if ident else ""
+            return f"{o.get('name')} ({number}not a resident) {o['share_percent']} percent"
+
         owed = [owed_measure(o, today()) for o in money_owed_by(d(), b["id"], b.get("owner_resident_id"))]
         prem = premises_of(d(), b.get("premises_id"))
         history = [{**h, "on_written_out": long_date(h["on"])} for h in b.get("history", [])]
@@ -117,7 +125,7 @@ def build(ctx: Ctx):
             "owner": {"id": owner.get("id"), "name": owner.get("name"), "address": owner.get("address"),
                       "basis": b.get("owner_of_record_basis")} if owner else None,
             "beneficial_owners_named": owners,
-            "beneficial_owners_sentence": ("; ".join(f"{o['resident_id']} {o['name']} {o['share_percent']} percent" for o in owners)
+            "beneficial_owners_sentence": ("; ".join(owner_said(o) for o in b["beneficial_owners"])
                                            if owners else f"The registry records no beneficial owner of {b['id']}."),
             "premises": ({"id": prem["id"], "address": prem["address"], "district": prem["district"], "zone": prem["zone"],
                           "heritage_area": prem.get("heritage_area")} if prem else None),
