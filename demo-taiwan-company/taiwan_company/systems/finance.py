@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import copy
 import re
-import unicodedata
 from datetime import date
 from typing import Annotated, Literal
 
@@ -30,9 +29,9 @@ from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import tw_date, tw_time, twd
 from ..seed_finance import CATEGORIES, DRAFTS_FIELD, ENTITY_TAX, tax_parts
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .action_shared import (FINANCE, GENERAL_OFFICE, NOTHING_CHANGED, Day, Note, Required, StrictPart, Version, applied, called,
-                            done_by, entries, head_of, is_of, keep, manager_of, note_reasons, refusal, refuse_if, staff_or_404,
-                            today_of, version_or_409, visible)
+from .action_shared import (FINANCE, GENERAL_OFFICE, NOTHING_CHANGED, NOTHING_SAVED, Day, Note, Required, StrictPart, Version,
+                            applied, called, done_by, entries, head_of, is_of, keep, manager_of, note_reasons, refusal,
+                            refuse_if, staff_or_404, today_of, version_or_409, visible)
 from .text_shared import TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "finance"
@@ -59,39 +58,12 @@ MOST_IDS = 40
 PREFIXES = {"FYD": "報銷單", "FYR": "費用報銷辦法條目", "FYC": "報銷作業程序條目", "FYP": "傳票", "RNE": "員工",
             "RNB": "法人主體", "RND": "部門"}
 RULE_OF = {NO_INVOICE: "FYR-1", APART: "FYR-2", BUYER: "FYR-3", OUTSIDE: "FYR-4", OVER: "FYR-5"}
-DIGITS = str.maketrans("〇零一二三四五六七八九壹貳參肆伍陸柒捌玖拾", "00123456789123456789十")
-# A line number written in words, as in 第一行 or 第二、三行. The 一 of 那一行 or 第一次 is no line number.
-LINE_IN_WORDS = re.compile(r"(?<![^第行號、,;:。./()和或及與至到~–—\-\s])[〇零一二三四五六七八九十壹貳參肆伍陸柒捌玖拾]+(?=$|[行、,;:。./()和或及與至到~–—\-\s])")
-IN_BRACKETS = re.compile(r"\([^()]*\)")
-TO = r"(?:\s*[至到~]\s*|[–—-])"   # between the two ends of a quantity; the dash of 1 - 2晚 has blanks and only parts them
-# A count in brackets that is no line number, as in （3人） or （2張）. Outside brackets such a figure is a line number.
-COUNT_IN_BRACKETS = re.compile(rf"(?<![0-9.第])(?:[0-9]+{TO})?[0-9]+(?:\.[0-9]+)?\s*(?:人次?|[位名張間件份趟房]|小時|分鐘|公里)(?![^\W\d])")
-# Figures that are no line number: a record id, a date, an amount and a quantity, as in 2026-11-02, 11 月 3 日, 新臺幣500,
-# 1,800, 1.5萬元, 1-3晚 or 2 晚.
-RECORD_ID = re.compile("(?:FY|RN)[A-Z]-[0-9]+")
-DATE = (rf"[0-9]{{4}}([-/.])[0-9]{{1,2}}(?:\1[0-9]{{1,2}})?(?![0-9])(?:{TO}(?:[0-9]{{1,2}}\1)?[0-9]{{1,2}}(?![0-9]|\s*行))?"
-        r"|[0-9]{3}([-/.])[0-9]{1,2}\2[0-9]{1,2}(?![0-9])"
-        r"|[0-9]{1,2}\s*月\s*[0-9]{1,2}(?:\s*[、,至到~–—-]\s*[0-9]{1,2})*\s*[日號]")
-CURRENCY = r"(?:新?[臺台]幣|日幣|人民幣|美[金元]|(?:NT|US)?\$|NTD?|TWD|USD)"
-SUM = rf"[0-9]+(?:,[0-9]{{3}}(?![0-9]))*(?:\.[0-9]+)?(?:{TO}[0-9]+(?:,[0-9]{{3}})*(?![0-9,]|\s*行))?"
-THOUSANDS = r"(?<![0-9])[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?(?!/?[0-9]|\s*行)"
-AMOUNT = rf"{CURRENCY}{SUM}|{CURRENCY}\s+{SUM}\s*[百千萬億]*\s*[元圓]整?(?![^\W\d])|{THOUSANDS}"
-COUNTED = (r"(?<![0-9])(?:[0-9]+(?:\.[0-9]+)?\s*[百千萬億]+\s*[元圓]整?"
-           rf"|(?:[0-9]+{TO}(?![0-9]{{4}}\s*年|[0-9]+\s*月\s*[0-9]))?[0-9]+\s*(?:[元圓]整?|美元|個月|[晚夜次個月日年天]))")
-QUANTITY = rf"(?<![0-9])(?:{DATE})|{AMOUNT}|{COUNTED}(?![^\W\d])"
-# A doubtful figure: text follows the unit at once, so that the unit may open a word, as in 2 晚住宿 or 1 次數不符; or a blank
-# stands between a currency and a figure that has neither a thousands comma nor 元 after it, as in 美金 2 交通費. No list of
-# words settles it. It is a line number, which at worst refuses an approval, unless it stands right after a line named as
-# 第1行, as in 第1行，2 晚住宿.
-DOUBTFUL = rf"{COUNTED}|{CURRENCY}\s+{SUM}"
-NO_LINE_OR_DOUBTFUL = re.compile(rf"{QUANTITY}|(?P<doubtful>{DOUBTFUL})")
-NAMED_LINE = re.compile(r"第\s*[0-9]+(?:\s*[、,;和或及與至到~–—-]\s*[0-9]+)*(?:行|\s+行(?!\w))")
-LINE_RANGE = re.compile(r"(?<![0-9])([0-9]+)(?:\s*行)?\)?\s*[至到~–—-]\s*(?=\(?(?:第\s*)?([0-9]+))")
 WAITING, RETURNED, APPROVED, BOOKED = "待審核", "已退回", "已核准", "已報銷"   # the status of a claim
 APPROVE, RETURN = OUTCOMES = ("核准", "退回")
 DEBIT, CREDIT = "借方", "貸方"
 FIRST_VOUCHER = 7001
 MOST_MONEY, MOST_UNITS, MOST_LINES, MOST_TEXT = 10_000_000, 366, 100, 2000
+NO_LINE = "無"   # with a blank text, what a finding that concerns no line may hold in place of null
 
 
 class ReviewRow(TrimmedModel):
@@ -109,12 +81,32 @@ class ReviewRow(TrimmedModel):
         return clean_choice(value, MARKS)
 
 
+def finding_line(value) -> int | None:
+    """The line of a finding: an integer from 1, or a text that holds only that integer in digits, gives the number;
+    null, a blank text and 無 give None, for no line. Anything else is a ValueError."""
+    if isinstance(value, str):
+        value = visible(value)
+        if value in ("", NO_LINE):
+            return None
+        value = int(value) if re.fullmatch("[1-9][0-9]{0,2}", value) else value
+    if value is None:
+        return None
+    if type(value) is not int or not 1 <= value <= MOST_LINES:
+        raise ValueError(f"行號應為1至{MOST_LINES}的整數，一項發現只寫一行，例如 1；與任何一行都無關時為 null")
+    return value
+
+
+FindingLine = Annotated[int | None, Field(ge=1, le=MOST_LINES), BeforeValidator(finding_line)]
+
+
 class ReviewFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="發現所依據的記錄編號，例如報銷單編號 FYD-5101。")
     quote: str = Field(..., min_length=1, description="該記錄中發現所依據的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="標記，取以下之一：" + "、".join(FINDING_MARKS) + "。")
     finding: str = Field(..., min_length=1, description="閱讀者對這段文字所示內容的說明。")
-    line: str = Field("", description="這段文字涉及的明細行號，例如 1；與任何一行都無關時寫「無」。文中指令留空。")
+    line: FindingLine = Field(None, description=(
+        "這段文字涉及的一行明細的行號，整數，例如 1。涉及兩行的，寫成兩項發現。與任何一行都無關時，以及文中指令，為 null 或不寫。"
+        "只含這個整數的半形數字文字，例如 \"1\"，視為該數字；空白文字和「無」視為 null。其他寫法一律不接受。"))
     category: str = Field("", description=(
         "閱讀者判斷文字所支持的費用類別，取" + "、".join(CATEGORIES) + "或「無法判斷」之一；不是對某一行的判斷時留空。"))
 
@@ -233,47 +225,6 @@ class VoucherPosting(TrimmedModel):
 class VoucherReversal(TrimmedModel):
     reversed_by: Required = Field(..., description="沖銷的員工編號，應為財務部經理，例如 RNE-1301。")
     reason: Required = Field(..., max_length=MOST_TEXT, description="沖銷的理由，寫入沖銷傳票。")
-
-
-def line_numbers(text: str) -> set:
-    """The line numbers a finding names, in figures or in words: 1, 第1行, 第一行, 第二、三行, 第一或第二行, and every line of
-    the range 1-3. What stands in brackets is read unless a line is named as 第1行 outside them. A doubtful figure counts as
-    a line number unless it stands right after a line named as 第1行 (DOUBTFUL)."""
-    # A full-width comma parts two figures, as in 1，200元; only the plain one is a thousands comma, as in 1,200元.
-    text = unicodedata.normalize("NFKC", re.sub("[，﹐]", ", ", text))
-    text = RECORD_ID.sub(" ", LINE_IN_WORDS.sub(lambda m: _in_figures(m.group(0)), text))
-    outside = IN_BRACKETS.sub(" ", text)
-    found = _line_numbers(outside)
-    if not NAMED_LINE.search(outside):
-        found |= _line_numbers(IN_BRACKETS.sub(lambda m: COUNT_IN_BRACKETS.sub(" ", m.group(0)), text))
-    return found
-
-
-def _line_numbers(text: str) -> set:
-    text = _without_quantities(text)
-    found = {n.lstrip("0") for n in re.findall("[0-9]+", text)}
-    for first, last in LINE_RANGE.findall(text):
-        ends = [int(n.lstrip("0")[:4] or "0") for n in (first, last)]   # four figures are past every line of a claim
-        found |= {str(n) for n in range(ends[0], min(ends[1], MOST_LINES) + 1)}
-    return found
-
-
-def _without_quantities(text: str) -> str:
-    out, end, right_after = [], 0, False   # right_after: only quantities, blanks, commas or colons since 第1行
-    for m in NO_LINE_OR_DOUBTFUL.finditer(text):
-        before = text[end:m.start()]
-        named = [x.end() for x in NAMED_LINE.finditer(before)]
-        right_after = (right_after or bool(named)) and not before[named[-1] if named else 0:].strip(" ,:\t\r\n")
-        # A meal or a date is what a line is about, also right after 第1行: 第1行，2 晚餐 or 第1行，2 日期不符.
-        is_line = m["doubtful"] and (not right_after or text[m.end():m.end() + 1] in tuple("餐期"))
-        out += [before, re.sub(THOUSANDS, " ", m.group(0)) if is_line else " "]
-        end = m.end()
-    return "".join(out) + text[end:]
-
-
-def _in_figures(words: str) -> str:
-    tens, ten, ones = words.translate(DIGITS).partition("十")
-    return (tens or "1") + (ones or "0") if ten else tens
 
 
 def _number(v) -> str:
@@ -486,16 +437,32 @@ def build(ctx: Ctx):
         return out + [f"{x['sentence'].rstrip('。')}（FYR-6）" for x in live_duplicates(c)]
 
     def other_categories(c, version) -> list:
-        """The lines for which a finding of this version names another category than the one claimed."""
+        """The lines for which a finding of this version names another category than the one claimed. The version has
+        passed unusable_lines."""
         out = []
         for f in version.get("findings") or []:
             category = clean_choice(f["category"], CATEGORIES)
-            lines = line_numbers(f["line"])
+            line = finding_line(f.get("line"))
             for x in c["lines"]:
-                if category in CATEGORIES and str(x["line"]) in lines and category != x["category"]:
+                if category in CATEGORIES and x["line"] == line and category != x["category"]:
                     said = f"第{version['version']}版審核意見判斷第{x['line']}行的類別為{category}，與申報的{x['category']}不同"
                     out += [said] if said not in out else []
         return out
+
+    def unusable_lines(c, version) -> list:
+        """The findings of this version whose line is neither a line of the claim nor empty, one sentence for each. The
+        save keeps none; a version held in the data can carry a text there, and no line is read out of a text."""
+        out = []
+        for n, f in enumerate(version.get("findings") or [], start=1):
+            try:
+                usable = finding_line(f.get("line")) in (None, *(x["line"] for x in c["lines"]))
+            except ValueError:
+                usable = False
+            if not usable:
+                said = str(f["line"])
+                out.append(f"{c['id']} 的第{version['version']}版審核意見第{n}項發現的行號為「{said[:40]}{'…' if len(said) > 40 else ''}」，"
+                           "不是這份報銷單的行號")
+        return out + ["這一版不能作為依據。請重新儲存審核意見"] if out else []
 
     def submissions_of(c) -> list:
         return entries(d(), "fn_submissions", c["id"])
@@ -657,7 +624,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/claims/{claim_id}/reviews", "list_expense_claim_reviews", "列出一份報銷單已儲存的審核意見",
          "讀取一份報銷單上已儲存的全部審核意見，按儲存先後排列，每份給出版本號、起草人、儲存時間、各行（明細、記錄所示、出處、"
-         "標記、制度規定）、提議、摘要，以及儲存時附帶的文字閱讀者的發現。審核意見是給財務專員的草稿，不是決定。"
+         "標記、制度規定）、提議、摘要，以及儲存時附帶的文字閱讀者的發現（line 為所涉的行號，與任何一行都無關時為 null）。審核意見是給財務專員的草稿，不是決定。"
          "沒有儲存時返回空列表和一句說明。系統中沒有的編號返回 404，並寫明該編號。")
     def list_expense_claim_reviews(claim_id: str = cid_p):
         c = claim_or_404(claim_id)
@@ -668,11 +635,16 @@ def build(ctx: Ctx):
     @reg(app, "post", "/claims/{claim_id}/reviews", "save_expense_claim_review", "儲存一份報銷審核意見給財務專員（草稿）",
          "儲存一份報銷單的審核意見：每行明細一行，每個重複的發票號碼一行，最後是核決層級一行，每行寫明明細、記錄所示、出處、"
          "標記（" + "、".join(MARKS) + "）和制度規定；然後是提議（" + "；".join(PROPOSALS) + "），可選的摘要，以及可選的"
-         "文字閱讀者的發現，每項寫明記錄、照抄的原文、標記（" + "、".join(FINDING_MARKS) + "）、說明、行號和費用類別。這是草稿："
+         "文字閱讀者的發現，每項寫明記錄、照抄的原文、標記（" + "、".join(FINDING_MARKS) + "）、說明、行號和費用類別；行號 line 為一個整數，"
+         "與任何一行都無關時為 null。這是草稿："
          "連同起草人、時間和版本號一起儲存，較早的版本保留。它不改變任何其他內容：不批准，不退回，不支付，報銷單保持原樣。"
-         "標記或提議不在上述用語之內、必填欄位空白、或一行也沒有傳送時，返回 422，不儲存任何內容。系統中沒有的編號返回 404，不儲存任何內容。")
+         "標記或提議不在上述用語之內、必填欄位空白、發現的 line 不是行號也不是空值、或一行也沒有傳送時，返回 422，不儲存任何內容。"
+         "發現的 line 不是這份報銷單的行號時返回 409，不儲存任何內容。系統中沒有的編號返回 404，不儲存任何內容。")
     def save_expense_claim_review(body: Review, claim_id: str = cid_p):
         c = claim_or_404(claim_id)
+        numbers = [x["line"] for x in c["lines"]]
+        absent = [f"第{n}行" for n in sorted({x.line for x in body.findings or [] if x.line is not None} - set(numbers))]
+        refuse_if([f"{c['id']} 沒有{joined(absent)}，明細共{len(numbers)}行"] if absent else [], NOTHING_SAVED)
         payload = {"claim_id": c["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,
                    "summary": body.summary}
         if body.findings is not None:
@@ -725,6 +697,7 @@ def build(ctx: Ctx):
          "以一名員工的名義核准或退回一份待審核的報銷單。outcome 為核准時狀態改為已核准，為退回時改為已退回；決定連同決定人、"
          "公司日期、所依據的審核意見版本和理由一起保留。系統不採信審核意見的結論，會重新衡量每一行。它不入帳，也不付款。"
          "以下情形返回 409：報銷單的狀態不是待審核；沒有該版本的審核意見，或該版本儲存於重新提交之前（FYC-4）；"
+         "該版本有發現的 line 是報銷單行號以外的文字或數字，須重新儲存審核意見；"
          "核准時，任何一行不符合制度、有重複的發票號碼（已退回的其他報銷單不計入）、發票所載買受人統一編號不是費用歸屬公司的統一編號，或該版本的發現"
          "所判斷的類別與該行申報的不同（FYC-1）；核准時，決定人不是核決層級的人，或報銷人為總經理（FYR-7、FYC-2，報銷人即為該層級"
          "的人時由其主管核准）；退回時，決定人是報銷人，或既不是核准人也不是財務部人員，或有重複發票號碼而決定人不是財務部經理"
@@ -739,6 +712,7 @@ def build(ctx: Ctx):
                 f"{c['id']} 的狀態為{c['status']}，只有{WAITING}的報銷單可以核准或退回（FYC-1、FYC-3）"])
             version = version_or_409(c["id"], c.get(DRAFTS_FIELD, []), body.review_version, "審核意見",
                                      corrections=submissions_of(c), correction="重新提交", rule="FYC-4")
+            refuse_if(unusable_lines(c, version))
             approver, why = approver_of(c)
             if body.outcome == APPROVE:
                 found = [f"{c['id']} {said}" for said in obstacles(c)] + other_categories(c, version)

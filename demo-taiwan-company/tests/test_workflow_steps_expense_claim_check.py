@@ -12,8 +12,10 @@ them, and both readings of the repair pass.
 import json
 
 import pytest
+from jsonschema import Draft202012Validator
 
 from conftest import H
+from taiwan_company.mcp_doors import build_tools
 from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
 
 AGENT = "expense-claim-check"
@@ -218,7 +220,9 @@ def test_each_row_is_the_systems_measure_and_the_findings_are_saved_as_built(cli
         [("第%d行 %s" % (m["line"], m["category"]), m["standing"], m["sentence"]) for m in measures]
     assert rows[-1]["item"] == "核決層級" and rows[-1]["mark"] == "核決層級"
     assert [int(r[0]) for r in rows_of(got["reply"])] == list(range(1, ROWS[ident] + 1))
-    assert got["saved"]["draft"]["rows"] == rows and got["saved"]["draft"]["findings"] == got["body"]["findings"]
+    # A finding sent without a line is kept with null.
+    assert got["saved"]["draft"]["rows"] == rows
+    assert got["saved"]["draft"]["findings"] == [{"line": None, **x} for x in got["body"]["findings"]]
     assert got["saved"]["draft"]["drafted_by"] == "統一發票與費用報銷審核（模型閱讀）"
     for x in RIGHT[ident][0]:
         assert "- 第%d行，判斷類別為%s，%s，%s：「" % (x["line"], x["category"], x["mark"], x["source"]) in got["reply"]
@@ -285,7 +289,7 @@ def test_a_pick_that_differs_from_the_claimed_category_makes_the_proposal_strict
     assert got["body"]["proposal"] == P_LOOK
     assert "文字閱讀者判斷第1行的文字支持的類別為交際費，與申報的交通費不同。" in got["body"]["summary"]
     saved = got["saved"]["draft"]["findings"][0]
-    assert saved["line"] == "1" and saved["category"] == "交際費" and saved["mark"] == L
+    assert saved["line"] == 1 and saved["category"] == "交際費" and saved["mark"] == L
 
 
 def test_a_finding_marked_to_look_at_makes_a_fitting_claim_stricter_and_nothing_to_raise_keeps_it(client):
@@ -401,8 +405,22 @@ def test_a_mark_or_a_line_off_the_list_is_refused(client):
         assert "第1條類別判斷的標記為「%s」，不是以下之一：需關注、無需提示" % mark in said
     said = stops(client, "FYD-5101", _finding("FYD-5101", line="第9行"))
     assert "第1條發現的行號為「第9行」，不是報銷單的行號，也不是「無」" in said
-    # A line number written as 第1行 or as text is read as the line.
-    assert one_run(client, "FYD-5101", _pick("FYD-5101", line="第1行"))["first"]["passed"]
+    # The digits as text are the number; a text with a word in it, a fraction or a truth value is none.
+    assert one_run(client, "FYD-5101", _pick("FYD-5101", line="1"))["body"]["findings"][0]["line"] == 1
+    for line in ("第1行", "第一行", "1、2", 1.5, 1.0, True, 0, -1, None, "9" * 5000):
+        assert "第1條類別判斷的行號為「%s」，報銷單的行為1、2" % line in stops(client, "FYD-5101", _pick("FYD-5101", line=line))
+
+
+@pytest.mark.parametrize("ident", CASES)
+def test_the_draft_holds_each_line_as_a_number_or_as_nothing(client, ident):
+    lines, findings, instructions, _ = RIGHT[ident]
+    want = [x["line"] for x in lines] + [None if x["line"] == "無" else x["line"] for x in findings] + [None] * len(instructions)
+    got = one_run(client, ident)
+    sent = got["body"]["findings"]
+    assert [x.get("line") for x in sent] == [x["line"] for x in got["saved"]["draft"]["findings"]] == want
+    # What is sent fits the schema of the tool, which gives the line as an integer.
+    tool = build_tools(client.get("/finance/openapi.json", headers=H).json())["save_expense_claim_review"]["tool"]
+    Draft202012Validator(tool["inputSchema"]).validate(got["body"])
 
 
 def test_a_word_of_decision_a_choice_between_records_or_a_fault_laid_on_someone_is_refused(client):

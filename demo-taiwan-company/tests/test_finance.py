@@ -163,7 +163,7 @@ def test_a_proposal_or_a_mark_as_an_agent_writes_it_is_read_as_the_choice(client
     {"proposal": "同意報銷"},
     {"rows": []},
     {"rows": [{"item": "第1行", "what_the_records_show": "x", "source": "-", "mark": "通過"}]},
-    {"findings": [{"record": "FYD-5101", "quote": "x", "mark": "重要", "finding": "x", "line": "1"}]},
+    {"findings": [{"record": "FYD-5101", "quote": "x", "mark": "重要", "finding": "x", "line": 1}]},
 ])
 def test_a_save_with_a_mark_or_a_proposal_off_the_list_is_refused_and_nothing_is_saved(client, change):
     body = {**good_body(), **change}

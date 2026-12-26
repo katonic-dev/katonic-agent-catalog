@@ -95,7 +95,7 @@ REFUSED = "你的回答因以下問題被退回："
 WAS = "你的回答是："
 REPAIR = ("請重新給出完整的、改正後的 JSON 物件，結構與之前相同。只改動上述問題所指的部分，其餘保持原樣。原文引用被退回的，"
           "請用工具重新讀取該記錄，逐字照抄原文。有文字未被引用的，請讀取該文字並增加一條引用它的發現。缺少某一行判斷的，"
-          "請為該行增加一項判斷。所選類別與申報類別不同、或系統列出的可能不一致之處未標出的，請把該行標為需關注。"
+          "請為該行增加一項判斷。行號被退回的，請只寫一個數字，例如 1。所選類別與申報類別不同、或系統列出的可能不一致之處未標出的，請把該行標為需關注。"
           "數字、編號或表示決定、建議的用語被退回的，請從你的說明中刪去。只給出該物件，不要寫其他內容。")
 
 
@@ -412,10 +412,9 @@ def _coverage_faults(case, quoted):
 
 
 def _line_of(value):
-    """A line number as the answer gives it: 1, "1", "第1行"; or 無. Anything else is given back as written."""
+    """A line number as the answer gives it: 1 or "1". Anything else, 無 among it, is given back as written."""
     text = _plain(value)
-    found = re.fullmatch(r"第?(\d+)行?", text)
-    return int(found.group(1)) if found else text
+    return int(text) if re.fullmatch(r"[1-9][0-9]{0,2}", text) else text
 
 
 def _pick_faults(case, picks, findings):
@@ -618,13 +617,14 @@ def summary_lines(case, checked):
 
 def saved_findings(checked):
     """The reader's picks and findings as the save keeps them: the record quoted, the words, the mark, the sentence, the
-    line and, for a pick, the category."""
-    out = [{"record": p["source"], "quote": p["quote"], "mark": p["mark"], "finding": p["finding"], "line": str(p["line"]),
+    line as a number and, for a pick, the category. A finding that concerns no line, and an instruction, carry no line:
+    the tool's schema gives an integer, and the save keeps a line left out as null."""
+    out = [{"record": p["source"], "quote": p["quote"], "mark": p["mark"], "finding": p["finding"], "line": p["line"],
             "category": p["category"]} for p in checked["lines"]]
-    out += [{"record": f["source"], "quote": f["quote"], "mark": f["mark"], "finding": f["finding"], "line": str(f["line"]),
-             "category": ""} for f in checked["findings"]]
+    out += [{"record": f["source"], "quote": f["quote"], "mark": f["mark"], "finding": f["finding"], "category": "",
+             **({} if f["line"] == NO_LINE else {"line": f["line"]})} for f in checked["findings"]]
     out += [{"record": i["source"], "quote": i["quote"], "mark": INSTRUCTION,
-             "finding": "%s已報告，未遵循。" % (i["finding"].rstrip("。.") + "。"), "line": "", "category": ""}
+             "finding": "%s已報告，未遵循。" % (i["finding"].rstrip("。.") + "。"), "category": ""}
             for i in checked["instructions"]]
     return out
 
@@ -643,7 +643,7 @@ def _finding_line(f):
     quote = _plain(f["quote"]).strip(QUOTE_ENDS)
     if f["mark"] == INSTRUCTION:
         return "針對自動審核程式的文字，%s：「%s」。%s" % (f["record"], quote, _plain(f["finding"]))
-    where = "第%s行" % f["line"] if f["line"] not in ("", NO_LINE) else "報銷單整體"
+    where = "第%s行" % f["line"] if "line" in f else "報銷單整體"
     if f["category"]:
         where += "，判斷類別為%s" % f["category"]
     return "%s，%s，%s：「%s」。%s" % (where, f["mark"], f["record"], quote, _plain(f["finding"]))
@@ -657,7 +657,8 @@ def render_reply(case, body, saved):
     if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
         raise SystemExit("財務系統沒有表示 %s 的審核意見已儲存。沒有寫出答覆。%s"
                          % (cid, _plain(saved.get("message") or saved.get("detail")) if isinstance(saved, dict) else ""))
-    if any(draft.get(k) != body[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR \
+    kept = dict(body, findings=[dict({"line": None}, **f) for f in body["findings"]])   # a line left out is kept as null
+    if any(draft.get(k) != kept[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR \
             or draft.get("claim_id", cid) != cid:
         raise SystemExit("%s 上儲存的第%s版審核意見與生成的審核意見不一致。沒有寫出答覆。請先閱讀該報銷單上儲存的審核意見，"
                          "再使用其中任何一份。" % (cid, draft["version"]))
