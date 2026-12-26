@@ -254,6 +254,25 @@ def test_a_redress_smaller_than_the_chargeback_leaves_the_finding(client, store)
     assert "USD 30.00 towards" in not_credited(client)[0]["sentence"], "the refund of a fee pays the fee"
 
 
+@pytest.mark.parametrize("kind, booked", [("fee", "fee_refund"), ("transfer_out", "payment_refund")])
+def test_a_refund_of_another_entry_does_not_pay_a_won_chargeback_the_answer_names(client, store, kind, booked):
+    post(client, CREDIT % "CBK-5006", {"approved_by": "Verity Stallbrook"})
+    post(client, CLOSE, {"closed_by": "Quentin Larkrise"})
+    entries, twice = store.data["transactions"], "TXN-100101-9999"
+    entries["TXN-PAY-6201"]["type"] = kind
+    entries[twice] = {**entries["TXN-PAY-6201"], "transaction_id": twice}
+    sent = answer(client, "CMP-1004", redress_amount=530.0, redress_account_id="ACC-1001-01", refund_transaction_ids=[twice],
+                  response_text="We refund the second entry. Chargeback CBK-5005 is handled apart.")["sent"]
+    assert [(e["type"], e["amount"]) for e in sent["redress_entries"]] == [(booked, 530.0)]
+    found, = not_credited(client)
+    assert found["record_ids"] == ["CBK-5005", "CMP-1004"] and "USD 0.00 towards the USD 34.05 of CBK-5005" in found["sentence"], found
+    store.data["complaints"]["CMP-1004"].update(status="open", sent=None)
+    del entries[sent["redress_transaction_id"]]
+    answer(client, "CMP-1004", redress_amount=564.05, redress_account_id="ACC-1001-01", refund_transaction_ids=[twice],
+           response_text="We refund the second entry and CBK-5005.")
+    assert not_credited(client) == [], "the rest of the redress pays the chargeback"
+
+
 def test_a_redress_that_names_two_won_chargebacks_covers_both_or_neither(client, store):
     post(client, CREDIT % "CBK-5006", {"approved_by": "Verity Stallbrook"})
     cases, cards = store.data["cp_chargebacks"], store.data["card_transactions"]

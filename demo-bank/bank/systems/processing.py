@@ -140,9 +140,9 @@ def complaint_paid(data: dict, card_transaction_id: str, but: str = "") -> str:
 
 def left_by_the_redress(data: dict, c: dict, complaint: dict) -> str:
     """Why the redress of an answered complaint does not cover a won chargeback it names, in a sentence, or an empty text when
-    it does. A refund of a fee pays the fee, and the rest is held against every won chargeback the answer names."""
+    it does. A refund of an entry pays that entry, and the rest is held against every won chargeback the answer names."""
     sent = complaint["sent"]
-    paid = round(sent["redress_amount"] - sum(e["amount"] for e in sent.get("redress_entries", []) if e["type"] == "fee_refund"), 2)
+    paid = round(sent["redress_amount"] - sum(e["amount"] for e in sent.get("redress_entries", []) if e["type"] in ("fee_refund", "payment_refund")), 2)
     won = [x for x in data["cp_chargebacks"].values() if x["customer_id"] == c["customer_id"] and x["stage"] == "closed_for_cardholder"
            and not bank_paid(data, x["card_transaction_id"]) and names_card_payment(data, words_of(sent), x["card_transaction_id"])]
     total = round(sum(x["amount"] for x in won), 2)
