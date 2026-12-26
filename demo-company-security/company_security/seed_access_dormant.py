@@ -1,10 +1,10 @@
 """Seed of the dormant account part of access security: the account rules SE-DA-1 to SE-DA-4, the leaver list SELV-1 and
-up, and the account checks SEAK-8601 to SEAK-8603.
+up, and the account checks SEAK-8601 to SEAK-8604.
 
 An account check covers a list of the directory's accounts: the people of one department, or the service accounts. The
 leaver list names each employee who has left and the day they left. Dormant and Ownerless Account Check reads one check
 with each account measured: whether its holder has left, whether it has an owner, and whether it has signed in within the
-limit for its kind.
+limit for its kind. The accounts of SEAK-8604 are the ones the change decide_checked_account is tried on.
 """
 
 from __future__ import annotations
@@ -35,6 +35,8 @@ CHECKS = [
     ("SEAK-8602", "the service accounts", ["SEU-8114", "SEU-8141", "SEU-8142", "SEU-8143", "SEU-8144", "SEU-8145"], 2),
     ("SEAK-8603", "the people's accounts of Customer service", ["SEU-8104", "SEU-8151", "SEU-8152", "SEU-8153",
                                                                  "SEU-8154"], 1),
+    ("SEAK-8604", "the people's accounts of Plant engineering and three others", ["SEU-8162", "SEU-8163", "SEU-8164", "SEU-8165",
+                                                                                  "SEU-8166"], 1),
 ]
 STATUS = "open"
 

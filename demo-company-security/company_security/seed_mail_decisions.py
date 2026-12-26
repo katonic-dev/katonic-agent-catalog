@@ -16,7 +16,7 @@ FIELDS = ("id", "title", "words", "operation_id", "decision", "held_by", "limit"
 RULES = [
     ("SE-AU-51", "The verdict on a reported email",
      "A security analyst or a senior security analyst confirms the verdict on a reported email.",
-     "confirm_email_verdict", ["confirm"],
+     "confirm_email_verdict", ["phishing", "spam", "safe", "simulation"],
      [{"as": "security analyst", "who": "title security analyst"},
       {"as": "senior security analyst", "who": "title senior security analyst"}],
      None),
