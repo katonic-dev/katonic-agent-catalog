@@ -53,11 +53,14 @@ def counts(d: dict) -> dict:
 
 
 def _arrive(store, n: int):
-    """A new quarterly retirement review of the sales workspace, a copy of DTRV-301."""
+    """A new quarterly retirement review of the sales workspace, a copy of DTRV-301 over the dashboards not
+    retired."""
     rid = f"DTRV-{901 + n}"
-    source = store.data["rp_retirement_reviews"]["DTRV-301"]
-    store.data["rp_retirement_reviews"][rid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")},
-                                                "id": rid, "opened_at": at(store.settings.company_today, 0, "07:30")}
+    source = build(store.settings.company_today)["rp_retirement_reviews"]["DTRV-301"]  # as at the start, undecided
+    store.data["rp_retirement_reviews"][rid] = {**source,
+                                                "id": rid, "opened_at": at(store.settings.company_today, 0, "07:30"),
+                                                "dashboards": [b for b in source["dashboards"]
+                                                               if not store.data["rp_dashboards"][b].get("retired_on")]}
     return rid, f"A retirement review, {rid}, was opened for the sales workspace. It awaits the BI lead."
 
 

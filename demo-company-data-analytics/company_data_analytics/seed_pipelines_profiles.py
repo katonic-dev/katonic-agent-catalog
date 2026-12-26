@@ -92,8 +92,8 @@ def counts(d: dict) -> dict:
 def _arrive(store, n: int):
     """A new profile of sales.Orders, made again on the company date."""
     pid = f"DTQ-{901 + n}"
-    source = store.data["pi_profiles"]["DTQ-501"]
-    store.data["pi_profiles"][pid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")}, "id": pid,
+    source = build(store.settings.company_today)["pi_profiles"]["DTQ-501"]  # as at the start, undecided
+    store.data["pi_profiles"][pid] = {**source, "id": pid,
                                       "profiled_at": at(store.settings.company_today, 0, "07:30")}
     return pid, f"A column profile, {pid}, was made of DTT-11 sales.Orders. It awaits the data owner."
 

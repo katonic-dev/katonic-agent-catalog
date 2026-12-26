@@ -18,7 +18,8 @@ def install(app, ctx: Ctx):
               "classification (internal, restricted or personal), certified (true or false), refresh, pipeline_id (the "
               "pipeline that loads or builds it, or null), built_from (the ids of the tables it is built from: its "
               "lineage), critical (true or false), and columns, each with its name, type and whether the classification "
-              "register holds it as personal data")
+              "register holds it as personal data; DTT-24 and DTT-25 give description and described_on too, null where the "
+              "catalogue holds no description")
 
     @reg(app, "get", "/tables", "list_tables", "List the tables of the warehouse",
          f"List the tables of the warehouse the data catalogue holds, each with these fields: {fields}. No filter. It "

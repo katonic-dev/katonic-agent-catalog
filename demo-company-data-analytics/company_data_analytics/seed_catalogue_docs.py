@@ -142,11 +142,13 @@ def counts(d: dict) -> dict:
 
 
 def _arrive(store, n: int):
-    """A new documentation request for DTT-14, a copy of DTDR-401."""
+    """A new documentation request for DTT-14, a copy of DTDR-401 with the description the catalogue holds now."""
     rid = f"DTDR-{901 + n}"
-    source = store.data["ca_doc_requests"]["DTDR-401"]
-    store.data["ca_doc_requests"][rid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")}, "id": rid,
-                                          "queued_at": at(store.settings.company_today, 0, "08:00")}
+    source = build(store.settings.company_today)["ca_doc_requests"]["DTDR-401"]  # as at the start, undecided
+    table = store.data["ca_tables"][source["table_id"]]
+    store.data["ca_doc_requests"][rid] = {**source, "id": rid,
+                                          "queued_at": at(store.settings.company_today, 0, "08:00"),
+                                          **{k: table[k] for k in ("description", "described_on") if table.get(k)}}
     return rid, f"A documentation request, {rid}, was queued for DTT-14 sales.DailyRevenue. It awaits its steward."
 
 

@@ -48,8 +48,8 @@ def counts(d: dict) -> dict:
 def _arrive(store, n: int):
     """A new notice to draft, a copy of DTCN-701."""
     nid = f"DTCN-{901 + n}"
-    source = store.data["pi_change_notices"]["DTCN-701"]
-    store.data["pi_change_notices"][nid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")},
+    source = build(store.settings.company_today)["pi_change_notices"]["DTCN-701"]  # as at the start, undecided
+    store.data["pi_change_notices"][nid] = {**source,
                                             "id": nid}
     return nid, f"A change notice, {nid}, is to be drafted for DTS-605. It awaits the change owner."
 

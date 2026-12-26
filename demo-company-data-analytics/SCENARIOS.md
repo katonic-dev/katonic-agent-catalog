@@ -30,6 +30,7 @@ The tables of the warehouse are the company's shared map of its data: the agents
 | Source tables | DTT-1 to DTT-5 | Loaded by the pipelines DTP-1 to DTP-5: DTT-1 raw.OrderLines; DTT-2 raw.LedgerEntries; DTT-3 raw.StockMovements; DTT-4 raw.ServiceVisits; DTT-5 raw.Customers |
 | Core and mart tables | DTT-11 to DTT-22 | Built from the source tables: DTT-11 sales.Orders; DTT-12 sales.OrderLines; DTT-13 sales.Customers; DTT-14 sales.DailyRevenue; DTT-15 finance.LedgerEntries; DTT-16 finance.MonthEndBalances; DTT-17 ops.StockMovements; DTT-18 ops.StockCover; DTT-19 service.Visits; DTT-20 service.VisitPerformance; DTT-21 sales.RegionTargets, uploaded each month with no lineage on file; DTT-22 people.Headcount |
 | Sandbox table | DTT-23 | sandbox.OrdersCopy, an analyst's copy of sales.Orders, not certified |
+| Customer service tables | DTT-24 and DTT-25 | DTT-24 support.CaseContacts, personal, described, with one quality check, DTN-5, and not certified; DTT-25 support.CallbackRequests, classified internal, with no description and no quality check, and not certified. No table they are built from is on file |
 
 - `list_tables` lists them; `get_table` with `DTT-11` gives sales.Orders, built from DTT-1.
 
@@ -106,6 +107,15 @@ A chat agent. Every reply to a question the pages bear on starts with its state,
 - Kept on purpose and never corrected: DTPL-4 says personal data in a reporting copy is kept for at most 180 days, and DTSD-5 says 365 days.
 - `search_data_pages` with `production data test environment` finds no page: "No data page matches those words."
 - `get_data_page` with `DTSD-99` answers 404.
+
+### Who decides in the data catalogue system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_catalogue_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1, nobody decides on their own request, stands for every change and is in the section of the data warehouse.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-61 | The description of a table: The data steward of a table publishes its description. (DTPL-2) | data steward: as the record names |
+| DT-AU-62 | Certifying a table: The data governance lead certifies a table once its steward has described it, a quality check covers it and no scanned column of it is still to be classified. (DTPL-3, DTPL-5) | data governance lead: Sidony Polwhele (EMP-3723) |
 
 ### Lineage checks
 
@@ -242,6 +252,19 @@ Table heading `Draft access request check. For the data owner. Not issued.`, col
 
 - `get_access_request_review` with `DTY-499` answers 404: "No access request with id DTY-499. The data warehouse holds no access request with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the data warehouse system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_warehouse_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1 stands for every change of every data and analytics system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-1 | Nobody decides on their own request: Nobody decides on their own request, their own proposal or their own access. Their line manager does, or the next manager up where the line manager already decides on it in another role. This stands for every change of every data and analytics system. | Nobody. |
+| DT-AU-11 | Access to a table: The data owner of the table approves an access request or declines it. (DTPL-1, DT-AR-4) | data owner: as the record names |
+| DT-AU-12 | Access to a restricted or personal table: Access to a restricted table is approved by the data governance lead as well as the data owner, and access to a personal table by the privacy steward as well. Each may decline it. (DT-AR-4, DTPL-6) | data governance lead: Sidony Polwhele (EMP-3723), when the table is restricted; privacy steward: Delen Trezise (EMP-3731), when the table is personal |
+| DT-AU-13 | Access the policy does not allow: Access for a department the access policy does not list is an exception. The data governance lead approves it as well, and every approval of it gives a reason. (DT-AR-1) | data governance lead: Sidony Polwhele (EMP-3723) |
+| DT-AU-14 | A grant under recertification: The data owner keeps or revokes each grant of a recertification. Keeping a grant that is unused, or whose holder's role has changed, needs a reason. A grant held by a person whose department the access policy does not list is revoked. (DT-RA-4) | data owner: as the record names |
+| DT-AU-15 | Whether a column is personal data: The privacy steward of a field scan confirms whether a column that matches a pattern is personal data. (DT-PD-3) | privacy steward: as the record names |
+
 ### Personal data field scans
 
 When a table is new or one of its columns changes, the warehouse scans it: each column with a few sampled values. The personal data patterns match a column by its name or by the form of every sampled value, and the classification register is the data catalogue's. The cases are DTPF-401 to DTPF-403. Personal Data Field Check works here.
@@ -355,6 +378,17 @@ Table heading `Draft data quality scorecard. For the domain owner and the chief 
 | DTSC-803 | Every dimension on target. | DTSC-803, the customer service domain DTD-4: DTCT-33 to DTCT-48. | Every quality dimension meets its target, and no quality incident of the domain is open. Timeliness meets target: "785 of 800 timeliness check runs passed in October 2026: 98.1% against a target of 98.0%. Against 97.5% (2,340 of 2,400) over July 2026 to September 2026, it is steady, 0.6 points higher." Proposal: `for the domain owner and the chief data officer, review the scorecard: every dimension meets its target and no incident is open`. |
 
 - `get_quality_scorecard_review` with `DTSC-499` answers 404: "No quality scorecard with id DTSC-499. The pipelines and data quality system holds no quality scorecard with that id. Nothing else was looked up and nothing was saved."
+
+### Who decides in the pipelines and data quality system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_pipelines_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1, nobody decides on their own request, stands for every change and is in the section of the data warehouse.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-21 | A schema change: The data governance lead approves a schema change or sends it back. An asset that breaks with no owner on file has one named before the change is approved. (DT-SI-3) | data governance lead: Sidony Polwhele (EMP-3723) |
+| DT-AU-22 | A change notice: The person who proposed the change sends its notice. A notice goes out 7 days or more before the change takes effect, exactly 7 included. (DT-CN-4) | change owner: as the record names |
+| DT-AU-23 | A proposed quality check: The data owner of the table approves, changes or declines a check proposed for a column. A limit looser than the one proposed, or set where the history is unsettled, needs a reason. (DT-QR-2, DT-QR-4) | data owner: as the record names |
+| DT-AU-24 | Closing a quality incident: The owner of the pipeline the monitor watches closes a quality incident, once the monitor's latest reading is within its limit. Where the cause is not on file, the owner gives it. (DT-QI-1, DT-QI-2) | pipeline owner: as the record names |
 
 ### Failed runs
 
@@ -622,6 +656,14 @@ Table heading `Draft dashboard summary. For the report owner. Not sent.`, column
 
 - `get_summary_review` with `DTPB-499` answers 404: "No edition with id DTPB-499. The reporting and metrics system holds no published edition with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the reporting and metrics system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_reporting_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1, nobody decides on their own request, stands for every change and is in the section of the data warehouse.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-31 | Retiring a dashboard: The BI lead decides whether a dashboard is retired, and then the dashboard's owner confirms. Where no owner is on file the BI lead decides alone and gives a reason. (DT-DR-2) | BI lead: Avery Nancarrow (EMP-3728); dashboard owner: as the record names, when the BI lead has decided to retire the dashboard |
+
 ### Movement requests
 
 The semantic model keeps a monthly series of net revenue and of orders by region and channel for the three months before the company date's month. A movement request names a metric and two months. The cases are DTKM-201 to DTKM-204. KPI Movement Breakdown works here.
@@ -740,6 +782,14 @@ The model registry: the machine learning models the company has built, each with
 - `get_model` with `DTM-1` gives Weekly demand forecast.
 - `get_model` with `DTM-999` answers 404: "No model with id DTM-999. The models are DTM-1 to DTM-4."
 
+### Who decides in the model registry system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_models_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1, nobody decides on their own request, stands for every change and is in the section of the data warehouse.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-41 | A model record: The owner named on the registry entry fills the blank fields of a model record and signs it. (DT-MR-6) | model owner: as the record names |
+
 ### Monitoring weeks
 
 A monitoring week holds, for each input a deployed model monitors, the population stability index of the week's values against the training baseline, and the model's measure of performance for the week against its baseline, with the tolerance the model owner set. The brief gives the input drift, the performance and a retrain-or-hold note. The cases are the weeks DTO-101 to DTO-104 of the models DTM-1 to DTM-4. Model Drift Brief works here.
@@ -833,6 +883,15 @@ The master data hub: the company's master data entities (customers, suppliers an
 
 - `get_master_data_entity` with `DTE-1` gives Customer.
 - `get_master_data_entity` with `DTE-999` answers 404: "No master data entity with id DTE-999. The master data entities are DTE-1 to DTE-3."
+
+### Who decides in the master data hub system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_masterdata_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1, nobody decides on their own request, stands for every change and is in the section of the data warehouse.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-51 | A match pair: The steward of the master data entity merges a pair of records or keeps it apart. An unclear pair, or a decision against the proposal, needs a reason. (DT-MM-4) | steward of the entity: as the record names |
+| DT-AU-52 | A new version of a code list: The owner of a code list takes or holds its new version, and says what each retired code in use becomes. (DT-CL-4) | reference data owner: as the record names |
 
 ### Master data match reviews
 
