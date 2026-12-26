@@ -236,6 +236,16 @@ def test_a_draft_agrees_only_when_every_row_shows_the_present_standing():
     refused(D.draft_agrees, stale, measures, END, item="R-1.2")
 
 
+def test_a_draft_rests_on_the_picks_only_when_its_rows_name_their_choices():
+    held = {"item": "R-1", "standing": "proposed", "sentence": "s", "facts": {"picked": "open an attachment"}}
+    for shown in ('Open an attachment, from the words "the rota".', "The answer picks OPEN  an attachment."):
+        D.rests_on_the_picks(draft(("R-1 One", "proposed", shown, "-"), ("R-10", "proposed", "Pay.", "-")), [held], END)
+    said = refused(D.rests_on_the_picks, draft(("R-1 One", "proposed", "Pay.", "-")), [held], END)
+    assert said == f"Version 2 does not rest on the picks sent: its row on R-1 does not name open an attachment, which the picks give. {END}"
+    for facts in ({}, {"picked": ""}):  # a rule that takes no pick
+        D.rests_on_the_picks(draft(("R-1", "proposed", "Pay.", "-")), [{**held, "facts": facts}], END)
+
+
 def test_the_words_a_draft_quotes_stand_in_the_note_it_names():
     def fault(quote, text, missing):
         return None if quote in text else missing
@@ -284,6 +294,7 @@ def test_the_draft_an_agent_saves_agrees_with_the_read_it_was_written_from(clien
         measures = read["added_by_the_company"]["measures"]
         rows = [(" ".join((m["item"], m["title"])), m["standing"], m["sentence"], m["source"]) for m in measures]
         D.draft_agrees(draft(*rows), measures, END)
+        D.rests_on_the_picks(draft(*rows), measures, END)
         for i, row in enumerate(rows):
             refused(D.draft_agrees, draft(*rows[:i], (row[0], "another mark", *row[2:]), *rows[i + 1:]), measures, END)
             refused(D.draft_agrees, draft(*rows[:i], *rows[i + 1:]), measures, END)

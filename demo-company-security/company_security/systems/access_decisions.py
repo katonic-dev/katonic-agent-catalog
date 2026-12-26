@@ -179,7 +179,8 @@ def install(app, ctx: Ctx):
                         "the account is active or already disabled, so nothing is to be decided",
                         "a service account with no owner is disabled or kept before an owner is named (SE-DA-2)",
                         "an owner is named for an account that is not marked no owner",
-                        "the owner named is on the leaver list", "a reason is needed and none is given"))
+                        "the owner named is on the leaver list, or starts after the company date",
+                        "a reason is needed and none is given"))
     def decide_checked_account(
             body: AccountBody, check_id: str = Path(..., description="The account check's id, for example SEAK-8604."),
             account_id: str = Path(..., description="The account's id, for example SEU-8164.")):
@@ -215,6 +216,10 @@ def install(app, ctx: Ctx):
             if gone:
                 raise conflict(f"{named(d, body.owner_id)} left on {long_date(gone['left_on'])} ({gone['id']}), and by SE-DA-2 "
                                f"a service account whose owner is on the leaver list has no owner. {END}")
+            starts = d["rg_employees"][body.owner_id]["start_date"] if body.owner_id else ""
+            if starts > st.settings.company_today.isoformat():
+                raise conflict(f"{named(d, body.owner_id)} starts on {long_date(starts)}, and a service account is not given to a "
+                               f"person who has not started. {END}")
             if not body.reason and (stands == "dormant" or body.decision == "keep"):
                 why = ("ask the holder or owner whether it is still needed, and give the answer" if stands == "dormant"
                        else "its holder has left")

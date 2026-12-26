@@ -335,6 +335,18 @@ def draft_agrees(draft: dict, measures: list, closing: str, item: str | None = N
                                f"{m['sentence']} {closing}")
 
 
+def rests_on_the_picks(draft: dict, measures: list, closing: str) -> None:
+    """409 when a row of the draft does not name the choice picked for its item. Two choices of one list may have the same
+    standing, so the marks alone would let a draft carry a decision on picks it was not written from. A measure of a pick
+    gives the choice as the fact `picked`, and its sentence, which the row repeats, names it."""
+    for m in measures:
+        picked = m["facts"].get("picked")
+        for row in draft["rows"] if picked else ():
+            if _starts_with(row["item"], m["item"]) and plain(picked) not in plain(row["what_the_records_show"]):
+                raise conflict(f"Version {draft['version']} does not rest on the picks sent: its row on {m['item']} does not "
+                               f"name {picked}, which the picks give. {closing}")
+
+
 def quotes_hold(draft: dict, entries: dict, closing: str, fault: Callable, marks: tuple = ("proposed",)) -> dict:
     """The words a draft quotes, by the item of their row, or 409 when they are not in the note they name. A row with one
     of `marks` rests on words: its source ends with the note's number, and its text holds the words in double quotes.

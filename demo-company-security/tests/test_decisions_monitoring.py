@@ -245,11 +245,11 @@ def test_a_containment_rests_on_a_draft_that_is_saved_and_agrees(client, store):
 
 # ------------------------------------------------------------------ settle_alert
 
-def test_closing_an_alert_writes_a_closed_case_of_the_same_shape(client, store):
+def test_closing_an_alert_writes_a_closed_case_with_its_alert_and_time(client, store):
     draft_alert(client, "SEA-7261")
     status, out = call(client, ALERT % "SEA-7261", settle("SEA-7261", "EMP-3702", note="The job runs each night."))
     assert status == 200 and out["closed_case"] == store.data["mo_closed_cases"]["SEC-6991"] == {
-        **START["mo_closed_cases"]["SEC-6141"], "id": "SEC-6991", "closed_on": TODAY}
+        **START["mo_closed_cases"]["SEC-6141"], "id": "SEC-6991", "closed_on": TODAY, "closed_at": f"{TODAY}T09:00", "alert_id": "SEA-7261"}
     assert out["decision"] == {
         "decision": "close as expected activity", "decided_by": "EMP-3702", "decided_on": TODAY, "as": "security analyst",
         "rule_ids": ["SE-AU-32", "SE-AT-6"], "draft_version": 1, "reason": None, "note": "The job runs each night.",
@@ -271,6 +271,42 @@ def test_a_closed_alert_moves_no_other_planted_alert(client, store):
         draft_alert(client, alert)
         assert call(client, ALERT % alert, settle(alert, "EMP-3704"))[0] == 200
     assert {a: review(client, a, PICKS[a])["added_by_the_company"] for a in others} == others
+
+
+def test_closing_an_alert_is_no_evidence_for_an_alert_raised_before_it(client, store):
+    """SEA-7255 is a case of an agent: the same rule and account as SEA-7262 and SEA-7263, raised before they are closed."""
+    chosen = {**PICKS, "SEA-7255": agents_picks("SEA-7255")}
+    start = {a: review(client, a, chosen[a])["added_by_the_company"]["measures"] for a in ("SEA-7255", "SEA-7262", "SEA-7263")}
+    for alert in ("SEA-7262", "SEA-7263", "SEA-7255"):
+        draft_alert(client, alert, chosen[alert])
+        body = {**settle(alert, "EMP-3704", at="16:00", reason="The holder of the account confirms it."), "picks": chosen[alert]}
+        assert call(client, ALERT % alert, body)[0] == 200
+        assert {a: review(client, a, chosen[a])["added_by_the_company"]["measures"] for a in start} == start
+
+
+def agents_picks(alert) -> list:
+    spec = yaml.safe_load((SPECS / "security-alert-triage-preparation.yaml").read_text(encoding="utf-8"))
+    return next(c["picks"] for c in spec["cases"] if c["id"] == alert)
+
+
+def test_an_alert_finds_only_the_cases_closed_before_it_was_raised(client, store):
+    known = picks(TOOL, "scheduled task on DC-01", NAMED, "scheduled task on DC-01")
+
+    def seen(alert) -> tuple:
+        found = {m["item"]: m for m in review(client, alert, known)["added_by_the_company"]["measures"]}
+        return found["SE-AT-5"]["sentence"], found["SE-AT-6"]["standing"]
+
+    alerts = [client.post("/admin/simulate/alert-raised", headers=H).json()["item_id"] for _ in range(3)]  # raised at 05:20
+    nothing = ("No closed case of SEDR-16 on the same host or account in the 90 days before the alert.", "not worked out")
+    for alert, at in zip(alerts, ("16:00", "05:21", "05:20")):
+        assert [seen(a) for a in alerts] == [nothing] * 3
+        draft_alert(client, alert, known)
+        body = {**settle(alert, "EMP-3702", at=at, reason="The owner of DC-01 confirms the task."), "picks": known}
+        assert call(client, ALERT % alert, body)[0] == 200
+    # closed in the minute the others were raised: it is before them, and still not before itself
+    found = ("1 closed case of SEDR-16 on the same host or account in the 90 days before: SEC-6993, closed as expected activity "
+             "0 days before.", "benign")
+    assert [seen(a) for a in alerts] == [found, found, nothing]
 
 
 def test_a_case_is_opened_with_the_alert_as_evidence_where_the_playbook_asks_for_it(client, store):
@@ -344,6 +380,24 @@ def test_the_draft_the_picks_and_the_playbook_of_a_settled_alert(client, store):
         refused(client, store, path, {**opened("SEA-7261", "EMP-3702"), "playbook_id": unseen}, 422, "", "to open a case needs a playbook")
     del store.data["mo_closed_cases"]["SEC-6141"]  # the draft was right when it was saved
     refused(client, store, path, settle("SEA-7261", "EMP-3702", version=2), 409, END_ALERT, "Version 2 marks SE-AT-5 evidence, and the records now show nothing found")
+
+
+def test_a_note_written_from_other_picks_settles_nothing(client, store):
+    """Two risky activities give the same marks and the same verdict, and the note names the one it was written from."""
+    draft_alert(client, "SEA-7264", picks(BULK, "runs a program from a temporary folder", NOT_NAMED, "runs a program from a temporary folder"))
+    refused(client, store, ALERT % "SEA-7264", opened("SEA-7264", "EMP-3702"), 409, END_ALERT, "Version 1 does not rest on the picks "
+            "sent: its row on SE-AT-1 does not name a program run from a temporary folder, which the picks give.")
+    away = [{"item": i, "choice": c, "quote": "words the alert does not hold"} for i, c in (("activity", TOOL), ("known task", NAMED))]
+    draft_alert(client, "SEA-7264", away)
+    sent = {**opened("SEA-7264", "EMP-3702", version=2, reason="The program is looked at by hand."), "picks": [{**away[0], "choice": BULK}, away[1]]}
+    refused(client, store, ALERT % "SEA-7264", sent, 409, END_ALERT, f"its row on SE-AT-1 does not name {BULK}, which the picks give.")
+    assert call(client, ALERT % "SEA-7264", {**sent, "picks": away})[0] == 200
+
+
+def test_the_description_says_which_alert_is_closed_and_which_becomes_a_case(client):
+    said = client.get("/monitoring/openapi.json", headers=H).json()["paths"]["/alerts/{alert_id}/settle"]["post"]["description"]
+    assert "one proposed as a true positive is never closed, and a case is opened on it" in said
+    assert "one whose verdict is not worked out is closed or opened as a case, either with a reason" in said
 
 
 def test_the_time_is_not_before_the_alert_and_the_same_minute_counts(client, store):

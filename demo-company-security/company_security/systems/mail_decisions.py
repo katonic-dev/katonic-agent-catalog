@@ -19,7 +19,7 @@ from ..seed_mail_replies import STATUS as TO_SEND
 from ..seed_register import named
 from .decisions import (Clock, Note, Picks, Reason, StaffBody, Version, answer_of, authority_read, decide, draft_agrees,
                         measured, must_decide, must_hold, on_the_day, once, person_or_404, record_or_404, refused_when,
-                        saved_draft)
+                        rests_on_the_picks, saved_draft)
 from .mail_replies import DRAFTS as REPLY_DRAFTS
 from .mail_reported import DRAFTS as TRIAGE_DRAFTS
 from .shared import join, plural, received_only
@@ -64,6 +64,7 @@ def install(app, ctx: Ctx):
                         "manager decides)",
                         "no triage note is saved with that version",
                         "a row of the note differs from the measure of the picks, is missing or is on nothing measured",
+                        "a row of the note names another choice than the pick sent for it",
                         "an email of a running exercise is given a verdict other than simulation, or any other email the "
                         "verdict simulation (SE-PH-6)",
                         "the verdict differs from the triage and no reason is given",
@@ -96,6 +97,7 @@ def install(app, ctx: Ctx):
             measures = measured(app, "get_reported_email_review", r["id"],
                                 answer=answer_of(body.picks))["added_by_the_company"]["measures"]
             draft_agrees(draft, measures, VERDICT_END)
+            rests_on_the_picks(draft, measures, VERDICT_END)
             triage = next(m for m in measures if m["item"] == "SE-PH-6")
             if triage["standing"] == "simulation" and body.verdict != "simulation":
                 raise conflict(f"By SE-PH-6 the verdict on {r['id']} is simulation and no other: {triage['sentence']} "

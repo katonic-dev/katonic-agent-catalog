@@ -211,6 +211,18 @@ def test_a_verdict_rests_on_a_note_that_agrees_with_the_picks(client, store):
     assert confirm(client, "SERE-6307", "EMP-3702", "phishing", 3)[0] == 200
 
 
+def test_a_note_written_from_other_picks_confirms_nothing(client, store):
+    """An attachment and a sign-in are both risky, so the marks agree, and the note says what it was written from."""
+    saved(client, "SERE-6307")
+    other = [{**PARKING[0], "choice": "open an attachment"}, *PARKING[1:]]
+    assert ("Version 1 does not rest on the picks sent: its row on SE-PH-1 does not name open an attachment, which the picks give."
+            in refused(store, VERDICT_END, confirm, client, "SERE-6307", "EMP-3702", "phishing", picks=other))
+    other = [*PARKING[:2], {**PARKING[2], "choice": "no pressure"}]
+    assert "its row on SE-PH-3 does not name no pressure" in refused(
+        store, VERDICT_END, confirm, client, "SERE-6307", "EMP-3702", "phishing", picks=other)
+    assert confirm(client, "SERE-6307", "EMP-3702", "phishing")[0] == 200
+
+
 def test_a_verdict_is_not_confirmed_before_the_last_report(client, store):
     store.data["ml_reported_emails"]["SERE-6308"]["reported_at"] = f"{TODAY}T09:05"
     saved(client, "SERE-6307")
