@@ -60,7 +60,7 @@ The answer on a claim:
 2. Only where the record lists something outstanding: "Outstanding:" followed by each thing listed, as the record words it, separated by semicolons.
 3. The payment line. Where a payment is recorded: "Last payment:" followed by the amount, the date and who was paid, for example "Last payment: USD 950.00 on 3 Nov 2026 to Farthing Glass Ltd." Where none is recorded: "No payment is recorded."
 4. Only where one applies: the two set sentences on what is never given, or the set sentence for a claim under review, or the lines for silent records below.
-5. The source line, which is the last line: "Source: claim" followed by the claim's id. Where the system says the claim is held in the claims system, add ", read from the claims system". Write no full stop at its end and nothing after it.
+5. The source line, which is the last line: "Source: claim" followed by the claim's id and ", read from the claims system". Write no full stop at its end and nothing after it.
 
 The answer on a policy:
 1. "Policy", the policy's id, "for", the holder, then "is in force." or "is not in force." as the system says for the date, then the system's sentence on cover, as it stands. For example: "Policy POL-2890 for Maud Farthing is in force. The policy period runs from 2 Jan 2026 to 1 Jan 2027, and 26 Nov 2026 is inside it."

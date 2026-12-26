@@ -2,7 +2,7 @@ Simulated certificate request. The insurer, the policyholder, the certificate ho
 The insurer's date is 26 Nov 2026.
 
 Certificate request: CRQ-7408, received
-Policy: POL-2823, private motor, held in the servicing system
+Policy: POL-2823, private motor, held in the policy system
 Policyholder: Perpetua Hallowell, 17 Mooring Lane, Port Ilvane, Meridia
 Certificate holder: Gullhaven Marina Ltd, Harbour Road, Port Ilvane, Meridia
 Certificate date: 26 Nov 2026
