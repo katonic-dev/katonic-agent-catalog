@@ -19,8 +19,9 @@ from ..common import Ctx, conflict, reg
 from ..seed_common import long_date, long_time, minutes_between
 from ..seed_register import named
 from ..seed_servicedesk_majorupdates import UPDATE_MINUTES
-from .decisions import (CLOSING, Minute, Note, Reason, StaffBody, Text, Version, _starts_with, decide, draft_agrees, measured,
-                        must_hold, once, person_or_404, quotes_hold, record_or_404, refused_when, saved_draft)
+from .decisions import (CLOSING, Minute, Note, Reason, StaffBody, Text, Version, decide, draft_agrees, measured, must_hold,
+                        once, person_or_404, quotes_hold, record_or_404, refused_when, saved_draft, starts_with)
+from .servicedesk_decisions import as_held
 from .servicedesk_picks import not_shown
 from .servicedesk_postchange import tickets
 from .shared import is_blank, join, plural
@@ -49,7 +50,8 @@ class ProblemBody(StaffBody):
     title: Note = Field("", max_length=LONGEST_TITLE, description=(
         f"The title of the problem record, at most {LONGEST_TITLE} characters. Needed to open, and left out otherwise."))
     reason: Reason = Field("", description=(
-        "Why, in at least 10 characters. Needed for none where a rule calls for a problem record."))
+        "Why, in at least 10 characters. Needed for none where a rule calls for a problem record, and "
+        "for every decision where the problem rules are silent."))
     note: Note = ""
 
     @model_validator(mode="after")
@@ -96,7 +98,7 @@ def install(app, ctx: Ctx):
         picks, words = [], {}
         for rule, (item, _) in parts.items():
             for row in draft["rows"]:
-                if not _starts_with(row["item"], rule):
+                if not starts_with(row["item"], rule):
                     continue
                 if row["mark"] in ("check the words", "not a choice"):
                     raise conflict(f"Version {draft['version']} marks {rule} {row['mark']}, so that part is not settled. "
@@ -172,7 +174,8 @@ def install(app, ctx: Ctx):
 
     @reg(app, "post", "/problem-candidates/{problem_candidate_id}/problem-record", "open_problem_record",
          "Open a problem record, or add incidents to the open one (change)",
-         "Decide on a problem candidate in the name of the problem manager (IT-AU-16), on a saved problem record proposal. "
+         "Decide on a problem candidate in the name of the problem manager, on a saved problem record proposal. Where a problem "
+         "rule is silent on the candidate, the IT manager decides in the problem manager's place, with a reason (IT-AU-16). "
          "open opens a problem record on the configuration item, with the next free id from PBR-4383, the title given, every "
          "incident of the candidate and each change IT-PB-4 names. add puts the incidents that are not on it yet on the "
          "problem record that is open on the item. none records that no problem record is opened. An incident that goes on a "
@@ -180,10 +183,11 @@ def install(app, ctx: Ctx):
          "and get_problem_candidate_review then shows the open record and what it holds. No ticket is reopened or closed. "
          "To open without a title, or to give a title with add or none, is refused with 422. "
          + refused_when("problem candidate", NOT_OPENED,
-                        "a decision is already recorded on the candidate", "the person is not the problem manager",
+                        "a decision is already recorded on the candidate", "the person is not the problem manager or, where "
+                        "the problem rules are silent, the IT manager",
                         "the draft version is not saved", "the draft does not agree with the records",
-                        "the problem rules are silent, whatever the decision",
-                        "to open, a problem record is open on the item (IT-PB-3) or no rule calls for one",
+                        "the problem rules are silent and no reason is given",
+                        "to open, a problem record is open on the item (IT-PB-3), or none is silent and none calls for one",
                         "to add, no problem record is open on the item or it holds every incident already",
                         "for none, a rule calls for a problem record or for adding to one and no reason is given"))
     def open_problem_record(body: ProblemBody, problem_candidate_id: str = Path(
@@ -194,15 +198,15 @@ def install(app, ctx: Ctx):
             c = record_or_404(d["sd_problem_candidates"], "problem candidate", problem_candidate_id, end)
             person_or_404(d, body.decided_by, end)
             once(d, c, end)
-            role = must_hold(d, "IT-AU-16", c, body.decided_by, end)
-            draft = saved_draft(c, "problem_proposal_drafts", body.draft_version, "problem record proposal", end)
             measures = measured(app, "get_problem_candidate_review", c["id"])["added_by_the_company"]["measures"]
+            silent = next((f"{m['item']} is silent on {c['id']}: {m['sentence']} " for m in measures
+                           if m["standing"] == "rules silent"), "")
+            role = must_hold(d, "IT-AU-16", c, body.decided_by, silent + end, ("IT manager",) if silent else None)
+            draft = saved_draft(c, "problem_proposal_drafts", body.draft_version, "problem record proposal", end)
             draft_agrees(draft, measures, end)
             rules = {m["item"]: m for m in measures}
-            silent = [m for m in measures if m["standing"] == "rules silent"]
-            if silent:
-                raise conflict(f"{silent[0]['item']} is silent on {c['id']}: {silent[0]['sentence']} The rules do not cover "
-                               f"it, and it goes to the IT manager. {end}")
+            if silent and not body.reason:
+                raise conflict(f"Where the problem rules are silent a decision takes a reason (IT-AU-16). {silent}{end}")
             calls = [rules[i] for i in ("IT-PB-1", "IT-PB-2") if rules[i]["standing"] == "calls for a record"]
             on_item = rules["IT-PB-3"]
             open_id = on_item["facts"].get("problem_id")
@@ -215,7 +219,7 @@ def install(app, ctx: Ctx):
                 if open_id:
                     raise conflict(f"By IT-PB-3 no second problem record is opened on an item. {on_item['sentence']} "
                                    + (f"Add the incidents to {open_id}. " if to_add else "") + end)
-                if not calls:
+                if not calls and not silent:
                     raise conflict(f"No rule calls for a problem record. IT-PB-1: {rules['IT-PB-1']['sentence']} "
                                    f"IT-PB-2: {rules['IT-PB-2']['sentence']} {end}")
                 title = one_line(body.title)
@@ -269,7 +273,8 @@ def install(app, ctx: Ctx):
          "who is affected, what is done next and what people can do meanwhile, without a part the draft finds in no log "
          "entry. The incident then holds the update under updates_sent, last_update_at is the time it was sent, and "
          "update_asked_at is the time the next one is due, one hour later (ITP-16); the draft holds sent_at. An update sent "
-         "more than an hour after the last one is still sent, and the message says how late it is. No real message goes to "
+         "more than an hour after the last one is still sent, and the message says how late it is. The answer gives the "
+         "decision, the incident as held (major_incident), when the next update is due and a message. No real message goes to "
          "anyone, the log is unchanged and the incident stays open. get_major_incident_update_question shows it. "
          + refused_when("major incident", NOT_SENT,
                         "the incident is not open", "that version was sent before",
@@ -315,8 +320,10 @@ def install(app, ctx: Ctx):
                           draft_version=body.draft_version, note=body.note, field="updates_sent", item=item,
                           sent_at=body.sent_at, minutes_after_the_last=after, minutes_late=late,
                           text=text_of(words, UPDATE_PARTS))
+            held = as_held(r)
         timing = f"{plural(late, 'minute')} late" if late else "within the hour"
-        return {"applied": True, "kind": "change", "major_incident_id": r["id"], "decision": made, "next_update_due_at": due,
+        return {"applied": True, "kind": "change", "major_incident_id": r["id"], "decision": made,
+                "major_incident": held, "next_update_due_at": due,
                 "message": f"Version {body.draft_version} of the update on {r['id']} is recorded as sent on "
                            f"{long_time(body.sent_at)} by {named(d, body.decided_by)}, {plural(after, 'minute')} after the last "
                            f"one, {timing}. The next is due by {long_time(due)}. No real message was sent to anyone, and the "

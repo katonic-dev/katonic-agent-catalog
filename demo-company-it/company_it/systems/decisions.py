@@ -40,7 +40,8 @@ def _staff_id(value):
     return value.strip().upper() if isinstance(_whole(value), str) else value
 
 
-def _shown(value):
+def shown(value):
+    """A text that is needed, and so shows something."""
     if isinstance(_whole(value), str) and is_blank(value):
         raise ValueError(f"this text is blank. {CLOSING}")
     return value
@@ -87,10 +88,11 @@ def written_as(form: str, example: str) -> Callable:
 StaffId = Annotated[str, Field(pattern="^EMP-[0-9]{4}$"), BeforeValidator(_staff_id), Field(
     description="The employee id of the member of staff who decides, for example EMP-3018. "
                 "The register gives the name and the title.")]
-Text = Annotated[str, BeforeValidator(_shown)]  # a text that must show something: a title, a name
+Text = Annotated[str, BeforeValidator(shown)]  # a text that must show something: a title, a name
 Note = Annotated[str, BeforeValidator(_optional), Field(description="A note to keep with the decision. May be left out.")]
 Reason = Annotated[str, BeforeValidator(_reason), Field(
     description=f"Why, in at least {FEWEST_CHARACTERS} characters. May be left out where the decision needs none.")]
+NeededReason = Annotated[Reason, BeforeValidator(shown), Field(description=f"Why, in at least {FEWEST_CHARACTERS} characters.")]
 Whole = Annotated[int, Field(ge=1), BeforeValidator(_number)]  # from 1
 Version = Annotated[Whole, Field(description="The version number of the saved draft the decision rests on.")]
 Day = Annotated[str, BeforeValidator(written_as("%Y-%m-%d", "2027-02-28")), Field(examples=["2027-02-28"])]
@@ -208,7 +210,7 @@ def saved_draft(record: dict, field: str, version: int, what: str, closing: str)
     return draft
 
 
-def _starts_with(text: str, item: str) -> bool:
+def starts_with(text: str, item: str) -> bool:
     """Whether a row's item is about this item: its id, then the end or a character that cannot carry an id on. So a
     row on R-10 or on R-1.2 is not one on R-1."""
     return bool(re.match(re.escape(" ".join(item.split())) + r"(?!\w)(?![-.]\w)", " ".join(text.split()), re.I))
@@ -220,7 +222,7 @@ def draft_agrees(draft: dict, measures: list, closing: str, item: str | None = N
     version = f"Version {draft['version']}"
     rows: dict = {}
     for row in draft["rows"]:
-        names = [m["item"] for m in measures if _starts_with(row["item"], m["item"])]
+        names = [m["item"] for m in measures if starts_with(row["item"], m["item"])]
         rows.setdefault(max(names, key=len) if names else None, []).append(row)
     if item is None and None in rows:
         raise conflict(f'{version} has a row on "{rows[None][0]["item"][:60]}", which the system does not measure here. '

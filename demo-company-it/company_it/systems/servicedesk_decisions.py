@@ -9,10 +9,10 @@ first, and a second closing rests on a resolution note saved after the ticket wa
 """
 
 import json
-from typing import Annotated, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from fastapi import Path
-from pydantic import BeforeValidator, Field
+from pydantic import Field
 
 from ..common import Ctx, conflict, reg
 from ..seed_common import WORKING_HOURS, days_between, long_date, long_time
@@ -20,9 +20,9 @@ from ..seed_register import named
 from ..seed_servicedesk_decisions import SET
 from ..seed_servicedesk_publishing import SET as PUBLISHING_SET
 from ..seed_servicedesk_resolution import note_of
-from .decisions import (Note, Reason, StaffBody, Version, _shown, _starts_with, authority_read, authority_rules, decide,
+from .decisions import (NeededReason, Note, Reason, StaffBody, Version, authority_read, authority_rules, decide,
                         draft_agrees, holders, measured, must_hold, not_own, once, person_or_404, quotes_hold,
-                        record_or_404, refused_when, saved_draft)
+                        record_or_404, refused_when, saved_draft, starts_with)
 from .servicedesk_changes import changes, matrix_risk
 from .servicedesk_picks import not_shown
 from .servicedesk_postchange import tickets
@@ -35,7 +35,6 @@ UNOPENED = "Nothing was reopened."
 AWAITING = "awaiting the change check"  # the status of a change request that waits for the decision
 APPROVAL = "IT-CK-5"  # the rule that asks for the approval, which the decision itself gives
 CONFIRMED = "person confirmed"  # the words with which a work note says that the person who raised the ticket confirmed it
-NeededReason = Annotated[Reason, BeforeValidator(_shown)]
 
 
 class ChangeDecision(StaffBody):
@@ -161,7 +160,7 @@ def install(app, ctx: Ctx):
     def picks_measured(t: dict, draft: dict) -> tuple[list, dict]:
         """The measures of a saved note, from the read, and the words each part rests on, by part; or 409."""
         about, picks, parts = f"Version {draft['version']}", [], {}
-        rows = {rule: [r for r in draft["rows"] if _starts_with(r["item"], rule)] for rule, _ in RULE_OF.values()}
+        rows = {rule: [r for r in draft["rows"] if starts_with(r["item"], rule)] for rule, _ in RULE_OF.values()}
         for rule, found in rows.items():
             if len(found) > 1:
                 raise conflict(f"{about} has {len(found)} rows on {rule}, and one is asked for. {UNCLOSED}")

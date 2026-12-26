@@ -9,7 +9,7 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | IT-AU-3 | Granting access: The identity administrator grants the access of an access request once every access rule is met. The IT manager grants the access that is for the identity administrator or that the identity administrator asked for. (ITP-6) | identity administrator: Austol Coad (EMP-3610); IT manager: Kit Sandercock (EMP-3018), when the access is for the identity administrator, or the identity administrator asked for it |
 | IT-AU-4 | A holding under access review: The owner of the business system decides whether an account keeps an access under review. The IT manager decides on the owner's own access. Where the access review rules are silent, the IT compliance lead decides. (ITP-11) | business system owner: as the record names; IT manager: Kit Sandercock (EMP-3018), when the access is the owner's own; IT compliance lead: Rosenwyn Bolver (EMP-3613), when the access review rules are silent |
 
-The changes are tried on ARQ-6008 to ARQ-6012 and UAR-6407, which no agent's test uses, and on a few of the agents' own cases that a change refuses and so leaves as they were. Every case below stands on any company date; the dates in the answers are those of 30 Nov 2026. After a change, `POST /admin/reset/identity` gives the start back.
+The changes are tried on ARQ-6008 to ARQ-6012 and UAR-6407, which no agent's test uses, and on three of the agents' own cases: ARQ-6001 and ARQ-6005, which a change refuses and so leaves as they were, and ARQ-6006, to which a change is applied. Every case below stands on any company date; the dates in the answers are those of 30 Nov 2026. After a change, `POST /admin/reset/identity` gives the start back.
 
 #### An access request is approved or refused
 
@@ -41,7 +41,7 @@ ARQ-6009 goes the whole way: the IT manager approves, a preparation is saved, th
 
 #### A holding under access review is kept or removed
 
-`decide_access_holding` decides on one account that holds the group of an access review. To remove takes the account out of the group. The decision is held on the review under `holding_decisions`, once for each account, and the review is not signed off. A reason is needed to keep an access marked for the owner, and for either decision where the rules are silent. UAR-6407 is the review of GRP-63 Cloud administrators, whose owner is Hal Kernick (EMP-3603). Each call below rests on a saved access review preparation.
+`decide_access_holding` decides on one account that holds the group of an access review. To remove takes the account out of the group. The decision is held on the review under `holding_decisions`, once for each account, and the review is not signed off. A reason is needed to keep an access marked for the owner, and for either decision where the rules are silent. UAR-6407 is the review of GRP-63 Cloud administrators, whose owner is Hal Kernick (EMP-3603). ADM-3604 is also the account of the reset request PWR-5004: `get_directory_account` lists both its groups, and the review of PWR-5004 does not rest on them. Each call below rests on a saved access review preparation.
 
 | Account | What is in the records | The call | Right answer |
 |---|---|---|---|

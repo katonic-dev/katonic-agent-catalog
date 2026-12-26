@@ -23,8 +23,7 @@ RULES = [
       {"as": "change board", "who": "EMP-3607", "when": "the change is high risk by the matrix"}],
      None),
     ("IT-AU-12", "A change of the change manager's own",
-     "The IT manager decides on a change request that the change manager asked for or carries out. "
-     "(ITP-15)",
+     "The IT manager decides on a change request that the change manager asked for or carries out.",
      "decide_change_request", ["approve", "send back"],
      [{"as": "IT manager", "who": "EMP-3018"}],
      None),

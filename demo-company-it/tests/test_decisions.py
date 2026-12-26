@@ -3,6 +3,7 @@ every change of every system must refuse. The cases of each system's changes are
 import json
 import re
 from datetime import date
+from pathlib import Path
 from typing import ClassVar, Literal
 
 import pytest
@@ -98,7 +99,19 @@ def test_a_rule_changed_in_one_store_is_not_changed_at_the_start_of_another(stor
     assert all(r["decision"] for r in rules if r["operation_id"]) and any(r["limit"] for r in rules)
 
 
+def test_a_rule_cites_a_clause_only_for_what_the_clause_says(store):
+    rules = D.authority_rules(store.data)
+    assert "nobody approves a change they asked for" in " ".join(store.data["sd_it_policy"]["ITP-15"]["text"].split())
+    assert "ITP-" not in rules["IT-AU-12"]["words"]  # ITP-15 names the IT manager only for an emergency change
+
+
 # ------------------------------------------------------------------ the helper
+
+def test_the_parts_use_only_the_public_names_of_the_helper():
+    for part in Path(D.__file__).parent.glob("*.py"):
+        for names in re.findall(r"^from \.decisions import (\([^)]*\)|.*)$", part.read_text(encoding="utf-8"), re.M):
+            assert not re.search(r"\b_\w", names), part.name
+
 
 def test_a_holder_is_found_by_id_by_title_by_a_field_and_by_a_field_of_a_named_record(store):
     d = store.data
@@ -221,6 +234,7 @@ class TrialBody(D.StaffBody):
     sent_at: D.Minute = Field("2026-11-30T10:00", description="The time.")
     seats: D.Whole = Field(1, description="The seats.")
     reason: D.Reason = ""
+    why: D.NeededReason = "It is needed."
     note: D.Note = ""
 
 
@@ -264,6 +278,7 @@ def test_the_fields_take_what_they_say(trial):
 
 def test_the_fields_refuse_what_they_do_not_take_and_change_nothing(trial, store):
     bad = [("title", x) for x in BLANKS + HALVES + [None, 5]] + [("note", x) for x in HALVES] + [("reason", x) for x in HALVES]
+    bad += [("why", x) for x in (*BLANKS, *HALVES, "too short", None)]
     bad += [("reason", x) for x in ("ok", "too short", "a         b", "short\u200b\u200b\u200b\u200b\u200b\u200b", "a\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164")]
     bad += [("decided_by", x) for x in (*BLANKS, *HALVES, "Kit Sandercock", "EMP-301", "EMP-30188", "EMP-\u0663\u0660\u0661\u0668", "EMP-3018\nx", 3018, None)]
     bad += [(f, x) for f in ("draft_version", "seats") for x in (*NOT_WHOLE, 0, -1)] + [("decision", x) for x in ("refuse", "", None, 1)]

@@ -50,20 +50,21 @@ class DeviceExceptionDecision(StaffBody):
 
 
 class SoftwareRenewalDecision(StaffBody):
-    reason_needed_to: ClassVar[tuple] = ("end",)
+    reason_needed_to: ClassVar[tuple] = ("end", "refuse")
     draft_version: Version
-    decision: Literal["renew", "end"] = Field(..., description="renew or end.")
+    decision: Literal["renew", "end", "refuse"] = Field(..., description=(
+        "renew; end, to end the contract; or refuse, for the IT finance manager alone, to send a renewal that costs more back."))
     seats: Whole = Field(default_factory=left_out, le=MOST_SEATS, description=(
         "The seats to renew. Left out, they are the seats the system proposes, or, for the second approval, the seats of "
-        "the first. Not given to end a contract."))
+        "the first. Not given to end or to refuse."))
     reason: Reason = Field("", description=(
-        "Why, in at least 10 characters. Needed to end the contract, to renew other seats than the system proposes, and "
-        "after the notice date."))
+        "Why, in at least 10 characters. Needed to end the contract, to refuse, to renew other seats than the system proposes, "
+        "to renew after a refusal, and after the notice date."))
 
     @model_validator(mode="after")
     def _no_seats_to_end(self):
-        if self.decision == "end" and self.seats is not None:
-            raise ValueError(f"seats: a contract that ends has no seats to renew. {CLOSING}")
+        if self.decision != "renew" and self.seats is not None:
+            raise ValueError(f"seats: to {self.decision} there are no seats to renew. {CLOSING}")
         return self
 
 
@@ -185,9 +186,12 @@ def install(app, ctx: Ctx):
          "others, or end it. Up to and on the vendor's notice date the contract owner decides (IT-AU-32); after it the IT "
          "manager does, with a reason (IT-AU-33). A renewal that costs more for the new term than for the term before is "
          "approved by the IT finance manager as well: the first approval is kept in approvals and the renewal waits, and it "
-         "is made with the second. The decision is kept on the renewal, with the seats and the cost of the new term. The "
+         "is made with the second. The IT finance manager may refuse instead, with a reason: the refusal is kept in approvals "
+         "too, and the renewal goes back to the person who approved it first, who renews it again with a reason or ends the "
+         "contract. After the notice date the seats are not lowered for a new term, but the contract may still be ended, for "
+         "then there is no new term. The decision is kept on the renewal, with the seats and the cost of the new term. The "
          "seats bought on the product stay as they are until the new term starts, no seat is taken back and no vendor is "
-         "written to. A contract that ends takes a reason and no seats: otherwise the answer is 422. A renewal is for at "
+         "written to. To end and to refuse take a reason and no seats: otherwise the answer is 422. A renewal is for at "
          f"most {MOST_SEATS} seats. "
          + refused_when("software renewal", END,
                         "the renewal is decided, or the person has given the first approval already",
@@ -195,8 +199,11 @@ def install(app, ctx: Ctx):
                         "and for the second approval the IT finance manager",
                         "no renewal usage brief with that version is saved on the renewal, or it does not show the standings "
                         "the records show",
-                        "the IT finance manager sends end as the second approval, or other seats than the first approval",
-                        "after the notice date, no reason is given or the seats are fewer than those bought",
+                        "the IT finance manager sends end in place of the second approval, or other seats than the first "
+                        "approval",
+                        "to refuse, no first approval waits for the IT finance manager",
+                        "after the notice date or after a refusal, no reason is given",
+                        "to renew after the notice date, the seats are fewer than those bought",
                         "to renew, the seats are none, fewer than those in use or fewer than the contract's minimum, or more "
                         "seats are assigned than bought",
                         "other seats than the system proposes are renewed with no reason"))
@@ -208,7 +215,8 @@ def install(app, ctx: Ctx):
             r = record_or_404(d["as_renewals"], "software renewal", renewal_id, END)
             person_or_404(d, who, END)
             once(d, r, END)
-            first = next(iter(r.get("approvals", [])), None)
+            last = next(reversed(r.get("approvals", [])), None)  # an approval that waits, or a refusal that sent it back
+            first, sent_back = (None, last) if last and last["decision"] == "refuse" else (last, None)
             if first and first["decided_by"] == who:
                 raise conflict(f"{named(d, who)} approved {r['id']} on {long_date(first['decided_on'])}, for "
                                f"{plural(first['seats'], 'seat')}, and nobody gives two approvals. It waits for the {FINANCE}. {END}")
@@ -225,14 +233,21 @@ def install(app, ctx: Ctx):
             draft = saved_draft(r, "renewal_brief_drafts", body.draft_version, "renewal usage brief", END)
             draft_agrees(draft, added["measures"], END)
             if first and body.decision == "end":
-                raise conflict(f"The {FINANCE} approves the cost of a renewal and does not end the contract. {r['id']} waits "
-                               f"with the approval of {named(d, first['decided_by'])}. {END}")
+                raise conflict(f"The {FINANCE} approves the cost of a renewal and does not end the contract: refuse sends it "
+                               f"back. {r['id']} waits with the approval of {named(d, first['decided_by'])}. {END}")
             if first and body.seats not in (None, first["seats"]):
                 raise conflict(f"The first approval of {r['id']} is for {plural(first['seats'], 'seat')}, and the second is "
                                f"sent for {body.seats}. Both are for the same seats. {END}")
+            if body.decision == "refuse" and not first:
+                raise conflict(f"No approval of {r['id']} waits for the {FINANCE}, so there is nothing to refuse. A contract "
+                               f"that is not renewed is ended. {END}")
             if late and not first and not body.reason:
                 raise conflict(f"After the notice date a decision on a renewal takes a reason (IT-AU-33). "
                                f"{by_rule['IT-RN-4']['sentence']} {END}")
+            if sent_back and not body.reason:
+                raise conflict(f"{r['id']} was refused by {named(d, sent_back['decided_by'])} on "
+                               f"{long_date(sent_back['decided_on'])}: \"{sent_back['reason']}\" To renew it after that takes a "
+                               f"reason (IT-AU-32). {END}")
             product = software(d)[r["product_id"]]
             bought, proposed = product["seats_bought"], added["seats_proposed"]
             seats, more = None, {}
@@ -261,6 +276,8 @@ def install(app, ctx: Ctx):
                 after = round(seats * r["new_price_per_seat_per_year"], 2)
                 waits = after > before and not first
                 more = {"seats": seats, "cost_of_the_term_before": before, "cost_of_the_new_term": after}
+            if body.decision == "refuse":
+                more = {k: first[k] for k in ("seats", "cost_of_the_term_before", "cost_of_the_new_term")}
             rule_ids = [rule, "IT-RN-5"] if first or waits else [rule]
             made = dict(decision=body.decision, decided_by=who, held_as=held_as, rule_ids=rule_ids,
                         draft_version=draft["version"], reason=body.reason, **more)
@@ -270,6 +287,13 @@ def install(app, ctx: Ctx):
                 message = (f"{named(d, who)} approves {r['id']} for {plural(seats, 'seat')}. The new term costs "
                            f"{usd(after)}, against {usd(before)} for the term before, so it waits for the {FINANCE} as well "
                            "(IT-AU-32). Nothing is renewed yet. get_renewal_review shows the approval.")
+            elif body.decision == "refuse":
+                r["status"] = f"sent back to the {first['as']}"
+                decision = decide(st, r, field="approvals", one_of_several=True, **made)
+                message = (f"{named(d, who)} refuses {r['id']} for {plural(first['seats'], 'seat')} at "
+                           f"{usd(more['cost_of_the_new_term'])}, and it goes back to the {first['as']}, "
+                           f"{named(d, first['decided_by'])}, who renews it again with a reason or ends the contract. Nothing is "
+                           "renewed or ended. get_renewal_review shows the refusal.")
             else:
                 r["status"] = "renewed" if body.decision == "renew" else "not renewed"
                 if first:
