@@ -20,7 +20,9 @@ def build(ctx: Ctx):
         "The mail protection system of the simulated company: the mail gateway and the box employees report "
         "emails to. It holds the approved reply wording for each verdict. Beside it it holds the records each "
         "agent reads, under added_by_the_company with every rule measured. The saves are drafts for a named "
-        "person: nothing here opens a link or an attachment, purges mail, blocks a sender or sends a reply."))
+        "person. A verdict is confirmed and the replies are recorded as sent only by an operation marked (change), in "
+        "the name of a member of staff: get_mail_authority_rules says who decides. No operation opens a link or an "
+        "attachment, purges mail, blocks a sender or sends a real message."))
     st = ctx.store
 
     def d() -> dict:
