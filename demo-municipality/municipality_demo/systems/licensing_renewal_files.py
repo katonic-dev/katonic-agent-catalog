@@ -490,13 +490,21 @@ def register(app, ctx: Ctx) -> None:
          "with earlier versions kept. It sends nothing, renews no licence, records no lapse and waives no fee. Refused "
          "with 422, and nothing saved, for a licence, part, business or rule the system does not hold; a quote that is "
          "not in the part or record its row or sentence cites; a date or an amount in a notice that is not one the "
-         "system holds for the licence or that a sentence quotes, in a sentence or in the notice whole. A date is read in "
-         "each of these forms: 4 Jan 2027, 4th January 2027, January 4, 2027, 2027-01-04, 04/01/2027 (day or month "
-         "first), and a day and a month with no year. An amount is read with a currency's sign, code or name before or "
-         "after it: USD 260, $260.00, 260 dollars; one in another currency is not the system's. A date or an amount "
-         "written in words is not read. Refused too are a notice written "
-         "where no notice is to go, or none written where one is; a licence given twice; or a month the system cannot "
-         "read.")
+         "system holds for the licence or that a sentence quotes, in a sentence or in the notice whole. "
+         "A date is read in each of these forms: 4 Jan 2027, 4th day of January 2027, January 4, 2027, 4-Jan-27, "
+         "4/Jan/2027, 2027-01-04, 20270104, 04/01/2027 and 4.1.27 (day or month first), a day and a month with no "
+         "year, and each day of a list joined by and, or or & before one month (3 and 4 January 2027). An amount is a "
+         "figure directly beside a currency's sign, code or name, before or after it, with nothing, a space, a hyphen, "
+         "= or brackets between them, and : after the currency too: USD 260, $260.00, USD (260), 260-dollar. A space "
+         "between groups of three figures parts thousands: USD 260 000 is 260,000. Marks of emphasis are no part of "
+         "either. An amount in another currency than USD is refused, unless a sentence quotes it. The currencies known "
+         "by code are USD, EUR, GBP, CHF, JPY, CNY, INR, AUD, CAD, NZD, SGD, HKD, TWD, MXN, BRL, KRW, SEK, NOK, DKK, "
+         "PLN, CZK, HUF, RON, RUB, UAH, TRY, ILS, AED, SAR, QAR, KWD, EGP, PKR, THB, IDR, MYR, PHP, VND, CLP, COP, "
+         "ARS, ZAR, NGN, KES, USDT, USDC and BTC; other codes are not read. Not read: a date or an amount in words, a "
+         "month with no day, the first day of a range of days, a figure with no currency beside it, such as the second "
+         "of USD 260-270, and slang or a slip in typing. "
+         "Refused too are a notice written where no notice is to go, or none written where one is; a licence given twice; "
+         "or a month the system cannot read.")
     def save_renewal_notices(body: RenewalNotices):
         year, mon = month_of(body.month)
         faults = []
