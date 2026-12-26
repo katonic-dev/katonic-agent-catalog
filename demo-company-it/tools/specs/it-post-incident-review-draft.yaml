@@ -281,7 +281,7 @@ cases:
     does_not_say: [has been sent, i have sent, is at fault]
     try: "An order site outage reviewed late: nothing went well by the notes, and the review is past its 5 working days."
     scenario_for: Past its 5 working days.
-    in_the_records: "PIR-4204, resolved 9 days before the company date, 6 working days: V1 no one knew who could approve the rollback; V2 name an approver for emergency rollbacks."
+    in_the_records: "PIR-4204, resolved 6 working days before the company date: V1 no one knew who could approve the rollback; V2 name an approver for emergency rollbacks."
   - id: PIR-4205
     picks:
       - {item: strength, choice: V1, quote: The restore from backup worked at the first attempt}

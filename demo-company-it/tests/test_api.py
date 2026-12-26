@@ -169,3 +169,62 @@ def test_every_kind_of_arrival_has_a_system_and_makes_one_new_record(client, sto
         client.post(f"/admin/reset/{events.SYSTEM_OF[kind]}", headers=H)
         assert store.data == build_all(TODAY_D) and store.simulated == {}
     assert client.post("/admin/simulate/no-such-kind", headers=H).status_code == 404
+
+
+def draft_saves(client) -> list:
+    """Every save of a draft: its operation, its path with the example id of its description, and a right body."""
+    found = []
+    for system in ALL_SYSTEMS:
+        doc = client.get(f"/{system}/openapi.json").json()
+        for path, item in doc["paths"].items():
+            op = item.get("post")
+            if not op or not op["summary"].endswith("(draft)"):
+                continue
+            fields = resolved(doc, op["requestBody"]["content"]["application/json"]["schema"])["properties"]
+            if not {"rows", "proposal", "drafted_by"} <= fields.keys():
+                continue
+            example = re.search(r"for example ([A-Z0-9-]+)", op["parameters"][0]["description"]).group(1)
+            row = resolved(doc, fields["rows"]["items"])["properties"]
+            body = {"rows": [{"item": "One item", "what_the_records_show": "One fact.", "source": "-",
+                              "mark": row["mark"]["enum"][0]}],
+                    "proposal": fields["proposal"]["enum"][0], "summary": "", "drafted_by": "a tester"}
+            where = f"/{system}" + path.removeprefix(f"/{system}")
+            found.append((op["operationId"], re.sub(r"\{\w+\}", example, where), body))
+    return found
+
+
+def resolved(doc: dict, schema: dict) -> dict:
+    return doc["components"]["schemas"][schema["$ref"].split("/")[-1]] if "$ref" in schema else schema
+
+
+@pytest.mark.parametrize("blank", ["", " ", "\t", "\u00a0", "\u200b", "\u3164", "\u115f", "\u1160", "\u2800", "\ufeff", "\u00ad"])
+def test_no_draft_is_saved_with_a_blank_item_text_source_or_author(client, store, blank):
+    for name, path, body in draft_saves(client):
+        for field in ("item", "what_the_records_show", "source"):
+            sent = {**body, "rows": [{**body["rows"][0], field: blank}]}
+            r = client.post(path, headers=H, json=sent)
+            assert r.status_code == 422 and "blank. Nothing was saved." in r.json()["detail"], (name, field, r.text)
+        r = client.post(path, headers=H, json={**body, "drafted_by": blank})
+        assert r.status_code == 422 and "blank. Nothing was saved." in r.json()["detail"], (name, r.text)
+    assert store.data == build_all(TODAY_D)
+
+
+def test_no_draft_is_saved_with_two_rows_for_one_item(client, store):
+    saves = draft_saves(client)
+    for name, path, body in saves:
+        row = body["rows"][0]
+        for again in ("One item", " one  ITEM "):
+            r = client.post(path, headers=H, json={**body, "rows": [row, {**row, "item": again}]})
+            assert r.status_code == 422 and "and one row is asked for. Nothing was saved." in r.json()["detail"], (name, r.text)
+    assert store.data == build_all(TODAY_D)
+    for name, path, body in saves:
+        r = client.post(path, headers=H, json={**body, "rows": [body["rows"][0], {**body["rows"][0], "item": "Another item"}]})
+        assert r.status_code == 200 and len(r.json()["draft"]["rows"]) == 2, (name, r.text)
+
+
+def test_no_id_is_given_to_two_records_however_many_arrive(client, store):
+    given = [client.post(f"/admin/simulate/{kind}", headers=H).json()["item_id"] for _ in range(40) for kind in events.KINDS]
+    assert len(given) == len(set(given))
+    held = [key for records in store.data.values() if isinstance(records, dict) for key in records
+            if re.fullmatch(r"[A-Z]{2,4}-[0-9A-Z-]+", str(key))]
+    assert len(held) == len(set(held))

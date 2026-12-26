@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at
+from .seed_servicedesk import free_id
 
 SET = "sd_tickets_replies"
 
@@ -83,7 +84,7 @@ ARRIVALS = [
 def _arrive(store, n: int):
     """A new question raised on the service portal, waiting for a reply."""
     title, description, raised_by = ARRIVALS[n % len(ARRIVALS)]
-    tid = f"SDT-{5951 + n}"
+    tid = free_id(store, "SDT", 5951 + n)
     store.data.setdefault(SET, {})[tid] = {
         "id": tid, "kind": "question", "title": title, "description": description, "category_id": None,
         "service_id": None, "configuration_item_id": None, "impact": "one person", "urgency": "work can go on",

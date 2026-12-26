@@ -8,16 +8,13 @@ measures each pick: one of the candidate's notes or not, and its words in that n
 pages already hold a page on the topic. Nothing here publishes a page, changes a page or writes to anyone.
 """
 
-import ast
-import json
-
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, long_time
 from ..seed_register import named
 from ..seed_servicedesk_articles import SET
-from .servicedesk_triage import _text
+from .servicedesk_picks import LONGEST_QUOTE, _text, not_shown, picks_of
 from .shared import draft_operations, measure, plural, received_only, worked
 
 MARKS = ("proposed", "check the words", "not a choice", "none fits", "no page", "page exists")
@@ -29,7 +26,6 @@ PROPOSALS = ("for the knowledge manager, a pick is missing or not one of the not
              "for the knowledge manager, check the article and decide whether it is published")
 DRAFTS = {"article_drafts": "knowledge_articles"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("symptom", "cause", "steps", "check")
 RULE_OF = {"symptom": ("IT-KA-1", "Symptom", "what the person sees"), "cause": ("IT-KA-2", "Cause", "why it happens"),
            "steps": ("IT-KA-3", "Steps", "what the person does"),
@@ -62,22 +58,6 @@ def install(app, ctx: Ctx):
         return {"article_candidate": r["id"], "title": r["title"], "description": r["description"],
                 "items": [{"item": i, "ask": ASKS[i], "choices": notes} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(r: dict, item: str, picks: list) -> dict:
         rule, title, words = RULE_OF[item]
         notes = {n["note"]: n for n in r["work_notes"]}
@@ -97,10 +77,11 @@ def install(app, ctx: Ctx):
             return measure(rule, title, "not a choice", f'The answer picks "{raw[:60]}", which is not one of the '
                                                         f"{count} of {r['id']}.", r["id"])
         source = f"{r['id']} {note['note']}"
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in _text(note["text"]):
+        fault = not_shown(quote, note["text"], "that note does not hold those words")
+        if fault:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the note"
-            return measure(rule, title, "check the words", f"The answer picks {note['note']}, {said}, and that note "
-                                                           "does not hold those words.", source)
+            return measure(rule, title, "check the words", f"The answer picks {note['note']}, {said}, and "
+                                                           f"{fault}.", source)
         return measure(rule, title, "proposed", f'{note["note"]}: "{quote}".', source, note=note["note"], quote=quote)
 
     def page_measure(r: dict) -> dict:
@@ -113,7 +94,7 @@ def install(app, ctx: Ctx):
                        page["id"], page=page["id"])
 
     def whole(r: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows = [pick_measure(r, item, picks) for item in ITEMS] + [page_measure(r)]
         facts = [("title", r["title"]), ("put forward by", named(d(), r["put_forward_by"])),
                  ("put forward", long_time(r["put_forward_at"])), ("work notes", str(len(r["work_notes"])))]
@@ -152,7 +133,8 @@ def install(app, ctx: Ctx):
          "(title, put forward by, put forward, work notes); and measures, one for each article rule IT-KA-1 to IT-KA-5 "
          "in order, each with a standing in the words of the marks (proposed, check the words, not a choice, none "
          "fits, no page, page exists), a sentence, a source and the facts. A pick is proposed only when it is one of "
-         "the candidate's work notes and its words stand in that note. The page on the same topic is the one the "
+         "the candidate's work notes and its words stand in that note, as whole words with "
+         "three letters or figures or more. The page on the same topic is the one the "
          "candidate names, read from the help pages. The read changes nothing. An answer that is not one JSON object "
          "with a list of picks answers 422. An id the system does not hold answers 404 with the id written out.")
     def get_article_review(candidate_id: str = cid_p,

@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at, d_ago
+from .seed_common import at, d_ago, working_days_after
+from .seed_register import build_register
 
 RULES = [
     ("IT-JN-1", "The account's timing", "The starter's account is made no earlier than 5 working days before the start date, "
@@ -28,11 +29,12 @@ RULES = [
 WORKING_DAYS_AHEAD = 5
 
 # request, starter, hiring manager, received days ago, account (id, made days ago, status) or None, devices set aside,
-# extras asked [(kind, id, access request or None)], earlier account or None
+# extras asked [(kind, id, access request or None)], earlier account or None. An account whose days ago are None is made
+# exactly 5 working days before the start date: the register gives the start date, and a holiday may lie in between.
 REQUESTS = [
     ("JNR-6101", "EMP-3132", "EMP-3034", 6, ("USR-3132", 3, "disabled"), ["DVC-9009"], [], None),
     ("JNR-6102", "EMP-3135", "EMP-3018", 5, ("USR-3135", 0, "enabled"), ["DVC-9004"], [], None),
-    ("JNR-6103", "EMP-3131", "EMP-3050", 4, ("USR-3131", 0, "disabled"), ["DVC-9005", "DVC-9007"], [], None),
+    ("JNR-6103", "EMP-3131", "EMP-3050", 4, ("USR-3131", None, "disabled"), ["DVC-9005", "DVC-9007"], [], None),
     ("JNR-6104", "EMP-3134", "EMP-3039", 3, None, ["DVC-9001"],
      [("group", "GRP-49", None), ("software", "SWP-2", None)], None),
     ("JNR-6105", "EMP-3133", "EMP-3028", 2, None, [], [], None),
@@ -40,16 +42,29 @@ REQUESTS = [
 ]
 
 
+def made_on(today: date, start: str, made: int | None) -> str:
+    """The day an account is made: the days ago given, or the last day up to the company date that has 5 working days
+    after it to the start date."""
+    if made is not None:
+        return d_ago(today, made)
+    back = 0
+    while working_days_after(d_ago(today, back), start) < WORKING_DAYS_AHEAD:
+        back += 1
+    return d_ago(today, back)
+
+
 def build(today: date) -> dict:
+    employees = build_register(today)["rg_employees"]
     accounts = {}
     names = {"EMP-3132": "Aldous Pengelly", "EMP-3135": "Ottoline Rouse", "EMP-3131": "Kenver Doust"}
     for rid, emp, manager, received, account, held, extras, earlier in REQUESTS:
         if account:
             aid, made, status = account
             name = names[emp]
+            made = made_on(today, employees[emp]["start_date"], made)
             accounts[aid] = {"id": aid, "employee_id": emp, "name": name, "user_name": ".".join(name.lower().split()),
-                             "kind": "employee", "status": status, "created_on": d_ago(today, made), "last_sign_in": None,
-                             "password_last_set": d_ago(today, made), "sign_in_methods": [], "locked": False}
+                             "kind": "employee", "status": status, "created_on": made, "last_sign_in": None,
+                             "password_last_set": made, "sign_in_methods": [], "locked": False}
     accounts["CNA-412"] = {"id": "CNA-412", "employee_id": None, "name": "Gawen Trebilcock (contractor)",
                            "user_name": "c.gawen.trebilcock", "kind": "contractor", "status": "disabled",
                            "created_on": d_ago(today, 1010), "last_sign_in": d_ago(today, 700),
@@ -75,14 +90,15 @@ def counts(d: dict) -> dict:
 
 
 def _arrive(store, n: int):
-    """A new joiner request: HR's revised notice for a starter who already has one, with nothing yet set aside."""
-    starters = [("EMP-3133", "EMP-3028"), ("EMP-3136", "EMP-3036"), ("EMP-3131", "EMP-3050")]
-    emp, manager = starters[n % len(starters)]
+    """A new joiner request: HR's revised notice for a starter who already has one, with nothing yet set aside. The
+    accounts the directory holds for the starter stay on it."""
+    first = store.data["id_joiner_requests"][("JNR-6105", "JNR-6106", "JNR-6103")[n % 3]]
+    emp = first["employee_id"]
     rid = f"JNR-{6901 + n}"
     store.data["id_joiner_requests"][rid] = {
-        "id": rid, "employee_id": emp, "hiring_manager_id": manager,
-        "received_at": at(store.settings.company_today, 0, f"10:{(5 + n * 7) % 60:02d}"), "account_id": None,
-        "devices_set_aside": [], "extras_asked": [], "earlier_account_id": None,
+        "id": rid, "employee_id": emp, "hiring_manager_id": first["hiring_manager_id"],
+        "received_at": at(store.settings.company_today, 0, f"10:{(5 + n * 7) % 60:02d}"), "account_id": first["account_id"],
+        "devices_set_aside": [], "extras_asked": [], "earlier_account_id": first["earlier_account_id"],
         "status": "awaiting the identity administrator"}
     return rid, f"A joiner request, {rid}, arrived for {emp}. It awaits the identity administrator."
 
