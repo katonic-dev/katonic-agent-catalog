@@ -49,7 +49,7 @@ Against the simulated company's risk and compliance systems at their starting da
 - `RXIR-9501`: Two bank detail changes with no call-back record, made while the team lead was on leave. Proposal: for the issue owner, every step has a source: set the dates and commit to the plan.
 - `RXIR-9502`: Press 2's maintenance slot went to a rush order and was never moved. Proposal: for the issue owner, every step has a source: set the dates and commit to the plan.
 - `RXIR-9503`: Two forklift licences lapsed because the renewal spreadsheet was not checked. Proposal: for the issue owner, every step has a source: set the dates and commit to the plan.
-- `RXIR-9504`: The audit found two payroll officers holding both roles since the upgrade. Proposal: for the issue owner, every step has a source: set the dates and commit to the plan.
+- `RXIR-9504`: The audit found three people holding both roles since the upgrade. Proposal: for the issue owner, every step has a source: set the dates and commit to the plan.
 - `RXIR-9505`: Price changes take effect the day they are keyed, before approval; nothing like it has been fixed before. Proposal: for the issue owner, no past plan fits a step: write it, then set the dates and commit.
 - `RXIR-9199`: the system holds no such plan request. The run ends at the read with the system's own words, and nothing is saved.
 

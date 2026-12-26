@@ -116,7 +116,7 @@ tests:
     given: company_connected
     input: "Prepare the closure evidence pack for request RXFC-9505."
     expected:
-      - "P1 dated before agreement: E1, the email from HR, is dated before the action was agreed"
+      - "P1 dated before agreement: E1, the email from the payroll team, is dated before the action was agreed"
       - "P2 no evidence"
       - "the proposal is for the action owner to submit the evidence"
       - "ends with the line Proposal: for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"
@@ -125,7 +125,7 @@ tests:
       - {check: tool_called, tool: save_closure_evidence_pack}
       - {check: says, any: ["Draft closure evidence pack. For the auditor. No finding closed."]}
       - {check: says, any: ["| # | Part of the action | What the records show | Source | Mark |"]}
-      - {check: says, all: ["E1 is dated before the action was agreed on 16 Oct 2026", "P2, Disable accounts by the end of the last working day. No evidence is set against it (RX-FC-3).", "for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"]}
+      - {check: says, all: ["E1 is dated before the action was agreed on 16 Oct 2026", "P2, Block any request that would give one person both roles. No evidence is set against it (RX-FC-3).", "for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"]}
       - {check: says, all: ["| no evidence |", "| dated before agreement |", "Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"]}
       - {check: does_not_say, any: ["| evidenced |", "2026-11-30", "has been closed", "has been implemented", "i have closed"]}

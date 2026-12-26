@@ -176,14 +176,14 @@ cases:
   - id: RXFC-9505
     for: a request with early evidence for one part and none for the other
     expected:
-      - "P1 dated before agreement: E1, the email from HR, is dated before the action was agreed"
+      - "P1 dated before agreement: E1, the email from the payroll team, is dated before the action was agreed"
       - "P2 no evidence"
       - "the proposal is for the action owner to submit the evidence"
-    says: ["E1 is dated before the action was agreed on 16 Oct 2026", "P2, Disable accounts by the end of the last working day. No evidence is set against it (RX-FC-3).", "for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"]
+    says: ["E1 is dated before the action was agreed on 16 Oct 2026", "P2, Block any request that would give one person both roles. No evidence is set against it (RX-FC-3).", "for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed"]
     does_not_say: [has been closed, has been implemented, i have closed]
-    try: "The leavers finding: an old email from HR and nothing on disabling accounts."
+    try: "Splitting the payroll roles: an old email from the payroll team and nothing on blocking requests."
     scenario_for: Early evidence and a part with none.
-    in_the_records: "RXFC-9505 for RXF-7103: P1's only evidence, E1, predates the agreement; P2 has nothing."
+    in_the_records: "RXFC-9505 for RXF-7102: P1's only evidence, E1, predates the agreement; P2 has nothing."
 unknown: RXFC-9199
 nothing_connected_says_not: [RXF-7101, RX-FC-1]
 row_asserts:
@@ -217,8 +217,8 @@ scenario:
   intro: >
     When an action owner says an agreed action is done, they submit evidence and ask for the finding to be closed. The
     auditor checks the evidence against each part of the agreed action, and evidence from before the action was agreed
-    does not show it done. The cases are RXFC-9501 to RXFC-9505, for findings RXF-7101 to RXF-7105. Finding Closure
-    Evidence Pack works here.
+    does not show it done. The cases are RXFC-9501 to RXFC-9505, for the findings RXF-7101, RXF-7102, RXF-7104 and
+    RXF-7105, each with its management response on file. Finding Closure Evidence Pack works here.
   reads: "`get_closure_rules` gives the rules. `get_closure_request_review` gives one request whole."
   rules_title: The finding closure rules
   limits:

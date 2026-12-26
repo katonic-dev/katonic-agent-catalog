@@ -6,7 +6,7 @@ an attestation, a case or a report, and nothing here changes anything.
 from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
-from .shared import words
+from .shared import plural, words
 
 # words too common to find a page by
 COMMON = {"the", "and", "for", "how", "can", "what", "when", "who", "why", "does", "are", "with", "you", "your", "have",
@@ -56,8 +56,8 @@ def install(app, ctx: Ctx):
             if hits:
                 scored.append((-hits, n, page))
         found = [page for _, _, page in sorted(scored, key=lambda x: (x[0], x[1]))]
-        return listing(found, sentence=(f"{len(found)} pages match." if found else
-                                        "No compliance policy page matches those words."))
+        said = f"{plural(len(found), 'page')} {'matches' if len(found) == 1 else 'match'}."
+        return listing(found, sentence=(said if found else "No compliance policy page matches those words."))
 
     page_p = Path(..., description="The page's id, for example CPP-2.1 or CPG-3.")
 
