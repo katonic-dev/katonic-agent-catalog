@@ -232,3 +232,95 @@ def test_the_check_and_the_cards_system_know_that_a_card_payment_was_paid(client
     answer(client, "CMP-1004", **CARD_REDRESS)
     assert waiting() == [], "the complaint paid it"
     post(client, CREDIT % "CBK-5005", {"approved_by": "Ottoline Firbank"}, expect=409)
+
+
+def not_credited(client):
+    return [f for f in client.get("/processing/processing-check", headers=H).json()["items"] if f["kind"] == "cardholder_not_credited"]
+
+
+def test_a_redress_smaller_than_the_chargeback_leaves_the_finding(client, store):
+    post(client, CREDIT % "CBK-5006", {"approved_by": "Verity Stallbrook"})
+    post(client, CLOSE, {"closed_by": "Quentin Larkrise"})
+    answer(client, "CMP-1004", **{**CARD_REDRESS, "redress_amount": 10.0, "response_text": "The USD 34.05 of CBK-5005 will be credited."})
+    found, = not_credited(client)
+    assert found["record_ids"] == ["CBK-5005", "CMP-1004"] and found["amount"] == 34.05
+    assert all(words in found["sentence"] for words in ("CMP-1004", "USD 10.00 towards the USD 34.05 of CBK-5005", "still owed")), found["sentence"]
+    post(client, CREDIT % "CBK-5005", {"approved_by": "Ottoline Firbank"}, expect=409)
+    sent = store.data["complaints"]["CMP-1004"]["sent"]
+    for paid, left in ((34.04, True), (34.05, False), (50.0, False)):
+        sent["redress_amount"] = paid
+        assert bool(not_credited(client)) is left, paid
+    sent["redress_entries"] = [{"type": "fee_refund", "amount": 20.0}, {"type": "redress", "amount": 30.0}]
+    assert "USD 30.00 towards" in not_credited(client)[0]["sentence"], "the refund of a fee pays the fee"
+
+
+def test_a_redress_that_names_two_won_chargebacks_covers_both_or_neither(client, store):
+    post(client, CREDIT % "CBK-5006", {"approved_by": "Verity Stallbrook"})
+    cases, cards = store.data["cp_chargebacks"], store.data["card_transactions"]
+    post(client, CLOSE, {"closed_by": "Quentin Larkrise"})
+    cards["CTX-T-1"] = {**cards["CTX-2004-016"], "card_transaction_id": "CTX-T-1"}
+    cases["CBK-T1"] = {**cases["CBK-5005"], "chargeback_id": "CBK-T1", "card_transaction_id": "CTX-T-1", "amount": 10.0}
+    answer(client, "CMP-1004", **{**CARD_REDRESS, "response_text": "We refund CBK-5005 and CBK-T1."})
+    assert [f["record_ids"][0] for f in not_credited(client)] == ["CBK-5005", "CBK-T1"]
+    assert all("USD 34.05 towards the USD 44.05 of CBK-5005, CBK-T1" in f["sentence"] for f in not_credited(client))
+    store.data["complaints"]["CMP-1004"]["sent"]["redress_amount"] = 44.05
+    assert not_credited(client) == []
+
+
+# ---------------------------------------------------------------- an id is read however it is written
+
+WRITTEN = ("_%s_", "**%s**", "\u2011", "\u2013")
+
+
+def as_written(style, record_id):
+    return style % record_id if "%s" in style else record_id.replace("-", style)
+
+
+@pytest.mark.parametrize("style", WRITTEN)
+@pytest.mark.parametrize("record_id", ["CBK-5005", "CTX-2004-016"])
+def test_a_card_payment_is_paid_once_however_its_id_is_written(client, store, style, record_id):
+    text = {**CARD_REDRESS, "response_text": f"We refund {as_written(style, record_id)}."}
+    post(client, CLOSE, {"closed_by": "Quentin Larkrise"})
+    before = json.dumps(store.data["complaints"]["CMP-1004"])
+    post(client, CREDIT % "CBK-5005", {"approved_by": "Ottoline Firbank"})
+    redress_refused(client, store, "CMP-1004", "CBK-5005", **text)
+    post(client, "/admin/reset", {})
+    post(client, CLOSE, {"closed_by": "Quentin Larkrise"})
+    assert json.dumps(store.data["complaints"]["CMP-1004"]) == before
+    answer(client, "CMP-1004", **text)
+    said = post(client, CREDIT % "CBK-5005", {"approved_by": "Ottoline Firbank"}, expect=409)["detail"]
+    assert "Complaint CMP-1004" in said and said.endswith("Nothing was changed.")
+
+
+# The operations that pay an entry back, each with the entry. That of the claim is read from its collection.
+PAY_BACK = {"refund_account_fee": FEE, "refund_standing_order_payment": "TXN-101401-0013", "decide_direct_debit_refund_claim": ""}
+
+
+@pytest.mark.parametrize("style", WRITTEN)
+@pytest.mark.parametrize("operation", PAY_BACK)
+def test_an_entry_a_complaint_names_is_not_paid_back_however_its_id_is_written(client, store, operation, style):
+    case = ready(client, operation)
+    entry = PAY_BACK[operation] or store.data["dep_collections"]["DDC-5001"]["transaction_id"]
+    c = store.data["complaints"]["CMP-1001"]
+    c["linked"]["transaction_ids"] = []
+    c["sent"] = {"sent_on": TODAY, "redress_amount": 12.0, "redress_currency": "USD", "response_text": f"We refund {as_written(style, entry)}.", "log_entry": ""}
+    before = json.dumps(store.data, default=str)
+    said = post(client, case["path"], case["body"], expect=409)["detail"]
+    assert "Complaint CMP-1001" in said and entry in said and said.endswith("Nothing was changed."), said
+    assert json.dumps(store.data, default=str) == before
+
+
+@pytest.mark.parametrize("style", WRITTEN)
+def test_a_complaint_does_not_pay_a_fee_again_however_its_id_is_written(client, store, style):
+    text = {"response_text": f"We refund {as_written(style, FEE)}."}
+    complaint = of_the_customer(store, "CUS-1009")
+    first = store.data["complaints"][complaint]
+    store.data["complaints"]["CMP-T1"] = {**first, "complaint_id": "CMP-T1", "response_drafts": [], "linked": {k: list(v) for k, v in first["linked"].items()}}
+    answer(client, "CMP-T1", **text)
+    redress_refused(client, store, complaint, FEE, "CMP-T1", refund_transaction_ids=[FEE])
+    redress_refused(client, store, complaint, FEE, "CMP-T1", **text)
+    del store.data["complaints"]["CMP-T1"]
+    entry = next(k for k, t in store.data["transactions"].items() if t["narrative"] == "Complaint redress CMP-T1")
+    del store.data["transactions"][entry]
+    post(client, "/deposits/accounts/ACC-1009-01/fee-refunds", REFUND)
+    redress_refused(client, store, complaint, FEE, "already paid back", **text)

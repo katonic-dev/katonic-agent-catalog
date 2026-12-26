@@ -11,7 +11,7 @@ from fastapi import HTTPException
 
 from bank.seed import build_all
 from bank.seed_authority import build_authority
-from bank.systems.authority import credit_account, draft_named, find_staff, limit_for, require, signed, wrote
+from bank.systems.authority import credit_account, draft_named, find_staff, limit_for, names_id, require, signed, wrote
 from conftest import H, TODAY
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -144,10 +144,25 @@ def test_a_case_or_an_amount_the_code_forgot_is_an_error_and_not_a_yes():
         limit_for(RULES["MTB-AUTH-02"], case="ship")
 
 
-@pytest.mark.parametrize("drafted_by", ["R. Teague", "Analyst R. Teague", "r. teague, monitoring", "STF-115"])
+@pytest.mark.parametrize("drafted_by", ["R. Teague", "Analyst R. Teague", "r. teague, monitoring", "STF-115", "_R. Teague_", "STF\u2011115"])
 def test_the_person_who_wrote_the_draft_does_not_decide_it(drafted_by):
     assert "under MTB-AUTH-10" in refusal(require, DATA, "R. Teague", "MTB-AUTH-07", case="low", drafted_by=drafted_by)
     assert require(DATA, "M. Okonjo-Vale", "MTB-AUTH-07", case="low", drafted_by=drafted_by)
+
+
+@pytest.mark.parametrize("dash", ["\u2010", "\u2011", "\u2013", "\u2212"])
+def test_the_kind_of_dash_in_a_name_does_not_count(dash):
+    name = f"M. Okonjo{dash}Vale"
+    assert find_staff(DATA, name)["name"] == "M. Okonjo-Vale"
+    assert "under MTB-AUTH-10" in refusal(require, DATA, "M. Okonjo-Vale", "MTB-AUTH-07", case="low", drafted_by=f"Analyst {name}")
+
+
+@pytest.mark.parametrize("text, named", [
+    ("CBK-5005", True), ("_CBK-5005_", True), ("**cbk-5005**", True), ("CBK\u20115005", True), ("CBK\u20135005.", True), ("CBK\u22125005", True),
+    ("(CBK-5005)", True), ("CBK-5005\u2014which we lost", True), ("CBK-5005 - paid", True), ("CBK-\u200b5005", True),
+    ("CBK-50051", False), ("XCBK-5005", False), ("CBK-5005-E1", False), ("CBK-5005\u2011E1", False), ("A-CBK-5005", False), ("CBK 5006", False), ("", False)])
+def test_an_id_in_a_text_is_read_whole_and_however_it_is_written(text, named):
+    assert names_id(text, "CTX-2004-016", "CBK-5005") is named
 
 
 def test_a_draft_by_an_agent_or_by_a_like_name_is_somebody_elses():

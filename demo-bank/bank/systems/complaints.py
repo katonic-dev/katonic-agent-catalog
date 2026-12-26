@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import date, timedelta
 from typing import Literal
 
@@ -13,7 +12,7 @@ from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..fields import FiniteNumber, NameOrAgent, PersonName, PlainText
 from ..seed_cmp import add_working_days, as_received_text, working_days_between, written
 from ..store import now_iso
-from .authority import credit_account
+from .authority import credit_account, names_id
 from .processing import card_payments_already_paid, words_of
 
 KEY = "complaints"
@@ -253,13 +252,13 @@ def redress_faults(dd: dict, c: dict, draft: dict) -> tuple[dict, list]:
         faults.append("The response names no transaction it pays back, so the whole redress is a goodwill payment.")
     faults += card_payments_already_paid(dd, c, draft)
     said = words_of(draft)
-    for tid in ids or dict.fromkeys([*c["linked"]["transaction_ids"], *re.findall(r"TXN-[0-9A-Z]+-[0-9A-Z]+", said)]):
+    for tid in ids or dict.fromkeys([*c["linked"]["transaction_ids"], *(k for k, t in dd["transactions"].items() if t["amount"] == amount and names_id(said, k))]):
         t = dd["transactions"].get(tid)
         if not t or not ids and t["amount"] != amount:
             continue
         paid = next((x for x in sorted(dd["complaints"].values(), key=lambda x: x["complaint_id"])
                      if x is not c and (x["sent"] or {}).get("redress_amount", 0) > 0 and (
-                         tid in x["linked"]["transaction_ids"] or tid in words_of(x["sent"]))), None)
+                         tid in x["linked"]["transaction_ids"] or names_id(words_of(x["sent"]), tid))), None)
         if paid:
             faults.append(f"{tid} is named by complaint {paid['complaint_id']}, answered on {paid['sent']['sent_on']} with a redress of "
                           f"{paid['sent']['redress_currency']} {paid['sent']['redress_amount']:,.2f}.")

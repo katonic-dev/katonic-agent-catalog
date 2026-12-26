@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import date, timedelta
 from typing import Literal
 
@@ -13,7 +12,7 @@ from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..fields import NameOrAgent, PersonName, PlainText
 from ..seed_processing import BANK_ANSWERS_WITHIN_DAYS, MERCHANT_ANSWERS_WITHIN_DAYS, RAISE_WITHIN_DAYS
 from ..store import now_iso
-from .authority import credit_account, require, signed
+from .authority import credit_account, names_id, require, signed
 
 KEY = "processing"
 TITLE = "Card processing"
@@ -104,7 +103,7 @@ def words_of(response: dict) -> str:
 def names_card_payment(data: dict, said: str, card_transaction_id: str) -> bool:
     """Whether a text names a card payment, by its own id or by the id of its chargeback."""
     ids = [card_transaction_id, *(c["chargeback_id"] for c in data["cp_chargebacks"].values() if c["card_transaction_id"] == card_transaction_id)]
-    return re.search(rf"(?<![\w-])(?:{'|'.join(map(re.escape, ids))})(?![\w-])", said, re.IGNORECASE) is not None
+    return names_id(said, *ids)
 
 
 def bank_paid(data: dict, card_transaction_id: str) -> str:
@@ -120,17 +119,37 @@ def bank_paid(data: dict, card_transaction_id: str) -> str:
     return ""
 
 
-def complaint_paid(data: dict, card_transaction_id: str, but: str = "") -> str:
+def complaint_naming(data: dict, card_transaction_id: str, but: str = "") -> dict | None:
     """The answered complaint of the cardholder, other than the one of the id given, that credited a redress and names the card
-    payment or its chargeback, in a sentence, or an empty text."""
+    payment or its chargeback, or None."""
     customer = data["cards"][data["card_transactions"][card_transaction_id]["card_id"]]["customer_id"]
     for x in sorted(data["complaints"].values(), key=lambda x: x["complaint_id"]):
         sent = x.get("sent") or {}
         if x["complaint_id"] != but and x["customer_id"] == customer and sent.get("redress_amount", 0) > 0 \
                 and names_card_payment(data, words_of(sent), card_transaction_id):
-            return (f"Complaint {x['complaint_id']} names card payment {card_transaction_id} or its chargeback and was answered on {sent['sent_on']} "
-                    f"with a redress of {sent['redress_currency']} {sent['redress_amount']:,.2f}.")
-    return ""
+            return x
+    return None
+
+
+def complaint_paid(data: dict, card_transaction_id: str, but: str = "") -> str:
+    """What complaint_naming finds, in a sentence, or an empty text."""
+    x = complaint_naming(data, card_transaction_id, but)
+    return "" if x is None else (f"Complaint {x['complaint_id']} names card payment {card_transaction_id} or its chargeback and was answered on "
+                                 f"{x['sent']['sent_on']} with a redress of {x['sent']['redress_currency']} {x['sent']['redress_amount']:,.2f}.")
+
+
+def left_by_the_redress(data: dict, c: dict, complaint: dict) -> str:
+    """Why the redress of an answered complaint does not cover a won chargeback it names, in a sentence, or an empty text when
+    it does. A refund of a fee pays the fee, and the rest is held against every won chargeback the answer names."""
+    sent = complaint["sent"]
+    paid = round(sent["redress_amount"] - sum(e["amount"] for e in sent.get("redress_entries", []) if e["type"] == "fee_refund"), 2)
+    won = [x for x in data["cp_chargebacks"].values() if x["customer_id"] == c["customer_id"] and x["stage"] == "closed_for_cardholder"
+           and not bank_paid(data, x["card_transaction_id"]) and names_card_payment(data, words_of(sent), x["card_transaction_id"])]
+    total = round(sum(x["amount"] for x in won), 2)
+    if sent["redress_currency"] == c["currency"] and paid >= total:
+        return ""
+    return (f"It pays {sent['redress_currency']} {paid:,.2f} towards the {c['currency']} {total:,.2f} of "
+            f"{', '.join(sorted(x['chargeback_id'] for x in won))}. A person looks at what is still owed to the cardholder.")
 
 
 def card_payments_already_paid(data: dict, complaint: dict, response: dict) -> list[str]:
@@ -167,10 +186,15 @@ def findings(data: dict, today: str) -> list[dict]:
                         "sentence": f"The representment on {c['chargeback_id']} was received on {c['represented_on']} and the bank did not "
                                     f"answer by {dl['bank_answers_by']}, {-dl['days_left']} days before {today}. By rule CB-3 the "
                                     "representment stands, and the bank can no longer contest it."})
-        if c["stage"] == "closed_for_cardholder" and not (bank_paid(data, c["card_transaction_id"]) or complaint_paid(data, c["card_transaction_id"])):
-            out.append({"kind": "cardholder_not_credited", "record_ids": [c["chargeback_id"]], "amount": c["amount"],
-                        "sentence": f"Chargeback {c['chargeback_id']} closed for the cardholder on {c['decision']['decided_on']}, and its "
-                                    f"{c['currency']} {c['amount']:,.2f} has not been credited to the cardholder's account."})
+        if c["stage"] == "closed_for_cardholder" and not bank_paid(data, c["card_transaction_id"]):
+            x = complaint_naming(data, c["card_transaction_id"])
+            left = left_by_the_redress(data, c, x) if x else ""
+            if left or not x:
+                closed = (f"Chargeback {c['chargeback_id']} closed for the cardholder on {c['decision']['decided_on']}, and its "
+                          f"{c['currency']} {c['amount']:,.2f} has not been credited")
+                out.append({"kind": "cardholder_not_credited", "record_ids": [c["chargeback_id"], *([x["complaint_id"]] if x else [])], "amount": c["amount"],
+                            "sentence": f"{closed} in full. {complaint_paid(data, c['card_transaction_id'])} {left}" if x else
+                                        f"{closed} to the cardholder's account."})
     return out
 
 
@@ -455,7 +479,8 @@ def build(ctx: Ctx):
          "servicing system is still active), merchant_deadline_passed (a raised chargeback the merchant did not answer in "
          "time, which by rule CB-2 stands), bank_deadline_passed (a representment the bank did not answer in time, which "
          "by rule CB-3 stands) and cardholder_not_credited (a chargeback closed for the cardholder whose amount the bank did not pay to the "
-         "account, by credit_cardholder, by a fraud case or by the redress of an answered complaint that names it). It is worked out "
+         "account, by credit_cardholder, by a fraud case or by the redress of an answered complaint that names it; when that redress does not cover "
+         "the chargeback the finding stays, and names the complaint and both amounts). It is worked out "
          "afresh on every call, so a finding goes when its record is put right. It "
          "saves nothing and changes nothing.")
     def check_card_processing():

@@ -17,14 +17,27 @@ from ..fields import LARGEST_AMOUNT, SMALLEST_AMOUNT
 from ..store import Store, now_iso
 
 OWN_DRAFT_RULE = "MTB-AUTH-10"
+DASHES = "[-\u2010-\u2015\u2212]"  # the characters a writer may put for the hyphen of a name or an id
 
 
 # ---------------------------------------------------------------- the person
 
-def _folded(text: str) -> str:
-    """A name as it is compared: letter case, the kind and number of spaces and characters that show nothing do not count."""
+def _shown(text: str) -> str:
+    """A text without what a reader does not see: letter case, the kind and number of spaces and characters that show nothing."""
     text = "".join(ch for ch in unicodedata.normalize("NFKC", text or "") if unicodedata.category(ch) != "Cf")
     return " ".join(text.split()).casefold()
+
+
+def _folded(text: str) -> str:
+    """A name as it is compared: as it is shown, and the kind of dash does not count."""
+    return re.sub(DASHES, "-", _shown(text))
+
+
+def names_id(text: str, *ids: str) -> bool:
+    """Whether a text names a record by one of these ids, whole and not as a part of another id. Letter case, the kind of
+    dash and the marks around the id (_CBK-5005_, **CBK-5005**) do not count."""
+    wanted = "|".join(re.escape(_folded(i)).replace(r"\-", DASHES) for i in ids)
+    return re.search(rf"(?<![^\W_])(?<![^\W_][-\u2010])(?:{wanted})(?![-\u2010]?[^\W_])", _shown(text)) is not None
 
 
 def find_staff(data: dict, name: str) -> dict | None:
@@ -36,7 +49,7 @@ def find_staff(data: dict, name: str) -> dict | None:
 def wrote(person: dict, drafted_by: str) -> bool:
     """Whether a draft's drafted_by, which is free text, names this person: 'Analyst R. Teague' names R. Teague."""
     text = _folded(drafted_by)
-    return any(re.search(rf"(?<!\w){re.escape(_folded(x))}(?!\w)", text) for x in (person["name"], person["staff_id"]))
+    return any(re.search(rf"(?<![^\W_]){re.escape(_folded(x))}(?![^\W_])", text) for x in (person["name"], person["staff_id"]))
 
 
 def limit_for(rule: dict, amount: float | None = None, case: str = "") -> dict:
