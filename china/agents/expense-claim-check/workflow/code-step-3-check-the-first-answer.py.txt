@@ -34,7 +34,8 @@ WAS = "你的回答是："
 NO_ANSWER = "你上一次没有写出回答。请完成这项任务：读取所需的记录，然后把回答写出来。只给出一个 JSON 对象，不要写其他内容。"
 REPAIR = ("请重新给出完整的、改正后的 JSON 对象，结构与之前相同。只改动上述问题所指的部分，其余保持原样。原文引用被退回的，"
           "请用工具重新读取该记录，逐字照抄原文。有文字未被引用的，请读取该文字并增加一条引用它的发现。缺少某一行判断的，"
-          "请为该行增加一项判断。所选类别与申报类别不同、或系统列出的可能不一致之处未标出的，请把该行标为需关注。"
+          "请为该行增加一项判断。行号被退回的，请只写一个行号的数字，例如 1；发现涉及两行的，请写成两条；发现与任何一行都无关的，请写“无”。"
+          "所选类别与申报类别不同、或系统列出的可能不一致之处未标出的，请把该行标为需关注。"
           "数字、编号或表示决定、建议的用语被退回的，请从你的说明中删去。只给出该对象，不要写其他内容。")
 
 
@@ -306,10 +307,9 @@ def _coverage_faults(case, quoted):
 
 
 def _line_of(value):
-    """A line number as the answer gives it: 1, "1", "第1行"; or 无. Anything else is given back as written."""
+    """A line number as the answer gives it: 1 or "1". Anything else, 无 among it, is given back as written."""
     text = _plain(value)
-    found = re.fullmatch(r"第?(\d+)行?", text)
-    return int(found.group(1)) if found else text
+    return int(text) if re.fullmatch(r"[1-9][0-9]{0,2}", text) else text
 
 
 def _pick_faults(case, picks, findings):
