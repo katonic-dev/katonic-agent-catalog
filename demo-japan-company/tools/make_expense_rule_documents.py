@@ -3,8 +3,8 @@
     python tools/make_expense_rule_documents.py           write japan/library/expense-rules/
     python tools/make_expense_rule_documents.py --check   write nothing; exit 1 if a document differs
 
-The rules SSK-1 to SSK-8 are held by the finance system of demo-japan-company (japan_company/seed_finance.py). The same
-rules are written here as one Markdown file for each rule, for a knowledge source a person can search. So the documents
+The rules SSK-1 to SSK-8 and the procedures SST-1 to SST-4 are held by the finance system of demo-japan-company
+(japan_company/seed_finance.py). They are written here as one Markdown file for each rule and one for the procedures, for a knowledge source a person can search. So the documents
 cannot drift from the records: change the seed and run the script.
 """
 import sys
@@ -15,7 +15,7 @@ SERVICE = HERE.parent
 sys.path.insert(0, str(SERVICE))
 
 from japan_company.seed_common import yen  # noqa: E402
-from japan_company.seed_finance import CATEGORIES, GRADES, RULES, UNITS  # noqa: E402
+from japan_company.seed_finance import CATEGORIES, GRADES, PROCEDURES, RULES, UNITS  # noqa: E402
 
 OUT = SERVICE.parent / "japan" / "library" / "expense-rules"
 NOTICE = ("> 湊葉グループは架空の企業グループで、この文書も模擬データです。実在の会社、規程、法令、機関を述べたものではありません。"
@@ -60,26 +60,43 @@ def document(r: dict) -> str:
     return "\n".join(lines)
 
 
+PROCEDURES_FILE = "procedure.md"
+
+
+def procedures() -> str:
+    """The procedures (経費精算手続), all on one page: who approves, returns, settles and reverses."""
+    lines = ["# 経費精算手続 SST-1 から SST-4（架空）", "",
+             "湊葉グループ（架空）の経費精算の手続です。経費精算申請の承認、差戻し、精算、精算の取消をだれがどの条件で行うかを定めます。",
+             "", NOTICE]
+    for r in PROCEDURES:
+        lines += ["", f"**{r['id']} {r['title']}。** {r['says']}"]
+    lines += ["", "経理システムはこの手続に反する承認、差戻し、精算、取消を断り、理由を示します。断ったときは何も変更しません。", ""]
+    return "\n".join(lines)
+
+
 def index() -> str:
     lines = ["# 経費精算規程（架空）", "",
              "**In English.** The expense rules of Minatoba Group, a simulated manufacturing and trading group in Japan: "
              "eight rules, SSK-1 to SSK-8, on a receipt for every line, the particulars of a qualified invoice, the line's "
              "amount against the receipt, the claim window, the limits by category and grade, a receipt claimed twice, the "
-             "settlement of an advance and the approval levels. The finance system holds the same records and measures a "
+             "settlement of an advance and the approval levels, and the procedures SST-1 to SST-4 on who approves, returns, "
+             "settles and reverses. The finance system holds the same records and measures a "
              "claim against them. These documents are written from those records by "
              "`demo-japan-company/tools/make_expense_rule_documents.py`. Nothing here describes a real company, rule or law.",
              "",
-             "湊葉グループ（架空）の経費精算規程を、条ごとに一つのファイルにしたものです。経理システムは同じ記録を保存し、"
+             "湊葉グループ（架空）の経費精算規程を条ごとに一つのファイルに、経費精算手続を一つのファイルにまとめたものです。経理システムは同じ記録を保存し、"
              "それに照らして経費精算申請を照合します。これらのファイルは `demo-japan-company/tools/make_expense_rule_documents.py` が"
              "その記録から書き出しており、人が調べるための知識ソースとして使えます。", "",
              "| 条 | ファイル |", "|---|---|"]
     lines += [f"| {r['id']} {r['title']} | [{file_name(r)}]({file_name(r)}) |" for r in RULES]
+    lines.append(f"| SST-1 から SST-4 経費精算手続 | [{PROCEDURES_FILE}]({PROCEDURES_FILE}) |")
     return "\n".join(lines + [""])
 
 
 def wanted() -> dict:
     out = {OUT / "README.md": index()}
     out.update({OUT / file_name(r): document(r) for r in RULES})
+    out[OUT / PROCEDURES_FILE] = procedures()
     return out
 
 

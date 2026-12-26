@@ -1,11 +1,13 @@
-"""Write the company's after-sales rules (アフターサービス規程) of the japan pack as documents, from the service system's own records.
+"""Write the company's after-sales rules (アフターサービス規程) and procedures (アフターサービス手続) of the japan pack as
+documents, from the service system's own records.
 
     python tools/make_service_rule_documents.py           write japan/library/service-rules/
     python tools/make_service_rule_documents.py --check   write nothing; exit 1 if a document differs
 
-The rules ASK-1 to ASK-8 are held by the service system of demo-japan-company (japan_company/seed_service.py). The same
-rules are written here as one Markdown file for each rule, for a knowledge source a person can search. So the documents
-cannot drift from the records: change the seed and run the script.
+The rules ASK-1 to ASK-8 and the procedures AST-1 to AST-5 are held by the service system of demo-japan-company
+(japan_company/seed_service.py). They are written here as one Markdown file for each rule and one for the procedures,
+for a knowledge source a person can search. So the documents cannot drift from the records: change the seed and run the
+script.
 """
 import sys
 from pathlib import Path
@@ -15,7 +17,7 @@ SERVICE = HERE.parent
 sys.path.insert(0, str(SERVICE))
 
 from japan_company.seed_common import yen  # noqa: E402
-from japan_company.seed_service import CATEGORIES, GRADES, RULES  # noqa: E402
+from japan_company.seed_service import CATEGORIES, GRADES, PROCEDURES, RULES  # noqa: E402
 
 OUT = SERVICE.parent / "japan" / "library" / "service-rules"
 NOTICE = ("> 湊葉グループは架空の企業グループであり、この文書も模擬データです。実在の会社、規程、法令または機関を示すものでは"
@@ -45,26 +47,43 @@ def document(r: dict) -> str:
     return "\n".join(lines)
 
 
+PROCEDURES_FILE = "procedure.md"
+
+
+def procedures() -> str:
+    """The procedures (アフターサービス手続), all on one page: who replies, decides, arranges a visit and closes."""
+    lines = ["# アフターサービス手続 AST-1 から AST-5（架空）", "",
+             "湊葉グループ（架空）のアフターサービスの手続です。お客様への返信、対応の決定、訪問の手配、問い合わせの完了を、だれが"
+             "どの条件で行うかを定めます。", "", NOTICE]
+    for r in PROCEDURES:
+        lines += ["", f"**{r['id']} {r['title']}。** {r['says']}"]
+    return "\n".join(lines + ["", "アフターサービスシステムは、この手続に反するものを断り、理由を示します。断ったときは何も変更しません。", ""])
+
+
 def index() -> str:
     lines = ["# アフターサービス規程（架空）", "",
              "**In English.** The after-sales rules of Minatoba Group, a simulated manufacturing and trading group in Japan: eight "
              "rules, ASK-1 to ASK-8, on the warranty by kind of product, damage from misuse, the return window, who bears "
              "the shipping, the time to arrange a visit by maintenance class, the ceiling of compensation, when a ticket "
-             "goes to the support supervisor and the deadline of the first answer. The service system holds the same "
+             "goes to the support supervisor and the deadline of the first answer, and the procedures AST-1 to AST-5 on who "
+             "replies, decides, arranges a visit and closes a ticket. The service system holds the same "
              "records and measures a ticket against them. These documents are written from those records by "
              "`demo-japan-company/tools/make_service_rule_documents.py`. Nothing here describes a real company, rule or law.", "",
-             "湊葉グループ（架空）のアフターサービス規程を、1条ごとに1つの文書にしたものです。アフターサービスシステムが同じ"
+             "湊葉グループ（架空）のアフターサービス規程を、1条ごとに1つの文書にしたものです。アフターサービス手続は1つの文書に"
+             "まとめています。アフターサービスシステムが同じ"
              "記録を保持し、それに基づいて問い合わせを照合します。これらの文書は "
              "`demo-japan-company/tools/make_service_rule_documents.py` がその記録から書き出したもので、ナレッジソースとして"
              "人が調べるのに使えます。", "",
              "| 条 | 文書 |", "|---|---|"]
     lines += [f"| {r['id']} {r['title']} | [{file_name(r)}]({file_name(r)}) |" for r in RULES]
+    lines.append(f"| AST-1 から AST-5 アフターサービス手続 | [{PROCEDURES_FILE}]({PROCEDURES_FILE}) |")
     return "\n".join(lines + [""])
 
 
 def wanted() -> dict:
     out = {OUT / "README.md": index()}
     out.update({OUT / file_name(r): document(r) for r in RULES})
+    out[OUT / PROCEDURES_FILE] = procedures()
     return out
 
 

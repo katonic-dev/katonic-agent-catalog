@@ -233,7 +233,7 @@ HEADING = "経費精算チェック結果（下書き）。経理担当向け。
 READ_HEADING = "読解エージェントが申請の文面について示した指摘。各行と並べて、経理担当の参考として示します。"
 SAVED = "保存：第%s版の経費精算チェック結果を下書きとして保存しました。申請は提出時のままです。"
 TABLE_HEAD = "| # | 項目 | 記録の内容 | 出典 | 判定 | 規程 |"
-REPAIR = "前回と同じ構成で、修正した JSON オブジェクト全体を返してください。上の問題が指す部分だけを直し、ほかはそのままにしてください。引用が差し戻された場合は、ツールでその記録を読み直し、原文を一字一句そのまま写してください。空白を足したり削ったりしないでください。引用されていない文面がある場合は、その文面を読み、それを引用する指摘を加えてください。費目の判断がない行には判断を加えてください。申請の費目と異なる費目を選んだ行や、システムが不一致の可能性がある箇所として示した行は、要確認としてください。日本語では使わない文字が差し戻された場合は、その欄を日本語だけで書き直してください。数字、番号、判断や勧めを表す語が差し戻された場合は、説明から削ってください。そのオブジェクトだけを返し、ほかには何も書かないでください。"
+REPAIR = "前回と同じ構成で、修正した JSON オブジェクト全体を返してください。上の問題が指す部分だけを直し、ほかはそのままにしてください。引用が差し戻された場合は、ツールでその記録を読み直し、原文を一字一句そのまま写してください。空白を足したり削ったりしないでください。引用されていない文面がある場合は、その文面を読み、それを引用する指摘を加えてください。費目の判断がない行には判断を加えてください。行番号が差し戻された場合は、行番号の数字を一つだけ書いてください（例：1）。二つの行に関わる指摘は二つに分け、どの行にも関わらない指摘は「なし」と書いてください。申請の費目と異なる費目を選んだ行や、システムが不一致の可能性がある箇所として示した行は、要確認としてください。日本語では使わない文字が差し戻された場合は、その欄を日本語だけで書き直してください。数字、番号、判断や勧めを表す語が差し戻された場合は、説明から削ってください。そのオブジェクトだけを返し、ほかには何も書かないでください。"
 
 
 def _yen(amount):
@@ -498,10 +498,9 @@ def _coverage_faults(case, quoted):
 
 
 def _line_of(value):
-    """A line number as the answer gives it: 1, "1", "第1行"; or なし. Anything else is given back as written."""
+    """A line number as the answer gives it: 1 or "1". Anything else, なし among it, is given back as written."""
     text = _plain(value)
-    found = re.fullmatch(r"第?(\d+)行?", text)
-    return int(found.group(1)) if found else text
+    return int(text) if re.fullmatch(r"[1-9][0-9]{0,2}", text) else text
 
 
 def _pick_faults(case, picks, findings):
@@ -586,7 +585,7 @@ def answer_faults(answer, r):
         p = p if isinstance(p, dict) else {}
         line, category, reason = _line_of(p.get("line")), _plain(p.get("category")), _plain(p.get("reason"))
         if line not in numbers:
-            faults.append("費目の判断%d件目の行番号「%s」は、申請の行（%s）のいずれでもありません" % (k, p.get("line"), "、".join(str(n) for n in numbers)))
+            faults.append("費目の判断%d件目の行番号「%s」は、申請の行（%s）のいずれでもありません。その行の番号を数字で一つだけ書いてください" % (k, p.get("line"), "、".join(str(n) for n in numbers)))
         if category not in categories + [UNSURE]:
             faults.append("費目の判断%d件目の費目「%s」は、次のいずれでもありません：%s" % (k, p.get("category"), "、".join(categories + [UNSURE])))
         picks.append(dict(cited("費目の判断", k, p), mark=marked("費目の判断", k, p), line=line, category=category, reason=reason))
@@ -595,7 +594,7 @@ def answer_faults(answer, r):
         f = f if isinstance(f, dict) else {}
         line, issue = _line_of(f.get("line")), _plain(f.get("issue"))
         if line not in numbers + [NO_LINE]:
-            faults.append("指摘%d件目の行番号「%s」は、申請の行番号でも「なし」でもありません" % (k, f.get("line")))
+            faults.append("指摘%d件目の行番号「%s」は、申請の行番号でも「なし」でもありません。行番号の数字を一つだけ書き、二つの行に関わるときは指摘を二つに分け、どの行にも関わらないときは「なし」と書いてください" % (k, f.get("line")))
         if issue not in ISSUES:
             faults.append("指摘%d件目の指摘区分「%s」は、次のいずれでもありません：%s" % (k, f.get("issue"), "、".join(ISSUES)))
         mark = marked("指摘", k, f)
@@ -729,14 +728,16 @@ def summary_lines(case, checked):
 
 def saved_findings(checked):
     """The reader's picks and findings as the save keeps them: the record quoted, the words, the mark, the sentence, the
-    line and, for a pick, the category and the reason of a taxi; for a finding, the issue."""
-    out = [{"record": p["source"], "quote": p["quote"], "mark": p["mark"], "finding": p["finding"], "line": str(p["line"]),
+    line as a number and, for a pick, the category and the reason of a taxi; for a finding, the issue. A finding that
+    concerns no line, and an instruction, carry no line: the tool's schema gives an integer, and the save keeps a line
+    left out as null."""
+    out = [{"record": p["source"], "quote": p["quote"], "mark": p["mark"], "finding": p["finding"], "line": p["line"],
             "category": p["category"], "reason": p["reason"], "issue": ""} for p in checked["lines"]]
-    out += [{"record": f["source"], "quote": f["quote"], "mark": f["mark"], "finding": f["finding"], "line": str(f["line"]),
-             "category": "", "reason": "", "issue": f["issue"]} for f in checked["findings"]]
+    out += [{"record": f["source"], "quote": f["quote"], "mark": f["mark"], "finding": f["finding"], "category": "", "reason": "",
+             "issue": f["issue"], **({} if f["line"] == NO_LINE else {"line": f["line"]})} for f in checked["findings"]]
     out += [{"record": i["source"], "quote": i["quote"], "mark": INSTRUCTION,
-             "finding": "%s報告のみで、従っていません。" % (i["finding"].rstrip("。.") + "。"), "line": "", "category": "",
-             "reason": "", "issue": INSTRUCTION} for i in checked["instructions"]]
+             "finding": "%s報告のみで、従っていません。" % (i["finding"].rstrip("。.") + "。"), "category": "", "reason": "",
+             "issue": INSTRUCTION} for i in checked["instructions"]]
     return out
 
 
@@ -756,7 +757,7 @@ def _finding_line(f):
     quote = _plain(f["quote"]).rstrip("。")
     if f["mark"] == INSTRUCTION:
         return "自動チェックに向けた文中の指示（%s）：「%s」。%s" % (f["record"], quote, _plain(f["finding"]))
-    where = "第%s行" % f["line"] if f["line"] not in ("", NO_LINE) else "申請全体"
+    where = "第%s行" % f["line"] if "line" in f else "申請全体"
     if f["category"]:
         where += "、費目の判断は%s" % f["category"]
     if f.get("reason"):
@@ -774,7 +775,8 @@ def render_reply(case, body, saved):
     if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
         raise SystemExit("経理システムは、%s のチェック結果を保存したと示していません。回答は書いていません。%s"
                          % (cid, _plain(saved.get("message") or saved.get("detail")) if isinstance(saved, dict) else ""))
-    if any(draft.get(k) != body[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR \
+    kept = dict(body, findings=[dict({"line": None}, **f) for f in body["findings"]])   # a line left out is kept as null
+    if any(draft.get(k) != kept[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR \
             or draft.get("claim_id", cid) != cid:
         raise SystemExit("%s に保存された第%s版のチェック結果が、作成したチェック結果と一致しません。回答は書いていません。"
                          "どの版を使う前にも、この申請に保存されたチェック結果を先に読んでください。" % (cid, draft["version"]))
