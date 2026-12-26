@@ -8,7 +8,6 @@ import pytest
 from change_helpers import BLANKS, company_on, held, made, refused, word_problems
 from conftest import H
 from taiwan_company.seed import build_all
-from taiwan_company.systems.finance import MOST_LINES, line_numbers
 
 DATES = ["2026-12-25", "2026-12-31", "2027-01-01", "2027-01-31", "2027-02-28", "2027-04-01", "2027-08-15", "2027-12-31",
          "2028-01-01", "2028-02-29", "2028-03-01", "2028-04-02", "2028-09-30", "2028-12-31"]
@@ -37,7 +36,7 @@ def reviewed(client, ident, findings=None) -> int:
     return made(client, path(ident, "reviews"), body)["draft"]["version"]
 
 
-def finding(ident, mark="需關注", line="1", category=""):
+def finding(ident, mark="需關注", line=1, category=""):
     return {"record": ident, "quote": "餐費", "mark": mark, "finding": "類別待核對。", "line": line, "category": category}
 
 
@@ -134,96 +133,93 @@ def test_a_category_the_named_review_doubts_blocks_the_approval(client, store):
 
 
 @pytest.mark.parametrize("line, category, blocks", [
-    ("1", "交際費", True), ("第1行", " 交際費。", True), ("０1", "交際費", True), ("1、2", "住宿費", True),
-    ("1 次數不符", "交際費", True), ("1 圓山飯店住宿", "交際費", True), ("1日餐費", "交際費", True), ("第1行，2 次數不符", "交際費", True),
-    ("第2行，1 次搭乘", "交際費", False), ("1次", "交際費", False),
-    ("（1）新臺幣 4,800 元", "交際費", True), ("新臺幣 4,800 元（1）", "交際費", True), ("（1）2 晚住宿", "交際費", True),
-    ("新臺幣 4,800 元", "交際費", False), ("第2行（1）", "交際費", False), ("2 晚餐（1人）", "交際費", False),
-    ("第一行", "交際費", True), ("一", "交際費", True), ("第二、一行", "交際費", True), ("第一行和第二行", "交際費", True),
-    ("第十一行", "交際費", False), ("第二十行", "交際費", False), ("第二行", "交際費", False), ("那一行", "交際費", False),
-    ("一" * 5000, "交際費", False),
-    ("1", "交通費", False), ("1", "無法判斷", False), ("1", "", False), ("無", "交際費", False), ("", "交際費", False),
-    ("11", "交際費", False), ("9" * 5000, "交際費", False)])
+    (1, "交際費", True), ("1", " 交際費。", True), (1, "交通費", False), (1, "無法判斷", False), (1, "", False),
+    (None, "交際費", False), ("無", "交際費", False), ("", "交際費", False)])
 def test_a_finding_blocks_only_when_it_names_the_line_and_another_category(client, line, category, blocks):
     reviewed(client, "FYD-5106", [finding("FYD-5106", "無需提示", line, category)])
     r = client.post(path("FYD-5106", "decision"), json=decision("RNE-1000"), headers=H)
     assert r.status_code == (409 if blocks else 200), r.text
 
 
-@pytest.mark.parametrize("text, lines", [
-    ("第1行（住宿費，2晚）", "1"), ("第2行（通訊費，1月）", "2"), ("第1行(交通費)、第3行(通訊費，2次)", "1 3"), ("住宿費（第1行）", "1"),
-    ("第1行 住宿費 2晚", "1"), ("第1行，2 晚", "1"), ("1 晚餐", "1"), ("第2行，1-3晚", "2"), ("第二行，十一月三日", "2"),
-    ("第2行，11月3日", "2"), ("第3行，1,002元", "3"), ("FYD-5103 第2行", "2"), ("無", ""), ("2晚", ""),
-    ("第一或第二行", "1 2"), ("1或3", "1 3"), ("第一行或三", "1 3"),
-    ("1-3", "1 2 3"), ("1～3", "1 2 3"), ("1–3", "1 2 3"), ("第1行至第3行", "1 2 3"), ("第一至三行", "1 2 3"),
-    ("第一行到第三行", "1 2 3"), ("第1、3-5行", "1 3 4 5"), ("3-1", "1 3"), ("第九至十一行", "9 10 11"),
-    # A unit after a blank, with text after it.
-    ("第1行，2 晚住宿", "1"), ("第1行 1-3 晚住宿", "1"), ("第1行 3 天 2 夜住宿", "1"), ("第3行 2 次搭乘", "3"), ("第3行 2 個月通訊費", "3"),
-    ("第3行 2 月費用", "3"), ("第3行 2 元手續費", "3"), ("第一行，二 晚住宿", "1"),
-    # Dates.
-    ("第1行，2026-11-02 入住", "1"), ("第1行，2026/11/02 入住", "1"), ("第1行，2026.11.2入住", "1"), ("第1行，2026/11 月結", "1"),
-    ("第1行，115/11/02 入住", "1"), ("第1行，2026-11-02至2026-11-03", "1"), ("第1行，2026-11-02至04", "1"),
-    ("第1行 11 月 2 日入住", "1"), ("第1行 11 月 2 日本地交通", "1"),
-    ("第1行 2026 年 11 月 2 日入住", "1"), ("第1行 11 月 2、3 日入住", "1"), ("第1行 11月2號入住", "1"), ("2026-11-02 第2行", "2"),
-    # Amounts.
-    ("第3行 2,600 元住宿", "3"), ("第3行 2,600", "3"), ("第3行 1,002.50元", "3"), ("第3行 新臺幣1,002", "3"), ("第3行 新台幣 2 元", "3"),
-    ("第3行 NT$1,002", "3"), ("第3行 NT$ 2", "3"), ("第3行 ＮＴ＄２", "3"), ("第3行 新臺幣1-2", "3"), ("第3行 新臺幣500至2,600", "3"), ("第3行 1.5 萬元", "3"),
-    ("新臺幣1,002 第2行", "2"), ("第1,2行，2,600元", "1 2"),
-    # What still names a line: a word for what the line is about after a blank, a list, a range, and a figure of its own.
-    ("1 晚餐、2 日用品", "1 2"), ("1 日支費", "1"), ("1 月租車位", "1"), ("2 年費", "2"), ("2 個人交通費", "2"), ("1-2 晚餐", "1 2"),
-    ("1,2,3", "1 2 3"), ("1, 2", "1 2"), ("1/2", "1 2"), ("1.2", "1 2"), ("1.住宿費 2.交通費", "1 2"),
-    ("第1、2行 2 晚住宿", "1 2"), ("第1行 2 晚住宿，第3行 2 次搭乘", "1 3"), ("2026-11-02 第1至3行", "1 2 3"), ("第 2 行", "2"),
-    ("12", "12"), ("第2行/第3行", "2 3"),
-    # A figure whose unit may open a word is a line number, whatever the word is.
-    ("1 次數不符", "1"), ("1 晚數不符", "1"), ("1 天數不符", "1"), ("1 圓山飯店住宿", "1"), ("1 日餐費", "1"), ("1、2 次數不符", "1 2"),
-    ("1-3 次數不符", "1 2 3"), ("1次數不符", "1"), ("1日用品", "1"), ("1個人交通費", "1"), ("1 百元商店", "1"), ("一 次數不符", "1"),
-    ("1 行李費，2 次數不符", "1 2"), ("1 手續費 美金 2 交通費", "1 2"), ("1 住宿費 2 晚住宿", "1 2"), ("1 次數不符 第2行", "1 2"),
-    ("第1行、2 次數不符", "1 2"), ("第1行和2 次數不符", "1 2"), ("第1行至3 次數不符", "1 2 3"), ("第1行 住宿費，2 次數不符", "1 2"),
-    ("第1行 住宿費 2 日用品", "1 2"), ("第1行，2 晚餐", "1 2"), ("第1行，2日期不符", "1 2"),
-    ("（住宿）一 次數不符", "1"), ("1 次數不符（見第3行）", "1 3"), ("（第1行）2 晚住宿", "1 2"),
-    # It is none right after a line named as 第1行, and none anywhere when nothing follows the unit.
-    ("第1行，2 次數不符", "1"), ("第1行：2 晚住宿", "1"), ("第 1 行，2 晚住宿", "1"), ("第1至2行 3 晚住宿", "1 2"), ("第3行 3天2夜住宿", "3"),
-    ("第1行 2026年11月2日入住", "1"), ("第3行 1.5 萬元住宿", "3"), ("住宿費（第1行，2 晚住宿）", "1"), ("1 住宿費，2晚", "1"),
-    ("1 住宿費 2 晚", "1"), ("1 通訊費 3個月", "1"), ("1 住宿費 3天2夜", "1"), ("1 晚餐（3人）", "1"),
-    # Figures in brackets name lines unless a line is named as 第1行 outside them.
-    ("（1）新臺幣 4,800 元", "1"), ("新臺幣 4,800 元（1）", "1"), ("(1) NT$ 4,800", "1"), ("（1）2 晚住宿", "1 2"), ("2 晚住宿（1）", "1 2"),
-    ("（1）2026-11-02 入住", "1"), ("2 晚（1）", "1"), ("（1、2）3 晚", "1 2"), ("（1）至（3）", "1 2 3"), ("（一）2 晚", "1"), ("⑴ 2,600元", "1"),
-    ("1（2）", "1 2"), ("1 住宿費（2 晚住宿）", "1 2"), ("第1行（2）", "1"), ("第1行（2 次數不符）", "1"), ("第一行（二）", "1"),
-    # A count with its unit in brackets, a date or an amount there is none.
-    ("1（2晚）", "1"), ("（1）（3人）", "1"), ("1 機票（2 張）", "1"), ("1 晚餐（2-3人）", "1"), ("1 住宿費（2,600元）", "1"),
-    ("1 住宿費（NT$ 2,600）", "1"), ("1 住宿費（2026-11-02）", "1"), ("（2晚）", ""), ("1 晚餐（3 人事費用）", "1 3"),
-    # An amount with a blank after the currency.
-    ("新臺幣 4,800 元", ""), ("新臺幣 4,800", ""), ("新臺幣 4,800 元住宿", ""), ("新臺幣 2 元", ""), ("1 住宿費 NT$ 4,800 元", "1"),
-    ("美金 2 交通費", "2"), ("新臺幣 2 元件費", "2"),
-    # A full-width comma and a dash between blanks part two figures.
-    ("NT$ 2，2026-11-02", "2"), ("NT$2,2026-11-02", ""), ("1，200元", "1"), ("1,200元", ""), ("1 - 2晚", "1"), ("2026-11-02 - 1", "1"),
-    ("1-11月2日", "1"), ("1-2026年11月2日", "1"), ("1,115/11/02", "1"), ("5-第1行至第3行", "1 2 3 5"), ("一/二", "1 2"), ("行號：一", "1")])
-def test_the_line_of_a_finding_gives_its_line_numbers_only(text, lines):
-    assert line_numbers(text) == set(lines.split())
+@pytest.mark.parametrize("line, kept", [
+    (1, 1), (2, 2), ("1", 1), (" 2\u00a0", 2), (None, None), ("無", None), *((blank, None) for blank in BLANKS)])
+def test_the_line_of_a_finding_is_kept_as_a_number_or_as_nothing(client, line, kept):
+    reviewed(client, "FYD-5101", [finding("FYD-5101", line=line)])
+    held_line = read(client, path("FYD-5101", "reviews"))["items"][0]["findings"][0]["line"]
+    assert held_line == kept and type(held_line) is type(kept)
 
 
-def test_a_range_ends_at_the_most_lines_a_claim_can_be_asked_about():
-    assert len(line_numbers("1-" + "9" * 5000)) <= MOST_LINES + 1
+def test_a_finding_without_a_line_concerns_no_line(client):
+    left_out = {k: v for k, v in finding("FYD-5101").items() if k != "line"}
+    reviewed(client, "FYD-5101", [left_out])
+    assert read(client, path("FYD-5101", "reviews"))["items"][0]["findings"][0]["line"] is None
 
 
-def test_the_label_of_a_line_blocks_that_line_and_a_range_every_line_in_it(client, store):
-    label = read(client, "/finance/claims/FYD-5101/review")["added_by_the_company"]["line_measures"][0]["sentence"].split("報銷金額")[0]
-    assert label.startswith("第1行（住宿費，2晚")
-    made(client, path("FYD-5101", "decision"), decision("RNE-1101", reviewed(client, "FYD-5101", [
-        finding("FYD-5101", "無需提示", label, "住宿費")])))
-    version = reviewed(client, "FYD-5103", [finding("FYD-5103", "無需提示", "1-3", "通訊費")])
-    refused(client, store, path("FYD-5103", "decision"), decision("RNE-1000", version), 409,
-            *(f"判斷第{n}行的類別為通訊費" for n in (1, 2, 3)))
+@pytest.mark.parametrize("line", [
+    "第1行", "第一行", "一", "（第 1 件）", "發票（第 1 張）", "1 住宿費（11/02）", "1、2", "1-2", "1,2", "1行", "無關", "null", "１", "01", "+1", "1.0",
+    "1.5", "0", "-1", "101", "9" * 5000, 0, -1, 1.5, 1.0, 101, 10 ** 40, True, False, [1], [], {"line": 1}, float("nan"), float("inf")])
+def test_any_other_line_is_refused_and_nothing_is_saved(client, store, line):
+    before = held(store)
+    body = {"rows": [{"item": "第1行", "what_the_records_show": "一致。", "mark": "符合制度"}], "proposal": CLEAN,
+            "findings": [finding("FYD-5101"), finding("FYD-5101", line=line)]}
+    r = client.post(path("FYD-5101", "reviews"), content=json.dumps(body), headers={**H, "Content-Type": "application/json"})
+    assert r.status_code == 422 and r.json()["applied"] is False, r.text
+    assert r.json()["detail"].startswith("請求無效，未儲存任何內容。")
+    assert "findings.1.line" in r.json()["detail"] and "行號應為1至100的整數" in r.json()["detail"]
+    assert held(store) == before
 
 
-@pytest.mark.parametrize("line", ["第1行，2 晚住宿", "第1行，2026-11-02 入住", "第1行 11 月 2 日入住", "第1行 新臺幣1,002"])
-def test_nights_dates_and_amounts_beside_a_line_hold_back_no_other_line(client, line):
-    version = reviewed(client, "FYD-5101", [finding("FYD-5101", "無需提示", line, "住宿費")])
-    made(client, path("FYD-5101", "decision"), decision("RNE-1101", version))
+def test_a_line_the_claim_does_not_hold_is_refused_and_nothing_is_saved(client, store):
+    body = {"rows": [{"item": "第1行", "what_the_records_show": "一致。", "mark": "符合制度"}], "proposal": CLEAN}
+    for lines, says in (((3,), "FYD-5101 沒有第3行，明細共2行。未儲存任何內容。"),
+                        ((1, "100", 3, 3), "FYD-5101 沒有第3行和第100行，明細共2行。未儲存任何內容。")):
+        said = refused(client, store, path("FYD-5101", "reviews"),
+                       {**body, "findings": [finding("FYD-5101", line=line) for line in lines]}, 409)
+        assert said == says
+
+
+def test_every_finding_on_a_line_counts_and_holds_back_that_line_only(client, store):
+    doubts = [finding("FYD-5103", "無需提示", 1, "住宿費"), finding("FYD-5103", "無需提示", 1, "通訊費"),
+              finding("FYD-5103", "無需提示", 1, "通訊費"), finding("FYD-5103", "無需提示", 3, "住宿費")]
+    version = reviewed(client, "FYD-5103", doubts)
+    assert refused(client, store, path("FYD-5103", "decision"), decision("RNE-1000", version), 409) == (
+        "第1版審核意見判斷第1行的類別為通訊費，與申報的住宿費不同。第1版審核意見判斷第3行的類別為住宿費，與申報的交通費不同。"
+        "依 FYC-1 不得核准。未變更任何內容。")
+    same = reviewed(client, "FYD-5103", [finding("FYD-5103", "無需提示", 1, "住宿費"), finding("FYD-5103", "無需提示", 3, "交通費")])
+    made(client, path("FYD-5103", "decision"), decision("RNE-1000", same))
+
+
+# ------------------------------------------------------------ a version held in the data whose line is a text
+
+def with_held_line(client, store, ident, line, category="交際費"):
+    version = reviewed(client, ident, [finding(ident), finding(ident, "無需提示", category=category)])
+    store.data["fn_claims"][ident]["review_drafts"][version - 1]["findings"][1]["line"] = line
+    return version
+
+
+@pytest.mark.parametrize("line, blocks", [("1", True), ("無", False), ("", False)])
+def test_a_held_text_that_is_a_number_or_says_no_line_counts_as_that(client, store, line, blocks):
+    version = with_held_line(client, store, "FYD-5106", line)
+    assert read(client, path("FYD-5106", "reviews"))["items"][0]["findings"][1]["line"] == line
+    if blocks:
+        refused(client, store, path("FYD-5106", "decision"), decision("RNE-1000", version, note="同意"), 409, "判斷第1行的類別為交際費")
+    else:
+        made(client, path("FYD-5106", "decision"), decision("RNE-1000", version, note="同意"))
+
+
+@pytest.mark.parametrize("line", ["第1行", "第一行", "（第 1 件）", "發票（第 1 張）", "1 住宿費（11/02）", "1、2", "2", "0", "01", "9" * 5000])
+def test_a_held_text_that_is_no_line_of_the_claim_stops_the_decision_until_the_review_is_saved_again(client, store, line):
+    version = with_held_line(client, store, "FYD-5106", line)
+    shown = line if len(line) <= 40 else line[:40] + "…"
+    assert read(client, path("FYD-5106", "reviews"))["items"][0]["findings"][1]["line"] == line
+    for outcome in ("核准", "退回"):
+        assert refused(client, store, path("FYD-5106", "decision"), decision("RNE-1000", version, outcome, "已核對。"), 409) == (
+            f"FYD-5106 的第1版審核意見第2項發現的行號為「{shown}」，不是這份報銷單的行號。這一版不能作為依據。請重新儲存審核意見。未變更任何內容。")
+    made(client, path("FYD-5106", "decision"), decision("RNE-1000", reviewed(client, "FYD-5106", [finding("FYD-5106")]), note="已核對。"))
 
 
 def test_a_raised_finding_needs_a_note_to_approve(client, store):
-    reviewed(client, "FYD-5107", [finding("FYD-5107", "文中指令", ""), finding("FYD-5107")])
+    reviewed(client, "FYD-5107", [finding("FYD-5107", "文中指令", None), finding("FYD-5107")])
     for note in BLANKS:
         refused(client, store, path("FYD-5107", "decision"), decision("RNE-1101", note=note), 409,
                 "需關注1項、文中指令1項", "依 FYC-1 應在 note 寫明理由")
@@ -627,6 +623,8 @@ def test_the_cases_of_the_page_hold_on_any_date(day):
         for ident, who in (("FYD-5101", "RNE-1201"), ("FYD-5103", "RNE-1201"), ("FYD-5106", "RNE-1101"), ("FYD-5102", "RNE-1201"),
                            ("FYD-5104", "RNE-1301"), ("FYD-5105", "RNE-1101"), ("FYD-5108", "RNE-1201"), ("FYD-5001", "RNE-1201")):
             refused(client, store, path(ident, "decision"), decision(who, reviewed(client, ident)), 409)
+        doubt = reviewed(client, "FYD-5106", [finding("FYD-5106", category="交際費")])
+        refused(client, store, path("FYD-5106", "decision"), decision("RNE-1000", doubt, note="同意"), 409, "判斷第1行的類別為交際費")
         for ident, who in (("FYD-5101", "RNE-1101"), ("FYD-5103", "RNE-1000"), ("FYD-5107", "RNE-1101")):
             approve(client, ident, who)
             booked(client, ident)
