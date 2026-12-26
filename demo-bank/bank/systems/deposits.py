@@ -9,7 +9,10 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, ReadableText
 from ..store import now_iso
+from .authority import credit_account, draft_named, names_id, require, signed
+from .core_checks import fee_kind, fee_sums
 
 KEY = "deposits"
 TITLE = "Account servicing"
@@ -17,15 +20,17 @@ LINE = ("Deposit products, an account's balances by type, holds, standing orders
         "statements, interest, and a check of all of them against the booked entries.")
 
 DAYS_HELD = 90  # the core system gives the booked entries of the last 90 days
+MONTHLY_FEE = "Monthly account fee"  # the kind of fee the terms of the current account give a ground to pay back
+REFUND_RULE = "MTB-AUTH-01"
 
 
 class ReleaseHold(BaseModel):
-    released_by: str = Field(..., min_length=1, description="The person who releases the hold.")
+    released_by: PersonName = Field(..., description="The person who releases the hold.")
     reason: str = Field(..., min_length=1, description="Why the hold is released, in a sentence.")
 
 
 class CancelInstruction(BaseModel):
-    requested_by: str = Field(..., min_length=1, description="The person who cancels it for the customer.")
+    requested_by: PersonName = Field(..., description="The person who cancels it for the customer.")
     note: str = Field("", description="Optional. What the customer asked for, in plain sentences.")
 
 
@@ -34,10 +39,32 @@ class RefundClaim(BaseModel):
                                       "Each must be a collected collection of this mandate.")
     reason: Literal["collected_after_cancellation", "amount_above_mandate_limit", "collected_twice", "not_authorised"] = Field(
         ..., description="Why the customer should have the money back.")
-    amount_claimed: float = Field(..., gt=0, description="The amount claimed. It must equal the total the bank works out for the reason: "
+    amount_claimed: FiniteNumber = Field(..., gt=0, description="The amount claimed. It must equal the total the bank works out for the reason: "
                                   "the whole collections, or for amount_above_mandate_limit the part above the limit.")
     explanation: str = Field(..., min_length=1, description="The facts the claim rests on, with the ids and the dates, in plain sentences.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Default is agent.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text. Default is agent.")
+
+
+class FeeRefund(BaseModel):
+    transaction_id: str = Field(..., min_length=1, description="The fee to pay back, the id of its booked entry, for example TXN-100901-0019.")
+    ground: Literal["second_fee_in_month", "fee_waived"] = Field(
+        ..., description="second_fee_in_month: more than one monthly account fee stands in the calendar month. fee_waived: enough was paid "
+                         "in during the month before.")
+    approved_by: PersonName = Field(..., description="The person who approves the refund, by name or staff id as list_bank_staff gives it.")
+    reason: ReadableText = Field(..., description="Why the fee is paid back, in a sentence.")
+
+
+class PaymentRefund(BaseModel):
+    transaction_id: str = Field(..., min_length=1, description="The payment made in error, the id of its booked entry, for example TXN-101401-0013.")
+    approved_by: PersonName = Field(..., description="The person who approves the refund, by name or staff id as list_bank_staff gives it.")
+    reason: ReadableText = Field(..., description="Why the payment is paid back, in a sentence.")
+
+
+class ClaimDecision(BaseModel):
+    draft_version: DraftVersion = Field(..., description="The version of the saved claim that is decided, as list_direct_debit_refund_claims gives it.")
+    decision: Literal["pay", "reject"] = Field(..., description="pay credits the amount claimed to the account. reject pays nothing.")
+    decided_by: PersonName = Field(..., description="The person who decides, by name or staff id as list_bank_staff gives it.")
+    reason: ReadableText = Field(..., description="Why the claim is paid or rejected, in a sentence.")
 
 
 def money(x: float, ccy: str = "USD") -> str:
@@ -68,6 +95,72 @@ def interest_for_a_day(balance: float, tiers: list) -> list[float]:
     return out
 
 
+def paid_back_by(data: dict, account_id: str, transaction_id: str) -> str:
+    """The id of the first credit on the account that names this entry, whichever system booked it, or an empty text."""
+    return min((t["transaction_id"] for t in data["transactions"].values() if t["account_id"] == account_id
+                and t["direction"] == "credit" and names_id(t["narrative"], transaction_id)), default="")
+
+
+def complaint_with_redress(data: dict, transaction_id: str) -> dict | None:
+    """The answered complaint that credited a redress and names this entry, in its linked records or in what was sent. Its
+    redress may be the refund, and the entry of a redress need not name what it pays back."""
+    for c in sorted(data["complaints"].values(), key=lambda c: c["complaint_id"]):
+        sent = c.get("sent") or {}
+        if sent.get("redress_amount", 0) > 0:
+            said = " ".join(sent.get(k) or "" for k in ("response_text", "log_entry", "redress_description"))
+            if transaction_id in (c.get("linked") or {}).get("transaction_ids", []) or names_id(said, transaction_id):
+                return c
+    return None
+
+
+def fee_ground(sums: dict, product: dict, fee: dict, ground: str) -> tuple[bool, str]:
+    """Whether a ground to pay a monthly account fee back holds on the records, and the sentence that says so with the figures.
+    The figures are those of work_out_account_fees."""
+    month, terms = fee["date"][:7], product["terms_document"]
+    if ground == "second_fee_in_month":
+        fees = [f for f in sums["fees"] if f["kind"] == MONTHLY_FEE and f["date"][:7] == month]
+        standing = [f["transaction_id"] for f in fees if not f["refunded_by"]]
+        text = (f"{len(fees)} monthly account fee{'' if len(fees) == 1 else 's'} {'was' if len(fees) == 1 else 'were'} charged in {month} and "
+                f"{len(standing)} {'has' if len(standing) == 1 else 'have'} not been refunded ({', '.join(standing)}). {terms} clause 2.3 allows one.")
+        return len(standing) > 1, text
+    before = (date.fromisoformat(f"{month}-01") - timedelta(days=1)).isoformat()[:7]
+    row = next((m for m in sums["by_month"] if m["month"] == before), None)
+    paid, least = row["paid_in_counted"] if row else 0.0, product["fee_waived_from"]
+    text = (f"{terms} clause 2.2 waives the fee of {month} when at least {money(least)} was paid in during {before}, the customer's own "
+            f"accounts not counted, and the records show {money(paid)}.")
+    if paid >= least:  # a month the records hold only in part is enough once the part reaches it
+        return True, text
+    if not (row and row["whole_month_in_records"]):
+        return False, text + (f" The records begin on {sums['records_from']} and do not cover the whole of {before}, so whether the fee was "
+                              "waived is not known.")
+    return False, text + " The fee was due."
+
+
+def claim_fault(data: dict, m: dict, rows: list, reason: str) -> str:
+    """Why the reason of a refund claim does not hold on the records, or an empty text when it holds for every collection."""
+    mid = m["mandate_id"]
+    for c in rows:
+        cid, due = c["collection_id"], c["due_date"]
+        after = bool(m["cancelled_on"]) and due > m["cancelled_on"]
+        if reason == "collected_after_cancellation" and not after:
+            return (f"Mandate {mid} was cancelled on {m['cancelled_on']}, and collection {cid} was debited on {due}, not after it."
+                    if m["cancelled_on"] else f"Mandate {mid} is active, so collection {cid} of {due} was not taken after a cancellation.")
+        if reason == "amount_above_mandate_limit" and not (m["maximum_amount"] is not None and c["amount"] > m["maximum_amount"]):
+            return (f"Mandate {mid} has no limit." if m["maximum_amount"] is None else
+                    f"Collection {cid} of {money(c['amount'], c['currency'])} is not above the limit of "
+                    f"{money(m['maximum_amount'], c['currency'])} on mandate {mid}.")
+        if reason == "not_authorised" and m["signed_on"] <= due and not after:
+            return f"Mandate {mid} was signed on {m['signed_on']} and in force on {due}, so the records show that collection {cid} was authorised."
+        if reason == "collected_twice":
+            same = [x for x in data["dep_collections"].values() if x["mandate_id"] == mid and x["status"] == "collected"
+                    and not x.get("refund_transaction_id") and (x["due_date"], x["amount"]) == (due, c["amount"])]
+            asked = sum(1 for x in rows if (x["due_date"], x["amount"]) == (due, c["amount"]))
+            if len(same) <= asked:
+                return (f"The records show {len(same)} collection{'' if len(same) == 1 else 's'} of {money(c['amount'], c['currency'])} on {due} "
+                        f"under mandate {mid} that {'is' if len(same) == 1 else 'are'} not paid back, and one of them is owed.")
+    return ""
+
+
 def findings(data: dict, today: str, account_id: str | None = None) -> list[dict]:
     """Every record of account servicing that does not agree with the others or with the booked entries, as they stand now."""
     out = []
@@ -95,40 +188,47 @@ def findings(data: dict, today: str, account_id: str | None = None) -> list[dict
                                            if back else "It has not been reversed.")})
             if o["cancelled_on"] and run["date"] > o["cancelled_on"]:
                 late = (date.fromisoformat(run["date"]) - date.fromisoformat(o["cancelled_on"])).days
+                back = run.get("reversed_by")
                 out.append({"kind": "standing_order_paid_after_cancellation", "account_id": o["account_id"],
-                            "record_ids": [o["order_id"], run["transaction_id"]], "amount": run["amount"],
-                            "currency": o["currency"],
+                            "record_ids": [o["order_id"], run["transaction_id"]] + ([back] if back else []), "amount": run["amount"],
+                            "currency": o["currency"], "corrected": bool(back),
                             "sentence": f"Standing order {o['order_id']} was cancelled on {o['cancelled_on']}, and "
                                         f"{run['transaction_id']} of {money(run['amount'], o['currency'])} was paid on {run['date']}, "
-                                        f"{late} days later."})
+                                        f"{late} days later." + (f" The bank paid it back with {back}." if back else "")})
     seen = {}
     for c in sorted(data["dep_collections"].values(), key=lambda c: c["collection_id"]):
-        if not mine(c) or c["status"] != "collected":
+        back, paid_back = c.get("refund_transaction_id"), c.get("refunded_amount", 0.0)
+        if not mine(c) or (c["status"] != "collected" and not back):
             continue
+        ids, told = [back] if back else [], f" The bank paid {money(paid_back, c['currency'])} back with {back}." if back else ""
         m = data["dep_mandates"][c["mandate_id"]]
         if m["cancelled_on"] and c["due_date"] > m["cancelled_on"]:
             late = (date.fromisoformat(c["due_date"]) - date.fromisoformat(m["cancelled_on"])).days
             out.append({"kind": "collection_after_cancellation", "account_id": c["account_id"],
-                        "record_ids": [m["mandate_id"], c["collection_id"], c["transaction_id"]], "amount": c["amount"],
-                        "currency": c["currency"],
+                        "record_ids": [m["mandate_id"], c["collection_id"], c["transaction_id"]] + ids, "amount": c["amount"],
+                        "currency": c["currency"], "corrected": paid_back >= c["amount"],
                         "sentence": f"Mandate {m['mandate_id']} was cancelled on {m['cancelled_on']}, and collection "
                                     f"{c['collection_id']} of {money(c['amount'], c['currency'])} was debited on {c['due_date']}, "
-                                    f"{late} days later ({c['transaction_id']})."})
+                                    f"{late} days later ({c['transaction_id']}).{told}"})
         cap = m["maximum_amount"]
         if cap is not None and c["amount"] > cap:
             over = round(c["amount"] - cap, 2)
             out.append({"kind": "collection_above_mandate_limit", "account_id": c["account_id"],
-                        "record_ids": [m["mandate_id"], c["collection_id"], c["transaction_id"]], "amount": over,
-                        "currency": c["currency"],
+                        "record_ids": [m["mandate_id"], c["collection_id"], c["transaction_id"]] + ids, "amount": over,
+                        "currency": c["currency"], "corrected": paid_back >= over,
                         "sentence": f"Collection {c['collection_id']} of {money(c['amount'], c['currency'])} on {c['due_date']} is "
                                     f"{money(over, c['currency'])} above the limit of {money(cap, c['currency'])} on mandate "
-                                    f"{m['mandate_id']} ({c['transaction_id']})."})
+                                    f"{m['mandate_id']} ({c['transaction_id']}).{told}"})
         first = seen.setdefault((c["mandate_id"], c["due_date"], c["amount"]), c["collection_id"])
         if first != c["collection_id"]:
+            other = data["dep_collections"][first]
+            whole = next((x for x in (c, other) if x.get("refunded_amount", 0.0) >= x["amount"]), None)
             out.append({"kind": "collection_taken_twice", "account_id": c["account_id"],
-                        "record_ids": [m["mandate_id"], first, c["collection_id"]], "amount": c["amount"], "currency": c["currency"],
+                        "record_ids": [m["mandate_id"], first, c["collection_id"]] + ([whole["refund_transaction_id"]] if whole else []),
+                        "amount": c["amount"], "currency": c["currency"], "corrected": whole is not None,
                         "sentence": f"Collections {first} and {c['collection_id']} under mandate {m['mandate_id']} are both of "
-                                    f"{money(c['amount'], c['currency'])} on {c['due_date']}."})
+                                    f"{money(c['amount'], c['currency'])} on {c['due_date']}."
+                                    + (f" The bank paid {whole['collection_id']} back with {whole['refund_transaction_id']}." if whole else "")})
     return out
 
 
@@ -138,8 +238,10 @@ def build(ctx: Ctx):
                                   "product, an account's balances by type (booked, held, arranged overdraft, available), the holds, "
                                   "the standing orders with each payment made, the direct debit mandates with each collection, a "
                                   "statement for a month and the interest of a period, and it does every sum. Its check sets these "
-                                  "records beside the booked entries and names each difference. A refund claim is a draft; releasing "
-                                  "a hold and cancelling a standing order or a mandate are changes for a named person.")
+                                  "records beside the booked entries and names each difference. A refund claim is a draft. Releasing "
+                                  "a hold and cancelling a standing order or a mandate are changes for a named person. Paying back "
+                                  "a fee, a standing order payment or a claimed collection is a change for a person with the "
+                                  "authority of MTB-AUTH-01, and credits the account.")
     st = ctx.store
     d = lambda: st.data
     today = lambda: ctx.settings.bank_today.isoformat()
@@ -163,16 +265,36 @@ def build(ctx: Ctx):
         except ValueError:
             raise HTTPException(422, f"{name} must be a date written YYYY-MM-DD, and {text} is not.")
 
+    def refuse_if_paid_back(account_id: str, transaction_id: str) -> None:
+        """409 when the records show that the entry was, or may have been, paid back already, by whichever system."""
+        back = paid_back_by(d(), account_id, transaction_id)
+        if back:
+            raise conflict(f"{transaction_id} was already paid back with {back}. Nothing was changed.")
+        c = complaint_with_redress(d(), transaction_id)
+        if c:
+            sent = c["sent"]
+            raise conflict(f"Complaint {c['complaint_id']} names {transaction_id} and was answered on {sent['sent_on']} with a redress of "
+                           f"{money(sent['redress_amount'], sent['redress_currency'])}. A person looks at what that redress was for before anything "
+                           "more is paid. Nothing was changed.")
+
+    def pay_back(account_id: str, transaction_ids: list, amount: float, kind: str, why: str, record: dict) -> dict:
+        """Book the refund, with the entries it pays back in its narrative, and keep on it who approved it and why."""
+        entry = credit_account(st, account_id, amount, kind, f"Refund of {', '.join(transaction_ids)}, {why}")
+        entry.update(refund_of=list(transaction_ids), refund=dict(record))
+        return entry
+
     # ---------------------------------------------------------------- products
     @reg(app, "get", "/products", "list_deposit_products", "List the deposit products",
          "List the deposit products the bank sells: product_id, name (the same words as the product of an account in the core "
-         "system), kind (current or savings), currency, monthly fee, the interest tiers with the rate of each, the days of notice "
+         "system), kind (current or savings), currency, monthly fee, fee_waived_from (the amount paid in during the month before from "
+         "which the fee is waived, null where the bank holds no such term), the interest tiers with the rate of each, the days of notice "
          "a withdrawal needs, the code of the terms document where the policy library holds one, and how many accounts are on it.")
     def list_deposit_products():
         return listing(sorted(d()["dep_products"].values(), key=lambda p: p["product_id"]))
 
     @reg(app, "get", "/products/{product_id}", "get_deposit_product", "Get one deposit product",
-         "Read the terms of one deposit product: its fee, its interest tiers (each with the top of the tier and the rate in "
+         "Read the terms of one deposit product: its fee, fee_waived_from (the amount paid in during the month before from which the fee is "
+         "waived, null where the bank holds no such term), its interest tiers (each with the top of the tier and the rate in "
          "percent a year; the last tier has no top), how interest is worked out, the notice a withdrawal needs and the terms "
          "document. The terms document is the authority: where it is given, quote it from the policy library.")
     def get_deposit_product(product_id: str = Path(..., description="Product id, for example DEP-SAV-01.")):
@@ -205,6 +327,45 @@ def build(ctx: Ctx):
                            f"{money(limit, ccy)} gives available {money(available, ccy)}.",
                 "collections_due": [{k: c[k] for k in ("collection_id", "mandate_id", "due_date", "amount")} for c in due],
                 "collections_due_total": round(sum(c["amount"] for c in due), 2)}
+
+    # ---------------------------------------------------------------- fees
+    @reg(app, "post", "/accounts/{account_id}/fee-refunds", "refund_account_fee", "Refund an account fee (change)",
+         "Pay one monthly account fee back to the account. This is a change and needs the name of the person who approves it: a person of "
+         "the register whose role covers the amount under MTB-AUTH-01. The bank works the ground out from its records by MTB-PRD-051, "
+         "with the figures of work_out_account_fees. second_fee_in_month holds when more than one monthly fee of the calendar month "
+         "has not been refunded (clause 2.3). fee_waived holds when at least the product's fee_waived_from was paid in during the "
+         "calendar month before, the customer's own accounts not counted (clause 2.2); a month the records hold only in part is "
+         "enough once the part reaches it. The caller sends no amount: the fee is paid back whole. Refused with 404 for an account or a "
+         "transaction the bank does not hold, and with 422 for a reason with no visible character. Refused with 409, and nothing changes, "
+         "when the transaction is not of this account or "
+         "is not a fee, when it is another kind of fee or the bank holds no terms for the account's fee (a person reads the tariff), "
+         "when the fee was already paid back, with the id of the refund, when an answered complaint with redress names the fee, "
+         "when the ground does not hold, with the figures, when the records do not show enough of the month before, when "
+         "the account is not open, and when the person is not on the register or the role does not cover the amount. The answer gives the "
+         "entry booked and the balance after it.")
+    def refund_account_fee(body: FeeRefund, account_id: str = acc_id):
+        with st.lock:
+            a = account_or_404(account_id)
+            tid = body.transaction_id.strip().upper()
+            t = one("transactions", "transaction", tid, "Use work_out_account_fees of the core system to find the fees of an account.")
+            if t["account_id"] != account_id:
+                raise conflict(f"{tid} is an entry of {t['account_id']}, not of {account_id}. Nothing was changed.")
+            if t["type"] != "fee" or t["direction"] != "debit":
+                raise conflict(f"{tid} is not a fee charged to the account: its entry says {t['narrative']!r}. Nothing was changed.")
+            p, kind = product_of(d(), a), fee_kind(t["narrative"])
+            if kind != MONTHLY_FEE or not p or p.get("fee_waived_from") is None:
+                raise conflict(f"{tid} is a fee of the kind {kind!r} on an account of the product {a['product']}. This operation pays back only a monthly account fee "
+                               "under MTB-PRD-051, clauses 2.1 to 2.3. A person reads the tariff for any other. Nothing was changed.")
+            refuse_if_paid_back(account_id, tid)
+            holds, why = fee_ground(fee_sums(d(), account_id, "", "", today()), p, t, body.ground)
+            if not holds:
+                raise conflict(f"The ground {body.ground} does not hold for {tid}. {why} Nothing was changed.")
+            person = require(d(), body.approved_by, REFUND_RULE, t["amount"], currency=t["currency"])
+            record = {"ground": body.ground, "worked_out": why, "reason": body.reason, **signed(st, person, "approved", REFUND_RULE)}
+            words = "a second monthly account fee in" if body.ground == "second_fee_in_month" else "monthly account fee waived for"
+            entry = pay_back(account_id, [tid], t["amount"], "fee_refund", f"{words} {t['date'][:7]}", record)
+            st.save()
+            return {"applied": True, "kind": "change", "refund": dict(entry), "balance_after": a["balance"]}
 
     # ---------------------------------------------------------------- holds
     @reg(app, "get", "/holds", "list_account_holds", "List holds",
@@ -261,14 +422,15 @@ def build(ctx: Ctx):
          "Read one standing order whole: the payee and the payee's account, the amount, the frequency, the status, when it was "
          "cancelled and by whom, the date of the next payment, and every payment made under it with its date, amount and "
          "transaction_id, which is the id of the booked entry in the core system. A payment that was a second one on a date "
-         "already paid says so, and gives the id of the entry that reversed it when there is one.")
+         "already paid says so. reversed_by is the id of the entry that paid a payment back, when there is one, and refund says who "
+         "approved it.")
     def get_standing_order(order_id: str = Path(..., description="Standing order id, for example SO-3014.")):
         return one("dep_standing_orders", "standing order", order_id, "Use list_standing_orders to find ids.")
 
     @reg(app, "post", "/standing-orders/{order_id}/cancel", "cancel_standing_order", "Cancel a standing order (change)",
          "Cancel one standing order, so no further payment is made under it. This is a change and needs the name of the person "
          "who cancels it for the customer. Refused with 409, with the date, when it is already cancelled. Payments already made "
-         "are not touched: a payment made in error is a matter for a refund, which a person decides.")
+         "are not touched: a payment made in error is a matter for refund_standing_order_payment, which a person decides.")
     def cancel_standing_order(body: CancelInstruction, order_id: str = Path(..., description="Standing order id, for example SO-3003.")):
         o = one("dep_standing_orders", "standing order", order_id, "Use list_standing_orders to find ids.")
         with st.lock:
@@ -277,6 +439,43 @@ def build(ctx: Ctx):
             o.update(status="cancelled", cancelled_on=today(), cancelled_by=body.requested_by, cancel_note=body.note, next_due=None)
             st.save()
         return {"applied": True, "kind": "change", "standing_order": o}
+
+    @reg(app, "post", "/standing-orders/{order_id}/refunds", "refund_standing_order_payment", "Refund a standing order paid in error (change)",
+         "Pay one payment of a standing order back to the account it left, when the bank made it in error: after the date the order was "
+         "cancelled, or a second time on a date already paid. This is a change and needs the name of the person who approves it: a "
+         "person of the register whose role covers the amount under MTB-AUTH-01. The caller sends no amount: the payment is paid back "
+         "whole. The payee is not debited here. Refused with 404 for a standing order or a transaction the bank does not hold, and with 422 "
+         "for a reason with no visible character. Refused with 409, and nothing changes, when the transaction is not a payment of this "
+         "order, when it was already paid back, with the id "
+         "of the entry, when an answered complaint with redress names it, when it was not made in error (on or before the "
+         "cancellation, with the two dates, or under an active order), when the account is not open, and when the person is not on the "
+         "register or the role does not cover the amount. The payment then carries reversed_by, and check_account_servicing "
+         "marks its finding corrected.")
+    def refund_standing_order_payment(body: PaymentRefund, order_id: str = Path(..., description="Standing order id, for example SO-3014.")):
+        with st.lock:
+            o = one("dep_standing_orders", "standing order", order_id, "Use list_standing_orders to find ids.")
+            tid = body.transaction_id.strip().upper()
+            one("transactions", "transaction", tid, "Use get_standing_order to see the payments of a standing order.")
+            run = next((r for r in o["executions"] if r["transaction_id"] == tid), None)
+            if run is None:
+                raise conflict(f"{tid} is not a payment of standing order {order_id}. Nothing was changed.")
+            if run.get("reversed_by"):
+                raise conflict(f"{tid} was already paid back with {run['reversed_by']}. Nothing was changed.")
+            refuse_if_paid_back(o["account_id"], tid)
+            late = bool(o["cancelled_on"]) and run["date"] > o["cancelled_on"]
+            if not late and not run.get("note"):
+                raise conflict(f"{tid} was paid on {run['date']}, and standing order {order_id} "
+                               + (f"was cancelled on {o['cancelled_on']}, not before it" if o["cancelled_on"] else "is active")
+                               + ", so the payment was the customer's own instruction and was not made in error. Nothing was changed.")
+            person = require(d(), body.approved_by, REFUND_RULE, run["amount"], currency=o["currency"])
+            why = (f"standing order {order_id} paid on {run['date']} after its cancellation on {o['cancelled_on']}" if late
+                   else f"standing order {order_id} paid twice on {run['date']}")
+            record = {"reason": body.reason, **signed(st, person, "approved", REFUND_RULE)}
+            entry = pay_back(o["account_id"], [tid], run["amount"], "payment_refund", why, record)
+            run.update(reversed_by=entry["transaction_id"], refund=dict(record))
+            st.save()
+            return {"applied": True, "kind": "change", "standing_order": o, "refund": dict(entry),
+                    "balance_after": d()["accounts"][o["account_id"]]["balance"]}
 
     # ---------------------------------------------------------------- direct debits
     @reg(app, "get", "/mandates", "list_direct_debit_mandates", "List direct debit mandates",
@@ -293,13 +492,15 @@ def build(ctx: Ctx):
          "Read one mandate whole, with every collection under it, oldest first. Each collection has collection_id, due_date, "
          "amount, status and reason. Status is collected (debited: transaction_id is the booked entry in the core system), "
          "pending (notified by the creditor and not yet due), refused (the bank did not pay, and nothing was debited) or "
-         "returned (debited and paid back). The answer also gives the total collected and the drafts of refund claims on file.")
+         "returned (debited and paid back). A collection the bank paid back in whole or in part gives refunded_amount and "
+         "refund_transaction_id; one paid back in part stays collected. The answer also gives total_collected, which is what was "
+         "collected less what was paid back, and the number of drafts of refund claims on file.")
     def get_direct_debit_mandate(mandate_id: str = Path(..., description="Mandate id, for example DDM-4002.")):
         m = one("dep_mandates", "direct debit mandate", mandate_id, "Use list_direct_debit_mandates to find ids.")
         rows = sorted((c for c in d()["dep_collections"].values() if c["mandate_id"] == mandate_id),
                       key=lambda c: (c["due_date"], c["collection_id"]))
         return {**m, "collections": rows,
-                "total_collected": round(sum(c["amount"] for c in rows if c["status"] == "collected"), 2),
+                "total_collected": round(sum(c["amount"] - c.get("refunded_amount", 0.0) for c in rows if c["status"] == "collected"), 2),
                 "refund_claim_drafts_on_file": len(d()["dep_refund_claims"].get(mandate_id, {}).get("drafts", []))}
 
     @reg(app, "get", "/collections", "list_direct_debit_collections", "List direct debit collections",
@@ -320,15 +521,20 @@ def build(ctx: Ctx):
     @reg(app, "post", "/mandates/{mandate_id}/cancel", "cancel_direct_debit_mandate", "Cancel a direct debit mandate (change)",
          "Cancel one mandate, so the bank refuses every later collection under it. This is a change and needs the name of the "
          "person who cancels it for the customer. Refused with 409, with the date, when it is already cancelled. Collections "
-         "already debited are not touched: getting one back is a refund claim, which is a draft here and a person decides.")
+         "notified and not yet debited are refused at once, with their ids in collections_refused. Collections "
+         "already debited are not touched: getting one back is a refund claim, which is a draft that a person decides.")
     def cancel_direct_debit_mandate(body: CancelInstruction, mandate_id: str = Path(..., description="Mandate id, for example DDM-4006.")):
         m = one("dep_mandates", "direct debit mandate", mandate_id, "Use list_direct_debit_mandates to find ids.")
         with st.lock:
             if m["status"] == "cancelled":
                 raise conflict(f"Mandate {mandate_id} was already cancelled on {m['cancelled_on']}. Nothing was changed.")
             m.update(status="cancelled", cancelled_on=today(), cancelled_by=body.requested_by, cancel_note=body.note)
+            stopped = sorted((c for c in d()["dep_collections"].values() if c["mandate_id"] == mandate_id and c["status"] == "pending"),
+                             key=lambda c: c["collection_id"])
+            for c in stopped:
+                c.update(status="refused", reason="The mandate was cancelled, so the bank refused the collection and nothing was debited.")
             st.save()
-        return {"applied": True, "kind": "change", "mandate": m}
+        return {"applied": True, "kind": "change", "mandate": m, "collections_refused": [c["collection_id"] for c in stopped]}
 
     def claim_total(m: dict, rows: list, reason: str) -> float:
         if reason == "amount_above_mandate_limit":
@@ -339,7 +545,8 @@ def build(ctx: Ctx):
     @reg(app, "get", "/mandates/{mandate_id}/refund-claims", "list_direct_debit_refund_claims", "List the refund claims drafted on a mandate",
          "Read every refund claim drafted on one mandate, each with its version number, who wrote it and when, the collections, "
          "the reason, the amount and the explanation. A claim is somebody's draft: it pays nothing back and changes no "
-         "collection. A person decides it.")
+         "collection. A person decides it with decide_direct_debit_refund_claim, and the version then carries decision: pay or reject, "
+         "who decided, when and why, and the entry that paid it.")
     def list_direct_debit_refund_claims(mandate_id: str = Path(..., description="Mandate id, for example DDM-4002.")):
         one("dep_mandates", "direct debit mandate", mandate_id, "Use list_direct_debit_mandates to find ids.")
         drafts = d()["dep_refund_claims"].get(mandate_id, {}).get("drafts", [])
@@ -349,21 +556,29 @@ def build(ctx: Ctx):
          "Save a claim that the customer should have one or more collections back: the collections, the reason, the amount and "
          "the facts. This is a draft: stored with who wrote it, a time and a version number, earlier versions kept. It pays "
          "nothing back and changes no collection or mandate. Refused with 422, and nothing is saved, when a collection is not a "
-         "collected collection of this mandate, when the reason is amount_above_mandate_limit and the mandate has no limit, and "
+         "collected collection of this mandate, when it was already paid back in whole or in part, when a collection is given twice, when the "
+         "reason is amount_above_mandate_limit and the mandate has no limit, when it is collected_after_cancellation and the mandate is active, and "
          "when amount_claimed differs from the bank's own sum, which the refusal gives.")
     def save_direct_debit_refund_claim(body: RefundClaim, mandate_id: str = Path(..., description="Mandate id, for example DDM-4002.")):
         m = one("dep_mandates", "direct debit mandate", mandate_id, "Use list_direct_debit_mandates to find ids.")
         ids = [x.strip().upper() for x in body.collection_ids]
         rows = []
         for cid in ids:
+            if ids.count(cid) > 1:
+                raise HTTPException(422, f"Collection {cid} is given twice. Name each collection once. Nothing was saved.")
             c = d()["dep_collections"].get(cid)
             if not c or c["mandate_id"] != mandate_id:
                 raise HTTPException(422, f"{cid} is not a collection of mandate {mandate_id}. Use get_direct_debit_mandate to see its collections. Nothing was saved.")
+            if c.get("refund_transaction_id"):
+                raise HTTPException(422, f"Collection {cid} was already paid back with {c['refund_transaction_id']}: "
+                                         f"{money(c['refunded_amount'], c['currency'])}. Nothing was saved.")
             if c["status"] != "collected":
                 raise HTTPException(422, f"Collection {cid} is {c['status']}: nothing was debited for it, so there is nothing to claim back. Nothing was saved.")
             rows.append(c)
         if body.reason == "amount_above_mandate_limit" and m["maximum_amount"] is None:
             raise HTTPException(422, f"Mandate {mandate_id} has no limit, so no collection can be above it. Nothing was saved.")
+        if body.reason == "collected_after_cancellation" and not m["cancelled_on"]:
+            raise HTTPException(422, f"Mandate {mandate_id} is active, so no collection under it was taken after a cancellation. Nothing was saved.")
         total = claim_total(m, rows, body.reason)
         if round(body.amount_claimed, 2) != total:
             raise HTTPException(422, f"amount_claimed is {body.amount_claimed:,.2f} and the bank's sum for {', '.join(ids)} with the reason "
@@ -373,6 +588,63 @@ def build(ctx: Ctx):
             v = st.add_draft(holder, "drafts", {"collection_ids": ids, "reason": body.reason, "amount_claimed": total,
                                                 "currency": m["currency"], "explanation": body.explanation}, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}
+
+    @reg(app, "post", "/mandates/{mandate_id}/refund-claims/decision", "decide_direct_debit_refund_claim", "Decide a direct debit refund claim (change)",
+         "Pay or reject one saved refund claim on a mandate. This is a change and needs the name of the person who decides: a person of the "
+         "register whose role covers the amount claimed under MTB-AUTH-01, for a rejection too, and who did not write the claim "
+         "(MTB-AUTH-10). To pay, the bank works the reason and the amount out again from its records. collected_after_cancellation holds for "
+         "a collection due after the day the mandate was cancelled; amount_above_mandate_limit for one above the limit; collected_twice when "
+         "another collection of the same date and amount has not been paid back; not_authorised for one due before the mandate was signed "
+         "or after it was cancelled. Paying credits the account with one entry; a collection paid back whole becomes returned, and one paid "
+         "back above the limit stays collected with refunded_amount. Rejecting pays nothing and changes no collection. Refused with 404 for "
+         "an unknown mandate, and with 422 for a reason with no visible character. Refused with 409, and nothing changes, when the mandate "
+         "has no claim with that version, when that version was "
+         "already decided, when the person is not on the register, when the role does not cover the amount and when the person wrote the "
+         "claim; and, to pay, when a collection was already paid back or an answered complaint with redress names its entry, when a "
+         "collection is no longer collected, when the reason does not hold on the records, when the amount differs from the bank's sum and "
+         "when the account is not open.")
+    def decide_direct_debit_refund_claim(body: ClaimDecision, mandate_id: str = Path(..., description="Mandate id, for example DDM-4001.")):
+        with st.lock:
+            m = one("dep_mandates", "direct debit mandate", mandate_id, "Use list_direct_debit_mandates to find ids.")
+            claim = draft_named(d()["dep_refund_claims"].get(mandate_id), "drafts", body.draft_version, f"refund claim on mandate {mandate_id}")
+            made = claim.get("decision")
+            if made:
+                raise conflict(f"Version {body.draft_version} of the refund claim on mandate {mandate_id} was already decided on "
+                               f"{made['decided_on']} by {made['decided_by']}: {made['decision']}. Nothing was changed.")
+            rows = [d()["dep_collections"][cid] for cid in claim["collection_ids"]]
+            amount, ccy = claim["amount_claimed"], claim["currency"]
+            if body.decision == "pay":
+                for c in rows:
+                    cid = c["collection_id"]
+                    if c.get("refund_transaction_id"):
+                        raise conflict(f"Collection {cid} was already paid back with {c['refund_transaction_id']}: "
+                                       f"{money(c['refunded_amount'], ccy)}. Nothing was changed.")
+                    if c["status"] != "collected":
+                        raise conflict(f"Collection {cid} is {c['status']}, so there is nothing to pay back. Nothing was changed.")
+                    refuse_if_paid_back(c["account_id"], c["transaction_id"])
+                fault = claim_fault(d(), m, rows, claim["reason"])
+                if fault:
+                    raise conflict(f"The reason {claim['reason']} does not hold. {fault} The claim can be rejected. Nothing was changed.")
+                total = claim_total(m, rows, claim["reason"])
+                if total != amount:
+                    raise conflict(f"The claim is for {money(amount, ccy)} and the bank's sum is {money(total, ccy)}. Nothing was changed.")
+            person = require(d(), body.decided_by, REFUND_RULE, amount, drafted_by=claim["drafted_by"], currency=ccy)
+            decision = {"decision": body.decision, "reason": body.reason, **signed(st, person, "decided", REFUND_RULE),
+                        "amount_paid": 0.0, "transaction_id": None}
+            entry = None
+            if body.decision == "pay":
+                entry = pay_back(m["account_id"], [c["transaction_id"] for c in rows], amount, "payment_refund",
+                                 f"direct debit, claim {body.draft_version} on mandate {mandate_id}", {
+                                     "claim_reason": claim["reason"], "reason": body.reason, **signed(st, person, "decided", REFUND_RULE)})
+                decision.update(amount_paid=amount, transaction_id=entry["transaction_id"])
+                for c in rows:
+                    c.update(refunded_amount=claim_total(m, [c], claim["reason"]), refund_transaction_id=entry["transaction_id"])
+                    if c["refunded_amount"] >= c["amount"]:
+                        c.update(status="returned", reason=f"The bank paid it back with {entry['transaction_id']}.")
+            claim["decision"] = decision
+            st.save()
+            return {"applied": True, "kind": "change", "claim": claim, "collections": rows, "refund": dict(entry) if entry else None,
+                    "balance_after": d()["accounts"][m["account_id"]]["balance"]}
 
     # ---------------------------------------------------------------- statement and interest
     @reg(app, "get", "/accounts/{account_id}/statement", "get_account_statement", "Get an account's statement for a month",
@@ -468,11 +740,12 @@ def build(ctx: Ctx):
     @reg(app, "get", "/servicing-check", "check_account_servicing", "Check account servicing against the booked entries",
          "Set the holds, the standing orders and the direct debit collections beside the booked entries as they stand now, for "
          "one account or for every account, and list each finding with its kind, the account, the ids of the records, the "
-         "amount and a sentence. The kinds: hold_past_expiry (an active hold whose expiry has passed), standing_order_paid_twice "
-         "(with corrected true when the bank has reversed the second payment), standing_order_paid_after_cancellation, "
-         "collection_after_cancellation, collection_above_mandate_limit (the amount is the part above the limit) and "
-         "collection_taken_twice. The answer gives the count by kind. It is worked out afresh on every call, so a finding goes "
-         "when its record is put right. It saves nothing and changes nothing: a person decides each refund.")
+         "amount and a sentence. The kinds: hold_past_expiry (an active hold whose expiry has passed), standing_order_paid_twice, "
+         "standing_order_paid_after_cancellation, collection_after_cancellation, collection_above_mandate_limit (the amount is the part "
+         "above the limit) and collection_taken_twice. The answer gives the count by kind. It is worked out afresh on every call. The "
+         "finding of a hold goes when the hold is released. A payment or a collection stays a finding once it is paid back, with corrected true, "
+         "the id of the entry that paid it back in record_ids and nothing still owed for it; until then corrected is false. It "
+         "saves nothing and changes nothing: a person decides each refund.")
     def check_account_servicing(account_id: str | None = Query(None, description="Only this account, for example ACC-1022-02. Leave it out for every account.")):
         if account_id is not None:
             account_or_404(account_id)

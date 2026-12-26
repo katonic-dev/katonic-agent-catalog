@@ -13,7 +13,9 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, not_found, reg
+from ..fields import FiniteNumber
 
+PAID_BY_THE_BANK = ("fee_refund", "payment_refund", "chargeback_credit", "redress")  # money the bank gives back is not money paid in
 FIGURE_MEASURES = ("fees_charged", "fees_refunded", "fees_net", "paid_in_counted", "paid_in_own_accounts", "paid_in_total")
 QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
 
@@ -30,7 +32,7 @@ class PassagesToCheck(BaseModel):
 
 class FeeFigure(BaseModel):
     label: str = Field(..., min_length=1, description="What the figure is, in plain words, for example Monthly account fees, net, since September.")
-    value: float = Field(..., description="The figure as a number, in the account's currency.")
+    value: FiniteNumber = Field(..., description="The figure as a number, in the account's currency.")
     account_id: str = Field(..., min_length=1, description="The account the figure is of, for example ACC-1016-01.")
     measure: str = Field(..., description="Which sum it is: " + ", ".join(FIGURE_MEASURES) + ".")
     date_from: str = Field("", description="First date of the period, YYYY-MM-DD. Leave empty for the first record.")
@@ -108,15 +110,16 @@ def fee_sums(data: dict, account_id: str, date_from: str, date_to: str, today: s
         return {"fees_charged": charged, "fees_charged_count": len(fee_rows), "fees_refunded": back, "fees_refunded_count": len(refund_rows),
                 "fees_net": round(charged - back, 2), "paid_in_counted": counted, "paid_in_own_accounts": mine, "paid_in_total": round(counted + mine, 2)}
 
-    credits = [t for t in inside if t["direction"] == "credit" and t["type"] != "fee_refund"]
+    credits = [t for t in inside if t["direction"] == "credit" and t["type"] not in PAID_BY_THE_BANK]
     kinds = sorted({f["kind"] for f in fees} | {r["kind"] for r in refunds})
     by_kind = []
     for k in kinds:
         s = sums([f for f in fees if f["kind"] == k], [r for r in refunds if r["kind"] == k], [])
         by_kind.append({"kind": k, **{x: s[x] for x in ("fees_charged", "fees_charged_count", "fees_refunded", "fees_refunded_count", "fees_net")}})
     months = []
-    y, m = int(lo[:4]), int(lo[5:7])
-    while f"{y:04d}-{m:02d}" <= hi[:7]:
+    from_held, to_held = max(lo, first or today), min(hi, today)  # the months of the records held, whatever the period asked
+    y, m = int(from_held[:4]), int(from_held[5:7])
+    while f"{y:04d}-{m:02d}" <= to_held[:7]:
         key = f"{y:04d}-{m:02d}"
         in_m = lambda rs: [r for r in rs if r["date"][:7] == key]
         s = sums(in_m(fees), in_m(refunds), in_m(credits))
@@ -223,8 +226,8 @@ def register_core_checks(app, ctx: Ctx) -> None:
          "charged (transaction id, date, kind, amount and the refunds of it), every refund of a fee with the fee it refunds, the "
          "totals by kind of fee (charged, refunded and net, each with its count), and for each calendar month of the period the "
          "fees charged and refunded and what was paid into the account: from others (paid_in_counted), from the customer's own "
-         "accounts with the bank (paid_in_own_accounts) and in all. whole_month_in_records says whether the records cover the "
-         "whole month. The kind of a fee is its narrative up to the first comma. sentences says the same in plain words. It reads "
+         "accounts with the bank (paid_in_own_accounts) and in all. What the bank gives back, a refund, a redress or the credit of a "
+         "chargeback, is not counted as paid in. whole_month_in_records says whether the records cover the whole month. The kind of a fee is its narrative up to the first comma. sentences says the same in plain words. It reads "
          "only, decides nothing about what is due and changes nothing. read_on is the bank's date today, the date of this reading.")
     def work_out_account_fees(account_id: str = Path(..., description="Account id, for example ACC-1016-01."),
                               date_from: str = Query("", description="First date to include, YYYY-MM-DD. Leave empty for the first record."),

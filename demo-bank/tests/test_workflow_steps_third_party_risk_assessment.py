@@ -134,7 +134,7 @@ def wrong(aid, clause, **change):
 
 # ---------------------------------------------------------------- the right answers
 
-@pytest.mark.parametrize("aid", sorted(ANSWERS))
+@pytest.mark.parametrize("aid", sorted(TESTS))
 def test_tpr_a_right_answer_gives_the_proposal_and_passes_the_checks_of_its_test(client, store, aid):
     want = ANSWERS[aid]
     test = the_test(TPR, TESTS[aid])

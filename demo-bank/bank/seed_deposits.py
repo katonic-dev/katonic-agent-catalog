@@ -14,13 +14,14 @@ from .ibanutil import make_iban
 
 RENT_PAYEE = "Rooksnest Property Lettings"
 
-# product_id, name as the core system writes it, kind, currency, monthly fee, interest tiers (up to, percent a year), notice days, terms
+# product_id, name as the core system writes it, kind, currency, monthly fee, paid in the month before that waives the fee (None where
+# the bank holds no such term), interest tiers (up to, percent a year), notice days, terms
 PRODUCTS = [
-    ("DEP-CUR-01", "Everyday Current Account", "current", "USD", 12.00, [], 0, "MTB-PRD-051"),
-    ("DEP-SAV-01", "Saver Account", "savings", "USD", 0.00, [(5000.00, 1.50), (25000.00, 2.25), (None, 2.75)], 14, "MTB-PRD-052"),
-    ("DEP-BCA-01", "Business Current Account", "current", "USD", 25.00, [], 0, ""),
-    ("DEP-BRA-01", "Business Reserve Account", "savings", "USD", 0.00, [(None, 1.75)], 0, ""),
-    ("DEP-BEU-01", "Business Euro Account", "current", "EUR", 25.00, [], 0, ""),
+    ("DEP-CUR-01", "Everyday Current Account", "current", "USD", 12.00, 3000.00, [], 0, "MTB-PRD-051"),
+    ("DEP-SAV-01", "Saver Account", "savings", "USD", 0.00, None, [(5000.00, 1.50), (25000.00, 2.25), (None, 2.75)], 14, "MTB-PRD-052"),
+    ("DEP-BCA-01", "Business Current Account", "current", "USD", 25.00, None, [], 0, ""),
+    ("DEP-BRA-01", "Business Reserve Account", "savings", "USD", 0.00, None, [(None, 1.75)], 0, ""),
+    ("DEP-BEU-01", "Business Euro Account", "current", "EUR", 25.00, None, [], 0, ""),
 ]
 
 # hold_id, account, kind, amount, placed days ago, expires days ago (negative is ahead, None is never), status, what it is for
@@ -61,9 +62,9 @@ def _d(today: date, days_ago: int) -> str:
 
 def build_deposits(today: date, accounts: dict, transactions: dict) -> dict:
     products = {}
-    for pid, name, kind, ccy, fee, tiers, notice, terms in PRODUCTS:
+    for pid, name, kind, ccy, fee, waived_from, tiers, notice, terms in PRODUCTS:
         products[pid] = {
-            "product_id": pid, "name": name, "kind": kind, "currency": ccy, "monthly_fee": fee,
+            "product_id": pid, "name": name, "kind": kind, "currency": ccy, "monthly_fee": fee, "fee_waived_from": waived_from,
             "interest_tiers": [{"balance_up_to": top, "rate_percent_a_year": rate} for top, rate in tiers],
             "interest_basis": "Worked out each day on the closing booked balance, over a year of 365 days, and paid on the "
                               "last day of the month." if tiers else "No interest is paid on this product.",

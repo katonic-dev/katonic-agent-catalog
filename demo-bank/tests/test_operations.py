@@ -7,10 +7,13 @@ from pathlib import Path
 import pytest
 from openapi_spec_validator import validate
 
+from added_operations import added, added_count
 from bank.seed import build_all
 from bank.seed_aud import last_quarters, months_back
 from bank.seed_cmp import add_working_days, working_days_between
-from conftest import H, KEY, TODAY
+from bank.app import create_app
+from conftest import H, KEY, TODAY, make_env
+from fastapi.testclient import TestClient
 
 TODAY_D = date.fromisoformat(TODAY)
 OLD = ["core", "cards", "screening", "aml", "payments", "lending", "fraud", "recon", "news"]
@@ -101,9 +104,9 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         counts[s] = len(ids)
         seen += ids
         if s in EXPECTED:
-            assert set(ids) == EXPECTED[s], s
-    assert counts["onboarding"] == 20 and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25
-    assert len(seen) == len(set(seen)) == 163
+            assert set(ids) == EXPECTED[s] | added(s), s
+    assert counts["onboarding"] == 20 + len(added("onboarding")) and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25 + len(added("audit"))
+    assert len(seen) == len(set(seen)) == 165 + added_count(OLD + NEW)
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]
@@ -773,6 +776,12 @@ def test_ctl_1_access_reviewed_quarterly_one_missing(client):
         assert full["signed_off_by"] and date.fromisoformat(full["completed_on"]) <= TODAY_D
     assert get(client, "/audit/access-reviews?system=payments-hub")["count"] == 3
     assert get(client, "/audit/access-reviews?quarter=2026-Q2")["count"] == 2
+    assert get(client, "/audit/access-reviews", params={"quarter": "2026-Q2, 2026-Q3"})["count"] == 6
+    assert get(client, "/audit/access-reviews?quarter=2024-Q1")["count"] == 0
+    assert get(client, "/audit/access-reviews", params={"quarter": " "})["count"] == 12
+    for wrong in ("garbage", "2026Q2", "2026-q2", "Q2 2026", "2026-Q5", "2026-Q0", "2026-06-30", "2026-Q2, Q3", ",", "2026-Q2\n2026-Q3"):
+        r = client.get("/audit/access-reviews", params={"quarter": wrong}, headers=H)
+        assert r.status_code == 422 and "for example 2026-Q2" in r.json()["detail"] and r.json()["detail"].endswith("Nothing was read."), wrong
     hit = get(client, "/audit/tickets", params={"text": "access review postponed"})["items"]
     assert len(hit) == 1 and "2026-Q2" in hit[0]["title"]
     assert "no review record" in " ".join(get(client, f"/audit/tickets/{hit[0]['ticket_id']}")["comments"]).lower()
@@ -1090,3 +1099,46 @@ def test_business_account_credits_agree_with_the_bank_statements_in_the_applicat
     home = get(client, "/core/accounts/ACC-1013-01/transactions")["items"]
     assert [t["amount"] for t in home if t["type"] == "loan_repayment"] == [930.0]
     assert get(client, "/collections/calls/CAL-1002")["arrears"]["monthly_instalment"] == 930.0
+
+
+# ---------------------------------------------------------------- what is not decided here, and the year to the next review
+
+def test_a_strong_watchlist_match_is_not_approved_here(client, store):
+    path = "/onboarding/applications/ONB-1003/decision"
+    refused = post(client, path, {"decision": "approve", "decided_by": "A. Officer"}, status=409)["detail"]
+    assert "referred to Compliance" in refused and "Nothing was changed" in refused
+    assert store.data["onb_applications"]["ONB-1003"]["status"] == "received"
+    saved = {"screening_result": {"screened_name": "Odalys Merrowby", "outcome": "strong_match"}, "recommendation": "refer_to_compliance"}
+    post(client, "/onboarding/applications/ONB-1001/file", saved)
+    post(client, "/onboarding/applications/ONB-1001/decision", {"decision": "approve", "decided_by": "A. Officer"}, status=409)
+    post(client, "/onboarding/applications/ONB-1001/file", {"screening_result": {"screened_name": "Odalys Merrowby", "outcome": "no_match"}, "recommendation": "approve"})
+    assert post(client, "/onboarding/applications/ONB-1001/decision", {"decision": "approve", "decided_by": "A. Officer"})["status"] == "approved"
+    assert post(client, path, {"decision": "decline", "decided_by": "A. Officer"})["status"] == "declined"
+
+
+@pytest.mark.parametrize("today, due", [("2027-03-01", "2028-03-01"), ("2028-02-29", "2029-02-28"), (TODAY, "2027-11-24")])
+def test_the_next_review_is_due_on_the_same_day_a_year_ahead(today, due):
+    app = create_app(make_env(BANK_TODAY=today))
+    with TestClient(app) as c:
+        post(c, "/onboarding/reviews/KYR-1001/profile-draft", {"proposed_risk_rating": "standard", "rating_reason": "Nothing changed."})
+        post(c, "/onboarding/reviews/KYR-1001/complete", {"signed_off_by": "A. Officer"})
+        assert app.state.ctx.store.data["customers"]["CUS-1013"]["kyc_review_due"] == due
+
+
+def test_a_rating_change_needs_a_name_that_can_be_read(client):
+    post(client, "/onboarding/reviews/KYR-1003/profile-draft", {"proposed_risk_rating": "high", "rating_reason": "An owner in Kharnovia."})
+    body = {"signed_off_by": "A. Officer", "rating_change_approved_by": "\u200b"}
+    assert "needs rating_change_approved_by" in post(client, "/onboarding/reviews/KYR-1003/complete", body, status=409)["detail"]
+
+
+# ---------------------------------------------------------------- redress to the cent, in the account's currency
+
+def test_a_redress_is_at_least_a_cent_and_in_the_currency_of_the_account(client):
+    path = "/complaints/complaints/CMP-1001/response-draft"
+    assert "less than one cent" in post(client, path, response(redress_amount=0.001), status=422)["detail"]
+    wrong = post(client, path, response(redress_currency="EUR"), status=422)["detail"]
+    assert "ACC-1009-01 is held in USD" in wrong and "Nothing was saved" in wrong
+    assert get(client, "/complaints/complaints/CMP-1001")["response_drafts"] == []
+    assert post(client, path, response(redress_amount=12.004))["draft"]["redress_amount"] == 12.0
+    sent = post(client, "/complaints/complaints/CMP-1001/send", {"approved_by": "P. Approver"})["sent"]
+    assert (sent["redress_amount"], sent["redress_currency"]) == (12.0, "USD")

@@ -10,6 +10,7 @@ from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import NameOrAgent, PersonName
 from ..store import now_iso
 
 KEY = "screening"
@@ -58,12 +59,12 @@ class Recommendation(BaseModel):
     reasons: list[str] = Field(..., min_length=1, description="Reasons in plain sentences.")
     field_comparison: list[FieldRow] = Field(default_factory=list, description="Field by field comparison. The result of each row "
                                              "is one of matches, partly_matches, differs, not_on_entry or noted.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class CloseBody(BaseModel):
     disposition: Literal["false_positive", "true_match"] = Field(..., description="The decision.")
-    decided_by: str = Field(..., min_length=1, description="Name of the person who decides.")
+    decided_by: PersonName = Field(..., description="Name of the person who decides.")
     note: str = Field(..., min_length=1, description="Reason for the decision.")
 
 

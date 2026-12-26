@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_base import d_ago
-from .seed_lend_credit import add_credit_documents
+from .seed_lend_credit import NOTE_FIGURES, add_credit_documents
 from .seed_lend_documents import add_document_loans
 from .seed_lend_intake import add_intake_applications
 
@@ -43,6 +43,17 @@ POLICY = {
                                      "EBITDA divided by (interest expense + scheduled principal repayments due in the next year), latest year",
                                      "threshold": "at least 1.25", "limit": 1.25, "direction": "min"}]},
     },
+    "decision_rules": [
+        {"rule_id": "LEND-RULE-001", "text": "An application is approved only when every document its product requires is on file. For a loan to "
+                                             "a company above USD 100,000.00 the financial statements cover three years."},
+        {"rule_id": "LEND-RULE-002", "text": "At the decision, debt service cover counts the yearly debt service of the new loan, and leaves "
+                                             "out of EBITDA the one-off items the notes to the accounts name."},
+        {"rule_id": "LEND-RULE-003", "text": "At the decision, a loan repayable on demand is counted in current liabilities, on whatever line "
+                                             "the statements show it."},
+        {"rule_id": "LEND-RULE-004", "text": "A ratio that cannot be worked out from the documents on file counts as outside the policy."},
+        {"rule_id": "LEND-RULE-005", "text": "At the decision, debt to income is worked out on the lowest gross pay the form and the payslips "
+                                             "give."},
+    ],
     "notes": "Figures in the application form must agree with the documents. When they do not, record both figures and the source of each.",
 }
 
@@ -241,3 +252,10 @@ def build_approved_loan(today: date):
                              "7. Governing law. The law of Meridia.\n")}}}
     add_document_loans(approved, loan_docs, today)
     return approved, loan_docs
+
+
+def add_cases(today: date, data: dict) -> None:
+    """Records for the loan applications decided in lending, added to the whole bank once every system's data is built."""
+    data["credit_note_figures"] = {aid: [dict(x) for x in rows] for aid, rows in NOTE_FIGURES.items()}
+    # LN-9001 is drawn, as loan servicing holds it, and the check of its signed contract is still open here.
+    data["approved_terms"]["LN-9001"]["drawn_on"] = data["loans"]["LN-9001"]["start_date"]

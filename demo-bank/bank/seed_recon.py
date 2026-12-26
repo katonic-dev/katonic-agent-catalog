@@ -16,6 +16,9 @@ ACCOUNTS = {
                     "correspondent_bank": "Tessaly Mutual Bank"},
 }
 
+MOST_DAYS_APART = 3       # RECON-RULE-001
+MOST_ADJUSTED = 25.00     # RECON-RULE-003
+
 RULES = {
     "RECON-RULE-001": {
         "rule_id": "RECON-RULE-001", "title": "Match on amount, value date and reference",
@@ -42,6 +45,13 @@ RULES = {
         "text": "When the checks find no ledger entry that could belong to a statement item, do not match it, do not write "
                 "it off and do not post an adjusting entry. Record what was checked and refer the break to the "
                 "Reconciliation Team lead, who decides. A break older than five days is escalated the same day."},
+    "RECON-RULE-006": {
+        "rule_id": "RECON-RULE-006", "title": "What the Reconciliation Team lead decides",
+        "text": "The Reconciliation Team lead decides a break that was referred to a person, in one of three ways. Match the "
+                "statement item with ledger entries that no matching rule joins with it: the entries in the item's direction "
+                "less those in the other direction come to exactly its amount, and the item's own reference or narrative names "
+                "the reference of each. Or ask the other bank, and the break stays open. Or keep the break open. Nothing is "
+                "written off, and no difference is adjusted."},
 }
 
 CHECKS = ["Same amount within 5 days either side of the value date, on this account.",
@@ -67,7 +77,7 @@ def make_break(d: dict, today: date, brk_id: str, account: str, side: str, entry
            "opened": d_ago(today, opened_ago),
            "candidates": [{"entry_id": c[0], "side": "ledger" if c[0].startswith("LED") else "statement",
                            "likely": c[1], "reason": c[2]} for c in candidates],
-           "auto_match_checks": checks or CHECKS, "proposals": [], "resolution": None}
+           "auto_match_checks": checks or CHECKS, "proposals": [], "lead_decisions": [], "resolution": None}
     d["recon_breaks"][brk_id] = rec
     return rec
 

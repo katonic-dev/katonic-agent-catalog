@@ -10,11 +10,14 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import DraftVersion, FiniteNumber, NameOrAgent, PersonName, ReadableText
 from ..seed_base import COUNTRIES
 from ..seed_scen1 import ALERT_PRIORITY_RULE, alert_priority
 from ..store import now_iso
+from .authority import draft_named, require, signed
 
 KEY = "aml"
+CLOSING_RULE = "MTB-AUTH-07"
 TITLE = "Transaction monitoring"
 LINE = "Transaction monitoring alerts, rules, counterparties and cases. It cannot file a report."
 
@@ -24,7 +27,7 @@ class OpenCase(BaseModel):
     alert_ids: list[str] = Field(..., min_length=1, description="Monitoring alert ids that belong in the case.")
     summary: str = Field(..., min_length=1, description="Why the case is opened, in plain sentences.")
     priority: Literal["low", "medium", "high"] = Field("medium", description="Case priority.")
-    opened_by: str = Field("agent", description="Who opened the case. Free text.")
+    opened_by: NameOrAgent = Field("agent", description="Who opened the case. Free text.")
 
 
 class EvidenceItem(BaseModel):
@@ -36,7 +39,7 @@ class EvidenceItem(BaseModel):
 class Narrative(BaseModel):
     narrative: str = Field(..., min_length=1, description="The case narrative, in plain sentences.")
     evidence: list[EvidenceItem] = Field(..., min_length=1, description="The evidence the narrative relies on.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 MEASURES = ("amount", "count", "count_credits", "count_debits", "total", "total_credits", "total_debits", "kept", "kept_share",
@@ -57,7 +60,7 @@ class Figure(BaseModel):
                                                         "kept, kept_share, forwarded_share, senders, payees, smallest_credit, "
                                                         "largest_credit, smallest_debit, largest_debit, or share (of a counterparty or a "
                                                         "country in its direction's total).")
-    value: float = Field(..., description="The figure as the draft gives it. Shares in percent, for example 97.02.")
+    value: FiniteNumber = Field(..., description="The figure as the draft gives it. Shares in percent, for example 97.02.")
     transaction_ids: list[str] = Field(default_factory=list, description="The transactions summed. Empty: the alert's own transactions, "
                                                                          "or the account's transactions between date_from and date_to.")
     date_from: str = Field("", description="With date_to and no transaction ids: the account's transactions from this date, YYYY-MM-DD.")
@@ -84,7 +87,14 @@ class Investigation(BaseModel):
                            "the latest saved narrative becomes the first narrative version of the case.")
     recommendation: Literal["open_case", "no_case"] = Field(..., description="open_case: the activity looks suspicious and a person should "
                                                            "open a case. no_case: the alert has an innocent explanation. A person decides.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
+
+
+class Closing(BaseModel):
+    draft_version: DraftVersion = Field(..., description="The version of the saved investigation the closing rests on, as get_monitoring_alert "
+                                                         "gives it in investigation_drafts. It must recommend no_case.")
+    decided_by: PersonName = Field(..., description="The person who closes the alert, by the name or the staff_id of list_bank_staff.")
+    note: ReadableText = Field(..., description="The innocent explanation, in a sentence. It stays in the customer's alert history.")
 
 
 def _words(text: str) -> str:
@@ -260,6 +270,35 @@ def build(ctx: Ctx):
             out["checked"] = counted
         return out
 
+    @reg(app, "post", "/alerts/{alert_id}/close", "close_monitoring_alert", "Close a monitoring alert without a case (change)",
+         "Close an open alert that has an innocent explanation, resting on one saved investigation that recommends no_case. This is a change "
+         "and needs the name of the person who closes it: under MTB-AUTH-07 a monitoring analyst or the Head of Financial Crime for a low or "
+         "medium priority, the Head of Financial Crime only for a high one, and not the person who wrote the investigation (MTB-AUTH-10). The "
+         "priority is the one the bank's alert priority rule gives the risk score. The alert moves to status closed with a closure that "
+         "list_customer_alert_history shows. No case is opened and no report is filed. Refused with 404 for an unknown alert, and with 422 "
+         "for a note with no visible character. Refused with 409, and nothing changes, when the alert is not open, when it has no "
+         "investigation with that "
+         "version, when that version or a later one recommends open_case (use open_case), and when the person is not on the register, does "
+         "not hold the authority or wrote the investigation.")
+    def close_monitoring_alert(body: Closing, alert_id: str = alert_id):
+        a = alert_or_404(alert_id)
+        with st.lock:
+            if a["status"] != "open" or a["case_id"]:
+                raise conflict(f"Alert {alert_id} is {a['status']}, not open. Nothing was changed.")
+            draft = draft_named(a, "investigation_drafts", body.draft_version, f"investigation of alert {alert_id}")
+            against = next((v for v in reversed(a["investigation_drafts"])
+                            if v["version"] >= draft["version"] and v["recommendation"] == "open_case"), None)
+            if against:
+                raise conflict(f"Version {against['version']} of the investigation of {alert_id} recommends open_case, so the alert is not closed "
+                               "without a case. Use open_case. Nothing was changed.")
+            person = require(d(), body.decided_by, CLOSING_RULE, drafted_by=draft["drafted_by"], case=priority(a))
+            sign = signed(st, person, "decided", CLOSING_RULE)
+            a["closure"] = {"disposition": "no_further_action", "note": body.note, "closed_at": sign["decided_on"],
+                            "draft_version": draft["version"], **sign}
+            a["status"] = "closed"
+            st.save()
+            return {"applied": True, "kind": "change", "alert": {**row(a), "closure": a["closure"]}, "filed": "nothing"}
+
     def account_rows(a):
         return sorted((t for t in d()["transactions"].values() if t["account_id"] == a["account_id"]),
                       key=lambda t: (t["date"], t["transaction_id"]))
@@ -272,12 +311,15 @@ def build(ctx: Ctx):
             rows = [own[i] for i in ids if i in own]
             faults += [f"{i} is not a transaction of account {a['account_id']}." for i in ids if i not in own]
         elif date_from or date_to:
+            days = []
             for label, text in (("date_from", date_from), ("date_to", date_to)):
                 try:
-                    date.fromisoformat(text)
+                    days.append(date.fromisoformat(text).isoformat())
                 except ValueError:
                     faults.append(f"{label} {text!r} is not a date in the form YYYY-MM-DD.")
-            rows = [t for t in account_rows(a) if date_from <= t["date"] <= date_to] if not faults else []
+            if not faults and days[0] > days[1]:
+                faults.append(f"date_from {days[0]} is after date_to {days[1]}.")
+            rows = [t for t in account_rows(a) if days[0] <= t["date"] <= days[1]] if not faults else []
         else:
             txs = d()["transactions"]
             rows = [txs[t] for t in a["transaction_ids"] if t in txs]
@@ -293,7 +335,7 @@ def build(ctx: Ctx):
          "total and share of its direction, and each month's count and total. Each figure also as a plain sentence with its "
          "working. Give transaction_ids to sum named transactions of the account, for example one round of a pattern; or "
          "date_from and date_to to sum the account's transactions in a period, for example the months before the alert; or "
-         "neither for the alert's own transactions. Sums only: it decides nothing, saves nothing and changes nothing.")
+         "neither for the alert's own transactions. A period that ends before it starts is refused with 422. Sums only: it decides nothing, saves nothing and changes nothing.")
     def work_out_alert_sums(alert_id: str = alert_id,
                             transaction_ids: str = Query("", description="Transactions of the alert's account to sum, separated by "
                                                                          "commas, for example TXN-S3002-1A,TXN-S3002-1B. At most 100."),
@@ -446,7 +488,7 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/cases", "open_case", "Open a case (change)",
          "Open a case for a customer from one or more open alerts. The alerts move to status case_opened. Refused with 409 if an "
-         "alert already belongs to a case. If an investigation was saved on one of the alerts (save_alert_investigation), the latest "
+         "alert already belongs to a case, and with 422 if an alert is given twice. If an investigation was saved on one of the alerts (save_alert_investigation), the latest "
          "one becomes the first narrative version of the case. Returns the new case id.")
     def open_case(body: OpenCase):
         if body.customer_id not in d()["customers"]:
@@ -454,6 +496,8 @@ def build(ctx: Ctx):
         with st.lock:
             alerts = []
             for aid in body.alert_ids:
+                if body.alert_ids.count(aid) > 1:
+                    raise HTTPException(422, f"Alert {aid} is given twice. Name each alert once. Nothing was changed.")
                 a = alert_or_404(aid)
                 if a["customer_id"] != body.customer_id:
                     raise conflict(f"Alert {aid} belongs to {a['customer_id']}, not {body.customer_id}. Nothing was changed.")
@@ -483,11 +527,13 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/cases/{case_id}/narrative", "save_case_narrative", "Save a case narrative (draft)",
          "Save a narrative for a case together with the list of evidence it relies on. This is a draft: stored with who wrote it, "
-         "a timestamp and a version number, earlier versions kept. Nothing is filed with anyone.")
+         "a timestamp and a version number, earlier versions kept. Nothing is filed with anyone. Refused with 409 if the case is not open.")
     def save_case_narrative(body: Narrative, case_id: str = Path(..., description="Case id, for example CASE-4101.")):
         c = d()["cases"].get(case_id)
         if not c:
             raise not_found("case", case_id, "Use open_case first.")
+        if c["status"] != "open":
+            raise conflict(f"Case {case_id} is {c['status']}, not open. Nothing was changed.")
         v = st.add_draft(c, "narratives", {"narrative": body.narrative, "evidence": [e.model_dump() for e in body.evidence]},
                          body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}

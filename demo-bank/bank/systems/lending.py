@@ -9,7 +9,8 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from . import lending_credit, lending_documents, lending_intake
+from ..fields import FiniteNumber, NameOrAgent
+from . import lending_credit, lending_decision, lending_documents, lending_intake
 
 KEY = "lending"
 TITLE = "Lending"
@@ -58,13 +59,13 @@ class MissingItems(BaseModel):
                                           "that is not in its document is refused with 422 and nothing is saved.")
     questions_for_the_applicant: list[str] = Field(default_factory=list, description="Optional. Questions the loan officer "
                                                    "may put to the applicant. Nothing is sent.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class Ratio(BaseModel):
     name: str = Field(..., description="Ratio name as the policy writes it: debt_to_income (personal_loan) or current_ratio, "
                                        "debt_to_equity, debt_service_cover (business_loan_small). get_credit_policy lists them.")
-    value: float = Field(..., description="Computed value, for example 3.31.")
+    value: FiniteNumber = Field(..., description="Computed value, for example 3.31.")
     threshold: str = Field("", description="Policy threshold as written in the policy, for example at least 1.25.")
     calculation: str = Field("", description="How it was computed, with the figures used.")
 
@@ -102,7 +103,7 @@ class CreditMemo(BaseModel):
                                                                                      "the applicant. Nothing is sent.")
     recommendation: Literal["approve", "decline", "refer"] = Field("refer", description="The recommendation for the credit committee: "
                                                                    "approve, decline or refer (a person must look closer). The default is refer.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class Difference(BaseModel):
@@ -136,7 +137,7 @@ class Differences(BaseModel):
     documents_read: list[str] = Field(default_factory=list, description="Optional. The ids of the documents read.")
     questions_for_the_officer: list[str] = Field(default_factory=list, description=(
         "Optional. Questions for the loan operations officer. Nothing is sent."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):
@@ -158,7 +159,7 @@ def build(ctx: Ctx):
             raise not_found("approved loan", i, "Only approved loans with documents are held here, for example LN-9001.")
 
     @reg(app, "get", "/applications", "list_loan_applications", "List loan applications",
-         "List loan applications: id, status, applicant, product (personal_loan or business_loan_small), amount, currency, term and "
+         "List loan applications: id, status (received, in_review when the applicant was asked for something, approved or declined), applicant, product (personal_loan or business_loan_small), amount, currency, term and "
          "received date.")
     def list_loan_applications(status: str | None = Query(None, description="Only applications with this status, for example received.")):
         keys = ("application_id", "status", "customer_id", "applicant", "product", "amount", "currency", "term_months", "purpose", "received")
@@ -166,7 +167,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/applications/{application_id}", "get_loan_application", "Get one loan application",
          "Read one application: applicant, product, amount, term, purpose, the figures the applicant wrote on the form, and the "
-         "checklist of documents the product requires, each marked received (with the document id) or missing. Earlier drafts are included.")
+         "checklist of documents the product requires, each marked received (with the document id) or missing. Earlier drafts are included, "
+         "and so are questions_sent, what the applicant was asked, and decision, once there is one.")
     def get_loan_application(application_id: str = app_p):
         a = app_or_404(application_id)
         have = {x["doc_type"]: x["document_id"] for x in d()["application_docs"].get(application_id, {}).values()}
@@ -196,7 +198,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/policy", "get_credit_policy", "Get the credit policy",
          "Read the lending policy: for each product the required documents and the ratios the policy names, with their definition "
-         "and threshold.")
+         "and threshold, and in decision_rules the rules LEND-RULE-001 to LEND-RULE-005 that decide_loan_application holds an "
+         "application to.")
     def get_credit_policy():
         return d()["credit_policy"]
 
@@ -253,7 +256,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/loans/{loan_id}/approved-terms", "get_approved_terms", "Get the approved terms of a loan",
          "Read the terms the credit committee approved: amount, term, rate margin, repayment, fees, covenants, security, "
-         "governing law and the approval reference. Compare them with the signed contract.")
+         "governing law and the approval reference. Compare them with the signed contract. funds_released_on stands on a loan whose document "
+         "check is closed, and drawn_on on a loan that was drawn while its document check is still open.")
     def get_approved_terms(loan_id: str = loan_p):
         loan_or_404(loan_id)
         return d()["approved_terms"][loan_id]
@@ -309,4 +313,5 @@ def build(ctx: Ctx):
     lending_credit.register(app, ctx)
     lending_intake.register(app, ctx)
     lending_documents.register(app, ctx)
+    lending_decision.register(app, ctx)
     return app

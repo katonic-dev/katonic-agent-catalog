@@ -9,6 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import NameOrAgent, PersonName
 from ..store import now_iso
 
 KEY = "fraud"
@@ -33,14 +34,14 @@ class SummaryDraft(BaseModel):
                                        "point with the record and the words it rests on.")
     figures: list[str] = Field(default_factory=list, description="Optional. The sentences of work_out_fraud_case_figures the "
                                                                  "summary rests on.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class DecisionBody(BaseModel):
     decision: Literal["block", "release", "refund"] = Field(
         ..., description="block: fraud confirmed, stop the card or the payment. release: not fraud. "
                          "refund: fraud confirmed, stop the card or the payment and return the money.")
-    decided_by: str = Field(..., min_length=1, description="Name of the person who decides.")
+    decided_by: PersonName = Field(..., description="Name of the person who decides.")
     note: str = Field("", description="Optional note with the reason.")
 
 
@@ -288,13 +289,21 @@ def build(ctx: Ctx):
     @reg(app, "post", "/cases/{case_id}/decision", "decide_fraud_case", "Decide a fraud case (change)",
          "Decide a fraud case: block (fraud confirmed, stop the card, or stop or keep the payment), release (not fraud, release "
          "a held payment) or refund (as block, and also return the money). This is a change and needs the name of the person "
-         "who decides. Refused with 409 if the case is already decided.")
+         "who decides. Refused with 409 if the case is already decided, and for refund if one of its card payments already has a "
+         "chargeback that is not closed for the merchant. After a refund the actions name any open dispute of the payment.")
     def decide_fraud_case(body: DecisionBody, case_id: str = case_p):
         c = case_or_404(case_id)
         today = ctx.settings.bank_today.isoformat()
         with st.lock:
             if c["status"] != "open":
                 raise conflict(f"Case {case_id} is already decided ({c['decision']['decision']}). Nothing was changed.")
+            if body.decision == "refund":
+                for item in c["flagged_items"]:
+                    had = next((x for x in d()["cp_chargebacks"].values() if x["card_transaction_id"] == item["id"]
+                                and x["stage"] != "closed_for_merchant"), None)
+                    if had:
+                        raise conflict(f"Card payment {item['id']} already has chargeback {had['chargeback_id']}, at the stage "
+                                       f"{had['stage']}: a refund would return the same money twice. Nothing was changed.")
             actions = []
             fraud = body.decision in ("block", "refund")
             if c["card_id"] and fraud:
@@ -310,6 +319,8 @@ def build(ctx: Ctx):
                         t["status"] = "refunded"
                         t["refund"] = {"amount": t["amount"], "refunded_at": now_iso(), "case_id": case_id}
                         actions.append(f"Card payment {t['card_transaction_id']} refunded: {t['currency']} {t['amount']:.2f}.")
+                        actions += [f"Dispute {x['dispute_id']} is open for {item['id']} and was not changed." for x in d()["disputes"].values()
+                                    if x["status"] == "open" and item["id"] in x["transaction_ids"]]
                     continue
                 p = d()["payments"][item["id"]]
                 if body.decision == "release":
@@ -337,7 +348,8 @@ def build(ctx: Ctx):
                 d()["customers"][c["customer_id"]]["online_banking"] = "blocked"
                 actions.append("Online banking access for the customer blocked.")
             if not actions:
-                actions.append("Case closed as not fraud. Nothing was changed on the card or the payments.")
+                actions.append(("Case closed as fraud. There was nothing left to block or cancel. " if fraud else
+                                "Case closed as not fraud. ") + "Nothing was changed on the card or the payments.")
             c["status"] = "decided"
             c["decision"] = {"decision": body.decision, "decided_by": body.decided_by, "note": body.note,
                              "decided_at": now_iso(), "actions": actions}

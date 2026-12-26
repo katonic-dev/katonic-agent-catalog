@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from added_operations import added
 from bank.seed import build_all
 from conftest import H, TODAY
 
@@ -39,8 +40,8 @@ def changed(client):
 def test_the_operations_of_the_system(client):
     doc = client.get("/loans/openapi.json").json()
     ops = {op["operationId"]: op for item in doc["paths"].values() for op in item.values()}
-    assert set(ops) == OPERATIONS
-    assert {n for n, op in ops.items() if op["x-effect"] == "change"} == {"allocate_loan_receipt"}
+    assert set(ops) == OPERATIONS | added("loans")
+    assert {n for n, op in ops.items() if op["x-effect"] == "change"} == {"allocate_loan_receipt"} | added("loans")
     assert {n for n, op in ops.items() if op["x-effect"] == "draft"} == {"save_arrangement_draft"}
     assert DASH not in json.dumps(doc, ensure_ascii=False) and all(len(op["description"]) > 80 for op in ops.values())
 
