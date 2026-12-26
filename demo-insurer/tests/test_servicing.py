@@ -797,6 +797,11 @@ def test_servicing_gives_the_premium_of_record_for_every_policy_and_holds_none_o
     requests = {c["change_request_id"]: c for c in get(client, "/change-requests")["items"]}
     assert requests["CHG-7307"]["rating"]["new_annual_premium"] == 21000 * 0.04 + 150 == 990.0
     assert requests["CHG-7308"]["rating"]["new_annual_premium"] == 23400 * 0.04 + 150 == 1086.0
+    # an added driver is rated by the factor the quotes system holds for each named driver, to a whole dollar (QR-8)
+    each_named_driver = client.get("/quotes/rating", headers=H).json()["factors"]["named_drivers"][0]["factor"]
+    present = get(client, "/policies/POL-2823/as-it-stands")["annual_premium"]
+    assert (present, each_named_driver) == (678.0, 1.05)
+    assert requests["CHG-7312"]["rating"]["new_annual_premium"] == round(present * each_named_driver) == 712.0
 
 
 
