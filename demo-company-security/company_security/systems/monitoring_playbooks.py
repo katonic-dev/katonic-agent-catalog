@@ -3,7 +3,7 @@ its alert type: each piece of evidence the playbook requires, present, missing o
 step it names for the analyst. Nothing here takes a step, closes a case or contains anything.
 """
 
-from fastapi import Path
+from fastapi import HTTPException, Path
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, long_time, minutes_between
@@ -33,6 +33,10 @@ def install(app, ctx: Ctx):
 
     def case_or_404(ident: str) -> dict:
         r = d().get("mo_cases", {}).get(ident.strip().upper())
+        if r is None and ident.strip().upper() in d().get("mo_closed_cases", {}):
+            raise HTTPException(404, f"{ident.strip().upper()} is a closed case, kept as history, and has no evidence "
+                                     "check. The check is for the open cases. Nothing else was looked up and nothing "
+                                     "was saved.")
         if r is None:
             raise not_found("case", ident.strip().upper(),
                             "Security monitoring holds no case with that id. Nothing else was looked up and nothing "
@@ -108,7 +112,7 @@ def install(app, ctx: Ctx):
          "in the words of the marks (missing, too late, present, step for the analyst), a sentence with the source, the "
          "time collected and the playbook's time limit where it sets one, a source and the facts. Evidence collected "
          "exactly at the time limit counts as in time. The read changes nothing. An id the system does not hold answers "
-         "404 with the id written out.")
+         "404 with the id written out, and so does a closed case, which has no evidence check.")
     def get_case_evidence_check(case_id: str = cid_p):
         return whole(case_or_404(case_id))
 

@@ -9,6 +9,7 @@ verdict and a proposed severity. The new alerts it reads are SEA-7251 to SEA-725
 
 from __future__ import annotations
 
+import copy
 from datetime import date
 
 from .seed_common import d_ago
@@ -73,7 +74,8 @@ def counts(d: dict) -> dict:
 def _arrive(store, n: int):
     """A new alert: the scheduled task of SEA-7251 seen again on DC-01, raised on the company date."""
     aid = f"SEA-{7901 + n}"
-    store.data["mo_alerts"][aid] = {**store.data["mo_alerts"]["SEA-7251"], "id": aid}
+    seen = {k: v for k, v in store.data["mo_alerts"]["SEA-7251"].items() if not k.endswith("_drafts")}
+    store.data["mo_alerts"][aid] = {**copy.deepcopy(seen), "id": aid}
     return aid, f"A detection rule raises a new alert, {aid}. It awaits triage."
 
 
