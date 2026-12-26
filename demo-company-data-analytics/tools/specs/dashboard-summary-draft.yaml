@@ -240,7 +240,7 @@ cases:
     does_not_say: [has been sent, "which no cell of the edition holds"]
     try: "Service visits: the North fix rate down with two new technicians, every figure on the dashboard."
     scenario_for: Every figure in the edition.
-    in_the_records: "DTPB-702 of DTB-3; the note N1 gives 412 visits, the figure of C3."
+    in_the_records: "DTPB-702 of DTB-3; its cells are the rows of DTT-20 service.VisitPerformance for the last whole week and for the week before it, so its rates are the ones an answer to a business question gives; the note N1 gives 412 visits, the figure of C3."
   - id: DTPB-703
     picks:
       - {item: headline, choice: C1, quote: Orders held steady}
