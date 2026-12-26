@@ -81,13 +81,13 @@ HALVES = ("x\ud800", "\udfff", "\ude00\ud83d", "a \udbff b")
 
 
 def saves_of(client, system):
-    """Every operation of a system that is not a read, by name, from its OpenAPI document."""
+    """Every operation of a system that saves a draft, by name, from its OpenAPI document. A change has its own tests."""
     paths = client.get("/%s/openapi.json" % system, headers=H).json()
-    return paths, {op["operationId"]: op for item in paths["paths"].values() for method, op in item.items()
-                   if method != "get" and isinstance(op, dict) and "operationId" in op}
+    return paths, {op["operationId"]: op for item in paths["paths"].values() for op in item.values()
+                   if isinstance(op, dict) and op.get("x-effect") == "draft"}
 
 
-def test_the_saves_are_the_only_operations_that_take_a_body(client):
+def test_the_saves_are_the_only_operations_that_draft(client):
     named = [name for system in SYSTEMS for name in saves_of(client, system)[1]]
     assert sorted(named) == sorted(s["save_op"] for s in SPECS.values()) and len(named) == 35
 

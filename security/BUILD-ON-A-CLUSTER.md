@@ -38,12 +38,12 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell Security: monitoring` | 55 |
-| `Tarnwell Security: incidents` | 19 |
-| `Tarnwell Security: mail` | 15 |
-| `Tarnwell Security: exposure` | 32 |
-| `Tarnwell Security: access` | 26 |
-| `Tarnwell Security: assurance` | 19 |
+| `Tarnwell Security: monitoring` | 56 |
+| `Tarnwell Security: incidents` | 20 |
+| `Tarnwell Security: mail` | 16 |
+| `Tarnwell Security: exposure` | 33 |
+| `Tarnwell Security: access` | 27 |
+| `Tarnwell Security: assurance` | 20 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 

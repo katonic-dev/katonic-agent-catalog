@@ -85,6 +85,15 @@ Table heading `Data loss alert triage. For the data protection analyst. A propos
 
 - `get_data_loss_alert_review` with `SEDA-9399` answers 404: "No data loss alert with id SEDA-9399. Security monitoring holds no data loss alert with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the security monitoring system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_monitoring_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1, nobody decides on their own request, stands for every change and is on the page of access security.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-31 | Containment: The security operations lead approves or refuses containment of a target. For a target of high criticality the incident response lead does, and for a critical one the head of information security does. (SE-CT-4) | security operations lead: Corentin Hosking (EMP-3701); incident response lead: Tegwen Moyse (EMP-3705), when the target is of high criticality; head of information security: Isaura Penhaligon (EMP-3700), when the target is critical |
+| SE-AU-32 | An alert: A security analyst or a senior security analyst closes an alert as expected activity or opens a case on it. | security analyst: Mireille Tangye (EMP-3702) or Ludo Trethewey (EMP-3703) or Oriana Tamblyn (EMP-3713) or Davy Rodda (EMP-3714); senior security analyst: Annis Carlyon (EMP-3704) |
+
 ### Rule requests and the log schema
 
 The threat intelligence analyst asks the detection engineer for a rule, with a passage of a threat report as text. The log schema gives the fields of each of the six log sources, SELS-1 to SELS-6, and the company's detection rules are each tagged with a technique. The cases are SEDQ-9901 to SEDQ-9903. Detection Rule Draft works here: a model reads the passage, and the system drafts the rule and its test cases and names the existing rules.
@@ -306,6 +315,15 @@ The security incident register: the severity levels an incident is given, each w
 - `get_severity_level` with `SESV-1` gives Severity 1.
 - `get_severity_level` with `SESV-999` answers 404: "No severity level with id SESV-999. The severity levels are SESV-1 to SESV-4."
 
+### Who decides in the security incident register
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_incidents_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1, nobody decides on their own request, stands for every change and is on the page of access security.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-41 | The severity of an incident: The lead of an incident sets its severity, or the incident response lead does. | lead of the incident: as the record names; incident response lead: Tegwen Moyse (EMP-3705) |
+| SE-AU-42 | Closing an incident: The lead of an incident closes it. The head of information security closes an incident of severity 1. (SESV-1) | lead of the incident: as the record names; head of information security: Isaura Penhaligon (EMP-3700), when the incident is of severity 1 |
+
 ### The facts a notice is written from
 
 A notice about an incident is written by other people from a short list of facts, SE-FS-1 to SE-FS-7. The security incident register holds, beside each incident's facts, its notice details: the alert that detected it, the types of data affected and the minute it was contained. A detail not yet known is held as unknown, and a count of 0 is a known fact. The cases are SEIN-7101 to SEIN-7104. Security Incident Fact Sheet works here.
@@ -403,6 +421,15 @@ Mail protection: the mail gateway and the report box, with the approved reply wo
 
 - `get_reply_wording` with `SERW-1` gives phishing.
 - `get_reply_wording` with `SERW-999` answers 404: "No reply wording with id SERW-999. The reply wordings are SERW-1 to SERW-4."
+
+### Who decides in the mail protection system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_mail_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1, nobody decides on their own request, stands for every change and is on the page of access security.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-51 | The verdict on a reported email: A security analyst or a senior security analyst confirms the verdict on a reported email. | security analyst: Mireille Tangye (EMP-3702) or Ludo Trethewey (EMP-3703) or Oriana Tamblyn (EMP-3713) or Davy Rodda (EMP-3714); senior security analyst: Annis Carlyon (EMP-3704) |
+| SE-AU-52 | The replies to the people who reported: The analyst who confirmed the verdict sends the replies to the people who reported the email. | analyst who confirmed the verdict: as the record names |
 
 ### Confirmed verdicts and their reporters
 
@@ -539,6 +566,17 @@ Table heading `Draft posture triage list. For the vulnerability management lead.
 
 - `get_posture_scan_findings` with `SECS-9199` answers 404: "No posture scan with id SECS-9199. Exposure management holds no posture scan with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the exposure management system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_exposure_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1, nobody decides on their own request, stands for every change and is on the page of access security. The review memo on an exception goes to the head of information security in every case. The vulnerability management lead decides on the exception, and for a critical system the head of information security approves it as well.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-21 | A security exception: The vulnerability management lead approves or refuses an exception to a security standard. How long it may last is set by SE-EX-3. (SEPC-5, SEPY-4) | vulnerability management lead: Ewart Trounson (EMP-3708) |
+| SE-AU-22 | A security exception for a critical system: For a critical system, the head of information security approves or refuses the exception as well. It is granted when both have approved it. (SEPC-5, SEPY-4) | head of information security: Isaura Penhaligon (EMP-3700) |
+| SE-AU-23 | The result of a retest: The vulnerability management lead records the result of a retest of a penetration test finding. | vulnerability management lead: Ewart Trounson (EMP-3708) |
+| SE-AU-24 | A fix shortlist: The vulnerability management lead accepts the fix shortlist of a scan run. | vulnerability management lead: Ewart Trounson (EMP-3708) |
+
 ### Penetration test findings
 
 Exposure management holds each penetration test report with its findings. A finding has a rating and the asset it is on, and its owner is the owner of that asset. A fix ticket is linked to a finding, and a retest is recorded on the finding with its result. A finding is due 14, 30, 90 or 180 days after the report by its rating. The cases are SEPT-901 to SEPT-903. Penetration Test Finding Tracker works here.
@@ -654,6 +692,17 @@ Access security: the privileged roles of the company's directory, servers and cl
 
 - `get_privileged_role` with `SEPR-1` gives Directory administrator.
 - `get_privileged_role` with `SEPR-999` answers 404: "No privileged role with id SEPR-999. The privileged roles are SEPR-1 to SEPR-8."
+
+### Who decides in the access security system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_access_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1 stands for every change of every security system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-1 | Nobody decides on their own request: Nobody decides on a request they made, on their own access or on their own account. Their line manager in the company's register decides in their place. This stands for every change of every security system. | The person's line manager in the register. |
+| SE-AU-11 | An assignment under privileged access review: The owner of the privileged role decides whether an assignment is kept or removed. The assignment of a service account is decided by the owner of the account. (SE-PA-4) | owner of the role: as the record names; owner of the account: as the record names, when the account is a service account |
+| SE-AU-12 | An account under account check: The identity security engineer decides whether an account is disabled or kept, and names the owner of a service account. | identity security engineer: Melyn Opie (EMP-3709) |
+| SE-AU-13 | A change to an administrator group: The identity security engineer lets a change to an administrator group stand or orders it reversed. | identity security engineer: Melyn Opie (EMP-3709) |
 
 ### Account checks and the leaver list
 
@@ -843,6 +892,15 @@ Table heading `Draft questionnaire answers. For the security assurance lead. Not
 | SEQN-403 | A question with no approved source. | SEQN-403 from Pellow Utilities; the incident response answers are SEAN-121 and SEAN-122, neither on how long records are kept. | SE-QQ-3 no approved source: "Question: "Do you keep a record of every security incident for seven years?" None of the 2 approved answers for incident response answers it, by the answer given: no answer is drafted." To settle first: SE-QQ-3. Proposal: `for the security assurance lead, write and approve an answer for each question with no approved source before the questionnaire is returned`. |
 
 - `get_questionnaire_review` with `SEQN-399` answers 404: "No questionnaire with id SEQN-399. Security assurance holds no questionnaire with that id. Nothing else was looked up and nothing was saved."
+
+### Who decides in the security assurance system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_assurance_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1, nobody decides on their own request, stands for every change and is on the page of access security.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-61 | The answers to a customer's questionnaire: The security assurance lead releases the answers to a customer's security questionnaire. | security assurance lead: Thurstan Edyvean (EMP-3710) |
+| SE-AU-62 | The security evidence of a supplier: The security assurance lead accepts the security evidence of a supplier or sends it back. (SEPC-9) | security assurance lead: Thurstan Edyvean (EMP-3710) |
 
 ### The security pages
 
