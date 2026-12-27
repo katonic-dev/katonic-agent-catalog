@@ -1,6 +1,6 @@
 ### Reference code list reviews
 
-The master data hub holds three external code lists (DTCL-1 to DTCL-3), each with its version in use and a new version, the internal code list (DTIC-1 to DTIC-13) that maps the company's codes to them, and where each internal code is held (DTCU-1 to DTCU-7). A review is opened when a new version arrives. The cases are DTRL-601 to DTRL-603. Reference Code List Change Review works here.
+The master data hub holds external code lists (DTCL-1 to DTCL-5), each with its version in use and a new version, the internal code list (DTIC-1 to DTIC-20) that maps the company's codes to them, and where each internal code is held (DTCU-1 to DTCU-8). A review is opened when a new version arrives. The cases are DTRL-601 to DTRL-603. Reference Code List Change Review works here.
 
 `get_code_list_review` gives the whole case in one call, with one measure for each changed code under `added_by_the_company`. `get_code_list_rules` gives the rules; `list_code_lists` gives the code lists.
 

@@ -114,8 +114,8 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/schema-changes", "list_schema_changes", "List the proposed schema changes",
          "List the proposed schema changes: id, table_id, column, change (drop the column, rename the column or change "
-         "the type of the column), to (the new name or type, or null), proposed_by, proposed_at and status. No filter. It "
-         "reads only.")
+         "the type of the column), to (the new name or type, or null), proposed_by, proposed_at, status and, for one decided "
+         "by decide_schema_change, decision. No filter. It reads only.")
     def list_schema_changes():
         items = [{k: v for k, v in c.items() if not k.endswith("_drafts")}
                  for c in d().get("pi_schema_changes", {}).values()]
@@ -126,7 +126,8 @@ def install(app, ctx: Ctx):
     @reg(app, "get", "/schema-changes/{schema_change_id}/review", "get_schema_change_review",
          "Get one schema change with its impact worked out",
          "Read one proposed schema change whole, in one call, with its impact worked out. First the change as proposed: "
-         "the table, the column, the change, who proposed it, when, and its status. Then, under added_by_the_company: the "
+         "the table, the column, the change, who proposed it, when, its status and, once it is approved or sent back, the "
+         "decision and who made it. Then, under added_by_the_company: the "
          "day of the review; the facts the reply opens with (table, change, proposed, status); and measures, one for each "
          "downstream asset by the column-level lineage, in the order found, each with the asset's id as the item, its "
          "name as the title, a standing in the words of the marks (breaks, owner missing, unaffected), a sentence and a "

@@ -136,13 +136,13 @@ HALVES = ("x\ud800", "\udfff", "\ude00\ud83d", "a \udbff b")
 
 
 def saves_of(client, system):
-    """The OpenAPI document of a system, and every operation of it that is not a read, by name."""
+    """The OpenAPI document of a system, and every operation of it that saves a draft, by name. A change has its own tests."""
     doc = client.get("/%s/openapi.json" % system, headers=H).json()
-    return doc, {op["operationId"]: op for item in doc["paths"].values() for method, op in item.items()
-                 if method != "get" and isinstance(op, dict) and "operationId" in op}
+    return doc, {op["operationId"]: op for item in doc["paths"].values() for op in item.values()
+                 if isinstance(op, dict) and op.get("x-effect") == "draft"}
 
 
-def test_the_saves_are_the_only_operations_that_take_a_body(client):
+def test_every_draft_is_the_save_of_one_agent(client):
     named = [name for system in SYSTEMS for name in saves_of(client, system)[1]]
     assert sorted(named) == sorted(s["save_op"] for s in SPECS.values()) and len(named) == 33
 
