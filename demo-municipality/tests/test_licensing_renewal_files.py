@@ -369,6 +369,43 @@ def test_a_wrong_day_after_a_point_a_wrong_amount_over_a_month_and_another_count
     assert " gives " in _refused(client, text)
 
 
+# A date, a full stop or a comma with no space after it, and a day that is read. A reader that leaves the figures of that
+# day in the text wherever a number's point stands before them reads December 22.4 as a number and sees no date in it,
+# and reads USD 260.4 out of USD 260.4th January 2027.
+@pytest.mark.parametrize("text", [
+    "Your licence ends on December 22.4 January 2027 is the last day to renew.",
+    "Renew by January 3,4 January 2027 is too late.",
+    "Your licence ends on December 22,4 January 2027 is the last day to renew.",
+    "Your licence ends on Dec-22.4 January 2027 is the last day to renew.",
+    "Your licence ends on December 22.4 January is the last day to renew.",
+    "Your licence ends on December 22.4th of January is the last day.",
+    "Your licence ends on 21 December 27.4 January 2027 is the last day.",
+    "Renew by 4 January 28,21 December 2026 is the end.",
+    "Your licence ends on December 22.4th January 2027 is the last day.",
+    "Fee: USD 270.4th January 2027 is the last day to renew.",
+    "The fee is $260.22nd December is the end of the licence.", "Fee: USD 260.3rd January 2027 is the last day to renew."])
+def test_a_wrong_date_or_amount_before_the_point_of_a_day_that_is_read_is_refused(client, text):
+    assert " gives " in _refused(client, text)
+
+
+@pytest.mark.parametrize("text", [
+    "Your licence ends on December 21.4 January 2027 is the last day to renew.",
+    "Renew by January 4,21 December 2026 is the end.",
+    "Your licence ends on Dec-21.4 January 2027 is the last day to renew.",
+    "Your licence ends on December 21,4 January is the last day to renew.",
+    "Your licence ends on December 21.4th of January is the last day.",
+    "Your licence ends on 21 December 26.4 January 2027 is the last day.",
+    "Renew by 4 January 27,21 December 2026 is the end.",
+    "Fee: USD 260.4th January 2027 is the last day to renew.", "Fee: USD 260,4th January 2027 is the last day to renew.",
+    "The fee is $260.21st December is the end of the licence.",
+    "The late fee is USD 50.21st December 2026 is the end of the licence.",
+    "Fee: USD 260.4 th January 2027 is the last day to renew.", "Fee: 260 dollars.4th of January is the last day."])
+def test_a_right_date_or_amount_before_the_point_of_a_day_that_is_read_is_taken(client, text):
+    for body in (_notice(notice_text=text),
+                 _notice(sentences=[{"number": 1, "part": "what is due", "text": text, "sources": ["LIC-5204"]}])):
+        assert post(client, "/renewal-notice-drafts", body)["applied"] is True
+
+
 def test_what_the_page_says_is_no_date_beside_a_month_is_none():
     dates = _the_line("What a renewal notice's dates are read from")
     assert "In December 21 days remain" in dates and "In December 21 dollars are due, which is read as 21 dollars" in dates
@@ -380,6 +417,15 @@ def test_what_the_page_says_is_no_date_beside_a_month_is_none():
         assert dates_and_amounts(f"In December {per_cent} is added.") == ({}, {}), per_cent
     for word in ("day", "days", "week", "month", "year", "hour", "minute", "working days"):
         assert dates_and_amounts(f"In December 21-{word} notices are sent.") == ({}, {}), word
+    # A hyphen between working, calendar or more and the counted word leaves the day.
+    assert "and a space, before that word (In December 21 days remain" in dates
+    assert "In December 21-calendar-day notices are sent is read as 21 December" in dates
+    for word in ("calendar-day", "working-day", "more-days", "calendar-days"):
+        assert readings(dates_and_amounts(f"In December 21-{word} notices are sent.")[0]) == {"--12-21"}, word
+    # A year before the month: the number is read as the day all the same.
+    assert "(In 2027, January 4 percent is added is read as 4 January 2027)" in dates
+    for after in ("percent is added", "days remain", "dollars are due"):
+        assert readings(dates_and_amounts(f"In 2027, January 4 {after}.")[0]) == {"2027-01-04"}, after
     assert dates_and_amounts("In December 15 dollars are due.") == ({}, {"15 dollars": {("USD", 15.0)}})
     # A letter of a currency that touches the number leaves no day, whatever follows the currency.
     assert "that a letter of a currency touches (January 4USD 260 is 4 dollars)" in dates
@@ -467,7 +513,9 @@ def test_what_the_page_says_is_no_date_beside_a_month_is_none():
         assert readings(found[0]) == {"--12-15"} and found[1] == {}, parted
     assert dates_and_amounts("21 December 15\tUSD is due.") == ({"21 December": {"--12-21"}}, {"15 USD": {("USD", 15.0)}})
     # Eight figures are no date where an amount is made of them, and a date where the currency makes none.
-    assert "or beside a currency that makes an amount of them (20270104 USD)" in dates
+    assert "(20270104 USD; (USD) 20270104 and (20270104) USD are read as the date)" in dates
+    for no_amount in ("(USD) 20270104", "(20270104) USD"):
+        assert dates_and_amounts(f"Pay {no_amount}.") == ({"20270104": {"2027-01-04"}}, {}), no_amount
     for beside in ("20270104 USD", "20270104=USD", "20270104 -USD", "20270104 (USD)", "20270104 (USD )", "20270104$",
                    "20270104USD", "USD 20270104", "$20270104", "dollars 20270104"):
         found = dates_and_amounts(f"Last day {beside}.")
@@ -504,6 +552,21 @@ def test_what_the_page_says_is_no_date_beside_a_month_is_none():
                 day = {read_as} if int(cents) <= 31 else {"--01-04"} if after == "\nJanuary 4" else set()
                 assert readings(found[0]) == day, (amount, cents, after)
                 assert readings(found[1]) == {("USD", float(f"260.{cents}"))}, (amount, cents, after)
+    # With an ordinal after them, or a month's name before the number, they are that month's day and no part of the number.
+    assert ("unless an ordinal follows them or that number is one or two figures after a month's name (USD 260.4 th January "
+            "2027 gives 4 January 2027 and USD 260, and December 21.4 January 2027 gives 21 December and 4 January 2027)") in dates
+    for ordinal in ("th", " th", "TH", " TH", "th of", "th day of", "\nth"):
+        found = dates_and_amounts(f"Fee: USD 260.4{ordinal} January 2027")
+        assert readings(found[0]) == {"2027-01-04"} and readings(found[1]) == {("USD", 260.0)}, ordinal
+    for month in ("December 21", "December the 21", "Dec. 21", "Dec-21", "December/21", "DECEMBER 21", "December\n21"):
+        for mark in ".,":
+            found = dates_and_amounts(f"Your licence ends on {month}{mark}4 January 2027 is the last day.")
+            assert readings(found[0]) == {"--12-21", "2027-01-04"} and found[1] == {}, (month, mark)
+    found = dates_and_amounts("Your licence ends on 21 December 26.4 January 2027 is the last day.")
+    assert readings(found[0]) == {"2026-12-21", "2027-01-04"}
+    for amount in ("USD 260.", "USD: 260.", "$260.", "dollars 260."):
+        found = dates_and_amounts(f"Fee: {amount}4 January 2027")
+        assert readings(found[0]) == {"2027-01-04"} and readings(found[1]) == {("USD", 260.4)}, amount
 
 
 def test_a_month_and_its_day_over_a_currency_are_a_date_and_a_number_after_a_day_and_a_month_is_not():
@@ -667,6 +730,16 @@ def test_what_the_page_names_as_not_read_is_taken(client):
         assert dates_and_amounts(text)[0] == {}, text
     assert readings(dates_and_amounts("Last day to renew: 03. 01. 2027")[0]) == {"2027-01-03", "2027-03-01"}
     assert dates_and_amounts("Pay 4 January in 2700 dollars.") == ({"4 January in 2700": {"--01-04"}}, {})
+    # After a full stop before in, or with a currency that touches them, such figures are read as an amount.
+    assert "(January 4. In 2700 dollars and 4 January in 2700USD are read as 2,700 dollars)" in line
+    for text, key in (("Pay by January 4. In 2700 dollars.", "2700 dollars"), ("Pay by 4 January in 2700USD.", "2700USD")):
+        assert dates_and_amounts(text)[1] == {key: {("USD", 2700.0)}}, text
+    # A third mark spaced as the second: the first of two dates with the year first is read as nothing.
+    assert "(in 2027 - 01 - 03 - 2027 - 01 - 04 only the second date is read)" in line
+    assert dates_and_amounts("Come by 2027 - 01 - 03 - 2027 - 01 - 04.")[0] == {"2027 - 01 - 04": {"2027-01-04"}}
+    # A space before an ordinal in capitals leaves the day to be read.
+    assert "JANUARY 5 TH, with a space before the ordinal, is read as JANUARY 5" in line
+    assert dates_and_amounts("Renew by JANUARY 5 TH.")[0] == {"JANUARY 5": {"--01-05"}}
     # Figures with the year first before the same mark and a year: the date with its year last is the one read, unless
     # that year begins figures of its own.
     assert "(in 2026. 4. 1.2027 the date is 4. 1.2027, and in 2028/ 01 /04/2027 it is 01 /04/2027)" in line
