@@ -95,13 +95,13 @@ HALVES = ("x\ud800", "\udfff", "\ude00\ud83d", "a \udbff b")
 
 
 def saves_of(client, system):
-    """Every operation of a system that is not a read, by name, from its OpenAPI document."""
+    """Every operation of a system that saves a draft, by name, from its OpenAPI document."""
     paths = client.get("/%s/openapi.json" % system, headers=H).json()
-    return paths, {op["operationId"]: op for item in paths["paths"].values() for method, op in item.items()
-                   if method != "get" and isinstance(op, dict) and "operationId" in op}
+    return paths, {op["operationId"]: op for item in paths["paths"].values() for op in item.values()
+                   if isinstance(op, dict) and op.get("x-effect") == "draft"}
 
 
-def test_the_saves_are_the_only_operations_that_take_a_body(client):
+def test_every_operation_that_saves_a_draft_is_the_save_of_an_agent(client):
     named = [name for system in SYSTEMS for name in saves_of(client, system)[1]]
     assert sorted(named) == sorted(s["save_op"] for s in SPECS.values()) and len(named) == 35
 
@@ -276,9 +276,12 @@ def test_the_repeat_rule_says_what_the_measure_counts(client):
 def test_an_action_is_agreed_no_earlier_than_the_response_to_its_finding():
     for day in DAYS:
         data = build_all(day)
+        answered = {r["id"]: data["au_findings"][r["finding_id"]]["response"] for r in data["au_closure_requests"].values()}
+        # RXFC-9507 asks to close a finding with no response on file, which RX-AU-51 refuses
+        assert {i for i, response in answered.items() if not response} <= {"RXFC-9507"}
         for request in data["au_closure_requests"].values():
-            response = data["au_findings"][request["finding_id"]]["response"]
-            assert response and response["given_on"] <= request["agreed_on"], request["id"]
+            response = answered[request["id"]]
+            assert not response or response["given_on"] <= request["agreed_on"], request["id"]
         for action in data["ct_remediation_actions"].values():
             finding = data["au_findings"].get(action["raised_from"])
             if finding:

@@ -20,8 +20,9 @@ def build(ctx: Ctx):
         "The compliance system of the simulated company. It holds the business lines of the company's "
         "profile, each with its entity and its owner, and beside them the records each agent reads, under "
         "added_by_the_company with every rule measured. The laws and the regulators it names are simulated. "
-        "The saves are drafts for a named person: nothing here publishes a policy, decides that a rule "
-        "applies, notifies a regulator or changes a record."))
+        "The saves are drafts for a named person. A declaration is approved or refused and an ethics case opened "
+        "only by an operation marked (change), in the name of a member of staff: get_compliance_authority_rules "
+        "says who decides. No operation publishes a policy, decides that a rule applies or contacts a reporter."))
     st = ctx.store
 
     def d() -> dict:

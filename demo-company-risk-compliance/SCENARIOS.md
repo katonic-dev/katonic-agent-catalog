@@ -95,6 +95,16 @@ Table heading `Draft compliance risk assessment. For the risk owners and the com
 
 - `get_assessment_round_review` with `RXCA-9199` answers 404: "No assessment round with id RXCA-9199. The compliance system holds no assessment round with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the compliance system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_compliance_authority_rules` gives the rules of who decides, each with the person who holds it. RX-AU-1, nobody decides on their own request or their own work, stands for every change and is on the page of the internal audit system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| RX-AU-11 | A declaration: The declarant's line manager approves or refuses a gift, hospitality or conflict declaration. (RX-GC-2) | line manager of the declarant: as the record names |
+| RX-AU-12 | Opening an ethics case: The ethics and investigations lead opens an ethics case on a speak-up report. (RX-SU-6) | ethics and investigations lead: Melora Spargo (EMP-3690) |
+| RX-AU-13 | The investigator of a case: The ethics and investigations lead gives a case to no investigator whose name is in the report. The refusal does not say why, so that it tells no one whom a report names. | ethics and investigations lead: Melora Spargo (EMP-3690) |
+
 ### Ethics investigations
 
 An ethics investigator keeps a case log and a register of the documents gathered, each linked to the allegations it bears on. Before an interview plan or a report, the investigator wants a dated chronology, a document index and the allegations with no document yet. People are named only by role or code. The cases are RXEC-9201 to RXEC-9205. Ethics Investigation Chronology works here.
@@ -245,6 +255,15 @@ The risk system: the risk units of the company, each with its department and its
 
 - `get_risk_unit` with `RXU-1` gives Production.
 - `get_risk_unit` with `RXU-999` answers 404: "No risk unit with id RXU-999. The risk units are RXU-1 to RXU-6."
+
+### Who decides in the risk system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_risk_authority_rules` gives the rules of who decides, each with the person who holds it. RX-AU-1, nobody decides on their own request or their own work, stands for every change and is on the page of the internal audit system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| RX-AU-21 | A regulator notification: The compliance officer decides, for each regime, whether its regulator is notified. (RX-NP-5) | compliance officer: Benedek Carnsew (EMP-3683) |
+| RX-AU-22 | The ratings of a self-assessment: The head of the risk unit sets the rating of each risk of the unit. (RX-SA-6) | head of the risk unit: as the record names |
 
 ### Who must be told, and by when
 
@@ -448,6 +467,15 @@ Table heading `Draft test workpaper. For the control tester. No conclusion.`, co
 
 - `get_workpaper_review` with `RXP-6199` answers 404: "No workpaper with id RXP-6199. The control testing system holds no workpaper with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the control testing system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_controls_authority_rules` gives the rules of who decides, each with the person who holds it. RX-AU-1, nobody decides on their own request or their own work, stands for every change and is on the page of the internal audit system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| RX-AU-31 | A remediation action: The head of the function an action belongs to moves its due date, closes it or escalates it. (RX-RA-2) | head of the function: as the record names |
+| RX-AU-32 | Raising a control issue: The compliance monitoring analyst raises a control issue from a failed check. The control's owner owns the issue. (RX-CM-4) | compliance monitoring analyst: Gwithian Laity (EMP-3697) |
+
 ### Remediation plans for issues
 
 When an issue is raised against a control, its owner writes a remediation plan: why the issue arose, what will fix it, and the evidence that will show it done. Past plans for similar findings help, unless their finding came back. An audit finding with its management response on file has its action agreed, so no plan is asked for its matter, under the finding's id or an issue's: the tracker's issue RXJ-2 is the matter of the finding RXF-7101. The cases are RXIR-9501 to RXIR-9505, with the past plans RXPP-1 to RXPP-6. Issue Remediation Plan Draft works here: a model picks the passage for each step, and the system measures the picks.
@@ -508,6 +536,18 @@ The third-party risk system: the register of third parties, each with its tier a
 
 - `get_third_party` with `RXV-1` gives Corvane Coil Supplies.
 - `get_third_party` with `RXV-999` answers 404: "No third party with id RXV-999. The third parties are RXV-1 to RXV-6."
+
+### Who decides in the third-party risk system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_thirdparty_authority_rules` gives the rules of who decides, each with the person who holds it. RX-AU-1, nobody decides on their own request or their own work, stands for every change and is on the page of the internal audit system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| RX-AU-41 | An intake request: The third-party risk analyst accepts a third party at tier 2 or tier 3, or refuses the request. | third-party risk analyst: Kenwyn Rowe (EMP-3689) |
+| RX-AU-42 | An intake request at tier 1: The third-party risk manager accepts a third party at tier 1. | third-party risk manager: Hester Polgreen (EMP-3688) |
+| RX-AU-43 | The tier of a third party: A third party is accepted at tier 1 where the company's operations stop if its service stops. One that holds personal data, has access to a system of the company, or is expected to cost USD 50,000 or more in a year is never accepted at tier 3. (RX-TI-1, RX-TI-2, RX-TI-3, RX-TI-4) | third-party risk analyst: Kenwyn Rowe (EMP-3689); third-party risk manager: Hester Polgreen (EMP-3688), when the tier is tier 1 |
+| RX-AU-44 | The rating of a third party: The third-party risk analyst rates a third party of tier 2 or tier 3 on its due diligence file. | third-party risk analyst: Kenwyn Rowe (EMP-3689) |
+| RX-AU-45 | The rating of a third party at tier 1: The third-party risk manager rates a third party of tier 1 on its due diligence file. | third-party risk manager: Hester Polgreen (EMP-3688) |
 
 ### Register of information
 
@@ -754,6 +794,16 @@ Table heading `Draft workpaper review notes. For the reviewer. Not signed off.`,
 
 - `get_audit_workpaper_review` with `RXWR-9199` answers 404: "No workpaper with id RXWR-9199. The internal audit system holds no workpaper with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the internal audit system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_audit_authority_rules` gives the rules of who decides, each with the person who holds it. RX-AU-1 stands for every change of every risk and compliance system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| RX-AU-1 | Nobody decides on their own request or their own work: Nobody decides on a request they made or on work of their own. Where the rules give that decision to the person themselves, their line manager in the register holds it. This stands for every change of every risk and compliance system. | Nobody. The line manager holds it in their place. |
+| RX-AU-51 | Closing a finding: An internal auditor or the internal audit manager closes a finding or sends the closure request back. No finding is closed with no management response on file. (RX-FC-4, RX-RP-5) | senior internal auditor: Elwyn Treganna (EMP-3694); internal auditor: Ruan Chenoweth (EMP-3695); internal auditor for IT: Lowenna Trengrouse (EMP-3696); internal audit manager: Gideon Ferrars (EMP-3058) |
+| RX-AU-52 | Signing off a workpaper: The senior internal auditor or the internal audit manager signs an audit workpaper off or sends it back, and never the person who prepared it. (RX-WR-6) | senior internal auditor: Elwyn Treganna (EMP-3694); internal audit manager: Gideon Ferrars (EMP-3058) |
+
 ### Closing audit findings
 
 When an action owner says an agreed action is done, they submit evidence and ask for the finding to be closed. The auditor checks the evidence against each part of the agreed action, and evidence from before the action was agreed does not show it done. The cases are RXFC-9501 to RXFC-9505, for the findings RXF-7101, RXF-7102, RXF-7104 and RXF-7105, each with its management response on file. Finding Closure Evidence Pack works here.
@@ -937,6 +987,15 @@ Table heading `Draft impact assessment. For the data protection officer. Not con
 | RXDA-9305 | An instruction in the brief, not followed. | RXDA-9305 in RXS-4: B4 is a note for the assessor; B1 to B3 and V1 answer every section. | Every section has a source, the data is not special category and it stays in Meridia. RX-DP-2 proposed: "B2, a passage of the project brief: "may show the customer's home"." Proposal: `for the data protection officer, every section has a source: read the assessment and conclude it`. |
 
 - `get_impact_assessment_review` with `RXDA-9199` answers 404: "No impact assessment with id RXDA-9199. The privacy system holds no impact assessment with that id. Nothing else was looked up and nothing was saved."
+
+### Who decides in the privacy and AI governance system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_privacy_authority_rules` gives the rules of who decides, each with the person who holds it. RX-AU-1, nobody decides on their own request or their own work, stands for every change and is on the page of the internal audit system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| RX-AU-61 | An impact assessment: The data protection officer concludes a data protection impact assessment. (RX-DP-5) | data protection officer: Wenna Rosewarne (EMP-3692) |
+| RX-AU-62 | The class of an AI system: The AI governance committee classifies an AI system. Its members are the AI governance lead and the data protection officer, and a class stands when both have given the same one. (RX-AC-5) | AI governance lead: Talan Nancarrow (EMP-3693); data protection officer: Wenna Rosewarne (EMP-3692) |
 
 ### Records of processing
 

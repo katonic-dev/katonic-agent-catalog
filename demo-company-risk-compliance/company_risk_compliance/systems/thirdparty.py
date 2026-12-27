@@ -20,8 +20,9 @@ def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The third-party risk system of the simulated company. It holds the register of third parties, each "
         "with its tier and its relationship owner, and beside it the records each agent reads, under "
-        "added_by_the_company with every rule measured. The saves are drafts for a named person: nothing here "
-        "sets a tier, rates a third party, onboards one, submits a register or changes a record."))
+        "added_by_the_company with every rule measured. The saves are drafts for a named person. A "
+        "third party is taken on or rated only by an operation marked (change), in the name of a member of staff: "
+        "get_thirdparty_authority_rules says who decides. No operation submits a register or changes a contract."))
     st = ctx.store
 
     def d() -> dict:
