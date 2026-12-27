@@ -107,6 +107,13 @@ def test_a_fixed_holder_has_the_title_the_rule_names(store):
                 assert employee_of(store.data, h["who"])["title"] == h["as"], i
 
 
+def test_the_titles_the_readme_says_nobody_has_are_held_by_nobody(store):
+    page = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    titles = ("chief audit executive", "chief risk officer", "risk manager", "issue manager")
+    assert "by a title that nobody in the register has: the {}, the {}, the {} and the {}.".format(*titles) in page
+    assert not {e["title"] for e in store.data["rg_employees"].values()} & set(titles)
+
+
 def test_a_rule_cites_only_rules_the_service_holds(store):
     held = {i for name, rows in store.data.items() if name.endswith("_rules") for i in rows}
     cited = {i for r in D.authority_rules(store.data).values() for i in re.findall(r"RX-[A-Z]{2}-[0-9]+", r["words"])}
@@ -398,7 +405,7 @@ def changes(client) -> list:
                 for p in op["parameters"]:
                     example = re.search(r"for example ([A-Z0-9-]+)", p["description"]).group(1)
                     path = path.replace("{" + p["name"] + "}", example)
-                out.append((system, f"/{system}" + path.removeprefix(f"/{system}"), op, body))
+                out.append((system, f"/{system}{path}", op, body))
     return out
 
 

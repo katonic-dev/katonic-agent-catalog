@@ -1,6 +1,7 @@
 """Seed of the notifications part of the risk system: the notification rules RX-NP-1 to RX-NP-5, the notification rule
 matrix RXNM-1 to RXNM-4 (one regime each, every one simulated: the regulators and laws of Meridia), and the incident
-notification cases RXNC-9001 to RXNC-9005, each an incident reported from a department with the facts known so far.
+notification cases RXNC-9001 to RXNC-9008, each an incident reported from a department with the facts known so far.
+RXNC-9006 to RXNC-9008 are the ones decide_regulator_notification is tried on.
 
 When an incident is reported, the compliance officer must know quickly which regimes may need a notification, which
 criteria the facts meet, the clock each runs from, and which facts are still missing. Incident Notification Readiness
@@ -77,6 +78,17 @@ CASES = [
       "data_lost": None, "economic_impact_usd": None, "territories": 1, "personal_data": True,
       "records_affected": 620, "effect_on_people": "Names, addresses and orders seen by other customers",
       "measures": "Release rolled back; affected customers listed"}),
+    ("RXNC-9006", "Finance", "EMP-3003", ["payment fraud"], (6, "09:30"), (5, "11:00"), None,
+     {"title": "A customer refund paid twice to an account opened in a false name", "fraud_loss_usd": 50000,
+      "measures": "Second payment recalled; the account blocked"}),
+    ("RXNC-9007", "Customer service", "EMP-3043", ["personal data"], (4, "16:00"), (3, "10:00"), None,
+     {"title": "An order export sent to the wrong customer", "personal_data": True, "records_affected": 85,
+      "effect_on_people": "Names and addresses seen by one other customer",
+      "measures": "The customer confirmed the file is deleted"}),
+    ("RXNC-9008", "Finance", "EMP-3003", ["personal data", "payment fraud"], (2, "14:00"), (1, "09:00"), None,
+     {"title": "A payslip file opened from a false mail, and one payment changed", "personal_data": True,
+      "records_affected": 14, "effect_on_people": None, "fraud_loss_usd": 49999,
+      "measures": "Password changed; the bank told"}),
 ]
 STATUS = "awaiting the compliance officer"
 ARRIVALS = [2, 1]

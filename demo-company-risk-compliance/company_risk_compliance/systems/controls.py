@@ -41,7 +41,7 @@ def build(ctx: Ctx):
         record = d().get(SET, {}).get(control_id.strip().upper())
         if record is None:
             raise not_found("control", control_id.strip().upper(),
-                            "The controls are RXC-1 to RXC-12.")
+                            "The controls are RXC-1 to RXC-17.")
         return dict(record)
 
     for part in parts_of(KEY):
