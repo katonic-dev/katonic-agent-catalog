@@ -120,6 +120,7 @@ jobs:
     # On main, the copy that passed is sent to its repository as a pull request, and a person merges it there.
     # Anywhere else nothing is sent: the job shows the pull request it would send. The token is a secret of the
     # environment published-copy, which allows main alone, so a workflow on another branch cannot read it.
+    # While no token is saved there, nothing is sent from main either: the job shows the pull request and warns.
     environment: ${{ github.repository == 'katonic-dev/katonic-agent-catalog' && github.ref == 'refs/heads/main' && 'published-copy' || '' }}
     concurrency:
       group: the-pull-request-for-the-copy-${{ github.ref }}
@@ -141,4 +142,9 @@ jobs:
         env:
           COPY_TOKEN: ${{ github.repository == 'katonic-dev/katonic-agent-catalog' && github.ref == 'refs/heads/main' && secrets.SIMULATED_COMPANIES_TOKEN || '' }}
           SEND: ${{ github.repository == 'katonic-dev/katonic-agent-catalog' && github.ref == 'refs/heads/main' && '--send' || '' }}
-        run: python tools/published_copy/send_copy.py $SEND "$RUNNER_TEMP/copy"
+        run: |
+          if [ -n "$SEND" ] && [ -z "$COPY_TOKEN" ]; then
+            echo "::warning title=The copy was not sent::The secret SIMULATED_COMPANIES_TOKEN of the environment published-copy is not saved, so this run shows the pull request and sends nothing. See tools/published_copy/README.md."
+            SEND=""
+          fi
+          python tools/published_copy/send_copy.py $SEND "$RUNNER_TEMP/copy"
