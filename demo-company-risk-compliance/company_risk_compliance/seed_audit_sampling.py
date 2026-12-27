@@ -18,7 +18,7 @@ RULES = [
     ("RX-SS-2", "Over the threshold", "Every item at or over the request's threshold is an exception, tested in full."),
     ("RX-SS-3", "Same person", "Every item keyed and approved by the same person is an exception, tested in full."),
     ("RX-SS-4", "No approval", "Every item with no approver on record is an exception, tested in full."),
-    ("RX-SS-5", "Repeated", "Every item with the same payee and amount as another item is an exception, tested in full."),
+    ("RX-SS-5", "Repeated", "An item with the same payee and amount as an earlier item is an exception, tested in full."),
     ("RX-SS-6", "The auditor sets the sample", "The proposal counts and lists. The auditor sets the method and the sample, "
      "and exceptions are taken out of the population the sample is drawn from."),
 ]

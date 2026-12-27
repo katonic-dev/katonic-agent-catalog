@@ -32,12 +32,13 @@ UNIVERSE = [
     ("RXAU-4", "RXA-4", "high", 35), ("RXAU-5", "RXA-5", "high", 20), ("RXAU-6", "RXA-6", "medium", 25),
     ("RXAU-7", "RXA-7", "low", 15), ("RXAU-8", "RXA-8", "medium", 30), ("RXAU-9", "RXA-9", "low", 15),
 ]
-# prior audit, area, completed (days before the company date), opinion; RXA-8 was never audited
+# prior audit, area, completed (days before the company date), opinion; RXA-8 was never audited. RXA-7, rated low, was
+# audited under a year ago, so on any company date its next audit falls due after the plan year.
 PRIOR = [
     ("RXPV-1", "RXA-1", 400, "needs improvement"), ("RXPV-2", "RXA-2", 300, "needs improvement"),
     ("RXPV-3", "RXA-3", 200, "satisfactory"), ("RXPV-4", "RXA-4", 250, "needs improvement"),
     ("RXPV-5", "RXA-5", 150, "satisfactory"), ("RXPV-6", "RXA-6", 800, "satisfactory"),
-    ("RXPV-7", "RXA-7", 500, "satisfactory"), ("RXPV-8", "RXA-9", 600, "needs improvement"),
+    ("RXPV-7", "RXA-7", 340, "satisfactory"), ("RXPV-8", "RXA-9", 600, "needs improvement"),
 ]
 # link, area, risk of the risk register
 LINKS = [
