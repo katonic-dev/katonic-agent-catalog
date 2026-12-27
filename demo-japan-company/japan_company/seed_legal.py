@@ -1,5 +1,7 @@
 """Seed of the legal system (法務): the contract review standard (契約審査基準) KSK-1 to KSK-8, the disputes (係争案件)
-MNK-, and the contracts received from counterparties for review (契約書（審査待ち）) MNC-.
+MNK-, the contracts received from counterparties for review (契約書（審査待ち）) MNC-, and the procedures (契約回答手続)
+KST-1 and KST-2 on what a reply to the counterparty answers and who sends it. The replies saved for a contract are held in
+lg_replies (KTH- and the number of the contract), empty at the start.
 
 A contract is held as received: its kind (購買契約 or 販売契約), the group entity that signs it, the counterparty, who
 asked for the review and when it arrived, the amount its body states, each clause with the standard's topic and the
@@ -23,6 +25,11 @@ SYSTEM = "legal"
 
 PURCHASE, SALE = "購買契約", "販売契約"
 STANDARD, ACCEPTABLE, BEYOND = "標準", "許容", "基準外"
+WAITING, ANSWERED = "審査待ち", "回答済"  # the status of a contract
+LEGAL_DEPARTMENT = "MND-2"
+# What a line of a reply says on a point (KST-1).
+ACCEPT, USE_STANDARD, ALTERNATIVE, ASK = "受け入れる", "標準文言で回答する", "別案を示す", "確認を求める"
+STANCES = (ACCEPT, USE_STANDARD, ALTERNATIVE, ASK)
 
 
 def band_text(band: dict, unit: str) -> str:
@@ -127,6 +134,26 @@ PLAYBOOK = [
                            "する。",
                  SALE: "本契約に関する一切の紛争については、乙の本店所在地を管轄する裁判所を第一審の専属的合意管轄裁判所と"
                        "する。"}},
+]
+
+
+# ---------------------------------------------------------------- the procedures (契約回答手続)
+# What a reply to the counterparty answers, and who sends it. The department a procedure names is in its data.
+PROCEDURES = [
+    {"id": "KST-1", "title": "回答案の作成",
+     "text": "相手方への回答案は、保存済みの契約レビューメモを示して作成し、契約審査基準の区分が標準または定めなしである項目を"
+             "除くすべての項目と、基準にない条項のそれぞれに、一つずつ答える。答え方は、受け入れる、標準文言で回答する、"
+             "別案を示す、確認を求める、の四つとする。標準文言で回答する場合は、契約の種類に応じた標準文言をそのまま用いる。契約書にない条項を受け入れることは"
+             "できない。本文と別紙が一致しない項目は、確認を求めるほかに答えない。示した版またはそれより後の版のメモに文面の確認が必要な"
+             "指摘があるときは、どのように確認したかを記録する。",
+     "stances": list(STANCES)},
+    {"id": "KST-2", "title": "回答の送信",
+     "text": "回答は、保存済みの回答案を法務部の者が一つの契約書につき一度だけ送信する。基準外の条項または相手方との未解決の係争が"
+             "ある契約書の回答は、法務部長が送信する。改定版が届いた契約書には回答せず、改定版に回答する。回答案が示した版"
+             "またはそれより後の版のメモに文面の確認が必要な指摘があるときは、どのように確認したかを記録した回答案を送信する。回答案を"
+             "保存したあとのメモにその指摘があるときは、確認した内容を記録して回答案を保存し直し、その版を送信する。送信は"
+             "条項の合意、署名または押印を意味しない。",
+     "department": LEGAL_DEPARTMENT},
 ]
 
 
@@ -308,7 +335,7 @@ def contract_record(today: date, row) -> dict:
     cid, title, kind, entity, cp, by, days, clock, amount, clauses, lines, note, cover = row
     return {
         "id": cid, "title": title, "kind": kind, "entity_id": entity, "counterparty_id": cp, "requested_by": by,
-        "received_at": at(today, days, clock), "status": "審査待ち", "total_in_body": amount,
+        "received_at": at(today, days, clock), "status": WAITING, "total_in_body": amount,
         "clauses": copy.deepcopy(clauses),
         "annex": {"title": "別紙 見積明細", "lines": copy.deepcopy(lines), "note": note},
         "cover_letter": {"from": cp, "dated": d_ago(today, days), "says": cover},
@@ -319,15 +346,17 @@ def contract_record(today: date, row) -> dict:
 def build(today: date) -> dict:
     return {
         "lg_playbook": {p["id"]: copy.deepcopy(p) for p in PLAYBOOK},
+        "lg_procedures": {p["id"]: copy.deepcopy(p) for p in PROCEDURES},
         "lg_disputes": {i: {"id": i, "counterparty_id": cp, "matter": m, "status": s, "opened_on": d_ago(today, o),
                             "resolved_on": d_ago(today, c) if c is not None else None, "handled_by": h, "says": says}
                         for i, cp, m, s, o, c, h, says in DISPUTES},
         "lg_contracts": {row[0]: contract_record(today, row) for row in CONTRACTS},
+        "lg_replies": {},
     }
 
 
 def counts(d: dict) -> dict:
-    return {"審査待ちの契約書": sum(1 for c in d.get("lg_contracts", {}).values() if c.get("status") == "審査待ち")}
+    return {"審査待ちの契約書": sum(1 for c in d.get("lg_contracts", {}).values() if c.get("status") == WAITING)}
 
 
 # ---------------------------------------------------------------- arrivals
@@ -347,4 +376,34 @@ def _contract_received(store, n: int):
     return ident, f"契約書 {ident}（{row[1]}）を受け付けました。法務部の審査待ちです。"
 
 
-EVENTS = {"contract-received": _contract_received}
+def later_version(contracts: dict, ident: str) -> dict | None:
+    """The revised contract the counterparty sent in place of this one."""
+    return next((c for c in contracts.values() if c.get("revises") == ident), None)
+
+
+def _contract_terms_revised(store, n: int):
+    """The counterparty sends a revised version of the sales contract MNC-3102, or of its latest version, as a contract of
+    its own: the two required clauses it lacked are there, the court is that of the defendant (許容), and the clause on
+    exclusive supply is narrower but still one the standard does not hold."""
+    today = store.settings.company_today
+    data = store.data.setdefault("lg_contracts", {})
+    before = "MNC-3102"
+    while later_version(data, before):
+        before = later_version(data, before)["id"]
+    ident = store.next_free("contract", FIRST_ARRIVAL, data, lambda k: f"MNC-{k}")
+    row = list(next(r for r in CONTRACTS if r[0] == "MNC-3102"))
+    row[0], row[1], row[6], row[7] = ident, row[1] + "（改定版）", 0, "11:00"
+    row[9] = row[9][:3] + [
+        _clause("第4条", "独占的供給", None, {},
+                "乙は、本契約の締結の日から6か月間に限り、甲の営業地域内の他の顧客に対し、幅1000mmの本製品を販売してはならない。",
+                topic_words="独占的供給"),
+        _clause("第5条", "反社会的勢力の排除", "KSK-7", BOTH_DECLARE, ANTISOCIAL),
+        _clause("第6条", "合意管轄", "KSK-8", {"court": "被告の本店所在地を管轄する裁判所"}, COURT.format(side="被告")),
+    ]
+    row[12] = ("先にお送りした売買契約書に、反社会的勢力の排除及び合意管轄の条項を加え、独占的供給の期間と対象を限定した改定版を"
+               "お送りいたします。本書を最新の版としてお取り扱いくださいますようお願い申し上げます。")
+    data[ident] = {**contract_record(today, tuple(row)), "revises": before}
+    return ident, f"契約書 {before} の改定版 {ident}（{row[1]}）を受け付けました。法務部の審査待ちです。"
+
+
+EVENTS = {"contract-received": _contract_received, "contract-terms-revised": _contract_terms_revised}
