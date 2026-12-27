@@ -104,6 +104,29 @@ def test_a_dashboard_retired_on_one_review_is_closed_on_another(client):
     assert send(client, at("DTB-10", "DTRV-301"), says(LEAD, "keep"))[1]["review_status"] == "decided"
 
 
+def test_a_review_whose_last_open_dashboard_is_retired_on_another_is_decided(client):
+    for review in (CASE, "DTRV-301"):
+        retirement_list(client, review)
+    status, said = send(client, at("DTB-10", "DTRV-301"), says(LEAD, reason=WHY))
+    assert status == 200 and said["review_status"] == "open, awaiting the BI lead" and "nothing left to decide" not in said["message"]
+    assert "nothing left to decide" not in send(client, at("DTB-9"), says(LEAD))[1]["message"]  # it waits for the owner
+    assert get(client, READ % "DTRV-301")["status"] == "open, awaiting the BI lead"
+    status, said = send(client, at("DTB-9"), says(OWNER))
+    assert status == 200 and said["review_status"] == "open, awaiting the BI lead"  # DTB-11 is still to be decided there
+    assert "DTRV-301 has nothing left to decide, so its status is decided." in said["message"]
+    assert get(client, READ % "DTRV-301")["status"] == "decided"
+    R.as_at_the_start(client, "reporting")
+
+
+def test_a_dashboard_the_bi_lead_owns_is_retired_by_one_decision(client, store):
+    store.data["rp_dashboards"]["DTB-9"]["owner_id"] = LEAD
+    retirement_list(client)
+    status, said = send(client, at("DTB-9"), says(LEAD))
+    assert status == 200 and said["dashboard"]["retired_on"] == TODAY and said["decision"]["as"] == "BI lead"
+    review = get(client, READ % CASE)
+    assert review["dashboard_decisions"] == [said["decision"]] and "approvals" not in review
+
+
 def test_the_decision_rests_on_a_saved_list_and_the_owner_on_the_same_one(client):
     refused(client, at("DTB-9"), says(LEAD), 409, "DTRV-305 has no saved dashboard retirement list with version 1. None is saved.")
     retirement_list(client, DTB_9="in use")

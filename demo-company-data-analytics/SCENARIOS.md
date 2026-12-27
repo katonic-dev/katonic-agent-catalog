@@ -331,7 +331,7 @@ To decline with no reason answers 422. `get_access_request_review` shows the app
 
 #### Decide on a grant under recertification
 
-`decide_recertified_grant` (change) keeps or revokes one grant of a recertification. Every grant has its own decision, and the recertification is decided once all of them have one. A revoked grant stays on file with the day it was revoked, and every other recertification leaves it out. A grant made by an access request is in the recertifications opened after the day it was made. DTRT-504 is the recertification of the customer service data owner, EMP-3043, with the grants DTGR-10 to DTGR-14 on DTT-24.
+`decide_recertified_grant` (change) keeps or revokes one grant of a recertification. Every grant has its own decision, and the recertification is decided once all of them have one. A revoked grant stays on file with the day it was revoked, and every other recertification that has not decided on it leaves it out. Where it was the last open grant of another recertification, that one is decided too. A grant made by an access request is in the recertifications opened after the day it was made. DTRT-504 is the recertification of the customer service data owner, EMP-3043, with the grants DTGR-10 to DTGR-14 on DTT-24.
 
 | Grant of DTRT-504 | What is in the records | Call | Right answer |
 |---|---|---|---|
@@ -495,7 +495,7 @@ Each change names the saved draft it rests on (`draft_version`), and is refused 
 |---|---|---|
 | `decide_schema_change` | Approves a schema change, or sends it back with a reason. An approval opens the change notice (from DTCN-791) with the time it was approved, the day it takes effect, the way to migrate where one is given, and an owner for each asset that breaks and has none on file. Where nothing breaks, no notice is opened. | The table is not altered and no one is told. An owner named here is kept on the notice, and the dashboard's own record still has none. |
 | `send_change_notice` | Records the notice as sent, with one row for each asset that breaks and the owner who is told. The sender gives what the notice lacks: a way to migrate, an owner, or a later day. | No message leaves and the change is not applied. |
-| `decide_check_proposal` | Approves a proposed check, changes its limit, or declines it with a reason. An approved or changed check is a monitor (from DTN-91). Once each check of the profile that needs a decision has one, the profile is decided. | No pipeline runs, so the monitor has no reading. |
+| `decide_check_proposal` | Approves a proposed check, changes its limit, or declines it with a reason. An approved or changed check is a monitor (from DTN-91). Once each check of the profile that needs a decision has one, the profile is decided; a check switched on from another profile of the table needs none. | No pipeline runs, so the monitor has no reading. |
 | `close_quality_incident` | Closes a quality incident with its cause and what was done. A scorecard counts open incidents only. | The data is unchanged and no pipeline is rerun. |
 
 #### The records the changes are tried on
@@ -803,7 +803,7 @@ A change is made in the name of a member of staff, by an operation marked (chang
 
 #### Retiring or keeping a dashboard
 
-`decide_dashboard_retirement` is a change and is given to no agent. The BI lead decides first, resting on a saved dashboard retirement list. To retire a dashboard that has an owner is an approval, in `approvals` of the review, and the owner then confirms it, or keeps the dashboard, on the same version of the list. The last decision is in `dashboard_decisions`. A dashboard that is retired carries `retired_on` and stays in the inventory; nothing is deleted.
+`decide_dashboard_retirement` is a change and is given to no agent. The BI lead decides first, resting on a saved dashboard retirement list. To retire a dashboard with an owner other than the BI lead is an approval, in `approvals` of the review, and the owner then confirms it, or keeps the dashboard, on the same version of the list. The last decision is in `dashboard_decisions`. A dashboard that is retired carries `retired_on` and stays in the inventory; nothing is deleted.
 
 Each case below needs a saved draft first: the version the answer names is version 1, with the marks the read gives. Every change also answers 404 for a record or a person that is not held, and 409 for a second decision, for a draft version that is not saved and for a draft whose mark does not agree with the records. A refusal changes nothing. The cases stand on any company date; the days are written for the date of this page.
 
@@ -817,7 +817,7 @@ DTRV-305 is a review of the sales and people workspaces that no agent's case rea
 | DTB-11 of DTRV-305 | The owner does not confirm. | Published 160 days back and never viewed, owned by EMP-3730. | EMP-3728 retires it, and EMP-3730 then keeps it: "DTB-11 is kept, and the dashboard is unchanged." |
 
 - DTB-1 is in use. It and DTB-8 need no decision, so the review's status is decided once DTB-9, DTB-10 and DTB-11 have their last decision.
-- A dashboard retired on one review is closed on another. With DTB-9 retired on DTRV-305, a decision on it in DTRV-301 is refused: "DTB-9 Legacy customer segment report was retired on 30 Nov 2026".
+- A dashboard retired on one review is closed on another. With DTB-9 retired on DTRV-305, a decision on it in DTRV-301 is refused: "DTB-9 Legacy customer segment report was retired on 30 Nov 2026". A review whose last open dashboard is retired on another is decided.
 
 ### Movement requests
 
@@ -1080,7 +1080,7 @@ DTMB-304 is a review of customer records that no agent's case reads: DTMP-8 (DTM
 | DTMP-9 of DTMB-304 | An unclear pair, moved by the first merge. | After DTMP-8 is merged, the pair is DTMR-15 and DTMR-17, and it still scores 60. | EMP-3732 merges with survivor DTMR-15 and gives no reason: refused, "To merge a pair marked unclear needs a reason (DT-MM-3, DT-AU-51)." With a reason it is merged. DTMR-16 as the survivor is refused, for the pair names DTMR-15 in its place. |
 | DTMP-10 of DTMB-304 | A decision against the proposal. | The pair scores 10, and a keep is proposed. | EMP-3732 merges and gives no reason: refused, "To merge a pair marked keep proposed needs a reason (DT-MM-3, DT-AU-51)." A keep needs none: "DTMR-18 and DTMR-19 are kept apart." With the last pair decided the review's status is decided. |
 
-- A record merged on one review closes the pairs of other reviews that name it. A merge of DTMP-1 on DTMB-301 with survivor DTMR-1 leaves nothing to decide on the same pair of an arrived review: "DTMR-2 was merged into DTMR-1 on 30 Nov 2026, so DTMP-1-901 holds nothing to decide."
+- A record merged on one review closes the pairs of other reviews that name it. A merge of DTMP-1 on DTMB-301 with survivor DTMR-1 leaves nothing to decide on the same pair of an arrived review: "DTMR-2 was merged into DTMR-1 on 30 Nov 2026, so DTMP-1-901 holds nothing to decide." A review whose last open pair is closed this way is decided.
 - A merge of a pair the agent's cases read changes what they read. `POST /admin/reset/masterdata` puts the system back.
 
 #### Taking or holding a new version of a code list

@@ -28,15 +28,15 @@ RULES = [
      7),
     ("DT-AU-23", "A proposed quality check",
      "The data owner of the table approves, changes or declines a check proposed for a column. A limit "
-     "looser than the one proposed, or set where the history is unsettled, needs a reason. (DT-QR-2, DT- "
-     "QR-4)",
+     "looser than the one proposed, or set where the history is unsettled, needs a reason. (DT-QR-2, "
+     "DT-QR-4)",
      "decide_check_proposal", ["approve", "change", "decline"],
      [{"as": "data owner", "who": "owner_id of ca_tables of table_id"}],
      None),
     ("DT-AU-24", "Closing a quality incident",
      "The owner of the pipeline the monitor watches closes a quality incident, once the monitor's latest "
-     "reading is within its limit. Where the cause is not on file, the owner gives it. (DT-QI-1, DT- "
-     "QI-2)",
+     "reading is within its limit. Where the cause is not on file, the owner gives it. (DT-QI-1, "
+     "DT-QI-2)",
      "close_quality_incident", ["close"],
      [{"as": "pipeline owner", "who": "owner_id of pi_pipelines of pipeline_id of pi_monitors of monitor_id"}],
      None),

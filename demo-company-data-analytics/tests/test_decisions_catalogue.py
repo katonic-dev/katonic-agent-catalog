@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from company_data_analytics import events
 from company_data_analytics.app import create_app
 from company_data_analytics.seed import build_all
-from company_data_analytics.systems.catalogue_decisions import is_a_sentence, matches_a_pattern, still_to_classify
+from company_data_analytics.systems.catalogue_decisions import FEWEST_WORDS, is_a_sentence, matches_a_pattern, still_to_classify
 from conftest import H, TODAY, make_env
 from test_decisions_warehouse import DAYS, done, over_mcp, post, read, refused
 
@@ -128,9 +128,10 @@ def test_the_draft_is_the_one_the_picks_were_measured_for(client):
 
 def test_a_description_is_a_sentence_and_every_column_is_one_of_the_table(client):
     save(client)
-    for text in ("Callbacks.", "One row for each callback", "Visits", "a. b."):
+    for text in ("Callbacks.", "One row for each callback", "Visits", "a. b.", "\u3164 \u115f \u3164.", "One row \u3164."):
         assert not is_a_sentence(text)
         refused(client, publish, description=text, closing=PUBLISHED, says="one sentence at least (DTSD-4)")
+    refused(client, publish, description="\u3164 \u115f \u3164.", closing=PUBLISHED, says=f"{FEWEST_WORDS} words or more, with a full stop")
     assert is_a_sentence('It is one row per "callback."') and is_a_sentence("Uma linha por chamada. ") and is_a_sentence("One row per call (or visit).")
     for text in ("", " ", "\u200b", "\u3164", None, "x\ud800"):
         refused(client, publish, description=text, status=422, says="body.description")

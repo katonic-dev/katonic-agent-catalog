@@ -80,6 +80,7 @@ def column(client, name, who, decision, version=1, scan="DTPF-404", **more):
 def done(r) -> dict:
     body = r.json()
     assert r.status_code == 200 and body["applied"] is True and body["kind"] == "change", r.text
+    assert "simulated company" in body["message"], body["message"]
     return body
 
 
@@ -289,6 +290,21 @@ def test_a_recertification_shows_its_decisions_and_the_reset_gives_the_start_bac
     reset(client)
 
 
+def test_a_recertification_whose_last_open_grant_is_revoked_in_another_is_decided(client, store):
+    ident, who = events.simulate(store, "access-recertification")["item_id"], "EMP-3151"
+    save(client, "recert", ident)
+    save(client, "recert", "DTRT-501")
+    for g in ("DTGR-1", "DTGR-2", "DTGR-4"):
+        assert done(grant(client, g, who, "keep", recert=ident, reason=WHY))["status"] == "open, awaiting the data owner"
+    made = done(grant(client, "DTGR-3", who, "revoke", recert="DTRT-501"))
+    assert made["status"] == "open, awaiting the data owner"
+    assert f"{ident} has nothing left to decide, so its status is decided." in made["message"]
+    held = read(client, f"/warehouse/recertifications/{ident}/review")
+    assert held["status"] == "decided" and len(held["grant_decisions"]) == 3
+    assert store.data["wh_recertifications"]["DTRT-504"]["status"] == "open, awaiting the data owner"
+    reset(client)
+
+
 def later(store, days: int) -> str:
     """Another recertification of the same data owner, opened some days on."""
     opened = (date.fromisoformat(TODAY) + timedelta(days=days)).isoformat()
@@ -305,8 +321,9 @@ def test_a_later_recertification_leaves_out_what_was_revoked_and_can_decide_agai
     assert list(measures(client, "recert", ident)) == ["DTGR-10", "DTGR-11", "DTGR-13", "DTGR-14"]
     save(client, "recert", ident)
     refused(client, grant, "DTGR-12", OWNER, "revoke", recert=ident, status=404, says="covers no grant")
-    done(grant(client, "DTGR-10", OWNER, "revoke", recert=ident))
+    made = done(grant(client, "DTGR-10", OWNER, "revoke", recert=ident))
     assert "DTGR-10" in measures(client, "recert", "DTRT-504")  # decided on there, so it stays there
+    assert "every other recertification that has not decided on it leaves the grant out." in made["message"]
 
 
 def test_a_grant_by_an_access_request_is_first_recertified_after_the_day_it_was_made(client, store):
@@ -364,6 +381,22 @@ def test_a_confirmed_column_is_in_the_register_and_the_reset_gives_the_start_bac
     assert [(x["item"], x["decision"]) for x in held["column_decisions"]] == [("ServicePhone", "not personal"), ("ContactPhone", "personal")]
     assert held["status"] == "scanned, awaiting the privacy steward"
     refused(client, column, "ContactPhone", STEWARD, "not personal", reason=WHY, says="A decision is already recorded on ContactPhone in DTPF-404")
+    reset(client)
+
+
+def test_a_scan_whose_last_open_column_is_classified_on_another_is_decided(client, store):
+    ident = events.simulate(store, "field-scan")["item_id"]
+    who = store.data["wh_field_scans"]["DTPF-401"]["steward_id"]
+    left = [c for c, m in measures(client, "scan", "DTPF-401").items() if m["standing"] == "not classified"]
+    save(client, "scan", "DTPF-401")
+    save(client, "scan", ident)
+    was = store.data["wh_field_scans"][ident]["status"]
+    for c in left[1:]:
+        done(column(client, c, who, "not personal", scan=ident, reason=WHY))
+    assert store.data["wh_field_scans"][ident]["status"] == was
+    made = done(column(client, left[0], who, "personal", scan="DTPF-401"))
+    assert f"{ident} has nothing left to decide, so its status is decided." in made["message"]
+    assert read(client, f"/warehouse/field-scans/{ident}/review")["status"] == "decided"
     reset(client)
 
 

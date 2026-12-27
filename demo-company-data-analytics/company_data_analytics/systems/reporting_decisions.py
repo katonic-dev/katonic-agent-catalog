@@ -73,6 +73,16 @@ def install(app, ctx: Ctx):
                           if x["standing"] != "in use" and not d["rp_dashboards"][x["item"]].get("retired_on")]}
             if body.decision == "retire" and not waits:
                 board["retired_on"] = st.settings.company_today.isoformat()
+            also = ""
+            if board.get("retired_on"):
+                def still_open(r: dict) -> list:
+                    done = {x["item"] for x in r.get("dashboard_decisions", [])}
+                    rows = D.measured(app, "get_retirement_review", r["id"])["added_by_the_company"]["measures"]
+                    return [x["item"] for x in rows if x["standing"] != "in use" and x["item"] not in done
+                            and not d["rp_dashboards"][x["item"]].get("retired_on")]
+
+                also = D.decided_elsewhere([r for r in d["rp_retirement_reviews"].values()
+                                            if bid in r["dashboards"] and r is not review], still_open)
             made = D.decide(st, review, decision=body.decision, decided_by=body.decided_by, held_as=held_as,
                             rule_ids=["DT-AU-31"], draft_version=body.draft_version, reason=body.reason, note=body.note,
                             item=bid, **where)
@@ -86,17 +96,17 @@ def install(app, ctx: Ctx):
                 said = f"{bid} is kept, and the dashboard is unchanged. get_retirement_review shows the decision."
             return {"applied": True, "kind": "change", "retirement_review_id": review["id"], "dashboard_id": bid,
                     "decision": made, "dashboard": dict(board), "review_status": review["status"],
-                    "message": f"The decision on {bid} is recorded in the simulated company. {said}"}
+                    "message": f"The decision on {bid} is recorded in the simulated company. {said}{also}"}
 
     reg(app, "post", "/retirement-reviews/{retirement_review_id}/dashboards/{dashboard_id}/decision",
         "decide_dashboard_retirement", "Retire or keep a dashboard (change)",
         "Decide one dashboard of a retirement review, resting on a saved retirement list (DT-AU-31). The BI lead decides first. "
-        "To keep it ends the matter. To retire a dashboard that has an owner is an approval, kept in approvals of the review, "
-        "and the owner then confirms with retire, or keeps the dashboard, on the same version of the list. With no owner on "
-        "file the BI lead retires it alone and gives a reason, whatever its use (DT-DR-2). The last decision is added to "
+        "To keep it ends the matter. To retire a dashboard with an owner other than the BI lead is an approval, "
+        "kept in approvals of the review, and the owner then confirms with retire, or keeps the dashboard, on the same "
+        "version of the list. With no owner on file the BI lead retires it alone and gives a reason, whatever its use (DT-DR-2). The last decision is added to "
         "dashboard_decisions of the review, and a dashboard retired carries retired_on; it stays in the inventory and nothing "
         "is deleted. The review's status is decided once every dashboard not in use has its last decision or was retired on "
-        "another review. "
+        "another review, also where that retirement is made after the other decisions. "
         + D.refused_when("retirement review, or the review no such dashboard,", END, "the dashboard has its last decision",
                          "the dashboard is already retired", "the BI lead has already approved and decides again",
                          "the owner decides before the BI lead", "the person is neither the BI lead nor, after the BI lead, "

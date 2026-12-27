@@ -62,6 +62,15 @@ def test_every_rule_names_people_of_the_register(store):
                 assert all(employee_of(d, e) for e in people), (i, h, record.get("id"))
 
 
+def test_the_words_of_a_rule_name_rules_that_the_system_holds(store):
+    d = store.data
+    held = {i for records in d.values() if isinstance(records, dict) for i in records}
+    for i, rule in D.authority_rules(d).items():
+        assert not re.search(r"\b[A-Z]+- ", rule["words"]), i
+        named_here = re.findall(r"\b[A-Z]+-[A-Z0-9-]*[0-9]", rule["words"])
+        assert set(named_here) <= held and (named_here or rule["operation_id"] is None), (i, named_here)
+
+
 def test_every_change_is_named_by_a_rule_and_decides_in_its_words(client, store):
     rules = D.authority_rules(store.data).values()
     for _, _, op, body, _ in changes(client):
@@ -247,6 +256,15 @@ def test_the_record_is_decided_once_every_item_has_a_decision(store):
     assert record["status"] == was
     D.decide(store, record, decision="revoke", item="DTGR-2", **same)
     assert record["status"] == "decided"
+
+
+def test_a_record_whose_last_open_item_is_closed_elsewhere_is_decided():
+    records = [{"id": "DTRT-1", "status": "open", "left": []}, {"id": "DTRT-2", "status": "open", "left": ["DTGR-1"]},
+               {"id": "DTRT-3", "status": "decided", "left": []}, {"id": "DTRT-4", "status": "open", "left": []}]
+    said = D.decided_elsewhere(records, lambda r: r["left"])
+    assert said == " DTRT-1 and DTRT-4 have nothing left to decide, so the status of each is decided."
+    assert [r["status"] for r in records] == ["decided", "open", "decided", "decided"]
+    assert D.decided_elsewhere(records, lambda r: r["left"]) == ""
 
 
 def test_a_decision_is_written_in_one_shape_and_made_once(store):

@@ -409,6 +409,21 @@ def decide(st, record: dict, *, decision: str, decided_by: str, held_as: str, ru
     return made
 
 
+def decided_elsewhere(records: list, still_open: Callable) -> str:
+    """Mark as decided each of these other records that a change leaves with nothing to decide, for the change closed its
+    last open item: a grant revoked in another recertification, a record merged on another review. Give the sentence for
+    the message, or no text. `records` are those that hold the item closed, and `still_open(record)` gives the items
+    that still need a decision there. It is called once the change is written on the item and before `decide`, which
+    saves."""
+    closed = [r for r in records if r["status"] != "decided" and not still_open(r)]
+    for r in closed:
+        r["status"] = "decided"
+    if not closed:
+        return ""
+    return (f" {join(r['id'] for r in closed)} {'has' if len(closed) == 1 else 'have'} nothing left to decide, so "
+            f"{'its status' if len(closed) == 1 else 'the status of each'} is decided.")
+
+
 def refused_when(kind: str, closing: str, *reasons: str) -> str:
     """The end of a change's description: every refusal, in the order of the checks. `reasons` are those of 409."""
     return (f"Refused, and nothing is changed: 422 when a field is missing, unknown or not of its form, a text that is "
