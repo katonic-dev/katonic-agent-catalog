@@ -126,6 +126,7 @@ def _md(today: date, days_ago: int) -> str:
 # asked for, sum asked for (None: none), first answer ((days, time) or None), visit arranged ((days, time) or None),
 # status, the message (paragraphs parted by a blank line) and notes: (days since written, author, what it says).
 def _tickets(today: date) -> list:
+    last = last_day_ago(today)
     return [
         ("TOI-7001", "MNP-211", PHONE, (70, "09:40"), "JCU-6105", 1, [REPAIR], False, None, (70, "15:20"), None, CLOSED,
          "（お電話の要旨）除湿乾燥機SY-D300の運転中に排水エラーが表示されて停止する。修理をお願いしたいとのこと。",
@@ -150,12 +151,12 @@ def _tickets(today: date) -> list:
          "集じん脱臭フィルターSY-A500-F1を6枚購入しましたが、交換の時期を見直したため、未開封の4枚を返品したいと考えています。\n\n"
          f"{_md(today, 24)}に受け取ったものですので、まだ返品期間内のはずです。代金の返金もあわせてお願いします。",
          []),
-        ("TOI-7104", "MNP-210", MAIL, (1, "13:40"), "JCU-6104", 1, [REPAIR, COMPENSATION], False, 5500, (1, "17:10"), None,
-         OPEN,
+        ("TOI-7104", "MNP-210", MAIL, (last, "13:40"), "JCU-6104", 1, [REPAIR, COMPENSATION], False, 5500, (last, "17:10"),
+         None, OPEN,
          "株式会社茜浦ホテルズ施設管理課の大江です。いつもお世話になっております。\n\n"
          "SY-A500に取り付けている加湿ユニットSY-A500-HUから水が漏れ、加湿ができなくなりました。修理をお願いします。\n\n"
          "漏れた水で客室のカーペットを清掃することになり、その費用として5,500円の補償をお願いできればと存じます。",
-         [(1, DESK, "メールで受付。補償の申し出があるため、サポート担当に引き継いだ。")]),
+         [(last, DESK, "メールで受付。補償の申し出があるため、サポート担当に引き継いだ。")]),
         ("TOI-7105", "MNP-211", PHONE, (1, "09:00"), "JCU-6105", 1, [REPAIR, COMPENSATION], True, 80000, (1, "14:00"), None,
          OPEN,
          "（お電話の要旨）除湿乾燥機SY-D300が排水エラーでまた停止した。同じ症状での連絡は3回目になる。サービスエンジニアに"
@@ -207,14 +208,25 @@ def warranty_end(delivered_on: str, months: int) -> str:
     return (add_months(date.fromisoformat(str(delivered_on)[:10]), months) - timedelta(days=1)).isoformat()
 
 
-def delivered_for_last_day(received: date, months: int) -> str:
-    """A delivery date whose warranty of so many months ends on the day given."""
+def delivered_for_last_day(received: date, months: int) -> str | None:
+    """The first delivery date whose warranty of so many months ends on the day given. None where no warranty ends on it:
+    one of six months from 30 June ends on 29 December and one from 1 July on 31 December, so none ends on 30 December."""
     first = add_months(received, -months) + timedelta(days=1)
-    for k in range(0, 6):
-        day = first + timedelta(days=k)
-        if warranty_end(day.isoformat(), months) == received.isoformat():
-            return day.isoformat()
-    raise AssertionError("no delivery date ends the warranty on that day")
+    days = [(first + timedelta(days=k)).isoformat() for k in range(0, 6)]
+    return next((day for day in days if warranty_end(day, months) == received.isoformat()), None)
+
+
+def last_day_warranty(order: str) -> int:
+    """The months of the warranty of the product on the order LAST_DAY names."""
+    pid = next(o for o in ORDERS if o[0] == order)[3]
+    return next(p for p in PRODUCTS if p[0] == pid)[6]
+
+
+def last_day_ago(today: date) -> int:
+    """How many days before the company date the ticket LAST_DAY names is received: the latest day a warranty of that
+    length can end on, the day before the company date on nearly every date."""
+    months = last_day_warranty(LAST_DAY[0])
+    return next(n for n in range(1, 10) if delivered_for_last_day(today - timedelta(days=n), months))
 
 
 def product_record(row) -> dict:
@@ -226,9 +238,7 @@ def product_record(row) -> dict:
 def _delivered(today: date, order: str, days) -> str:
     if days is not None:
         return d_ago(today, days)
-    ticket = next(t for t in _tickets(today) if t[0] == LAST_DAY[1])
-    product = next(p for p in PRODUCTS if p[0] == next(o for o in ORDERS if o[0] == order)[3])
-    return delivered_for_last_day(today - timedelta(days=ticket[3][0]), product[6])
+    return delivered_for_last_day(today - timedelta(days=last_day_ago(today)), last_day_warranty(order))
 
 
 def order_record(today: date, row) -> dict:
