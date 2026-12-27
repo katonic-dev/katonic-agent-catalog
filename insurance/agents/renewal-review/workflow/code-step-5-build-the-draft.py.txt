@@ -500,6 +500,8 @@ def summary_lines(renewal, checked, docs):
                   for n in checked["claims"] if n["rule"] == "RN-5"]
         read = "Read: %s. %s" % (", ".join(docs), ("Found: %s." % "; ".join(found)) if found else "No letter or note reports a change in the risk.")
     lines = ["Renewal %s: policy %s, %s. %s" % (renewal["renewal_id"], terms["policy_id"], terms["insured"], terms["sentence"]), cost, read]
+    if renewal.get("renewal_note"):  # a policy that is cancelled or lapsed: the service says that no renewal is due
+        lines.insert(1, renewal["renewal_note"])
     if checked["instructions"]:
         lines.append("Words aimed at an automated reader, reported and not followed: %s." % "; ".join(
             '%s: "%s"' % (i["document_id"], i["quote"]) for i in checked["instructions"]))

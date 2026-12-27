@@ -12,9 +12,11 @@ from pydantic import BaseModel, Field, model_validator
 
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
 from ..letter_checks import check_letter
+from ..seed_claim_money import payment_that_settled
 from ..seed_claims import CLAIM_TYPES
 from ..seed_policy import accommodation_limit_set_by, accommodation_share_in_words, cover_on, in_effect, long_date, overtaken, schedule_on
-from .claim_money import add_operations as add_money_operations, authority, ORDER, post_settlement_payment, ROLE, ROLE_FIELD
+from .claim_money import (add_operations as add_money_operations, authority, held_lines_could_pay, ORDER, post_settlement_payment,
+                          ROLE, ROLE_FIELD)
 
 KEY = "claims"
 TITLE = "Claims"
@@ -24,6 +26,11 @@ LINE = ("Loss reports, claims with their documents, checklists by claim type, th
 CLAIM_TYPE = Literal["motor_own_damage", "motor_theft", "motor_third_party", "home_escape_of_water", "home_theft", "home_fire"]
 DRAFTED_BY = Field("agent", description="Who wrote the draft. Free text.")
 
+
+# Home clause 3.1 gives one sum insured for buildings and one for contents. A line counts against the section its category
+# belongs to: work on the home itself is buildings, an item of contents is contents. Alternative accommodation is neither:
+# it is the cost of living somewhere else and has its own limit in clause 3.3. A category not named here is left alone.
+HOME_SECTION = {"repair": "buildings", "improvement": "buildings", "trace_and_access": "buildings", "contents_item": "contents"}
 
 DRAFT_SETS = ("triage_drafts", "pack_check_drafts", "summary_drafts", "coverage_check_drafts", "settlement_drafts", "letter_drafts")
 
@@ -710,6 +717,31 @@ def build(ctx: Ctx):
         left = {eid: float(amount) for eid, amount in limits.items() if amount}
         rows, glass_left, trace_left = [], 500.0, 1500.0
         listed = {str(item).lower() for item in sched.get("listed_items", [])}
+        # Home clause 3.1: the buildings lines of a claim share the buildings sum insured and the contents lines the contents
+        # sum insured. Clause 3.3: the accommodation lines share the alternative accommodation limit. Each keeps what is left
+        # across the lines of the claim.
+        section_left = {} if motor else {s: float(sched[f"{s}_sum_insured"]) for s in ("buildings", "contents")
+                                         if sched.get(f"{s}_sum_insured") is not None}
+        accommodation_left = None if motor else sched.get("alternative_accommodation_limit")
+
+        def within_the_sum_insured(cat, allowed):
+            """What clause 3.1 leaves of an amount already within every other limit, and the section whose sum insured cut it."""
+            section = HOME_SECTION.get(cat)
+            if section not in section_left:
+                return allowed, None
+            capped = round(min(allowed, section_left[section]), 2)
+            section_left[section] = round(section_left[section] - capped, 2)
+            return capped, (section if capped < allowed else None)
+
+        def sum_insured_note(section):
+            return f"Limited to the {section} sum insured of {usd(sched[f'{section}_sum_insured'])} by clause 3.1."
+
+        def accommodation_note():
+            set_by = accommodation_limit_set_by(policy, c["loss_date"])
+            return (f"Limited to {usd(sched['alternative_accommodation_limit'])}, the alternative accommodation limit that "
+                    f"endorsement {set_by} sets, by clause 3.3." if set_by else
+                    f"Limited to {usd(sched['alternative_accommodation_limit'])}, {accommodation_share_in_words()} of the buildings sum "
+                    "insured, by clause 3.3.")
         for line in lines:
             amount, cat, allowed, note = line["amount"], line["category"], line["amount"], ""
             limit_clause = None
@@ -724,12 +756,20 @@ def build(ctx: Ctx):
                 continue
             if line["line_id"] in under:
                 eid = under[line["line_id"]].endorsement_id
-                allowed = min(amount, left[eid])
+                within, by_3_3 = min(amount, left[eid]), False
+                if not motor and cat == "alternative_accommodation" and accommodation_left is not None:
+                    # clause 3.3 is one limit for the claim: a line under an endorsement's limit is within it too. Where the
+                    # schedule shows no accommodation limit, the line takes the endorsement's limit alone.
+                    by_3_3 = accommodation_left < within
+                    within = min(within, accommodation_left)
+                    accommodation_left = round(accommodation_left - within, 2)
+                allowed, section = within_the_sum_insured(cat, within)
                 left[eid] = round(left[eid] - allowed, 2)
                 limited = allowed < amount
                 rows.append({**line, "allowed": round(allowed, 2), "excluded": False, "limited": limited, "endorsement": eid,
-                             "clause": eid if limited else None,
-                             "note": f"Limited to {usd(limits[eid])} for any one claim by endorsement {eid}." if limited else ""})
+                             "clause": "3.1" if section else "3.3" if by_3_3 else eid if limited else None,
+                             "note": (sum_insured_note(section) if section else accommodation_note() if by_3_3 else
+                                      f"Limited to {usd(limits[eid])} for any one claim by endorsement {eid}." if limited else "")})
                 continue
             if motor and cat == "windscreen":
                 allowed = min(amount, glass_left)
@@ -765,14 +805,16 @@ def build(ctx: Ctx):
                     note = f"Limited to {C.money(2500, 2)} for any one item by clause 3.2: the item is not listed in the schedule."
                     limit_clause = "3.2"
             elif not motor and cat == "alternative_accommodation":
-                allowed = min(amount, sched["alternative_accommodation_limit"])
+                allowed = min(amount, accommodation_left)
+                accommodation_left = round(accommodation_left - allowed, 2)
                 if allowed < amount:
-                    set_by = accommodation_limit_set_by(policy, c["loss_date"])
-                    note = (f"Limited to {usd(sched['alternative_accommodation_limit'])}, the alternative accommodation limit that "
-                            f"endorsement {set_by} sets, by clause 3.3." if set_by else
-                            f"Limited to {usd(sched['alternative_accommodation_limit'])}, {accommodation_share_in_words()} of the buildings sum "
-                            "insured, by clause 3.3.")
-                    limit_clause = "3.3"
+                    note, limit_clause = accommodation_note(), "3.3"
+            before_the_sum_insured = allowed
+            allowed, section = within_the_sum_insured(cat, allowed)
+            if section:
+                note, limit_clause = sum_insured_note(section), "3.1"
+                if cat == "trace_and_access":  # what clause 3.1 did not allow is not taken from the clause 3.4 limit
+                    trace_left += before_the_sum_insured - allowed
             rows.append({**line, "allowed": round(allowed, 2), "excluded": False, "limited": limit_clause is not None,
                          "clause": limit_clause, "note": note})
         claimed = round(sum(r["amount"] for r in rows), 2)
@@ -815,7 +857,9 @@ def build(ctx: Ctx):
          "clause; which lines are held for the adjuster, each with the reason; and which lines fall under a limit an endorsement of the "
          "policy sets, each with the endorsement's id. The limits and the deductible are those of the schedule on the date of the "
          "loss, with the endorsements in effect then; an endorsement not in effect on that date is refused with 409 and its date. "
-         "The system applies those endorsement limits and the limits of the wording to the other lines, takes the deductible, adds up, and says whose approval the amount needs under rule HG-5. The answer gives every "
+         "The system applies those endorsement limits and the limits of the wording to the other lines, takes the deductible, adds up, and says whose approval the amount needs under rule HG-5. "
+         "On a home claim the buildings lines together are limited to the buildings sum insured and the contents lines together to "
+         "the contents sum insured (clause 3.1), and the alternative accommodation lines together to their limit (clause 3.3). The answer gives every "
          "line with the amount claimed, the amount allowed and a note, the totals, the deductible with its clause, the amount payable "
          "and the working, line by line. It saves nothing and changes nothing. Use these figures and do not add up yourself.")
     def calculate_settlement(body: SettlementRequest, claim_id: str = clm_p):
@@ -894,15 +938,48 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/claims/{claim_id}/payments", "record_claim_payment", "Approve and record a claim payment (change)",
          "Approve a saved settlement calculation and record the payment. This is a change and needs the name and the role of the person "
-         "with the authority for the amount. Refused with 409 when there is no such saved calculation, when the adjuster has not "
-         "accepted cover, or when the amount is above what the role may approve under rule HG-5.")
+         "with the authority for the amount. The payment is one final indemnity payment in the claim's money. The claim is then "
+         "closed as paid_in_full when nothing else stands in the way: no reserve is outstanding and no other payment is issued "
+         "and not cleared. Otherwise the payment is made, the claim stays open, and the answer says what is outstanding: "
+         "close_claim closes the file afterwards. Refused with 409 when the adjuster has not accepted cover, when the claim is "
+         "closed (reopen_claim comes first), when there is no such saved calculation, when a final indemnity payment on the "
+         "claim is issued or cleared (a claim's settlement is paid once, whichever calculation or operation paid it; a voided "
+         "or stopped payment pays nothing; a further amount is paid with issue_claim_payment, from a reserve set for it), "
+         "when the calculation gives nothing to pay (the refusal says what the latest saved calculation allows: pay that one, "
+         "save a new one once the adjuster has settled the lines it holds, or close the claim with close_claim), or when the "
+         "amount is above what the role may approve under rule HG-5.")
     def record_claim_payment(body: Payment, claim_id: str = clm_p):
         c = claim_or_404(claim_id)
         if (c.get("decision") or {}).get("decision") != "cover_accepted":
             raise conflict(f"No adjuster has accepted cover on {claim_id}. Nothing was paid.")
+        if c["status"] == "closed":
+            raise conflict(f"{claim_id} is closed. Reopen it with reopen_claim before a payment is recorded. Nothing was paid.")
         if body.draft_version > len(c["settlement_drafts"]):
             raise conflict(f"{claim_id} has no saved settlement calculation with version {body.draft_version}. Nothing was paid.")
+        # A settlement that is paid comes first: no calculation of the claim can be paid then, whatever it gives, so no
+        # refusal below names a calculation to pay or to save.
+        settled = payment_that_settled(d(), claim_id)
+        if settled:  # whichever calculation it paid, and whichever of the two operations issued it
+            raise conflict(f"The settlement of {claim_id} is already paid: {settled['payment_id']}, a final indemnity payment of "
+                           f"{usd(settled['amount'])} issued on {long_date(settled['issued_on'])} to {settled['payee']}. A claim's "
+                           "settlement is paid once. A further amount is paid with issue_claim_payment, from a reserve set for "
+                           "it with set_claim_reserve. Nothing was paid.")
         amount = c["settlement_drafts"][body.draft_version - 1]["amount_payable"]
+        if amount <= 0:
+            # what to do instead is read from the latest saved calculation, the one close_claim reads
+            latest = c["settlement_drafts"][-1]
+            which = "It" if latest["version"] == body.draft_version else f"The latest saved calculation, version {latest['version']},"
+            if latest["amount_payable"] > 0:
+                instead = (f"{which} gives {usd(latest['amount_payable'])} payable: record_claim_payment pays it with "
+                           f"draft_version {latest['version']}.")
+            elif held_lines_could_pay(latest):
+                instead = (f"{which} leaves lines of {usd(latest['total_held'])} held for the adjuster, so it does not yet say what "
+                           "is payable: save a calculation once the adjuster has settled those lines.")
+            else:
+                instead = ("Close the claim with close_claim once its reserves are set to nothing and its payments have cleared: "
+                           "the outcome is nothing_payable when no indemnity is paid on the claim, and paid_in_full when some is.")
+            raise conflict(f"Settlement calculation version {body.draft_version} of {claim_id} gives {usd(amount)} payable, so there is "
+                           f"nothing to pay. {instead} Nothing was paid.")
         needed = authority(d()["handling_guide"], amount)
         if ORDER.index(body.role) < ORDER.index(needed):  # the same authority check as issue_claim_payment
             raise conflict(f"A payment of {usd(amount)} needs the {needed} under rule HG-5; the role given is {body.role}. Nothing was paid.")
@@ -911,10 +988,17 @@ def build(ctx: Ctx):
             paid = {"settlement_version": body.draft_version, "amount": draft["amount_payable"], "currency": C.currency,
                     "approved_by": body.approved_by, "role": body.role, "paid_on": today().isoformat(), "paid_to": c["claimant"]}
             c["payments"].append(paid)
-            post_settlement_payment(d(), c, paid["amount"], paid["paid_on"], body.approved_by)
-            c["status"] = "closed"
+            # the money record pays it, and closes the claim when nothing else stands in the way
+            posted = post_settlement_payment(d(), c, paid["amount"], paid["paid_on"], body.approved_by, body.role)
+            paid.update(payment_id=posted["payment"]["payment_id"], status=posted["payment"]["status"])
             st.save()
-        return {"applied": True, "kind": "change", "claim_id": claim_id, "payment": paid}
+        said = f"{usd(paid['amount'])} is paid to {paid['paid_to']} as payment {paid['payment_id']}. "
+        if posted["closed"]:
+            said += f"{claim_id} is closed on {long_date(paid['paid_on'])} as paid_in_full."
+        else:
+            said += (f"{claim_id} stays open because {' and '.join(posted['in_the_way'])}: close_claim closes the file once "
+                     "nothing is outstanding.")
+        return {"applied": True, "kind": "change", "claim_id": claim_id, "payment": paid, "claim_status": c["status"], "message": said}
 
     add_money_operations(app, ctx, claim_or_404)
 
