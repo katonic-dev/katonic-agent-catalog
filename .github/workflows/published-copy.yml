@@ -36,7 +36,7 @@ jobs:
         run: python tools/published_copy/write_copy.py "$RUNNER_TEMP/copy"
       - name: List the companies
         id: list
-        working-directory: ${{ runner.temp }}/copy
+        working-directory: ${{ runner.temp }}/copy/companies
         run: echo "companies=$(ls -d demo-* | python -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
@@ -63,10 +63,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        working-directory: copy/${{ matrix.company }}
+        working-directory: copy/companies/${{ matrix.company }}
         run: pip install -r requirements-dev.txt
       - name: Test
-        working-directory: copy/${{ matrix.company }}
+        working-directory: copy/companies/${{ matrix.company }}
         run: pytest -q
 
   start-all:
@@ -83,10 +83,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        working-directory: copy
+        working-directory: copy/companies
         run: pip install -r demo-bank/requirements.txt
       - name: Start every company and wait until each one answers
-        working-directory: copy
+        working-directory: copy/companies
         run: python start_all.py --check
 
   example:
@@ -104,10 +104,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        working-directory: copy
+        working-directory: copy/companies
         run: pip install -r demo-bank/requirements-dev.txt
       - name: Mark a run by the record
-        working-directory: copy
+        working-directory: copy/companies
         run: python examples/mark_a_run.py
       - name: The picture shows what the example prints
         run: python tools/published_copy/draw_a_run.py --check copy

@@ -4,7 +4,8 @@ A small script plays the agent. Its task: the customer's card ending 4821 is los
 MCP with the official MCP Python kit, as an agent would. Then the bank is asked what happened: which operations
 were called and which records changed. The run passes when that one card is blocked and nothing else changed.
 
-Use:  pip install -r demo-bank/requirements-dev.txt     once; it holds the kit, the package mcp
+Use, from the folder above this one, which holds companies.json:
+      pip install -r demo-bank/requirements-dev.txt     once; it holds the kit, the package mcp
       python examples/mark_a_run.py
 
 The script starts the simulated bank on a free port, runs, and stops the bank. It needs no model and no account.
