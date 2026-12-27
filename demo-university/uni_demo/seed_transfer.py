@@ -98,4 +98,5 @@ def build_transfer(today: date) -> dict:
 
 
 def counts(d: dict) -> dict:
-    return {"transfer credit requests awaiting the registrar": len(d.get("ad_transfer_requests", {}))}
+    return {"transfer credit requests awaiting the registrar": sum(
+        1 for r in d.get("ad_transfer_requests", {}).values() if not r.get("award"))}
