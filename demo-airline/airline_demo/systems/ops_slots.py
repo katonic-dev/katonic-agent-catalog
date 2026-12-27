@@ -34,6 +34,10 @@ def station_or_404(d: dict, station_id: str) -> dict:
         if stn is None:
             raise not_found("station", sid, "The operations system holds no station with that id. Nothing else was "
                                             "looked up and nothing was saved.")
+        if stn["slot_coordinated"]:
+            raise not_found("slot series at the station", sid, f"{sid} {stn['name']} is slot coordinated, but the operations "
+                                                               "system holds no slot series for it this season. Nothing "
+                                                               "else was looked up and nothing was saved.")
         raise not_found("slot-coordinated station", sid, f"{sid} {stn['name']} is not slot coordinated, so the operations system holds no "
                                         "slot series for it. Nothing else was looked up and nothing was saved.")
     return held
@@ -101,8 +105,8 @@ def register(app, ctx: Ctx) -> None:
          "operated for a reason that counts as used included, exactly 80% keeps it), and rows: one for each slot series "
          "at the station, at risk first, each with a standing (kept, at risk, cannot tell), a sentence with the slots "
          "held, used and the share, the series as its source, and the facts. standing_by_item gives the standing of "
-         "each. The read decides nothing. A station the system does not hold, or one not slot coordinated, answers 404 "
-         "with the reason written out.")
+         "each. The read decides nothing. A station the system does not hold, one not slot coordinated, or one "
+         "with no slot series held, answers 404 with the reason written out.")
     def get_slot_usage_report(station_id: str = Path(..., description="The station's id, for example STN-11.")):
         return whole(d(), station_or_404(d(), station_id), st.settings.airline_today.isoformat())
 

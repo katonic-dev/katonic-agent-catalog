@@ -97,7 +97,8 @@ def whole(d: dict, rec: dict, today: str) -> dict:
     words = "; ".join(f"{o['flight']['id']} {o['flight']['flight_number']} at {long_time(o['flight']['scheduled_departure'])}, "
                       f"{'seats not counted' if o['seats_free'] is None else plural(o['seats_free'], 'seat') + ' free'}"
                       for o in opts) or "none"
-    return {**as_received(rec, OWN), "flight": f, "added_by_the_system": {
+    flight = {k: v for k, v in f.items() if not k.endswith("_drafts")}
+    return {**as_received(rec, OWN), "flight": flight, "added_by_the_system": {
         "day_of_the_review": long_date(today),
         "headline": (f"{route_words(d, f)}, {long_time(f['scheduled_departure'])}, cancelled: "
                      f"{plural(len(rows), 'booking')} waiting for a new seat."),

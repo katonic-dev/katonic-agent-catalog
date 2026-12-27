@@ -4,9 +4,10 @@ grouped by where each is going next, each group measured; the drafts of the summ
 A group is the passengers who end their journey at the flight's destination, or the passengers who connect to one onward
 flight. For a cancelled or diverted flight every group needs a new flight; for a delayed flight the terminating group
 needs nothing, and a connecting group keeps its connection when the time from the flight's actual arrival to the onward
-flight's departure is at least the home base's minimum connection time (exactly the minimum holds). A group that needs a
-new flight is rebooked, partly rebooked or not rebooked by the rebookings the passenger system holds; a rebooking onto a
-flight the operations system does not hold cannot be told.
+flight's departure is at least the home base's minimum connection time (exactly the minimum holds). For a flight that has
+not departed, or that arrived as planned, no group needs anything. A group that needs a new flight is rebooked,
+partly rebooked or not rebooked by the rebookings the passenger system holds; a rebooking onto a flight the operations
+system does not hold cannot be told.
 """
 
 from __future__ import annotations
@@ -44,6 +45,11 @@ def status_sentence(d: dict, f: dict) -> str:
     head = f"{f['id']} {route_words(d, f)}, scheduled to depart {long_time(f['scheduled_departure'])}"
     if f["status"] == "cancelled":
         return f"{head}: cancelled."
+    if f["status"] == "scheduled":
+        return f"{head}: scheduled. It has not departed."
+    if f["status"] == "arrived":
+        return (f"{head}: arrived on time. It departed {long_time(f['actual_departure'])} and arrived "
+                f"{long_time(f['actual_arrival'])}.")
     if f["status"] == "diverted":
         return (f"{head}: diverted. It departed {long_time(f['actual_departure'])} and landed at "
                 f"{name_of(d, f.get('diverted_to'))} {long_time(f['actual_arrival'])}.")
@@ -75,6 +81,10 @@ def measure(d: dict, f: dict, g: dict) -> dict:
                 else f"Connecting to {onward}")
     who = f"{plural(pax, 'passenger')} on {plural(len(books), 'booking')} ({join(ids)})"
     facts = {"passengers": pax, "bookings": ids}
+    if f["status"] in ("scheduled", "arrived"):
+        why = ("The flight has not departed and is not recorded as delayed or cancelled" if f["status"] == "scheduled" else
+               "The flight arrived on time")
+        return row(item, "no action needed", f"{who}. {why}, so no one needs a new flight because of it.", join(ids), **facts)
     if f["status"] == "delayed":
         if onward is None:
             return row(item, "no action needed", f"{who}, ending the journey at {name_of(d, f['destination'])}. A delayed "
@@ -155,8 +165,9 @@ def register(app, ctx: Ctx) -> None:
          "and rows: one for each group of passengers, those ending their journey at the destination first, then those "
          "connecting to each onward flight, each with a standing (rebooked, partly rebooked, not rebooked, connection "
          "holds, no action needed, cannot tell), a sentence, the bookings as its source and the facts. A connection with "
-         "exactly the minimum connection time holds. A rebooking onto a flight the system does not hold cannot be told. "
-         "standing_by_item gives the standing of each group. The read rebooks no one. An id the system does not hold "
+         "exactly the minimum connection time holds. For a flight that has not departed, or that arrived on time, the "
+         "headline says so and each group needs no action. A rebooking onto a flight the system does not hold cannot be "
+         "told. standing_by_item gives the standing of each group. The read rebooks no one. An id the system does not hold "
          "answers 404 with the id written out.")
     def get_flight_disruption(flight_id: str = Path(..., description="The flight's id, for example LEG-4101.")):
         return whole(d(), flight_or_404(d(), flight_id), st.settings.airline_today.isoformat())
