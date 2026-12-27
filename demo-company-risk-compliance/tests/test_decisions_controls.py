@@ -102,6 +102,16 @@ def call(client, name: str, **arguments):
     return bool(said.get("isError")), said["content"][0]["text"]
 
 
+def test_the_page_gives_the_moved_day_by_the_company_date():
+    page = (SPECS.parents[1] / "scenarios" / "controls-decisions.md").read_text(encoding="utf-8")
+    assert f"to a day 20 days after the company date ({long_date(later(TODAY, 20))} on {long_date(TODAY)})" in page
+
+
+def test_the_list_of_the_actions_says_that_an_action_may_have_decisions(client, store):
+    described = client.get("/controls/openapi.json").json()["paths"]["/remediation/actions"]["get"]["description"]
+    assert "An action decided on by decide_remediation_action has its decisions as well, in the list decisions." in described
+
+
 # ------------------------------------------------------------------ the planted cases, on every date
 
 @pytest.mark.parametrize("day", DAYS)

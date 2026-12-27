@@ -81,7 +81,8 @@ def install(app, ctx: Ctx):
         view = {"id": r["id"], "received_on": r["received_on"], "channel": r["channel"],
                 "passages": [{"label": p["label"], "text": p["text"]} for p in passages],
                 "identifiers_removed": join(gone) if gone else "none", "status": r["status"],
-                "drafts_on_file": {label: len(r.get(field, [])) for field, label in DRAFTS.items()}}
+                "drafts_on_file": {label: len(r.get(field, [])) for field, label in DRAFTS.items()},
+                **({"decision": r["decision"]} if "decision" in r else {})}
         return view, passages
 
     def categories() -> list:
@@ -144,7 +145,8 @@ def install(app, ctx: Ctx):
          "Get the question of one speak-up report",
          "Read one speak-up report, in one call, with its question. First the report with identifiers removed by code: "
          "the day received, the channel, its passages, each with its label and words, the identifiers removed by kind, "
-         "and the status. No read gives the report as sent. Then, under added_by_the_company: the day of the review "
+         "and the status, with the decision once open_ethics_case has opened a case. No read gives the "
+         "report as sent. Then, under added_by_the_company: the day of the review "
          "and the question: the report's id and four items (what, when, who, category), each with what is asked and a "
          "closed list: the report's passages S1 onwards for the first three, the categories K1 to K8 for the last. The "
          "read changes nothing. An id the system does not hold answers 404 with the id written out.")
@@ -160,7 +162,8 @@ def install(app, ctx: Ctx):
          "Read one speak-up report whole, in one call, with an answer to its question measured. The answer is one JSON "
          'object, {"picks": [{"item": "when", "choice": "S2", "quote": "words of that passage"}, ...]}, one pick for '
          'each of what, when, who and category; "none" as the choice says none does. First the report with identifiers '
-         "removed by code. Then, under added_by_the_company: the day of the review; the facts the reply opens with "
+         "removed by code, and the decision once open_ethics_case has opened a case. Then, under added_by_the_company: the "
+         "day of the review; the facts the reply opens with "
          "(report, received on, channel, identifiers removed, handling, status); and measures, one for each rule "
          "RX-SU-1 to RX-SU-4 in order, each with a standing in the words of the marks (proposed, check the words, not "
          "a choice, missing fact, none fits, about the reporter), a sentence and a source. Which passages describe the "

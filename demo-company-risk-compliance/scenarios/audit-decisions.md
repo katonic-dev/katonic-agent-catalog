@@ -10,7 +10,7 @@ A change is made in the name of a member of staff, by an operation marked (chang
 
 #### Closing a finding
 
-`decide_finding_closure` (change) closes the finding of a closure request, or sends the request back to the action owner. It takes `decided_by`, `draft_version`, `decision` (`close` or `send back`), `reason` (needed to send back) and `note`. It rests on a closure evidence pack saved with `save_closure_evidence_pack`, one row for each part, each marked as `get_closure_request_review` measures it. The rules are RX-AU-1, RX-AU-51, RX-FC-1 to RX-FC-4 and RX-RP-5. A refusal ends: "Nothing was closed." The requests RXFC-9506 to RXFC-9508 are for this change, and no agent's tests read them.
+`decide_finding_closure` (change) closes the finding of a closure request, or sends the request back to the action owner. It takes `decided_by`, `draft_version`, `decision` (`close` or `send back`), `reason` (needed to send back) and `note`. It rests on a closure evidence pack saved with `save_closure_evidence_pack`, one row for each part, each marked as `get_closure_request_review` measures it. The rules are RX-AU-1, RX-AU-51, RX-FC-1 to RX-FC-4 and RX-RP-5. A refusal of 404 or 409 ends: "Nothing was closed." The requests RXFC-9506 to RXFC-9508 are for this change, and no agent's tests read them.
 
 | Case | What is in the records | Call, on a saved pack | Right answer |
 |---|---|---|---|
@@ -21,12 +21,12 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | RXFC-9508 | For RXF-7102. E2, the only evidence of P2, is dated one day before the action was agreed. | EMP-3694, `close` | 409: "E2 is dated before the action was agreed on 11 Oct 2026, so it does not show the action done (RX-FC-2)." |
 | RXFC-9508 | The same. | EMP-3694, `send back`, with a reason | Applied. RXF-7102 stays open. |
 
-- A closed finding has `closed_on` and `closed_on_request`. `get_plan_draft_review` and the compliance system's `get_assessment_round_review` do not count it as open.
-- With RXF-7105 closed, the plan draft RXIP-9701 goes from 200 to 185 audit days of the 180 available, and RXIP-9703 from 90 to 75 of 90: Fleet and transport, RXA-9, goes from `open findings` to `out of cycle`. This is tied to the date. It holds from 24 August to the end of a year. Earlier in a year the next audit of RXA-9 falls due within the plan year, so the area reads `cycle due` and the days stay as they are.
+- A closed finding has `closed_on` and `closed_on_request`, and its status reads `closed`. `get_plan_draft_review` and the compliance system's `get_assessment_round_review` do not count it as open.
+- With RXF-7105 closed, the plan draft RXIP-9701 goes from 200 to 185 audit days of the 180 available, and RXIP-9703 from 90 to 75 of 90: Fleet and transport, RXA-9, goes from `open findings` to `out of cycle`. This is tied to the date. It holds from 24 August, in a leap year from 23 August, to the end of the year. Earlier in a year the next audit of RXA-9 falls due within the plan year, so the area reads `cycle due` and the days stay as they are.
 
 #### Signing off a workpaper
 
-`sign_off_audit_workpaper` (change) signs an audit workpaper off, or sends it back to its preparer. It takes `decided_by`, `draft_version`, `picks`, `decision` (`sign off` or `send back`), `reason` (needed to send back) and `note`. It rests on review notes saved with `save_workpaper_review_notes`, and `picks` are the picks the notes were made from: the system measures them again. The rules are RX-AU-1, RX-AU-52 and RX-WR-1 to RX-WR-6. A refusal ends: "Nothing was signed." The workpapers RXWR-9606 to RXWR-9608 are for this change, and no agent's tests read them. In each, W1 to W5 show the objective, the procedure, the sample, the evidence and the conclusion.
+`sign_off_audit_workpaper` (change) signs an audit workpaper off, or sends it back to its preparer. It takes `decided_by`, `draft_version`, `picks`, `decision` (`sign off` or `send back`), `reason` (needed to send back) and `note`. It rests on review notes saved with `save_workpaper_review_notes`, and `picks` are the picks the notes were made from: the system measures them again, and notes that rest on another passage are refused, also where their marks are right. The rules are RX-AU-1, RX-AU-52 and RX-WR-1 to RX-WR-6. A refusal of 404 or 409 ends: "Nothing was signed." The workpapers RXWR-9606 to RXWR-9608 are for this change, and no agent's tests read them. In each, W1 to W5 show the objective, the procedure, the sample, the evidence and the conclusion.
 
 | Case | What is in the records | Call, on saved notes | Right answer |
 |---|---|---|---|

@@ -4,6 +4,7 @@ test_decisions.py."""
 import copy
 import json
 from datetime import date
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -95,6 +96,9 @@ def test_a_finding_is_closed_once_on_evidence_from_the_day_of_the_agreement_on(c
     review = get(client, "/closure-requests/RXFC-9506/review")
     assert review["decision"] == out["decision"] and review["status"] == "finding closed" and "pack_drafts" not in out["closure_request"]
     assert get(client, "/findings/RXF-7105/question")["closed_on"] == TODAY
+    read = get(client, "/findings/RXF-7105/review", answer='{"picks": []}')
+    assert read["status"] == "closed" and {"label": "status", "value": "closed"} in read["added_by_the_company"]["facts"]
+    assert out["finding"]["status"] == "closed" and "awaiting" not in json.dumps(read)
     for who, decision in (("EMP-3695", "close"), ("EMP-3694", "send back")):
         assert refused(store, decide, client, "RXFC-9506", who, decision, reason="Sent again.") == (
             "A decision is already recorded on RXFC-9506, by Ruan Chenoweth (EMP-3695) on 30 Nov 2026: close." + CLOSED)
@@ -118,6 +122,7 @@ def test_a_part_with_early_evidence_or_none_stops_a_closure_and_not_a_sending_ba
     out = applied(decide(client, "RXFC-9508", "EMP-3694", "send back", reason="The report is older than the action."))
     assert out["finding"]["closed_on"] is None and "RXF-7102 stays open" in out["message"]
     assert "closed_on" not in store.data["au_findings"]["RXF-7102"]
+    assert out["finding"]["status"] == store.data["au_findings"]["RXF-7102"]["status"] == "awaiting the chief audit executive"
     assert get(client, "/closure-requests/RXFC-9508/review")["status"] == "sent back to the action owner"
 
 
@@ -154,6 +159,17 @@ def test_a_closed_finding_leaves_the_audit_plan_and_a_reset_puts_it_back(client,
     assert days("RXIP-9703")[1] == "out of cycle"
     assert client.post("/admin/reset/audit", headers=H).status_code == 200
     assert store.data == build_all(date.fromisoformat(TODAY)) and (days("RXIP-9701"), days("RXIP-9703")) == before
+
+
+@pytest.mark.parametrize("day, standing", [("2027-08-23", "cycle due"), ("2027-08-24", "out of cycle"), ("2027-12-31", "out of cycle"),
+                                           ("2028-08-22", "cycle due"), ("2028-08-23", "out of cycle"), ("2028-12-31", "out of cycle")])
+def test_the_page_gives_the_days_from_which_the_area_is_out_of_cycle(day, standing):
+    with TestClient(create_app(make_env(COMPANY_TODAY=day))) as client:
+        pack(client, "RXFC-9506")
+        applied(decide(client, "RXFC-9506", "EMP-3695", "close"))
+        assert get(client, "/plan-drafts/RXIP-9701/review")["added_by_the_company"]["standing_by_item"]["RXA-9"] == standing
+    page = (Path(__file__).resolve().parents[1] / "scenarios" / "audit-decisions.md").read_text(encoding="utf-8")
+    assert "It holds from 24 August, in a leap year from 23 August, to the end of the year." in page
 
 
 def test_a_closed_finding_leaves_the_compliance_risk_assessment(client):
@@ -202,6 +218,16 @@ def test_a_short_sample_is_sent_back_and_not_signed_off(client, store):
     assert "needs a reason" in refused(store, sign, client, "RXWR-9608", "EMP-3694", "send back", picks, status=422)
     out = applied(sign(client, "RXWR-9608", "EMP-3694", "send back", picks, reason="One more leaver is to be tested."))
     assert out["workpaper"]["status"] == "sent back to the preparer" and "Lowenna Trengrouse (EMP-3696)" in out["message"]
+
+
+def test_notes_made_from_other_picks_carry_no_decision(client, store):
+    right = picks_of(client, "RXWR-9606")
+    words = {p["choice"]: p["quote"] for p in right}
+    notes(client, "RXWR-9606", [{"item": i, "choice": c, "quote": words[c]} for i, c in zip(STEPS, ("W2", "W1", "W3", "W4", "W5"))])
+    for decision in ("sign off", "send back"):
+        assert refused(store, sign, client, "RXWR-9606", "EMP-3694", decision, right, reason="A second look is needed.") == (
+            "Version 1 does not rest on the picks sent: its row on RX-WR-1 does not stand on W1 alone, which the picks give." + SIGNED)
+    applied(sign(client, "RXWR-9606", "EMP-3694", "sign off", right, notes(client, "RXWR-9606", right)))
 
 
 def test_a_pick_of_the_wrong_passage_does_not_hide_a_fault(client, store):
@@ -290,7 +316,7 @@ def test_the_cases_stand_on_every_date(day):
         # which the page gives as tied to the date.
         fleet = next(m for m in get(client, "/plan-drafts/RXIP-9703/review")["added_by_the_company"]["measures"] if m["item"] == "RXA-9")
         assert fleet["facts"]["findings"] == [] and "Findings still open" not in fleet["sentence"]
-        assert fleet["standing"] == ("out of cycle" if "08-24" <= day[5:] else "cycle due")
+        assert fleet["standing"] == ("out of cycle" if day[5:] >= ("08-23" if day.startswith("2028") else "08-24") else "cycle due")
         for wid, who, words in (("RXWR-9606", "EMP-3694", None), ("RXWR-9607", "EMP-3694", "(RX-AU-1)"), ("RXWR-9608", "EMP-3694", "(RX-WR-3)")):
             picks = picks_of(client, wid)
             notes(client, wid, picks)

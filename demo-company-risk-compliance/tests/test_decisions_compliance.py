@@ -131,6 +131,25 @@ def test_a_voucher_is_refused_and_never_approved(client, store):
     assert store.data["cp_declarations"]["RXGD-12"]["approved_by"] is None
 
 
+def test_the_review_says_that_a_declaration_is_recorded_as_a_cash_equivalent(client, store):
+    said = " It is recorded as cash or a cash equivalent."
+    for week, record in store.data["cp_declaration_weeks"].items():
+        for ident, m in week_measures(client, week).items():
+            assert (said in m["sentence"]) is (ident == "RXGD-12"), ident
+    del store.data["cp_declarations"]["RXGD-12"]["cash_equivalent"]
+    assert said not in week_measures(client)["RXGD-12"]["sentence"]
+
+
+def test_the_review_of_the_week_gives_each_decision_with_its_reason(client):
+    assert "decisions" not in get(client, f"/declaration-weeks/{WEEK}/review")
+    review(client)
+    made = {i: applied(decide(client, i, "EMP-3046", what, reason=why))["decision"] for i, what, why in (
+        ("RXGD-13", "approve", "Keeps out of every choice of haulier."), ("RXGD-12", "refuse", "Give the voucher back."))}
+    shown = get(client, f"/declaration-weeks/{WEEK}/review")["decisions"]
+    assert shown == [{"declaration_id": i, **made[i]} for i in ("RXGD-12", "RXGD-13")]  # in the week's order
+    assert [x["reason"] for x in shown] == ["Give the voucher back.", "Keeps out of every choice of haulier."]
+
+
 def test_a_voucher_under_the_threshold_is_refused_as_well(client, store):
     store.data["cp_declarations"]["RXGD-12"]["value_usd"] = 20
     review(client)
@@ -208,6 +227,18 @@ def test_a_case_is_opened_once_and_the_chronology_reads_it(client, store):
     assert store.data == build_all(date.fromisoformat(TODAY)) and not store.counters
 
 
+def test_the_reads_of_the_report_show_the_decision(client):
+    picks = picks_of(client, "RXSR-9407", "K5", who="S1")
+    asked = {"answer": json.dumps({"picks": picks})}
+    reads = (("question", {}), ("review", asked))
+    assert not any("decision" in get(client, f"/speak-up/reports/RXSR-9407/{r}", **q) for r, q in reads)
+    summary(client, "RXSR-9407", picks)
+    made = applied(open_case(client, "RXSR-9407", "EMP-3690", picks, "K8", "EMP-3015", TOLD, reason="No record was shared.", note="Keep it close."))
+    assert made["decision"]["note"] == "Keep it close." and made["decision"]["reason"] == "No record was shared."
+    for r, q in reads:
+        assert get(client, f"/speak-up/reports/RXSR-9407/{r}", **q)["decision"] == made["decision"]
+
+
 def test_a_case_goes_on_to_its_chronology(client):
     picks = picks_of(client, "RXSR-9406", "K1")
     summary(client, "RXSR-9406", picks)
@@ -226,6 +257,9 @@ def test_an_id_that_is_in_use_is_passed_over(client, store):
 
 @pytest.mark.parametrize("text, kind", [
     ("Fuel cards used by EMP-3048 for private cars", "a staff number"), ("Fuel cards used by emp 3048 for private cars", "a staff number"),
+    *((f"Fuel cards used by {x} for private cars", "a staff number") for x in (
+        "EMP\u20113048", "EMP\u20133048", "EMP_3048", "EMP.3048", "EMP #3048", "EMP / 3048", "EMP-30-48", "_EMP-3048")),
+    ("Fuel cards, call 07700/900/518", "a telephone number"), ("Fuel cards, call 07700\u2013900\u2013518", "a telephone number"),
     ("Fuel cards used by E\u200bMP-3048 for private cars", "a staff number"), ("Fuel cards used by Barnaby Treloar", "a name of the register"),
     ("Fuel cards used by BARNABY TRELOAR", "a name of the register"), ("Fuel cards used by Mr treloar", "a name of the register"),
     ("Fuel cards used by Tre\u3164loar at night", "a name of the register"), ("Fuel cards used by Barnaby at night", "a name of the register"),
@@ -242,7 +276,7 @@ def test_an_allegation_a_reason_and_a_note_hold_no_identifier(client, store, tex
 
 def test_a_day_an_amount_and_plain_words_are_no_identifier(client, store):
     for text in ("Fuel cards used from 2026-11-30 to 2026-12-04 at bay 12", "Goods worth USD 1,250,000 taken from bay 12 on line 2",
-                 "Overtime claims for shifts not worked by subject S1", *TOLD, *FUEL):
+                 "Overtime claims for shifts not worked by subject S1", "The temp 3048 days ago took goods worth USD 12,500", *TOLD, *FUEL):
         assert identifier_in(store.data, text) is None, text
     for case in store.data["cp_ethics_cases"].values():
         assert all(identifier_in(store.data, a["words"]) is None for a in case["allegations"]), case["id"]
@@ -279,7 +313,7 @@ def test_a_report_names_a_person_by_name_or_staff_number_and_not_by_another_ones
         return names_person(d, {"as_sent": [{"text": text}]}, employee_of(d, who))
 
     for text in ("PERAN TREBARWITH did it.", "Ask Trebarwith.", "Peran did it.", "PERAN did it.", "It was emp-3691.", "peran.trebarwith@post.example",
-                 "Peran Tre\u200bbarwith did it."):
+                 "Peran Tre\u200bbarwith did it.", "It was EMP\u20113691.", "It was EMP\u20133691.", "It was EMP_3691.", "It was EMP #3691."):
         assert named_in(text, "EMP-3691"), text
     assert not named_in("The investigator did it, and EMP-36910 saw it.", "EMP-3691")
     shared = [e for e in people(d) if e["name"].endswith(" Hosken")]
@@ -318,6 +352,18 @@ def test_a_case_rests_on_a_saved_summary_and_on_picks_that_hold(client, store):
         summary(client, "RXSR-9406", wrong)
         said = refused(store, open_case, client, "RXSR-9406", "EMP-3690", wrong, version=n)
         assert words in said and "No case is opened on such a pick." in said and "Treloar" not in said
+
+
+def test_a_summary_made_from_other_picks_carries_no_case(client, store):
+    right = picks_of(client, "RXSR-9406", "K1")
+    for n, (other, rule, label) in enumerate(((picks_of(client, "RXSR-9406", "K3"), "RX-SU-4", "K1"),
+                                              (picks_of(client, "RXSR-9406", "K1", what=("S2", "It happened at the Marlow Reach filling station")),
+                                               "RX-SU-1", "S1")), 1):
+        summary(client, "RXSR-9406", other)
+        assert refused(store, open_case, client, "RXSR-9406", "EMP-3690", right, version=n) == (
+            f"Version {n} does not rest on the picks sent: its row on {rule} does not stand on {label} alone, which the picks give." + OPENED)
+    summary(client, "RXSR-9406", right)
+    applied(open_case(client, "RXSR-9406", "EMP-3690", right, version=3))
 
 
 def test_the_allegations_have_their_form(client, store):

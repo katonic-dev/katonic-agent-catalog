@@ -6,9 +6,9 @@ of who decides are records, held in the sets whose names end in _authority_rules
 
 A change checks in this order, and the first check that fails refuses it: the form of the request (422, by the types
 below), the record and the person (404), then with 409 a decision already made, the role, the person's own request, the
-draft it rests on, and the business rule. A refusal gives the reason, ends with the closing sentence of the operation,
-such as "Nothing was granted.", and changes nothing. A part looks a read up when a change is called and not in install:
-the parts are installed in name order, so the read may not be there yet.
+draft it rests on, and the business rule. A refusal gives the reason and changes nothing. One of 404 or 409 ends with the
+closing sentence of the operation, such as "Nothing was granted.". A part looks a read up when a change is called and not
+in install: the parts are installed in name order, so the read may not be there yet.
 """
 
 import json
@@ -74,10 +74,14 @@ def _number(value):
 
 
 def written_as(form: str, example: str) -> Callable:
-    """The check of a day or a time sent as text: written in this form, and one the calendar and the clock have."""
+    """The check of a day or a time sent as text: written as the example is, figure for figure and mark for mark, and one
+    the calendar and the clock have. The text is held against the example and is not written again from the day read:
+    some systems write a year below 1000 again without its zeros, and 0001-01-01 is a day in this form."""
+    shape = re.compile("".join("[0-9]" if c.isdigit() else re.escape(c) for c in example))
+
     def check(value):
         try:
-            if isinstance(value, str) and datetime.strptime(value, form).strftime(form) == value:
+            if isinstance(value, str) and shape.fullmatch(value) and datetime.strptime(value, form):
                 return value
         except ValueError:
             pass
@@ -299,6 +303,23 @@ def draft_agrees(draft: dict, measures: list, closing: str, item: str | None = N
             if row["mark"] != m["standing"]:
                 raise conflict(f"{version} marks {m['item']} {row['mark']}, and the records now show {m['standing']}: "
                                f"{m['sentence']} {closing}")
+
+
+def rests_on_the_picks(draft: dict, measures: list, labels: list, closing: str) -> None:
+    """409 when a row of the draft names another choice than the one picked for its item. Two choices of one list may have
+    the same standing, so the marks alone would let a draft carry a decision on picks it was not made from. `labels` are
+    the labels of every list picked from. A measure gives the label picked as the fact `passage`, and none for a pick of
+    none. The refusal repeats no words of the row."""
+    for m in measures:
+        picked = m["facts"].get("passage")
+        if not picked:
+            continue
+        for row in draft["rows"]:
+            if starts_with(row["item"], m["item"]):
+                text = f"{row['what_the_records_show']} {row['source']}"
+                if [x for x in labels if re.search(rf"\b{re.escape(x)}\b", text, re.I)] != [picked]:
+                    raise conflict(f"Version {draft['version']} does not rest on the picks sent: its row on {m['item']} does "
+                                   f"not stand on {picked} alone, which the picks give. {closing}")
 
 
 def quotes_hold(draft: dict, entries: dict, closing: str, fault: Callable, marks: tuple = ("proposed",)) -> dict:

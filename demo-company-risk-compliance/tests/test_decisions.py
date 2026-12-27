@@ -272,6 +272,27 @@ def test_the_words_a_draft_quotes_stand_in_the_note_it_names():
         assert said in refused(D.quotes_hold, draft(("IT-RS-2", "proposed", text, source)), entries, END, fault)
 
 
+def test_a_draft_rests_on_the_choices_picked_and_on_no_other():
+    labels = ["W1", "W2", "W3"]
+    measures = [{**measure("R-1", "met"), "facts": {"passage": "W1"}}, {**measure("R-2", "met"), "facts": {"passage": "W3"}},
+                {**measure("R-3", "none"), "facts": {}}]
+    good = [("R-1 Aim", "met", 'W1: "the aim".', "WP-9 W1"), ("R-2", "met", "The sample is short.", "WP-9 w3"), ("R-3", "none", "Not in W2.", "WP-9")]
+    D.rests_on_the_picks(draft(*good), measures, labels, END)
+    for text, source in (('W2: "the aim".', "WP-9 W2"), ('W2: "the aim".', "WP-9 W1"), ("The aim.", "WP-9"), ("The aim.", "WP-9 W12")):
+        said = refused(D.rests_on_the_picks, draft(("R-1 Aim", "met", text, source), *good[1:]), measures, labels, END)
+        assert said == f"Version 2 does not rest on the picks sent: its row on R-1 does not stand on W1 alone, which the picks give. {END}"
+
+
+def test_the_pages_say_which_refusals_end_with_the_closing_sentence():
+    here = Path(__file__).resolve().parents[1]
+    pages = [*sorted((here / "scenarios").glob("*-decisions.md")), here / "README.md"]
+    assert len(pages) == 7
+    for page in pages:  # a refusal of 422 names the field, and ends as the form of the request does
+        text = page.read_text(encoding="utf-8")
+        assert not re.search(r"A refusal (ends|gives)", text), page.name
+        assert page.name != "README.md" or "A refusal of 404 or 409 gives the reason and ends by saying that nothing was done" in text
+
+
 def test_a_read_called_through_its_route_measures_as_over_http(app, client):
     def system(name):
         return next(r.app for r in app.routes if getattr(r, "path", "") == "/" + name)
@@ -335,7 +356,10 @@ def send(client, path, body) -> tuple:
 def test_the_fields_take_what_they_say(trial):
     for extra, field, kept in (({"decided_by": " emp-3018 "}, "decided_by", "EMP-3018"), ({"draft_version": 1.0}, "draft_version", 1),
                                ({"decision": "Send Back", "reason": "No way back out."}, "decision", "send back"),
-                               ({"ends_on": "2028-02-29"}, "ends_on", "2028-02-29"), ({"reason": "ten chars."}, "reason", "ten chars."),
+                               ({"ends_on": "2028-02-29"}, "ends_on", "2028-02-29"),
+                               # a year below 1000 is written with its zeros, and is taken as written on every system
+                               *(({"ends_on": x}, "ends_on", x) for x in ("0001-01-01", "0999-12-31", "9999-12-31")),
+                               ({"sent_at": "0001-01-01T00:00"}, "sent_at", "0001-01-01T00:00"), ({"reason": "ten chars."}, "reason", "ten chars."),
                                ({"title": "caf\u00e9 \U0001f600"}, "title", "caf\u00e9 \U0001f600"), ({"seats": 2.0}, "seats", 2),
                                ({"at": "00:00"}, "at", "00:00"),
                                ({"picks": [{"item": "who", "choice": "none"}]}, "picks", [{"item": "who", "choice": "none", "quote": ""}]),
@@ -352,6 +376,7 @@ def test_the_fields_refuse_what_they_do_not_take_and_change_nothing(trial, store
     bad += [("decided_by", x) for x in (*BLANKS, *HALVES, "Kit Sandercock", "EMP-301", "EMP-30188", "EMP-\u0663\u0660\u0661\u0668", "EMP-3018\nx", 3018, None)]
     bad += [(f, x) for f in ("draft_version", "seats") for x in (*NOT_WHOLE, 0, -1)] + [("decision", x) for x in ("refuse", "", None, 1)]
     bad += [("ends_on", x) for x in ("2026-02-29", "2026-13-01", "2026-1-5", "30 Nov 2026", "2026-11-30T10:00", "", 5, None, "\u0662026-11-30", *HALVES)]
+    bad += [("ends_on", x) for x in ("0000-01-01", "02026-11-30", "2026-11-30 ", "2026-11-30\n", "\uff12026-11-30", "2026/11/30", "20261130", "999-12-31")]
     bad += [("sent_at", x) for x in ("2026-11-30T24:00", "2026-11-30T10:60", "2026-11-30 10:00", "2026-11-30T10:00:00", "10:00", "")]
     bad += [("at", x) for x in ("24:00", "10:60", "9:30", "10:00:00", "10.00", "2026-11-30T10:00", "", 1000, None, "\u0661\u0660:00", *HALVES)]
     pick = {"item": "who", "choice": "S1", "quote": "the words"}

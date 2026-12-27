@@ -93,7 +93,8 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/remediation/actions", "list_remediation_actions", "List the remediation actions",
          "List the remediation actions of the issue tracker: id, the function (function_id), title, what it was raised "
-         "from (raised_from), owner_id, due_on, due_date_moves, closed_on and status. No filter. It reads only.")
+         "from (raised_from), owner_id, due_on, due_date_moves, closed_on and status. An action "
+         "decided on by decide_remediation_action has its decisions as well, in the list decisions. No filter. It reads only.")
     def list_remediation_actions():
         items = list(d().get("ct_remediation_actions", {}).values())
         return listing(items, sentence=f"The issue tracker holds {plural(len(items), 'remediation action')}.")

@@ -155,7 +155,8 @@ def install(app, ctx: Ctx):
          "Set the rating of every open risk of a unit, low, medium or high, in the name of the head of the unit (RX-AU-22), on "
          "a saved pre-read. ratings gives one rating for each risk, by its id, and reasons says why: it is needed for each risk "
          "with a register gap (RX-SA-2 to RX-SA-5). The self-assessment is then held on the company date with these ratings, "
-         "and the pre-read of the unit's next one compares with them. The risks of the register are unchanged, and so are their "
+         "and the pre-read of the next one opened for the unit compares with them. The risks of the register are "
+         "unchanged, and so are their "
          "gaps. A self-assessment that is held has no pre-read, so its review answers 404: list_self_assessments shows it. "
          + D.refused_when("self-assessment", NOT_SET, "the self-assessment is held already",
                           "the person is not the head of the unit", "the draft version is not saved on the self-assessment",

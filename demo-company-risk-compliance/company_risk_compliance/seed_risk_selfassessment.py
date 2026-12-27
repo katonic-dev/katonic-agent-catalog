@@ -79,10 +79,13 @@ def counts(d: dict) -> dict:
 
 
 def _arrive(store, n: int):
-    """A new self-assessment: one of the cycle's units, opened again."""
+    """A new self-assessment: one of the cycle's units, opened again. It names the last one held for the unit, and of two
+    held on one day the one with the higher number."""
     row = CYCLE[ARRIVALS[n % len(ARRIVALS)]]
     sid = f"RXW-{3901 + n}"
-    store.data["rk_self_assessments"][sid] = opened_record(store.settings.company_today, sid, row[1], 0, row[3])
+    held = [s for s in store.data["rk_self_assessments"].values() if s["unit_id"] == row[1] and s["status"] == "held"]
+    last = max(held, key=lambda s: (s["held_on"], int(s["id"].split("-")[1])))["id"]
+    store.data["rk_self_assessments"][sid] = opened_record(store.settings.company_today, sid, row[1], 0, last)
     unit = store.data["rk_units"][row[1]]["name"]
     return sid, f"A self-assessment, {sid}, was opened for the risk unit {unit}. It awaits the unit head."
 

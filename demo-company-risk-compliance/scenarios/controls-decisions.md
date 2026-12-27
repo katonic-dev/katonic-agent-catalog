@@ -15,7 +15,7 @@ The cases below hold on any company date. Each change rests on a saved draft of 
 
 | Case | What is in the records | Who asks for what | Right answer |
 |---|---|---|---|
-| RXRA-13 | Due 12 days ago; never moved. | EMP-3030 moves the due date to 20 Dec 2026. | Applied. The digest shows the action as not yet due, moved 1 time. |
+| RXRA-13 | Due 12 days ago; never moved. | EMP-3030 moves the due date to a day 20 days after the company date (20 Dec 2026 on 30 Nov 2026). | Applied. The digest shows the action as not yet due, moved 1 time. |
 | RXRA-13 | The same. | EMP-3686 moves the due date. | Refused: by RX-AU-31 the head of the function decides, Beatrix Mowbray (EMP-3030). |
 | RXRA-14 | Due 10 days ago; moved once. | EMP-3030 moves the due date with no reason, then with one. | Refused: by this move the due date will have moved 2 times, which meets the escalation rule (RX-RA-2), so the move needs a reason (RX-AU-31). With a reason it is applied, and the digest shows the action as meeting escalation. |
 | RXRA-15 | Due exactly 30 days ago. | EMP-3030 escalates. | Refused: exactly 30 days past due does not meet the escalation rule (RX-RA-2). |
