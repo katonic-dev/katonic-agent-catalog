@@ -144,11 +144,12 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/production-orders", "list_production_orders", "List the production orders",
          "List the production orders as held: id, item_id, quantity, bom_revision, routing_revision, plant_id, start_day, "
-         "shift, status (planned, released, in progress, complete), planner_id and customer_id. Filters, both optional: a "
+         "shift, status (planned, released, in progress, completed), planner_id and customer_id. Filters, both optional: a "
          "plant and a status. Saved checks are not listed: drafts_on_file counts them. It reads only.")
     def list_production_orders(plant_id: str | None = Query(None, description="Only this plant, for example PLT-1."),
                                status: str | None = Query(None, description="Only this status, for example planned.")):
-        items = [{k: v for k, v in o.items() if k != "readiness_drafts"} for o in d().get("erp_production_orders", {}).values()
+        items = [{k: v for k, v in o.items() if k not in ("readiness_drafts", "variance_drafts")}
+                 for o in d().get("erp_production_orders", {}).values()
                  if (not plant_id or o["plant_id"] == plant_id.strip().upper()) and (not status or flat(o["status"]) == flat(status))]
         return listing(items, sentence=f"Found {plural(len(items), 'production order')}.")
 

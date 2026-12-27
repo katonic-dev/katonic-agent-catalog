@@ -20,8 +20,9 @@ MW_RULES = [
     ("MW-1", "The asset",
      "The asset is given with its work centre, its criticality (A, B or C) and whether it is safety-critical."),
     ("MW-2", "History",
-     "Earlier work orders on the same asset with the same failure code, raised in the 90 days before this one, are a repeat "
-     "failure; the day 90 days before counts. Earlier ones are listed as outside the window."),
+     "Earlier maintenance work orders (MWO) on the same asset with the same failure code, raised in the 90 days before this "
+     "one, are a repeat failure; the day 90 days before counts. Earlier ones are listed as outside the window. The history "
+     "of corrective work orders (MWH) is read by the repeat failure review, not here."),
     ("MW-3", "Spare parts",
      "Each spare part the work order needs is in stock when the quantity on hand is at least the quantity needed; exactly "
      "the quantity needed is in stock. Otherwise it is short, with the shortfall."),
@@ -55,6 +56,7 @@ SPARES = [
     ("SPR-5204", "Fan bearing, 6308", 6),
     ("SPR-5205", "Heater band, 250 mm", 2),
     ("SPR-5206", "Hydraulic seal kit, press cylinder", 3),
+    ("SPR-5207", "Coolant nozzle block", 2),
 ]
 
 
@@ -130,7 +132,7 @@ def counts(d: dict) -> dict:
 
 
 WO_TEMPLATES = [
-    ("AST-5002", "Replace the coolant nozzle block", "COOL-BLOCK", 2, ["electrical isolation"], [("SPR-5201", 1)]),
+    ("AST-5002", "Replace the coolant nozzle block", "COOL-BLOCK", 2, ["electrical isolation"], [("SPR-5207", 1)]),
     ("AST-5004", "Replace the extraction fan bearing", "BRG-NOISE", 3, ["work at height"], [("SPR-5204", 1)]),
 ]
 
