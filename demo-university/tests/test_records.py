@@ -1,4 +1,6 @@
 """The student records system: the register, held to SCENARIOS.md."""
+from pathlib import Path
+
 from conftest import H
 
 
@@ -58,6 +60,12 @@ def test_2026_11_registers_missing_and_exactly_a_quarter(client):
     assert w["standing_by_item"]["STU-24002"] == "cannot tell" and w["standing_by_item"]["STU-24011"] == "clear"
     assert "exactly a quarter, which can still be told" in [m for m in w["measures"] if m["item"] == "STU-24011"][0]["sentence"]
     assert "80.0%, exactly 80%" in [m for m in w["measures"] if m["item"] == "STU-24003"][0]["sentence"]
+
+
+def test_reading_a_month_or_its_drafts_changes_nothing(client):
+    assert month(client, "2026-11")
+    assert client.get("/records/attendance/2026-10/reviews", headers=H).status_code == 200
+    assert client.get("/admin/changes", headers=H).json()["changed"] is False
 
 
 def test_a_month_not_held_is_a_404_that_names_the_months_held(client):
@@ -145,6 +153,28 @@ def test_cev_5801_reported_with_five_comments_to_theme(client):
     assert [t["id"] for t in w["themes"]] == ["ET-1", "ET-2", "ET-3", "ET-4", "ET-5", "ET-6"]
 
 
+def test_a_share_of_exactly_a_half_per_cent_is_rounded_up(client):
+    said = cev(client, "CEV-5801")["added_by_the_university"]["measures"][2]["sentence"]
+    assert "mean 3.9 of 5 and 63% agree" in said and "62%" not in said and "69% agree" in said
+
+
+def test_a_mean_of_exactly_a_half_is_rounded_up(client, store):
+    e = store.data["rc_evaluations"]["CEV-5801"]
+    on_time = [r for r in e["responses"] if r["received_on"] <= e["survey_closed_on"]]
+    e["responses"] = on_time[:8]
+    for r, score in zip(e["responses"], (3, 3, 3, 3, 3, 3, 4, 4)):  # 26 over 8 is 3.25
+        r["scores"] = [score] * 4
+    ce3 = cev(client, "CEV-5801")["added_by_the_university"]["measures"][2]
+    assert "mean 3.3 of 5 and 25% agree" in ce3["sentence"] and "3.2" not in ce3["sentence"]
+    assert set(ce3["facts"]["means"].values()) == {3.3}
+
+
+def test_cev_5803_gives_out_no_score_and_cev_5801_does(client):
+    held = cev(client, "CEV-5803")["responses"]
+    assert len(held) == 4 and all(r["received_on"] and r["scores"] == "(not shown: see CE-1)" for r in held)
+    assert all(len(r["scores"]) == 4 for r in cev(client, "CEV-5801")["responses"])
+
+
 def test_cev_5802_to_5805_one_exception_each(client):
     assert cev(client, "CEV-5802")["added_by_the_university"]["standing_by_item"]["CE-2"] == "read with care"
     w = cev(client, "CEV-5803")["added_by_the_university"]
@@ -168,3 +198,19 @@ def test_cev_exactly_5_responses_and_exactly_20_percent_are_reported(client, sto
 def test_a_course_evaluation_not_held_is_a_404(client):
     r = client.get("/records/evaluations/CEV-5899/review", headers=H)
     assert r.status_code == 404 and "No course evaluation with id CEV-5899." in r.json()["detail"]
+
+
+def test_a_blank_author_is_agent_and_a_blank_row_is_refused(client):
+    path = "/records/attendance/2026-09/reviews"
+    row = {"item": " STU-24001 ", "what_the_records_show": "clear", "source": "-", "mark": "clear"}
+    body = {"rows": [row], "proposal": "for the student attendance officer, no threshold reached", "drafted_by": "  "}
+    draft = client.post(path, json=body, headers=H).json()["draft"]
+    assert draft["drafted_by"] == "agent" and draft["rows"][0]["item"] == "STU-24001"
+    for field in ("item", "what_the_records_show"):
+        assert client.post(path, json={**body, "rows": [{**row, field: "  "}]}, headers=H).status_code == 422, field
+    assert client.get(path, headers=H).json()["count"] == 1
+
+
+def test_the_scenarios_page_gives_the_number_of_students_held(client):
+    page = (Path(__file__).resolve().parent.parent / "SCENARIOS.md").read_text(encoding="utf-8")
+    assert client.get("/records/students", headers=H).json()["count"] == 26 and "the twenty-six students" in page

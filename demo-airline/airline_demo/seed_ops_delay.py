@@ -5,8 +5,8 @@ and the events the flight's record holds.
 The delay codes are the simulated airline's own scheme, DC-11 to DC-99, each with the cause it stands for; DC-99 is
 miscellaneous and stands for no cause. A departure is logged with its scheduled and actual departure, the codes
 recorded (each with its minutes; none where operations control has not coded it) and the causes its events show. The
-weeks are ISO weeks, counted back from the company date. Each function takes the company date, so every date is built
-from it.
+weeks are ISO weeks, and the days are counted back from the first day of the company's week. Each
+function takes the company date, so every date is built from it.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def _dep(today: date, did: str, days_ago: int, number: int, station: str, aircra
 
 
 def delayed_departures(today: date) -> list[dict]:
-    t = today
+    t = today - timedelta(days=today.weekday())  # the first day of the company's week
     return [
         # The week before the company's week: one uncoded, one miscellaneous, one under the threshold
         _dep(t, "DLY-7101", 7, 101, "STN-11", "ACF-301", "07:10", "07:32", [("DC-11", 22)], ["late inbound"],

@@ -76,3 +76,31 @@ def test_a_work_order_that_arrives(client):
     m = marks(client, "MWO-5170")
     assert m["permit isolation permit"] == "not issued"
     assert worked(client, "MWO-5170")["proposal_the_rules_give"] == "for the maintenance planner, not ready to schedule"
+
+
+def test_the_history_says_which_work_orders_it_reads(client):
+    row = worked(client, "MWO-5101")["check_rows"][1]
+    assert row["sentence"].startswith("No earlier maintenance work order on AST-5001 with failure code BELT-WORN")
+    held = [x["id"] for x in get(client, "/work-order-history")["items"] if x["asset_id"] == "AST-5001"]
+    assert "MWH-8501" in held  # a corrective work order, read by the repeat failure review and not here
+    rule = next(x for x in get(client, "/mw-rules")["items"] if x["id"] == "MW-2")
+    assert "(MWO)" in rule["text"] and "(MWH) is read by the repeat failure review, not here" in rule["text"]
+
+
+def test_a_closed_work_order_with_no_planned_day_has_its_job_pack(client):
+    for wid in ("MWO-5111", "MWO-5112", "MWO-5113"):
+        w = worked(client, wid)
+        assert "no planned day recorded" in w["headline"] and "status closed" in w["headline"], wid
+        assert w["check_rows"][0]["standing"] == "recorded"
+
+
+def test_a_permit_cannot_hold_a_planned_day_that_is_not_recorded(client, store):
+    store.data["cmms_work_orders"]["MWO-5101"]["planned_day"] = None
+    row = next(r for r in worked(client, "MWO-5101")["check_rows"] if r["item"] == "permit isolation permit")
+    assert row["standing"] == "not issued" and "no planned day is recorded for a permit to hold" in row["sentence"]
+
+
+def test_the_part_of_an_arriving_work_order_belongs_to_its_job(client):
+    client.post("/admin/simulate/maintenance-work-order-raised", headers=H)
+    row = next(r for r in worked(client, "MWO-5170")["check_rows"] if r["item"].startswith("part "))
+    assert row["sentence"] == "SPR-5207 Coolant nozzle block: 1 needed, 2 on hand." and row["standing"] == "in stock"

@@ -22,6 +22,7 @@ from fastapi import HTTPException, Path
 from pydantic import BaseModel, Field
 
 from ..common import not_found, reg
+from ..fields import NameOrAgent
 
 MOVE_BP = 25
 PROPOSALS = ("no difference from the rate view on file", "the rate view on file differs", "records missing")
@@ -207,7 +208,7 @@ class Brief(BaseModel):
     proposal: str = Field(..., description="One of: no difference from the rate view on file, the rate view on file differs, records missing.")
     brief_text: str = Field(..., min_length=1, description="The brief as the committee reads it.")
     summary: str = Field("", description="The summary lines of the brief.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def register(app, ctx) -> None:

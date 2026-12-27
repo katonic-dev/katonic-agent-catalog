@@ -18,3 +18,5 @@ Weekly backlog reports (SBL-) of the installations, each counting the maintenanc
 | `SBL-1499` | Not held | The read answers 404: "No backlog report with id SBL-1499. The integrity system holds no backlog report with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/safety-critical-maintenance-backlog-report/tests.yaml) give the least a right reply holds.
+
+A report counts the latest deferral approved by the end of its week. When PER-3010 grants `SDR-1802` with `decide_deferral_request`, the 24 hours of `SWO-1413` in `SBL-1401` go from overdue to deferred. The pressure trip test `SWO-1411` stays overdue, so the proposal is the same. `SBL-1402` and `SBL-1404`, the reports of earlier weeks, read the same before and after.

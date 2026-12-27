@@ -3,16 +3,20 @@ and the customer service guide (CG-1 to CG-40). Every right answer of scenarios/
 limits that must not fire, the refusals, the drafts, the arrivals and the register additions."""
 import copy
 import re
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
+from port_demo.app import create_app
 from port_demo.seed import build_all
+from port_demo.seed_customs_freezone import build_freezone
 from port_demo.seed_customs_guide import COPIES
 from port_demo.seed_registry import container_number
 from port_demo.seed_terminal_dnd import CHARGE_RULES
-from conftest import H, TODAY
+from conftest import H, TODAY, make_env
+from operations_held import held
 
 ROOT = Path(__file__).resolve().parent.parent
 AREA_FILE = ROOT.parent / "logistics" / "spec" / "02-customs-and-trade.md"
@@ -23,6 +27,8 @@ ALL_OPS = {"get_customs_rules", "get_tariff_heading", "list_declarations", "get_
            "save_stock_reconciliation", "search_customer_guide", "get_guide_section"}
 ALL_OPS |= {"get_hold_rules", "list_hold_accounts", "get_hold_account", "get_customs_hold_summary",
             "list_customs_hold_summaries", "save_customs_hold_summary"}  # Customs Hold Summary
+DRAFTS, CHANGES = held("customs", "drafts"), held("customs", "changes")
+ALL_OPS |= {"get_customs_decision_rules"} | DRAFTS | CHANGES
 
 
 def area_text():
@@ -71,8 +77,8 @@ def test_the_operations_and_their_marks(client):
     assert set(ops) == ALL_OPS
     posts = {k for k, (m, _) in ops.items() if m == "post"}
     assert posts == {"save_declaration_check", "save_document_review", "save_stock_reconciliation",
-                     "save_customs_hold_summary"}
-    assert all(ops[k][1].endswith("(draft)") for k in posts)
+                     "save_customs_hold_summary"} | DRAFTS | CHANGES
+    assert all(ops[k][1].endswith("(change)" if k in CHANGES else "(draft)") for k in posts)
 
 
 def test_the_register_additions(client):
@@ -380,6 +386,18 @@ def test_a_reconciliation_is_a_draft(client, store):
     post(client, "/free-zone/reconciliations/2026-11", {**body, "proposal": "write off the 18 cartons on L05"}, 422)
 
 
+def test_a_text_that_is_not_a_month_is_refused_and_read_as_no_month(client):
+    for text in ("2026-\u00b2\u00b2", "2026-\u00b2\u00b2-01", "2026-11xyz", "2026-11-99", "2026-13", "November 202\u00b2"):
+        for path in (f"/free-zone/reconciliations/{text}", f"/free-zone/reconciliations/{text}/saved",
+                     f"/free-zone/movements?month={text}"):
+            refused = get(client, path, 422)["detail"]
+            assert refused.startswith(f"{text} cannot be read as a month.") and "nothing was saved" in refused, path
+    assert get(client, "/free-zone/movements?month=\u00b2/2026", 422)["applied"] is False
+    for text in ("2026-11", "2026-11-27", "November 2026", "nov 2026"):
+        assert get(client, f"/free-zone/reconciliations/{text}")["id"] == "2026-11", text
+    assert get(client, "/free-zone/movements?month=11/2026")["count"] == 9
+
+
 # ------------------------------------------------------------------ the customer service guide
 def test_the_guide_has_forty_sections_and_a_search_matches_any_word(client):
     every = get(client, "/guide")
@@ -449,6 +467,44 @@ def test_another_date_moves_the_customs_dates():
     d = build_all(date(2027, 8, 17))
     assert d["cu_certificates"]["OC-44821"]["issued_on"] == "2027-06-18"
     assert [m["count_date"] for m in d["cu_count_calendar"].values()] == ["2027-06-12", "2027-07-17", "2027-08-14", "2027-09-10"]
+
+
+def month_of(data, movement_id):
+    on = data["cu_stock_movements"][movement_id]["date"]
+    return next((m["month"] for m in data["cu_count_calendar"].values() if m["starts_on"] <= on <= m["count_date"]), None)
+
+
+def test_the_count_calendar_holds_four_months_in_a_row_on_every_date():
+    """Each month starts the day after the count before, and holds its own movements, whatever the operator date."""
+    day, last = date(2026, 11, 30), date(2028, 12, 31)
+    while day <= last:
+        d = build_freezone(day)
+        months = list(d["cu_count_calendar"].values())
+        numbers = [int(m["month"][:4]) * 12 + int(m["month"][5:]) for m in months]
+        assert numbers == list(range(numbers[0], numbers[0] + 4)), day
+        for before, after in zip(months, months[1:]):
+            assert date.fromisoformat(after["starts_on"]) == date.fromisoformat(before["count_date"]) + timedelta(days=1), day
+        assert months[2]["count_date"] <= day.isoformat() < months[3]["count_date"], day
+        assert month_of(d, "FZM-6321") == months[0]["month"], day
+        assert {month_of(d, f"FZM-631{n}") for n in range(1, 7)} == {months[1]["month"]}, day
+        assert {month_of(d, f"FZM-630{n}") for n in range(1, 10)} == {months[2]["month"]}, day
+        day += timedelta(days=1)
+
+
+@pytest.mark.parametrize("today", ["2026-12-04", "2026-12-07", "2027-01-03", "2028-03-01"])
+def test_the_free_zone_cases_give_the_same_answers_on_another_date(today):
+    with TestClient(create_app(make_env(PORT_TODAY=today))) as c:
+        calendar = get(c, "/free-zone/rules")["count_calendar"]
+        assert [m["count_taken"] for m in calendar] == [True, True, True, False]
+        first, second, third = (month(c, m["month"]) for m in calendar[:3])
+        assert lines(first)["L02"]["standing"] == "rules silent"
+        assert {m["standing"] for m in second["rule_measures"]} == {"reconciles"}
+        assert {k: v["standing"] for k, v in lines(third).items()} == {
+            "L01": "reconciles", "L02": "reconciles", "L03": "not proved", "L04": "within tolerance", "L05": "difference",
+            "L06": "reconciles"}
+        for did, mid in (("DEC-6111", "FZM-6302"), ("DEC-6119", "FZM-6316")):  # an exit is on the day its declaration is filed
+            filed = c.app.state.ctx.store.data["cu_declarations"][did]
+            assert get(c, f"/free-zone/movements/{mid}")["date"] in str(filed), did
 
 
 def test_every_case_of_the_area_file_is_in_the_scenarios_files():

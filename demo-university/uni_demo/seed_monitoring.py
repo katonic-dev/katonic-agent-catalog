@@ -1,5 +1,5 @@
 """Seed of the programme monitoring part of the records system: the monitoring rules PMR-1 to PMR-5 and the annual
-monitoring reviews APM-7401 to APM-7405, one for each undergraduate programme for the year 2025 to 2026, with the
+monitoring reviews APM-7401 to APM-7405, one for each undergraduate programme for the academic year before, with the
 register's counts, the themes of the course evaluations and the actions agreed the year before.
 
 A review holds counts only: no student and no member of staff is named. The system applies the small-numbers rule and
@@ -9,6 +9,8 @@ works out the rates; nothing here is a finding written by hand.
 from __future__ import annotations
 
 from datetime import date
+
+from .seed_common import academic_year, year_long
 
 SMALL_MOST = 4  # a count from 1 to 4 is given as "fewer than 5"
 
@@ -59,8 +61,8 @@ REVIEWS = [
 
 def build_monitoring(today: date) -> dict:
     return {"rc_monitoring_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-            "rc_monitoring_reviews": {i: {"id": i, "programme_id": p, "year": "2025 to 2026", "enrolled": e,
-                                          "progression": g, "awards": a,
+            "rc_monitoring_reviews": {i: {"id": i, "programme_id": p, "year": year_long(academic_year(today, -1)),
+                                          "enrolled": e, "progression": g, "awards": a,
                                           "evaluation_themes": None if th is None else [{"theme": x, "comments": n}
                                                                                         for x, n in th],
                                           "earlier_actions": [{"action": x, "words": w, "status": s} for x, w, s in ac],

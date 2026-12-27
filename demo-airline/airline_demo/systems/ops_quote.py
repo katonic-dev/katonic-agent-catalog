@@ -72,7 +72,7 @@ def whole(d: dict, rec: dict, today: str) -> dict:
         "surcharges": d.get("op_cargo_surcharges", {}),
         "dangerous_goods": d.get("op_dangerous_goods", []),
         "flights": flights,
-        "note": "The system reads nothing from the enquiry's words, sends no quote and holds no space: the cargo sales "
+        "note": "This read takes nothing from the enquiry's words, sends no quote and holds no space: the cargo sales "
                 "agent decides."}}
 
 

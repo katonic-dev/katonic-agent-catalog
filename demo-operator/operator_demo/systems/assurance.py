@@ -12,6 +12,7 @@ from pydantic import Field, model_validator
 
 from . import assurance_security, assurance_tests
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..named import Name
 from ..seed_assurance import CAUSE_OPENINGS, NOT_OPEN_STATUSES, REVIEW_GAP_LIMIT_MINUTES
 from ..seed_common import clock, hours_between, long_time, minutes_between
 from ..seed_inventory import cut_off_by, dependents, region_of, resource_view, service_on, sites_of
@@ -250,14 +251,14 @@ class TicketNote(ForgivingModel):
                                       "returned it. The system then writes that version's own summary as the note, word for "
                                       "word, under a line that says which version of whose draft it is and who accepted it. "
                                       "Leave empty when text is given.")
-    added_by: str = Field(..., min_length=1, description="The name of the person who adds the note. Required.")
+    added_by: Name = Field(..., min_length=1, description="The name of the person who adds the note. Required.")
     author_role: str = Field("", description="That person's role, for example transmission engineer. Leave empty when not known.")
 
 
 class TicketStatus(Loose):
     status: TICKET_STATUS = Field(..., description="The new status, one of the values of the standard: acknowledged, rejected, "
                                   "pending, held, inProgress, cancelled, closed, resolved.")
-    changed_by: str = Field(..., min_length=1, description="The name of the person who changes the status. Required.")
+    changed_by: Name = Field(..., min_length=1, description="The name of the person who changes the status. Required.")
     reason: str = Field(..., min_length=1, description="Why, in a sentence.")
 
 
@@ -568,17 +569,22 @@ def build(ctx: Ctx):
                 ended = c["actualEndTime"] or c["actualStartTime"]
                 if not (c["actualStartTime"] <= created and ended >= limit):
                     continue
-                hours = hours_between(ended, first["alarmRaisedTime"]) if first else CANNOT
+                # a change still being carried out at that time did not end before it: no count of hours, and the sentence says so
+                hours = (hours_between(ended, first["alarmRaisedTime"]) if ended <= first["alarmRaisedTime"] else None) if first else CANNOT
+                to_ticket = hours_between(ended, created) if ended <= created else None
                 recent.append({**c, "on": on,
                                "hours_before_first_alarm": hours,
-                               "hours_before_the_ticket_was_created": hours_between(ended, created),
+                               "hours_before_the_ticket_was_created": to_ticket,
                                "sentence": (
                                    f"{c['id']} ({c['summary']}) was carried out on {', '.join(on)} from {long_time(c['actualStartTime'])} "
                                    + (f"to {long_time(c['actualEndTime'])}. " if c["actualEndTime"] else "and has no recorded end. ")
-                                   + (f"It ended {_n(hours, 'whole hour')} before the first alarm in the window on {about} "
-                                      f"({first['id']}, {long_time(first['alarmRaisedTime'])}). " if first else
+                                   + ((f"It ended {_n(hours, 'whole hour')} before the first alarm in the window on {about} "
+                                       f"({first['id']}, {long_time(first['alarmRaisedTime'])}). " if hours is not None else
+                                       f"It had not ended when the first alarm in the window on {about} was raised "
+                                       f"({first['id']}, {long_time(first['alarmRaisedTime'])}). ") if first else
                                       f"The window holds no alarm on {about}, so the hours before a first alarm cannot be told. "
-                                      f"It ended {_n(hours_between(ended, created), 'whole hour')} before the ticket was created. ")
+                                      + (f"It ended {_n(to_ticket, 'whole hour')} before the ticket was created. " if to_ticket is not None
+                                         else "It had not ended when the ticket was created. "))
                                    + "The records do not say that the change caused the fault.")})
             elif c["status"] in ("approved", "scheduled"):
                 waiting.append({**c, "on": on,
@@ -907,7 +913,7 @@ def build(ctx: Ctx):
     def list_alarms_for_resource(
             resource_id: str = res_p,
             around: str = Query("", description="The anchor time as YYYY-MM-DDTHH:MM, for example the time a ticket was created. "
-                                                "Leave empty to anchor on the latest alarm on the equipment itself."),
+                                                "A zone sent with it is not used. Leave empty to anchor on the latest alarm on the equipment itself."),
             minutes_before: int = Query(120, ge=0, le=10080, description="How many minutes before the anchor the window starts."),
             minutes_after: int = Query(120, ge=0, le=10080, description="How many minutes after the anchor the window ends.")):
         rid = resource_id.strip().upper()
@@ -916,7 +922,7 @@ def build(ctx: Ctx):
         anchor = around.strip()
         if anchor:
             try:
-                anchor = datetime.fromisoformat(anchor).isoformat(timespec="minutes")
+                anchor = datetime.fromisoformat(anchor).replace(tzinfo=None).isoformat(timespec="minutes")
             except ValueError:
                 raise HTTPException(422, f"'{around}' is not a time. Write it as YYYY-MM-DDTHH:MM. Nothing was read.")
         else:
@@ -926,7 +932,11 @@ def build(ctx: Ctx):
                                sentence=f"The assurance system holds no alarm on {rid}, and no anchor time was given, so there is no "
                                         "window to look in. Give an anchor time to see the alarms behind it and at its site.")
             anchor = own[-1]
-        start, end = _shift(anchor, -minutes_before), _shift(anchor, minutes_after)
+        try:
+            start, end = _shift(anchor, -minutes_before), _shift(anchor, minutes_after)
+        except OverflowError:
+            raise HTTPException(422, f"'{around}' is too near the first or the last day a date can have for a window around it. "
+                                     "Nothing was read.")
         mark = marker([rid], False)
         rows = [marked(a, mark, anchor, [region_of(d(), rid)]) for a in alarms_between(start, end)]
         items = [a for a in rows if a["marked_by_the_operator"]["marking"] != "elsewhere"]
@@ -949,11 +959,14 @@ def build(ctx: Ctx):
             raise not_found("alarm", alarm_id, "The assurance system holds no alarm with that id. Nothing was read.")
         return copy.deepcopy(a)
 
-    def when_or_422(value: str, name: str) -> str:
+    def read_time(value: str, name: str) -> datetime:
         try:
-            return datetime.fromisoformat(value.strip()).isoformat(timespec="minutes")
+            return datetime.fromisoformat(value.strip()).replace(second=0, microsecond=0)
         except ValueError:
             raise HTTPException(422, f"{name} '{value}' is not a time. Write it as YYYY-MM-DDTHH:MM. Nothing was read.")
+
+    def when_or_422(value: str, name: str) -> str:
+        return read_time(value, name).replace(tzinfo=None).isoformat(timespec="minutes")
 
     @reg(app, "get", "/alarms", "list_alarms_as_raised", "List the alarms raised on a piece of equipment, a link or a site",
          "Read the alarms raised on one piece of equipment, one link or one site, as the network sent them, oldest first: the "
@@ -963,8 +976,10 @@ def build(ctx: Ctx):
          "means. No alarm found answers with an empty list and a sentence.")
     def list_alarms_as_raised(
             object_id: str = Query(..., description="The id of the equipment, the link or the site, for example RES-2021 or SIT-104."),
-            from_time: str = Query("", description="Only alarms raised at or after this time, as YYYY-MM-DDTHH:MM. Leave empty for no limit."),
-            to_time: str = Query("", description="Only alarms raised at or before this time, as YYYY-MM-DDTHH:MM. Leave empty for no limit.")):
+            from_time: str = Query("", description="Only alarms raised at or after this time, as YYYY-MM-DDTHH:MM. "
+                                                   "A zone sent with it is not used. Leave empty for no limit."),
+            to_time: str = Query("", description="Only alarms raised at or before this time, as YYYY-MM-DDTHH:MM. "
+                                                 "A zone sent with it is not used. Leave empty for no limit.")):
         oid = object_id.strip().upper()
         start = when_or_422(from_time, "from_time") if from_time.strip() else ""
         end = when_or_422(to_time, "to_time") if to_time.strip() else ""
@@ -1010,14 +1025,21 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/time-between", "count_time_between", "Count the time between two times",
          "Count the whole minutes and the whole hours from one time to another, each rounded down, as the system counts them "
-         "everywhere else. Negative when the second time is the earlier one. A time that cannot be read answers 422.")
+         "everywhere else. Negative when the second time is the earlier one. When both "
+         "times carry a zone (Z or an offset), the zones are counted in, and each time comes back with its zone as an offset: from "
+         "09:00Z to 10:00+05:00 on one day is 240 minutes back. When only one carries a zone, that zone is left out and both are "
+         "read as the times they write. A time that cannot be read answers 422.")
     def count_time_between(
             from_time: str = Query(..., description="The first time, as YYYY-MM-DDTHH:MM."),
             to_time: str = Query(..., description="The second time, as YYYY-MM-DDTHH:MM.")):
-        start, end = when_or_422(from_time, "from_time"), when_or_422(to_time, "to_time")
+        first, second = read_time(from_time, "from_time"), read_time(to_time, "to_time")
+        if first.tzinfo is None or second.tzinfo is None:   # one zone alone cannot be compared with a time that has none
+            first, second = first.replace(tzinfo=None), second.replace(tzinfo=None)
+        start, end = first.isoformat(timespec="minutes"), second.isoformat(timespec="minutes")
         minutes, hours = minutes_between(start, end), hours_between(start, end)
+        from_words, to_words = (long_time(t.isoformat()) + (f" {t.tzname()}" if t.tzinfo else "") for t in (first, second))
         return {"from_time": start, "to_time": end, "minutes": minutes, "whole_hours": hours,
-                "sentence": f"From {long_time(start)} to {long_time(end)}: {minutes} minutes, {hours} whole hours."}
+                "sentence": f"From {from_words} to {to_words}: {minutes} minutes, {hours} whole hours."}
 
     # ============================================================ operations: trouble tickets
     @reg(app, "get", "/tickets", "list_trouble_tickets", "List the trouble tickets",
@@ -1068,7 +1090,8 @@ def build(ctx: Ctx):
          "records agree; when they do not it shows both and chooses neither. changes_carried_out_in_the_seven_days_before lists the "
          "changes on the same equipment that have an actual start and ran within the seven days before the ticket was created (a "
          "change that ended exactly seven days before is inside), each with hours_before_first_alarm, the whole hours from the end "
-         "of the change to the first alarm, rounded down. changes_approved_and_not_carried_out lists apart the changes that are "
+         "of the change to the first alarm, rounded down, or null with a sentence when the change had not ended at that time. "
+         "changes_approved_and_not_carried_out lists apart the changes that are "
          "approved and have no actual start: an approved change is not a change that happened. services_depending_worked_out gives, "
          "for each service that rests on the ticket's equipment, the ids of the alarms, outages and open tickets that name it, the "
          "planned work on its equipment in the window, and standing_worked_out, one of: affected (it has an alarm, an outage or an "

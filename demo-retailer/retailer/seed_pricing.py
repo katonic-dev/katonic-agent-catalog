@@ -283,11 +283,12 @@ def build_pricing(today: date, levels: dict, cover_days: dict) -> dict:
     assert len(comps) == 30
 
     def day(n: int) -> str:
-        return f"{period}-{min(n, days_in(period)):02d}"
+        return f"{period}-{n:02d}"
 
     promos = {}
     for promo_id, sku, mechanic, price, first, last, planned, sold, before, neighbours, display, funding in _PROMOS:
-        promos[promo_id] = make_promotion(promo_id, sku, mechanic, price, day(first), day(last), planned, sold, before,
+        early = max(0, last - days_in(period))  # in February PM-3103 starts earlier and still runs 14 days
+        promos[promo_id] = make_promotion(promo_id, sku, mechanic, price, day(first - early), day(last - early), planned, sold, before,
                                           neighbours, display, funding)
     promos[RUNNING] = make_promotion(RUNNING, "AG-4405", "Reduced to 1.25", 1.25, d_ago(today, 3),
                                      (today + timedelta(days=10)).isoformat(), 1500, None, 1400, [], 50.00, 0.00, "running")

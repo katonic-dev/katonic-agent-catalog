@@ -1,16 +1,18 @@
 """Finance, the enquiries part: the enquiry topics FET-1 to FET-4, the aid applications and the students' finance
 enquiries. One read gives an enquiry split into sentences, and what the records say on each topic, with a standing and a
-sentence. Nothing here sends a reply, changes an account or decides aid: the student finance officer decides.
+sentence. The student finance officer sends a saved reply, once. Nothing here changes an account or decides aid.
 """
 
 import re
 
 from fastapi import Path
+from pydantic import Field
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, long_time, usd
 from ..seed_records import student_of
-from .shared import draft_operations, join, measure, received_only, worked
+from . import decisions as dc
+from .shared import StoredModel, draft_operations, join, measure, received_only, worked
 
 MARKS = ("explained", "records disagree", "pending a decision", "cannot tell", "not asked", "left for the officer")
 PROPOSALS = ("for the student finance officer, records to settle before a reply",
@@ -18,6 +20,24 @@ PROPOSALS = ("for the student finance officer, records to settle before a reply"
              "for the student finance officer, a record to confirm",
              "for the student finance officer, the draft reply is ready to check")
 DRAFTS = {"reply_drafts": "finance_enquiry_replies"}
+NOT_ASKED, FOR_THE_OFFICER = "not asked", "left for the officer"
+CAN_BE_SENT = ("explained", "pending a decision")
+
+
+class SendFinanceEnquiryReply(StoredModel):
+    draft_version: int = Field(..., ge=1, description="The version of the saved reply to send, for example 1.")
+    sent_by: str = Field(..., description="The staff id of the student finance officer who sends it, for example STF-408.")
+    officer_answer: str | None = Field(None, description="The officer's own words to the student. Needed when the draft has a "
+                                                         "row left for the officer, and refused when it has none. A "
+                                                         "blank is no answer.")
+
+
+def row_holds(row: dict, sentence: str) -> bool:
+    """Whether what a draft's row gives as the records' own ends with the system's sentence, word for word. An agent writes
+    a row on one line and a slash for a vertical bar."""
+    def line(text):
+        return " ".join(str(text).replace("|", "/").split())
+    return line(row["what_the_records_show"]).endswith(line(sentence))
 
 
 def sentences(text: str) -> list[dict]:
@@ -47,7 +67,7 @@ def install(app, ctx: Ctx):
     def fet1(a):
         credits = sum(c["amount"] for c in a["credits"])
         paid = sum(p["amount"] for p in a["payments_posted"])
-        worked_out = a["tuition_charged"] - credits - paid
+        worked_out = round(a["tuition_charged"] - credits - paid, 2)
         made = (f"the fee charged of {usd(a['tuition_charged'])}, less credits of {usd(credits)} and payments posted of "
                 f"{usd(paid)}")
         if worked_out == a["balance_shown"]:
@@ -98,17 +118,20 @@ def install(app, ctx: Ctx):
                                                     "does not say whether aid will be given.", x["id"])
         return m("FET-4", "explained", f"{said} and is {x['status']}.", x["id"])
 
+    def measured(e: dict) -> list[dict]:
+        a = d()["fn_fee_accounts"][e["fee_account_id"]]
+        return [fet1(a), fet2(a), fet3(a), fet4(e)]
+
     def whole(e: dict) -> dict:
         stu = student_of(d(), e["student_id"]) or {}
-        a = d()["fn_fee_accounts"][e["fee_account_id"]]
-        measures = [fet1(a), fet2(a), fet3(a), fet4(e)]
-        facts = [("student", f"{stu.get('id')} {stu.get('name')}"), ("fee account", a["id"]),
+        measures = measured(e)
+        facts = [("student", f"{stu.get('id')} {stu.get('name')}"), ("fee account", e["fee_account_id"]),
                  ("received", long_time(e["received_at"])), ("by", e["channel"]), ("status:", e["status"])]
         return {**received_only(e, DRAFTS), "added_by_the_university": worked(
             long_date(st.settings.university_today.isoformat()), facts, measures,
             topics=[{"id": t["id"], "title": t["title"], "words": t["words"]} for t in d()["fn_enquiry_topics"].values()],
             sentences_to_read=sentences(e["text"]),
-            decision_note="The system sends no reply, changes no account and decides no aid: the student finance "
+            decision_note="This read sends no reply, changes no account and decides no aid: the student finance "
                           "officer decides.")}
 
     @reg(app, "get", "/enquiries/topics", "get_finance_enquiry_topics", "Get the finance enquiry topics",
@@ -126,8 +149,9 @@ def install(app, ctx: Ctx):
          "by, status); measures, one for each topic FET-1 to FET-4 with a standing in the words of the marks (explained, "
          "records disagree, pending a decision, cannot tell), a sentence with every amount and date from the fee account "
          "and the aid applications, and a source; the topics with what each covers; and the student's words split into "
-         "sentences, S1, S2 and so on. Which topic a sentence asks about is not worked out here. The read changes "
-         "nothing. An id the system does not hold answers 404 with the id written out.")
+         "sentences, S1, S2 and so on. Which topic a sentence asks about is not worked out here. An enquiry that was "
+         "answered carries reply_sent, with the text, who sent it and when. The read changes nothing. An "
+         "id the system does not hold answers 404 with the id written out.")
     def get_finance_enquiry_review(enquiry_id: str = feq_p):
         return whole(enq_or_404(enquiry_id))
 
@@ -137,3 +161,71 @@ def install(app, ctx: Ctx):
                      save_op="save_finance_enquiry_reply", for_whom="student finance officer", marks=MARKS,
                      proposals=PROPOSALS, item_words="an enquiry topic", model_name="FinanceEnquiryReply",
                      unchanged="The enquiry is unchanged; no reply is sent, no account is changed and no aid is decided.")
+
+    @reg(app, "post", "/enquiries/{enquiry_id}/reply", "send_finance_enquiry_reply",
+         "Send a saved reply to the student, once (change)",
+         "Send one saved version of the reply to a finance enquiry, in the name of the student finance officer (FDR-3). What "
+         "is sent is the system's own sentence for each topic the draft marks as asked, then the officer's words where the "
+         "draft has a row left for the officer. The draft's summary and proposal are for the officer and are not sent. The "
+         "enquiry becomes answered and keeps the text sent under reply_sent. Refused with 404 when the enquiry or the member "
+         "of staff is not held. Refused with 409 when the member of staff is not the student finance officer; when a reply "
+         "was sent before; when no such version is saved; when the draft does not agree with the records: a mark that "
+         "differs from the topic's standing, a topic with no row or with two, a row about no topic, a topic left for the "
+         "officer, or a topic asked whose row does not end with the system's sentence word for word; when a topic asked "
+         "stands at records disagree or cannot tell; or when the draft gives nothing to send. Refused with 422 when a field "
+         "is blank or missing, when the draft has a row left for the officer and officer_answer is not given, or when "
+         "officer_answer is given and it has none. A refusal sends nothing.")
+    def send_finance_enquiry_reply(body: SendFinanceEnquiryReply, enquiry_id: str = feq_p):
+        nothing, what = "Nothing was sent.", "finance enquiry reply"
+        with st.lock:
+            e = enq_or_404(enquiry_id)
+            who = dc.named_staff(d(), body.sent_by, field="sent_by", act="sends a reply to a finance enquiry",
+                                 roles=dc.roles_of(d(), "fn_decision_rules", "send_finance_enquiry_reply"), nothing=nothing)
+            dc.only_once(e.get("reply_sent"), f"The reply to {e['id']} was sent", nothing)
+            draft = dc.saved_draft(e, "reply_drafts", body.draft_version, what, nothing)
+            measures, version = measured(e), f"Version {draft['version']}"
+            dc.draft_agrees(draft, measures, what, passed_over=(NOT_ASKED, FOR_THE_OFFICER), nothing=nothing)
+            asked, for_the_officer = [], False
+            for topic in measures:
+                rows = [r for r in draft["rows"] if dc.measure_of(r["item"], [topic]) is topic]
+                if len(rows) != 1:
+                    raise dc.refused(f"{version} has {len(rows)} rows for {topic['item']}, and a topic has one. Save a new {what} "
+                                     "first.", nothing)
+                if rows[0]["mark"] == FOR_THE_OFFICER:
+                    raise dc.refused(f"{version} leaves {topic['item']} for the officer; the records show {topic['standing']}. "
+                                     f"Only a question that fits no topic is left for the officer. Save a new {what} first.",
+                                     nothing)
+                if rows[0]["mark"] == NOT_ASKED:
+                    continue
+                if not row_holds(rows[0], topic["sentence"]):
+                    raise dc.refused(f"{version} does not give the system's sentence for {topic['item']} word for word: "
+                                     f'"{topic["sentence"]}" Save a new {what} first.', nothing)
+                asked.append(topic)
+            for row in draft["rows"]:
+                if dc.measure_of(row["item"], measures) is None:
+                    if row["mark"] != FOR_THE_OFFICER:
+                        raise dc.refused(f"{version} has a row for {row['item']}, which is no topic of the records, marked "
+                                         f"{row['mark']}. Save a new {what} first.", nothing)
+                    for_the_officer = True
+            for topic in asked:
+                if topic["standing"] not in CAN_BE_SENT:
+                    raise dc.refused(f"{topic['item']} {topic['title']} stands at {topic['standing']}: {topic['sentence']} Under "
+                                     "FDR-3 it is settled or confirmed before a reply is sent.", nothing)
+            if not asked and not for_the_officer:
+                raise dc.refused(f"{version} marks no topic as asked and leaves no question for the officer, so it holds nothing "
+                                 "to send.", nothing)
+            words = dc.said(body.officer_answer)
+            if for_the_officer and not words:
+                raise dc.not_valid(f"{version} leaves a question for the officer, and officer_answer is not given. Give the "
+                                   "officer's own words to the student.", nothing)
+            if words and not for_the_officer:
+                raise dc.not_valid(f"officer_answer is given and {version[0].lower()}{version[1:]} leaves no question for the "
+                                   "officer. Leave it out.", nothing)
+            e["reply_sent"] = dc.signed(st, who, draft_version=draft["version"], topics=[t["item"] for t in asked],
+                                        text="\n".join([t["sentence"] for t in asked] + ([words] if words else [])))
+            e["status"] = "answered"
+            st.save()
+            about = [f"{t['item']} {t['title']}" for t in asked] + (["the officer's own answer"] if words else [])
+            return dc.applied(f"The reply to {e['id']} is sent to {e['student_id']} by {dc.signed_words(e['reply_sent'])}, from "
+                              f"version {draft['version']}, with {join(about)}. The enquiry is answered.",
+                              enquiry_id=e["id"], status=e["status"], reply_sent=dict(e["reply_sent"]))

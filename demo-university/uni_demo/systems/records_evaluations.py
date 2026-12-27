@@ -4,11 +4,12 @@ comments that may be summarised. Nothing here changes a module, a mark or a memb
 """
 
 import re
+from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import Path
 
 from ..common import Ctx, listing, not_found, reg
-from ..seed_common import long_date
+from ..seed_common import long_date, one_place
 from ..seed_records import course_of, staff_of
 from .shared import draft_operations, join, measure, plural, received_only, worked
 
@@ -93,8 +94,8 @@ def install(app, ctx: Ctx):
         parts, means = [], {}
         for q, qid in enumerate(sorted(d()["rc_evaluation_questions"])):
             scores = [r["scores"][q] for r in on_time]
-            mean = round(sum(scores) / n, 1)
-            agree = round(100.0 * sum(1 for s in scores if s >= 4) / n)
+            mean = one_place(Decimal(sum(scores)) / n)
+            agree = (Decimal(100 * sum(1 for s in scores if s >= 4)) / n).quantize(Decimal(1), rounding=ROUND_HALF_UP)
             means[qid] = mean
             parts.append(f"{qid} {d()['rc_evaluation_questions'][qid]['words'].rstrip('.')}, mean {mean:.1f} of 5 and "
                          f"{agree}% agree")
@@ -140,6 +141,8 @@ def install(app, ctx: Ctx):
         held = received_only(e, DRAFTS)
         held["comments"] = [{"id": c["id"], "text": c["text"] if c["id"] not in held_back and n >= LEAST else
                              "(not shown: see CE-1 and CE-4)"} for c in e["comments"]]
+        if n < LEAST:
+            held["responses"] = [{**r, "scores": "(not shown: see CE-1)"} for r in e["responses"]]
         return {**held, "added_by_the_university": worked(
             long_date(st.settings.university_today.isoformat()), facts, measures,
             themes=[{"id": t["id"], "title": t["title"], "words": t["words"]}
@@ -164,9 +167,9 @@ def install(app, ctx: Ctx):
          "Get one course evaluation with every rule measured",
          "Read one module evaluation whole, in one call, with each of CE-1 to CE-5 measured. First the evaluation as held: "
          "the module, the term, the students enrolled, the day the survey closed, each response with the day it was "
-         "received and its scores, and the comments, except that a comment withheld under CE-1 or naming a person under "
-         "CE-4 is not shown. Then, under added_by_the_university: the day of the review; the facts the reply opens with "
-         "(module, term, module leader, survey closed, status); measures, one for each rule with a standing in the words "
+         "received and its scores, and the comments, except that scores and comments withheld under CE-1, and a comment "
+         "naming a person under CE-4, are not shown. Then, under added_by_the_university: the day of the review; the "
+         "facts the reply opens with (module, term, module leader, survey closed, status); measures, one for each rule with a standing in the words "
          "of the marks (reported, read with care, withheld, to the quality officer, rules silent, does not apply), a "
          "sentence with every count, rate and mean, and a source; the comment themes ET-1 to ET-6; the comments that may "
          "be summarised, each with its id and the student's words; and the ids of the comments for the quality officer. "

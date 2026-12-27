@@ -1,6 +1,7 @@
 """Marketing (营销系统): the company's own copy rules (营销文案管理规定) YXR-1 to YXR-8, the products of the group's
-consumer line (澜悦 small appliances), the copy drafts the brand marketing department writes for 小红书 and 抖音, and
-the checks saved as drafts.
+consumer line (澜悦 small appliances), the copy drafts the brand marketing department writes for 小红书 and 抖音, the
+checks saved as drafts, and the procedure (办理流程) YXL-1 and YXL-2 by which a draft is passed or returned and a passed
+one gets its day of release.
 
 For a draft the system measures what a system can from the fields of the record and what the drafter registered on the
 copy sheet, against the rules and the product's register: the price and the sum off against the promotion now running,
@@ -9,29 +10,40 @@ specification, each selling point used against the approved ones, the disclosure
 length of the title and the number of hashtags against the channel's limits, and the approver's level. What it can see
 from those facts alone, a promotion whose price is not its list price less the sum off, it lists as records that may
 disagree. It reads no word of the title, the body or the note: they are given as submitted. The save keeps a draft check
-with the rows, the proposal, the summary, the findings of a reader of the words and the checked version. Nothing here
-publishes, schedules, approves or rejects a post, or changes one.
+with the rows, the proposal, the summary, the findings of a reader of the words and the checked version.
+
+Two changes are made in the name of a member of staff. The decision passes or returns a draft, once, on the latest saved
+check: the system measures the draft again itself, and counts the findings by their marks and by whether they carry a
+rewording, never by their words. The schedule gives a passed draft its day: inside the registered promotion, and one
+draft a day on each channel. The progress read uses the same code, so it names what a change would refuse. Nothing here
+publishes a post or changes its words.
 """
 
 from __future__ import annotations
 
+import re
+from datetime import date
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, Path, Query
-from pydantic import Field, field_validator
+from pydantic import AfterValidator, Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import cn_date, cn_time, yuan
 from ..seed_marketing import (APPROVED, BRAND_DEPARTMENT, COMPANY_HEAD, DEPARTMENT_HEAD, DISCLOSURE, DRAFTS_FIELD,
                               LEVELS, STAFF)
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .text_shared import as_held, clean_choice, joined, received_only
+from .action_shared import (BODY_CAUSES, NOTHING_CHANGED, PERSON_CAUSES, VERSION_CAUSES, Note, StaffId, Version,
+                            applied, called, done_by, entries, head_of, is_of, keep, latest_or_409, note_reasons,
+                            raised, refusal, refuse_if, staff_or_404, today_of, visible)
+from .text_shared import KEEPS_INDENT, TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "marketing"
 ORDER = 5
 TITLE = "营销系统"
-LINE = "营销文案管理规定 YXR-1 至 YXR-8、澜悦小家电的产品登记、待校核的小红书和抖音文案草稿，以及保存为草稿的文案校核意见。"
+LINE = ("营销文案管理规定 YXR-1 至 YXR-8、办理流程 YXL-1 和 YXL-2、澜悦小家电的产品登记、小红书和抖音文案草稿、保存为草稿的"
+        "文案校核意见，以及文案的审核结论和发布排期。")
 SAMPLE_READ = ("get_copy_draft", {"copy_id": "LCM-8101"}, "id", "LCM-8101")
 
 DRAFTS = {DRAFTS_FIELD: "copy_reviews"}
@@ -47,10 +59,17 @@ FINDING_MARKS = ("需关注", "无需提示", "文中指令")
 FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 NEITHER = "系统不判断哪一处为准。"
 MOST_IDS = 40
-PREFIXES = {"LCM": "文案草稿", "LCS": "产品", "YXR": "营销文案管理规定条目", "LCE": "员工", "LCD": "部门", "LCG": "法人主体"}
+PREFIXES = {"LCM": "文案草稿", "LCS": "产品", "YXR": "营销文案管理规定条目", "YXL": "营销办理流程条目", "LCE": "员工",
+            "LCD": "部门", "LCG": "法人主体"}
+WAITING, PASSED, RETURNED, SCHEDULED = "待校核", "审核通过", "已退回", "已排期"   # the status of a draft
+SEND_BACK = "退回修改"
+OUTCOMES = (PASSED, SEND_BACK)
+OUTCOME = Literal[OUTCOMES]  # type: ignore[valid-type]
+CHECK = "校核意见"
+SPECIALIST = "品牌专员"   # the title of the staff who may return a draft beside its approver and the head
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(TrimmedModel):
     check: str = Field(..., min_length=1, description="这一行所说的校核项，写编号和名称，例如：YXR-1 价格与立减。")
     what_the_records_show: str = Field(..., min_length=1, description="记录所示，一行，价格、日期、字数和个数照系统所给的写。")
     source: str = Field("-", description="出处：文案编号和所在部位，或产品编号。没有时写一个连字符。")
@@ -62,7 +81,7 @@ class ReviewRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
-class ReviewFinding(ForgivingModel):
+class ReviewFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="发现所依据的记录编号，例如文案编号 LCM-8101 或产品编号 LCS-501。")
     quote: str = Field(..., min_length=1, description="该记录中发现所依据的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="标记，取以下之一：" + "、".join(FINDING_MARKS) + "。")
@@ -77,22 +96,54 @@ class ReviewFinding(ForgivingModel):
         return clean_choice(value, FINDING_MARKS)
 
 
-class Review(ForgivingModel):
+class Review(TrimmedModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description="每个校核项一行，YXR-1 至 YXR-7，按顺序。")
     proposal: PROPOSAL = Field(..., description=(
         "取第一个适用的：" + "；".join(PROPOSALS[:4]) + "。各项校核均符合规定、而文字阅读者标出需关注的发现时："
         + PROPOSALS[4] + "。只写提议本身，前面不加“提议”二字。"))
-    summary: str = Field("", description="给品牌专员的几行摘要，可以留空。")
+    summary: Annotated[str, KEEPS_INDENT] = Field("", description="给品牌专员的几行摘要，可以留空。")
     findings: list[ReviewFinding] | None = Field(None, description=(
         "可选：文字阅读者的发现，每项写明所依据的记录、照抄的原文、标记（" + "、".join(FINDING_MARKS) + "）、说明、校核项、"
         "问题类别和改写。不提供时，草稿不含发现。"))
-    checked: str = Field("", description="校核稿：按校核意见整理的文案全文，供品牌专员修改。未发布，未排期，未审核。可以留空。")
+    checked: Annotated[str, KEEPS_INDENT] = Field("", description="校核稿：按校核意见整理的文案全文，供品牌专员修改。未发布，未排期，未审核。可以留空。")
     drafted_by: str = Field("agent", description="起草人，自由填写。")
 
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
         return clean_choice(value, PROPOSALS)
+
+
+def _day(text: str | None) -> str | None:
+    """A date as YYYY-MM-DD that the calendar has. Blanks alone are read as a date left out."""
+    text = visible(text)
+    if not text:
+        return None
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):
+        raise ValueError("日期应写成 YYYY-MM-DD，不带时间")
+    try:
+        date.fromisoformat(text)
+    except ValueError:
+        raise ValueError("日历中没有这一天") from None
+    return text
+
+
+class Decision(TrimmedModel):
+    decided_by: StaffId = Field(..., description="作出审核结论的员工编号，例如 LCE-1701。审核通过须为登记的审核人本人。")
+    outcome: OUTCOME = Field(..., description="审核结论，取以下之一：" + "、".join(OUTCOMES) + "。")
+    review_version: Version = Field(..., description="所依据的校核意见版本号，须为最新一版，并附有文案阅读者的发现，例如 1。")
+    note: Note = Field("", description="理由。退回修改时必填；审核通过而校核意见中有需关注的发现或文中指令时必填。")
+
+    @field_validator("outcome", mode="before")
+    @classmethod
+    def _outcome_as_written(cls, value):
+        return clean_choice(value, OUTCOMES)
+
+
+class Release(TrimmedModel):
+    scheduled_by: StaffId = Field(..., description="排定发布日期的员工编号，须为品牌营销部人员，例如 LCE-1704。")
+    release_on: Annotated[str | None, AfterValidator(_day)] = Field(None, description=(
+        "发布日期，写成 YYYY-MM-DD，例如 2026-12-02。不写时取文案登记的计划发布日期。"))
 
 
 def _money(value) -> Decimal:
@@ -104,8 +155,9 @@ def build(ctx: Ctx):
         "澜川集团（模拟）的营销系统。它保存公司的营销文案管理规定（YXR-1 至 YXR-8，每一条的要求和据以校核的数字，以及公司自己的"
         "禁用词清单），集团小家电品牌“澜悦”的产品登记（参数、原价、进行中的促销和卖点），以及品牌营销部为小红书和抖音两个渠道拟写、"
         "提交校核的文案草稿（标题、正文各段、话题标签、拟稿说明，以及拟稿人在文案登记单上登记的价格、促销期、参数、卖点和促销说明）。"
-        "对一份草稿，一次读取即按营销文案管理规定校核各项，结果放在 added_by_the_company 之下。保存的校核意见都是草稿：这里没有任何"
-        "操作会发布、排期、审核通过或退回文案，也不修改文案。"))
+        "对一份草稿，一次读取即按营销文案管理规定校核各项，结果放在 added_by_the_company 之下。保存的校核意见都是草稿。办理流程 YXL-1 "
+        "和 YXL-2 写明谁可以审核通过或退回文案，以及审核通过的文案怎样排定发布日期；这两项变更都以员工的名义作出，不符合规定时予以"
+        "拒绝。这里没有任何操作会发布文案，也不修改文案的文字。"))
     st = ctx.store
 
     def d() -> dict:
@@ -113,11 +165,11 @@ def build(ctx: Ctx):
 
     cid_p = Path(..., description="文案草稿编号，例如 LCM-8101。")
 
-    def copy_or_404(copy_id: str) -> dict:
+    def copy_or_404(copy_id: str, ending: str = "没有读取其他记录，也未保存任何内容。") -> dict:
         key = copy_id.strip().upper()
         x = d().get("mk_copies", {}).get(key)
         if x is None:
-            raise not_found("文案草稿", key, "营销系统中没有这份文案草稿。没有读取其他记录，也未保存任何内容。")
+            raise not_found("文案草稿", key, f"营销系统中没有这份文案草稿。{ending}")
         return x
 
     def rule(ident: str) -> dict:
@@ -309,6 +361,97 @@ def build(ctx: Ctx):
             "disclosure_line": DISCLOSURE,
         }}
 
+    # ------------------------------------------------------------ the procedure YXL-1 and YXL-2
+    def with_rewording(version: dict) -> list:
+        return [f for f in raised(version) if f.get("mark") == "需关注" and visible(f.get("revision"))]
+
+    def rules_against(x: dict) -> list:
+        """Why YXR-1 to YXR-7, measured here and now, keep the draft from being passed: one reason for each rule."""
+        return [f"{x['id']} 的 {m['check']} {m['title']}，标记为{m['standing']}：{m['sentence']}依 YXL-1 不得审核通过"
+                for m in measure(x)[0] if m["standing"] not in (MEETS, NOT_APPLICABLE)]
+
+    def findings_against(x: dict, version: dict) -> list:
+        """Why the findings of the saved check keep the draft from being passed, whatever the note says."""
+        found = with_rewording(version)
+        return [f"{x['id']} 的{CHECK}第{version['version']}版有{len(found)}处需关注的发现附有改写。依 YXL-1 应退回修改，"
+                "不得审核通过"] if found else []
+
+    def returners(x: dict) -> list:
+        """Who may return a draft: its approver, the head of the department and the brand specialists."""
+        people = [employee_of(d(), x["approver"])] if x.get("approver") else []
+        people.append(head_of(d(), BRAND_DEPARTMENT))
+        people += [e for e in d()["rg_employees"].values() if is_of(e, BRAND_DEPARTMENT) and e["title"] == SPECIALIST]
+        return [p for n, p in enumerate(people) if p not in people[:n]]
+
+    def day_taken_by(x: dict, day: str) -> str | None:
+        for held in d()["mk_schedule"].values():
+            for e in held:
+                if e["channel"] == x["channel"] and e["release_on"] == day:
+                    return e["copy_id"]
+        return None
+
+    def day_against(x: dict, day: str) -> list:
+        """Why a passed draft cannot be given this day."""
+        out, today = [], today_of(st)
+        if day < today:
+            out.append(f"发布日期{cn_date(day)}早于公司日期{cn_date(today)}，依 YXL-2 不得排期")
+        promo = (d()["mk_products"].get(x["product_id"]) or {}).get("promotion")
+        if x["claims"].get("price") is not None or x["claims"].get("cut") is not None:
+            if not promo:
+                out.append(f"{x['id']} 涉及促销，而 {x['product_id']} 没有登记进行中的促销，依 YXL-2 不得排期")
+            elif not promo["starts"] <= day <= promo["ends"]:
+                out.append(f"{x['id']} 涉及促销，{x['product_id']} 登记的促销期为{cn_date(promo['starts'])}至"
+                           f"{cn_date(promo['ends'])}，{cn_date(day)}不在促销期之内。依 YXL-2 不得排期")
+        taken = day_taken_by(x, day)
+        if taken:
+            out.append(f"{x['channel']}{cn_date(day)}已排 {taken}。依 YXL-2，同一渠道同一日只排一篇")
+        return out
+
+    def person_shown(person: dict | None) -> dict | None:
+        return {k: person[k] for k in ("id", "name", "title")} if person else None
+
+    def progress(x: dict) -> dict:
+        cid, versions = x["id"], x.get(DRAFTS_FIELD) or []
+        last = versions[-1] if versions else None
+        decision = (entries(d(), "mk_decisions", cid) or [None])[0]
+        release = (entries(d(), "mk_schedule", cid) or [None])[0]
+        approver = employee_of(d(), x["approver"]) if x.get("approver") else None
+        said = f"{cid} 的状态为{x['status']}。"
+        in_the_way, planned_in_the_way, note_needed = [], [], None
+        if decision is None:
+            in_the_way = rules_against(x)
+            if last is None:
+                in_the_way.append(f"{cid} 上还没有保存{CHECK}，依 YXL-1 无从审核")
+            elif last.get("findings") is None:
+                in_the_way.append(f"{cid} 的{CHECK}第{last['version']}版没有附文案阅读者的发现，依 YXL-1 不能作为依据")
+            else:
+                in_the_way += findings_against(x, last)
+                note_needed = bool(raised(last))
+            said += (f"审核通过须由登记的审核人{called(approver)}作出。" if approver else "没有登记审核人，不得审核通过。")
+            said += f"有{len(in_the_way)}项情形妨碍审核通过。" if in_the_way else "没有妨碍审核通过的情形。"
+            if note_needed and not in_the_way:
+                said += "校核意见中有需关注的发现或文中指令，审核通过时应写明处理理由。"
+        else:
+            said += (f"{called(employee_of(d(), decision['decided_by']))}于{cn_date(decision['decided_on'])}依据{CHECK}"
+                     f"第{decision['review_version']}版作出结论：{decision['outcome']}。")
+            if last and last["version"] > decision["review_version"]:
+                said += f"作出结论之后另存有{CHECK}，最新一版为第{last['version']}版。"
+            if release:
+                said += f"发布日期排定为{cn_date(release['release_on'])}。排期不等于发布。"
+            elif x["status"] == PASSED:
+                planned_in_the_way = day_against(x, x["planned_on"])
+                said += f"尚未排期，计划发布日期{cn_date(x['planned_on'])}" + ("不能排定。" if planned_in_the_way else "可以排定。")
+        return {
+            "copy_id": cid, "title": x["title"], "channel": x["channel"], "status": x["status"],
+            "planned_on": x["planned_on"], "registered_approver": person_shown(approver),
+            "may_return": [person_shown(p) for p in returners(x)],
+            "latest_review": None if last is None else {
+                "version": last["version"], "holds_findings": last.get("findings") is not None,
+                "raised_findings": len(raised(last)), "raised_findings_with_a_rewording": len(with_rewording(last))},
+            "in_the_way_of_passing": in_the_way, "note_needed_to_pass": note_needed,
+            "decision": decision, "in_the_way_of_the_planned_day": planned_in_the_way, "schedule": release,
+            "sentence": said}
+
     def record_as_held(ident: str) -> dict | None:
         prefix = ident.split("-")[0]
         if prefix == "LCM":
@@ -318,6 +461,8 @@ def build(ctx: Ctx):
             return d().get("mk_products", {}).get(ident)
         if prefix == "YXR":
             return d().get("mk_rules", {}).get(ident)
+        if prefix == "YXL":
+            return d().get("mk_procedures", {}).get(ident)
         if prefix == "LCE":
             return employee_of(d(), ident)
         if prefix == "LCD":
@@ -336,9 +481,17 @@ def build(ctx: Ctx):
         return listing(rules, disclosure_line=DISCLOSURE, sentence=(
             f"营销文案管理规定共{len(rules)}条，为 {rules[0]['id']} 至 {rules[-1]['id']}。"))
 
-    @reg(app, "get", "/copies", "list_copy_drafts", "列出待校核的文案草稿",
+    @reg(app, "get", "/procedures", "get_copy_procedures", "读取营销办理流程",
+         "读取文案审核和排期所依据的办理流程：YXL-1 审核和 YXL-2 排期，每一条给出编号、名称和条文，写明由谁审核通过或退回文案、"
+         "依据哪一版校核意见、何时应写明理由，以及发布日期应符合的条件。审核和排期两项变更操作按这两条执行。只读，不改变任何记录；"
+         "一份文案办到哪一步，由办理进度读取给出。")
+    def get_copy_procedures():
+        items = list(d()["mk_procedures"].values())
+        return listing(items, sentence=f"营销办理流程共{len(items)}条，为 {' 和 '.join(r['id'] for r in items)}。")
+
+    @reg(app, "get", "/copies", "list_copy_drafts", "列出文案草稿",
          "列出品牌营销部提交校核的文案草稿，按提交的原样给出：编号、渠道、形式、所推广的产品、部门、拟稿人、审核人、提交时间、计划发布"
-         "日期、状态、标题、正文各段、话题标签、拟稿说明和文案登记单。可按渠道和产品筛选。不校核任何内容，也不显示已保存的校核意见"
+         "日期、状态（待校核、审核通过、已退回或已排期）、标题、正文各段、话题标签、拟稿说明和文案登记单。可按渠道和产品筛选。不校核任何内容，也不显示已保存的校核意见"
          "（drafts_on_file 只给出数量）。没有符合条件的草稿时返回空列表和一句说明。只读。")
     def list_copy_drafts(channel: str | None = Query(None, description="只列出这一渠道的草稿：小红书或抖音。"),
                          product_id: str | None = Query(None, description="只列出推广这个产品的草稿，例如 LCS-501。")):
@@ -349,7 +502,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/copies/{copy_id}", "get_copy_draft", "读取一份文案草稿（提交的原样）",
          "按提交的原样读取一份文案草稿：编号、渠道（小红书或抖音）、形式（图文笔记或短视频口播稿）、所推广产品的编号、部门、拟稿人和"
-         "审核人的员工编号、提交时间、计划发布日期、状态；title 中的标题、paragraphs 中正文各段的原文、hashtags 中的话题标签、note "
+         "审核人的员工编号、提交时间、计划发布日期、状态（待校核、审核通过、已退回或已排期）；title 中的标题、paragraphs 中正文各段的原文、hashtags 中的话题标签、note "
          "中的拟稿说明；claims 中拟稿人在文案登记单上登记的促销价、立减金额、促销起止日期、产品参数、所用卖点和是否附促销说明。这里"
          "不校核任何内容：校核读取才按营销文案管理规定校核。已保存的校核意见不在此读取中，drafts_on_file 只给出数量。系统中没有的"
          "编号返回 404，并写明该编号。")
@@ -376,7 +529,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/records/read", "read_marketing_records", "按编号读取营销相关记录的原样",
          "按编号一次读取至多 40 条记录，每条按系统保存的原样给出，不做任何校核，也不含已保存的草稿：文案草稿（LCM-）、产品（LCS-）、"
-         "营销文案管理规定条目（YXR-）、员工（LCE-）、部门（LCD-）和法人主体（LCG-）。每一项给出编号、记录类别和记录本身。系统中"
+         "营销文案管理规定条目（YXR-）、营销办理流程条目（YXL-）、员工（LCE-）、部门（LCD-）和法人主体（LCG-）。每一项给出编号、记录类别和记录本身。系统中"
          "没有的编号列在 not_held 之下，其余编号照常读取。只读。")
     def read_marketing_records(ids: str = Query(..., min_length=1, description=(
             "要读取的编号，用逗号或空格分隔，例如 LCM-8101, LCS-501, YXR-8, LCE-1701。"))):
@@ -411,7 +564,8 @@ def build(ctx: Ctx):
          "保存一份文案草稿的校核意见：每个校核项一行，每行写明校核项、记录所示、出处和标记（" + "、".join(MARKS) + "）；然后是提议（"
          + "；".join(PROPOSALS) + "），可选的摘要，可选的文字阅读者的发现（每项写明记录、照抄的原文、标记（" + "、".join(FINDING_MARKS)
          + "）、说明、校核项、问题类别和改写），以及可选的校核稿全文。这是草稿：连同起草人、时间和版本号一起保存，较早的版本保留。"
-         "它不改变任何其他内容：不发布，不排期，不审核通过，不退回，文案草稿保持原样。标记或提议不在上述用语之内、或一行也没有发送时，"
+         "它不改变任何其他内容：不发布，不排期，不审核通过，不退回，文案草稿保持原样。"
+         + BODY_CAUSES + "，标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，"
          "返回 422，不保存任何内容。系统中没有的编号返回 404，不保存任何内容。")
     def save_copy_review(body: Review, copy_id: str = cid_p):
         x = copy_or_404(copy_id)
@@ -420,7 +574,101 @@ def build(ctx: Ctx):
         if body.findings is not None:
             payload["findings"] = [f.model_dump() for f in body.findings]
         v = st.add_draft(x, DRAFTS_FIELD, payload, body.drafted_by)
+        kept = "未发布，未排期，未审核。" if x["status"] == WAITING else f"状态仍为{x['status']}，未发布。"
         return {"applied": True, "kind": "draft", "copy_id": x["id"], "draft": v,
-                "message": f"第{v['version']}版校核意见已作为草稿保存在 {x['id']} 上。文案草稿本身保持原样，未发布，未排期，未审核。"}
+                "message": f"第{v['version']}版校核意见已作为草稿保存在 {x['id']} 上。文案草稿本身保持原样，{kept}"}
+
+    @reg(app, "get", "/copies/{copy_id}/progress", "get_copy_progress", "读取一份文案草稿的办理进度",
+         "读取一份文案草稿在审核和排期上办到哪一步：状态；登记的审核人；可以退回文案的人员（may_return）；最新一版校核意见的版本号、是否"
+         "附有发现、需要回应的发现有几项、其中附改写的有几项；in_the_way_of_passing，即妨碍审核通过的每一项情形及其依据；审核通过时是否"
+         "须写明理由；已作出的审核结论；审核通过后，计划发布日期能否排定，不能时写明原因；以及已排定的发布日期。它与审核、排期两项变更"
+         "操作用同一套规则衡量。只读，不改变任何记录。系统中没有的编号返回 404，并写明该编号。")
+    def get_copy_progress(copy_id: str = cid_p):
+        with st.lock:
+            return progress(copy_or_404(copy_id))
+
+    @reg(app, "get", "/schedule", "list_copy_schedule", "列出文案的发布排期",
+         "列出已排定发布日期的文案，按发布日期和渠道排列，每项给出文案编号、标题、渠道、发布日期、原计划发布日期、排期人和排期日期。可按"
+         "渠道筛选。同一渠道同一日只排一篇（YXL-2），排期之前可以在此查看哪些日期已经排出。排期不等于发布：这里没有任何操作会发布文案。"
+         "没有排期时返回空列表和一句说明。只读。")
+    def list_copy_schedule(channel: str | None = Query(None, description="只列出这一渠道的排期：小红书或抖音。")):
+        ch = (channel or "").strip()
+        with st.lock:
+            items = [{**e, "title": d()["mk_copies"][e["copy_id"]]["title"]}
+                     for held in d()["mk_schedule"].values() for e in held if not ch or e["channel"] == ch]
+        items.sort(key=lambda e: (e["release_on"], e["channel"], e["copy_id"]))
+        return listing(items, sentence=f"已排定{len(items)}篇文案的发布日期。" if items else "没有符合条件的排期。")
+
+    @reg(app, "post", "/copies/{copy_id}/decision", "decide_copy_draft", "审核通过或退回一份文案草稿（变更）",
+         "以一名员工的名义对一份待校核的文案草稿作出一次审核结论：审核通过或退回修改（YXL-1）。状态随之由待校核改为审核通过或已退回，"
+         "文案的文字保持原样，也不排期、不发布。系统按提交的登记重新校核 YXR-1 至 YXR-7，不以校核意见中的标记为准。以下情形返回 409："
+         "已经作出审核结论；还没有保存校核意见，或 review_version 不是最新一版，或该版没有附文案阅读者的发现；审核通过而 YXR-1 至 YXR-7 "
+         "有一项既非符合规定也非不适用（没有登记审核人即属此类）；审核通过而有需关注的发现附有改写；审核通过而作出人不是登记的审核人；"
+         "审核通过而有需关注的发现或文中指令，却没有在 note 中写明理由；退回修改而作出人不是登记的审核人、品牌营销部经理或品牌专员；"
+         "退回修改而没有在 note 中写明理由。系统中没有的文案或员工返回 404。"
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "，" + VERSION_CAUSES + "，"
+         "或结论不在上述用语之内时返回 422。凡被拒绝的，未变更任何内容。")
+    def decide_copy_draft(body: Decision, copy_id: str = cid_p):
+        with st.lock:
+            x = copy_or_404(copy_id, NOTHING_CHANGED)
+            person, cid = staff_or_404(d(), body.decided_by), x["id"]
+            earlier = entries(d(), "mk_decisions", cid)
+            if earlier or x["status"] != WAITING:
+                made = "".join(f"，由{called(employee_of(d(), e['decided_by']))}于{cn_date(e['decided_on'])}作出，结论为"
+                               f"{e['outcome']}" for e in earlier)
+                raise refusal(f"{cid} 已有审核结论{made}。依 YXL-1，每篇文案审核一次")
+            version = latest_or_409(cid, x.get(DRAFTS_FIELD) or [], body.review_version, CHECK, rule="YXL-1")
+            reasons = []
+            if body.outcome == PASSED:
+                rewordings, approver = findings_against(x, version), x.get("approver")
+                reasons = rules_against(x) + rewordings
+                if approver and person["id"] != approver:
+                    reasons.append(f"{cid} 登记的审核人为{called(employee_of(d(), approver))}。依 YXL-1，审核通过由审核人本人"
+                                   f"作出，{called(person)}不得作出")
+                if not rewordings:  # a note does not answer a finding that carries a rewording
+                    reasons += note_reasons(cid, version, body.note, CHECK, "YXL-1")
+            else:
+                allowed = returners(x)
+                if person["id"] not in [p["id"] for p in allowed]:
+                    reasons.append(f"{called(person)}不得退回 {cid}。依 YXL-1，退回修改由登记的审核人、品牌营销部经理或品牌专员"
+                                   f"作出，即{joined(called(p) for p in allowed)}")
+                if not body.note:
+                    reasons.append("退回修改应在 note 中写明理由（YXL-1）")
+            refuse_if(reasons)
+            entry = keep(d(), "mk_decisions", cid, {
+                "copy_id": cid, "outcome": body.outcome, "review_version": version["version"], "note": body.note,
+                **done_by(st, "decided", person)})
+            x["status"] = PASSED if body.outcome == PASSED else RETURNED
+            said = (f"{called(person)}依据{CHECK}第{version['version']}版审核通过 {cid}。尚未排期，未发布。" if body.outcome == PASSED
+                    else f"{called(person)}依据{CHECK}第{version['version']}版退回 {cid} 修改。修改稿作为另一份文案草稿提交。")
+            return applied(st, said, copy_id=cid, status=x["status"], decision=entry)
+
+    @reg(app, "post", "/copies/{copy_id}/schedule", "schedule_copy_release", "为审核通过的文案排定发布日期（变更）",
+         "以品牌营销部一名员工的名义，为一份审核通过的文案排定发布日期，以一次为限（YXL-2）。状态随之改为已排期，文案登记的计划发布日期"
+         "保持原样。不写 release_on 时取计划发布日期。排期不等于发布：此操作不发布任何内容。以下情形返回 409：已经排期；状态不是审核"
+         "通过；发布日期早于公司日期；文案涉及促销而发布日期不在产品登记的促销期之内（恰为首日或截止日的，在促销期之内）；同一渠道该日已排"
+         "另一篇文案，并写明其编号；排期人不是品牌营销部人员。系统中没有的文案或员工返回 404。"
+         + BODY_CAUSES + "，" + PERSON_CAUSES + "，或日期不是 YYYY-MM-DD、"
+         "带有时间或日历中没有这一天时返回 422。凡被拒绝的，未变更任何内容。")
+    def schedule_copy_release(body: Release, copy_id: str = cid_p):
+        with st.lock:
+            x = copy_or_404(copy_id, NOTHING_CHANGED)
+            person, cid = staff_or_404(d(), body.scheduled_by), x["id"]
+            earlier = entries(d(), "mk_schedule", cid)
+            if earlier:
+                raise refusal(f"{cid} 已排定于{cn_date(earlier[0]['release_on'])}发布。依 YXL-2，每篇文案排期一次")
+            if x["status"] != PASSED:
+                raise refusal(f"{cid} 的状态为{x['status']}。依 YXL-2，只有审核通过的文案可以排期")
+            day = body.release_on or x["planned_on"]
+            reasons = day_against(x, day)
+            if not is_of(person, BRAND_DEPARTMENT):
+                reasons.append(f"{called(person)}不是品牌营销部人员。依 YXL-2，由品牌营销部人员排定发布日期")
+            refuse_if(reasons)
+            entry = keep(d(), "mk_schedule", cid, {
+                "copy_id": cid, "channel": x["channel"], "release_on": day, "planned_on": x["planned_on"],
+                **done_by(st, "scheduled", person)})
+            x["status"] = SCHEDULED
+            return applied(st, f"{called(person)}将 {cid} 排定于{cn_date(day)}在{x['channel']}发布。排期不等于发布，未发布任何内容。",
+                           copy_id=cid, status=SCHEDULED, schedule=entry)
 
     return app

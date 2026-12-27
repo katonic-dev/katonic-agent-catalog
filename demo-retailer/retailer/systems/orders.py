@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-from datetime import date
+import re
+from datetime import datetime
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..decisions import Amount, DraftVersion, Text, applied, does_not_fit, refuse, same_amount, who_and_when, working_days_after
 from ..seed_base import money
-from ..seed_orders import CONDITION_IDS, RETURNS_POLICY
+from ..seed_orders import (CANCEL_RULE, CONDITION_IDS, REFUND_WORKING_DAYS, RETURNS_POLICY, cancel_until, days_since_delivery,
+                           payment_status, refund_due)
 from ..store import now_iso
+from . import MOST, Drafter, Filled, as_given
 
 KEY = "orders"
 TITLE = "Orders"
@@ -19,20 +23,21 @@ LINE = ("The online shop's orders with their deliveries and carrier scans, the r
         "the orders flagged for a fraud review with each customer's earlier orders.")
 
 ORDER_ROW = ("order_number, placed_on, customer_id, customer_name, status (placed, packed, dispatched, out_for_delivery, "
-             "delivered, ready_for_collection, collected, awaiting_fraud_review, released_for_dispatch or on_hold), total in US "
+             "delivered, ready_for_collection, collected, awaiting_fraud_review, released_for_dispatch, on_hold or cancelled), "
+             "total in US "
              "dollars, delivery_method (home_delivery or click_and_collect), promised_date, delivered_on (empty until it is "
              "delivered or collected) and flagged (true when the order is flagged for a fraud review)")
 STATUSES = Literal["placed", "packed", "dispatched", "out_for_delivery", "delivered", "ready_for_collection", "collected",
-                   "awaiting_fraud_review", "released_for_dispatch", "on_hold"]
+                   "awaiting_fraud_review", "released_for_dispatch", "on_hold", "cancelled"]
 SIGNALS = Literal["device", "delivery_address", "basket_value", "payment_method", "items", "delivery_method",
                   "account_change", "earlier_refund", "other"]
 
 
 class ConditionCheck(BaseModel):
-    condition: str = Field(..., description="The number of a condition of the returns policy, for example 1.1 or 5.2, as "
+    condition: Text = Field(..., description="The number of a condition of the returns policy, for example 1.1 or 5.2, as "
                                             "get_returns_policy gives it.")
     result: Literal["met", "not_met", "does_not_apply"] = Field(..., description="Whether the request meets the condition.")
-    note: str = Field("", description="What the request and the order show for this condition, in one plain sentence. Optional.")
+    note: Text = Field("", description="What the request and the order show for this condition, in one plain sentence. Optional.")
 
 
 class ReturnAssessment(BaseModel):
@@ -40,18 +45,18 @@ class ReturnAssessment(BaseModel):
     proposed_decision: Literal["approve", "refuse", "refer_to_a_person"] = Field(
         ..., description="What the drafter proposes. approve: the request meets the policy. refuse: a condition is not met. "
                          "refer_to_a_person: the policy does not decide it. A person decides.")
-    refund_amount: float = Field(0.0, ge=0, description="The refund proposed, in US dollars: the price paid for the quantity "
+    refund_amount: float = Field(0.0, allow_inf_nan=False, ge=0, le=MOST, description="The refund proposed, in US dollars: the price paid for the quantity "
                                                         "returned. 0 unless the proposal is approve.")
-    customer_message: str = Field("", description="The message to the customer, as a draft. A person sends it. Optional.")
-    summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    customer_message: Text = Field("", description="The message to the customer, as a draft. A person sends it. Optional.")
+    summary: Text = Field("", description="A short summary in plain sentences. Optional.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class Signal(BaseModel):
     signal: SIGNALS = Field(..., description="What was compared with the customer's earlier orders.")
     departs_from_pattern: bool = Field(..., description="true when this order differs from the customer's earlier orders on "
                                                         "this point, false when it is in line with them.")
-    what_the_record_shows: str = Field(..., min_length=1, description="What this order shows and what the earlier orders show, "
+    what_the_record_shows: Filled = Field(..., min_length=1, description="What this order shows and what the earlier orders show, "
                                                                        "in one plain sentence with the figures.")
 
 
@@ -59,29 +64,62 @@ class FraudReview(BaseModel):
     signals: list[Signal] = Field(..., min_length=1, description="One entry for each point that was compared.")
     proposed_decision: Literal["release", "hold"] = Field(
         ..., description="What the drafter proposes: release the order for dispatch, or hold it. A person decides.")
-    explanation: str = Field(..., min_length=1, description="Why the order departs from the pattern, or why it does not, in "
+    explanation: Filled = Field(..., min_length=1, description="Why the order departs from the pattern, or why it does not, in "
                              "plain words. It describes the order. It says nothing about what kind of person the customer is.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class ApproveReturn(BaseModel):
-    approved_by: str = Field(..., min_length=1, description="The person who approves the return. Free text.")
-    note: str = Field("", description="Optional note kept with the decision.")
+    approved_by: Filled = Field(..., min_length=1, description="The person who approves the return. Free text.")
+    note: Text = Field("", description="Optional note kept with the decision.")
 
 
 class RefuseReturn(BaseModel):
-    refused_by: str = Field(..., min_length=1, description="The person who refuses the return. Free text.")
-    reason: str = Field(..., min_length=1, description="The reason given to the customer, in plain sentences.")
+    refused_by: Filled = Field(..., min_length=1, description="The person who refuses the return. Free text.")
+    reason: Filled = Field(..., min_length=1, description="The reason given to the customer, in plain sentences.")
 
 
 class ReleaseOrder(BaseModel):
-    released_by: str = Field(..., min_length=1, description="The person who releases the order. Free text.")
-    note: str = Field("", description="Optional note kept with the decision.")
+    released_by: Filled = Field(..., min_length=1, description="The person who releases the order. Free text.")
+    note: Text = Field("", description="Optional note kept with the decision.")
 
 
 class HoldOrder(BaseModel):
-    held_by: str = Field(..., min_length=1, description="The person who holds the order. Free text.")
-    reason: str = Field(..., min_length=1, description="Why the order is held, in plain sentences.")
+    held_by: Filled = Field(..., min_length=1, description="The person who holds the order. Free text.")
+    reason: Filled = Field(..., min_length=1, description="Why the order is held, in plain sentences.")
+
+
+class PayRefund(BaseModel):
+    request_id: Text = Field("", description="The approved return request the refund is for, for example RR-2611-05. Leave it "
+                                             "out for a refund that already waits on the order, as after a cancellation.")
+    draft_version: DraftVersion = Field(None, description="With request_id: the version of the assessment the approval rests "
+                                        "on, as decided_on_assessment of get_return_request gives it. Leave it out without a request.")
+    amount: Amount = Field(..., description="The amount paid back, in US dollars. It is compared with the amount the system "
+                                            "works out.")
+    paid_by: Filled = Field(..., min_length=1, description="The person in the payments team who pays the refund. Free text.")
+    note: Text = Field("", description="Optional note kept with the payment.")
+
+
+class CancelOrder(BaseModel):
+    asked_at: Text = Field(..., description="The date and time at which the customer asked to cancel, in the retailer's own "
+                                            "time, as YYYY-MM-DDTHH:MM, for example 2026-11-24T10:00. The company has a date "
+                                            "and no clock, so the system relies on the time given here.")
+    cancelled_by: Filled = Field(..., min_length=1, description="The person in the care team who cancels the order. Free text.")
+    reason: Filled = Field(..., min_length=1, description="Why the customer wants to cancel, in plain sentences.")
+    note: Text = Field("", description="Optional note kept with the cancellation.")
+
+
+TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?")
+
+
+def moment(text: str) -> str:
+    """A date and time without a zone, with its seconds, or a refusal with 422."""
+    try:
+        if TIME.fullmatch(text):
+            return datetime.fromisoformat(text).isoformat()
+    except ValueError:  # a day that does not exist
+        pass
+    raise does_not_fit(f"asked_at {as_given(text)} is not a date and time. Write it as YYYY-MM-DDTHH:MM, without a time zone")
 
 
 def surname_key(text: str) -> str:
@@ -94,8 +132,9 @@ def build(ctx: Ctx):
                       description="This system holds the orders of Rowanmere Market's online shop, their deliveries and carrier "
                                   "scans, the return requests, the returns policy and the orders flagged for a fraud review. "
                                   "A customer appears by name, id and an address ending in .invalid. Saving a return assessment "
-                                  "or a fraud review is a draft. Approving or refusing a return, and releasing or holding a "
-                                  "flagged order, change a record and need a named person.")
+                                  "or a fraud review is a draft. Approving or refusing a return, paying an approved "
+                                  "refund, cancelling an order, and releasing or holding a flagged order, change a record and "
+                                  "need a named person.")
     st = ctx.store
     d = lambda: st.data
     today = lambda: st.settings.retailer_today.isoformat()
@@ -118,6 +157,9 @@ def build(ctx: Ctx):
                 "delivery_method": o["delivery"]["method"], "promised_date": o["delivery"]["promised_date"],
                 "delivered_on": o["delivery"]["delivered_on"] or "", "flagged": o["flag"] is not None}
 
+    def without_scans(o: dict) -> dict:
+        return {k: v for k, v in o.items() if k != "scans"}
+
     def flagged_or_409(o: dict) -> dict:
         if not o["flag"]:
             raise conflict(f"Order {o['order_number']} is not flagged for a fraud review. Nothing was changed. Use "
@@ -135,8 +177,8 @@ def build(ctx: Ctx):
          "the surname on the order: no row comes back unless both match. The surname is the last word of customer_name, "
          "such as Yarrowby-Finn. Capital letters and spaces around it do not matter, and a space may stand for the hyphen. "
          "The answer has count (the rows returned), total (all rows that match), offset, limit and retailer_date. A home "
-         "delivery is late when its promised_date is before the retailer_date and delivered_on is empty. For click and "
-         "collect, promised_date is the day the order is ready at the store. Read one order with get_order.")
+         "delivery is late when its promised_date is before the retailer_date and delivered_on is empty, unless it is "
+         "cancelled. For click and collect, promised_date is the day the order is ready at the store. Read one order with get_order.")
     def search_orders(order_number: str | None = Query(None, description="Only the order with this number, for example RM-58162."),
                       customer_surname: str | None = Query(None, description="Only orders placed under this surname, for example "
                                                                                 "Yarrowby-Finn. The whole surname."),
@@ -144,7 +186,7 @@ def build(ctx: Ctx):
                       customer_id: str | None = Query(None, description="Only orders of this customer, for example C-4024."),
                       status: STATUSES | None = Query(None, description="Only orders with this status."),
                       limit: int = Query(50, ge=1, le=200, description="Most rows to return, up to 200."),
-                      offset: int = Query(0, ge=0, description="How many matching rows to skip.")):
+                      offset: int = Query(0, ge=0, le=MOST, description="How many matching rows to skip.")):
         wanted = surname_key(customer_surname) if customer_surname is not None else None
         rows = [row(o) for o in d()["orders"].values()
                 if (not order_number or o["order_number"] == order_number.strip().upper())
@@ -158,16 +200,20 @@ def build(ctx: Ctx):
          "Read one order: order_number, placed_at, customer_id, customer_name, customer_email, channel (web or app), status, "
          "lines (line_no, sku, item, category, quantity, unit_price, amount), goods_total, delivery_charge and total in US "
          "dollars; payment (method, card_ref, card_first_used_on_this_order, status, charges, each with amount and "
-         "charged_on); delivery (method, service, carrier, collect_site_id and collector for click and collect, promised_date, "
+         "charged_on), where the status is paid, refund_approved_not_paid, part_refunded or refunded; "
+         "delivery (method, service, carrier, collect_site_id and collector for click and collect, promised_date, "
          "delivered_on, delivered_to, rescheduled_date, address_ref and address_first_used_on_this_order); device_ref and "
-         "device_first_seen_on_this_order; refunds (amount, for, approved_on, paid_on); flag (flagged_on, reasons and status "
+         "device_first_seen_on_this_order; refunds (amount, for, approved_on and paid_on, which is "
+         "empty until the refund is paid. The refund of a cancelled order has goods and delivery_charge from the start, and any "
+         "other has them once it is paid. The payment adds last_day, late, paid_to, paid_by, paid_at and note, and the refund "
+         "of a return also has request_id and draft_version); cancellation (empty unless the order is cancelled, "
+         "otherwise asked_at, could_cancel_until, reason and cancelled_by); flag (flagged_on, reasons and status "
          "when the order is flagged for a fraud review, otherwise empty); fraud_reviews (every saved review, each a version); "
          "fraud_decision; scan_count and last_scan (the latest carrier scan); return_request_ids and retailer_date. An address, "
          "a device and a card appear as a reference only, such as ADDR-1. The carrier's scans are read with get_delivery_scans.")
     def get_order(order_number: str = order_p):
         o = order_or_404(order_number)
-        out = {k: v for k, v in o.items() if k != "scans"}
-        return {**out, "scan_count": len(o["scans"]), "last_scan": o["scans"][-1] if o["scans"] else None,
+        return {**without_scans(o), "scan_count": len(o["scans"]), "last_scan": o["scans"][-1] if o["scans"] else None,
                 "return_request_ids": sorted(r["request_id"] for r in d()["return_requests"].values()
                                              if r["order_number"] == order_number),
                 "retailer_date": today()}
@@ -212,11 +258,12 @@ def build(ctx: Ctx):
          "quantity, quantity_bought, unit_price, reason, condition_reported, photo_attached, customer_statement (the "
          "customer's own words), delivered_on (the day the order was delivered or collected), days_since_delivery (from "
          "delivered_on to requested_on, with the day of delivery as day 0), status, assessments (every saved assessment, each "
-         "a version), decided_by and decision_note. Read the order with get_order and the conditions with get_returns_policy.")
+         "a version), decided_by, decided_on, decision_note, decided_on_assessment (the version of the assessment the "
+         "decision rests on) and refund (empty until the refund of an approved return is paid). "
+         "Read the order with get_order and the conditions with get_returns_policy.")
     def get_return_request(request_id: str = request_p):
         r = return_or_404(request_id)
-        days = (date.fromisoformat(r["requested_on"]) - date.fromisoformat(r["delivered_on"])).days
-        return {**r, "days_since_delivery": days}
+        return {**r, "days_since_delivery": days_since_delivery(r)}
 
     @reg(app, "post", "/returns/{request_id}/assessment", "save_return_assessment", "Save the assessment of a return request (draft)",
          "Save the assessment of one return request against the returns policy, as a draft. It changes no status and issues no "
@@ -252,14 +299,15 @@ def build(ctx: Ctx):
             if not r["assessments"]:
                 raise conflict(f"No assessment is saved for return request {request_id}. Nothing was changed. Use "
                                "save_return_assessment first.")
-            r.update(status=status, decided_by=who, decided_at=now_iso(), decision_note=note)
+            r.update(status=status, **who_and_when(st, "decided", who), decision_note=note,
+                     decided_on_assessment=r["assessments"][-1]["version"])
             st.save()
         return {"applied": True, "kind": "change", "status": status, "return_request": r}
 
     @reg(app, "post", "/returns/{request_id}/approve", "approve_return", "Approve a return (change)",
          "Approve one return request. This is a change: the status becomes approved. Needs approved_by. Refused with 409 "
          "until an assessment has been saved with save_return_assessment, and when the request is already approved or "
-         "refused. It pays no refund: the refund follows in the payment system.")
+         "refused. It pays no refund: record_refund_payment pays it afterwards.")
     def approve_return(body: ApproveReturn, request_id: str = request_p):
         return decide(request_id, "approved", body.approved_by, body.note)
 
@@ -347,7 +395,7 @@ def build(ctx: Ctx):
             o["status"] = order_status
             o["fraud_decision"] = {"decision": flag_status, "decided_by": who, "decided_at": now_iso(), "note": note}
             st.save()
-        return {"applied": True, "kind": "change", "status": flag_status, "order": {k: v for k, v in o.items() if k != "scans"}}
+        return {"applied": True, "kind": "change", "status": flag_status, "order": without_scans(o)}
 
     @reg(app, "post", "/flagged/{order_number}/release", "release_flagged_order", "Release a flagged order (change)",
          "Release one flagged order for dispatch. This is a change: the flag becomes released and the order's status becomes "
@@ -362,5 +410,138 @@ def build(ctx: Ctx):
          "flagged, and when it is already released or held. It cancels nothing and contacts no one.")
     def hold_flagged_order(body: HoldOrder, order_number: str = order_p):
         return settle(order_number, "held", "on_hold", body.held_by, body.reason)
+
+    # ------------------------------------------------------------ money back, and an order cancelled in time
+    def approved_refund(o: dict, body: PayRefund) -> dict:
+        """The refund of an approved return, with its parts, or the refusal."""
+        r = return_or_404(body.request_id)
+        rid = body.request_id
+        if r["order_number"] != o["order_number"]:
+            raise does_not_fit(f"Return request {rid} is on order {r['order_number']}, not on order {o['order_number']}",
+                               "Send the order of the request.")
+        if "draft_version" not in body.model_fields_set:
+            raise does_not_fit("draft_version is missing: a refund for a return request rests on its assessment",
+                               "Send decided_on_assessment of get_return_request as draft_version.")
+        if r["refund"]:
+            raise refuse(f"The refund of {r['refund']['amount']:.2f} for return request {rid} is already paid, on "
+                         f"{r['refund']['paid_on']} by {r['refund']['paid_by']}")
+        if r["status"] != "approved":
+            raise refuse(f"Return request {rid} is not approved: its status is {r['status']}",
+                         "A person approves it with approve_return first." if r["status"] == "requested" else "")
+        held = r["decided_on_assessment"]
+        if body.draft_version != held:
+            raise refuse(f"Version {body.draft_version} is not the latest assessment saved for return request {rid} when it was "
+                         f"approved: the approval rests on version {held}", "Read that version, then send its number as draft_version.")
+        assessment = next(a for a in r["assessments"] if a["version"] == held)
+        if assessment["proposed_decision"] != "approve":
+            cited = [c["condition"] for c in assessment["conditions"] if c["result"] == "not_met"]
+            raise refuse(f"The assessment the approval of return request {rid} rests on, version {held}, does not propose approve: "
+                         f"it proposes {assessment['proposed_decision']}"
+                         + (f", with condition {', '.join(dict.fromkeys(cited))} of the Returns Policy not met" if cited else ""),
+                         "The Customer Care Team Leader decides what follows.")
+        due = refund_due(o, r)
+        if not same_amount(body.amount, due["amount"]):
+            raise refuse(f"The amount sent, {body.amount:.2f}, is not the refund for return request {rid}, {due['amount']:.2f}. "
+                         f"The price paid for {r['quantity']} of {r['quantity_bought']} bought is {due['goods']:.2f} (condition 4.2 "
+                         f"of the Returns Policy), and the delivery charge paid back is {due['delivery_charge']:.2f}, because "
+                         f"{due['delivery_reason']} (condition 6.2)")
+        return {"amount": due["amount"], "for": f"{r['item']}, returned", "approved_on": r["decided_on"], "paid_on": None,
+                "request_id": rid, "draft_version": held, "goods": due["goods"], "delivery_charge": due["delivery_charge"]}
+
+    def waiting_refund(o: dict, body: PayRefund) -> dict:
+        """The refund that already waits on the order, or the refusal."""
+        number = o["order_number"]
+        if "draft_version" in body.model_fields_set:
+            raise does_not_fit("draft_version goes with a request_id, and no request_id was sent",
+                               "Send both for a return, or neither for a refund that waits on the order.")
+        found = next((x for x in o["refunds"] if x["paid_on"] is None), None)
+        if not found and o["refunds"]:
+            paid = o["refunds"][-1]
+            raise refuse(f"No refund waits on order {number}: the refund of {paid['amount']:.2f} is already paid, on "
+                         f"{paid['paid_on']} by {paid['paid_by']}", "For an approved return, send its request_id.")
+        if not found:
+            raise refuse(f"No refund waits on order {number}", "For an approved return, send its request_id.")
+        if not same_amount(body.amount, found["amount"]):
+            raise refuse(f"The amount sent, {body.amount:.2f}, is not the refund approved on order {number}, {found['amount']:.2f} "
+                         f"({found['for']})")
+        return found
+
+    @reg(app, "post", "/orders/{order_number}/refunds/pay", "record_refund_payment", "Record the payment of an approved refund (change)",
+         "Record that one approved refund is paid back to the payment method of its order. This is a change: the refund on the "
+         "order gets its paid_on, the order's payment status becomes refunded or part_refunded, and the return request keeps "
+         "the refund. The payments team pays a refund, so it needs paid_by. For an approved return send request_id and "
+         "draft_version, the version of the assessment the approval rests on. For a refund that already waits on the order, "
+         "such as the one of a cancelled order, leave both out. Send the amount: the system works it out again from the "
+         "Returns Policy and compares. It is the price paid for the quantity returned (condition 4.2), plus the delivery "
+         "charge only when the whole order is returned under condition 5.1 or 5.2 (condition 6.2). The answer has refund with "
+         "amount, goods, delivery_charge, approved_on, last_day (5 working days after the approval, condition 6.1) and late "
+         "(true when it is paid after that day). A late refund is still paid. It judges no return again: the approval and its "
+         "assessment do that. Answers 404 for an unknown order or return request. Refused with 422 when the request is on "
+         "another order, when draft_version is missing with a request or sent without one, and when a field cannot be read. "
+         "Refused with 409 when the return is not approved, when draft_version is not the version approved, when that "
+         "assessment does not propose approve, when the refund is already paid, when no refund waits on the order, and when "
+         "the amount is not the amount worked out.")
+    def record_refund_payment(body: PayRefund, order_number: str = order_p):
+        with st.lock:
+            o = order_or_404(order_number)
+            refund = approved_refund(o, body) if body.request_id.strip() else waiting_refund(o, body)
+            last_day = working_days_after(refund["approved_on"], REFUND_WORKING_DAYS)
+            if body.request_id.strip():
+                o["refunds"].append(refund)
+            refund.setdefault("goods", refund["amount"])
+            refund.setdefault("delivery_charge", 0.0)
+            refund.update(who_and_when(st, "paid", body.paid_by, paid_to=o["payment"]["card_ref"], last_day=last_day,
+                                       late=today() > last_day, note=body.note))
+            o["payment"]["status"] = payment_status(o)
+            if body.request_id.strip():
+                return_or_404(body.request_id)["refund"] = dict(refund)
+            st.save()
+            return applied("paid", refund=dict(refund), order=without_scans(o))
+
+    @reg(app, "post", "/orders/{order_number}/cancel", "record_order_cancellation", "Cancel an order in time (change)",
+         "Cancel one online order at the customer's request. This is a change: the status becomes cancelled, and the whole "
+         "charge is put on the order as a refund that is approved and not paid. record_refund_payment pays it. The care team "
+         "cancels an order, so it needs cancelled_by, and a reason. The rule is help article HA-03: an order can be cancelled "
+         "for 60 minutes after it is placed, or until its status becomes packed, whichever comes first. A request exactly 60 "
+         "minutes after is in time. The company has a date and no clock: send asked_at, the time at which the customer asked, "
+         "and the system relies on it and keeps it. Use it only when the customer asks to cancel, not when they ask whether "
+         "an order can be changed. It contacts no one. Answers 404 for an unknown order. Refused with 422 when asked_at is not a "
+         "date and time without a zone, is before the order was placed or is after the retailer date, and when another "
+         "field cannot be read. Refused with 409 when the order is already cancelled, when it is waiting for a fraud review or "
+         "held after one, when its status is packed or later, and when the customer asked after the 60 minutes.")
+    def record_order_cancellation(body: CancelOrder, order_number: str = order_p):
+        with st.lock:
+            o = order_or_404(order_number)
+            rule = f"help article {CANCEL_RULE['article']}"
+            if o["status"] == "cancelled":
+                raise refuse(f"Order {order_number} is already cancelled, on {o['cancellation']['cancelled_on']} by "
+                             f"{o['cancellation']['cancelled_by']}")
+            if o["status"] == "awaiting_fraud_review":
+                raise refuse(f"Order {order_number} is waiting for a fraud review: its status is awaiting_fraud_review",
+                             "A person releases or holds it first.")
+            if o["status"] == "on_hold":
+                raise refuse(f"Order {order_number} is held after a fraud review: its status is on_hold",
+                             "The person who held it decides what follows.")
+            if o["status"] not in CANCEL_RULE["statuses"]:
+                raise refuse(f"Order {order_number} has the status {o['status']}, and an order can be cancelled only until it is "
+                             f"packed ({rule})", "An item can be returned once it has arrived.")
+            asked, until = moment(body.asked_at), cancel_until(o)
+            if asked[:10] > today():
+                raise does_not_fit(f"asked_at {asked} is after the retailer date, {today()}")
+            if asked < o["placed_at"]:
+                raise does_not_fit(f"asked_at {asked} is before the order was placed, {o['placed_at']}")
+            if asked > until:
+                raise refuse(f"The customer asked at {asked}, and order {order_number}, placed at {o['placed_at']}, could be "
+                             f"cancelled until {until}, {CANCEL_RULE['minutes']} minutes after it was placed ({rule})",
+                             "An item can be returned once it has arrived.")
+            refund = {"amount": o["total"], "for": "The whole order, cancelled", "approved_on": today(), "paid_on": None,
+                      "goods": o["goods_total"], "delivery_charge": o["delivery_charge"]}
+            o["status"] = "cancelled"
+            o["cancellation"] = who_and_when(st, "cancelled", body.cancelled_by, asked_at=asked, could_cancel_until=until,
+                                             reason=body.reason, note=body.note)
+            o["refunds"].append(refund)
+            o["payment"]["status"] = payment_status(o)
+            st.save()
+            return applied("cancelled", refund=dict(refund), order=without_scans(o))
 
     return app

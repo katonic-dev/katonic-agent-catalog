@@ -67,6 +67,15 @@ def test_dr_a_run_passes_the_checks_of_its_test(client, nid):
     assert saved["draft"]["rows"] == args["rows"] and all(len(r) == 5 for r in rows)
 
 
+def test_dr_a_notice_that_arrives_is_checked_from_the_arrivals_message(client):
+    for marks, proposal in ((["not affected", "affected"], "for the medical devices officer, affected devices to act on"),
+                            (["not affected", "not affected"], "for the medical devices officer, nothing held is affected"),
+                            (["affected", "cannot tell"], "for the medical devices officer, affected devices to act on")):
+        made = client.post("/admin/simulate/recall-notice", headers=H).json()
+        case, args, saved, reply = dr_run(client, made["message"])
+        assert case["id"] == made["item_id"] and [r["mark"] for r in args["rows"]] == marks and args["proposal"] == proposal
+
+
 def test_dr_the_summary_names_each_affected_device_the_action_asked_and_who_decides(client):
     *_, args, saved, reply = dr_run(client, message("RCL-7703"))
     lines = args["summary"].splitlines()

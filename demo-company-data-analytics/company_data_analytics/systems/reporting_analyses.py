@@ -150,7 +150,8 @@ def install(app, ctx: Ctx):
         return whole(analysis_or_404(analysis_id))
 
     draft_operations(app, st, path="/analyses/{analysis_id}/query-checks", id_name="analysis_id",
-                     id_example="DTAN-101", record_or_404=analysis_or_404, field="check_drafts", label="query_checks",
+                     id_example="DTAN-101", record_or_404=analysis_or_404, review_of=whole,
+                     field="check_drafts", label="query_checks",
                      what="analysis query check", list_op="list_query_checks", save_op="save_query_check",
                      for_whom="analyst", marks=MARKS, proposals=PROPOSALS, item_words="a rule of the check",
                      model_name="QueryCheck",

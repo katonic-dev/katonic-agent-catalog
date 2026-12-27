@@ -1,6 +1,6 @@
 ### Joiner requests
 
-A joiner request is what IT holds once HR's notice of a starter arrives: the starter, the hiring manager, any extras the hiring manager asked for, the account if one is made, the stock devices set aside, and any earlier account of the same person. The cases are JNR-6101 to JNR-6106, for the six people of the register who start after the company date. The accounts made so far, USR-3131, USR-3132 and USR-3135, and CNA-412, the earlier contractor account of Gawen Trebilcock, are in the directory beside the others. Joiner Access and Device Pack works here.
+A joiner request is what IT holds once HR's notice of a starter arrives: the starter, the hiring manager, any extras the hiring manager asked for, the account if one is made, the stock devices set aside, and any earlier account of the same person. The cases are JNR-6101 to JNR-6106, for the six people of the register who start after the company date. The accounts made so far, USR-3131, USR-3132 and USR-3135, and CNA-412, the earlier contractor account of Gawen Trebilcock, are in the directory beside the others. A request that arrives is HR's revised notice for one of these starters: it has no device set aside on it, and a device set aside on the starter's first request is theirs to issue. Joiner Access and Device Pack works here.
 
 `get_joiner_request_review` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_joiner_rules` gives the rules and the most working days before the start date an account may be made.
 

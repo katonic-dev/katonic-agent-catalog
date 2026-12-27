@@ -19,8 +19,8 @@ from typing import Any, Callable, Literal
 from fastapi import Path
 from pydantic import Field, create_model, model_validator
 
-from ..common import Ctx, ForgivingModel, _choices_of, listing, not_found, reg
-from .terminal_shared import clean_proposal, plural, received_only, standings_sentence
+from ..common import Ctx, _choices_of, listing, not_found, reg
+from .terminal_shared import DraftModel, clean_proposal, plural, received_only, standings_sentence
 
 
 @dataclass
@@ -61,7 +61,7 @@ def proposal_from(order: tuple, default: str, standings: list) -> str:
     return default
 
 
-class _Cleaned(ForgivingModel):
+class _Cleaned(DraftModel):
     """A mark or a proposal sent as written in a reply: with the word Proposal in front, a full stop, or in capitals."""
 
     @model_validator(mode="before")
@@ -88,7 +88,7 @@ def whole_of(s: CheckSpec, d: dict, rec: dict) -> dict:
         "standings_sentence": standings_sentence(rows),
         "cannot_tell_sentence": " ".join(silent) if silent else "The records and the rules give an answer for every row.",
         "proposal_the_rules_give": proposal_from(s.order, s.default, standings),
-        "note": f"The system decides nothing. {s.decides}",
+        "note": f"This read decides nothing. {s.decides}",
     }}
 
 
@@ -110,7 +110,7 @@ def register_check(app, ctx: Ctx, s: CheckSpec) -> None:
             "The first that applies: " + "; ".join(p for p, _ in s.order) + "; otherwise " + s.default
             + ". Send the words without the word Proposal in front."))),
         summary=(str, Field("", description="The few lines of summary. May be left empty.")),
-        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text.")))
+        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")))
 
     def d() -> dict:
         return st.data

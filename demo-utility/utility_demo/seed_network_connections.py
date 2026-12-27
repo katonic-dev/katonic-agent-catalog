@@ -3,7 +3,8 @@
 An application gives the applicant, the premises and its address, the load asked in kVA, the documents supplied, and the
 distribution transformer the network planner named to supply it. The system measures each checklist item: each document
 supplied or missing, the load against the transformer's headroom (rating less peak load), and whether the network model
-already holds a usage point at the address. Nothing here approves a connection or quotes a charge.
+already holds a usage point at the address. A named connections engineer decides on an application; nothing here quotes a
+charge.
 
 This module reads nothing from the network model when it is built, so the model can import it.
 """

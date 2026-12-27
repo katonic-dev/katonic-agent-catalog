@@ -938,3 +938,53 @@ def test_the_operations_of_the_document(client):
     # A note is its text or the version of a saved enrichment, one of the two: the operation refuses neither and both.
     note = doc["components"]["schemas"]["TicketNote"]
     assert note["required"] == ["added_by"] and {"text", "draft_version"} <= set(note["properties"])
+
+
+def test_a_time_sent_with_a_zone_is_read_as_the_time_it_writes(client):
+    """The operator keeps no zone. A time that ends in Z or in an offset is read as written, not refused and not a fault."""
+    r = client.get("/assurance/time-between", headers=H, params={"from_time": "2026-11-28T09:00Z", "to_time": "2026-11-28T10:00"})
+    assert r.status_code == 200 and r.json()["minutes"] == 60
+    assert client.get("/assurance/resources/RES-2001/alarms", headers=H, params={"around": "2026-11-28T09:00+02:00"}).status_code == 200
+    assert client.get("/assurance/time-between", headers=H, params={"from_time": "nine", "to_time": "2026-11-28T10:00"}).status_code == 422
+
+
+@pytest.mark.parametrize("first, second, minutes, hours", [
+    ("2026-11-28T09:00Z", "2026-11-28T10:00+05:00", -240, -4),
+    ("2026-11-28T10:00+05:00", "2026-11-28T09:00Z", 240, 4),
+    ("2026-11-28T09:00+02:00", "2026-11-28T10:00+02:00", 60, 1),
+    ("2026-11-28T09:00", "2026-11-28T10:00+05:00", 60, 1),
+])
+def test_the_zones_are_counted_in_when_both_times_carry_one(client, first, second, minutes, hours):
+    out = client.get("/assurance/time-between", headers=H, params={"from_time": first, "to_time": second}).json()
+    assert (out["minutes"], out["whole_hours"]) == (minutes, hours)
+
+
+def test_a_zone_sent_with_the_times_of_the_plain_alarm_read_is_left_out_and_the_read_says_so(client):
+    def read(zone):
+        return get(client, f"/assurance/alarms?object_id=RES-2021&from_time=2026-11-26T21:14{zone}&to_time=2026-11-26T21:14{zone}")
+    assert read("%2B05:00") == read("Z") == read("") and [a["id"] for a in read("")["items"]] == ["ALM-5031"]
+    params = client.get("/assurance/openapi.json", headers=H).json()["paths"]["/alarms"]["get"]["parameters"]
+    said = {p["name"]: p["description"] for p in params}
+    assert all("A zone sent with it is not used." in said[name] for name in ("from_time", "to_time"))
+
+
+def test_two_times_with_zones_come_back_with_them(client):
+    out = client.get("/assurance/time-between", headers=H, params={"from_time": "2026-11-28T09:00Z", "to_time": "2026-11-28T10:00+05:00"}).json()
+    assert (out["from_time"], out["to_time"]) == ("2026-11-28T09:00+00:00", "2026-11-28T10:00+05:00")
+    assert out["sentence"] == "From 28 Nov 2026 at 09:00 UTC to 28 Nov 2026 at 10:00 UTC+05:00: -240 minutes, -4 whole hours."
+
+
+def test_a_time_at_the_edge_of_the_calendar_is_no_fault(client):
+    ends = {"from_time": "0001-01-01T00:00+14:00", "to_time": "9999-12-31T23:59-12:00"}
+    assert client.get("/assurance/time-between", headers=H, params=ends).status_code == 200
+    for around in ("0001-01-01T00:00", "9999-12-31T23:59Z"):
+        r = client.get("/assurance/resources/RES-2001/alarms", headers=H, params={"around": around})
+        assert r.status_code == 422 and r.json()["detail"].endswith("Nothing was read.")
+
+
+def test_a_change_still_being_carried_out_did_not_end_before_the_ticket(client):
+    """CHG-9707 ran from 01:15 to 02:40 and TT-6745 was created at 01:24: no count of hours, and the sentence says so."""
+    items = get(client, "/assurance/tickets/TT-6745")["changes_carried_out_in_the_seven_days_before"]["items"]
+    done = next(c for c in items if c["id"] == "CHG-9707")
+    assert done["hours_before_the_ticket_was_created"] is None
+    assert "It had not ended when the ticket was created." in done["sentence"] and "-" not in done["sentence"].split("so the hours")[1]

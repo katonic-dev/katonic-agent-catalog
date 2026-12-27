@@ -71,3 +71,10 @@ def test_a_save_is_a_draft_and_changes_nothing_else(client):
     assert {k: v for k, v in after.items() if k != "drafts_on_file"} == {k: v for k, v in before.items() if k != "drafts_on_file"}
     listed = client.get("/records/interruptions/%s/checks" % "IRQ-7101", headers=H).json()
     assert listed["count"] == 1 and listed["items"][0]["drafted_by"] == "test"
+
+
+def test_every_interruption_starts_in_the_term_the_finance_system_holds(client, store):
+    for r in store.data["rc_interruption_requests"].values():
+        term = [t["term"] for t in store.data["fn_terms"] if t["first_day"] <= r["starts_on"] <= t["last_day"]]
+        assert term, r["id"]
+        assert f"starts in the {term[0]}," in review(client, r["id"])["measures"][3]["sentence"], r["id"]

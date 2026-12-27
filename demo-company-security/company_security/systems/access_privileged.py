@@ -9,7 +9,7 @@ from ..common import Ctx, listing, not_found, reg
 from ..seed_access_privileged import NEVER_USED_DAYS, UNUSED_DAYS
 from ..seed_common import days_between, long_date
 from ..seed_register import department_of, employee_of, named
-from .shared import draft_operations, join, measure, received_only, worked
+from .shared import draft_operations, join, measure, plural, received_only, worked
 
 MARKS = ("propose remove", "owner to confirm", "propose keep")
 PROPOSALS = ("for the role's owner, certify the review with the assignments marked propose remove taken away",
@@ -42,8 +42,8 @@ def install(app, ctx: Ctx):
         holder = named(d(), acc["employee_id"])
         allowed = [department_of(d(), x)["name"] for x in review["departments_allowed"]]
         head = f"{a['id']}: {acc['user_name']}"
-        used = (f"last used {long_date(a['last_used_on'])}, {days_between(a['last_used_on'], today())} days before the "
-                "review" if a["last_used_on"] else "never used")
+        used = (f"last used {long_date(a['last_used_on'])}, {plural(days_between(a['last_used_on'], today()), 'day')} "
+                "before the review" if a["last_used_on"] else "never used")
         title = f"{acc['user_name']}, {holder}" if acc["kind"] != "service" else f"{acc['user_name']}, owned by {holder}"
 
         def m(standing, sentence):
@@ -62,7 +62,7 @@ def install(app, ctx: Ctx):
                 return m("propose remove", f"{head}. Never used and assigned {age} days before, more than 30: propose "
                                            "remove.")
             limit = " Exactly 30 days is not more than 30." if age == NEVER_USED_DAYS else ""
-            return m("propose keep", f"{head}. Never used, but assigned only {age} days before.{limit} Propose keep.")
+            return m("propose keep", f"{head}. Never used, but assigned only {plural(age, 'day')} before.{limit} Propose keep.")
         idle = days_between(a["last_used_on"], today())
         if idle >= UNUSED_DAYS:
             limit = "exactly the 90 days at which an assignment counts as unused" if idle == UNUSED_DAYS else "90 days or more"

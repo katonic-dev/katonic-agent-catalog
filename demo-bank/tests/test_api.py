@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from openapi_spec_validator import validate
 
+from added_operations import added
 from bank import ibanutil
 from bank.app import create_app
 from bank.seed import build_all
@@ -85,8 +86,9 @@ def test_operations_have_clean_unique_ids_summaries_descriptions(client):
                 assert op["summary"].strip() and len(op["description"]) > 40, oid
                 for p in op.get("parameters", []):
                     assert p.get("description"), (oid, p["name"])
-    assert counts == {"core": 10, "cards": 7, "screening": 10, "aml": 10, "payments": 18, "lending": 17, "fraud": 10, "recon": 11,
-                      "news": 4}
+    named = {system: count - len(added(system)) for system, count in counts.items()}
+    assert named == {"core": 12, "cards": 7, "screening": 10, "aml": 10, "payments": 18, "lending": 17, "fraud": 10, "recon": 11,
+                     "news": 4}
     for forbidden in ("file_report", "submit_report", "file_sar"):
         assert forbidden not in seen
 

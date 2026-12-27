@@ -86,6 +86,7 @@ Three clauses say more than the term held, and only a reader finds it: CTR-4802 
 
 - The system measures CR-3, CR-5, CR-7, CR-8 and CR-9 and gives each as value, limit, `met` and a sentence. `met` is empty and `standing` is "cannot be told" when a figure is absent (CR-8 of CHG-9002). It measures nothing for CR-1, CR-2, CR-4 and CR-6 and says so: for those it gives the documents and the facts to read with.
 - The system does not compare a method of procedure with its request (CHG-9006) and does not judge whether a rollback plan is a plan (CHG-9002). That is the reading.
+- For CR-1 and CR-2 the read lists each id a numbered step names and the request does not. Where that equipment is at one end of a link the request names, it gives the link, and where it is at the end of more than one, the link the request names first: step 1 of CHG-9707-MOP names RES-2011, an end of both RES-2109 and RES-2110, and the read gives RES-2109.
 - For a request raised by a partner operator (CHG-9007) the system gives no measure at all.
 - No sentence the service returns holds a field name: a value never holds a name with an underscore, so an agent may quote any sentence as it stands.
 - A saved review or set of notices is not part of any read. `drafts_on_file` counts them, and `list_change_reviews` and `list_planned_work_notices` read them. A second save is version 2 and version 1 is kept.

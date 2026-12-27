@@ -17,8 +17,10 @@ def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The monitoring and backup system of the simulated company. It holds what is monitored on each configuration item "
         "and the maintenance windows with their next dates. Beside them it holds the records each agent reads, under "
-        "added_by_the_company with every rule measured. The saves are drafts for a named person: nothing here silences an "
-        "alert, starts a backup or restores anything."))
+        "added_by_the_company with every rule measured. The saves are drafts for a named person. A ticket is "
+        "opened from an alert only by an operation marked (change), in the name of a member of staff: "
+        "get_operations_authority_rules says who decides. No operation silences an alert, starts a backup or restores "
+        "anything."))
     st = ctx.store
 
     def d() -> dict:

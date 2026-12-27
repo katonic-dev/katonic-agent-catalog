@@ -100,6 +100,25 @@ def test_safety_another_safety_report_than_the_one_asked_for_stops(client):
     assert "The message names %s and the read is of %s." % (CASES[1], CASES[0]) in said
 
 
+@pytest.mark.parametrize("value, proposal", [
+    ("ASR-8102", "for the safety manager, a mandatory report to file"),
+    ("ASR-8103", "for the safety manager, a serious incident to notify"),
+    ("ASR-8104", "for the safety manager, an accident to notify")])
+def test_safety_a_report_filed_before_keeps_its_proposal_and_the_reply_says_it_was_filed(client, value, proposal):
+    """The proposal follows the marks, and a filing changes no mark: scenarios/engineering.md says so."""
+    _, before, _, _ = safety_run(client, message(value))
+    filing = {"draft_version": 1, "filed_by": "Ilse Marrant", "role": "safety manager"}
+    path = "/engineering/safety-reports/%s/authority-report" % value
+    assert client.post(path, json=filing, headers=H).status_code == 200
+    _, args, _, reply = safety_run(client, message(value))
+    assert args["proposal"] == before["proposal"] == proposal
+    assert [r["mark"] for r in args["rows"]] == [r["mark"] for r in before["rows"]]
+    said = "was filed with the authority on 30 Nov 2026 as AOF-8201"
+    assert said in reply.split("\n\n")[0] and said in rows_of(reply)[2][2]
+    again = client.post(path, json={**filing, "draft_version": 2}, headers=H)
+    assert again.status_code == 409 and "AOR-2" in again.json()["detail"]
+
+
 def test_safety_a_read_that_does_not_agree_with_itself_stops(client):
     s = step(AGENT)
     case = read(client, case_path(CASES[0]))

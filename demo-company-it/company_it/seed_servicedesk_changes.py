@@ -3,7 +3,9 @@ change rules IT-CK-1 to IT-CK-5.
 
 A change request names what is to change: its configuration items and so its services, when the work is planned, how
 long the service stops, how it is backed out, the risk the requester gave it and the approvals so far. The rules are
-ITP-15 of the IT policy. The maintenance windows are the operations system's (MW-1 to MW-4).
+ITP-15 of the IT policy. The maintenance windows are the operations system's (MW-1 to MW-4). CHG-7011 to CHG-7013 keep
+every rule but the approval, so a decision can be tried on them (systems/servicedesk_decisions.py). Those on the laptops
+are planned at midday, for the change requests that arrive take the evenings of the same window.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago, working_day_back
+from .seed_servicedesk import free_id
 
 RULES = [
     ("IT-CK-1", "The risk the matrix gives", "The risk given to the change is at least the risk the risk matrix gives it. "
@@ -50,7 +53,11 @@ TESTED = {"CHG-7001": ("on the spare core switch in the network lab", 4), "CHG-7
           "CHG-7005": ("on the file server's spare shelf in the lab", 3),
           "CHG-7006": ("in the test directory, with the payroll and HR system's test feed", 5),
           "CHG-7007": ("on the payroll and HR system's test instance", 4),
-          "CHG-7010": ("on the backup server's test client", 2)}
+          "CHG-7010": ("on the backup server's test client", 2),
+          "CHG-7011": ("on the laptops of the pilot ring", 2),
+          "CHG-7012": ("on the spare core switch in the network lab", 4),
+          "CHG-7013": ("on the laptops of the pilot ring", 1)}
+LAPTOP_BACK_OUT = "Withdraw the update in device management; the laptops go back at their next check-in."
 # why a change cannot be backed out, where it cannot
 NO_BACK_OUT = {"CHG-7006": "A schema extension cannot be taken back once it is made. The directory keeps the new fields, "
                            "empty, and nothing reads them until the payroll and HR system sends them."}
@@ -107,6 +114,18 @@ def change_records(today: date) -> list[dict]:
             at(today, -6, "02:30"), at(today, -6, "04:00"), False, 0, "Reinstall the earlier agent from the backup server.",
             15, "EMP-3604", "EMP-3604", [manager],
             "The backup agent on the Northgate file server is updated to the backup server's new version."),
+        chg("CHG-7011", "Laptop operating system update, second ring", ["CI-2020"], "normal", "low", at(today, -2, "12:15"),
+            at(today, -2, "13:05"), False, 0, LAPTOP_BACK_OUT, 30, "EMP-3615", "EMP-3615", [],
+            "The month's operating system update goes to the laptops of the second ring."),
+        chg("CHG-7012", "Core switch firmware update, second unit", ["CI-2002"], "normal", "high", at(today, -13, "02:00"),
+            at(today, -13, "06:00"), True, 20, "Load the earlier firmware from the switch's second slot and restart it.", 25,
+            "EMP-3605", "EMP-3605", [],
+            "The second unit of the head office core switch takes the firmware the first one has. The head office network "
+            "stops for about 20 minutes while the switch restarts."),
+        chg("CHG-7013", "Laptop operating system update, third ring", ["CI-2020"], "normal", "low", at(today, -4, "12:15"),
+            at(today, -4, "13:05"), False, 0, LAPTOP_BACK_OUT, 30, "EMP-3615", "EMP-3607", [],
+            "The month's operating system update goes to the laptops of the third ring, the last. The change manager asked "
+            "for it."),
     ]]
 
 
@@ -129,13 +148,13 @@ def counts(d: dict) -> dict:
 def _arrive(store, n: int):
     """A new change request: a laptop update for the pilot ring, in the daily window for end-user devices."""
     today = store.settings.company_today
-    cid = f"CHG-{7901 + n}"
+    cid = free_id(store, "CHG", 7901 + n)
     hour = 18 + (n // 4) % 4
     store.data["sd_changes"][cid] = {
         "id": cid, "title": "Laptop operating system update, pilot ring", "configuration_items": ["CI-2020"],
         "kind": "normal", "risk_as_given": "low", "planned_start": at(today, -(1 + n % 4), f"{hour}:00"),
         "planned_end": at(today, -(1 + n % 4), f"{hour}:50"), "service_stops": False, "outage_minutes": 0,
-        "back_out": "Withdraw the update in device management; the laptops go back at their next check-in.",
+        "back_out": LAPTOP_BACK_OUT,
         "back_out_minutes": 30, "no_back_out_reason": None, "implementer_id": "EMP-3615", "requested_by": "EMP-3615",
         "requested_on": at(today, 0, "09:10"),
         "approvals": [_approval("change manager", CHANGE_MANAGER, at(today, 0, "09:40"))],

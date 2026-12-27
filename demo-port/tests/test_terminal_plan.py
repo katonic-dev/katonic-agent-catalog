@@ -149,3 +149,11 @@ def test_today_or_an_empty_date_reads_the_operators_date(client):
     assert get(client, "/plans/30 Nov 2026")["added_by_the_operator"]["plan_read_sentence"].startswith("The plan read is PLAN-2026-11-30")
     assert get(client, "/plans/today/reviews")["plan_id"] == "PLAN-2026-11-30"
     assert "TOMORROW" in get(client, "/plans/tomorrow", 404)["detail"]
+
+
+def test_a_date_with_other_text_after_it_is_not_read_as_that_date(client):
+    for word in ("2026-11-30garbage", "20261130", "2026-W49-1", "2026-99-99", "PLAN-2026-11-30x", "2026-11-30Tx",
+                 "30 Novgarbage 2026"):
+        assert "2026-11-30." not in get(client, f"/plans/{word}", 404)["detail"], word
+    for word in ("2026-11-30T05:30", "2026-11-30T05:30:00Z", "2026-11-30T05:30:00+00:00", "30 Nov 2026", "30 November 2026"):
+        assert get(client, f"/plans/{word}")["id"] == "PLAN-2026-11-30", word

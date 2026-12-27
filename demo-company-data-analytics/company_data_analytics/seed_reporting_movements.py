@@ -9,9 +9,10 @@ each channel contributed, and the members that moved against the total. It state
 from __future__ import annotations
 
 from datetime import date
+from fractions import Fraction
 
 from .seed_common import at, period_of
-from .seed_reporting_questions import CHANNELS, ORDER_SIZE, REGIONS
+from .seed_reporting_questions import CHANNELS, REGIONS, rows_of
 
 RULES = [
     ("DT-KM-1", "Change", "The total change of the metric from the first month to the second, as a figure and a "
@@ -25,39 +26,55 @@ RULES = [
 FLAT = 0.005
 HALF = 0.5
 
-# metric, month back, (region, channel) -> multiplier on the month before it in the list (the first is the base)
-_REVENUE = {3: {}, 2: {("North", "key account"): 1.01, ("South", "key account"): 0.99},
-            1: {("North", "online"): 1.18, ("North", "trade"): 1.25, ("East", "key account"): 1.02,
-                ("West", "key account"): 1.05, ("South", "online"): 0.98}}
-_ORDERS_STEP = {2: {("North", "online"): 45, ("South", "trade"): 40, ("East", "online"): 15},
-                1: {("North", "online"): -240, ("South", "online"): -180, ("East", "online"): -120,
-                    ("West", "online"): -40, ("West", "trade"): 110}}
+# The last full month is the daily revenue table's own total. Each month before it is worked back by its size against the
+# month after it, and the difference is shared among a few cells by these weights: (region, channel) -> weight.
+_REVENUE_BACK = {2: (Fraction(391891575, 402901008), {("North", "online"): 609, ("North", "trade"): 564,
+                                                      ("West", "key account"): 191, ("East", "key account"): 97,
+                                                      ("South", "online"): -59}),
+                 3: (Fraction(391800000, 391891575), {("North", "key account"): 689700,
+                                                      ("South", "key account"): -598125})}
+_ORDERS_BACK = {2: (Fraction(20100, 19630), {("North", "online"): 240, ("South", "online"): 180,
+                                             ("East", "online"): 120, ("West", "online"): 40, ("West", "trade"): -110}),
+                3: (Fraction(200, 201), {("North", "online"): 45, ("South", "trade"): 40, ("East", "online"): 15})}
 
 
-def _base_revenue() -> dict:
-    return {(r, c): round(base * share * 30, 2) for r, base in REGIONS.items() for c, share in CHANNELS.items()}
-
-
-def _base_orders() -> dict:
-    cells = {(r, c): round(base * share * 30 / ORDER_SIZE[c]) for r, base in REGIONS.items()
-             for c, share in CHANNELS.items()}
-    cells[("West", "trade")] += 20000 - sum(cells.values())  # the first month holds exactly 20,000 orders
-    return cells
+def _worked_back(cells: dict, total: int, weights: dict) -> dict:
+    """The month before, holding `total`: the difference shared by the weights, in whole units, what rounding leaves on
+    the first of them."""
+    change, whole = total - sum(cells.values()), sum(weights.values())
+    parts = {k: round(Fraction(change * w, whole)) for k, w in weights.items()}
+    parts[next(iter(weights))] += change - sum(parts.values())
+    return {k: v + parts.get(k, 0) for k, v in cells.items()}
 
 
 def series(today: date) -> dict:
-    """metric -> month (YYYY-MM) -> (region, channel) -> value, for the three months before the company date's month."""
-    out = {"DTL-1": {}, "DTL-2": {}}
-    cells = _base_revenue()
-    for back in (3, 2, 1):
-        cells = {k: round(v * _REVENUE[back].get(k, 1.0), 2) for k, v in cells.items()}
-        out["DTL-1"][period_of(today, back)] = cells
-    cells = _base_orders()
-    out["DTL-2"][period_of(today, 3)] = dict(cells)
-    for back in (2, 1):
-        cells = {k: v + _ORDERS_STEP[back].get(k, 0) for k, v in cells.items()}
-        out["DTL-2"][period_of(today, back)] = dict(cells)
-    return out
+    """metric -> month (YYYY-MM) -> (region, channel) -> value, for the three months before the company date's month.
+    The last of them is the sum of the rows of DTT-14 sales.DailyRevenue."""
+    last = period_of(today, 1)
+    rows = [r for r in rows_of("DTT-14", today) if r["Day"][:7] == last]
+    revenue = {(r, c): 0 for r in REGIONS for c in CHANNELS}  # in cents
+    orders = dict(revenue)
+    for row in rows:
+        cell = (row["Region"], row["Channel"])
+        revenue[cell] += round(row["Revenue"] * 100)
+        orders[cell] += row["Orders"]
+    months = {"DTL-1": {1: revenue}, "DTL-2": {1: orders}}
+    for back in (2, 3):
+        size, weights = _REVENUE_BACK[back]
+        before = months["DTL-1"][back - 1]
+        months["DTL-1"][back] = _worked_back(before, round(sum(before.values()) * size), weights)
+        size, weights = _ORDERS_BACK[back]
+        before = months["DTL-2"][back - 1]
+        # a multiple of 201, so that the month before it is exactly 0.5% smaller on every company date
+        total = 201 * round(sum(before.values()) * size / 201) if back == 2 else round(sum(before.values()) * size)
+        months["DTL-2"][back] = _worked_back(before, total, weights)
+    return {"DTL-1": {period_of(today, b): {k: v / 100 for k, v in months["DTL-1"][b].items()} for b in (3, 2, 1)},
+            "DTL-2": {period_of(today, b): months["DTL-2"][b] for b in (3, 2, 1)}}
+
+
+def month_total(today: date, months_back: int) -> float:
+    """The net revenue of one month of the series, in USD."""
+    return round(sum(series(today)["DTL-1"][period_of(today, months_back)].values()), 2)
 
 
 STATUS = "asked, not answered"

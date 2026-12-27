@@ -98,13 +98,14 @@ def install(app, ctx: Ctx):
          "the day of the review; the facts the reply opens with (scan, table, why scanned, owner, columns scanned, "
          "scanned, privacy steward, status); and measures, one for each column in order, each with the column's name as "
          "the item, a title, a standing in the words of the marks (classified, not classified, no pattern), a sentence "
-         "with the pattern matched and what the classification register holds, and a source. The read changes "
+         "with the pattern matched and what the classification register holds, and a source. What the privacy steward "
+         "decided on a column is in column_decisions, once there is a decision. The read changes "
          "nothing. An id the system does not hold answers 404 with the id written out.")
     def get_field_scan_review(field_scan_id: str = sid_p):
         return whole(scan_or_404(field_scan_id))
 
     draft_operations(app, st, path="/field-scans/{field_scan_id}/check-lists", id_name="field_scan_id",
-                     id_example="DTPF-401", record_or_404=scan_or_404, field="field_drafts",
+                     id_example="DTPF-401", record_or_404=scan_or_404, review_of=whole, field="field_drafts",
                      label="field_check_lists", what="personal data field check", list_op="list_field_check_lists",
                      save_op="save_field_check_list", for_whom="privacy steward", marks=MARKS, proposals=PROPOSALS,
                      item_words="a column", model_name="FieldCheckList",

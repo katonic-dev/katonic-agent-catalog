@@ -56,7 +56,7 @@ From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held 
 
 Answered:
 
-- Company connected, dropping a column that a table, two dashboards and a model feature depend on
+- Company connected, dropping a column that a table, three dashboards and a model feature depend on
 - Company connected, renaming a column, which breaks a dashboard with no owner on file
 - Company connected, changing a column's type, which breaks the month-end table and dashboard
 - Company connected, dropping a column that no asset reads
@@ -76,7 +76,7 @@ Left out, and why:
 4. Click the step "Save the draft", pick `save_schema_impact_report` on the same connection, and put in the arguments of step 5 of the table above, one field per argument. Picking the tool may leave only `schema_change_id`, and a run with that alone is refused for want of the rows and the proposal. This tool writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it, as `changes` in [`../agent.yaml`](../agent.yaml) says.
 5. On the Test tab, type `DTS-601` in the form's field and press Run. A run saves a draft, and a second run saves the next version: no reset is needed. Then publish, and start it from Work Room, Automations.
 
-What a run should give, from [`../../../../demo-company-data-analytics/SCENARIOS.md`](../../../../demo-company-data-analytics/SCENARIOS.md) with the company started at `COMPANY_TODAY=2026-11-30`: DTS-601, DTT-14 breaks and DTB-1 breaks and DTM-1 breaks and DTB-5 breaks, "Proposal: for the change approver, weigh the change against the assets that break and their owners"; DTS-602, DTT-20 breaks and DTB-3 breaks and DTB-6 owner missing, "Proposal: for the change approver, an asset that breaks has no owner on file: name one before the change is approved"; DTS-603, DTT-16 breaks and DTB-4 breaks, "Proposal: for the change approver, weigh the change against the assets that break and their owners"; DTS-604, no asset breaks, "Proposal: for the change approver, no downstream asset reads the changed column".
+What a run should give, from [`../../../../demo-company-data-analytics/SCENARIOS.md`](../../../../demo-company-data-analytics/SCENARIOS.md) with the company started at `COMPANY_TODAY=2026-11-30`: DTS-601, DTT-14 breaks and DTB-1 breaks and DTM-1 breaks and DTB-5 breaks and DTB-8 breaks, "Proposal: for the change approver, weigh the change against the assets that break and their owners"; DTS-602, DTT-20 breaks and DTB-3 breaks and DTB-6 owner missing, "Proposal: for the change approver, an asset that breaks has no owner on file: name one before the change is approved"; DTS-603, DTT-16 breaks and DTB-4 breaks, "Proposal: for the change approver, weigh the change against the assets that break and their owners"; DTS-604, no asset breaks, "Proposal: for the change approver, no downstream asset reads the changed column".
 
 ## Limits
 

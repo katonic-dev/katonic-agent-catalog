@@ -46,7 +46,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated company's data and analytics systems at their starting data, started with `COMPANY_TODAY=2026-11-30`:
 
-- `DTLC-801`: Sales: customers built by a retired job, and a dashboard whose target read is not in the graph. Proposal: for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded.
+- `DTLC-801`: Sales: customers built by a retired job, and two dashboards whose target read is not in the graph. Proposal: for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded.
 - `DTLC-802`: Finance: month-end balances with no edge from the ledger entries. Proposal: for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded.
 - `DTLC-803`: Field service: visits to visit performance to two dashboards, all on file. Proposal: for the data steward, nothing to investigate: every critical table and dashboard traces back to source.
 - `DTLC-499`: the system holds no such lineage check. The run ends at the read with the system's own words, and nothing is saved.
