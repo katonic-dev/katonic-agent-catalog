@@ -8,7 +8,9 @@ from datetime import date
 from .config import SEED
 from .seed_base import (build_accounts, build_background_transactions, build_banks, build_customers,
                         finalise_balances)
+from . import seed_lend, seed_processing
 from .seed_aud import build_audit
+from .seed_authority import build_authority
 from .seed_aml_text import add_reader_alerts
 from .seed_crm import build_crm
 from .seed_deposits import build_deposits
@@ -66,7 +68,7 @@ def build_all(today: date) -> dict:
     finalise_balances(accounts, tb.rows, rng)
     add_fee_questions(today, accounts, tb)
     calls = build_calls(customers, today)
-    return {
+    data = {
         "banks": build_banks(), "customers": customers, "accounts": accounts, "transactions": tb.rows,
         "contacts": contacts, "loans": loans, "exposure": exposure, "cards": cards, "card_transactions": card_txns,
         "disputes": disputes, "card_replacements": {}, "watchlist": watchlist, "screening_alerts": scr_alerts,
@@ -90,5 +92,8 @@ def build_all(today: date) -> dict:
         **build_itops(today), **build_legacy(today), **build_funds(today, customers, accounts, tb.rows),
         **build_crm(today), **build_finance(today), **build_research(today), **build_rates(today),
         **build_deposits(today, accounts, tb.rows), **build_loan_servicing(today, loans, accounts, tb.rows),
-        **build_processing(today, cards, card_txns),
+        **build_processing(today, cards, card_txns), **build_authority(),
     }
+    for seed in (seed_lend, seed_processing):
+        seed.add_cases(today, data)
+    return data

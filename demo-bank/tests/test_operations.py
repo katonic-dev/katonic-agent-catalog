@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from openapi_spec_validator import validate
 
+from added_operations import added, added_count
 from bank.seed import build_all
 from bank.seed_aud import last_quarters, months_back
 from bank.seed_cmp import add_working_days, working_days_between
@@ -103,9 +104,9 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         counts[s] = len(ids)
         seen += ids
         if s in EXPECTED:
-            assert set(ids) == EXPECTED[s], s
-    assert counts["onboarding"] == 20 and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25
-    assert len(seen) == len(set(seen)) == 163
+            assert set(ids) == EXPECTED[s] | added(s), s
+    assert counts["onboarding"] == 20 + len(added("onboarding")) and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25 + len(added("audit"))
+    assert len(seen) == len(set(seen)) == 165 + added_count(OLD + NEW)
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]
@@ -775,6 +776,12 @@ def test_ctl_1_access_reviewed_quarterly_one_missing(client):
         assert full["signed_off_by"] and date.fromisoformat(full["completed_on"]) <= TODAY_D
     assert get(client, "/audit/access-reviews?system=payments-hub")["count"] == 3
     assert get(client, "/audit/access-reviews?quarter=2026-Q2")["count"] == 2
+    assert get(client, "/audit/access-reviews", params={"quarter": "2026-Q2, 2026-Q3"})["count"] == 6
+    assert get(client, "/audit/access-reviews?quarter=2024-Q1")["count"] == 0
+    assert get(client, "/audit/access-reviews", params={"quarter": " "})["count"] == 12
+    for wrong in ("garbage", "2026Q2", "2026-q2", "Q2 2026", "2026-Q5", "2026-Q0", "2026-06-30", "2026-Q2, Q3", ",", "2026-Q2\n2026-Q3"):
+        r = client.get("/audit/access-reviews", params={"quarter": wrong}, headers=H)
+        assert r.status_code == 422 and "for example 2026-Q2" in r.json()["detail"] and r.json()["detail"].endswith("Nothing was read."), wrong
     hit = get(client, "/audit/tickets", params={"text": "access review postponed"})["items"]
     assert len(hit) == 1 and "2026-Q2" in hit[0]["title"]
     assert "no review record" in " ".join(get(client, f"/audit/tickets/{hit[0]['ticket_id']}")["comments"]).lower()
@@ -1104,7 +1111,7 @@ def test_a_strong_watchlist_match_is_not_approved_here(client, store):
     saved = {"screening_result": {"screened_name": "Odalys Merrowby", "outcome": "strong_match"}, "recommendation": "refer_to_compliance"}
     post(client, "/onboarding/applications/ONB-1001/file", saved)
     post(client, "/onboarding/applications/ONB-1001/decision", {"decision": "approve", "decided_by": "A. Officer"}, status=409)
-    post(client, "/onboarding/applications/ONB-1001/file", {**saved, "screening_result": {"screened_name": "Odalys Merrowby", "outcome": "no_match"}})
+    post(client, "/onboarding/applications/ONB-1001/file", {"screening_result": {"screened_name": "Odalys Merrowby", "outcome": "no_match"}, "recommendation": "approve"})
     assert post(client, "/onboarding/applications/ONB-1001/decision", {"decision": "approve", "decided_by": "A. Officer"})["status"] == "approved"
     assert post(client, path, {"decision": "decline", "decided_by": "A. Officer"})["status"] == "declined"
 

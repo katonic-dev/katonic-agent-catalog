@@ -146,3 +146,19 @@ def test_a_time_no_clock_holds_is_refused(client):
         assert r.status_code == 422 and r.json()["detail"].split(". ")[-1].startswith("Nothing was "), (path, r.text)
     early = client.get("/itops/changes/search", headers=H, params={"date_to": "0001-01-01", "hours": 24})
     assert early.status_code == 200 and early.json()["count"] == 0
+
+
+@pytest.mark.parametrize("blank", ["", *BLANKS])
+def test_the_subject_of_a_screening_and_an_owner_in_a_file_have_a_name_that_can_be_read(client, blank):
+    file = {"screening_result": {"screened_name": "Larkfield Marine Services Ltd", "outcome": "no_match"}, "recommendation": "ask_applicant",
+            "ownership_chain": [{"owner": "Corwin Ashdown", "owner_type": "person", "percent": 40}]}
+    subject = "/news/screenings"
+    screening = {"subject_name": "Valdis Orrenmoor", "findings": [], "conclusion": "Nothing was found."}
+    for path, body, bad in (("/onboarding/applications/ONB-1005/file", file, {**file, "ownership_chain": [{**file["ownership_chain"][0], "owner": blank}]}),
+                            (subject, screening, {**screening, "subject_name": blank})):
+        r = client.post(path, json=bad, headers=H)
+        assert r.status_code == 422 and r.json()["applied"] is False, path
+        assert not blank or "name of a person or a company" in r.json()["detail"], r.text
+        assert client.get("/admin/changes", headers=H).json()["record_sets"] == {}
+    for path, body in (("/onboarding/applications/ONB-1005/file", file), (subject, screening)):
+        assert client.post(path, json=body, headers=H).status_code == 200, path

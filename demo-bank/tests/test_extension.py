@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from openapi_spec_validator import validate
 
+from added_operations import added, added_count
 from bank.seed import build_all
 from conftest import H, KEY, TODAY
 
@@ -69,11 +70,11 @@ def test_operation_ids_per_new_system_and_total(client):
         ids = [op["operationId"] for item in doc["paths"].values() for op in item.values()]
         seen += ids
         if s in expected:
-            assert set(ids) == expected[s], s
+            assert set(ids) == expected[s] | added(s), s
             for item in doc["paths"].values():
                 for op in item.values():
                     assert op["description"].strip() and len(op["description"]) > 60
-    assert len(seen) == len(set(seen)) == 97
+    assert len(seen) == len(set(seen)) == 99 + added_count(["core", "cards", "screening", "aml", "payments", "lending", *NEW])
 
 
 def test_landing_page_lists_new_systems_and_the_regulator(client):
@@ -284,7 +285,7 @@ def test_recon_list_filters_and_rules(client):
     assert openb["count"] == 10 and openb["items"][0]["age_days"] >= openb["items"][-1]["age_days"]
     assert [x["break_id"] for x in get(client, "/recon/breaks?status=resolved")["items"]] == ["BRK-3901"]
     assert {x["break_id"] for x in get(client, "/recon/breaks?account=NOS-QNMK-01")["items"]} == {"BRK-4002", "BRK-4005", "BRK-4008"}
-    assert len({get(client, f"/recon/rules/RECON-RULE-00{n}")["rule_id"] for n in range(1, 6)}) == 5
+    assert len({get(client, f"/recon/rules/RECON-RULE-00{n}")["rule_id"] for n in range(1, 7)}) == 6
     assert client.get("/recon/rules/RECON-RULE-099", headers=H).status_code == 404
     assert client.get("/recon/breaks/BRK-0", headers=H).status_code == 404
 
@@ -638,8 +639,7 @@ def test_an_entry_settles_one_break_only(client, store):
     assert store.data["recon_ledger"]["LED-7101"]["matched_with"] == ["STM-8101"]
     late = reversal()
     post(client, "/recon/breaks/BRK-4004/proposal", late)
-    post(client, "/recon/breaks/BRK-4007/proposal", proposal(matched_entry_ids=["LED-7402"]))
-    post(client, "/recon/breaks/BRK-4007/post", {"approved_by": "P"})
+    store.data["recon_ledger"]["LED-7402"].update(status="matched", matched_with=["STM-8701"])  # settled by another break since
     for path, body in (("proposal", late), ("post", {"approved_by": "P"})):
         r = post(client, "/recon/breaks/BRK-4004/" + path, body, status=409)
         assert r["detail"] == "Entry LED-7402 is already matched with STM-8701. Nothing was changed."
