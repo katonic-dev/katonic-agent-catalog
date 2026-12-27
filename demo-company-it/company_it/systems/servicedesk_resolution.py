@@ -1,5 +1,5 @@
-"""Service desk, the resolution part: the resolution rules IT-RS-1 to IT-RS-4 and the resolved tickets whose
-resolution note is still to be written.
+"""Service desk, the resolution part: the resolution rules IT-RS-1 to IT-RS-4 and the resolved tickets a
+resolution note is written for.
 
 Two reads serve Resolution Notes. The question gives a resolved ticket's own words and its work notes, numbered, and
 asks for the cause, the fix and the confirmation, each to be picked as one work note. The review takes the model's
@@ -135,8 +135,8 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/resolved-tickets/{ticket_id}/resolution-question", "get_resolution_question",
          "Get the resolution question of one resolved ticket",
-         "Read one resolved ticket whose resolution note is still to be written, in one call, with the question of its "
-         "note. First the ticket as held: its title and description, its priority, when it was opened and resolved, and "
+         "Read one resolved ticket of those a resolution note is written for, in one call, with the question of its "
+         "note. A ticket closed with its note answers too, with the note under resolution_note. First the ticket as held: its title and description, its priority, when it was opened and resolved, and "
          "its work notes, each with its number, time, author and words. Then, under added_by_the_company: the day of the "
          "review and the question: the ticket's id, title and description, and three items (cause, fix, confirmed), each "
          "with what is asked and the closed list of the ticket's work notes by number, each with its words. The question "

@@ -1,12 +1,12 @@
 """Seed of the access review part of the identity system: the access review rules IT-RV-1 to IT-RV-6, the access reviews
-UAR-6401 to UAR-6406 of this quarter, one for each sensitive or privileged group under review, and the accounts, group
+UAR-6401 to UAR-6407 of this quarter, one for each sensitive or privileged group under review, and the accounts, group
 memberships and approved access requests that the reviews find beyond the base.
 
 An access review is what the identity system opens each quarter for one sensitive or privileged group of a business
 system: the group, its business system and owner, the quarter, the day it opened and the day it is due. The accounts
 that hold the group are the directory's own, read when the review is read. The additions here are three admin accounts,
-one service account, six memberships and the five approved access requests behind some of them. The rules are ITP-11
-and ITP-6 of the IT policy.
+one service account, the memberships below and the approved access requests behind some of them. The rules are ITP-11
+and ITP-6 of the IT policy. UAR-6407 is the review the change of the decisions part is tried on.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ WORKING_DAYS_TO_ANSWER = 15
 
 # review, group, opened working days before the company date
 REVIEWS = [("UAR-6401", "GRP-61", 3), ("UAR-6402", "GRP-60", 3), ("UAR-6403", "GRP-64", 3), ("UAR-6404", "GRP-43", 3),
-           ("UAR-6405", "GRP-49", 3), ("UAR-6406", "GRP-42", 3)]
+           ("UAR-6405", "GRP-49", 3), ("UAR-6406", "GRP-42", 3), ("UAR-6407", "GRP-63", 3)]
 
 # admin account, holder, made days ago, last sign-in (days ago, clock)
 ADMIN_ACCOUNTS = [("ADM-3608", "EMP-3608", 400, (90, "14:20")), ("ADM-3616", "EMP-3616", 300, (89, "22:40")),
@@ -68,6 +68,7 @@ MEMBERSHIPS = [
     ("MBR-19003", "ADM-3017", "GRP-64", 700, "ARQ-5103"), ("MBR-19004", "ADM-3605", "GRP-64", 519, "ARQ-5104"),
     ("MBR-19005", "ADM-3606", "GRP-64", 45, None), ("MBR-19006", "SVA-403", "GRP-43", 840, None),
     ("MBR-19007", "USR-3214", "GRP-49", 259, "ARQ-5105"), ("MBR-19008", "USR-3260", "GRP-49", 329, "ARQ-5106"),
+    ("MBR-19050", "ADM-3604", "GRP-63", 45, None),
 ]
 
 
