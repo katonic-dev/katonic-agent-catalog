@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from company_risk_compliance.app import create_app
 from company_risk_compliance.seed import build_all
 from company_risk_compliance.seed_audit_workpapers import WORKPAPERS
-from conftest import H, TODAY, make_env
+from conftest import H, TODAY, long_row, make_env, took
 
 CLOSED, SIGNED = " Nothing was closed.", " Nothing was signed."
 STEPS = ("objective", "procedure", "sample", "evidence", "conclusion")
@@ -26,12 +26,13 @@ def get(client, path, **params):
     return r.json()
 
 
-def save(client, path, form, measures, marks=None, says=None):
+def save(client, path, form, measures, marks=None, says=None, sources=None):
     """Save a draft with one row for each measure, marked as measured or as `marks` says, in the measure's sentence or in the
-    words of `says`. Gives its version."""
+    words of `says`, with the measure's source or the one `sources` gives. Gives its version."""
     doc = client.get("/audit/openapi.json").json()
     proposal = doc["components"]["schemas"][form]["properties"]["proposal"]["enum"][0]
-    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": (says or {}).get(m["item"], m["sentence"]), "source": m["source"],
+    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": (says or {}).get(m["item"], m["sentence"]),
+             "source": (sources or {}).get(m["item"], m["source"]),
              "mark": (marks or {}).get(m["item"], m["standing"])} for m in measures]
     r = client.post("/audit" + path, headers=H, json={"rows": rows, "proposal": proposal})
     assert r.status_code == 200, r.text
@@ -49,10 +50,10 @@ def picks_of(client, wid, **other):
     return list({**picks, **other}.values())
 
 
-def notes(client, wid, picks, says=None, **marks):
+def notes(client, wid, picks, says=None, sources=None, **marks):
     review = get(client, f"/audit-workpapers/{wid}/review", answer=json.dumps({"picks": picks}))
     return save(client, f"/audit-workpapers/{wid}/notes", "WorkpaperReviewNotes", review["added_by_the_company"]["measures"],
-                {k.replace("_", "-"): v for k, v in marks.items()}, says)
+                {k.replace("_", "-"): v for k, v in marks.items()}, says, sources)
 
 
 def decide(client, rid, who, decision, version=1, **more):
@@ -246,6 +247,27 @@ def test_the_words_the_notes_quote_stand_in_the_passage(client, store):
     assert 'quotes "all 25 were tested", and W3 does not hold those words.' in refused(
         store, sign, client, "RXWR-9608", "EMP-3694", "send back", short, version, reason="One more leaver is to be tested.")
     applied(sign(client, "RXWR-9606", "EMP-3694", "sign off", picks, notes(client, "RXWR-9606", picks)))
+
+
+def test_a_true_row_is_taken_in_every_form_of_its_source_and_with_a_short_figure(app):
+    figure = 'W3: "Sample: 25 shifts picked at random.", so "25" were tested.'
+    for says, source in ((None, "W3 of RXWR-9606"), (None, "RXWR-9606 W3."), (None, "RXWR-9606 (W3)"), (None, "RXWR-9606 W3, sample"),
+                         (None, "RXWR-9606"), ({"RX-WR-3": figure}, "RXWR-9606 W3")):
+        client, store = TestClient(app), app.state.ctx.store
+        picks = picks_of(client, "RXWR-9606")
+        for text, why in (('W3: "nothing of the kind"', 'quotes "nothing of the kind", and W3 does not hold those words.'),
+                          ('W3: "25 shifts", so "24" were tested.', 'quotes "24", and W3 does not hold those words.'),
+                          ('W3: "25".', 'quotes "25", and the words of a pick hold three letters or figures or more.')):
+            version = notes(client, "RXWR-9606", picks, {"RX-WR-3": text}, {"RX-WR-3": source})
+            assert why in refused(store, sign, client, "RXWR-9606", "EMP-3694", "sign off", picks, version)
+        applied(sign(client, "RXWR-9606", "EMP-3694", "sign off", picks, notes(client, "RXWR-9606", picks, says, {"RX-WR-3": source})))
+        assert client.post("/admin/reset/audit", headers=H).status_code == 200
+
+
+def test_a_long_row_of_quotation_marks_does_not_hold_up_a_sign_off(client, store):
+    picks = picks_of(client, "RXWR-9606")
+    version = notes(client, "RXWR-9606", picks, {"RX-WR-2": long_row("W2")})
+    assert took(refused, store, sign, client, "RXWR-9606", "EMP-3694", "sign off", picks, version) < 5
 
 
 def test_a_pick_of_the_wrong_passage_does_not_hide_a_fault(client, store):

@@ -13,7 +13,7 @@ from company_risk_compliance.app import create_app
 from company_risk_compliance.seed import build_all
 from company_risk_compliance.seed_thirdparty_diligence import file_record
 from company_risk_compliance.systems import thirdparty_diligence, thirdparty_intake
-from conftest import H, TODAY, make_env
+from conftest import H, TODAY, long_row, make_env, took
 
 START = build_all(date.fromisoformat(TODAY))
 SENT = {**H, "Content-Type": "application/json"}
@@ -42,10 +42,11 @@ def standings(case: dict) -> dict:
     return case["added_by_the_company"]["standing_by_item"]
 
 
-def save(client, path, case, proposal, says=None, **marks) -> int:
-    """Save the draft an agent saves, one row for each measure, and give its version. `marks` changes the mark of a row and
-    `says` its words."""
-    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": (says or {}).get(m["item"], m["sentence"]), "source": m["source"],
+def save(client, path, case, proposal, says=None, sources=None, **marks) -> int:
+    """Save the draft an agent saves, one row for each measure, and give its version. `marks` changes the mark of a row,
+    `says` its words and `sources` its source."""
+    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": (says or {}).get(m["item"], m["sentence"]),
+             "source": (sources or {}).get(m["item"], m["source"]),
              "mark": marks.get(m["item"].replace("-", "_"), m["standing"])} for m in case["added_by_the_company"]["measures"]]
     r = client.post(path, headers=H, json={"rows": rows, "proposal": proposal, "drafted_by": "the test"})
     assert r.status_code == 200, r.text
@@ -433,6 +434,19 @@ def test_the_words_a_summary_quotes_stand_in_the_document(client, store):
                 refused(client, store, FILE % fid, rate(store, fid, by, rating, version), 409, END_FILE,
                         f'quotes "{false}", and {label} does not hold those words.')
         assert call(client, FILE % fid, rate(store, fid, by, "satisfactory with actions", draft_file(client, store, fid)))[0] == 200
+
+
+@pytest.mark.parametrize("source", ["D2 of RXG-9106", "RXG-9106 D2.", "RXG-9106 (D2)", "RXG-9106 D2, accounts", "RXG-9106"])
+def test_a_true_row_is_taken_in_every_form_of_its_source_and_with_a_short_figure(client, store, source):
+    says = {"RX-DD-2": 'D2: "revenue of USD 5.1 million", which is above "5.1".'}
+    version = draft_file(client, store, "RXG-9106", says=says, sources={"RX-DD-2": source})
+    assert call(client, FILE % "RXG-9106", rate(store, "RXG-9106", "EMP-3689", version=version))[0] == 200
+
+
+def test_a_long_row_of_quotation_marks_does_not_hold_up_a_rating(client, store):
+    version = draft_file(client, store, "RXG-9106", says={"RX-DD-2": long_row("D2")})
+    assert took(refused, client, store, FILE % "RXG-9106", rate(store, "RXG-9106", "EMP-3689", version=version), 409, END_FILE,
+                "quotes no words of D2") < 5
 
 
 # ------------------------------------------------------------------ the chain, and both changes

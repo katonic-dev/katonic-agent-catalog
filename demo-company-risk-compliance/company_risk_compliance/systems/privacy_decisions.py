@@ -82,7 +82,7 @@ def install(app, ctx: Ctx):
         so a row of those two may quote none."""
         words = {p["label"]: p["text"] for p in r["passages"]}
         rests_on_the_picks(draft, measures, list(words), UNCONCLUDED)
-        quotes_hold(draft, words, UNCONCLUDED, not_shown, may=WEIGHED)
+        quotes_hold(draft, words, UNCONCLUDED, not_shown, may=WEIGHED, measures=measures)
 
     @reg(app, "post", "/impact-assessments/{assessment_id}/conclusion", "conclude_impact_assessment",
          "Conclude a data protection impact assessment (change)",
@@ -98,7 +98,7 @@ def install(app, ctx: Ctx):
                         "of the data protection officer decides (RX-AU-61, RX-AU-1)",
                         "the assessment has no saved draft with that version, a mark of the draft differs from what the picks "
                         "and the records show, a row rests on another passage than the pick or quotes words its passage does "
-                        "not hold, or a row marked proposed quotes no words",
+                        "not hold, or a row marked proposed quotes no run of three letters or figures or more",
                         "the project is to go ahead and a section has no source: an open question, or a pick that does not "
                         "show it (RX-DP-1 to RX-DP-4)",
                         "the project is to go ahead with no condition and it uses special category data (RX-DP-2) or the data "
