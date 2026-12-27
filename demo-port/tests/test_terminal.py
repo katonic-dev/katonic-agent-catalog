@@ -5,7 +5,9 @@ import re
 from datetime import date
 from pathlib import Path
 
+from port_demo.events import KINDS
 from port_demo.seed import build_all
+from port_demo.seed_registry import read_container_number
 from conftest import H, TODAY
 
 TODAY_D = date.fromisoformat(TODAY)
@@ -209,6 +211,27 @@ def test_the_three_arrivals_rotate_their_templates(client, store):
     assert review("DND-5371")["readings"][0]["total"] == 160.0
     client.post("/admin/reset/terminal", headers=H)
     assert store.data == build_all(TODAY_D) and store.simulated == {}
+
+
+def test_any_number_of_arrivals_of_every_kind_comes_in(client, store):
+    """Forty of each kind with no reset: every container of a dispute and of a declaration has a number of its own that can
+    be read, and each template gives the answer it gives the first time."""
+    boxes, answers = [], {}
+    for n in range(40):
+        for kind in KINDS:
+            made = client.post(f"/admin/simulate/{kind}", headers=H)
+            assert made.status_code == 200, (kind, n + 1)
+            if kind not in ("dd-dispute", "dg-declaration"):
+                continue
+            i, dispute = made.json()["item_id"], kind == "dd-dispute"
+            x = get(client, f"/dispute-cases/{i}/review" if dispute else f"/dangerous-goods-declarations/{i}/check")
+            boxes.append(x["containers"][0] if dispute else x["container"])
+            answers.setdefault((kind, n % (2 if dispute else 3)), set()).add(x["added_by_the_operator"]["proposal_the_rules_give"])
+    assert {"DND-5400", "DND-5409"} <= set(store.data["tm_dispute_cases"]) and "DGD-5309" in store.data["tm_dg_declarations"]
+    assert len(set(boxes)) == 80 and all(read_container_number(b)["check_digit_right"] is True for b in boxes)
+    assert all(get(client, f"/containers/{b}")["id"] == b for b in boxes)
+    assert "ILVU 400791 9" not in boxes  # it is on the manifest of VC-5172, with no declaration
+    assert all(len(found) == 1 for found in answers.values()), answers
 
 
 def values(node):

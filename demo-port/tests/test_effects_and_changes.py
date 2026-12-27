@@ -3,11 +3,13 @@
 import asyncio
 import importlib
 import json
+from typing import get_args
 
 import httpx
 import pytest
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
+from pydantic import ValidationError
 
 import conftest
 from conftest import ALL_SYSTEMS, H, KEY
@@ -122,3 +124,40 @@ def test_an_arrival_shows_in_the_changes_and_putting_its_system_back_clears_it(c
     client.post(f"/admin/reset/{events.SYSTEM_OF[kind]}", headers=H)
     after = changes(client)
     assert after["changed"] is False and after["record_sets"] == {} and after["arrivals"] == {}
+
+
+# ------------------------------------------------------------ what a draft may not leave blank
+
+NOTHING_TO_SEE = ("   ", "\t", "\u00a0", "\u200b", "\u3164", "\u115f")
+
+
+def bodies_of_drafts(client, system):
+    """The body model of each operation of a system that saves a draft."""
+    mounted = next(r.app for r in client.app.routes if getattr(r, "path", "") == f"/{system}")
+    return [(r.operation_id, r.body_field.field_info.annotation) for r in mounted.routes
+            if (getattr(r, "summary", None) or "").endswith("(draft)")]
+
+
+def a_value(field):
+    """A value the field takes: the first of its fixed words, or a plain text."""
+    words = get_args(field.annotation)
+    return words[0] if words else "a text"
+
+
+def test_no_draft_takes_a_blank_text_and_a_blank_writer_is_agent(client):
+    """Every body of a saved draft: a needed text with nothing to see in it is refused, a blank writer is read as agent."""
+    saves = 0
+    for system in ALL_SYSTEMS:
+        for name_of_save, body in bodies_of_drafts(client, system):
+            saves += 1
+            row = body.model_fields["rows"].annotation.__args__[0]
+            good_row = {n: a_value(f) for n, f in row.model_fields.items()}
+            good = {n: [good_row] if n == "rows" else a_value(f) for n, f in body.model_fields.items()}
+            for blank in NOTHING_TO_SEE:
+                assert body(**{**good, "drafted_by": blank}).drafted_by == "agent", name_of_save
+                for name, field in row.model_fields.items():
+                    if field.is_required():
+                        with pytest.raises(ValidationError):
+                            body(**{**good, "rows": [{**good_row, name: blank}]})
+            assert body(**{**good, "drafted_by": "Mara Test"}).drafted_by == "Mara Test"
+    assert saves == 17

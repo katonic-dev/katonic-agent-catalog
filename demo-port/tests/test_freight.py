@@ -453,6 +453,40 @@ def test_a_day_check_is_a_draft(client, store):
     assert get(client, "/driver-checks/saved")["count"] == 0
 
 
+def test_a_triage_is_refused_on_a_shipment_with_no_exception(client, store):
+    body = {"rows": [{"point": "kind and evidence", "what_the_records_show": "nothing raised", "rule": "EX-1", "mark": "recorded"}],
+            "proposal": "for the claims team, a claim to open"}
+    refused = post(client, "/shipments/SHP-7150/exception-triages", body, 409)
+    assert refused["detail"] == "No exception is raised on SHP-7150: there is nothing to triage. Nothing was saved."
+    assert "triage_drafts" not in store.data["fr_shipments"]["SHP-7150"]
+
+
+def test_one_pallet_short_is_written_in_the_singular(client):
+    assert "21 pallets counted" in str(triage(client, "SHP-7112")) and ", 1 pallet short." in str(triage(client, "SHP-7112"))
+    assert "4 pallets short" in str(triage(client, "SHP-7103"))
+
+
+def test_a_contract_is_read_by_the_party_id_or_its_own_id_only(client):
+    for path in ("/carrier-contracts/VEH-1129", "/carrier-contracts/CTR-1129", "/customer-contracts/XYZ-1170",
+                 "/customer-contracts/CCN-1170"):
+        assert path.rsplit("/", 1)[1] in get(client, path, 404)["detail"]
+    for path in ("/carrier-contracts/PTY-1129", "/carrier-contracts/CCN-1129", "/customer-contracts/PTY-1170",
+                 "/customer-contracts/CTR-1170"):
+        assert get(client, path)["id"][4:] == path[-4:]
+
+
+def test_a_day_with_other_text_after_it_is_not_read_as_that_day(client):
+    for word in ("2026-11-30garbage", "20261130", "2026-W49-1"):
+        assert "cannot read it as a date" in get(client, f"/driver-checks?check_date={word}", 404)["detail"], word
+        assert get(client, f"/duty-records?day={word}")["count"] == 0, word
+
+
+def test_the_example_of_a_duty_record_is_one_that_is_held(client, store):
+    doc = client.get("/freight/openapi.json").json()
+    words = doc["paths"]["/duty-records/{duty_id}"]["get"]["parameters"][0]["description"]
+    assert re.search(r"for example (\S+)\.", words)[1] in store.data["fr_duty_records"]
+
+
 # ------------------------------------------------------------------ arrivals, another date and the scenarios
 def test_the_arrivals(client, store):
     first = client.post("/admin/simulate/shipment-exception", headers=H).json()

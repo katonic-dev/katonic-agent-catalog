@@ -41,6 +41,11 @@ def contract_of(d: dict, party_id: str | None) -> dict | None:
     return d.get("fr_customer_contracts", {}).get(contract_id(party_id or "PTY-0000"))
 
 
+def unit_for(count: int, unit: str) -> str:
+    """The unit as written beside a count: pallets, and pallet for one."""
+    return unit if count != 1 else unit[:-2] if unit.endswith("xes") else unit.removesuffix("s")
+
+
 def actual(s: dict, *kinds: str) -> list[dict]:
     return [e for e in s.get("events", []) if e.get("classifier") == "actual" and e.get("event") in kinds]
 

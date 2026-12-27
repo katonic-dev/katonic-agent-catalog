@@ -15,12 +15,12 @@ from typing import Literal
 from fastapi import Path
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_registry import QUAY_CRANES, location_of, named
 from ..seed_terminal_dg import CLASS_TABLE, distance_between
 from ..seed_terminal_plan import THRESHOLD
-from .terminal_shared import (at_text, clean_proposal, hours, join, measure, plural, received_only,
+from .terminal_shared import (DraftModel, at_text, clean_proposal, hours, join, measure, plural, received_only,
                               standings_sentence, window_text)
 
 DRAFTS = {"review_drafts": "berth_and_yard_plan_reviews"}
@@ -36,7 +36,7 @@ PROPOSAL = Literal["for the terminal planning manager, nothing to act on",
                    "for the terminal planning manager, a record to settle first"]
 
 
-class PlanRow(ForgivingModel):
+class PlanRow(DraftModel):
     item: str = Field(..., min_length=1, description=(
         "The item: a berth (BER-31), the crane split, a yard block (BLK-A1), the reefer plugs, or a dangerous goods block "
         "(BLK-D2). Never a hyphen."))
@@ -52,7 +52,7 @@ class PlanRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class PlanReview(ForgivingModel):
+class PlanReview(DraftModel):
     rows: list[PlanRow] = Field(..., min_length=1, description=(
         "One row for each berth, one for the crane split, one for each block PL-3 names, one for the reefer plugs, and one for "
         "each dangerous goods pair the system gives a row."))
@@ -63,7 +63,7 @@ class PlanReview(ForgivingModel):
         "yard findings to act on (a PL-3 or PL-4 finding); for the terminal planning manager, nothing to act on. Send the words "
         "without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the terminal planning manager. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod
