@@ -10,9 +10,11 @@ each agent is a draft kept with its author, a time and a version number; it chan
 
 import importlib
 import pkgutil
+import re
+import unicodedata
 from typing import Callable, Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import Field, create_model, field_validator
 
 from ..common import ForgivingModel, listing, reg
@@ -35,6 +37,25 @@ def join(items) -> str:
 
 def plural(n: int, one: str, many: str | None = None) -> str:
     return f"{n} {one if n == 1 else (many or one + 's')}"
+
+
+def visible(text) -> bool:
+    """Whether a reader sees anything in the text. Spaces, control and format characters, marks with no letter under them
+    and the letters that print as a blank (the Hangul fillers and the empty Braille cell) show nothing."""
+    return any(unicodedata.category(c)[0] in "LNPS" and c not in "\u115f\u1160\u2800\u3164\uffa0" for c in str(text))
+
+
+HALF_A_PAIR = re.compile("[\ud800-\udfff]")  # a character outside the basic plane sent as its two halves is read as one
+
+
+def writable(value):
+    """The value with every half of a character pair in its texts shown as the replacement character, U+FFFD. JSON can
+    hold such a half, as \\ud800, and UTF-8 cannot, so an answer that held one could not be sent."""
+    if isinstance(value, str):
+        return HALF_A_PAIR.sub("\ufffd", value)
+    if isinstance(value, dict):
+        return {k: writable(v) for k, v in value.items()}
+    return [writable(v) for v in value] if isinstance(value, list) else value
 
 
 def clean_choice(value, choices):
@@ -89,25 +110,55 @@ def draft_models(name: str, marks: tuple, proposals: tuple, item_words: str):
     def _proposal(cls, value):
         return clean_choice(value, proposals)
 
+    def _shown(cls, value):
+        if value and not visible(value):
+            raise ValueError("the text is blank, with no visible character. Nothing was saved.")
+        return value
+
+    def _whole(cls, value):
+        if isinstance(value, str) and HALF_A_PAIR.search(value):
+            raise ValueError("the text holds half of a character pair, which cannot be written. Nothing was saved.")
+        return value
+
     row = create_model(
         f"{name}Row", __base__=ForgivingModel,
-        __validators__={"_mark_as_written": field_validator("mark", mode="before")(classmethod(_mark))},
+        __validators__={"_mark_as_written": field_validator("mark", mode="before")(classmethod(_mark)),
+                        "_text_is_shown": field_validator("item", "what_the_records_show", "source")(classmethod(_shown)),
+                        "_text_is_whole": field_validator("item", "what_the_records_show", "source", "mark",
+                                                          mode="before")(classmethod(_whole))},
         item=(str, Field(..., min_length=1, description=f"What the row is about: {item_words}, by its id and title.")),
         what_the_records_show=(str, Field(..., min_length=1, description="What the records show for the row, in one line, "
                                                                           "with the figures and dates as the system gave them.")),
-        source=(str, Field("-", description="The record the fact comes from, by id. A hyphen when there is none.")),
+        source=(str, Field("-", min_length=1, description="The record the fact comes from, by id. A hyphen when there is none.")),
         mark=(mark_type, Field(..., description="One of: " + ", ".join(marks) + ".")),
     )
     body = create_model(
         name, __base__=ForgivingModel,
-        __validators__={"_proposal_as_written": field_validator("proposal", mode="before")(classmethod(_proposal))},
+        __validators__={"_proposal_as_written": field_validator("proposal", mode="before")(classmethod(_proposal)),
+                        "_author_is_shown": field_validator("drafted_by")(classmethod(_shown)),
+                        "_text_is_whole": field_validator("proposal", "summary", "drafted_by",
+                                                          mode="before")(classmethod(_whole))},
         rows=(list[row], Field(..., min_length=1, description="One row for each row of the reply's table, in order.")),
         proposal=(proposal_type, Field(..., description="One of: " + "; ".join(proposals) + ". Send the words without "
                                                                                             "the word Proposal in front.")),
         summary=(str, Field("", description="The few lines of summary. May be left empty.")),
-        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text.")),
+        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text. Left out or empty, it is stored as agent.")),
     )
     return body
+
+
+def repeated_item(rows: list) -> str | None:
+    """The first item two rows of a draft are about, or None. A row is known by the id its item starts with, or by its
+    whole text where it starts with no id (an id holds a figure: RX-PT-1, RXK-3, P2)."""
+    seen = set()
+    for row in rows:
+        text = " ".join(row.item.lower().split()).strip(" .")
+        first = text.split(" ")[0].strip(":;,.()")
+        known = first if any(c.isdigit() for c in first) else text
+        if known in seen:
+            return " ".join(row.item.split())
+        seen.add(known)
+    return None
 
 
 def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: str, record_or_404: Callable,
@@ -121,7 +172,7 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
 
     def list_drafts(record_id: str = ident):
         r = record_or_404(record_id)
-        items = r.get(field, [])
+        items = writable(r.get(field, []))  # a state file may hold a draft with a text that cannot be written
         return listing(items, **{id_name: r["id"]}, sentence=(
             f"{plural(len(items), 'saved ' + what)} on {r['id']}." if items else f"No {what} is saved on {r['id']}."))
 
@@ -133,6 +184,10 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
 
     def save_draft(body: body_model, record_id: str = ident):  # type: ignore[valid-type]
         r = record_or_404(record_id)
+        twice = repeated_item(body.rows)
+        if twice:
+            raise HTTPException(422, f'The draft has more than one row for "{twice[:80]}", and one row is asked for each '
+                                     "row of the table. Nothing was saved.")
         v = st.add_draft(r, field, {id_name: r["id"], "rows": [x.model_dump() for x in body.rows],
                                     "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", id_name: r["id"], "draft": v,
@@ -143,8 +198,9 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
         "a mark (" + ", ".join(marks) + "), then the proposal (" + "; ".join(proposals) + ") and an optional summary. This "
         "is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing "
         f"else: {unchanged[0].lower()}{unchanged[1:]} Refused with 422, and nothing saved, when a mark or the proposal is "
-        "not one of the words above or no row is sent. An id the system does not hold answers 404 and nothing is "
-        "saved.")(save_draft)
+        "not one of the words above, no row is sent, two rows are about the same item, an item, what the records show, a "
+        "source or the author is blank, or a text holds half of a character pair. An id the system does not hold answers "
+        "404 and nothing is saved.")(save_draft)
     return body_model
 
 

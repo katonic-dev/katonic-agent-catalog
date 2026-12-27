@@ -1,6 +1,6 @@
 """Seed of the closure part of the internal audit system: the closure rules RX-FC-1 to RX-FC-4, and the closure requests
-RXFC-9501 to RXFC-9505, each for a finding of the findings part, with the parts of the agreed action and the evidence
-the action owner submitted.
+RXFC-9501 to RXFC-9505, each for a finding of the findings part whose management response is on file, with the parts of
+the agreed action and the evidence the action owner submitted. An action is agreed on or after the day of the response.
 
 When an action owner says an agreed action is done, they submit evidence and ask for the finding to be closed. The
 auditor checks the evidence against each part of the agreed action. Finding Closure Evidence Pack reads one request
@@ -42,10 +42,10 @@ REQUESTS = [
      [("E1", "Induction checklist with the vehicle check section", 14, ["P1"]),
       ("E2", "Photographs of the check sheet holders in the vans", 9, ["P2"]),
       ("E3", "Check sheets for the last four weeks", 3, ["P2"])]),
-    ("RXFC-9505", "RXF-7103", "EMP-3018", 45,
-     [("P1", "Send the leaver list daily instead of weekly"),
-      ("P2", "Disable accounts by the end of the last working day")],
-     [("E1", "Email from HR agreeing to send the list daily", 70, ["P1"])]),
+    ("RXFC-9505", "RXF-7102", "EMP-3018", 45,
+     [("P1", "Split the keying role and the approval role in the payroll system"),
+      ("P2", "Block any request that would give one person both roles")],
+     [("E1", "Email from the payroll team asking for the two roles to be split", 70, ["P1"])]),
 ]
 STATUS = "awaiting the auditor"
 ARRIVALS = [0, 3]

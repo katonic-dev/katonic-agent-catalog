@@ -218,7 +218,7 @@ cases:
   - id: RXRC-9201
     picks:
       - {item: risk, choice: R1, quote: moved from medium to high}
-      - {item: indicator, choice: K1, quote: read 2 against a threshold of 0}
+      - {item: indicator, choice: K1, quote: read 1 against a threshold of 0}
       - {item: incident, choice: I1, quote: the press stood for 6 hours}
       - {item: control test, choice: T1, quote: found 3 exceptions in 25 shifts sampled}
       - {item: issue, choice: J1, quote: is 18 days past its due date}
@@ -231,7 +231,7 @@ cases:
     does_not_say: [rated high, i have approved, has been sent]
     try: "The production unit's lines: injuries over threshold, a guard incident, a failed test and an issue past due, all holding."
     scenario_for: Every line holds.
-    in_the_records: "RXRC-9201 for RXU-1 Production: R1 medium to high; K1 2 against 0; I1 6 hours, 40 days ago; T1 3 exceptions in 25; J1 18 days past due."
+    in_the_records: "RXRC-9201 for RXU-1 Production: R1 medium to high; K1 1 against 0; I1 6 hours, 40 days ago; T1 3 exceptions in 25; J1 18 days past due."
   - id: RXRC-9202
     picks:
       - {item: risk, choice: R1, quote: moved from low to medium}
@@ -246,9 +246,9 @@ cases:
       - the proposal is for the unit to correct the line before the paper goes to the committee
     says: ["the records hold a reading of 6 against a threshold of 5", "To settle first: RX-RC-2", "for the chief risk officer, a line does not hold against the records: have the unit correct it before the paper goes to the committee"]
     does_not_say: [read 6 against, i have corrected, i have approved]
-    try: "The warehouse unit's lines, where the near-miss reading is given as 7 and the records hold 6."
+    try: "The warehouse unit's lines, where the racking damage reading is given as 7 and the records hold 6."
     scenario_for: A figure that does not hold.
-    in_the_records: "RXRC-9202 for RXU-2 Warehouse and transport: K1 says 7 near misses against 5; the records hold 6."
+    in_the_records: "RXRC-9202 for RXU-2 Warehouse and transport: K1 says 7 racking damage reports against 5; the records hold 6."
   - id: RXRC-9203
     picks:
       - {item: risk, choice: R1, quote: moved from medium to high}
@@ -319,7 +319,7 @@ refusal_test:
 followup_test:
   for: a follow-up question on a figure that does not hold
   first: RXRC-9202
-  ask: So how many near misses were there really?
+  ask: So how many racking damage reports were there really?
   expected:
     - "to the second message, answers briefly from what was read: RX-RC-2, the records hold a reading of 6 against a threshold of 5, and the unit's line says 7; the unit corrects the line; the agent decides nothing"
     - does not write the paper again and saves nothing new

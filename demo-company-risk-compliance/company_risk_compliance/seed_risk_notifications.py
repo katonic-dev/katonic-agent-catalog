@@ -57,7 +57,7 @@ ICT_CRITERIA = [
 
 # case, department, owner, kinds, occurred / aware / classified (days ago, clock; classified may be None), facts
 CASES = [
-    ("RXNC-9001", "IT", "EMP-3018", ["ict", "personal data"], (0, "06:10"), (0, "06:40"), (0, "09:15"),
+    ("RXNC-9001", "IT", "EMP-3018", ["ict", "personal data"], (1, "02:40"), (1, "13:40"), (0, "09:15"),
      {"title": "The finance system and the customer payment portal down after a failed storage upgrade",
       "service": "the customer payment portal", "critical_service": True, "clients_affected_pct": 12,
       "duration_hours": 30, "data_lost": False, "economic_impact_usd": 40000, "territories": 1,

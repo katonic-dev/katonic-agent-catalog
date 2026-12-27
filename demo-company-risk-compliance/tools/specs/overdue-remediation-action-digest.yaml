@@ -218,9 +218,10 @@ followup_test:
 scenario:
   title: Remediation actions past due
   intro: >
-    Issues and audit findings are put right by remediation actions, each with an owner and a due date. Each week the
-    issue manager reads a digest of a function's open actions: those past due, with a reminder drafted for each owner,
-    and those that meet the escalation rule, for the head of function. The cases are RXOD-6101 to RXOD-6105, with the
+    Issues, incidents and risks are put right by remediation actions, each with an owner and a due date. The action
+    agreed for an audit finding is held with its closure request, in the internal audit system. Each week the issue
+    manager reads a digest of a function's open actions: those past due, with a reminder drafted for each owner, and
+    those that meet the escalation rule, for the head of function. The cases are RXOD-6101 to RXOD-6105, with the
     actions RXRA-1 to RXRA-12. Overdue Remediation Action Digest works here.
   reads: "`get_remediation_rules` gives the rules, and `list_remediation_actions` the actions with their due dates and moves."
   rules_title: The remediation rules

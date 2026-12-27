@@ -37,7 +37,7 @@ PRIOR = [
                                             "operates."),
     ("RXPW-5", "RXA-5", "RXC-13", 380, False, "Press guards: 3 of 20 shift checks were not signed; the control did not "
                                              "operate for those shifts."),
-    ("RXPW-6", "RXA-6", "RXC-10", 650, True, "Price changes: 25 changes tested, each approved before it took effect; the "
+    ("RXPW-6", "RXA-6", "RXC-10", 810, True, "Price changes: 25 changes tested, each approved before it took effect; the "
                                             "control operates."),
     ("RXPW-7", "RXA-4", "RXC-3", 300, True, "Access review: four quarterly reviews inspected, each signed by the system "
                                            "owner; the control operates."),

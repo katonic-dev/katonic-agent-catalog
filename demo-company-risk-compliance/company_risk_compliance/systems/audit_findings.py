@@ -105,8 +105,8 @@ def install(app, ctx: Ctx):
          "auditable area, area owner, workpaper passages, status); and measures, one for each rule RX-RP-1 to RX-RP-5 in "
          "order, each with a standing in the words of the marks (cited, check the words, not a choice, not in the "
          "workpapers, response on file, no response), a sentence and a source. A part is cited only when its pick is "
-         "one of the workpaper passages and its words stand in that passage. The read changes nothing. An answer that "
-         "is not one JSON object with a list of picks answers 422. An id the system does not hold answers 404 with the "
+         "one of the workpaper passages and its words stand in that passage as whole words. The read changes nothing. An "
+         "answer that is not one JSON object with a list of picks answers 422. An id the system does not hold answers 404 with the "
          "id written out.")
     def get_finding_review(finding_id: str = fid_p,
                            answer: str = Query(..., description='The answer as JSON text, for example {"picks": '
