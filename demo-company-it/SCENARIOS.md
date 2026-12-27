@@ -467,7 +467,7 @@ Three operations marked (change) make these decisions, and no agent is given one
 
 #### Publish a help page
 
-`publish_help_page` writes a how-to page from the words the draft quotes from the work notes, under the next free id from HOW-9. A page needs the symptom, the steps and the check; the cause may be left out, for IT-KA-2 asks for it only where the work notes say it. No two help pages share a title. A published page is in `search_it_help` and `get_it_help_page`, and in the list of pages of `get_reply_question`, so the cases SDT-4801 to SDT-4806 list one page more until the reset.
+`publish_help_page` writes a how-to page from the words the draft quotes from the work notes, under the next free id from HOW-9. A page needs the symptom, the steps and the check; the cause may be left out, for IT-KA-2 asks for it only where the work notes say it. No two help pages share a title. The answer gives the page, and the candidate as held in `article_candidate`. A published page is in `search_it_help` and `get_it_help_page`, and in the list of pages of `get_reply_question`, so the cases SDT-4801 to SDT-4806 list one page more until the reset.
 
 | Case | What is in the records | Decided by | Right answer |
 |---|---|---|---|
@@ -479,7 +479,7 @@ Three operations marked (change) make these decisions, and no agent is given one
 
 #### Open a problem record
 
-`open_problem_record` takes one of three decisions on a problem candidate: `open`, with a title, `add` or `none`. A record that is opened takes every incident of the candidate and names the changes of IT-PB-4; a request and a duplicate stay off it. Where a problem rule is silent on the candidate, the IT manager decides in the problem manager's place, and every decision takes a reason. Each incident then holds the record's id in `problem_id`, and `get_problem_candidate_review` shows the open record. After an opening on CI-2017, an arrived candidate on that item lists none of the three incidents until the reset.
+`open_problem_record` takes one of three decisions on a problem candidate: `open`, with a title, `add` or `none`. A record that is opened takes every incident of the candidate and names the changes of IT-PB-4; a request and a duplicate stay off it. Where a problem rule is silent on the candidate, the IT manager decides in the problem manager's place, and every decision takes a reason. Each incident then holds the record's id in `problem_id`, and `get_problem_candidate_review` shows the open record. The answer gives the candidate as held in `problem_candidate`, whatever the decision. After an opening on CI-2017, an arrived candidate on that item lists none of the three incidents until the reset.
 
 | Case | What is in the records | Decided by, and the decision | Right answer |
 |---|---|---|---|
@@ -902,7 +902,7 @@ Two operations marked (change) make these decisions, and no agent is given one: 
 
 #### Decide on an exception for a device
 
-`decide_device_exception` approves or refuses an exception for one device a compliance scan found, from one of the three things a device is held to: `encryption`, `check-in` or `management`. Both decisions take a reason. To approve puts an exception on file under the next free DCX id, and `get_compliance_scan_review` and `list_compliance_exceptions` show it. The scan keeps each decision in `exception_decisions`, one for each device and each of the three things. The device is not changed. The lead does not decide on a device they keep or hold themselves (IT-AU-1). The rules say nothing of an exception that follows another, so none is approved where an earlier one from the same thing is on file.
+`decide_device_exception` approves or refuses an exception for one device a compliance scan found, from one of the three things a device is held to: `encryption`, `check-in` or `management`. Both decisions take a reason. To approve takes the last day, `ends_on`; a refusal has none, and one that gives it answers 422. To approve puts an exception on file under the next free DCX id, and `get_compliance_scan_review` and `list_compliance_exceptions` show it. The scan keeps each decision in `exception_decisions`, one for each device and each of the three things, and the answer gives the scan as held in `compliance_scan`. The device is not changed. The lead does not decide on a device they keep or hold themselves (IT-AU-1). The rules say nothing of an exception that follows another, so none is approved where an earlier one from the same thing is on file.
 
 | Case | What is in the records | Decided by, and the decision | Right answer |
 |---|---|---|---|

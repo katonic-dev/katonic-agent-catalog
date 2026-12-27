@@ -17,6 +17,7 @@ from ..seed_assets_compliance import CHECK_IN_DAYS, exceptions
 from ..seed_assets_decisions import SET
 from ..seed_common import d_ago, days_between, long_date, usd
 from ..seed_register import named
+from .assets_compliance import DRAFTS as SCAN_DRAFTS
 from .decisions import (CLOSING, Day, Reason, StaffBody, Version, Whole, authority_read, authority_rules, decide,
                         draft_agrees, measured, must_hold, not_own, once, person_or_404, record_or_404, refused_when,
                         saved_draft)
@@ -38,7 +39,8 @@ class DeviceExceptionDecision(StaffBody):
     exception_from: Literal["encryption", "check-in", "management"] = Field(
         ..., description="What the device is out of compliance in, and the exception is from: encryption, check-in or management.")
     ends_on: Day = Field(default_factory=left_out, description=(
-        "The last day of the exception, as YYYY-MM-DD: from the company date to 90 days after it. Needed to approve."))
+        "The last day of the exception, as YYYY-MM-DD: from the company date to 90 days after it. Needed to approve, and "
+        "not given to refuse."))
     reason: Reason = Field("", description=(
         "Why, in at least 10 characters. Needed for both decisions: the exception on file keeps it."))
 
@@ -46,6 +48,8 @@ class DeviceExceptionDecision(StaffBody):
     def _end_given(self):
         if self.decision == "approve" and not self.ends_on:
             raise ValueError(f"ends_on: to approve needs the last day of the exception. {CLOSING}")
+        if self.decision == "refuse" and self.ends_on:
+            raise ValueError(f"ends_on: a refusal has no last day. {CLOSING}")
         return self
 
 
@@ -91,8 +95,9 @@ def install(app, ctx: Ctx):
          "then shows the device as the exception leaves it. To refuse puts none on file. Either way the decision is kept on "
          "the scan, in exception_decisions, one for each device and each respect it is out of compliance in. The device "
          "itself is not changed. An exception that ends exactly 90 days after the company date is allowed. A reason is "
-         "needed for both decisions, and ends_on to approve: without one the answer is 422. A device the scan did not find "
-         "answers 404. "
+         "needed for both decisions, and ends_on to approve: without one the answer is 422. A refusal has no last day: with "
+         "ends_on it answers 422. A device the scan did not find answers 404. The answer gives the decision, the scan as held "
+         "(compliance_scan), the exception put on file, or none for a refusal, and a message. "
          + refused_when("compliance scan", END,
                         "a decision on the device in that respect is on the scan already",
                         "the person is not the IT compliance lead",
@@ -178,7 +183,8 @@ def install(app, ctx: Ctx):
                            f"it from this decision, and the device is not changed. get_compliance_scan_review shows the "
                            "decision, and the device as before.")
             return {"applied": True, "kind": "change", "compliance_scan_id": scan["id"], "device_id": did,
-                    "decision": decision, "exception": made or None, "message": message}
+                    "decision": decision, "compliance_scan": received_only(scan, SCAN_DRAFTS), "exception": made or None,
+                    "message": message}
 
     @reg(app, "post", "/software-renewals/{renewal_id}/decision", "decide_software_renewal",
          "Renew, lower or end a software contract (change)",

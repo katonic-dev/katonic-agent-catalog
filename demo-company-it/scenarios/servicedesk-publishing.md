@@ -12,7 +12,7 @@ Three operations marked (change) make these decisions, and no agent is given one
 
 #### Publish a help page
 
-`publish_help_page` writes a how-to page from the words the draft quotes from the work notes, under the next free id from HOW-9. A page needs the symptom, the steps and the check; the cause may be left out, for IT-KA-2 asks for it only where the work notes say it. No two help pages share a title. A published page is in `search_it_help` and `get_it_help_page`, and in the list of pages of `get_reply_question`, so the cases SDT-4801 to SDT-4806 list one page more until the reset.
+`publish_help_page` writes a how-to page from the words the draft quotes from the work notes, under the next free id from HOW-9. A page needs the symptom, the steps and the check; the cause may be left out, for IT-KA-2 asks for it only where the work notes say it. No two help pages share a title. The answer gives the page, and the candidate as held in `article_candidate`. A published page is in `search_it_help` and `get_it_help_page`, and in the list of pages of `get_reply_question`, so the cases SDT-4801 to SDT-4806 list one page more until the reset.
 
 | Case | What is in the records | Decided by | Right answer |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Three operations marked (change) make these decisions, and no agent is given one
 
 #### Open a problem record
 
-`open_problem_record` takes one of three decisions on a problem candidate: `open`, with a title, `add` or `none`. A record that is opened takes every incident of the candidate and names the changes of IT-PB-4; a request and a duplicate stay off it. Where a problem rule is silent on the candidate, the IT manager decides in the problem manager's place, and every decision takes a reason. Each incident then holds the record's id in `problem_id`, and `get_problem_candidate_review` shows the open record. After an opening on CI-2017, an arrived candidate on that item lists none of the three incidents until the reset.
+`open_problem_record` takes one of three decisions on a problem candidate: `open`, with a title, `add` or `none`. A record that is opened takes every incident of the candidate and names the changes of IT-PB-4; a request and a duplicate stay off it. Where a problem rule is silent on the candidate, the IT manager decides in the problem manager's place, and every decision takes a reason. Each incident then holds the record's id in `problem_id`, and `get_problem_candidate_review` shows the open record. The answer gives the candidate as held in `problem_candidate`, whatever the decision. After an opening on CI-2017, an arrived candidate on that item lists none of the three incidents until the reset.
 
 | Case | What is in the records | Decided by, and the decision | Right answer |
 |---|---|---|---|
