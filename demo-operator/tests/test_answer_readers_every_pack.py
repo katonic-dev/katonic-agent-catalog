@@ -35,11 +35,20 @@ def reader(path, node):
 PICKS = [{"item": "run 1", "choice": "none", "quote": "", "ok": True, "note": None}]
 
 
+READ = ("item", "choice", "quote")
+
+
+def what_is_read(picks):
+    """The fields a measure reads. A reader gives each pick whole, or these fields of it alone."""
+    return [{field: pick[field] for field in READ} for pick in picks]
+
+
 @pytest.mark.parametrize("path,node", list(readers()))
 def test_a_reader_takes_json_and_the_same_answer_as_python_writes_it(path, node):
     read = reader(path, node)
-    assert read(json.dumps({"picks": PICKS})) == PICKS
-    assert read(repr({"picks": PICKS})) == PICKS
+    from_json, from_python = read(json.dumps({"picks": PICKS})), read(repr({"picks": PICKS}))
+    assert what_is_read(from_json) == what_is_read(PICKS)
+    assert from_python == from_json
 
 
 @pytest.mark.parametrize("path,node", list(readers()))
@@ -51,4 +60,8 @@ def test_a_reader_still_refuses_an_answer_that_is_neither(path, node):
 
 
 def test_the_readers_are_found():
-    assert len(list(readers())) >= 20
+    # A service may hold one reader that all its systems share, so the readers are not counted: each company whose
+    # systems read a model's picks must have one that is found.
+    found = {case.id.split("/")[0] for case in readers()}
+    assert found >= {"demo-company-data-analytics", "demo-company-it", "demo-company-risk-compliance",
+                     "demo-company-security", "demo-energy"}
