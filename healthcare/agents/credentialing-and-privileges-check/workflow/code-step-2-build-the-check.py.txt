@@ -151,6 +151,8 @@ def checked_read(case, asked=""):
     missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
     if missing:
         raise SystemExit("The read of %s lacks %s, which the check is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    if case.get("decision"):
+        raise SystemExit("%s %s" % (_plain(worked.get("decision_sentence") or "%s is decided." % case["id"]), NOTHING))
     if not worked["requirement_measures"] or not case["privileges_asked"] or not worked["practitioner"]:
         raise SystemExit("The quality system gives no measure, no privilege asked or no practitioner for %s, so there is "
                          "nothing to check. %s" % (case["id"], NOTHING))

@@ -23,7 +23,8 @@ RULES = [
 USES = [
     ("DTMU-1", "sales", "semantic layer", "DTL-1", "Net revenue", "SUM(Revenue)", "DTT-14", "", "EMP-3724"),
     ("DTMU-2", "sales", "dashboard", "DTB-1", "Net revenue", "SUM(Revenue)", "DTT-14", "", "EMP-3350"),
-    ("DTMU-3", "sales", "dashboard", "DTB-5", "Net Revenue", "SUM(NetAmount)", "DTT-11", "", "EMP-3350"),
+    ("DTMU-3", "sales", "dashboard", "DTB-5", "Net Revenue", "SUM(NetAmount)", "DTT-11",
+     "Status IN ('invoiced', 'shipped')", "EMP-3350"),
     ("DTMU-4", "sales", "dashboard", "DTB-8", "Sales", "SUM(Revenue)", "DTT-14", "", "EMP-3350"),
     ("DTMU-5", "sales", "semantic layer", "DTL-2", "Orders", "SUM(Orders)", "DTT-14", "", "EMP-3724"),
     ("DTMU-6", "sales", "transformation", "DTP-1", "orders", "SUM(Orders)", "DTT-14", "", "EMP-3726"),

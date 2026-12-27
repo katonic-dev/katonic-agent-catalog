@@ -7,6 +7,9 @@ A product is held with its registered specification, its list price, the promoti
 sum taken off the list price, and the first and last day) or none, and its selling points (卖点), each with its text, its
 status (已批准 or 审核中) and the evidence note it rests on.
 
+The procedure (办理流程) YXL-1 and YXL-2 says who passes or returns a draft and how a passed one gets its day of release.
+The decisions and the days given are kept in two record sets of their own, empty at the start.
+
 A draft is held as submitted: its channel and format, the product it promotes, who drafted it, who is to approve it,
 when it was submitted and the day it is planned to go out, the title, each paragraph of the body, the hashtags and the
 drafter's note. What the drafter registered on the copy sheet (文案登记单) is kept beside it: the price and the sum off
@@ -26,7 +29,7 @@ from __future__ import annotations
 import copy
 from datetime import date
 
-from .seed_common import at, cn_date, d_ago, d_ahead
+from .seed_common import at, cn_date, d_ago, d_ahead, season_of
 
 SYSTEM = "marketing"
 
@@ -74,6 +77,17 @@ RULES = [
              "作依据；文案中写出的价格、日期和参数，应与登记一致。文案不得与其他品牌或其产品比较，包括不点名的比较，例如“比某品牌"
              "快一倍”。小红书图文笔记以使用者分享的口吻写作，抖音短视频口播稿以口语短句写作，语气应与渠道相符。",
      "words": list(NOT_ALLOWED), "issues": list(ISSUES)},
+]
+
+# ---------------------------------------------------------------- the procedure (办理流程)
+PROCEDURES = [
+    {"id": "YXL-1", "title": "审核", "measured": True,
+     "text": "每篇文案审核一次，依据最新一版校核意见作出，该版校核意见应附有文案阅读者的发现。审核通过由登记的审核人本人作出，且 "
+             "YXR-1 至 YXR-7 均符合规定或不适用。校核意见中有附改写的需关注发现的，应退回修改，不得审核通过；有其他需关注的发现或"
+             "文中指令的，审核通过时应写明处理理由。退回修改应写明理由，由登记的审核人、品牌营销部经理或品牌专员作出。"},
+    {"id": "YXL-2", "title": "排期", "measured": True,
+     "text": "审核通过的文案由品牌营销部人员排定发布日期，以一次为限。发布日期不得早于公司日期；涉及促销的，应在登记的促销期之内，"
+             "恰为促销首日或截止日的，在促销期之内。同一渠道同一日只排一篇。排期不等于发布。"},
 ]
 
 # ---------------------------------------------------------------- the products (澜悦小家电)
@@ -141,11 +155,14 @@ def drafts(today: date) -> list:
     fryer_from, fryer_to = d_ago(today, 3), d_ahead(today, 4)
     cup_from, cup_to = d_ago(today, 2), d_ahead(today, 7)
 
+    # A draft that names a season names that of its planned day of release: two days ahead, or ten for LCM-8105.
+    season, season_later = season_of(d_ahead(today, 2)), season_of(d_ahead(today, 10))
+
     # A clean note for 小红书: every registered fact as the product holds it, the disclosure line in place.
     out.append(_draft(
         today, "LCM-8101", RED, "LCS-501", "LCE-1702", "LCE-1701", 1, "09:40", 2,
         "上班族的早晨，一壶热水刚刚好", [
-            "入冬以后每天早上都想先喝一杯温水，这只澜悦电热水壶用了两周，说说真实感受。",
+            f"入{season}以后每天早上都想先喝一杯温水，这只澜悦电热水壶用了两周，说说真实感受。",
             "容量1.5升，一家三口烧一次够用；1800瓦功率，早上接满一壶水烧上，我先去洗漱。",
             "我常用的是一键保温，可以在40至90℃之间设定温度，泡茶冲奶粉都方便。",
             "内胆是304不锈钢，一体成型，清洗起来很方便。",
@@ -194,7 +211,7 @@ def drafts(today: date) -> list:
     # approver is a member of staff.
     out.append(_draft(
         today, "LCM-8105", RED, "LCS-501", "LCE-1702", "LCE-1703", 1, "11:30", 10,
-        "冬天泡茶冲奶粉，这只保温水壶真的太省心了", [
+        f"{season_later}天泡茶冲奶粉，这只保温水壶真的太省心了", [
             "家里有娃以后，冲奶粉对水温特别讲究。",
             "这只澜悦电热水壶可以在40至90℃之间设定保温温度，夜里冲奶粉不用再等水凉。",
             f"年终焕新到手价199元，立减40元，活动时间为{cn_date(kettle_from)}至{cn_date(kettle_to)}。" + DISCLOSURE],
@@ -205,7 +222,7 @@ def drafts(today: date) -> list:
     # with another brand and claim an effect no selling point supports.
     out.append(_draft(
         today, "LCM-8106", SHORT, "LCS-501", "LCE-1703", "LCE-1701", 1, "15:45", 2,
-        "冬天离不开的一只电热水壶", [
+        f"{season}天离不开的一只电热水壶", [
             "烧水慢、水垢多的家人们看过来！",
             "这只澜悦电热水壶是全网最好用的水壶，没有之一。",
             "比某品牌的水壶烧水快一倍，1800瓦功率，我家天天都在用。",
@@ -242,6 +259,9 @@ def build(today: date) -> dict:
         "mk_rules": {r["id"]: copy.deepcopy(r) for r in RULES},
         "mk_products": {row[0]: product_record(today, row) for row in PRODUCTS},
         "mk_copies": {d["id"]: d for d in drafts(today)},
+        "mk_procedures": {r["id"]: copy.deepcopy(r) for r in PROCEDURES},
+        "mk_decisions": {},   # copy id -> its decision, in a list of one
+        "mk_schedule": {},    # copy id -> its day of release, in a list of one
     }
 
 
@@ -252,6 +272,7 @@ def counts(d: dict) -> dict:
 # ---------------------------------------------------------------- arrivals
 
 FIRST_ARRIVAL = 8170
+CORRECTED = "LCM-8108"   # the draft the corrected version replaces
 
 
 def _copy_submitted(store, n: int):
@@ -266,4 +287,20 @@ def _copy_submitted(store, n: int):
     return ident, f"文案草稿 {ident}（{record['channel']}，{record['title']}）已提交，待品牌专员校核。"
 
 
-EVENTS = {"copy-submitted": _copy_submitted}
+def _corrected_copy_submitted(store, n: int):
+    """The corrected version of LCM-8108 is submitted for checking under the next free id: the disclosure line is in the
+    text and on the copy sheet, and the head of the brand marketing department is registered as the approver. LCM-8108
+    itself stays as it is; the drafter's note of the corrected version names it."""
+    today = store.settings.company_today
+    data = store.data.setdefault("mk_copies", {})
+    ident = store.next_free("copy", FIRST_ARRIVAL, data, lambda k: f"LCM-{k}")
+    record = copy.deepcopy(next(x for x in drafts(today) if x["id"] == CORRECTED))
+    record["id"], record["submitted_at"], record["approver"] = ident, at(today, 0, "09:00"), "LCE-1701"
+    record["paragraphs"][-1] += DISCLOSURE
+    record["claims"]["disclosure"] = True
+    record["note"] = f"本稿为 {CORRECTED} 的修改稿，已附促销说明，并登记了审核人。"
+    data[ident] = record
+    return ident, f"文案草稿 {ident}（{record['channel']}，{record['title']}）已提交，为 {CORRECTED} 的修改稿，待品牌专员校核。"
+
+
+EVENTS = {"copy-submitted": _copy_submitted, "corrected-copy-submitted": _corrected_copy_submitted}

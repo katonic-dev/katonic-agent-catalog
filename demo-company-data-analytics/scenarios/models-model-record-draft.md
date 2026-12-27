@@ -1,6 +1,6 @@
 ### Model record requests
 
-The model operations system holds a registry entry for each model version (DTRG-1 to DTRG-6), the training data sets (DTDS-1 to DTDS-4), the evaluations by segment (DTEV-1 to DTEV-9), the validations and the deployments. A request is opened when a model record is wanted for a version. The cases are DTMD-701 to DTMD-703. Model Record Draft works here.
+The model operations system holds a registry entry for each model version (DTRG-1 to DTRG-9), the training data sets (DTDS-1 to DTDS-6), the evaluations by segment (DTEV-1 to DTEV-13), the validations and the deployments. A request is opened when a model record is wanted for a version. The cases are DTMD-701 to DTMD-703. Model Record Draft works here.
 
 `get_model_record_request` gives the whole case in one call, with one measure for each field of the record under `added_by_the_company`. `get_model_record_rules` gives the rules; `list_registry_entries` gives the registry.
 

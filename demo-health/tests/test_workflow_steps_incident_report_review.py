@@ -115,6 +115,31 @@ def test_ir_two_harm_levels_that_differ_are_both_given_and_neither_is_chosen(cli
     assert args["proposal"] == "for the patient safety manager, the records disagree"
 
 
+@pytest.mark.parametrize("level, mark, proposal", [
+    ("moderate", "due", "for the patient safety manager, a candour conversation due"),
+    ("low", "does not apply", "for the patient safety manager, review and close"),
+    ("severe", "due", "for the patient safety manager, a serious incident to report")])
+def test_ir_a_level_of_record_settles_the_two_levels(client, level, mark, proposal):
+    made = client.post("/quality/incidents/INC-9103/harm-level", headers=H, json={
+        "set_by": "STF-9905", "level": level, "grounds": "The X-ray report."})
+    assert made.status_code == 200, made.text
+    *_, args, saved, reply = ir_run(client, message("INC-9103"))
+    assert [r["mark"] for r in args["rows"][1:3]] == ["recorded", "recorded"] and args["rows"][7]["mark"] == mark
+    assert "the level of record is %s, set by STF-9905 Petra Lindholm." % level in args["summary"].splitlines()[1]
+    assert "neither is chosen" not in reply and args["proposal"] == proposal
+
+
+def test_ir_a_conversation_and_a_report_recorded_close_the_clocks(client):
+    ir_run(client, message("INC-9104"))
+    for path, body in (("board-report", {"sent_by": "STF-9905"}),
+                       ("candour-conversation", {"recorded_by": "PRC-215", "held_on": "2026-11-30", "held_with": "the patient"})):
+        made = client.post("/quality/incidents/INC-9104/" + path, headers=H, json=body)
+        assert made.status_code == 200, made.text
+    *_, args, saved, reply = ir_run(client, message("INC-9104"))
+    assert [r["mark"] for r in args["rows"][7:9]] == ["met", "met"]
+    assert args["proposal"] == "for the patient safety manager, review and close"
+
+
 def test_ir_a_serious_incident_comes_before_the_candour_clock(client):
     *_, args, saved, reply = ir_run(client, message("INC-9104"))
     assert [r["mark"] for r in args["rows"][7:9]] == ["due", "due"]
@@ -143,7 +168,8 @@ def test_ir_the_summary_has_at_most_six_lines_and_the_saved_line_last(client):
 @pytest.mark.parametrize("n, proposal", [(0, "for the patient safety manager, review and close"),
                                          (1, "for the patient safety manager, review and close"),
                                          (2, "for the patient safety manager, a candour conversation due"),
-                                         (3, "for the patient safety manager, review and close")])
+                                         (3, "for the patient safety manager, review and close"),
+                                         (4, "for the patient safety manager, a candour conversation due")])
 def test_ir_a_report_that_arrives_is_reviewed_from_the_arrivals_message(client, n, proposal):
     for _ in range(n + 1):
         made = client.post("/admin/simulate/incident-reported", headers=H).json()

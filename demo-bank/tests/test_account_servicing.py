@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from added_operations import added, added_count
 from bank.seed import build_all
 from conftest import ALL_SYSTEMS, H, TODAY
 
@@ -41,14 +42,14 @@ def changed(client):
 def test_the_operations_of_the_system_and_the_total_across_the_bank(client):
     doc = client.get("/deposits/openapi.json").json()
     ops = {op["operationId"]: (m, op) for item in doc["paths"].values() for m, op in item.items()}
-    assert set(ops) == OPERATIONS
-    assert {n for n, (m, op) in ops.items() if op["x-effect"] == "change"} == {"release_account_hold", "cancel_standing_order", "cancel_direct_debit_mandate"}
+    assert set(ops) == OPERATIONS | added("deposits")
+    assert {n for n, (m, op) in ops.items() if op["x-effect"] == "change"} == {"release_account_hold", "cancel_standing_order", "cancel_direct_debit_mandate"} | added("deposits")
     assert {n for n, (m, op) in ops.items() if op["x-effect"] == "draft"} == {"save_direct_debit_refund_claim"}
     assert DASH not in json.dumps(doc, ensure_ascii=False)
     for name, (_, op) in ops.items():
         assert len(op["description"]) > 80, name
     seen = [op["operationId"] for s in ALL_SYSTEMS for item in client.get(f"/{s}/openapi.json").json()["paths"].values() for op in item.values()]
-    assert len(seen) == len(set(seen)) == 264 and len(ALL_SYSTEMS) == 22
+    assert len(seen) == len(set(seen)) == 266 + added_count(ALL_SYSTEMS) and len(ALL_SYSTEMS) == 22
 
 
 def test_the_seed_adds_record_sets_and_changes_nothing_the_bank_held(store):
@@ -248,7 +249,7 @@ def test_interest_by_tier_on_the_daily_balance(client, store):
 
 def test_the_readme_and_the_scenarios_describe_the_system(client, store):
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "| deposits | `/deposits` |" in readme and "| 18 |" in readme
+    assert "| deposits | `/deposits` |" in readme and "| 21 |" in readme
     for name in ("check_account_servicing", "get_account_balances", "save_direct_debit_refund_claim", "release_account_hold"):
         assert name in readme, name
     text = (ROOT / "SCENARIOS.md").read_text(encoding="utf-8")
@@ -263,3 +264,22 @@ def test_the_readme_and_the_scenarios_describe_the_system(client, store):
     held |= set(store.data["transactions"]) | set(store.data["accounts"])
     named = set(re.findall(r"\b(?:HLD|SO|DDM|DDC|DEP|TXN|ACC)-[A-Z0-9-]+\b", section))
     assert named and not {n for n in named if n not in held}, {n for n in named if n not in held}
+
+
+def test_a_cancelled_mandate_leaves_no_collection_due(client):
+    for mandate, account, collection, amount in (("DDM-4003", "ACC-1019-02", "DDC-5014", 3800.0), ("DDM-4007", "ACC-1011-01", "DDC-5015", 46.5)):
+        assert get(client, f"/accounts/{account}/balances")["collections_due_total"] == amount
+        assert post(client, f"/mandates/{mandate}/cancel", {"requested_by": "A. Officer"})["collections_refused"] == [collection]
+        after = get(client, f"/accounts/{account}/balances")
+        assert after["collections_due_total"] == 0 and after["collections_due"] == []
+        row = next(c for c in get(client, f"/mandates/{mandate}")["collections"] if c["collection_id"] == collection)
+        assert row["status"] == "refused" and row["reason"] == next(
+            c["reason"] for c in get(client, "/mandates/DDM-4002")["collections"] if c["collection_id"] == "DDC-5013")
+    assert post(client, "/mandates/DDM-4006/cancel", {"requested_by": "A. Officer"})["collections_refused"] == []
+
+
+def test_a_claim_counts_each_collection_once(client):
+    r = post(client, "/mandates/DDM-4002/refund-claims", {
+        "collection_ids": ["DDC-5004", "ddc-5004"], "reason": "collected_after_cancellation", "amount_claimed": 11608.86,
+        "explanation": "Debited after the cancellation."}, expect=422)
+    assert "DDC-5004 is given twice" in r["detail"] and "Nothing was saved" in r["detail"] and changed(client) == {}

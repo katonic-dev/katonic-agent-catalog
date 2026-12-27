@@ -52,6 +52,12 @@ ACCOUNTS = [
     ("SEU-8152", "c.nance", "person", "EMP-3208", []),
     ("SEU-8153", "e.trewin", "person", "EMP-3209", []),
     ("SEU-8154", "l.bray", "person", "EMP-3210", []),
+    ("SEU-8161", "adm.i.wakefold", "administrator", "EMP-3014", [("Meridia", 4)]),
+    ("SEU-8162", "e.stallard", "person", "EMP-3031", [("Meridia", 75)]),
+    ("SEU-8163", "adm.c.fairleigh", "administrator", "EMP-3153", [("Meridia", 20)]),
+    ("SEU-8164", "svc-badgeprint", "service", None, []),
+    ("SEU-8165", "b.mowbray", "person", "EMP-3030", [("Meridia", 1)]),
+    ("SEU-8166", "adm.melyn.test", "administrator", "EMP-3709", [("Meridia", 70)]),
 ]
 
 # account: enabled, created days ago, last sign-in days ago (None: never). An account not listed is enabled, made long
@@ -67,6 +73,10 @@ STATE = {
     "SEU-8152": (False, 500, 45),
     "SEU-8153": (True, 61, None),
     "SEU-8154": (True, 10, None),
+    "SEU-8161": (True, 900, 4),
+    "SEU-8163": (True, 800, 20),
+    "SEU-8164": (True, 700, 3),
+    "SEU-8166": (True, 400, 70),
 }
 
 

@@ -12,6 +12,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..named import a_name as _a_name
 from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
 from ..seed_common import add_working_days, days_between, long_date, long_time, working_days_after
 from ..seed_customer import account_whole, contacts_of
@@ -283,13 +284,6 @@ class PortingCheck(ForgivingModel):
         return _clean_proposal(value, ())
 
 
-def _a_name(value):
-    """A name that is empty or only spaces is no name."""
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("a name is needed: the name of the member of staff, not empty")
-    return value.strip()
-
-
 class StepRetry(ForgivingModel):
     step: str = Field(..., min_length=1, description="The step to start again: credit check, number assignment, provisioning, "
                       "activation or first bill set up.")
@@ -514,9 +508,11 @@ def build(ctx: Ctx):
                        "porting_requests_that_name_the_number": holding_requests(o)}
         if o["state"] == "cancelled" and o.get("cancellationDate"):
             done = next((s for s in o["steps"] if s["name"] == "provisioning" and s["ended"]), None)
-            if done and done["ended"] <= o["cancellationDate"]:
+            cancelled = o["cancellationDate"]
+            timed = "T" in cancelled     # a cancellation recorded through cancel_order holds the operator date and no time
+            if done and (done["ended"] <= cancelled if timed else done["ended"][:10] <= cancelled):
                 added["cancelled_after_provisioning_sentence"] = (
-                    f"{o['id']} was cancelled on {long_time(o['cancellationDate'])}, after its provisioning step ended on "
+                    f"{o['id']} was cancelled on {long_time(cancelled) if timed else long_date(cancelled)}, after its provisioning step ended on "
                     f"{long_time(done['ended'])}. The order holds no step that takes the service off the network.")
         return {**{k: v for k, v in o.items() if k != "steps"}, "steps": [step_view(o, s) for s in o["steps"]],
                 "added_by_the_operator": added}

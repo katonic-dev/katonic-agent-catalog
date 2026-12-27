@@ -8,17 +8,16 @@ and its words in the edition or not. It checks every number of the note picked a
 every other cell's movement and the metric definitions. Nothing here sends a summary.
 """
 
-import ast
-import json
 import re
 
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, long_time
 from ..seed_register import named
 from ..seed_reporting_editions import WORDS_RULE
-from .shared import draft_operations, join, measure, received_only, worked
+from .shared import (LONGEST_QUOTE, NO_PICKS, draft_operations, join, measure, not_shown, picks_of, plain,
+                     received_only, visible, worked)
 
 MARKS = ("proposed", "check the words", "not a choice", "none fits", "no note", "all in the report",
          "figure not in the report", "nothing to check", "on file")
@@ -29,17 +28,10 @@ PROPOSALS = ("for the report owner, a pick is missing or not on its list: write 
              "for the report owner, edit the summary and send it")
 DRAFTS = {"summary_drafts": "dashboard_summaries"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("headline", "explanation")
 RULE_OF = {"headline": "DT-DS-1", "explanation": "DT-DS-2"}
 TITLE_OF = {"headline": "Headline", "explanation": "Explanation"}
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
-
-
-def _text(value) -> str:
-    """Words as a reader compares them: lower case, plain quotes, single spaces, no full stop at either end."""
-    text = str(value or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
-    return " ".join(text.lower().split()).strip(" .\"'")
 
 
 def fig(v, unit: str) -> str:
@@ -90,25 +82,9 @@ def install(app, ctx: Ctx):
                 "notes": [n["words"] for n in e["notes"]],
                 "items": [{"item": i, "ask": asks[i], "choices": lists[i]} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(e: dict, item: str, picks: list) -> tuple:
         rule, title = RULE_OF[item], TITLE_OF[item]
-        mine = [p for p in picks if _text(p.get("item")) == item]
+        mine = [p for p in picks if plain(p.get("item")) == item]
         if not mine:
             return measure(rule, title, "not a choice", f"The answer gives no pick for the {item}.", e["id"]), None
         if len(mine) > 1:
@@ -116,18 +92,20 @@ def install(app, ctx: Ctx):
                                                         "asked for.", e["id"]), None
         p = mine[0]
         raw, quote = str(p.get("choice") or "").strip(), " ".join(str(p.get("quote") or "").split())
-        listed = {_text(c["choice"]): c for c in choices(e)[item]}
+        listed = {plain(c["choice"]): c for c in choices(e)[item]}
         n = len(listed)
-        if _text(raw) == NONE:
+        if not visible(raw):
+            return measure(rule, title, "not a choice", f"The answer gives no choice for the {item}.", e["id"]), None
+        if plain(raw) == NONE:
             if item == "explanation":
                 return measure(rule, title, "no note", f"The answer says that none of the {n} notes of the edition "
                                                        "explains the headline.", e["id"]), None
             return measure(rule, title, "none fits", f"The answer says that none of the {n} cells fits as the "
                                                      "headline.", e["id"]), None
-        if _text(raw) not in listed:
+        if plain(raw) not in listed:
             return measure(rule, title, "not a choice", f'The answer picks "{raw[:60]}", which is not one of the {n} '
                                                         f"choices for the {item}.", e["id"], picked=raw[:60]), None
-        choice = listed[_text(raw)]["choice"]
+        choice = listed[plain(raw)]["choice"]
         if item == "headline":
             c = next(x for x in e["cells"] if x["cell"] == choice)
             words = movement(c)
@@ -136,10 +114,11 @@ def install(app, ctx: Ctx):
             nt = next(x for x in e["notes"] if x["note"] == choice)
             words = f"{nt['note']}: \"{nt['words']}\""
             where = nt["words"]
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in _text(where):
+        wrong = not_shown(quote, where, "the edition does not hold those words there")
+        if wrong:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the edition"
-            return measure(rule, title, "check the words", f"The answer picks {choice}, {said}, and the edition does not "
-                                                           "hold those words there.", e["id"], picked=choice), None
+            return measure(rule, title, "check the words", f"The answer picks {choice}, {said}, and {wrong}.", e["id"],
+                           picked=choice), None
         return measure(rule, title, "proposed", f'{words}; from the words "{quote}".', e["id"], picked=choice,
                        quote=quote), choice
 
@@ -163,7 +142,7 @@ def install(app, ctx: Ctx):
                        f"Every figure of the note {note}, {join(nums)}, is a figure of a cell of the edition.", e["id"])
 
     def whole(e: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         head_row, head = pick_measure(e, "headline", picks)
         note_row, note = pick_measure(e, "explanation", picks)
         rows = [head_row, note_row, figures_row(e, note)]
@@ -229,7 +208,8 @@ def install(app, ctx: Ctx):
         return whole(edition_or_404(edition_id), answer)
 
     draft_operations(app, st, path="/editions/{edition_id}/summaries", id_name="edition_id", id_example="DTPB-701",
-                     record_or_404=edition_or_404, field="summary_drafts", label="dashboard_summaries",
+                     record_or_404=edition_or_404, review_of=lambda r: whole(r, NO_PICKS),
+                     field="summary_drafts", label="dashboard_summaries",
                      what="dashboard summary", list_op="list_dashboard_summaries", save_op="save_dashboard_summary",
                      for_whom="report owner", marks=MARKS, proposals=PROPOSALS, item_words="a summary rule",
                      model_name="DashboardSummary",

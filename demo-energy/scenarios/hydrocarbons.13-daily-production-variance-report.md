@@ -18,3 +18,5 @@ Daily production reports (DPR-) of the Tolland Alpha installation, each with eve
 | `DPR-1199` | Not held | The read answers 404: "No daily production report with id DPR-1199. The hydrocarbons system holds no daily production report with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/daily-production-variance-report/tests.yaml) give the least a right reply holds.
+
+The expected rates follow the decisions on the well tests. Accepting `WTR-1206` with `decide_well_test` makes 3,900 bbl a day the expected rate of well TA-05 from the day of that test: its rows in `DPR-1101` and `DPR-1102` turn from on target to no cause recorded, and `DPR-1103`, of the day before the test, stays as it is.

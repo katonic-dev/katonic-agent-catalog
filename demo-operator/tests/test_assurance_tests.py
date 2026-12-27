@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from operator_demo.seed import build_all
+from operator_demo.seed_assurance_tests import counts
 from conftest import H, TODAY
 
 TODAY_D = date.fromisoformat(TODAY)
@@ -171,6 +172,65 @@ def test_a_visit_request_waits_and_only_an_approval_creates_the_job(client, stor
     assert (job["id"], job["status"], job["zone"], job["skill"], job["technician_id"]) == (
         "JOB-5131", "open", "Old Town", "home installation", None)
     assert client.get("/field/jobs/JOB-5131", headers=H).json()["customer"]["address"] == "3 Tannery Row, Port Ilvane"
+
+
+@pytest.mark.parametrize("moves", [["cancelled"], ["resolved"], ["resolved", "closed"]])
+def test_a_visit_is_not_approved_once_its_ticket_is_no_longer_open(client, store, moves):
+    rid = post(client, "/services/SVC-3704/visit-requests", {"reason": "DG-4."})["request"]["id"]
+    jobs = dict(store.data["fd_jobs"])
+    for status in moves:
+        post(client, "/tickets/TT-6704/status", {"status": status, "changed_by": "Ada Quell", "reason": "The customer called."})
+    out = post(client, f"/fault-requests/{rid}/approve-visit", {"approved_by": "Ada Quell"}, status=409)
+    assert out["detail"] == (f"TT-6704, the ticket of {rid}, is {moves[-1]}. A visit is approved only while its ticket is open. "
+                             "Nothing was changed.")
+    assert store.data["fd_jobs"] == jobs and store.data["as_fault_requests"][rid]["status"] == "waiting for approval"
+
+
+@pytest.mark.parametrize("moves", [["cancelled"], ["resolved"], ["resolved", "closed"]])
+def test_a_line_test_is_not_run_once_its_ticket_is_no_longer_open(client, store, moves):
+    """The customer's agreement to a test that interrupts the service stands on the ticket."""
+    rid = post(client, "/services/SVC-3702/line-test-requests", {"reason": "DG-2."})["request"]["id"]
+    tests = dict(store.data["as_service_tests"])
+    for status in moves:
+        post(client, "/tickets/TT-6702/status", {"status": status, "changed_by": "Ada Quell", "reason": "The customer called."})
+    out = post(client, f"/fault-requests/{rid}/approve-line-test", {"approved_by": "Ada Quell"}, status=409)
+    assert out["detail"] == (f"TT-6702, the ticket of {rid}, is {moves[-1]}. A line test is approved only while its ticket is open. "
+                             "Nothing was changed.")
+    assert store.data["as_service_tests"] == tests and store.data["as_fault_requests"][rid]["test_id"] is None
+
+
+def test_a_line_test_is_run_when_its_ticket_is_back_in_progress(client):
+    rid = post(client, "/services/SVC-3702/line-test-requests", {"reason": "DG-2."})["request"]["id"]
+    for status in ("resolved", "inProgress"):
+        post(client, "/tickets/TT-6702/status", {"status": status, "changed_by": "Ada Quell", "reason": "The customer called."})
+    assert post(client, f"/fault-requests/{rid}/approve-line-test", {"approved_by": "Ada Quell"})["test"]["id"] == "TST-4121"
+
+
+@pytest.mark.parametrize("sid, path, moves, waits", [
+    ("SVC-3704", "visit-requests", ["cancelled"], False),
+    ("SVC-3704", "visit-requests", ["resolved", "closed"], False),
+    ("SVC-3702", "line-test-requests", ["cancelled"], False),
+    ("SVC-3704", "visit-requests", ["resolved"], True),   # a resolved ticket can go back in progress
+])
+def test_a_request_waits_only_while_its_ticket_can_still_be_open(client, store, sid, path, moves, waits):
+    rid = post(client, f"/services/{sid}/{path}", {"reason": "The step."})["request"]["id"]
+    for status in moves:
+        post(client, f"/tickets/TT-{sid[4:].replace('37', '67')}/status",
+             {"status": status, "changed_by": "Ada Quell", "reason": "The customer called."})
+    seen = view(client, sid)
+    assert [r["id"] for r in seen["open_requests"]] == ([rid] if waits else [])
+    assert seen["open_requests_sentence"] == (f"Requests waiting for approval on the service: {rid}." if waits
+                                              else "No request for a test or a visit is waiting on the service.")
+    assert counts(store.data)["requests_waiting_for_approval"] == int(waits)
+    saved = client.post(f"{A}/services/{sid}/diagnoses", headers=H, json=diagnosis(PROPOSALS[sid]))
+    assert saved.status_code == (200 if waits else 409), saved.text
+
+
+def test_a_visit_is_approved_when_its_ticket_is_back_in_progress(client):
+    rid = post(client, "/services/SVC-3704/visit-requests", {"reason": "DG-4."})["request"]["id"]
+    for status in ("resolved", "inProgress"):
+        post(client, "/tickets/TT-6704/status", {"status": status, "changed_by": "Ada Quell", "reason": "The customer called."})
+    assert post(client, f"/fault-requests/{rid}/approve-visit", {"approved_by": "Ada Quell"})["applied"] is True
 
 
 @pytest.mark.parametrize("path, said", [
@@ -465,3 +525,19 @@ def test_a_test_run_after_handover_is_held_by_its_date(client):
     body["findings"][1]["test_time"] = "27 Nov 2026"
     assert "the fault view gives TST-4121 as taken on 28 Nov 2026, not 27 Nov 2026." in post(
         client, "/services/SVC-3702/diagnoses", body, status=422)["detail"]
+
+
+@pytest.mark.parametrize("sid", ["SVC-3012", "SVC-3008"])   # one with no ticket, one with an open ticket that has no fault report
+def test_a_visit_is_refused_where_no_address_and_zone_are_held(client, store, sid):
+    jobs = dict(store.data["fd_jobs"])
+    out = post(client, f"/services/{sid}/visit-requests", {"reason": "x", "skill": "fibre splicing"}, status=409)
+    assert out["detail"] == (f"No open ticket with a fault report gives the customer's address and zone for {sid}. A visit needs both: "
+                             "the job in the field system is made from them. Nothing was requested.")
+    assert store.data["as_fault_requests"] == {} and store.data["fd_jobs"] == jobs
+
+
+def test_the_job_of_a_visit_is_in_the_region_of_its_zone(client, store):
+    rid = post(client, "/services/SVC-3704/visit-requests")["request"]["id"]
+    store.data["as_tickets"]["TT-6704"]["fault_report"].update(address="2 Cinder Path, Tallowby", zone="Tallowby")
+    job = post(client, f"/fault-requests/{rid}/approve-visit", {"approved_by": "Ada Quell"})["job"]
+    assert (job["region"], job["zone"], job["customer"]["address"]) == ("Tallowby", "Tallowby", "2 Cinder Path, Tallowby")

@@ -37,11 +37,13 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Wrenmoor demo airline: operations` | 41 |
-| `Wrenmoor demo airline: passenger` | 18 |
-| `Wrenmoor demo airline: crew` | 14 |
-| `Wrenmoor demo airline: engineering` | 38 |
-| `Wrenmoor demo airline: airport` | 17 |
+| `Wrenmoor demo airline: operations` | 45 |
+| `Wrenmoor demo airline: passenger` | 26 |
+| `Wrenmoor demo airline: crew` | 17 |
+| `Wrenmoor demo airline: engineering` | 42 |
+| `Wrenmoor demo airline: airport` | 19 |
+
+14 of these tools change a record in the name of a member of staff: `move_cargo_booking`, `decide_schedule_change`, `decide_compensation_claim`, `decide_baggage_claim`, `pay_passenger_claim`, `void_passenger_payment`, `confirm_rebooking`, `declare_bag_lost`, `change_planned_duty`, `publish_roster`, `grant_deferral_extension`, `close_deferred_defect`, `file_occurrence_report` and `issue_tenant_credit_note`. No agent of the pack holds one. To leave them out of a connection, import `<company>/<system>/openapi.json?effects=read,draft` instead.
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
@@ -81,7 +83,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_directive_applicability_pack` | Airworthiness Directive Applicability Pack |
 | `save_cargo_quote_draft` | Air Cargo Quote Draft |
 
-No tool of the pack changes a record, so no workflow holds an approval step and no agent needs a "Requires approval" rule.
+No tool that an agent of the pack holds changes a record, so no workflow holds an approval step and no agent needs a "Requires approval" rule.
 
 ## Step 4: the 29 workflows
 

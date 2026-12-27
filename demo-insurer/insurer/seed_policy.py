@@ -425,23 +425,67 @@ def schedule_on(policy: dict, on: str) -> dict:
     return sched
 
 
-def interested_parties(policy: dict, effective: str) -> list[str]:
-    """A lender or another party who must be told of a cancellation that takes effect on a date: the parties the schedule
-    names on the last day of cover, the day before that date. An endorsement dated on the cancellation date or later never
-    takes effect, so it neither adds nor removes a party. A cancellation from the first day of the period has no day of cover:
-    it reads the schedule at the start of the period, without an endorsement dated on that day. The company holds no notice period for such a party and records no
-    notice to it: a cancellation takes effect on its date, and the answer names the party so that a person tells it."""
+def _before_its_cancellation(policy: dict) -> dict:
+    """A cancelled policy as it read before it was cancelled: in force, so that no endorsement is overtaken. Any other
+    policy as it is."""
+    if policy.get("status") == "cancelled":
+        return {**policy, "status": "in_force", "cancelled_on": None}
+    return policy
+
+
+def parties_to_tell(policy: dict, last_day_of_cover: str | None, made_on: str) -> list[str]:
+    """The parties a cancellation names, from its last day of cover and the day it is made: interested_parties gives the
+    rule. Servicing takes the day a customer asks for as the last day of cover, so it reads the list here. With no last
+    day of cover, for a request that names no date, only the schedule on the day the cancellation is made is read. Each
+    schedule is read on the first day of the period when its day is before that: the schedule as issued."""
+    before, start = _before_its_cancellation(policy), policy["period_start"]
+    days = ([] if last_day_of_cover is None else [last_day_of_cover]) + [made_on]
+    named = []
+    for day in days:
+        for party in schedule_on(before, max(day, start)).get("interested_parties") or []:
+            if party not in named:
+                named.append(party)
+    return named
+
+
+def interested_parties(policy: dict, effective: str, made_on: str) -> list[str]:
+    """A lender or another party who must be told of a cancellation that takes effect on a date and is made on a day. Two
+    schedules decide, and a party on either is named once: the parties the schedule names on the last day of cover, the
+    day before the cancellation date, and after them any other party the schedule names on the day the cancellation is
+    made. So a cancellation dated back to before an endorsement added a party still names that party when the schedule
+    names it on the day the cancellation is made, and a party named on the last day of cover stays on the list whatever a
+    later endorsement says. A cancellation from the first day of the period has no day of cover: in place of the last day
+    of cover it reads the schedule as issued, which is the schedule on the first day with the endorsements dated on that
+    day. A policy that has not started on the day its cancellation is made is read as issued for that day too. A party
+    that neither of the two schedules names is not listed, even one the schedule named between them. Both schedules are
+    read as they were before the cancellation: the cancellation overtakes an endorsement only after the list is made. The
+    company holds no notice period for such a party and records no notice to it: a cancellation takes effect on its date,
+    and the answer names the party so that a person tells it."""
     last_day_of_cover = (date.fromisoformat(effective) - timedelta(days=1)).isoformat()
-    return list(schedule_on(policy, last_day_of_cover).get("interested_parties", []))
+    return parties_to_tell(policy, last_day_of_cover, made_on)
+
+
+def parties_of_the_cancellation_made(transactions: dict, policy: dict) -> list[str]:
+    """The parties named by the cancellation that stopped a policy: the list on its cancellation transaction, the latest
+    on the policy by the number in its id. It is read and not worked out again, because who is named depends on the day
+    the cancellation was made. Empty when that transaction carries no list, or an empty one."""
+    made = [t for t in transactions.values() if t["policy_id"] == policy["policy_id"] and t["type"] == "cancellation"]
+    if not made:
+        return []
+    last = max(made, key=lambda t: int(t["transaction_id"].rsplit("-", 1)[1]))
+    return list(last.get("interested_parties_to_notify") or [])
 
 
 def told_to(parties: list[str]) -> str:
-    """The sentence a cancellation adds when the schedule names a party who must be told of it; empty when none."""
+    """The sentence a cancellation adds when it names a party who must be told of it; empty when none. It says the party is
+    named on the policy, not on the schedule: the list can name a party that the schedule on the day of reading does not
+    show: one an endorsement took off after the last day of cover, one an overtaken endorsement had added, or one an
+    endorsement not yet in effect adds."""
     if not parties:
         return ""
     if len(parties) == 1:
-        return f" {parties[0]} is named on the schedule as an interested party and must be told of the cancellation."
-    return (f" {', '.join(parties[:-1])} and {parties[-1]} are named on the schedule as interested parties and must be told of "
+        return f" {parties[0]} is named on the policy as an interested party and must be told of the cancellation."
+    return (f" {', '.join(parties[:-1])} and {parties[-1]} are named on the policy as interested parties and must be told of "
             "the cancellation.")
 
 
@@ -646,12 +690,13 @@ def build_policy_transactions(today: date, policies: dict) -> dict:
             for moved in endorsement_premiums(p):   # written before the cancellation, also one the cancellation overtook
                 endorse(p, moved, min(moved["effective"], p["cancelled_on"], today.isoformat()))
             figures = return_premium(p, p["cancelled_on"], "pro_rata")
+            made_on = min(p["cancelled_on"], today.isoformat())   # the build writes the cancellation on the day it takes effect
             add(p, "cancellation", "issued", p["cancelled_on"], premium_change=-figures["return_premium"] + 0.0,
-                created_on=min(p["cancelled_on"], today.isoformat()),
+                created_on=made_on,
                 annual_premium_after=figures["annual_premium"], reason="non_payment",
                 source="insurer", refund_method="pro_rata", role="billing supervisor",
                 note="Cancelled for non-payment of the premium, after a notice of cancellation from the billing system.")
-            parties = interested_parties(p, p["cancelled_on"])
+            parties = interested_parties(p, p["cancelled_on"], made_on)
             if parties:   # as the operation writes it: only the cancellation of a policy with a named party says so
                 out[f"PTX-{n - 1}"]["interested_parties_to_notify"] = parties
     for p in policies.values():

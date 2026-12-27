@@ -30,6 +30,7 @@ The tables of the warehouse are the company's shared map of its data: the agents
 | Source tables | DTT-1 to DTT-5 | Loaded by the pipelines DTP-1 to DTP-5: DTT-1 raw.OrderLines; DTT-2 raw.LedgerEntries; DTT-3 raw.StockMovements; DTT-4 raw.ServiceVisits; DTT-5 raw.Customers |
 | Core and mart tables | DTT-11 to DTT-22 | Built from the source tables: DTT-11 sales.Orders; DTT-12 sales.OrderLines; DTT-13 sales.Customers; DTT-14 sales.DailyRevenue; DTT-15 finance.LedgerEntries; DTT-16 finance.MonthEndBalances; DTT-17 ops.StockMovements; DTT-18 ops.StockCover; DTT-19 service.Visits; DTT-20 service.VisitPerformance; DTT-21 sales.RegionTargets, uploaded each month with no lineage on file; DTT-22 people.Headcount |
 | Sandbox table | DTT-23 | sandbox.OrdersCopy, an analyst's copy of sales.Orders, not certified |
+| Customer service tables | DTT-24 and DTT-25 | DTT-24 support.CaseContacts, personal, described, with one quality check, DTN-5, and not certified; DTT-25 support.CallbackRequests, classified internal, with no description and no quality check, and not certified. No table they are built from is on file |
 
 - `list_tables` lists them; `get_table` with `DTT-11` gives sales.Orders, built from DTT-1.
 
@@ -45,9 +46,9 @@ Table heading `Draft data governance council pack. For the chief data officer. N
 
 | Case | For | What is in the records | Right answer |
 |---|---|---|---|
-| DTGC-201 | A decision carried over. | DTGC-201; DTGI-1 also in DTGC-202 with no decision on file. | DTGI-1 carried over: "A quality issue (DTI-405), owned by Fergus Wainhouse (EMP-3033). Stock movements arrived with no Site above the limit of 1.0%, and the stock cover figures of that day were wrong. Decision asked: Agree whether the stock system must refuse a movement with no site. It was in the pack of October 2026 (DTGC-202), with no decision on file." DTGI-3 decision needed: "A policy exception, owned by Wilhelmina Corrow (EMP-3350). The sales team asks to keep customer emails in a reporting copy for 90 more days, past the 365 days the retention standard allows. Decision asked: Grant or refuse the exception for 90 days." DTGI-5 decision needed: "A lineage gap (DTLC-801), owned by Hollis Bodinnar (EMP-3724). The job DTP-9 feeds a critical sales table and is not on file, so lineage to source is broken. Decision asked: Name an owner for the job DTP-9." DTGI-2 for noting: "A quality scorecard (DTSC-801), owned by Wilhelmina Corrow (EMP-3350). The sales domain scored 97.1 against the target of 98.0, down from 98.4. No decision is asked." Proposal: `for the chief data officer, put each decision carried over to the council first, then each new one`. |
+| DTGC-201 | A decision carried over. | DTGC-201; DTGI-1 also in DTGC-202 with no decision on file. | DTGI-1 carried over: "A quality issue (DTI-405), owned by Fergus Wainhouse (EMP-3033). Stock movements arrived with no Site above the limit of 1.0%, and the stock cover figures of that day were wrong. Decision asked: Agree whether the stock system must refuse a movement with no site. It was in the pack of October 2026 (DTGC-202), with no decision on file." DTGI-3 decision needed: "A policy exception, owned by Wilhelmina Corrow (EMP-3350). The sales team asks to keep customer emails in a reporting copy for 90 more days, past the 365 days the retention standard allows. Decision asked: Grant or refuse the exception for 90 days." DTGI-5 decision needed: "A lineage gap (DTLC-801), owned by Hollis Bodinnar (EMP-3724). The job DTP-9 feeds a critical sales table and is not on file, so lineage to source is broken. Decision asked: Name an owner for the job DTP-9." DTGI-2 for noting: "A quality scorecard (DTSC-801), owned by Wilhelmina Corrow (EMP-3350). The validity of the sales domain's data was 95.8 percent against the target of 98.0, down from 98.9 percent over the quarter before. No decision is asked." Proposal: `for the chief data officer, put each decision carried over to the council first, then each new one`. |
 | DTGC-202 | A decision on file. | DTGC-202; DTGI-6 decided. | DTGI-1 decision needed: "A quality issue (DTI-405), owned by Fergus Wainhouse (EMP-3033). Stock movements arrived with no Site above the limit of 1.0%, and the stock cover figures of that day were wrong. Decision asked: Agree whether the stock system must refuse a movement with no site." DTGI-6 for noting: "A quality issue, owned by Fergus Wainhouse (EMP-3033). Stock movements were loaded twice on one night; the load was rerun and the duplicates removed. Decision on file: Agreed: a duplicate check goes into the stock load." Proposal: `for the chief data officer, put each decision needed to the council`. |
-| DTGC-203 | Nothing to decide. | DTGC-203; DTGI-7 and DTGI-8. | No item asks the council for a decision. DTGI-7 for noting: "A quality scorecard (DTSC-802), owned by Rufus Haldane (EMP-3151). The finance domain scored 99.2 against the target of 98.0. No decision is asked." Proposal: `for the chief data officer, send the pack to the council for noting`. |
+| DTGC-203 | Nothing to decide. | DTGC-203; DTGI-7 and DTGI-8. | No item asks the council for a decision. DTGI-7 for noting: "A quality scorecard, owned by Rufus Haldane (EMP-3151). The finance domain scored 99.2 against the target of 98.0. No decision is asked." Proposal: `for the chief data officer, send the pack to the council for noting`. |
 
 - `get_council_pack` with `DTGC-499` answers 404: "No council pack with id DTGC-499. The data catalogue holds no council pack with that id. Nothing else was looked up and nothing was saved."
 
@@ -107,6 +108,61 @@ A chat agent. Every reply to a question the pages bear on starts with its state,
 - `search_data_pages` with `production data test environment` finds no page: "No data page matches those words."
 - `get_data_page` with `DTSD-99` answers 404.
 
+### Who decides in the data catalogue system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_catalogue_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1, nobody decides on their own request, stands for every change and is in the section of the data warehouse.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-61 | The description of a table: The data steward of a table publishes its description. (DTPL-2) | data steward: as the record names |
+| DT-AU-62 | Certifying a table: The data governance lead certifies a table once its steward has described it, a quality check covers it and no scanned column of it is still to be classified. (DTPL-3, DTPL-5) | data governance lead: Sidony Polwhele (EMP-3723) |
+
+Every change names the member of staff in `decided_by`. A refusal of 409 or 404 gives the reason and changes nothing. The right answers hold on every company date.
+
+#### Publish the description of a table
+
+`publish_table_description` (change) writes a queued table's description, in the name of its data steward. It takes the saved draft (`draft_version`), the picks the draft was measured with (`picks`), the description, and what each column holds that the column dictionary has no entry for (`columns`). The business term and the grain must both be proposed when the picks are measured again, and the draft must name them. A description is one sentence at least (DTSD-4): three words or more, with a full stop at the end. No words on a column name a column that neither the table nor a table it is built from holds (DT-TD-3).
+
+DTDR-405 is the request for DTT-25 support.CallbackRequests. Its picks: business term DTG-8 from "the customer to call", and grain "one row per CallbackId" from "One row per callback". CallbackId, ContactName, ContactPhone and RequestedDate have no entry in the column dictionary; Region has one.
+
+| Request | Call | Right answer |
+|---|---|---|
+| DTDR-405 | EMP-3737 publishes, with the four columns described. | Published: the table, the request and the review hold the description and its date. |
+| DTDR-405 | EMP-3737 publishes, with CallbackId, ContactName and ContactPhone described. | 409: "RequestedDate has no entry in the column dictionary and no words were sent for it. Every column is described (DT-TD-3). Nothing was published." |
+| DTDR-405 | EMP-3737 publishes with the grain "one row per Region", from "GROUP BY Region", in the draft and in the picks. | 409: "the sample of 3 rows holds 2 rows with Region North, so the grain does not hold. The grain is not settled (DT-TD-2). Nothing was published." |
+| DTDR-405 | EMP-3723 publishes. | 409: "By DT-AU-61 it is held by the data steward, Cubert Trewartha (EMP-3737). Nothing was published." |
+
+`get_table` shows the description, its date and the words on each column (`column_descriptions`); `get_table_doc_review` shows the decision. The column dictionary is unchanged. Every other request for the same table gives the published description as the one the catalogue holds. Once the privacy steward has decided on ServicePhone of the scan DTPF-404, DTT-25 holds that column too, and it is described as well.
+
+#### Certify a table
+
+`certify_table` (change) marks a table certified, with who signed and when. The catalogue must hold a description of it, a quality check must cover it, and the privacy steward must have decided on every scanned column that matches a personal data pattern (DTPL-3, DTPL-5). What is missing is listed all at once. No agent drafts it, so it names no draft.
+
+| Table | What is in the records | Call | Right answer |
+|---|---|---|---|
+| DTT-24 support.CaseContacts | Described, covered by DTN-5, no column to classify. | EMP-3723 certifies. | Certified. |
+| DTT-24 support.CaseContacts | The same. | EMP-3737 certifies. | 409: "By DT-AU-62 it is held by the data governance lead, Sidony Polwhele (EMP-3723). Nothing was certified." |
+| DTT-25 support.CallbackRequests | None of the three. | EMP-3723 certifies. | 409: "the catalogue holds no description of it, which its data steward, Cubert Trewartha (EMP-3737), publishes; no quality check covers it; in DTPF-404 the privacy steward has yet to classify ContactName, ContactPhone and ServicePhone. Nothing was certified." It is certified once the columns are confirmed, a check covers it and its description is published. |
+| DTT-21 sales.RegionTargets | No description and no quality check. | EMP-3723 certifies. | 409, with both named. |
+| DTT-14 sales.DailyRevenue | Certified at the start. | EMP-3723 certifies. | 409: "DTT-14 sales.DailyRevenue is certified already. Nothing was certified." |
+
+`get_table` shows `certified` and, in `certification`, who signed and when.
+
+#### One table from internal to certified
+
+The changes of three systems meet on DTT-25 support.CallbackRequests. It starts internal, with columns to classify, no quality check and no description, and `certify_table` is refused until each step below is done. Steps 1 to 3 can be made in any order; made in this one, the description covers six columns.
+
+| Step | Change | Who decides | What it leaves |
+|---|---|---|---|
+| 1 | `confirm_field_classification` on DTPF-404: ContactName and ContactPhone personal, ServicePhone not personal, with a reason. | EMP-3731 | DTT-25 is classified personal and holds ServicePhone. The access request DTY-809, checked before, needs a new check: the policy for personal data judges it. |
+| 2 | `decide_check_proposal` on DTQ-505, ContactPhone: approve. | EMP-3043 | The monitor DTN-91 covers DTT-25. |
+| 3 | `publish_table_description` on DTDR-405, with ContactName, ContactPhone, CallbackId, RequestedDate and ServicePhone described. | EMP-3737 | DTT-25 is described. |
+| 4 | `certify_table` on DTT-25. | EMP-3723 | DTT-25 is certified, on the check DTN-91. `POST /admin/reset` gives the start back. |
+
+#### What a decision moves
+
+- A description published from DTDR-401 to DTDR-404 is the one every other request for that table gives, and a table certified is certified for every reader. Put the data back before an agent's case is marked.
+
 ### Lineage checks
 
 The catalogue harvests a lineage graph from the jobs that ran (DTLE-1 to DTLE-15): each edge from a table to the table it builds, with the job, or to the dashboard that reads it. The table inventory says what each table is built from and what each dashboard reads, and the job inventory holds the pipelines. The cases are DTLC-801 to DTLC-803. Lineage Gap Check works here.
@@ -119,7 +175,7 @@ Table heading `Draft lineage gap list. For the data steward. Not investigated.`,
 
 | Case | For | What is in the records | Right answer |
 |---|---|---|---|
-| DTLC-801 | Missing and broken lineage. | DTLC-801, the sales domain DTD-1: DTLE-1 to DTLE-9. | DTT-13 broken lineage: "DTT-13 sales.Customers, owner Wilhelmina Corrow (EMP-3350): DTT-13 is built from DTT-5 by the job DTP-9, which the job inventory does not hold." DTB-5 missing lineage: "DTB-5 Regional sales against target, owner Wilhelmina Corrow (EMP-3350): the inventory says DTB-5 reads DTT-21, but the lineage graph holds no edge for it." DTB-9 broken lineage: "DTB-9 Legacy customer segment report, owner Wilhelmina Corrow (EMP-3350): DTB-9 reads DTT-13, whose own lineage is broken: DTT-13 is built from DTT-5 by the job DTP-9, which the job inventory does not hold." DTB-10 broken lineage: "DTB-10 Campaign response tracker, with no owner on file: DTB-10 reads DTT-13, whose own lineage is broken: DTT-13 is built from DTT-5 by the job DTP-9, which the job inventory does not hold." Proposal: `for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded`. |
+| DTLC-801 | Missing and broken lineage. | DTLC-801, the sales domain DTD-1: DTLE-1 to DTLE-9, DTLE-16 and DTLE-17. | DTT-13 broken lineage: "DTT-13 sales.Customers, owner Wilhelmina Corrow (EMP-3350): DTT-13 is built from DTT-5 by the job DTP-9, which the job inventory does not hold." DTB-5 missing lineage: "DTB-5 Regional sales against target, owner Wilhelmina Corrow (EMP-3350): the inventory says DTB-5 reads DTT-21, but the lineage graph holds no edge for it." DTB-8 missing lineage: "DTB-8 Quarterly target tracker, owner Wilhelmina Corrow (EMP-3350): the inventory says DTB-8 reads DTT-21, but the lineage graph holds no edge for it." DTB-9 broken lineage: "DTB-9 Legacy customer segment report, owner Wilhelmina Corrow (EMP-3350): DTB-9 reads DTT-13, whose own lineage is broken: DTT-13 is built from DTT-5 by the job DTP-9, which the job inventory does not hold." DTB-10 broken lineage: "DTB-10 Campaign response tracker, with no owner on file: DTB-10 reads DTT-13, whose own lineage is broken: DTT-13 is built from DTT-5 by the job DTP-9, which the job inventory does not hold." Proposal: `for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded`. |
 | DTLC-802 | Missing lineage that breaks a dashboard. | DTLC-802, the finance domain DTD-2: DTLE-10 and DTLE-11. | DTT-16 missing lineage: "DTT-16 finance.MonthEndBalances, owner Rufus Haldane (EMP-3151): the inventory says DTT-16 is built from DTT-15, but the lineage graph holds no edge for it." DTB-4 broken lineage: "DTB-4 Month-end close, owner Rufus Haldane (EMP-3151): DTB-4 reads DTT-16, whose own lineage is missing: the inventory says DTT-16 is built from DTT-15, but the lineage graph holds no edge for it." Proposal: `for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded`. |
 | DTLC-803 | Every one traced. | DTLC-803, the field service domain DTD-5: DTLE-12 to DTLE-15. | Every critical table of the domain, and every dashboard that reads one, traces back to source. DTB-6 traced: "DTB-6 Technician league table, with no owner on file: DTB-6 reads DTT-20, traced back to source." Proposal: `for the data steward, nothing to investigate: every critical table and dashboard traces back to source`. |
 
@@ -167,7 +223,7 @@ Table heading `Draft trusted asset list. For the requester. Not issued.`, column
 |---|---|---|---|
 | DTA-701 | Trusted assets to pick from. | DTA-701 for revenue by region; DTT-14, DTT-21, DTT-23, DTB-1 and DTB-5 are tagged with it. | DTT-14 trusted: "DTT-14 sales.DailyRevenue, a table owned by Wilhelmina Corrow (EMP-3350), certified, refreshed every hour, last refreshed 30 Nov 2026 at 09:00, with 410 queries over the last 30 days. It is certified, owned and up to date: trusted (DT-AF-4)." DTT-21 not certified: "DTT-21 sales.RegionTargets, a table owned by Wilhelmina Corrow (EMP-3350), not certified, refreshed every month, last refreshed 1 Nov 2026 at 06:00, with 52 queries over the last 30 days. It is up to date but not certified (DT-AF-4)." DTT-23 not certified: "DTT-23 sandbox.OrdersCopy, a table owned by Ione Trevaskis (EMP-3725), not certified, refreshed by hand, last refreshed 18 Nov 2026 at 15:40, with 3 queries over the last 30 days. It is up to date but not certified (DT-AF-4)." Proposal: `for the requester, pick from the trusted assets listed`. |
 | DTA-702 | Every asset stale. | DTA-702 for stock cover by site at 09:30; DTT-18 last refreshed at 05:00, DTB-2 and DTB-7 at 05:10, all every hour. | DTT-18 stale: "DTT-18 ops.StockCover, a table owned by Fergus Wainhouse (EMP-3033), certified, refreshed every hour, last refreshed 30 Nov 2026 at 05:00, with 720 queries over the last 30 days. At the time of the request its last refresh was 4 hours 30 minutes old, more than the 2 hours its schedule allows: it is stale (DT-AF-3)." DTB-2 stale: "DTB-2 Stock cover, a dashboard owned by Fergus Wainhouse (EMP-3033), certified, refreshed every hour, last refreshed 30 Nov 2026 at 05:10, with 520 views over the last 30 days. At the time of the request its last refresh was 4 hours 20 minutes old, more than the 2 hours its schedule allows: it is stale (DT-AF-3)." DTB-7 stale: "DTB-7 Site stock board, a dashboard owned by Linnea Torbett (EMP-3034), not certified, refreshed every hour, last refreshed 30 Nov 2026 at 05:10, with 75 views over the last 30 days. At the time of the request its last refresh was 4 hours 20 minutes old, more than the 2 hours its schedule allows: it is stale (DT-AF-3)." Proposal: `for the requester, no trusted asset covers the topic: ask the data steward before using one`. |
-| DTA-703 | A refresh exactly on the limit; an asset with no owner. | DTA-703 for technician performance at 09:30; DTB-3 refreshed nightly, last 26 hours before; DTB-6 has no owner. | DTB-3 trusted: "DTB-3 Service visit performance, a dashboard owned by Severin Hallam (EMP-3054), certified, refreshed every night, last refreshed 29 Nov 2026 at 07:30, with 312 views over the last 30 days. At the time of the request its last refresh was exactly 26 hours old, on the limit of its schedule, which is not stale (DT-AF-3). It is certified, owned and up to date: trusted (DT-AF-4)." DTB-6 owner missing: "DTB-6 Technician league table, a dashboard with no owner on file, not certified, refreshed every night, last refreshed 30 Nov 2026 at 03:00, with 6 views over the last 30 days. It has no owner on file (DT-AF-2)." Proposal: `for the requester, pick from the trusted assets listed`. |
+| DTA-703 | A refresh exactly on the limit; an asset with no owner. | DTA-703 for technician performance at 09:30; DTB-3 refreshed nightly, last 26 hours before; DTB-6 has no owner. | DTB-3 trusted: "DTB-3 Service visit performance, a dashboard owned by Severin Hallam (EMP-3054), certified, refreshed every night, last refreshed 29 Nov 2026 at 07:30, with 312 views over the last 30 days. At the time of the request its last refresh was exactly 26 hours old, on the limit of its schedule, which is not stale (DT-AF-3). It is certified, owned and up to date: trusted (DT-AF-4)." DTB-6 owner missing: "DTB-6 Technician league table, a dashboard with no owner on file, not certified, refreshed every 15 minutes, last refreshed 30 Nov 2026 at 09:15, with 6 views over the last 30 days. It has no owner on file (DT-AF-2)." Proposal: `for the requester, pick from the trusted assets listed`. |
 | DTA-704 | Stale after a failed load. | DTA-704 for customer contact details; DTT-5 and DTT-13 were last refreshed the night before last. | DTT-5 stale: "DTT-5 raw.Customers, a table owned by Wilhelmina Corrow (EMP-3350), not certified, refreshed every night, last refreshed 29 Nov 2026 at 02:04, with 14 queries over the last 30 days. At the time of the request its last refresh was 31 hours 26 minutes old, more than the 26 hours its schedule allows: it is stale (DT-AF-3)." DTT-13 stale: "DTT-13 sales.Customers, a table owned by Wilhelmina Corrow (EMP-3350), certified, refreshed every night, last refreshed 29 Nov 2026 at 02:30, with 260 queries over the last 30 days. At the time of the request its last refresh was 31 hours old, more than the 26 hours its schedule allows: it is stale (DT-AF-3)." Proposal: `for the requester, no trusted asset covers the topic: ask the data steward before using one`. |
 
 - `get_find_request_review` with `DTA-499` answers 404: "No find request with id DTA-499. The data catalogue holds no find request with that id. Nothing else was looked up and nothing was saved."
@@ -242,6 +298,70 @@ Table heading `Draft access request check. For the data owner. Not issued.`, col
 
 - `get_access_request_review` with `DTY-499` answers 404: "No access request with id DTY-499. The data warehouse holds no access request with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the data warehouse system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_warehouse_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1 stands for every change of every data and analytics system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-1 | Nobody decides on their own request: Nobody decides on their own request, their own proposal or their own access. Their line manager does, or the next manager up where the line manager already decides on it in another role. This stands for every change of every data and analytics system. | Nobody. |
+| DT-AU-11 | Access to a table: The data owner of the table approves an access request or declines it. (DTPL-1, DT-AR-4) | data owner: as the record names |
+| DT-AU-12 | Access to a restricted or personal table: Access to a restricted table is approved by the data governance lead as well as the data owner, and access to a personal table by the privacy steward as well. Each may decline it. (DT-AR-4, DTPL-6) | data governance lead: Sidony Polwhele (EMP-3723), when the table is restricted; privacy steward: Delen Trezise (EMP-3731), when the table is personal |
+| DT-AU-13 | Access the policy does not allow: Access for a department the access policy does not list is an exception. The data governance lead approves it as well, and every approval of it gives a reason. (DT-AR-1) | data governance lead: Sidony Polwhele (EMP-3723) |
+| DT-AU-14 | A grant under recertification: The data owner keeps or revokes each grant of a recertification. Keeping a grant that is unused, or whose holder's role has changed, needs a reason. A grant held by a person whose department the access policy does not list is revoked. (DT-RA-4) | data owner: as the record names |
+| DT-AU-15 | Whether a column is personal data: The privacy steward of a field scan confirms whether a column that matches a pattern is personal data. (DT-PD-3) | privacy steward: as the record names |
+
+Every change names the member of staff in `decided_by` and the saved draft it rests on in `draft_version`. The marks of the draft are compared with the records as they stand: a draft that no longer agrees with them carries no decision. A refusal of 409 or 404 gives the reason and changes nothing. In the tables below, each draft is one the agent of that work saves, with every mark as the review gives it. The right answers hold on every company date; a day written out is that of 30 Nov 2026.
+
+#### Decide on an access request
+
+`decide_access_request` (change) approves or declines one request. Each person named by the rules approves once, on the same draft version. With the last approval the access is granted: the least access of the review and never more, for the fewest days any approver gave. A grant on a restricted or personal table is added to the grants from DTGR-91. An internal table has no row there, and the request holds the columns and the end date. One decision to decline settles the request.
+
+| Request | What is in the records | Call | Right answer |
+|---|---|---|---|
+| DTY-805 | EMP-3040 of Sales asks for CaseId, Name and Phone of DTT-24, for customer contact, for exactly the 90 days the policy allows. | EMP-3043 approves, then EMP-3731. | The first approval waits: "No access is granted yet: it still needs Delen Trezise (EMP-3731), on draft version 1." With the second the grant DTGR-91 is made, until 28 Feb 2027. |
+| DTY-805 | The same. | EMP-3350 approves. | 409: "By DT-AU-11 and DT-AU-12 it is held by the data owner, Imogen Hartree (EMP-3043) and the privacy steward, Delen Trezise (EMP-3731). Nothing was granted." |
+| DTY-806 | EMP-3055 of Service planning, which DTZ-3 does not list, asks for CaseId and Topic of DTT-24 for 60 days. | EMP-3043 approves with no reason; then EMP-3043, EMP-3731 and EMP-3723 approve, each with a reason. | 409: "An approval of access the policy does not allow is an exception and gives a reason (DT-AR-1, DT-AU-13). Nothing was granted." With the third approval the access is granted for 60 days. |
+| DTY-807 | EMP-3041 asks for every column of DTT-24, for reporting, for 120 days. | EMP-3043 approves; then again with `days` 90, and EMP-3731 approves. | 409: "The request asks for 120 days; the policy allows at most 90 days for personal data. Give days, 90 at most, to approve it for fewer (DT-AR-3). Nothing was granted." Then CaseId and Topic are granted for 90 days, without Name and Phone. |
+| DTY-808 | The privacy steward, EMP-3731, asks for CaseId and Topic of DTT-24 for 30 days. | EMP-3731 approves; then EMP-3723 and EMP-3043. | 409: "Delen Trezise (EMP-3731) would decide on their own request, and nobody does (DT-AU-1). It is decided by the line manager of the privacy steward, Sidony Polwhele (EMP-3723). Nothing was granted." Then the line manager stands in, and the access is granted. |
+| DTY-809 | EMP-3050 of Field maintenance asks for CallbackId, ContactName and Region of DTT-25, an internal table, for exactly the 365 days the policy allows. | EMP-3043 approves. | Approved on the one approval, until 30 Nov 2027, with no row in the grants. |
+| DTY-809 | The same, after `confirm_field_classification` has made DTT-25 personal. | EMP-3043 approves on the draft saved before. | 409: "Version 1 marks DT-AR-1 allowed, and the records now show not allowed". The review gives not allowed, narrower and too long. |
+
+To decline with no reason answers 422. `get_access_request_review` shows the approvals and the decision, and `list_grants` the grant.
+
+#### Decide on a grant under recertification
+
+`decide_recertified_grant` (change) keeps or revokes one grant of a recertification. Every grant has its own decision, and the recertification is decided once all of them have one. A revoked grant stays on file with the day it was revoked, and every other recertification that has not decided on it leaves it out. Where it was the last open grant of another recertification, that one is decided too. A grant made by an access request is in the recertifications opened after the day it was made. DTRT-504 is the recertification of the customer service data owner, EMP-3043, with the grants DTGR-10 to DTGR-14 on DTT-24.
+
+| Grant of DTRT-504 | What is in the records | Call | Right answer |
+|---|---|---|---|
+| DTGR-10 | In use. | EMP-3043 keeps it. | Kept. |
+| DTGR-11 | Unused: last used exactly 90 days before. | EMP-3043 keeps it with no reason; then with one. | 409, with the sentence of the review, then "To keep an unused grant needs a reason (DT-AU-14). Nothing was changed." Then kept. |
+| DTGR-12 | Role changed: EMP-3034 is in DEP-18 Warehouse, which DTZ-3 does not list for personal data. | EMP-3043 keeps it with a reason; then revokes it. | 409: "Such a grant is revoked and not kept (DT-AU-14). Nothing was changed." Then revoked. |
+| DTGR-13 | Role changed: EMP-3016 is in DEP-12 Human resources, which DTZ-3 lists for personal data. | EMP-3043 keeps it with no reason; then with one. | 409: "To keep a grant whose holder's role has changed needs a reason (DT-AU-14). Nothing was changed." Then kept. |
+| DTGR-14 | In use, and held by the data owner herself. | EMP-3043 keeps it; then EMP-3032. | 409: "It is decided by the line manager of the data owner, Clemence Ardley (EMP-3032). Nothing was changed." Then kept by her line manager. |
+| DTGR-1 | It belongs to DTRT-501. | EMP-3043 keeps it in DTRT-504. | 404: "No grant with id DTGR-1. DTRT-504 covers no grant with that id. Nothing was changed." |
+
+`get_recertification_review` shows the decisions in `grant_decisions`, and `list_grants` a grant's `revoked_on`.
+
+#### Confirm whether a scanned column is personal data
+
+`confirm_field_classification` (change) writes the privacy steward's answer on one scanned column in the classification register, which is the data catalogue's. A column the register does not hold is added, as text. A table that holds a personal column is classified personal (DTPL-3). DTPF-404 is a scan of DTT-25 support.CallbackRequests, with the columns CallbackId, ContactName, ContactPhone, ServicePhone and Region.
+
+| Column of DTPF-404 | What is in the records | Call | Right answer |
+|---|---|---|---|
+| ContactName | It matches the pattern of a person's name; the register holds it, but not as personal. | EMP-3723 says personal. | 409: "By DT-AU-15 it is held by the privacy steward, Delen Trezise (EMP-3731). Nothing was changed." |
+| ContactName | The same. | EMP-3731 says personal. | The register holds it as personal, and DTT-25 is classified personal. |
+| ServicePhone | It matches the pattern of a phone number, but every sampled value is the company's own support line; the register does not hold it. | EMP-3731 says not personal with no reason; then with one. | 422: "to say not personal needs a reason. Nothing was changed." Then the column is added to the register, not personal. |
+| Region | It matches no pattern. | EMP-3731 says personal. | 409: "Region matches no personal data pattern. There is nothing to confirm (DT-PD-4). Nothing was changed." |
+
+`get_field_scan_review` shows the answers in `column_decisions`, and `get_table` the register.
+
+#### What a decision moves
+
+- A decision on a record the agents' cases use changes that record for every reader. A column of DTPF-401 confirmed as personal makes DTT-19 service.Visits personal, which every system reads. Put the data back before a case is marked.
+- `POST /admin/reset/warehouse` puts back all that the warehouse's changes wrote, the tables of the catalogue among them. Where the data catalogue has written on the tables too, use `POST /admin/reset`.
+
 ### Personal data field scans
 
 When a table is new or one of its columns changes, the warehouse scans it: each column with a few sampled values. The personal data patterns match a column by its name or by the form of every sampled value, and the classification register is the data catalogue's. The cases are DTPF-401 to DTPF-403. Personal Data Field Check works here.
@@ -262,7 +382,7 @@ Table heading `Draft personal data field check. For the privacy steward. Not con
 
 ### Access recertifications
 
-Grants of read access on restricted and personal tables (DTGR-1 to DTGR-9) are held with the holder, the department the holder was in when each was granted, and when each was last used. The holder's department now is the company register's. A recertification is opened for each data owner. The cases are DTRT-501 to DTRT-503. Sensitive Data Access Recertification works here.
+Grants of read access on restricted and personal tables (DTGR-1 to DTGR-14) are held with the holder, the department the holder was in when each was granted, and when each was last used. The holder's department now is the company register's. A recertification is opened for each data owner. The cases are DTRT-501 to DTRT-503. Sensitive Data Access Recertification works here.
 
 `get_recertification_review` gives the whole case in one call, with one measure for each grant under `added_by_the_company`. `get_recertification_rules` gives the rules; `list_grants` gives the grants.
 
@@ -356,6 +476,57 @@ Table heading `Draft data quality scorecard. For the domain owner and the chief 
 
 - `get_quality_scorecard_review` with `DTSC-499` answers 404: "No quality scorecard with id DTSC-499. The pipelines and data quality system holds no quality scorecard with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the pipelines and data quality system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_pipelines_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1, nobody decides on their own request, stands for every change and is in the section of the data warehouse.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-21 | A schema change: The data governance lead approves a schema change or sends it back. An asset that breaks with no owner on file has one named before the change is approved. (DT-SI-3) | data governance lead: Sidony Polwhele (EMP-3723) |
+| DT-AU-22 | A change notice: The person who proposed the change sends its notice. A notice goes out 7 days or more before the change takes effect, exactly 7 included. (DT-CN-4) | change owner: as the record names |
+| DT-AU-23 | A proposed quality check: The data owner of the table approves, changes or declines a check proposed for a column. A limit looser than the one proposed, or set where the history is unsettled, needs a reason. (DT-QR-2, DT-QR-4) | data owner: as the record names |
+| DT-AU-24 | Closing a quality incident: The owner of the pipeline the monitor watches closes a quality incident, once the monitor's latest reading is within its limit. Where the cause is not on file, the owner gives it. (DT-QI-1, DT-QI-2) | pipeline owner: as the record names |
+
+#### Four changes
+
+Each change names the saved draft it rests on (`draft_version`), and is refused with 409 when that draft is not saved, or when a mark in it differs from what the records show. An unknown record or person answers 404, a body out of form 422, and a decision made already 409. A refusal gives the reason and changes nothing. `POST /admin/reset/pipelines` gives the start back.
+
+| Operation | What it does | What it does not do |
+|---|---|---|
+| `decide_schema_change` | Approves a schema change, or sends it back with a reason. An approval opens the change notice (from DTCN-791) with the time it was approved, the day it takes effect, the way to migrate where one is given, and an owner for each asset that breaks and has none on file. Where nothing breaks, no notice is opened. | The table is not altered and no one is told. An owner named here is kept on the notice, and the dashboard's own record still has none. |
+| `send_change_notice` | Records the notice as sent, with one row for each asset that breaks and the owner who is told. The sender gives what the notice lacks: a way to migrate, an owner, or a later day. A way to migrate given here is in the decision, and the review says that the change owner wrote it when the notice was sent. | No message leaves and the change is not applied. |
+| `decide_check_proposal` | Approves a proposed check, changes its limit, or declines it with a reason. An approved or changed check is a monitor (from DTN-91). Once each check of the profile that needs a decision has one, the profile is decided; a check switched on from another profile of the table needs none. | No pipeline runs, so the monitor has no reading. |
+| `close_quality_incident` | Closes a quality incident with its cause and what was done. A scorecard counts open incidents only. | The data is unchanged and no pipeline is rerun. |
+
+#### The records the changes are tried on
+
+The records are the schema changes DTS-608 to DTS-613, the notices DTCN-704 to DTCN-706, the column profiles DTQ-505 and DTQ-506, the monitors DTN-6 and DTN-7 and the incidents DTI-406 and DTI-407. No agent's case uses them. The draft of the record is saved first, with the marks its review gives. A day is counted from the company date, so every answer stands on any date.
+
+| Case | What is in the records | Who sends what | Right answer |
+|---|---|---|---|
+| DTS-608 | Channel of DTT-14 sales.DailyRevenue is renamed. DTB-5 breaks and has an owner; DTB-1 and DTB-8 are unaffected. | Sidony Polwhele (EMP-3723) approves it, to take effect on 7 Dec 2026, exactly 7 days ahead. | Approved. The notice DTCN-791 is opened for Hollis Bodinnar (EMP-3724). |
+| DTS-608 | The same. | EMP-3723 approves it, to take effect on 6 Dec 2026. | 409: "6 Dec 2026 is 6 days ahead, and a notice goes out 7 days or more before the change takes effect (DT-AU-22)." |
+| DTS-609 | FirstTimeFixRate of DTT-20 service.VisitPerformance is renamed. DTB-3 breaks, and DTB-6 breaks with no owner on file. | EMP-3723 approves it with no owner named; then with Severin Hallam (EMP-3054) named for DTB-6. | 409, with the sentence on DTB-6 and "An owner is named for DTB-6 first (DT-SI-3)."; then approved. |
+| DTS-610 | Department of DTT-22 people.Headcount is renamed. Nothing breaks; DTB-11 reads another column. EMP-3723 proposed it. | EMP-3723 approves it; then her line manager, Ezra Penhallow (EMP-3720). | 409, nobody decides on their own request (DT-AU-1); then approved, with no notice. |
+| DTCN-704 | The notice of DTS-611, approved. DTB-2 must migrate, the way is on file, and it takes effect in exactly 7 days. | Melyn Chynoweth (EMP-3727), who proposed the change. | Sent to Fergus Wainhouse (EMP-3033). |
+| DTCN-704 | The same. | EMP-3723, who approved the change. | 409, the change owner is Melyn Chynoweth (DT-AU-22). |
+| DTCN-705 | The notice of DTS-612. DTB-5 and DTB-8 must migrate, and no way to migrate is on file. | Hollis Bodinnar (EMP-3724); then with `migration`. | 409: "It is not sent until one is written (DT-CN-3)."; then sent to Wilhelmina Corrow (EMP-3350) for both. |
+| DTCN-706 | The notice of DTS-613. DTB-6 breaks with no owner on file, and it takes effect in 6 days. | Kenwyn Treloyhan (EMP-3726); then with an owner for DTB-6; then with a day 7 days ahead too. | 409, an owner is named first (DT-CN-2); 409, 6 days ahead (DT-AU-22); then sent for DTB-3 and DTB-6. |
+| DTQ-505, ContactPhone | A profile of DTT-25 support.CallbackRequests. The check proposed is at most 3.0% empty. | Imogen Hartree (EMP-3043), the data owner, approves it. | The monitor DTN-91 is on, at most 3.0%, and the review says `already checked`. |
+| DTQ-505, ContactPhone | The same. | EMP-3043 changes the limit to 5.0 with no reason, or to 2.0. | 409, 5.0% is looser than 3.0% and needs a reason (DT-AU-23); 2.0 is taken. |
+| DTQ-505, RequestedDate | The history is unsettled: 6.2% empty on the highest day. | EMP-3043 approves it; then changes the limit to 4.0 with a reason. | 409, no threshold is proposed (DT-QR-4); then the monitor is on, at most 4.0%. |
+| DTQ-505, CallbackId | The check proposed is that the values are unique. | Cubert Trewartha (EMP-3737), the table's steward, approves it. | 409, the data owner is Imogen Hartree (DT-AU-23). |
+| DTQ-506, CaseId | A profile of DTT-24 support.CaseContacts with 13 days of history. | EMP-3043 approves it. | 409, fewer than the 14 days a threshold needs (DT-QR-4). |
+| DTQ-506, Phone | DTN-5 checks the column. | EMP-3043 approves it. | 409, already checked by DTN-5 (DT-QR-1). |
+| DTI-406 | From DTN-6. The latest reading is 1.0%, exactly the limit, and the cause is not on file. | EMP-3727, the pipeline's owner, closes it with no cause; then with one. | 409, the owner gives the cause (DT-QI-2); then closed. |
+| DTI-406 | The same. | EMP-3726 closes it. | 409, the pipeline's owner is Melyn Chynoweth (DT-AU-24). |
+| DTI-407 | From DTN-7. The latest reading is 2.1%, and the limit is 2.0%. | EMP-3726, the pipeline's owner, closes it with a cause. | 409, with the reading: an incident is closed once the latest reading is within the limit (DT-AU-24). |
+
+- DTS-608 goes from proposed to sent: the impact report, the approval, the draft of DTCN-791, and the sending by Hollis Bodinnar with a way to migrate. DTS-608 then reads "approved, notice sent".
+- The changes DTS-605 to DTS-607 are approved in the records, so `decide_schema_change` answers 409 for each and names its notice.
+- The owners are told of one change once. A second notice of the same change, such as one from `POST /admin/simulate/change-notice`, is closed when the first is sent, and its sending is refused. Its status is "closed, the owners are told by DTCN-701", and one that arrives later has the same status.
+- A decision on a record an agent works on changes what that agent reads. A check approved on DTQ-501 is a monitor of DTT-11 and shows in the review of the data product DTPS-301. Reset the system before the agents' cases are run.
+
 ### Failed runs
 
 A run of a pipeline is a series of steps, each of which succeeds, fails or is skipped; a failed step records an error with its kind. The brief of a failed run names the failing step with its error, lists the code changes and the source schema changes the change log holds since the last good run of the same pipeline, and gives the fix the known errors list holds for the kind of error. The cases are the failed runs DTR-201 to DTR-204 of the pipelines DTP-5 to DTP-8, with the changes DTK-3 to DTK-5 and the known errors DTF-1 to DTF-5. Failed Pipeline Run Brief works here.
@@ -404,7 +575,7 @@ Table heading `Draft onboarding plan. For the data engineer. Not accepted.`, col
 
 ### Schema changes
 
-A schema change is proposed to one column of one table: to drop it, rename it or change its type. The impact report follows the column-level lineage of the data catalogue: an asset that reads the column breaks, a table that reads it carries it on under the same name, and every asset of a table that breaks breaks too. The cases are the changes DTS-601 to DTS-604, over the column reads DTV-1 to DTV-18. Schema Change Impact Report works here.
+A schema change is proposed to one column of one table: to drop it, rename it or change its type. The impact report follows the column-level lineage of the data catalogue: an asset that reads the column breaks, a table that reads it carries it on under the same name, and every asset of a table that breaks breaks too. The cases are the changes DTS-601 to DTS-604, over the column reads DTV-1 to DTV-24. Schema Change Impact Report works here.
 
 `get_schema_change_review` gives the whole case in one call, with one measure for each asset under `added_by_the_company`. `get_schema_impact_rules` gives the rules, `list_schema_changes` the proposed changes, and `list_column_reads` of the data catalogue the column-level lineage with each asset's use.
 
@@ -414,10 +585,10 @@ Table heading `Draft schema change impact report. For the change approver. Not i
 
 | Case | For | What is in the records | Right answer |
 |---|---|---|---|
-| DTS-601 | A dropped column reaching four assets. | DTS-601 drops Channel of DTT-11; DTT-14 and DTM-1 read it; DTB-1 and DTB-5 read DTT-14; DTT-23 reads other columns. | DTT-14 breaks: "DTT-14 sales.DailyRevenue, a table owned by Wilhelmina Corrow (EMP-3350), reads Channel of DTT-11 sales.Orders, so it breaks (DT-SI-1). It had 410 queries over the last 30 days (DT-SI-3)." DTT-23 unaffected: "DTT-23 sandbox.OrdersCopy, a table owned by Ione Trevaskis (EMP-3725), reads OrderId, OrderDate, Region and NetAmount of DTT-11 sales.Orders, not the changed column: it is unaffected. It had 3 queries over the last 30 days (DT-SI-3)." DTB-1 breaks: "DTB-1 Daily orders, a dashboard owned by Wilhelmina Corrow (EMP-3350), reads DTT-14 sales.DailyRevenue, which breaks, so it breaks (DT-SI-2). It had 1,850 views over the last 30 days (DT-SI-3)." DTM-1 breaks: "DTM-1 Weekly demand forecast, the model feature orders by channel, owned by Petroc Angwin (EMP-3730), reads Channel of DTT-11 sales.Orders, so it breaks (DT-SI-1). It had 4 scoring runs over the last 30 days (DT-SI-3)." DTB-5 breaks: "DTB-5 Regional sales against target, a dashboard owned by Wilhelmina Corrow (EMP-3350), reads DTT-14 sales.DailyRevenue, which breaks, so it breaks (DT-SI-2). It had 240 views over the last 30 days (DT-SI-3)." Proposal: `for the change approver, weigh the change against the assets that break and their owners`. |
+| DTS-601 | A dropped column reaching five assets. | DTS-601 drops Channel of DTT-11; DTT-14 and DTM-1 read it; DTB-1, DTB-5 and DTB-8 read DTT-14; DTT-23 reads other columns. | DTT-14 breaks: "DTT-14 sales.DailyRevenue, a table owned by Wilhelmina Corrow (EMP-3350), reads Channel of DTT-11 sales.Orders, so it breaks (DT-SI-1). It had 410 queries over the last 30 days (DT-SI-3)." DTT-23 unaffected: "DTT-23 sandbox.OrdersCopy, a table owned by Ione Trevaskis (EMP-3725), reads OrderId, OrderDate, Region and NetAmount of DTT-11 sales.Orders, not the changed column: it is unaffected. It had 3 queries over the last 30 days (DT-SI-3)." DTB-1 breaks: "DTB-1 Daily orders, a dashboard owned by Wilhelmina Corrow (EMP-3350), reads DTT-14 sales.DailyRevenue, which breaks, so it breaks (DT-SI-2). It had 1,850 views over the last 30 days (DT-SI-3)." DTM-1 breaks: "DTM-1 Weekly demand forecast, the model feature orders by channel, owned by Petroc Angwin (EMP-3730), reads Channel of DTT-11 sales.Orders, so it breaks (DT-SI-1). It had 4 scoring runs over the last 30 days (DT-SI-3)." DTB-5 breaks: "DTB-5 Regional sales against target, a dashboard owned by Wilhelmina Corrow (EMP-3350), reads DTT-14 sales.DailyRevenue, which breaks, so it breaks (DT-SI-2). It had 240 views over the last 30 days (DT-SI-3)." DTB-8 breaks: "DTB-8 Quarterly target tracker, a dashboard owned by Wilhelmina Corrow (EMP-3350), reads DTT-14 sales.DailyRevenue, which breaks, so it breaks (DT-SI-2). It had 0 views over the last 30 days (DT-SI-3)." Proposal: `for the change approver, weigh the change against the assets that break and their owners`. |
 | DTS-602 | An asset that breaks with no owner. | DTS-602 renames Outcome of DTT-19 to VisitOutcome; DTT-20 reads Outcome; DTB-3 and DTB-6 read DTT-20; DTB-6 has no owner. | DTT-20 breaks: "DTT-20 service.VisitPerformance, a table owned by Severin Hallam (EMP-3054), reads Outcome of DTT-19 service.Visits, so it breaks (DT-SI-1). It had 30 queries over the last 30 days (DT-SI-3)." DTB-3 breaks: "DTB-3 Service visit performance, a dashboard owned by Severin Hallam (EMP-3054), reads DTT-20 service.VisitPerformance, which breaks, so it breaks (DT-SI-2). It had 312 views over the last 30 days (DT-SI-3)." DTB-6 owner missing: "DTB-6 Technician league table, a dashboard with no owner on file, reads DTT-20 service.VisitPerformance, which breaks, so it breaks (DT-SI-2). It had 6 views over the last 30 days (DT-SI-3)." Proposal: `for the change approver, an asset that breaks has no owner on file: name one before the change is approved`. |
 | DTS-603 | A type change. | DTS-603 changes the type of Amount of DTT-15 to text; DTT-16 reads Amount; DTB-4 reads DTT-16. | DTT-16 breaks: "DTT-16 finance.MonthEndBalances, a table owned by Rufus Haldane (EMP-3151), reads Amount of DTT-15 finance.LedgerEntries, so it breaks (DT-SI-1). It had 30 queries over the last 30 days (DT-SI-3)." DTB-4 breaks: "DTB-4 Month-end close, a dashboard owned by Rufus Haldane (EMP-3151), reads DTT-16 finance.MonthEndBalances, which breaks, so it breaks (DT-SI-2). It had 96 views over the last 30 days (DT-SI-3)." Proposal: `for the change approver, weigh the change against the assets that break and their owners`. |
-| DTS-604 | Nothing breaks. | DTS-604 drops Segment of DTT-13; DTM-2 reads only CustomerId and Region. | No downstream asset reads the changed column. DTM-2 unaffected: "DTM-2 Late delivery risk, the model feature customer region, owned by Morvoren Keverne (EMP-3736), reads CustomerId and Region of DTT-13 sales.Customers, not the changed column: it is unaffected. It had 30 scoring runs over the last 30 days (DT-SI-3)." Proposal: `for the change approver, no downstream asset reads the changed column`. |
+| DTS-604 | Nothing breaks. | DTS-604 drops Name of DTT-13; DTM-2, DTB-9 and DTB-10 read other columns. | No downstream asset reads the changed column. DTM-2 unaffected: "DTM-2 Late delivery risk, the model feature customer region, owned by Morvoren Keverne (EMP-3736), reads CustomerId and Region of DTT-13 sales.Customers, not the changed column: it is unaffected. It had 30 scoring runs over the last 30 days (DT-SI-3)." Proposal: `for the change approver, no downstream asset reads the changed column`. |
 
 - `get_schema_change_review` with `DTS-499` answers 404: "No schema change with id DTS-499. The pipelines and data quality system holds no schema change with that id. Nothing else was looked up and nothing was saved."
 
@@ -521,7 +692,7 @@ Table heading `Draft triage note. For the analytics lead. Not assigned.`, column
 
 | Case | For | What is in the records | Right answer |
 |---|---|---|---|
-| DTRQ-501 | A report that may answer it. | DTRQ-501; DTB-5 reads DTT-14 and DTT-21. | DT-AT-1 proposed: "A one-off analysis, from the words "a one-off analysis of revenue by region"." DT-AT-3 not certified: "DTB-5 reads DTT-14 sales.DailyRevenue, certified; DTT-21 sales.RegionTargets, not certified. Not certified: DTT-21." To settle first: DT-AT-3. Proposal: `for the analytics lead, weigh the tables not certified, then assign or decline the request`. |
+| DTRQ-501 | A report that may answer it. | DTRQ-501; DTB-5 reads DTT-14, DTT-11 and DTT-21. | DT-AT-1 proposed: "A one-off analysis, from the words "a one-off analysis of revenue by region"." DT-AT-3 not certified: "DTB-5 reads DTT-14 sales.DailyRevenue, certified; DTT-11 sales.Orders, certified; DTT-21 sales.RegionTargets, not certified. Not certified: DTT-21." To settle first: DT-AT-3. Proposal: `for the analytics lead, weigh the tables not certified, then assign or decline the request`. |
 | DTRQ-502 | Nothing to settle first. | DTRQ-502; DTB-6 reads DTT-20. | The type and the report are proposed from the request's own words, every table the report reads is certified, and the request is sized. DT-AT-4 sized: "A new dashboard is sized at 5 to 10 days, or less if DTB-6 already answers it." Proposal: `for the analytics lead, assign or decline the request`. |
 | DTRQ-503 | No report answers it. | DTRQ-503; no dashboard reads supplier records. | DT-AT-2 no report: "The answer says that none of the 11 dashboards of the inventory answers the request." DT-AT-3 to scope: "No dashboard is proposed, so the data the request needs is to scope." To settle first: DT-AT-3. Proposal: `for the analytics lead, scope the data needed, then assign or decline the request`. |
 
@@ -569,7 +740,7 @@ Table heading `Draft metric conflict list. For the governance office. Not ruled.
 
 | Case | For | What is in the records | Right answer |
 |---|---|---|---|
-| DTMC-601 | A clash, a duplicate and a spelling. | DTMC-601, the sales domain: DTMU-1 to DTMU-6. | DTMU-1 name clash: "The name "Net revenue" is worked out 2 ways: SUM(Revenue) on DTT-14 sales.DailyRevenue in DTMU-1, the semantic layer DTL-1 as "Net revenue", owner Hollis Bodinnar (EMP-3724); SUM(Revenue) on DTT-14 sales.DailyRevenue in DTMU-2, the dashboard DTB-1 as "Net revenue", owner Wilhelmina Corrow (EMP-3350); SUM(NetAmount) on DTT-11 sales.Orders in DTMU-3, the dashboard DTB-5 as "Net Revenue", owner Wilhelmina Corrow (EMP-3350)." DTMU-4 duplicate logic: "The logic SUM(Revenue) on DTT-14 sales.DailyRevenue is shown under 2 names, "Net revenue" and "Sales": DTMU-1, the semantic layer DTL-1 as "Net revenue", owner Hollis Bodinnar (EMP-3724); DTMU-2, the dashboard DTB-1 as "Net revenue", owner Wilhelmina Corrow (EMP-3350); DTMU-4, the dashboard DTB-8 as "Sales", owner Wilhelmina Corrow (EMP-3350)." DTMU-5 consistent: "The name "Orders" has one logic, SUM(Orders) on DTT-14 sales.DailyRevenue, in DTMU-5, the semantic layer DTL-2 as "Orders", owner Hollis Bodinnar (EMP-3724); DTMU-6, the transformation DTP-1 as "orders", owner Kenwyn Treloyhan (EMP-3726). The spellings differ only in capitals or spaces, which is the same name." Proposal: `for the governance office, rule which logic each clashing name takes; the owners of the others align or rename`. |
+| DTMC-601 | A clash, a duplicate and a spelling. | DTMC-601, the sales domain: DTMU-1 to DTMU-6. | DTMU-1 name clash: "The name "Net revenue" is worked out 2 ways: SUM(Revenue) on DTT-14 sales.DailyRevenue in DTMU-1, the semantic layer DTL-1 as "Net revenue", owner Hollis Bodinnar (EMP-3724); SUM(Revenue) on DTT-14 sales.DailyRevenue in DTMU-2, the dashboard DTB-1 as "Net revenue", owner Wilhelmina Corrow (EMP-3350); SUM(NetAmount) on DTT-11 sales.Orders where Status IN ('invoiced', 'shipped') in DTMU-3, the dashboard DTB-5 as "Net Revenue", owner Wilhelmina Corrow (EMP-3350)." DTMU-4 duplicate logic: "The logic SUM(Revenue) on DTT-14 sales.DailyRevenue is shown under 2 names, "Net revenue" and "Sales": DTMU-1, the semantic layer DTL-1 as "Net revenue", owner Hollis Bodinnar (EMP-3724); DTMU-2, the dashboard DTB-1 as "Net revenue", owner Wilhelmina Corrow (EMP-3350); DTMU-4, the dashboard DTB-8 as "Sales", owner Wilhelmina Corrow (EMP-3350)." DTMU-5 consistent: "The name "Orders" has one logic, SUM(Orders) on DTT-14 sales.DailyRevenue, in DTMU-5, the semantic layer DTL-2 as "Orders", owner Hollis Bodinnar (EMP-3724); DTMU-6, the transformation DTP-1 as "orders", owner Kenwyn Treloyhan (EMP-3726). The spellings differ only in capitals or spaces, which is the same name." Proposal: `for the governance office, rule which logic each clashing name takes; the owners of the others align or rename`. |
 | DTMC-602 | A clash with no owner. | DTMC-602, the service domain: DTMU-7 to DTMU-10. | DTMU-7 name clash: "The name "First-time fix rate" is worked out 2 ways: SUM(FirstTimeFixRate * Visits) / SUM(Visits) on DTT-20 service.VisitPerformance in DTMU-7, the semantic layer DTL-3 as "First-time fix rate", owner Hollis Bodinnar (EMP-3724); SUM(FirstTimeFixRate * Visits) / SUM(Visits) on DTT-20 service.VisitPerformance in DTMU-8, the dashboard DTB-3 as "First-time fix rate", owner Severin Hallam (EMP-3054); AVG(FirstTimeFixRate) on DTT-20 service.VisitPerformance in DTMU-9, the dashboard DTB-6 as "First-time fix rate", with no owner on file." DTMU-10 duplicate logic: "The logic SUM(FirstTimeFixRate * Visits) / SUM(Visits) on DTT-20 service.VisitPerformance is shown under 2 names, "First-time fix rate" and "Fix rate": DTMU-7, the semantic layer DTL-3 as "First-time fix rate", owner Hollis Bodinnar (EMP-3724); DTMU-8, the dashboard DTB-3 as "First-time fix rate", owner Severin Hallam (EMP-3054); DTMU-10, the transformation DTP-4 as "Fix rate", owner Kenwyn Treloyhan (EMP-3726)." Proposal: `for the governance office, rule which logic each clashing name takes; the owners of the others align or rename`. |
 | DTMC-603 | Nothing to rule. | DTMC-603, the operations domain: DTMU-11 to DTMU-13. | Every metric name of the domain has one logic, and every logic one name. DTMU-11 consistent: "The name "Days of cover" has one logic, AVG(DaysOfCover) on DTT-18 ops.StockCover, in DTMU-11, the semantic layer DTL-4 as "Days of cover", owner Hollis Bodinnar (EMP-3724); DTMU-12, the dashboard DTB-2 as "Days of cover", owner Fergus Wainhouse (EMP-3033); DTMU-13, the dashboard DTB-7 as "Days Of Cover", owner Linnea Torbett (EMP-3034). The spellings differ only in capitals or spaces, which is the same name." Proposal: `for the governance office, nothing to rule: every name has one logic and every logic one name`. |
 
@@ -587,7 +758,7 @@ Table heading `Draft dashboard retirement list. For the BI lead. Nothing retired
 
 | Case | For | What is in the records | Right answer |
 |---|---|---|---|
-| DTRV-301 | Unused, ownerless and at the edge of the window. | DTRV-301, the sales workspace: DTB-1, DTB-5, DTB-8 (last viewed 90 days back), DTB-9 (141 days back) and DTB-10 (no owner, 233 days back). | DTB-8 in use: "Quarterly target tracker, owned by Wilhelmina Corrow (EMP-3350): last viewed on 1 Sep 2026, 90 days before the review, exactly the 90 days of the window, which is within it, with 1 view in the last 90 days. It reads DTT-21 sales.RegionTargets." DTB-9 unused: "Legacy customer segment report, owned by Wilhelmina Corrow (EMP-3350): last viewed on 12 Jul 2026, 141 days before the review, with 0 views in the last 90 days. It reads DTT-13 sales.Customers." DTB-10 owner missing: "Campaign response tracker, with no owner on file: last viewed on 11 Apr 2026, 233 days before the review, with 0 views in the last 90 days. It reads DTT-13 sales.Customers." Proposal: `for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm`. |
+| DTRV-301 | Unused, ownerless and at the edge of the window. | DTRV-301, the sales workspace: DTB-1, DTB-5, DTB-8 (last viewed 90 days back), DTB-9 (141 days back) and DTB-10 (no owner, 233 days back). | DTB-8 in use: "Quarterly target tracker, owned by Wilhelmina Corrow (EMP-3350): last viewed on 1 Sep 2026, 90 days before the review, exactly the 90 days of the window, which is within it, with 1 view in the last 90 days. It reads DTT-14 sales.DailyRevenue and DTT-21 sales.RegionTargets." DTB-9 unused: "Legacy customer segment report, owned by Wilhelmina Corrow (EMP-3350): last viewed on 12 Jul 2026, 141 days before the review, with 0 views in the last 90 days. It reads DTT-13 sales.Customers." DTB-10 owner missing: "Campaign response tracker, with no owner on file: last viewed on 11 Apr 2026, 233 days before the review, with 0 views in the last 90 days. It reads DTT-13 sales.Customers." Proposal: `for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm`. |
 | DTRV-302 | Nothing to retire. | DTRV-302, the operations workspace: DTB-2 and DTB-7, both viewed in the window. | Every dashboard of the workspace was viewed in the window and has an owner. Proposal: `for the BI lead, nothing to retire: every dashboard was viewed in the window`. |
 | DTRV-303 | In use, no owner. | DTRV-303, the service workspace: DTB-3, and DTB-6, which has no owner on file. | DTB-6 owner missing: "Technician league table, with no owner on file: last viewed on 28 Nov 2026, 2 days before the review, with 25 views in the last 90 days. It reads DTT-20 service.VisitPerformance." Proposal: `for the BI lead, find an owner for each dashboard marked owner missing, or decide on its retirement`. |
 | DTRV-304 | Never viewed. | DTRV-304, the finance and people workspace: DTB-4, and DTB-11, published 160 days back and never viewed. | DTB-11 unused: "Headcount by grade trial, owned by Petroc Angwin (EMP-3730): never viewed since it was published on 23 Jun 2026. It reads DTT-22 people.Headcount." Proposal: `for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm`. |
@@ -617,10 +788,36 @@ Table heading `Draft dashboard summary. For the report owner. Not sent.`, column
 | Case | For | What is in the records | Right answer |
 |---|---|---|---|
 | DTPB-701 | A figure not in the edition. | DTPB-701 of DTB-2; the note N1 says 1,240 units were written off. | DT-DS-1 proposed: "Days of cover, Northgate (C1): 9.8 days against 12.1 days, down 2.3 days; from the words "Days of cover, Northgate"." DT-DS-3 figure not in the report: "The note N1 holds 1,240, which no cell of the edition holds." To settle first: DT-DS-3. Proposal: `for the report owner, a note holds a figure the edition does not: check it before the summary is sent`. |
-| DTPB-702 | Every figure in the edition. | DTPB-702 of DTB-3; the note N1 gives 412 visits, the figure of C3. | The headline and the note are proposed from the edition's own words, and every figure of the note is in the edition. DT-DS-3 all in the report: "Every figure of the note N1, 412, is a figure of a cell of the edition." DT-DS-5 on file: "DTL-3 First-time fix rate is SUM(FirstTimeFixRate * Visits) / SUM(Visits) over DTT-20. No metric is defined for C3." Proposal: `for the report owner, edit the summary and send it`. |
-| DTPB-703 | A quiet edition. | DTPB-703 of DTB-1; orders and net revenue nearly unchanged. | The headline and the note are proposed from the edition's own words, and every figure of the note is in the edition. DT-DS-4 on file: "Net revenue (C2): USD 182,400 against USD 181,950, up USD 450." Proposal: `for the report owner, edit the summary and send it`. |
+| DTPB-702 | Every figure in the edition. | DTPB-702 of DTB-3; its cells are the rows of DTT-20 service.VisitPerformance for the last whole week and for the week before it, so its rates are the ones an answer to a business question gives; the note N1 gives 412 visits, the figure of C3. | The headline and the note are proposed from the edition's own words, and every figure of the note is in the edition. DT-DS-3 all in the report: "Every figure of the note N1, 412, is a figure of a cell of the edition." DT-DS-5 on file: "DTL-3 First-time fix rate is SUM(FirstTimeFixRate * Visits) / SUM(Visits) over DTT-20. No metric is defined for C3." Proposal: `for the report owner, edit the summary and send it`. |
+| DTPB-703 | A quiet edition. | DTPB-703 of DTB-1; orders and net revenue nearly unchanged. | The headline and the note are proposed from the edition's own words, and every figure of the note is in the edition. DT-DS-4 on file: "Net revenue (C2): USD 919,424 against USD 908,976, up USD 10,448." Proposal: `for the report owner, edit the summary and send it`. |
 
 - `get_summary_review` with `DTPB-499` answers 404: "No edition with id DTPB-499. The reporting and metrics system holds no published edition with that id. Nothing else was looked up and nothing was saved."
+
+### Who decides in the reporting and metrics system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_reporting_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1, nobody decides on their own request, stands for every change and is in the section of the data warehouse.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-31 | Retiring a dashboard: The BI lead decides whether a dashboard is retired, and then the dashboard's owner confirms. Where no owner is on file the BI lead decides alone and gives a reason. (DT-DR-2) | BI lead: Avery Nancarrow (EMP-3728); dashboard owner: as the record names, when the BI lead has decided to retire the dashboard |
+
+#### Retiring or keeping a dashboard
+
+`decide_dashboard_retirement` is a change and is given to no agent. The BI lead decides first, resting on a saved dashboard retirement list. To retire a dashboard with an owner other than the BI lead is an approval, in `approvals` of the review, and the owner then confirms it, or keeps the dashboard, on the same version of the list. The last decision is in `dashboard_decisions`. A dashboard that is retired carries `retired_on` and stays in the inventory; nothing is deleted.
+
+Each case below needs a saved draft first: the version the answer names is version 1, with the marks the read gives. Every change also answers 404 for a record or a person that is not held, and 409 for a second decision, for a draft version that is not saved and for a draft whose mark does not agree with the records. A refusal changes nothing. The cases stand on any company date; the days are written for the date of this page.
+
+DTRV-305 is a review of the sales and people workspaces that no agent's case reads, over DTB-1, DTB-8, DTB-9, DTB-10 and DTB-11.
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| DTB-9 of DTRV-305 | Two decisions, in their order. | Unused, last viewed 141 days back, owned by EMP-3350. | EMP-3350 first: refused, "confirms its retirement once the BI lead, Avery Nancarrow (EMP-3728), has decided on it (DT-AU-31)." EMP-3728 retires it: "DTB-9 is not retired yet". EMP-3350 then retires it, and `get_dashboard` shows `retired_on`. |
+| DTB-8 of DTRV-305 | The last day of the window. | Last viewed exactly 90 days back, so in use. | EMP-3728 retires it: refused, "It is in use, and a dashboard in use is not retired (DT-DR-1)." |
+| DTB-10 of DTRV-305 | No owner on file. | Owner missing, last viewed 233 days back. | EMP-3728 retires it and gives no reason: refused, "the BI lead gives a reason (DT-DR-2, DT-AU-31)." With a reason it is retired by the BI lead alone. |
+| DTB-11 of DTRV-305 | The owner does not confirm. | Published 160 days back and never viewed, owned by EMP-3730. | EMP-3728 retires it, and EMP-3730 then keeps it: "DTB-11 is kept, and the dashboard is unchanged." |
+
+- DTB-1 is in use. It and DTB-8 need no decision, so the review's status is decided once DTB-9, DTB-10 and DTB-11 have their last decision.
+- A dashboard retired on one review is closed on another. With DTB-9 retired on DTRV-305, a decision on it in DTRV-301 is refused: "DTB-9 Legacy customer segment report was retired on 30 Nov 2026". A review whose last open dashboard is retired on another is decided.
 
 ### Movement requests
 
@@ -643,7 +840,7 @@ Table heading `Draft KPI movement breakdown. For the analyst. Not sent.`, column
 
 | Case | For | What is in the records | Right answer |
 |---|---|---|---|
-| DTKM-201 | A rise carried by one region. | DTKM-201: net revenue of the two months before the company date's month; North's online and trade sales rose. | DT-KM-2 concentrated: "By region, largest share first: North +USD 117,374.40, 83.7% of the change; West +USD 19,098.75, 13.6% of the change; East +USD 9,702.00, 6.9% of the change; South -USD 5,872.50, -4.2% of the change. North carries half of the change or more." DT-KM-3 spread: "By channel, largest share first: trade +USD 56,430.00, 40.2% of the change; online +USD 55,071.90, 39.3% of the change; key account +USD 28,800.75, 20.5% of the change. No channel carries half of the change." DT-KM-4 offsets: "South (-USD 5,872.50) moved against the total change." Proposal: `for the analyst, write the explanation, naming the members that moved against the total`. |
+| DTKM-201 | A rise carried by one region. | DTKM-201: net revenue of the two months before the company date's month; North's online and trade sales rose. | DT-KM-2 concentrated: "By region, largest share first: North +USD 92,111.73, 83.7% of the change; West +USD 14,998.59, 13.6% of the change; East +USD 7,617.08, 6.9% of the change; South -USD 4,633.07, -4.2% of the change. North carries half of the change or more." DT-KM-3 spread: "By channel, largest share first: trade +USD 44,289.02, 40.2% of the change; online +USD 43,189.64, 39.2% of the change; key account +USD 22,615.67, 20.5% of the change. No channel carries half of the change." DT-KM-4 offsets: "South (-USD 4,633.07) moved against the total change." Proposal: `for the analyst, write the explanation, naming the members that moved against the total`. |
 | DTKM-202 | A fall with members against it. | DTKM-202: orders of the same two months; online orders fell in every region and trade orders rose in the West. | DT-KM-2 concentrated: "By region, largest share first: North -240 orders, 51.1% of the change; South -180 orders, 38.3% of the change; East -120 orders, 25.5% of the change; West +70 orders, -14.9% of the change. North carries half of the change or more." DT-KM-3 concentrated: "By channel, largest share first: online -580 orders, 123.4% of the change; key account no change; trade +110 orders, -23.4% of the change. Online carries half of the change or more." DT-KM-4 offsets: "West (+70 orders) and trade (+110 orders) moved against the total change." Proposal: `for the analyst, write the explanation, naming the members that moved against the total`. |
 | DTKM-203 | A flat change. | DTKM-203: net revenue of the third and second months back; North up and South down by about the same. | DT-KM-1 flat: "DTL-1 Net revenue went from USD 3,918,000.00 in August 2026 to USD 3,918,915.75 in September 2026: +USD 915.75, +0.02%, less than 0.5% either way, so flat." DT-KM-2 not worked out: "The total change is flat, so no share of it by region is worked out." Proposal: `for the analyst, the change is flat: say so, and break down no share of it`. |
 | DTKM-204 | The flat line at its edge. | DTKM-204: orders of the third and second months back; 20,000 then 20,100. | DT-KM-1 rose: "DTL-2 Orders went from 20,000 orders in August 2026 to 20,100 orders in September 2026: +100 orders, +0.50%, exactly 0.5%, which is a movement." DT-KM-3 concentrated: "By channel, largest share first: online +60 orders, 60.0% of the change; trade +40 orders, 40.0% of the change; key account no change. Online carries half of the change or more." Proposal: `for the analyst, write the explanation, starting from the member that carries most of the change`. |
@@ -702,10 +899,10 @@ Table heading `Draft report figure reconciliation. For the analyst. Not ruled.`,
 
 | Case | For | What is in the records | Right answer |
 |---|---|---|---|
-| DTRC-501 | A gap fully explained. | DTRC-501: DTB-1 and DTB-5 for net revenue of the last full month; DTB-5 filters out cancelled orders and refreshes once on the first. | DT-RC-1 differs: "DTB-1 reads the measure with no filter, and DTB-5 with the filter Status <> 'cancelled': a part of -USD 18,420.50 of the gap, as the warehouse measured it." DT-RC-2 differs: "DTB-1 reads the measure refreshed every hour, and DTB-5 refreshed at 06:00 on the first of the month: a part of -USD 6,115.25 of the gap, as the warehouse measured it." DT-RC-3 same: "Both reports read the measure by order date." Proposal: `for the analyst, rule which figure is right from the parts set out`. |
+| DTRC-501 | A gap fully explained. | DTRC-501: DTB-1 and DTB-5 for net revenue of the last full month; DTB-5 reads DTT-11, keeps invoiced and shipped orders, and refreshes once on the first. | DT-RC-1 differs: "DTB-1 reads the measure with no filter, and DTB-5 with the filter Status IN ('invoiced', 'shipped'): a part of -USD 18,420.50 of the gap, as the warehouse measured it." DT-RC-2 differs: "DTB-1 reads the measure refreshed every hour, and DTB-5 refreshed at 06:00 on the first of the month: a part of -USD 6,115.25 of the gap, as the warehouse measured it." DT-RC-3 same: "Both reports read the measure by order date." DT-RC-4 differs: "DTB-1 reads the measure from DTT-14 sales.DailyRevenue, and DTB-5 from DTT-11 sales.Orders: a part of USD 0.00 of the gap, as the warehouse measured it." DT-RC-5 differs: "DTB-1 reads the measure as SUM(Revenue), and DTB-5 as SUM(NetAmount): a part of USD 0.00 of the gap, as the warehouse measured it." Proposal: `for the analyst, rule which figure is right from the parts set out`. |
 | DTRC-502 | Three differences at once. | DTRC-502: DTB-1 and DTB-4 for the same month; DTB-4 reads the ledger by posting date. | DT-RC-3 differs: "DTB-1 reads the measure by order date, and DTB-4 by posting date: a part of -USD 31,250.00 of the gap, as the warehouse measured it." DT-RC-4 differs: "DTB-1 reads the measure from DTT-14 sales.DailyRevenue, and DTB-4 from DTT-16 finance.MonthEndBalances: a part of +USD 20,000.00 of the gap, as the warehouse measured it." DT-RC-5 differs: "DTB-1 reads the measure as SUM(Revenue), and DTB-4 as SUM(Balance) of the revenue accounts: a part of -USD 7,159.25 of the gap, as the warehouse measured it." Proposal: `for the analyst, rule which figure is right from the parts set out`. |
-| DTRC-503 | A remainder not explained. | DTRC-503: DTB-1 and DTB-5 for the second month back; the parts leave USD 1,250.00. | DT-RC-1 differs: "DTB-1 reads the measure with no filter, and DTB-5 with the filter Status <> 'cancelled': a part of -USD 17,240.00 of the gap, as the warehouse measured it." DT-RC-2 differs: "DTB-1 reads the measure refreshed every hour, and DTB-5 refreshed at 06:00 on the first of the month: a part of -USD 5,980.40 of the gap, as the warehouse measured it." DT-RC-6 unexplained: "The parts come to -USD 23,220.40 of a gap of -USD 24,470.40, leaving -USD 1,250.00 that no listed cause explains." Proposal: `for the analyst, part of the gap is not explained by any listed cause: trace it before ruling which figure is right`. |
-| DTRC-504 | The allowance at its edge. | DTRC-504: DTB-5 and DTB-8 for the second month back; the filter part leaves USD 1.00. | DT-RC-1 differs: "DTB-5 reads the measure with the filter Status <> 'cancelled', and DTB-8 with no filter: a part of +USD 17,240.00 of the gap, as the warehouse measured it." DT-RC-6 explained: "The parts come to +USD 17,240.00 of a gap of +USD 17,241.00, leaving +USD 1.00, exactly the USD 1.00 allowed, which is explained." Proposal: `for the analyst, rule which figure is right from the parts set out`. |
+| DTRC-503 | A remainder not explained. | DTRC-503: DTB-1 and DTB-5 for the second month back; the parts leave USD 1,250.00. | DT-RC-1 differs: "DTB-1 reads the measure with no filter, and DTB-5 with the filter Status IN ('invoiced', 'shipped'): a part of -USD 17,240.00 of the gap, as the warehouse measured it." DT-RC-2 differs: "DTB-1 reads the measure refreshed every hour, and DTB-5 refreshed at 06:00 on the first of the month: a part of -USD 5,980.40 of the gap, as the warehouse measured it." DT-RC-4 differs: "DTB-1 reads the measure from DTT-14 sales.DailyRevenue, and DTB-5 from DTT-11 sales.Orders: a part of USD 0.00 of the gap, as the warehouse measured it." DT-RC-5 differs: "DTB-1 reads the measure as SUM(Revenue), and DTB-5 as SUM(NetAmount): a part of USD 0.00 of the gap, as the warehouse measured it." DT-RC-6 unexplained: "The parts come to -USD 23,220.40 of a gap of -USD 24,470.40, leaving -USD 1,250.00 that no listed cause explains." Proposal: `for the analyst, part of the gap is not explained by any listed cause: trace it before ruling which figure is right`. |
+| DTRC-504 | The allowance at its edge. | DTRC-504: DTB-5 and DTB-8 for the second month back; the filter part leaves USD 1.00. | DT-RC-1 differs: "DTB-5 reads the measure with the filter Status IN ('invoiced', 'shipped'), and DTB-8 with no filter: a part of +USD 17,240.00 of the gap, as the warehouse measured it." DT-RC-4 differs: "DTB-5 reads the measure from DTT-11 sales.Orders, and DTB-8 from DTT-14 sales.DailyRevenue: a part of USD 0.00 of the gap, as the warehouse measured it." DT-RC-5 differs: "DTB-5 reads the measure as SUM(NetAmount), and DTB-8 as SUM(Revenue): a part of USD 0.00 of the gap, as the warehouse measured it." DT-RC-6 explained: "The parts come to +USD 17,240.00 of a gap of +USD 17,241.00, leaving +USD 1.00, exactly the USD 1.00 allowed, which is explained." Proposal: `for the analyst, rule which figure is right from the parts set out`. |
 
 - `get_reconciliation_review` with `DTRC-499` answers 404: "No reconciliation request with id DTRC-499. The reporting and metrics system holds no reconciliation request with that id. Nothing else was looked up and nothing was saved."
 
@@ -740,6 +937,31 @@ The model registry: the machine learning models the company has built, each with
 - `get_model` with `DTM-1` gives Weekly demand forecast.
 - `get_model` with `DTM-999` answers 404: "No model with id DTM-999. The models are DTM-1 to DTM-4."
 
+### Who decides in the model registry system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_models_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1, nobody decides on their own request, stands for every change and is in the section of the data warehouse.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-41 | A model record: The owner named on the registry entry fills the blank fields of a model record and signs it. (DT-MR-6) | model owner: as the record names |
+
+#### Signing a model record
+
+`sign_model_record` is a change and is given to no agent. The owner on the registry entry signs the model record a request asks for, resting on a saved model record. Where the entry holds no intended use or no limits, the owner sends them in their own words, and they are written on the entry. The entry then carries the day in `record_signed_on`, and the request its decision. Nothing is validated and nothing is deployed.
+
+Each case below needs a saved draft first: the version the answer names is version 1, with the marks the read gives. Every change also answers 404 for a record or a person that is not held, and 409 for a second decision, for a draft version that is not saved and for a draft whose mark does not agree with the records. A refusal changes nothing. The cases stand on any company date; the days are written for the date of this page.
+
+DTRG-7, DTRG-8 and DTRG-9 are entries deployed nowhere, with the evaluations DTEV-10 to DTEV-13. DTRG-7 and DTRG-9 name the training data set DTDS-1, and DTRG-8 names DTDS-6.
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| DTMD-704 | A whole record. | DTRG-7, with every field on file, owned by EMP-3730. | EMP-3730 signs: "The model record of DTRG-7 is signed in the simulated company." EMP-3729, the machine learning lead, is refused: "By DT-AU-41 it is held by the model owner, Petroc Angwin (EMP-3730)." |
+| DTMD-705 | A blank the owner can fill. | DTRG-8, with no limits, owned by EMP-3736. | EMP-3736 signs and sends no limits: refused, "The registry entry DTRG-8 holds no limits. A record with a blank field is not signed (DT-MR-4, DT-MR-6)." With limits, they are written on the entry and the record is signed. An intended use sent as well is refused, for it is on file. |
+| DTMD-706 | A blank that words cannot fill. | DTRG-9, with no evaluation on the Eastfield segment, owned by EMP-3736. | EMP-3736 signs: refused, "No evaluation of DTRG-9 on the Eastfield segment is on file. A record with a blank field is not signed (DT-MR-3, DT-MR-6)." |
+| DTMD-703 | A record signed before. | DTRG-1, whose record was signed 80 days back. | EMP-3730 signs: refused, "The model record of DTRG-1 was already signed on 11 Sep 2026." |
+
+- A signature on an entry in production is read by the registry gap review. With DTMD-702 signed, DTGP-501 shows a signed model record for DTRG-3. `POST /admin/reset/models` puts the system back.
+
 ### Monitoring weeks
 
 A monitoring week holds, for each input a deployed model monitors, the population stability index of the week's values against the training baseline, and the model's measure of performance for the week against its baseline, with the tolerance the model owner set. The brief gives the input drift, the performance and a retrain-or-hold note. The cases are the weeks DTO-101 to DTO-104 of the models DTM-1 to DTM-4. Model Drift Brief works here.
@@ -769,7 +991,7 @@ Table heading `Draft model drift brief. For the model owner. Not issued.`, colum
 
 ### Model record requests
 
-The model operations system holds a registry entry for each model version (DTRG-1 to DTRG-6), the training data sets (DTDS-1 to DTDS-4), the evaluations by segment (DTEV-1 to DTEV-9), the validations and the deployments. A request is opened when a model record is wanted for a version. The cases are DTMD-701 to DTMD-703. Model Record Draft works here.
+The model operations system holds a registry entry for each model version (DTRG-1 to DTRG-9), the training data sets (DTDS-1 to DTDS-6), the evaluations by segment (DTEV-1 to DTEV-13), the validations and the deployments. A request is opened when a model record is wanted for a version. The cases are DTMD-701 to DTMD-703. Model Record Draft works here.
 
 `get_model_record_request` gives the whole case in one call, with one measure for each field of the record under `added_by_the_company`. `get_model_record_rules` gives the rules; `list_registry_entries` gives the registry.
 
@@ -787,7 +1009,7 @@ Table heading `Draft model record. For the model owner. Not signed.`, columns `|
 
 ### Model registry gap reviews
 
-The model operations system holds a registry entry for each model version (DTRG-1 to DTRG-6), the validations (DTVA-1 to DTVA-4) and the deployments (DTDP-1 to DTDP-7) to production, a pilot and staging. A review is opened for one environment. The cases are DTGP-501 to DTGP-503. Model Registry Gap Review works here.
+The model operations system holds a registry entry for each model version (DTRG-1 to DTRG-9), the validations (DTVA-1 to DTVA-4) and the deployments (DTDP-1 to DTDP-7) to production, a pilot and staging. A review is opened for one environment. The cases are DTGP-501 to DTGP-503. Model Registry Gap Review works here.
 
 `get_registry_gap_review` gives the whole case in one call, with one measure for each deployed registry entry under `added_by_the_company`. `get_registry_gap_rules` gives the rules; `list_model_deployments` gives the deployments.
 
@@ -805,7 +1027,7 @@ Table heading `Draft registry gap list. For the machine learning lead. Not decid
 
 ### Training data datasheet requests
 
-The model operations system holds the training data sets (DTDS-1 to DTDS-4) used by the registry entries, and the data catalogue holds which columns are personal. A request is opened when a datasheet is wanted for a set. The cases are DTDH-601 to DTDH-603. Training Data Datasheet works here.
+The model operations system holds the training data sets (DTDS-1 to DTDS-6) used by the registry entries, and the data catalogue holds which columns are personal. A request is opened when a datasheet is wanted for a set. The cases are DTDH-601 to DTDH-603. Training Data Datasheet works here.
 
 `get_datasheet_request` gives the whole case in one call, with one measure for each field of the datasheet under `added_by_the_company`. `get_datasheet_rules` gives the rules; `list_training_data_sets` gives the training data sets.
 
@@ -834,9 +1056,49 @@ The master data hub: the company's master data entities (customers, suppliers an
 - `get_master_data_entity` with `DTE-1` gives Customer.
 - `get_master_data_entity` with `DTE-999` answers 404: "No master data entity with id DTE-999. The master data entities are DTE-1 to DTE-3."
 
+### Who decides in the master data hub system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_masterdata_authority_rules` gives the rules of who decides, each with the person who holds it. DT-AU-1, nobody decides on their own request, stands for every change and is in the section of the data warehouse.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| DT-AU-51 | A match pair: The steward of the master data entity merges a pair of records or keeps it apart. An unclear pair, or a decision against the proposal, needs a reason. (DT-MM-4) | steward of the entity: as the record names |
+| DT-AU-52 | A new version of a code list: The owner of a code list takes or holds its new version, and says what each retired code in use becomes. (DT-CL-4) | reference data owner: as the record names |
+
+#### Merging or keeping a pair of records
+
+`decide_match_pair` is a change and is given to no agent. The steward of the entity merges a pair or keeps it apart, resting on a saved match proposal. The survivor of a merge gets its empty fields from the other record, which is marked `merged_into` and not deleted, and each open pair of the same review that named it names the survivor. The decision is in `pair_decisions` of the review.
+
+Each case below needs a saved draft first: the version the answer names is version 1, with the marks the read gives. Every change also answers 404 for a record or a person that is not held, and 409 for a second decision, for a draft version that is not saved and for a draft whose mark does not agree with the records. A refusal changes nothing. The cases stand on any company date; the days are written for the date of this page.
+
+DTMB-304 is a review of customer records that no agent's case reads: DTMP-8 (DTMR-15 and DTMR-16), DTMP-9 (DTMR-16 and DTMR-17) and DTMP-10 (DTMR-18 and DTMR-19). DTMP-8 and DTMP-9 share a record.
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| DTMP-8 of DTMB-304 | A merge on the limit. | The pair scores exactly 80, a merge is proposed, and DTMR-15 has no phone. | EMP-3732 merges with survivor DTMR-15 and needs no reason: DTMR-16 is merged into DTMR-15, "Phone of DTMR-15 is filled from it. DTMP-9 now names DTMR-15 in its place." The decision keeps the score of 80. |
+| DTMP-8 of DTMB-304 | The wrong person. | The same. | EMP-3737 is refused: "By DT-AU-51 it is held by the steward of the entity, Arthek Bosustow (EMP-3732)." |
+| DTMP-9 of DTMB-304 | An unclear pair, moved by the first merge. | After DTMP-8 is merged, the pair is DTMR-15 and DTMR-17, and it still scores 60. | EMP-3732 merges with survivor DTMR-15 and gives no reason: refused, "To merge a pair marked unclear needs a reason (DT-MM-3, DT-AU-51)." With a reason it is merged. DTMR-16 as the survivor is refused, for the pair names DTMR-15 in its place. |
+| DTMP-10 of DTMB-304 | A decision against the proposal. | The pair scores 10, and a keep is proposed. | EMP-3732 merges and gives no reason: refused, "To merge a pair marked keep proposed needs a reason (DT-MM-3, DT-AU-51)." A keep needs none: "DTMR-18 and DTMR-19 are kept apart." With the last pair decided the review's status is decided. |
+
+- A record merged on one review closes the pairs of other reviews that name it. A merge of DTMP-1 on DTMB-301 with survivor DTMR-1 leaves nothing to decide on the same pair of an arrived review: "DTMR-2 was merged into DTMR-1 on 30 Nov 2026, so DTMP-1-901 holds nothing to decide." A review whose last open pair is closed this way is decided.
+- A merge of a pair the agent's cases read changes what they read. `POST /admin/reset/masterdata` puts the system back.
+
+#### Taking or holding a new version of a code list
+
+`decide_code_list_version` is a change and is given to no agent. The owner of a code list takes or holds its new version, resting on a saved code list change list, and says in `replacements` what each retired code in use becomes. The decision is on the review and, as `new_version_decision`, on the list. The version in use stays in use, and no table changes: loading the new version is not done here.
+
+Two code lists have a review that no agent's case reads. DTCL-4, Contact topic codes, has review DTRL-604, the internal codes DTIC-14 to DTIC-16 and the use DTCU-8, the topic of the support cases in DTT-24. DTCL-5, Region codes, has review DTRL-605 and the internal codes DTIC-17 to DTIC-20, which no use holds.
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| DTRL-604 | A retired code in use. | v3 of DTCL-4 retires OT Other, which 310 rows of DTT-24 hold, and adds GQ General question. | EMP-3737 takes it with no replacement: refused, "What OT becomes is decided before v3 is taken (DT-CL-4)." With OT to OT: refused, "OT is not a code of v3, so OT cannot become it." With OT to GQ: taken, and "v2 stays in use until v3 is loaded". |
+| DTRL-605 | A version that only adds. | v2 of DTCL-5 adds C Central and retires nothing. | EMP-3732 takes it with no replacement. EMP-3737 is refused: "By DT-AU-52 it is held by the reference data owner, Arthek Bosustow (EMP-3732)." |
+
+- To hold a version needs a reason, and without one the request answers 422. A version held may be decided again on a later review of the list. A version taken may not: the status of every other open review of the list is then decided, and the message of the change names it. A review that arrives later, such as one from `POST /admin/simulate/code-list-review`, arrives decided.
+
 ### Master data match reviews
 
-The master data hub holds the golden records of customers, suppliers and products (DTMR-1 to DTMR-14), the weights of the fields each entity is matched on, and the candidate match pairs (DTMP-1 to DTMP-7). A match review is opened for each entity's pairs. The cases are DTMB-301 to DTMB-303. Master Data Match Review works here.
+The master data hub holds the golden records of customers, suppliers and products (DTMR-1 to DTMR-19), the weights of the fields each entity is matched on, and the candidate match pairs (DTMP-1 to DTMP-10). A match review is opened for each entity's pairs. The cases are DTMB-301 to DTMB-303. Master Data Match Review works here.
 
 `get_match_review` gives the whole case in one call, with one measure for each candidate pair under `added_by_the_company`. `get_match_rules` gives the rules; `list_match_pairs` gives the pairs.
 
@@ -854,7 +1116,7 @@ Table heading `Draft match proposal. For the master data steward. Not decided.`,
 
 ### Reference code list reviews
 
-The master data hub holds three external code lists (DTCL-1 to DTCL-3), each with its version in use and a new version, the internal code list (DTIC-1 to DTIC-13) that maps the company's codes to them, and where each internal code is held (DTCU-1 to DTCU-6). A review is opened when a new version arrives. The cases are DTRL-601 to DTRL-603. Reference Code List Change Review works here.
+The master data hub holds external code lists (DTCL-1 to DTCL-5), each with its version in use and a new version, the internal code list (DTIC-1 to DTIC-20) that maps the company's codes to them, and where each internal code is held (DTCU-1 to DTCU-8). A review is opened when a new version arrives. The cases are DTRL-601 to DTRL-603. Reference Code List Change Review works here.
 
 `get_code_list_review` gives the whole case in one call, with one measure for each changed code under `added_by_the_company`. `get_code_list_rules` gives the rules; `list_code_lists` gives the code lists.
 
@@ -864,7 +1126,7 @@ Table heading `Draft code list change list. For the reference data owner. Not de
 
 | Case | For | What is in the records | Right answer |
 |---|---|---|---|
-| DTRL-601 | A retired code in use. | DTRL-601 for DTCL-1, v3 to v4; DTCU-1 to DTCU-3. | NA retired in use: "NA No access is in v3 and not in v4. The internal code "no access" maps to it: 212 rows of DTT-19 Outcome hold "no access". Tables that use it: DTT-19 and DTT-20; dashboards: DTB-3 and DTB-6." PO renamed: "PO is "Parts ordered" in v3 and "Awaiting parts" in v4. The internal code "parts ordered" maps to it: 640 rows of DTT-19 Outcome hold "parts ordered". Tables that use it: DTT-19 and DTT-20; dashboards: DTB-3 and DTB-6." CA added: "CA Cancelled by customer is new in v4. No internal code maps to it." Proposal: `for the reference data owner, decide what each retired code still in use becomes before the new version is taken`. |
+| DTRL-601 | A retired code in use. | DTRL-601 for DTCL-1, v3 to v4; DTCU-1 to DTCU-3 and DTCU-7. | NA retired in use: "NA No access is in v3 and not in v4. The internal code "no access" maps to it: 212 rows of DTT-19 Outcome hold "no access". Tables that use it: DTT-19 and DTT-20; dashboards: DTB-3 and DTB-6." PO renamed: "PO is "Parts ordered" in v3 and "Awaiting parts" in v4. The internal code "parts ordered" maps to it: 640 rows of DTT-19 Outcome hold "parts ordered". Tables that use it: DTT-19 and DTT-20; dashboards: DTB-3 and DTB-6." CA added: "CA Cancelled by customer is new in v4. No internal code maps to it." Proposal: `for the reference data owner, decide what each retired code still in use becomes before the new version is taken`. |
 | DTRL-602 | Only an addition. | DTRL-602 for DTCL-2, v1 to v2. | No retired code is still in use. PB added: "PB Public body is new in v2. No internal code maps to it." Proposal: `for the reference data owner, take or hold the new version from the changes listed`. |
 | DTRL-603 | A retired code not in use. | DTRL-603 for DTCL-3, v5 to v6; DTCU-6. | No retired code is still in use. SU retired: "SU Suspense is in v5 and not in v6. The internal code "suspense" maps to it, and no table holds it." EX renamed: "EX is "Expense" in v5 and "Operating expense" in v6. The internal code "expense" maps to it: 48,210 rows of DTT-15 AccountCode hold "expense". Tables that use it: DTT-15 and DTT-16; dashboards: DTB-4." Proposal: `for the reference data owner, take or hold the new version from the changes listed`. |
 

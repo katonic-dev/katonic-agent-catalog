@@ -7,16 +7,14 @@ or not. It works out the priority from the priority matrix and the support group
 Nothing here sets a category, a priority or a group on a ticket, assigns it or writes to anyone.
 """
 
-import ast
-import json
-
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, conflict, listing, not_found, reg
 from ..seed_common import long_date, long_time
 from ..seed_register import named
 from ..seed_servicedesk import IMPACTS, MATRIX, TARGETS, URGENCIES
 from ..seed_servicedesk_triage import SET, WORDS_RULE
+from .servicedesk_picks import LONGEST_QUOTE, _text, not_shown, picks_of
 from .servicedesk_postchange import tickets
 from .shared import draft_operations, measure, received_only, worked
 
@@ -27,7 +25,6 @@ PROPOSALS = ("for the service desk lead, a pick is missing or not on its list: t
              "for the service desk lead, accept or change the proposed triage")
 DRAFTS = {"triage_drafts": "triage_proposals"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("category", "impact", "urgency")
 RULE_OF = {"category": "IT-TR-1", "impact": "IT-TR-2", "urgency": "IT-TR-3"}
 TITLE_OF = {"category": "Category", "impact": "Impact", "urgency": "Urgency"}
@@ -43,12 +40,6 @@ URGENCY_MEANS = {
     "work has stopped": "The work it touches cannot be done at all.",
 }
 TARGET_WORDS = {p: (first, resolution) for p, first, resolution, _ in TARGETS}
-
-
-def _text(value) -> str:
-    """Words as a reader compares them: lower case, plain quotes, single spaces, no full stop at either end."""
-    text = str(value or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
-    return " ".join(text.lower().split()).strip(" .\"'")
 
 
 def install(app, ctx: Ctx):
@@ -96,22 +87,6 @@ def install(app, ctx: Ctx):
         return {"ticket": t["id"], "kind": t["kind"], "title": t["title"], "description": t["description"],
                 "items": [{"item": i, "ask": asks[i], "choices": lists[i]} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(t: dict, item: str, picks: list) -> tuple[dict, str | None]:
         """One row for a pick of the model: proposed, check the words, not a choice or none fits. Gives the choice taken
         when it is proposed."""
@@ -135,16 +110,17 @@ def install(app, ctx: Ctx):
         c = listed[_text(raw)]
         shown = f"{c['choice']} {c['means']}" if item == "category" else c["choice"]
         whole = _text(t["title"] + " " + t["description"])
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in whole:
+        fault = not_shown(quote, whole, "the ticket's title and description do not hold those words")
+        if fault:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the ticket"
-            return measure(rule, title, "check the words", f"The answer picks {shown}, {said}, and the ticket's title "
-                                                           "and description do not hold those words.", t["id"],
+            return measure(rule, title, "check the words", f"The answer picks {shown}, {said}, and "
+                                                           f"{fault}.", t["id"],
                            picked=c["choice"]), None
         return measure(rule, title, "proposed", f'{shown[0].upper()}{shown[1:]}, from the words "{quote}".', t["id"], picked=c["choice"],
                        quote=quote), c["choice"]
 
     def whole(t: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows, taken = [], {}
         for item in ITEMS:
             row, choice = pick_measure(t, item, picks)
@@ -213,7 +189,8 @@ def install(app, ctx: Ctx):
          "by, opened, status); and measures, one for each triage rule IT-TR-1 to IT-TR-5 in order, each with a "
          "standing in the words of the marks (proposed, check the words, not a choice, none fits, not worked out), a "
          "sentence, a source and the facts. A pick is proposed only when its choice is on the list and its words stand in "
-         "the ticket's title or description. The priority comes from the matrix for a proposed impact and urgency, and "
+         "the ticket's title or description, as whole words with "
+         "three letters or figures or more. The priority comes from the matrix for a proposed impact and urgency, and "
          "the support group from a proposed category. The read changes nothing. An answer that is not one JSON object "
          "with a list of picks answers 422. A ticket that is already triaged answers 409; an id the system does not hold "
          "answers 404 with the id written out.")

@@ -105,7 +105,7 @@ def install(app, ctx: Ctx):
         return whole(review_or_404(gap_review_id))
 
     draft_operations(app, st, path="/registry-gap-reviews/{gap_review_id}/gap-lists", id_name="gap_review_id",
-                     id_example="DTGP-501", record_or_404=review_or_404, field="gap_drafts",
+                     id_example="DTGP-501", record_or_404=review_or_404, review_of=whole, field="gap_drafts",
                      label="registry_gap_lists", what="registry gap list", list_op="list_registry_gap_lists",
                      save_op="save_registry_gap_list", for_whom="machine learning lead", marks=MARKS, proposals=PROPOSALS,
                      item_words="a registry entry", model_name="RegistryGapList",

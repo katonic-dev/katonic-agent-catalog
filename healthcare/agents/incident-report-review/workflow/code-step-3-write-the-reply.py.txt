@@ -42,6 +42,11 @@ def _row(case, point):
     return [r for r in _rows(case) if r["item"] == point][0]
 
 
+def _of_record(case):
+    """The harm level of record, once the patient safety manager has set it. The report has no such field before that."""
+    return case.get("harm_level_of_record") or {}
+
+
 def _proposal(case):
     """Step 10 of the instructions: the first of the five that holds. The flag row changes nothing here."""
     marks = [r["standing"] for r in _rows(case)]
@@ -72,8 +77,10 @@ def summary_lines(case):
     lines = ["%s: %s; %s %s; %s; %s; reported by %s; status: %s." % (
         case["id"], who, place.get("id"), place.get("name"), case["category"], case["actuality"], worked["reporter"],
         case["status"])]
-    lines.append("Harm: %s by the reporter %s; %s." % (rep.get("level"), worked["reporter"], (
-        "%s by the reviewer %s" % (rev.get("level"), worked["reviewer"]) if rev else "the reviewer's level not yet recorded")))
+    record = _of_record(case)
+    lines.append("Harm: %s by the reporter %s; %s%s." % (rep.get("level"), worked["reporter"], (
+        "%s by the reviewer %s" % (rev.get("level"), worked["reviewer"]) if rev else "the reviewer's level not yet recorded"),
+        "; the level of record is %s, set by %s %s" % (record["level"], record["by"], record["name"]) if record else ""))
     points = ["%s%s (%s), %s: %s" % (r["item"][:1].upper(), r["item"][1:], r["rule"], r["standing"], _plain(r["sentence"]))
               for r in _rows(case) if r["item"] in CLOCKS and r["standing"] in RUNNING]
     if worked["harm_differ_sentence"]:

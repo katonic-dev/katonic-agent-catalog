@@ -245,7 +245,7 @@ def install(app, ctx: Ctx):
         return whole(month_or_404(billing_month_id))
 
     draft_operations(app, st, path="/billing-months/{billing_month_id}/breakdowns", id_name="billing_month_id",
-                     id_example="DTC-310", record_or_404=month_or_404, field="breakdown_drafts",
+                     id_example="DTC-310", record_or_404=month_or_404, review_of=whole, field="breakdown_drafts",
                      label="cost_breakdowns", what="cost breakdown", list_op="list_cost_breakdowns",
                      save_op="save_cost_breakdown", for_whom="data platform owner", marks=MARKS, proposals=PROPOSALS,
                      item_words="a rule of the breakdown", model_name="CostBreakdown",

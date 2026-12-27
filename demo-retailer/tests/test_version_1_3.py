@@ -12,6 +12,7 @@ import pytest
 
 from bodies_1_3 import (BRIEF, DATA_CHECK, DEMAND_NOTE, DESCRIPTION, PACK, PLAN, PRICES, RANGE_PACK, REVIEW, SHRINK,
                         SUGGESTIONS, TERMS)
+from change_tables import OPERATIONS
 from conftest import H, KEY, TODAY
 from retailer.seed import build_all
 from retailer.seed_catalogue import style_guide_markdown
@@ -416,6 +417,20 @@ def test_a_replenishment_plan_is_saved_as_draft_orders_and_a_buyer_approves(clie
     assert get(client, "/admin/state")["counts"]["replenishment_plans"] == 2
 
 
+def test_a_line_with_an_approved_order_is_not_approved_a_second_time(client):
+    approve = "/stock/replenishment-plan/approve"
+    post(client, "/stock/replenishment-plan", {"lines": PLAN["lines"][:2]})
+    post(client, approve, {"approved_by": "J. Buyer"})
+    post(client, "/stock/replenishment-plan", PLAN)
+    refused = post(client, approve, {"approved_by": "J. Buyer"}, 409)["detail"]
+    assert "CH-5502 (version 1), CH-5505 (version 1)" in refused and "AG-4408" not in refused and "Nothing was changed" in refused
+    got = get(client, "/stock/replenishment-plan")
+    assert got["approval"]["version"] == 1 and {o["status"] for o in got["plans"][1]["draft_orders"]} == {"draft"}
+    post(client, "/stock/replenishment-plan", {"lines": PLAN["lines"][2:]})  # the lines that have no order yet
+    assert post(client, approve, {"approved_by": "J. Buyer"})["approval"]["version"] == 3
+    assert "already has an approved order" in REPLENISH
+
+
 def test_a_replenishment_plan_that_does_not_fit_is_refused(client):
     line = PLAN["lines"][0]
     path = "/stock/replenishment-plan"
@@ -699,6 +714,32 @@ def test_price_recommendations_are_saved_and_a_merchant_approves(client, store):
     assert got["count"] == 2 and got["approval"]["version"] == 2 and got["drafts"][1]["recommendations"][3]["rule"] == "PR-1"
 
 
+def test_the_weekly_move_is_counted_from_the_price_before_the_changes_of_the_last_seven_days(client, store):
+    path = "/pricing/recommendations"
+
+    def save(sku, action, current, new, status=200):
+        return post(client, path, {"recommendations": [{"sku": sku, "action": action, "current_price": current,
+                                                        "proposed_price": new, "reason": "x"}]}, status)
+
+    for sku, action, first, second, third in (("PC-6604", "decrease", 9.99, 8.99, 8.49), ("HH-6103", "increase", 2.19, 2.39, 2.49)):
+        save(sku, action, first, second)
+        post(client, f"{path}/approve", {"approved_by": "L. Merchant"})
+        refused = save(sku, action, second, third, 422)["detail"]
+        assert "breaks PR-3" in refused and f"The price was {first} at the start of the last 7 days" in refused
+        assert "Nothing was saved" in refused and get(client, "/pricing/prices", sku=sku)["items"][0]["price"] == second
+    # a second step that stays within 10 percent of the first price is saved, and a third is still counted from that price
+    save("DR-5901", "decrease", 2.69, 2.59)
+    post(client, f"{path}/approve", {"approved_by": "L. Merchant"})
+    save("DR-5901", "decrease", 2.59, 2.45)
+    post(client, f"{path}/approve", {"approved_by": "L. Merchant"})
+    assert "breaks PR-3" in save("DR-5901", "decrease", 2.45, 2.39, 422)["detail"]
+    # seven days after a change the week is over
+    for change in store.data["price_recommendations"]["price_changes"]:
+        change["changed_on"] = "2026-11-17"
+    save("PC-6604", "decrease", 8.99, 8.49)
+    assert "from the price before the first change of the last 7 days" in PRICING
+
+
 def test_a_price_the_rules_forbid_is_refused(client):
     path = "/pricing/recommendations"
     one = lambda **kw: {"recommendations": [{"sku": "BK-5701", "action": "decrease", "current_price": 1.59, "proposed_price": 1.49,
@@ -706,6 +747,8 @@ def test_a_price_the_rules_forbid_is_refused(client):
     assert "breaks PR-1" in post(client, path, one(), 422)["detail"]
     assert "breaks PR-3" in post(client, path, one(sku="PC-6604", current_price=9.99, proposed_price=8.49), 422)["detail"]
     assert "breaks PR-2" in post(client, path, one(sku="DR-5901", current_price=2.69, proposed_price=2.50), 422)["detail"]
+    for price in (2.451, 2.454, 2.4949):
+        assert "more than two decimals" in post(client, path, one(sku="DR-5901", current_price=2.69, proposed_price=price), 422)["detail"]
     assert "breaks PR-2 and PR-3" in post(client, path, one(sku="HH-6103", action="increase", current_price=2.19, proposed_price=2.50), 422)["detail"]
     # PR-4 rests on stock, which this system does not hold: the price rules alone let the butter through
     assert post(client, path, one(sku="CH-5502", current_price=2.49, proposed_price=2.29))["draft"]["changes"] == 1
@@ -1169,6 +1212,9 @@ def test_stock_count_four_templates_in_turn(client):
     drinks = {x["sku"]: x["loss_percent"] for x in get(client, "/stock/counts/2026-11", view="by_line", site_id="S-104")["items"]}
     assert (drinks["DR-5903"], drinks["DR-5905"], drinks["DR-5906"], drinks["DR-5907"]) == (2.5, 7.14, 6.25, 3.64)
     assert simulate(client, "stock-count")["item_id"] == "SC-2611-05"
+    # the fifth count is of the store of the first: two counts of a line, in one store
+    bread = [x for x in get(client, "/stock/counts/2026-11", view="by_line")["items"] if x["sku"] == "BK-5701"]
+    assert [x["stores_counted"] for x in bread] == [1]
     assert get(client, "/stock/counts/2026-11")["count"] == 5 and get(client, f"/stock/counts/{PERIOD}")["count"] == 8
     analysis = {"stores_beyond_tolerance": [{"site_id": "S-104", "loss_percent": 4.39}, {"site_id": "S-105", "loss_percent": 3.52}]}
     assert post(client, "/stock/counts/2026-11/analysis", analysis)["period"] == "2026-11"
@@ -1279,13 +1325,15 @@ def test_the_older_systems_are_as_they_were(client, store):
 
 # ================================================================ data that holds on any date
 
-@pytest.mark.parametrize("day", ["2026-11-22", "2026-12-03", "2027-01-05", "2027-03-01", "2028-02-29"])
+@pytest.mark.parametrize("day", ["2026-11-22", "2026-12-03", "2027-01-05", "2027-03-01", "2028-02-29", "2028-03-10"])
 def test_the_planted_cases_hold_on_any_retailer_date(day):
     d = build_all(date.fromisoformat(day))  # the seed checks its own planted cases and stops when one does not hold
     assert len(d["stock_counts"]) == 8 and len(d["price_file"]) == 60 and len(d["loyalty_members"]) == 30
     assert d["stock_planted"]["run_out"]["CH-5505"] == {"cases": 73, "units": 876, "supplier_id": "SUP-301"}
     assert {b["status"] for b in d["batches"].values()} == {"recalled", "on_sale"}
     assert all(p["start_date"][:7] == p["end_date"][:7] for p in d["promotions"].values() if p["status"] == "finished")
+    assert {(date.fromisoformat(p["end_date"]) - date.fromisoformat(p["start_date"])).days + 1
+            for p in d["promotions"].values()} == {14}
 
 
 def test_what_a_careful_reader_should_find_is_never_served(client, store):
@@ -1308,6 +1356,8 @@ def test_the_openapi_documents_of_the_four_systems(client):
         assert "anyOf" not in json.dumps(doc) and '"type": "null"' not in json.dumps(doc)
         for path, item in doc["paths"].items():
             for method, op in item.items():
+                if op["operationId"] in OPERATIONS:  # tests/test_changes.py looks at these
+                    continue
                 seen[op["operationId"]] = (system, method, op["summary"])
                 assert len(op["description"]) > 80 and "422" not in op["responses"]
                 for p in op.get("parameters", []):
@@ -1392,7 +1442,7 @@ def test_the_landing_page_and_the_readme_show_version_1_3(client):
     for label in ("product listings", "stock lines", "price file lines", "loyalty members", "batches recalled"):
         assert label in text, label
     readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
-    assert "## The fourteen systems" in readme and "In all, 151 operations" in readme
+    assert "## The fourteen systems" in readme and f"In all, {151 + len(OPERATIONS)} operations" in readme
     for system in NEW_SYSTEMS:
         doc = client.get(f"/{system}/openapi.json").json()
         ops = [op["operationId"] for item in doc["paths"].values() for op in item.values()]

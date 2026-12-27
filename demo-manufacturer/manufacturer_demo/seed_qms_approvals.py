@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, first_free, long_date
 
 PA_RULES = [
     ("PA-1", "The drawing",
@@ -110,7 +110,7 @@ def approval_submitted(store, n: int):
     """A supplier submits a part approval package: PAP-7970 onward, level 2, from the two templates in turn, complete."""
     today = store.settings.plant_today
     sup, item, drw, rev, dims, material = APPROVAL_TEMPLATES[n % len(APPROVAL_TEMPLATES)]
-    pid = f"PAP-{7970 + n}"
+    pid = f"PAP-{first_free(store.data['qms_part_approvals'], 'PAP-', 7970, passed_over=(7999,))}"
     store.data["qms_part_approvals"][pid] = _package(pid, sup, item, drw, rev, 2, 0,
                                                      ("warrant", "dimensional results", "material results"), dims, material,
                                                      [], today)

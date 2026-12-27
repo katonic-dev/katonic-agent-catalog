@@ -99,6 +99,8 @@ def checked_read(case, asked=""):
     if not worked["latest_claim_response"]:
         raise SystemExit("The revenue system holds no claim response for %s yet, so there is no denial to review. %s"
                          % (case["id"], NOTHING))
+    if case.get("denial_decision"):
+        raise SystemExit("%s %s" % (_plain(worked.get("decision_sentence") or "The denial of %s is decided." % case["id"]), NOTHING))
     faults = []
     measures = worked["line_measures"]
     for m in measures:

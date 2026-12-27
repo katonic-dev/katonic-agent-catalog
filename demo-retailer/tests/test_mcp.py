@@ -9,6 +9,7 @@ from mcp import ClientSession
 from mcp.client.sse import sse_client
 from mcp.client.streamable_http import streamable_http_client
 
+from change_tables import count_of
 from conftest import ALL_SYSTEMS, KEY, SYSTEMS
 
 
@@ -91,6 +92,7 @@ def test_the_tool_names_of_each_door_are_the_openapi_operation_ids(client):
     expected = {"stores": 11, "foodsafety": 8, "care": 20, "purchasing": 20, "property": 8, "performance": 4, "tills": 4,
                 "orders": 14, "catalogue": 12, "stock": 15, "pricing": 16, "loyalty": 10, "people": 5, "franchise": 4}
     for system, n in expected.items():
+        n += count_of(system)
         body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
         tools = client.post(f"/{system}/mcp", json=body, headers={"X-API-Key": KEY}).json()["result"]["tools"]
         assert len(tools) == n and {t["name"] for t in tools} == set(doc_ops(client, system))

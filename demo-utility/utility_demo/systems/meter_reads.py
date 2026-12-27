@@ -1,6 +1,7 @@
 """Meter data, part 2: the reads, and the exceptions the validation run held back, grouped in batches.
 
-`register(app, ctx)` adds these operations to the meter system's app."""
+One change is made in the name of a member of staff: the outcome of an exception, which turns on the same measure the read
+of the batch gives. `register(app, ctx)` adds these operations to the meter system's app."""
 
 from __future__ import annotations
 
@@ -12,11 +13,17 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date, long_time
+from . import decisions
 
 DRAFTS = "review_drafts"
 ACTION = Literal["accept the read", "estimate", "send a reader", "meter check", "records disagree"]
 REVIEW_PROPOSAL = Literal["for the meter data team, every exception has an action",
                           "for the meter data team, a record to settle first"]
+ACCEPTED, ESTIMATED = "accepted after review", "estimated after review"
+NO_USE_READS = 3  # AU-9: a third read in a row with no use is not accepted
+# The outcomes, in the words of the proposed actions of a review: what the exception's decision then says.
+OUTCOMES = {"accept the read": "read accepted", "estimate": "read estimated", "send a reader": "meter reader sent",
+            "meter check": "meter check ordered"}
 HIGH_TIMES = 3.0  # the high-read rule: more than 3 times the daily average
 
 
@@ -82,6 +89,19 @@ class ReadExceptionReview(ForgivingModel):
         return _clean_proposal(value, REVIEW_PROPOSAL.__args__)
 
 
+class ReadExceptionOutcome(decisions.ChangeRequest):
+    outcome: Literal["accept the read", "estimate", "send a reader", "meter check"] = Field(..., description=(
+        "accept the read: the read stands. estimate: the read has no value and the system works one out from the last actual read "
+        "and the daily average. send a reader: a meter reader visits, and the read stays held back. meter check: the meter is "
+        "checked, and the read stays held back."))
+    reason: str = Field(..., description="Why this is the outcome, in one or two sentences. Required.")
+    settled_by: str = decisions.staff_field("the meter data analyst who settles the exception", "meter")
+    draft_version: int | None = Field(None, ge=1, description=(
+        "The version of the saved review of the exception's batch this rests on, as the save returned it. Leave empty when it "
+        "rests on none."))
+    note: str | None = Field(None, description="A short note kept with the outcome. May be left out.")
+
+
 def register(app: FastAPI, ctx: Ctx) -> None:
     st = ctx.store
 
@@ -138,7 +158,8 @@ def register(app: FastAPI, ctx: Ctx) -> None:
                 "times_the_daily_average": times}
 
     def measure(x: dict) -> dict:
-        r = d().get("md_reads", {}).get(x["read_id"], {})
+        now = d().get("md_reads", {}).get(x["read_id"], {})
+        r = {**now, **now.get("as_recorded", {})}  # an exception is measured on the read as it was held back
         if not r:
             return {"read": None, "what_the_records_show": [f"The meter system holds no read {x['read_id']}: cannot be told."],
                     "records_disagree": False}
@@ -268,7 +289,9 @@ def register(app: FastAPI, ctx: Ctx) -> None:
                                                                                      for w in wos) + ".")
         else:
             said.append(f"No work order names {meter} or {up}.")
-        return {"read": described(r), "meter": meters.get(meter), "usage_point": d().get("nw_usage_points", {}).get(up, {}),
+        if "as_recorded" in now:
+            said.append(f"The read was estimated after review: {value_text(now)}. {now['note']}")
+        return {"read": described(now), "meter": meters.get(meter), "usage_point": d().get("nw_usage_points", {}).get(up, {}),
                 "reads_before": rows_before, "daily_average": avg, "use_since_the_read_before": since_before,
                 "last_actual_read_before": ({"id": last_actual["id"], "read_on": last_actual["read_on"], "value": last_actual["value"]}
                                             if last_actual else None),
@@ -299,12 +322,47 @@ def register(app: FastAPI, ctx: Ctx) -> None:
             "sentence": (f"{b['id']}, {b['status']}: {_plural(len(items), 'exception', 'exceptions')} from the reads of {long_date(b['reads_of'])}. "
                          + (f"Records disagree on {_join(disagree)}." if disagree else "No exception has records that disagree."))}}
 
+    # ------------------------------------------------------------ what an outcome must meet
+    def why_not_accepted(found: dict) -> str:
+        """Why the read of an exception is not accepted, in the sentences the read of the batch gives. Empty when it may be."""
+        said, r = found["what_the_records_show"], found["read"]
+        au9 = f"{decisions.rule(st, 'AU-9')['text']} (AU-9)"
+        if found["records_disagree"]:
+            return f"{said[-1]} A read is not accepted while the records disagree on its meter."
+        if r["value"] is None:
+            return f"{said[0]} There is no value to accept."
+        if found["lower_than_the_last_actual_read_by"]:
+            return f"{next(s for s in said if 'lower than the last actual read, ' in s)} {au9}"
+        if found["reads_in_a_row_with_no_use"] >= NO_USE_READS:
+            since = next((s for s in said if s.startswith("No use on ")), f"No use on {found['reads_in_a_row_with_no_use']} reads in a row.")
+            return f"{since} {au9}"
+        return ""
+
+    def estimate_of(x: dict, found: dict) -> tuple[int, str]:
+        """The estimate for a read with no value and the sentence that says how it is made, or a refusal."""
+        r, last, avg = found["read"], found["last_actual_read_before"], found["daily_average"]
+        if r["value"] is not None:
+            raise decisions.refused(409, f"{x['id']} cannot be settled with an estimate. {r['sentence']} A read is estimated only when "
+                                         "it has no value.")
+        if not found["no_read_can_be_used"]:
+            later = next(s for s in found["what_the_records_show"] if s.startswith("A later read can stand in its place"))
+            raise decisions.refused(409, f"{x['id']} cannot be settled with an estimate. {later}")
+        if last is None or avg is None:
+            raise decisions.refused(409, f"{x['id']} cannot be settled with an estimate. An estimate is made from the last actual read "
+                                         f"and the daily average, and the meter system cannot give both for {r['meter_id']}.")
+        days = days_between(last["read_on"], r["read_on"])
+        value = last["value"] + int(avg["per_day"] * days + 0.5)
+        return value, (f"Estimated as the last actual read, {last['value']:,} on {long_date(last['read_on'])} ({last['id']}), and "
+                       f"{days} days at the daily average of {avg['per_day']} {_unit(r['unit'])} a day.")
+
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/reads", "list_meter_reads", "List meter reads",
          "List the reads the meter system holds, by meter and then oldest first. Each read gives its id, the meter as the read "
          "names it, the usage point, the service, the date read, the value with its unit (kWh, or cubic metres for water and "
-         "gas), its kind (actual, estimated, or no value: a read day on which no value was to be had, its value empty and never zero), its source (the head-end system, a meter reader, or estimated by the billing "
-         "system), its status (validated; held back by validation; accepted after review), a note and a sentence. Four filters, "
+         "gas), its kind (actual, estimated, or no value: a read day on which no value was to be had, its value empty and never zero), its source (the head-end system, a meter reader, estimated by the billing "
+         "system, or worked out by the meter system), its status (validated; held back by validation; accepted after review; "
+         "estimated after review), a note and a sentence. A read estimated after review also holds as_recorded, the read as it was "
+         "held back. Four filters, "
          "all optional: a meter id, a usage point id, a kind and a status. With no filter every read is listed. A list that "
          "finds nothing answers 200 with an empty list and a sentence; no read is not a read of zero. A bill of the customer "
          "system is made from two of these reads; the meter system does not read the bills. It reads only.")
@@ -312,8 +370,8 @@ def register(app: FastAPI, ctx: Ctx) -> None:
             meter_id: str | None = Query(None, description="Only reads that name this meter, for example MTR-5103."),
             usage_point_id: str | None = Query(None, description="Only reads at this usage point, for example UP-4116."),
             kind: str | None = Query(None, description="Only reads of this kind: actual, estimated or no value."),
-            status: str | None = Query(None, description="Only reads with this status: validated, held back by validation, or "
-                                                         "accepted after review.")):
+            status: str | None = Query(None, description="Only reads with this status: validated, held back by validation, "
+                                                         "accepted after review or estimated after review.")):
         mid, up, k, s = (meter_id or "").strip().upper(), (usage_point_id or "").strip().upper(), _flat(kind or ""), _flat(status or "")
         items = [described(r) for r in sorted(d().get("md_reads", {}).values(), key=lambda r: (r["meter_id"], r["read_on"]))
                  if (not mid or r["meter_id"] == mid) and (not up or r["usage_point_id"] == up)
@@ -337,7 +395,8 @@ def register(app: FastAPI, ctx: Ctx) -> None:
          "was made, the date of the reads checked, the number of reads checked, status, the validation rules in its words "
          "(high read: more than 3 times the daily average, exactly 3 times is not high; lower than the last actual read; no use "
          "on three reads in a row; meter not on the usage point; no value read). Then exceptions, each as raised: id, the read, the meter as "
-         "the read names it, the usage point, the rule it failed, its status and, once settled, the outcome a person recorded. "
+         "the read names it, the usage point, the rule it failed, its status (held back or settled) and, once settled, the outcome "
+         "a person recorded. The measures are those of the read as it was held back, and an outcome does not change them. "
          "Under each exception's added_by_the_utility, what the system worked out: the read; the meter as the meter system "
          "holds it (empty when it holds none); the usage point from the network model; reads_before, the four reads before it "
          "at the usage point, newest first, each with its kind, its use since the read before and its days; the daily average "
@@ -377,18 +436,86 @@ def register(app: FastAPI, ctx: Ctx) -> None:
          "optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. "
          "It changes nothing else: no read is accepted, estimated or edited, the status of the batch and of each exception stays "
          "as it was, and no one is sent. Refused with 422, and nothing saved, when a proposed action or the proposal is not one "
-         "of the words above, no row is sent, or a row names an exception that is not in the batch. An id the system does not "
-         "hold answers 404 and nothing is saved.")
+         "of the words above, no row is sent, a row names an exception that is not in the batch, or a row names a meter "
+         "that the system does not hold and no read of the batch names (a hyphen stands for none). An id the system does not hold answers 404 and nothing is saved.")
     def save_read_exception_review(body: ReadExceptionReview, batch_id: str = batch_p):
         b = batch_or_404(batch_id)
         rows = [r.model_dump() for r in body.rows]
         for r in rows:
-            r["exception_id"] = r["exception_id"].strip().upper()
+            r["exception_id"], r["meter_id"] = r["exception_id"].strip().upper(), r["meter_id"].strip().upper() or "-"
         stray = [r["exception_id"] for r in rows if r["exception_id"] not in b["exception_ids"]]
         if stray:
             raise HTTPException(422, f"The request is not valid. {_join(stray)} {'is' if len(stray) == 1 else 'are'} not in "
                                      f"{b['id']}, whose exceptions are {_join(b['exception_ids'])}. Nothing was saved.")
+        known = {"-", *d()["md_meters"], *(d()["md_exceptions"][x]["meter_id"] for x in b["exception_ids"])}
+        unknown = list(dict.fromkeys(r["meter_id"] for r in rows if r["meter_id"] not in known))
+        if unknown:
+            raise HTTPException(422, f"The meter system holds no meter {_join(unknown)}, and no read of {b['id']} names it. A row names the "
+                                     "meter as the read names it, or a hyphen. Nothing was saved.")
         v = st.add_draft(b, DRAFTS, {"batch_id": b["id"], "rows": rows, "proposal": body.proposal, "summary": body.summary},
                          body.drafted_by)
         return {"applied": True, "kind": "draft", "batch_id": b["id"], "draft": v,
                 "message": f"Review version {v['version']} is saved on {b['id']} as a draft. No read and no exception was changed."}
+
+    @reg(app, "post", "/read-exceptions/{exception_id}/outcome", "settle_read_exception",
+         "Settle a read exception (change)",
+         "Record the outcome a meter data analyst gives one read exception (AU-9). This is a change, made by a person and never by an "
+         "agent. accept the read: the read's status becomes accepted after review. estimate: the system works out a value, the last "
+         "actual read and the days since at the daily average, and the read holds it as an estimated read with the status estimated "
+         "after review; what was recorded is kept beside it. send a reader and meter check: the outcome says what was ordered, and "
+         "the read stays held back by validation. The exception becomes settled and keeps the outcome with the reason, who settled "
+         "it, the role, the utility date and the version of the saved review it rests on where one is given. When every exception of "
+         "the batch is settled, the batch becomes settled. It raises no work order, changes no meter and no bill. A high read may be "
+         "accepted whether or not the reads before it explain it: the reason says why. Refused, and nothing changed. With 404: the "
+         "system does not hold the exception, or does not hold the staff id. With 422: the outcome is missing or is not one of the "
+         "four; the reason or the staff id is missing or blank; or a field is unknown or of the wrong form. With 409: the member of "
+         "staff is not a meter data analyst; the exception is already settled (AU-10); no saved review of the batch has the version "
+         "given; the read is accepted while the records disagree on its meter, while it has no value, while it is lower than the last "
+         "actual read, or while it is the third read in a row, or a later one, with no use (AU-9); or an estimate is asked for a "
+         "read that has a value, or that a later read can stand in for, or for a meter with no last actual read or no daily average.")
+    def settle_read_exception(body: ReadExceptionOutcome, exception_id: str = Path(..., description=(
+            "The exception's id, for example RX-6199."))):
+        with st.lock:
+            xid = exception_id.strip().upper()
+            x = d().get("md_exceptions", {}).get(xid)
+            if x is None:
+                raise decisions.refused(404, f"No read exception with id {xid}. The meter system holds no read exception with that id.")
+            reason = decisions.needed(body.reason, f"{x['id']} is settled with a reason, and no reason is given.")
+            who = decisions.holder(st, body.settled_by, ("meter data analyst",))
+            if x["status"] == "settled":
+                raise decisions.refused(409, f"{x['id']} is already settled, by {x['outcome']['decided_by']} on "
+                                             f"{long_date(x['outcome']['decided_on'])}. A decision is made once (AU-10).")
+            b = d()["md_exception_batches"][x["batch_id"]]
+            review = decisions.saved_draft(b, DRAFTS, body.draft_version, "review")
+            found, r = measure(x), d()["md_reads"][x["read_id"]]
+            ordered = ""
+            if body.outcome == "accept the read":
+                against = why_not_accepted(found)
+                if against:
+                    raise decisions.refused(409, f"The read of {x['id']} cannot be accepted. {against}")
+                r["status"] = ACCEPTED
+                done = f"The read of {value_text(r)} was accepted."
+            elif body.outcome == "estimate":
+                value, how = estimate_of(x, found)
+                r["as_recorded"] = {k: r[k] for k in ("value", "kind", "source", "status", "note")}
+                r.update(value=value, kind="estimated", source="worked out by the meter system", status=ESTIMATED, note=how)
+                done = f"The read was estimated at {value_text(r)}."
+            else:
+                ordered = f"a {'visit by a meter reader' if body.outcome == 'send a reader' else 'check of the meter'} at {x['usage_point_id']}"
+                done = f"{ordered[0].upper() + ordered[1:]} was ordered, and the read stays held back."
+            outcome = {"decided_on": who["on"], "decided_by": who["name"], "text": f"{done} {reason}", "decision": OUTCOMES[body.outcome],
+                       "staff_id": who["staff_id"], "role": who["role"], "reason": reason}
+            for name, value in (("ordered", ordered), ("note", decisions.written(body.note)),
+                                ("review_version", review and review["version"])):
+                if value:
+                    outcome[name] = value
+            x["status"], x["outcome"] = "settled", outcome
+            left = [i for i in b["exception_ids"] if d()["md_exceptions"][i]["status"] != "settled"]
+            if not left:
+                b["status"] = "settled"
+            st.save()
+            return {"applied": True, "kind": "change", "exception_id": x["id"], "exception": x, "read": described(r),
+                    "batch_id": b["id"], "batch_status": b["status"],
+                    "message": f"{x['id']} is settled by {who['name']}, {who['role']}, on {long_date(who['on'])}. {done} "
+                               + (f"{b['id']} still waits for {_join(left)}." if left else f"Every exception of {b['id']} is settled.")
+                               + " No work order was raised and no bill was changed."}

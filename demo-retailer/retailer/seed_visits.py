@@ -105,7 +105,8 @@ def make_visit(visit_id: str, site: dict, on: str, time: str, scores: dict, note
              "date": on, "time": time, "area": site["area"], "area_manager": site["area_manager"],
              "standards_document": STANDARDS_DOCUMENT, "checklist": checklist,
              "score": sum(x["score"] for x in checklist), "max_score": MAX_SCORE * len(checklist),
-             "notes": notes, "reports": []}
+             "notes": notes, "reports": [],
+             "actions": [], "signed_by": "", "signed_on": "", "signed_at": "", "signed_version": None, "sign_note": ""}
     answer = {"visit_id": visit_id,
               "from_checklist": [{"item_no": x["item_no"], "standard": x["standard"], "score": x["score"]}
                                  for x in checklist if x["score"] < MAX_SCORE],

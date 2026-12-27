@@ -5,14 +5,14 @@ hospital) and four recall notices received from makers between 20 Nov and 30 Nov
 A recall notice names a maker, a model and a range of serial numbers, both ends included. A serial number is a model's
 letters and a number: two serial numbers of one model compare by their number. The makers and models are simulated.
 
-A date is counted from the organisation date (30 Nov 2026).
+A date is counted from the organisation date (30 Nov 2026). The arrival recall-notice adds one notice from RCL-7770 upward.
 """
 
 from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago
+from .seed_common import d_ago, long_date
 
 RECALL_RULES = [
     ("MD-1", "An affected device", "A device is affected when its maker and model are the notice's and its serial number "
@@ -70,6 +70,31 @@ def recall_notice_records(today: date) -> list[dict]:
         _notice("RCL-7704", "Corvane Medical", "Glidebed 7 mattress pump", "GB7-3000", "GB7-3999", d_ago(today, 1),
                 d_ago(today, 0), "Stop using each pump in the range and ask the maker for a replacement."),
     ]
+
+
+# ------------------------------------------------------------------ the arrival
+NOTICE_TEMPLATES = [
+    # maker, model, first and last serial number, action asked
+    ("Corvane Medical", "Infusa 300 infusion pump", "IP3-2140", "IP3-2199",
+     "Check the door latch of each pump in the range before its next use."),
+    ("Brenmoor", "Airlo 2 portable suction unit", "AS2-0545", "AS2-0611",
+     "Replace the power lead of each unit in the range with the lead sent by the maker."),
+    ("Corvane Medical", "Glidebed 7 mattress pump", "GB7-4100", "GB7-4199",
+     "Stop using each pump in the range and return it to the maker for a new hose."),
+]
+
+
+def _recall_notice(store, n: int):
+    today = store.settings.health_today
+    notices = store.data.setdefault("ql_recall_notices", {})
+    maker, model, first, last, action = NOTICE_TEMPLATES[n % len(NOTICE_TEMPLATES)]
+    nid = store.next_free("recall-notice", 7770, notices, lambda k: f"RCL-{k}")
+    notices[nid] = _notice(nid, maker, model, first, last, d_ago(today, 1), d_ago(today, 0), action)
+    return nid, (f"A recall notice arrived: {nid}, from {maker}, for the {model}, serial numbers {first} to {last}, received on "
+                 f"{long_date(d_ago(today, 0))}. Check recall notice {nid}.")
+
+
+EVENTS = {"recall-notice": _recall_notice}
 
 
 def build_devices(today: date) -> dict:

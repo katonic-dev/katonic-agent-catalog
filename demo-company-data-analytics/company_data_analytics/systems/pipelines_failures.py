@@ -160,7 +160,7 @@ def install(app, ctx: Ctx):
         return whole(run_or_404(run_id))
 
     draft_operations(app, st, path="/failed-runs/{run_id}/briefs", id_name="run_id", id_example="DTR-201",
-                     record_or_404=run_or_404, field="failure_brief_drafts", label="failed_run_briefs",
+                     record_or_404=run_or_404, review_of=whole, field="failure_brief_drafts", label="failed_run_briefs",
                      what="failed run brief", list_op="list_failed_run_briefs", save_op="save_failed_run_brief",
                      for_whom="data engineer", marks=MARKS, proposals=PROPOSALS, item_words="a rule of the brief",
                      model_name="FailedRunBrief",

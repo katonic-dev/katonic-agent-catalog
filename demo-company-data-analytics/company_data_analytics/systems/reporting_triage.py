@@ -8,16 +8,14 @@ not. It gives the tables the picked dashboard reads, each certified or not, and 
 assigns or declines a request.
 """
 
-import ast
-import json
-
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, long_time
 from ..seed_register import named
 from ..seed_reporting_triage import TYPES, WORDS_RULE
-from .shared import draft_operations, join, measure, received_only, worked
+from .shared import (LONGEST_QUOTE, NO_PICKS, draft_operations, join, measure, not_shown, picks_of, plain,
+                     received_only, visible, worked)
 
 MARKS = ("proposed", "check the words", "not a choice", "none fits", "no report", "certified", "not certified",
          "to scope", "sized", "not sized")
@@ -29,16 +27,9 @@ PROPOSALS = ("for the analytics lead, a pick is missing or not on its list: tria
              "for the analytics lead, assign or decline the request")
 DRAFTS = {"triage_drafts": "triage_notes"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("request type", "existing report")
 RULE_OF = {"request type": "DT-AT-1", "existing report": "DT-AT-2"}
 TITLE_OF = {"request type": "Request type", "existing report": "Existing report"}
-
-
-def _text(value) -> str:
-    """Words as a reader compares them: lower case, plain quotes, single spaces, no full stop at either end."""
-    text = str(value or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
-    return " ".join(text.lower().split()).strip(" .\"'?")
 
 
 def install(app, ctx: Ctx):
@@ -73,25 +64,9 @@ def install(app, ctx: Ctx):
         return {"request": r["id"], "words": r["words"],
                 "items": [{"item": i, "ask": asks[i], "choices": lists[i]} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(r: dict, item: str, picks: list) -> tuple:
         rule, title = RULE_OF[item], TITLE_OF[item]
-        mine = [p for p in picks if _text(p.get("item")) == item]
+        mine = [p for p in picks if plain(p.get("item")) == item]
         if not mine:
             return measure(rule, title, "not a choice", f"The answer gives no pick for the {item}.", r["id"]), None
         if len(mine) > 1:
@@ -99,33 +74,36 @@ def install(app, ctx: Ctx):
                                                         "asked for.", r["id"]), None
         p = mine[0]
         raw, quote = str(p.get("choice") or "").strip(), " ".join(str(p.get("quote") or "").split())
-        listed = {_text(c["choice"]): c for c in choices()[item]}
+        listed = {plain(c["choice"]): c for c in choices()[item]}
         n = len(listed)
-        if _text(raw) == NONE:
+        if not visible(raw):
+            return measure(rule, title, "not a choice", f"The answer gives no choice for the {item}.", r["id"]), None
+        if plain(raw) == NONE:
             if item == "existing report":
                 return measure(rule, title, "no report", f"The answer says that none of the {n} dashboards of the "
                                                          "inventory answers the request.", r["id"]), None
             return measure(rule, title, "none fits", f"The answer says that none of the {n} request types fits the "
                                                      "request.", r["id"]), None
-        if _text(raw) not in listed:
+        if plain(raw) not in listed:
             return measure(rule, title, "not a choice", f'The answer picks "{raw[:60]}", which is not one of the {n} '
                                                         f"choices for the {item}.", r["id"], picked=raw[:60]), None
-        choice = listed[_text(raw)]["choice"]
+        choice = listed[plain(raw)]["choice"]
         if item == "existing report":
             b = d()["rp_dashboards"][choice]
             words = f"{b['id']} {b['name']}"
         else:
             words = f"a {choice}"
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in _text(r["words"]):
+        wrong = not_shown(quote, r["words"], "the request does not hold those words")
+        if wrong:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the request"
-            return measure(rule, title, "check the words", f"The answer picks {words}, {said}, and the request does "
-                                                           "not hold those words.", r["id"], picked=choice), None
+            return measure(rule, title, "check the words", f"The answer picks {words}, {said}, and {wrong}.", r["id"],
+                           picked=choice), None
         lead = words[0].upper() + words[1:]
         return measure(rule, title, "proposed", f'{lead}, from the words "{quote}".', r["id"], picked=choice,
                        quote=quote), choice
 
     def whole(r: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         type_row, kind = pick_measure(r, "request type", picks)
         report_row, board = pick_measure(r, "existing report", picks)
         rows = [type_row, report_row]
@@ -185,7 +163,8 @@ def install(app, ctx: Ctx):
          "reply opens with (request, asked by, asked, status); and measures, one for each rule DT-AT-1 to DT-AT-4 in "
          "order, each with a standing in the words of the marks (proposed, check the words, not a choice, none fits, no "
          "report, certified, not certified, to scope, sized, not sized), a sentence and a source. A pick is proposed "
-         "only when its choice is on the list and its words stand in the request. The read assigns nothing. An answer "
+         "only when its choice is on the list and its words stand in the request "
+         "as whole words, three letters or figures or more. The read assigns nothing. An answer "
          "that is not one JSON object with a list of picks answers 422. An id the system does not hold answers 404 "
          "with the id written out.")
     def get_triage_review(analytics_request_id: str = rid_p,
@@ -195,7 +174,8 @@ def install(app, ctx: Ctx):
         return whole(request_or_404(analytics_request_id), answer)
 
     draft_operations(app, st, path="/analytics-requests/{analytics_request_id}/triage-notes",
-                     id_name="analytics_request_id", id_example="DTRQ-501", record_or_404=request_or_404,
+                     id_name="analytics_request_id", id_example="DTRQ-501",
+                     record_or_404=request_or_404, review_of=lambda r: whole(r, NO_PICKS),
                      field="triage_drafts", label="triage_notes", what="triage note", list_op="list_triage_notes",
                      save_op="save_triage_note", for_whom="analytics lead", marks=MARKS, proposals=PROPOSALS,
                      item_words="a triage rule", model_name="TriageNote",

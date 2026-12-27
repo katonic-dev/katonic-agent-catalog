@@ -20,6 +20,9 @@ CASES: list[str] = (
     + [f"PRQ-510{n}" for n in range(1, 5)] + ["PRQ-5199"]
     + [f"WBL-260{n}" for n in range(7, 10)] + ["WBL-2610"]
     + [f"VGP-210{n}" for n in range(1, 5)] + ["VGP-2199"]
+    # arrivals and records a member of staff decides on
+    + ["SWP-8051", "SWP-8052", "SWP-8053", "WO-9052", "WO-9053", "WO-9062", "NC-8153", "NC-8156", "BIL-5162", "ACC-3011", "ACC-3012"]
+    + [f"PAR-715{n}" for n in range(1, 5)]
 )
 
 # The area files whose systems are built: every case id each one names must be on the page.

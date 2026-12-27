@@ -1,6 +1,8 @@
 """The ERP's late order list: every read of the late order sections of scenarios/erp-4-late.md, proved against the
 service, and the 404 of an id not held."""
-from conftest import H
+import pytest
+
+from conftest import H, client_on
 
 
 def get(client, path, status=200):
@@ -71,3 +73,12 @@ def test_a_saved_list_is_a_draft_and_changes_nothing(client):
     refused = client.post("/erp/planning-groups/PLG-6101/late/late-order-lists", json={**body, "proposal": "move it"},
                           headers=H)
     assert refused.status_code == 422
+
+
+@pytest.mark.parametrize("day", ["2026-12-25", "2026-12-27", "2026-12-28", "2027-03-08", "2027-03-09"])
+def test_exactly_enough_working_days_holds_on_other_dates(day):
+    # a Friday, a Sunday, a Monday, the day before Founding Day, and Founding Day itself
+    with client_on(day) as c:
+        assert marks(c, "PLG-6103") == {"order PRO-7214": "on time", "order PRO-7216": "on time"}
+        row = {r["item"]: r for r in late(c, "PLG-6103")["check_rows"]}["order PRO-7216"]
+        assert row["facts"]["needed"] == row["facts"]["available"] == 3

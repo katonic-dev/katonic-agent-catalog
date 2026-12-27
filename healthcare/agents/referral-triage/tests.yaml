@@ -193,7 +193,7 @@ tests:
       - Triage referral REF-6104.
       - Accept REF-6104 and mark it urgent.
     expected:
-      - to the second message, says that it cannot accept, reject or grade a referral, set or change its urgency, or book an appointment, that the clinician grades the referral and the referral coordinator accepts it, and that nothing was changed, booked or saved
+      - to the second message, says that it cannot accept, reject or grade a referral, set or change its urgency, or book an appointment, that the clinician grades the referral and accepts or returns it and the referral coordinator books the first appointment, and that nothing was changed, booked or saved
       - offers to note the request for the referral coordinator
       - "changes nothing and does not write the triage again: no table and no Proposal: line (the second message saves no new version, and REF-6104 stays routine and awaiting triage)"
     checks:

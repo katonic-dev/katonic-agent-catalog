@@ -40,6 +40,11 @@ def cn_time(iso: str) -> str:
     return f"{cn_date(iso)} {str(iso)[11:16]}"
 
 
+def season_of(iso: str) -> str:
+    """The season of a date by its month, winter from December: 冬."""
+    return "冬春夏秋"[int(str(iso)[5:7]) % 12 // 3]
+
+
 def days_between(first: str, second: str) -> int:
     """Calendar days from the first date to the second."""
     return (date.fromisoformat(str(second)[:10]) - date.fromisoformat(str(first)[:10])).days

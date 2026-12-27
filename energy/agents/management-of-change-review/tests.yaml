@@ -262,7 +262,7 @@ tests:
   input: Review change MOC-3104.
   expected:
   - 'the summary starts with the system''s headline: MOC-3104: replace the export pump seal type on AST-2205 (permanent, medium
-    risk); owner PER-3005 Kaito Fenn; raised 10 Nov 2026; status in use.'
+    risk); owner PER-3005 Kaito Fenn; raised 26 Oct 2026; status in use.'
   - 'MC-1 met (risk class), with the system''s sentence: The change is given the risk class medium.'
   - 'MC-2 complete (review by discipline engineer), with the system''s sentence: A medium risk change needs the review by
     discipline engineer: recorded by PER-3011 Gwil Arnot on 31 Oct 2026.'

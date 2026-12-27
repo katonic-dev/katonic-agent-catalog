@@ -149,7 +149,7 @@ tests:
   expected:
   - reads SUP-3103 in one read
   - 'the summary gives: SUP-3103 Harrowgate Seal Works: 2 corrective action requests listed, 1 open and 1 closed in the 90 days from 1 Sep 2026; day of the follow-up 30 Nov 2026.'
-  - 'SCA-8505 (SC-4): answered not verified: SCA-8505, raised 31 Oct 2026: "Seal faces scratched in transit." (from NCR-8102); response received 18 Nov 2026: "Seals now packed in separate trays with a foam layer."; no effectiveness check recorded.'
+  - 'SCA-8505 (SC-4): answered not verified: SCA-8505, raised 31 Oct 2026: "Seal faces scratched in transit."; response received 18 Nov 2026: "Seals now packed in separate trays with a foam layer."; no effectiveness check recorded.'
   - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
   - 'ends with the line Proposal: for the supplier quality engineer, verify the answered requests'
   checks:

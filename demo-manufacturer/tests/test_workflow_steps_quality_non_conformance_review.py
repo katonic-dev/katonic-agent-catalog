@@ -181,3 +181,9 @@ def test_a_record_that_arrives_is_checked_from_the_arrivals_message(client):
         assert made["item_id"] in made["message"]
         case, args, saved, reply = one_run(client, made["message"])
         assert case["id"] == made["item_id"] and reply.splitlines()[-1].startswith("Proposal: ")
+
+
+def test_a_report_naming_a_specification_not_held_runs_to_the_end(client):
+    case, args, saved, reply = one_run(client, message("NCR-7831"))
+    assert len(args["rows"]) == 6 and [r["mark"] for r in args["rows"]].count("cannot tell") == 4
+    assert reply.splitlines()[-1] == "Proposal: for the quality engineer, cannot tell from the records"

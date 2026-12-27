@@ -8,6 +8,7 @@ from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..fields import NameOrAgent, a_date
 
 KEY = "crm"
 TITLE = "Client meetings (CRM)"
@@ -32,7 +33,7 @@ class Brief(BaseModel):
     sources: list[str] = Field(default_factory=list, description="The records the brief used, each as system and id, for example news ART-6001.")
     points: list[BriefPoint] = Field(default_factory=list, description="Optional. The points a reader wrote, each with the record it rests on and the words quoted. Kept only when given.")
     figures: list[str] = Field(default_factory=list, description="Optional. The sentences of work_out_meeting_figures the brief used, as the system wrote them. Kept only when given.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def build(ctx: Ctx):
@@ -70,6 +71,7 @@ def build(ctx: Ctx):
          "read_on is the bank's date today, the date of this reading.")
     def list_client_meetings(date: str = Query("", description="Only meetings on this date, YYYY-MM-DD. Leave empty for all dates."),
                              relationship_manager: str = Query("", description="Only meetings of this relationship manager, for example Sunniva Haldane-Rook. Leave empty for all.")):
+        date = a_date(date, "date")
         rows = [row(m) for m in d()["crm_meetings"].values()
                 if (not date or m["date"] == date) and (not relationship_manager or m["relationship_manager"].lower() == relationship_manager.lower())]
         rows.sort(key=lambda r: (r["date"], r["time"], r["meeting_id"]))

@@ -9,12 +9,13 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago
+from .seed_common import d_ago, first_free
 
 NC_RULES = [
     ("NC-1", "Measurements",
      "Each measurement of the reported characteristic is held to its specification: the nominal value less the lower "
-     "tolerance to the nominal value plus the upper tolerance. A value exactly on a limit is within the specification."),
+     "tolerance to the nominal value plus the upper tolerance. A value exactly on a limit is within the specification. Where "
+     "the QMS does not hold the specification the report names, nothing that rests on it can be told."),
     ("NC-2", "Gauges",
      "A measurement counts only when the gauge it was taken with was in calibration on the day of the measurement: its "
      "calibration due on or after that day. A measurement taken with a gauge out of calibration cannot be told either way."),
@@ -144,9 +145,10 @@ def non_conformance_raised(store, n: int):
     """A non-conformance report is raised: NCR-8170 onward, from the two templates in turn, with its containment."""
     today = store.settings.plant_today
     item, spec, qty, lot_qty, wc, sample, value, gauge, words = NCR_TEMPLATES[n % len(NCR_TEMPLATES)]
-    nid = f"NCR-{8170 + n}"
-    store.data["qms_ncrs"][nid] = _ncr(nid, item, spec, f"LOT-{25000 + n}", qty, lot_qty, 0, "EMP-406", wc, "open",
+    number = first_free(store.data["qms_ncrs"], "NCR-", 8170, passed_over=(8199,))
+    nid, lot = f"NCR-{number}", f"LOT-{25000 + number - 8170}"
+    store.data["qms_ncrs"][nid] = _ncr(nid, item, spec, lot, qty, lot_qty, 0, "EMP-406", wc, "open",
                                        [(sample, value, gauge, 0, "EMP-422")],
                                        {"action": "lot held in the quarantine cage at Ostler Lane Works", "by": "EMP-406"},
                                        words, today)
-    return nid, f"Non-conformance report {nid} is raised on {item}, lot LOT-{25000 + n}: {words}"
+    return nid, f"Non-conformance report {nid} is raised on {item}, lot {lot}: {words}"
