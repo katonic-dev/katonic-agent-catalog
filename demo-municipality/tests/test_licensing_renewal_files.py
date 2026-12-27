@@ -302,8 +302,8 @@ def test_a_right_day_before_in_a_year_spaced_figures_and_the_cents_of_a_right_am
 
 # A wrong day or a wrong amount beside the same words. The first nine are taken by a reader that reads no year after in,
 # that parts every number after a month from a currency under it, and that takes every 0 after a full stop for cents. The
-# last three are taken by a reader that reads the figures after an amount's point as a day, and that takes any mark and a
-# year after figures with the year first for the end of another date.
+# last three are taken by a reader that reads the figures after an amount's point as a day and as no part of the amount, and
+# that takes any mark and a year after figures with the year first for the end of another date.
 @pytest.mark.parametrize("text", [
     "Renew by 3. January in 2027.", "Renew by 32 January in 2027.", "Late fee in December 75\nUSD",
     "21 December 4\nEuros are not taken", "21  December 4\nEuros are not taken", "Late fee after 21\nDecember 25\nUSD",
@@ -314,21 +314,196 @@ def test_a_wrong_day_before_in_a_wrong_figure_over_a_currency_and_the_cents_of_a
     assert " gives " in _refused(client, text)
 
 
+# A date with its year last after a sentence that ends in a year; the noughts of an amount under a line that ends in a
+# figure, or after the number of a unit; a per cent in one word; a count of days after a hyphen; a month parted from its day
+# by a tab, a line's end or a space before the ordinal; and a hyphen inside the name of the system's own currency. Some are
+# refused by a reader that reads a year and the two numbers after it as a date wherever the marks are spaced unlike, that
+# asks whether an amount is read while the date over it is still in the text, or that knows a month and its day at a line's
+# end only with one space between them. The last three hold a day before a currency in brackets that is not that day's:
+# a figure stands behind the brackets, or other words or a space after the opening bracket stand in them.
+@pytest.mark.parametrize("text", [
+    "Dated 30 November 2026. 4. 1.2027 is the last day to renew.",
+    "Your licence ends on 21 December 2026. 4. 1.2027 is the last day to renew.",
+    "Your licence ends on 21. 12.2026. 4. 1.2027 is the last day to renew.",
+    "This notice is dated 30.11.2026. 04. 01.2027 is the last day to renew.", "Licence ends 21/12/2026 / 04 / 01/2027",
+    "Dated 30 November 2026 - 4 - 1 -2027 is the last day.",
+    "Last day: 4 January 2027\nUSD: 260.00\nDecember 2026 is the month of renewal.",
+    "Last day: January 4\nUSD: 260.00\nDecember 2026 is the month of renewal.",
+    "Last day: January 4, 2027\nUSD=260.00\nDecember 2026 is the month of renewal.",
+    "Last day: 4 Jan 2027\nUSD-260.00\nDecember 2026 is the month of renewal.",
+    "Last day: January 4\nUSD (260.00 December 2026 is the month of renewal).",
+    "Unit 4 USD: 260.00\nDecember 2026 is the month of renewal.", "Fee: 260.00\nDecember is the month of renewal.",
+    "Fee: 260.00 of March is due.", "In December 15 percent is added.", "In December 15-day notices are sent.",
+    "Last day: January\t4\nEuros are not taken", "Last day: January\n4\nEuros are not taken",
+    "Last day: January 4 th\nEuros are not taken", "Pay 260 United-States dollars by 4 January 2027.", "Pay US-dollars 260.",
+    "Come by January 4 (USD) 260.", "Renew by January 4 (US dollars only). The fee is USD 260.",
+    "Last day: January 4\n( USD ) is the currency."])
+def test_a_date_after_a_year_noughts_under_a_figure_a_per_cent_and_a_month_parted_from_its_day_are_taken(client, text):
+    for body in (_notice(notice_text=text),
+                 _notice(sentences=[{"number": 1, "part": "what is due", "text": text, "sources": ["LIC-5204"]}])):
+        assert post(client, "/renewal-notice-drafts", body)["applied"] is True
+
+
+# A wrong day or a wrong amount beside the same words. Some are taken by a reader that takes the figures after a point for
+# cents wherever a currency's name stands before them, that reads a day out of an amount and leaves the amount without it,
+# that parts a month from its day at a tab or at a space before the ordinal, that reads a hyphen inside a currency's
+# name as the end of the name, that reads no figures with the year first where a mark and a year follow them, or that
+# gives up a day or eight figures for a currency after them where no amount is read from the two. The last is taken by
+# a reader that reads the day beside a currency in brackets with a space before the closing one.
+@pytest.mark.parametrize("text", [
+    "Dated 30 November 2026. 3. 1.2027 is the last day to renew.", "Licence ends 21/12/2026 / 03 / 01/2027",
+    "Fee: 260 dollars 2.3 January 2027.", "The fee is 260 dollars 2.3 January 2027 is the last day to renew.",
+    "Fee: 260 dollars (2.3 January 2027).", "Fee: 260 dollars: 2.03 January 2027.", "Fee: 260 US dollars 1.5 January 2027.",
+    "Fee: 260 (dollars) 2.3 January 2027.", "Fee: 260 dollars 2,3 January 2027.", "Pay 50 dollars 4.22 December 2026",
+    "Fee in cents: 26000.3 January 2027.", "Fee: 260 dollars 1.22 December.",
+    "Last day: 4 January 2027\nUSD: 260.04\nJanuary 2027 is the month after.", "Unit 4 USD: 260.04\nJanuary 2027 is the month after.",
+    "Last day: 4 January 2027\nUSD: 260.15\nMarch 2027 is the month after.", "Last day: January\t5\nEuros are not taken",
+    "Last day: January\n5\nEuros are not taken", "Last day: January 5 th\nEuros are not taken", "Pay Canadian-dollars 260.",
+    "Pay Hong-Kong dollars 260.", "Pay 260 Hong-Kong dollars.", "a 260-Canadian-dollar fee", "Pay Swiss-francs 260.",
+    "In December 15=USD is due.", "Come by 2027- 01- 03 - 2027-01-04", "Come by 2027/ 01/ 03 /2027/01/04",
+    "Licence period: 2026-12-22 - 2027-01-04", "Come by January 3=(USD) 260.", "Come by January 3 = (USD).",
+    "Come by January 3=-USD.", "Come by January 3 (US dollars only).", "Come by January 3 (dollars only), fee USD 260.",
+    "Last day 20270103 (USD only).", "Last day 20270103=(USD) 260.", "Come by January 3rd (USD).", "Come by January 3rd dollars.",
+    "Come by January the 3rd USD.", "Come by Jan-3 dollars.", "Come by Jan-3 (USD).", "In December 21 (USD ) are due."])
+def test_a_wrong_day_after_a_point_a_wrong_amount_over_a_month_and_another_countrys_dollars_are_refused(client, text):
+    assert " gives " in _refused(client, text)
+
+
 def test_what_the_page_says_is_no_date_beside_a_month_is_none():
     dates = _the_line("What a renewal notice's dates are read from")
     assert "In December 21 days remain" in dates and "In December 21 dollars are due, which is read as 21 dollars" in dates
     for word in ("day", "days", "weeks", "months", "years", "hours", "minutes"):
         for before in ("", "working ", "calendar ", "more "):
             assert dates_and_amounts(f"In December 15 {before}{word} remain.") == ({}, {}), (before, word)
-    for per_cent in ("15%", "15 %", "15 per cent"):
+    assert "(15%, 15 per cent, 15 percent)" in dates and "In December 21-day notices are sent" in dates
+    for per_cent in ("15%", "15 %", "15 per cent", "15 percent", "15-percent", "15 PERCENT"):
         assert dates_and_amounts(f"In December {per_cent} is added.") == ({}, {}), per_cent
+    for word in ("day", "days", "week", "month", "year", "hour", "minute", "working days"):
+        assert dates_and_amounts(f"In December 21-{word} notices are sent.") == ({}, {}), word
     assert dates_and_amounts("In December 15 dollars are due.") == ({}, {"15 dollars": {("USD", 15.0)}})
-    assert "USD 260.00 with December 2026 on the line under it" in dates
-    for cents in ("00", "04", "15", "21", "31"):
-        for after in ("\nDecember 2026 is the month of renewal.", " December 2026", "\nDecember", " of March", "\nJanuary 4"):
-            found = dates_and_amounts(f"Fee: USD 260.{cents}{after}")
-            assert not any(written.startswith(cents) for written in found[0]), (cents, after)
-            assert found[1] == {f"USD 260.{cents}": {("USD", float(f"260.{cents}"))}}, (cents, after)
+    # A letter of a currency that touches the number leaves no day, whatever follows the currency.
+    assert "that a letter of a currency touches (January 4USD 260 is 4 dollars)" in dates
+    assert dates_and_amounts("Come by January 4USD 260.") == ({}, {"4USD": {("USD", 4.0)}})
+    for touched in ("December 15USD", "December 15dollars", "December 15US$", "December 15HK$", "December the 15USD",
+                    "Dec-15USD", "Dec/15USD"):
+        for after in (" is due.", " 260 is due.", ": 260", "\n260"):
+            assert dates_and_amounts(f"In {touched}{after}")[0] == {}, (touched, after)
+    assert ("or, where it has no ordinal and no hyphen joins it to its month, that has a currency after it with no figure "
+            "behind the currency, in one of these ways: with nothing between the two, or nothing but spaces, `=` with or "
+            "without a space or a line's end on either side, or a hyphen that touches the currency, with or without a space "
+            "or a line's end before it; or alone in brackets, straight after the opening one, with nothing or a space before "
+            "that bracket") in dates
+    for beside in ("15$", "15 USD", "15  USD", "15=USD", "15 = USD", "15 =USD", "15= USD", "15-USD", "15 -USD", "15 (USD)",
+                   "15(USD)", "15 [USD]", "15[USD]", "15 (USD )", "15 (dollars)", "15 USD)", "15 (USD), 260", "15 USD, 260",
+                   "15\n=USD", "15 =\nUSD", "15=\nUSD", "15\n= USD", "15\n-USD", "15 (USD\n)", "15USD"):
+        found = dates_and_amounts(f"In December {beside} is due.")
+        assert found[0] == {} and readings(found[1]) == {("USD", 15.0)}, beside
+    # A figure behind the currency on that line leaves the day its month, however the month is parted from its day.
+    assert ("A figure is behind the currency where it follows the currency, or its closing bracket, on that line with nothing "
+            "between the two but spaces, brackets and the marks `:`, `=`, `-` and `$`, and is no part of a date") in dates
+    ways = ("15 USD", "15=USD", "15 = USD", "15-USD", "15 -USD", "15$", "15 (USD)", "15(USD)", "15 [USD]", "15[USD]", "15 (USD )")
+    for month in ("December ", "Dec. ", "December the ", "December  ", "December\n", "December\t", "Dec/"):
+        for behind in (" 260", "  260", ": 260", ":260", " = 260", "=260", " - 260", "-260", " $260", " (260)", " [260]", ") 260",
+                       " 30 days", " 2027"):
+            for beside in ways:
+                read = readings(dates_and_amounts(f"In {month}{beside}{behind} is due.")[0])
+                assert read == {"--12-15"}, (month, beside, behind)
+    # One on a line under the currency, or after a tab, can be behind it: of that the page gives three examples and no rule.
+    assert ("Such a figure on a line under the currency, or after a tab, can be behind it too: January 4 USD with 260 are due "
+            "on the line under it is the day and 260 dollars, while January the 4 USD over that line, and January 4 USD over a "
+            "line that begins with the number of a list (1. Bring the form), are 4 dollars.") in dates
+    assert dates_and_amounts("Come by January 4 USD\n260 are due.") == ({"January 4": {"--01-04"}}, {"USD 260": {("USD", 260.0)}})
+    assert dates_and_amounts("Come by January the 4 USD\n260 are due.") == ({}, {"4 USD": {("USD", 4.0)}})
+    assert dates_and_amounts("Come by January 4 USD\n1. Bring the form.") == ({}, {"4 USD": {("USD", 4.0)}})
+    # What the reader does there: with one space or a slash between month and day it sees every such figure but the number of
+    # a list; and it takes the number of a list for the figure of a currency that a line's end parts from its number.
+    for month in ("December ", "Dec ", "Dec. ", "Sept. ", "Dec/"):
+        for under in ("\n260", "\t260", "\n\n260", " \n 260", "\r\n260", "\n(260)", "\n$260", "\n: 260", "\n= 260", ":\n260",
+                      "\n30 days"):
+            for beside in ways:
+                read = readings(dates_and_amounts(f"In {month}{beside}{under} are due.")[0])
+                assert read == {"--09-15" if month == "Sept. " else "--12-15"}, (month, beside, under)
+        for under in ("\n1. Bring the form.", "\n(2) Bring the form.", "\n12) Bring the form."):
+            found = dates_and_amounts(f"In {month}15 USD{under}")
+            assert found[0] == {} and readings(found[1]) == {("USD", 15.0)}, (month, under)
+    found = dates_and_amounts("In December 15 =\nUSD\n1. Bring the form.")
+    assert readings(found[0]) == {"--12-15"} and readings(found[1]) == {("USD", 1.0)}
+    # The name of the currency is taken whole, so the figure behind its last word is seen.
+    for name in ("pounds sterling", "pound-sterling", "Rs.", "kr.", "Rs", "kr", "US dollars", "Hong Kong dollars", "Swiss francs"):
+        for before, after in ((" ", ""), ("=", ""), (" -", ""), (" (", ")")):
+            found = dates_and_amounts(f"In December 15{before}{name}{after} 260 are due.")
+            assert readings(found[0]) == {"--12-15"}, (name, before)
+            found = dates_and_amounts(f"In December 15{before}{name}{after} are due.")
+            assert found[0] == {} and any(written.startswith("15") for written in found[1]), (name, before)
+    # A figure after another mark or a word, one that is part of a date and the number of a list are not behind it.
+    for after in (", 260 more.", ". 260 more follow.", "; 260", "/260", " and 260", " + 260", "\nare 260", " 4 January 2027.",
+                  " 2027-01-04.", " 20270104.", "\n4 January 2027", "\n1. Bring the form.", "\n(2) Bring the form.",
+                  "\n12) Bring the form."):
+        found = dates_and_amounts(f"In December 15 USD{after}")
+        assert not any(read.endswith("-12-15") for read in readings(found[0])), after
+        assert ("USD", 15.0) in readings(found[1]), after
+    assert ("So January 4 (USD) 260, January 4=(USD), January 4 (USD only), January 4 ( USD ), January 4th USD and Jan-4 "
+            "USD are the day") in dates
+    for written in ("January 4 (USD) 260", "January 4=(USD)", "January 4 (USD only)", "January 4 ( USD )", "January 4th USD",
+                    "Jan-4 USD"):
+        assert readings(dates_and_amounts(f"Come by {written}.")[0]) == {"--01-04"}, written
+    for written in ("Dec-15 USD", "Dec-15 (USD)", "Dec-15 dollars", "Dec-15=USD", "December 15th USD", "December 15th (USD)",
+                    "December the 15th dollars", "Dec-15th USD", "December 15 th=USD", "December 15th day USD"):
+        found = dates_and_amounts(f"In {written} is due.")
+        assert readings(found[0]) == {"--12-15"} and found[1] == {}, written
+    # After a slash the amount is read, so the number is the amount.
+    assert dates_and_amounts("In Dec/15 USD is due.") == ({}, {"15 USD": {("USD", 15.0)}})
+    # Every other way of writing the two leaves the day its month: `=` and a bracket or a hyphen, a colon, other words in
+    # the brackets or a space after the opening one, a hyphen that does not touch the currency, a slash, a word or a comma.
+    for beside in ("15 - USD", "15- USD", "15-\nUSD", "15 (USD) = 260", "15=(USD) 260", "15=(USD)", "15 =(USD)", "15= (USD)",
+                   "15 = [USD]", "15=-USD", "15= -USD", "15 =-USD", "15: USD", "15 (USD only)", "15 (dollars only)",
+                   "15 (US dollars", "15 (in dollars)", "15 -(USD)", "15-(USD)", "15 - (USD)", "15 ( USD )", "15 ( USD)",
+                   "15 (\nUSD)", "15/USD", "15 thousand USD", "15,- USD"):
+        assert readings(dates_and_amounts(f"In December {beside} is due.")[0]) == {"--12-15"}, beside
+    assert ("Where a line's end or a tab follows the number and the currency, or a bracket that touches it, comes straight "
+            "after that, the number is read as the line below says of a month and its day at the end of a line") in dates
+    for parted in ("15\nUSD", "15\tUSD", "15 \n (USD)", "15\t[USD]", "15th\nUSD", "15\n\nUSD", "15 \t USD", "15\r\nUSD", "15\n$"):
+        found = dates_and_amounts(f"In December {parted} is due.")
+        assert readings(found[0]) == {"--12-15"} and found[1] == {}, parted
+    assert dates_and_amounts("21 December 15\tUSD is due.") == ({"21 December": {"--12-21"}}, {"15 USD": {("USD", 15.0)}})
+    # Eight figures are no date where an amount is made of them, and a date where the currency makes none.
+    assert "or beside a currency that makes an amount of them (20270104 USD)" in dates
+    for beside in ("20270104 USD", "20270104=USD", "20270104 -USD", "20270104 (USD)", "20270104 (USD )", "20270104$",
+                   "20270104USD", "USD 20270104", "$20270104", "dollars 20270104"):
+        found = dates_and_amounts(f"Last day {beside}.")
+        assert found[0] == {} and readings(found[1]) == {("USD", 20270104.0)}, beside
+    for beside in ("20270104 USD 260", "20270104 (USD) 260", "20270104 (USD only)", "20270104=(USD)", "20270104 ( USD )",
+                   "20270104 pounds sterling 260", "USD 260 20270104", "20270104\nUSD 260"):
+        assert readings(dates_and_amounts(f"Last day {beside}.")[0]) == {"2027-01-04"}, beside
+    assert "260.00 with December on the line under it" in dates and "USD 260.00 with December 2026 on the line under it" in dates
+    assert "USD 260.04 with January 2027 on the line under it gives 4 January 2027 and USD 260.04" in dates
+    for noughts in ("0", "00"):
+        # After a currency they are no day, whatever stands over the amount and whatever follows the month.
+        for after in ("\nDecember 2026 is the month of renewal.", " December 2026", " December, 2026", " Dec '26", " December 26.",
+                      " of December 2026", " December in 2026", "\nDecember", " of March", "\nJanuary 4"):
+            for over in ("Fee: ", "Last day: 4 January 2027\n", "Last day: January 4\n", "Last day: January 4, 2027\n", "Unit 4 "):
+                for amount in ("USD 260.", "USD: 260.", "USD=260.", "USD-260.", "USD (260.", "(USD) 260.", "$260.", "US$ 260.",
+                               "dollars 260.", "dollars: 260."):
+                    found = dates_and_amounts(f"{over}{amount}{noughts}{after}")
+                    assert not any(written.startswith(noughts) for written in found[0]), (over, amount, noughts, after)
+                    assert ("USD", 260.0) in readings(found[1]), (over, amount, noughts, after)
+        assert dates_and_amounts(f"Fee: USD 260,{noughts}\nDecember 2026 is the month of renewal.")[0] == {}
+        # With no currency they are no day before a month that no year follows, and a day no calendar holds before a year.
+        for after in ("\nDecember", " of March", " December is the month", "th of May", " December."):
+            assert dates_and_amounts(f"Fee: 260.{noughts}{after}") == ({}, {}), (noughts, after)
+        for after in (" January 2027.", "\nDecember 2026", " of March 2027", " Jan '27.", " January in 2027."):
+            found = dates_and_amounts(f"Renew by 3.{noughts}{after}")
+            assert list(found[0].values()) == [set()] and found[1] == {}, (noughts, after)
+    # Other figures there are the month's day, and the number is read with them.
+    for cents in ("04", "15", "21", "31", "4", "40"):
+        for after, read_as in (("\nDecember 2026 is the month of renewal.", f"2026-12-{int(cents):02d}"),
+                               (" December 2026", f"2026-12-{int(cents):02d}"), ("\nDecember", f"--12-{int(cents):02d}"),
+                               (" of March", f"--03-{int(cents):02d}"), ("\nJanuary 4", f"--01-{int(cents):02d}")):
+            for amount in ("USD 260.", "USD: 260.", "$260.", "dollars 260."):
+                found = dates_and_amounts(f"Fee: {amount}{cents}{after}")
+                day = {read_as} if int(cents) <= 31 else {"--01-04"} if after == "\nJanuary 4" else set()
+                assert readings(found[0]) == day, (amount, cents, after)
+                assert readings(found[1]) == {("USD", float(f"260.{cents}"))}, (amount, cents, after)
 
 
 def test_a_month_and_its_day_over_a_currency_are_a_date_and_a_number_after_a_day_and_a_month_is_not():
@@ -359,7 +534,8 @@ def test_a_month_and_its_day_over_a_currency_are_a_date_and_a_number_after_a_day
     assert readings(dates_and_amounts("Renew by December 21\nUSD the 3rd and 4th of January")[0]) == {"--12-21", "--01-03", "--01-04"}
     for day in (0, 32, 75):
         assert dates_and_amounts(f"Late fee in December {day}\nUSD") == ({}, {f"{day} USD": {("USD", float(day))}}), day
-    for written in ("January 4", "Jan. 4", "January 4th", "January the 4th", "Jan-4", "Jan/4", "January  4", "JANUARY 4"):
+    for written in ("January 4", "Jan. 4", "January 4th", "January the 4th", "Jan-4", "Jan/4", "January  4", "JANUARY 4",
+                    "January\t4", "January\n4", "Jan.\t4", "January 4 th", "January  the  4th"):
         found = dates_and_amounts(f"Last day: {written}\nEuros are not taken")
         assert readings(found[0]) == {"--01-04"} and found[1] == {}, written
     for written in ("may 4", "march 4"):  # no date in small letters, as the dates line says
@@ -379,6 +555,31 @@ def test_every_currency_held_is_read_by_its_code_its_signs_and_its_names_and_the
                 assert any(c == code for c, _ in readings(dates_and_amounts(text)[1])), text
         for name in names:
             assert name in page or name in ("Kč", "zł", "rouble") or name.split()[-1] in ("dollar", "sterling"), name
+
+
+def test_a_hyphen_in_place_of_a_space_inside_a_currencys_name_is_read_as_that_space():
+    line = _the_line("An amount in another currency")
+    assert "(US-dollars, Hong-Kong dollars, a 270-Canadian-dollar fee, pound-sterling, Swiss-francs)" in line
+    named = {"US dollars": "USD", "U.S. dollars": "USD", "American dollars": "USD", "United States dollars": "USD",
+             "US cents": "USD", "Australian dollars": "AUD", "Canadian dollars": "CAD", "New Zealand dollars": "NZD",
+             "Singapore dollars": "SGD", "Hong Kong dollars": "HKD", "Taiwan dollars": "TWD", "New Taiwan dollars": "TWD",
+             "pounds sterling": "GBP", "British pounds sterling": "GBP", "Brazilian reals": "BRL", "Swiss francs": "CHF",
+             "South African rand": "ZAR", "South Korean won": "KRW", "Japanese yen": "JPY"}
+    for name, code in named.items():
+        gaps = [i for i, c in enumerate(name) if c == " "]
+        for hyphens in range(1, 2 ** len(gaps)):  # each choice of the spaces that are written as hyphens
+            written = "".join("-" if i in gaps and hyphens >> gaps.index(i) & 1 else c for i, c in enumerate(name))
+            for text in (f"Pay 270 {written}.", f"a 270-{written} fee") + ((f"Pay {written} 270.",) if code != "KRW" else ()):
+                assert {c for c, _ in readings(dates_and_amounts(text)[1])} == {code}, text
+    for text, code in (("a 270-Canadian-dollar fee", "CAD"), ("270 Hong-Kong-dollar notes", "HKD"), ("270 pound-sterling", "GBP")):
+        assert readings(dates_and_amounts(text)[1]) == {(code, 270.0)}, text
+
+
+def test_an_amount_is_read_to_the_cent():
+    assert "An amount is read to the cent: USD 260.003 is 260." in _the_line("What its amounts are read from")
+    for written, value in (("USD 260.003", 260.0), ("USD 260.000", 260.0), ("USD 260.006", 260.01), ("26000.3 cents", 260.0),
+                           ("USD 260.04", 260.04)):
+        assert readings(dates_and_amounts(f"Pay {written}.")[1]) == {("USD", value)}, written
 
 
 @pytest.mark.parametrize("text", [
@@ -411,10 +612,10 @@ READ_AND_WRONG = [
 NOT_READ_NAMED = [
     "January 4 and 5", "3, 4 January 2027", "3rd and 4th day of January 2027", "3 and 4/Jan/2027", "3 and 4-Jan-27", "3-4 January 2027",
     "January 4, 5 and 21 December 2026", "5 January close of business", "Date:20270103", "a fee of 270", "USD 260-270",
-    "USD 260 to 270", "USD 260/270", "260 USD: 270", "(99) USD", "270- USD", "270-(USD)", "a 270-Canadian-dollar fee",
-    "270 Hong-Kong dollars", "$260 Australian", "USD 260.000", "270 bucks", "270 dlrs", "260 dollars 50", "USD 26O", "2026 won",
-    "3 and 4.Jan.2027", "4 January in 2028", "2027. 01.03", "2027 - 01-03", "USD 260 k", "260kUSD", "260 thousandUSD",
-    "5TH JANUARY", "JANUARY 5TH", "5 OF JANUARY", "JANUARY THE 5TH"]
+    "USD 260 to 270", "USD 260/270", "260 USD: 270", "(99) USD", "270- USD", "270-(USD)", "$260 Australian",
+    "260 dollars Canadian", "Canadian - dollars 260", "USD 260.000", "270 bucks", "270 dlrs", "260 dollars 50", "USD 26O",
+    "2026 won", "3 and 4.Jan.2027", "4 January in 2028", "4 January in 2700 dollars", "2027. 01.03", "2027 - 01-03", "USD 260 k",
+    "260kUSD", "260 thousandUSD", "5TH JANUARY", "JANUARY 5TH", "5 OF JANUARY", "JANUARY THE 5TH"]
 NOT_READ_BESIDE = [
     "January 2028", "two hundred and seventy dollars", "the third of January", "1 to 4 January 2027", "the 3rd or 4th day of January 2027",
     "(27) dollars", "(99) EUR", "5 January court", "5 January place", "5 January way", "5 January yard", "$260 Canadian",
@@ -422,13 +623,13 @@ NOT_READ_BESIDE = [
     "2027- 01-03", "2027 / 01/03", "2027.\n01.03", "January 4 in 2028", "4 January in the year 2028", "4 January in '28",
     "5Th January", "5th OF JANUARY", "5th Day of January", "January The 5th", "Jan-5TH", "the 5TH DAY OF JANUARY", "MARCH 5TH",
     "MARCH THE 5TH", "MAY 5TH", "5TH MAR", "5 OF MAR", "5TH AND 6TH OF JANUARY", "5th January close of business",
-    "5 May close of business", "260mUSD", "260bnUSD", "260kdollars", "260hundredUSD", "270 Swiss-francs",
-    "270 United-States dollars"]
+    "5 May close of business", "5th of Mar close of business", "260mUSD", "260bnUSD", "260kdollars", "260hundredUSD",
+    "260millionUSD", "260billionUSD", "260 millionUSD", "260 billionUSD", "260milliondollars", "270 Canadian - dollars"]
 # What the line of what is not read says is read all the same, with what it is read as.
 READ_ALL_THE_SAME = {
     "January 5 close of business": {"January 5": {"--01-05"}}, "5th of May close of business": {"5th of May": {"--05-05"}},
-    "5TH MARCH": {"5TH MARCH": {"--03-05"}}, "5 OF MAY": {"5 OF MAY": {"--05-05"}}, "5TH AND 6TH OF MAY": {"6TH OF MAY": {"--05-06"}},
-    "270 US-dollars": {"270 US-dollars": {("USD", 270.0)}}, "270 pound-sterling": {"270 pound": {("EGP", 270.0), ("GBP", 270.0)}}}
+    "5th March close of business": {"5th March": {"--03-05"}}, "5TH MARCH": {"5TH MARCH": {"--03-05"}},
+    "5 OF MAY": {"5 OF MAY": {"--05-05"}}, "5TH AND 6TH OF MAY": {"6TH OF MAY": {"--05-06"}}}
 
 
 def _the_line(start):
@@ -458,8 +659,28 @@ def test_what_the_page_names_as_not_read_is_taken(client):
     assert line.endswith("is not read either: the licensing officer reads the draft for it.")
     assert "4TH JAN 27 is read as 27 January" in line and dates_and_amounts("Renew by 4TH JAN 27.")[0] == {"JAN 27": {"--01-27"}}
     for written, read_as in READ_ALL_THE_SAME.items():
-        assert written.replace("270 pound-sterling", "pound-sterling") in line, written
+        assert written in line, written
         assert read_as in dates_and_amounts(f"Pay {written}."), written
+    # Figures at a line's start whose first number is read as the number of a list; inside a line they are a date.
+    assert "(03. 01. 2027)" in line
+    for text in ("03. 01. 2027 is the last day to renew.", "Last day to renew:\n03. 01. 2027", "Pay USD 260.\n3. 1. 2027 is the day."):
+        assert dates_and_amounts(text)[0] == {}, text
+    assert readings(dates_and_amounts("Last day to renew: 03. 01. 2027")[0]) == {"2027-01-03", "2027-03-01"}
+    assert dates_and_amounts("Pay 4 January in 2700 dollars.") == ({"4 January in 2700": {"--01-04"}}, {})
+    # Figures with the year first before the same mark and a year: the date with its year last is the one read, unless
+    # that year begins figures of its own.
+    assert "(in 2026. 4. 1.2027 the date is 4. 1.2027, and in 2028/ 01 /04/2027 it is 01 /04/2027)" in line
+    assert "(2027- 01- 03 - 2027-01-04 is two dates)" in line
+    both = {"2027-01-04", "2027-04-01"}
+    for text, read_as in (("Dated 2026. 4. 1.2027.", {"4. 1.2027": both}), ("Come by 2028/ 01 /04/2027.", {"01 /04/2027": both}),
+                          ("Dated 2026 - 4 - 1 -2027.", {"4 - 1 -2027": both}), ("Dated 2026. 04. 01. 2027", {"04. 01. 2027": both}),
+                          ("Come by 2027- 01- 03 - 2027-01-04.", {"2027- 01- 03": {"2027-01-03"}, "2027-01-04": {"2027-01-04"}}),
+                          ("Come by 2027/ 01/ 03 /2027/01/04.", {"2027/ 01/ 03": {"2027-01-03"}, "2027/01/04": {"2027-01-04"}}),
+                          ("Come by 2027- 01- 03 -2027-01-04.", {"2027- 01- 03": {"2027-01-03"}}),
+                          ("Dated 2026. 4. 1.27.", {"2026. 4. 1": {"2026-04-01"}}), ("Dated 2026 .4. 1.2027.", {"2026 .4. 1": {"2026-04-01"}})):
+        assert dates_and_amounts(text)[0] == read_as, text
+    for written in ("$260 Australian", "260 dollars Canadian", "Canadian - dollars 260"):
+        assert readings(dates_and_amounts(f"Pay {written}.")[1]) == {("USD", 260.0)}, written
     for text in [f"Pay {x}." for x in NOT_READ_NAMED + NOT_READ_BESIDE]:
         dates, amounts = dates_and_amounts(text)
         assert not not_held(dates, {"2027-01-04", "2026-12-21"}) and not not_held(amounts, {("USD", 260.0)}), text
