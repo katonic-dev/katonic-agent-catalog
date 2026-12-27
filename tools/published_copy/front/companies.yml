@@ -1,9 +1,16 @@
-name: tests
+# Written by tools/published_copy/write_copy.py of katonic-agent-catalog. Do not edit it here.
+name: companies
 
 on:
   push:
     branches: [main]
+    paths:
+      - "{home}/**"
+      - "{workflow}"
   pull_request:
+    paths:
+      - "{home}/**"
+      - "{workflow}"
   workflow_dispatch:
 
 permissions:
@@ -20,7 +27,7 @@ jobs:
         company: [{matrix}]
     defaults:
       run:
-        working-directory: ${{ matrix.company }}
+        working-directory: {home}/${{ matrix.company }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,6 +42,9 @@ jobs:
     name: start all of them
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: {home}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -49,6 +59,9 @@ jobs:
     name: the example with no model
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: {home}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
