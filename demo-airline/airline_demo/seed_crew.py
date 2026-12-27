@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at, days_of_month, month_back
+from .seed_common import at, d_ago, days_of_month, long_date, long_month, minutes_between, month_back
 
 CREW = [
     # id, name, role, base
@@ -71,6 +71,7 @@ def duty_records(today: date) -> list[dict]:
 
 
 def build_crew(today: date) -> dict:
+    from .seed_cr_publish import build_publish
     from .seed_cr_quals import build_quals
     from .seed_cr_roster import build_roster  # the roster's seed reads CREW from here
 
@@ -84,6 +85,7 @@ def build_crew(today: date) -> dict:
         "cr_months": {m: {"id": m} for m in months},
         **build_roster(today),
         **build_quals(today),
+        **build_publish(),
     }
 
 
@@ -91,7 +93,66 @@ def counts(d: dict) -> dict:
     return {"crew members": len(d.get("cr_crew", {})), "duty records": len(d.get("cr_duties", []))}
 
 
-EVENTS: dict = {}
+# ------------------------------------------------------------------ the arrival
+REST = 720  # DL-2, which the record keeps on both sides, so that the length of the duty is what the case is about
+
+
+def _new_duty_record(store, n: int):
+    """A duty of exactly 13:00, from 06:00 to 19:00, on the latest past day that a crew member is free for it with the
+    rest kept on both sides. A crew member within every limit in that month comes first, so that the record is what
+    puts the month at the limit; once no such day is left in the months held, any free crew member is taken."""
+    from .systems.crew import measure
+
+    d, today = store.data, store.settings.airline_today
+    duties, months = d.setdefault("cr_duties", []), d.setdefault("cr_months", {})
+    first_held = min(months, default="")
+    own = {cid: [x for x in duties if x["crew_id"] == cid] for cid in d["cr_crew"]}
+    standings: dict = {}
+
+    def within(member: dict, period: str) -> bool:
+        key = (member["id"], period)
+        if key not in standings:
+            standings[key] = measure(d, member, period)["standing"]
+        return standings[key] == "within limits"
+
+    def place(back: int, member: dict) -> dict | None:
+        duty = _duty(today, d_ago(today, back), member["id"], "06:00", "19:00", 540)
+        first, last = d_ago(today, back + 2), d_ago(today, back - 2)  # no duty further away can touch the rest
+        for x in own[member["id"]]:
+            if not first <= x["day"] <= last:
+                continue
+            if x["day"] == duty["day"] or (x["end"] is None and x["day"] < duty["day"]
+                                           and minutes_between(x["start"], duty["start"]) < 1440 + REST):
+                return None
+            if x["day"] < duty["day"] and x["end"] and minutes_between(x["end"], duty["start"]) < REST:
+                return None
+            if x["day"] > duty["day"] and minutes_between(duty["end"], x["start"]) < REST:
+                return None
+        return duty
+
+    def look(within_limits: bool) -> tuple[dict, dict] | None:
+        back = 0
+        while True:
+            back += 1
+            period = d_ago(today, back)[:7]
+            if within_limits and period < first_held:
+                return None
+            for member in d["cr_crew"].values():
+                if within_limits and not within(member, period):
+                    continue
+                duty = place(back, member)
+                if duty:
+                    return member, duty
+
+    member, duty = look(True) or look(False)
+    period = duty["day"][:7]
+    duties.append(duty)
+    months.setdefault(period, {"id": period})
+    return period, (f"A duty record was received for {long_month(period)}: {member['id']} {member['name']}, on duty on "
+                    f"{long_date(duty['day'])} from 06:00 to 19:00. Check the crew duties for {period}.")
+
+
+EVENTS: dict = {"duty-record": _new_duty_record}
 
 
 # ------------------------------------------------------------------ helpers other systems import
