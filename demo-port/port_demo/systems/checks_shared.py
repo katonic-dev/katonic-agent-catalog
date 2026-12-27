@@ -88,7 +88,7 @@ def whole_of(s: CheckSpec, d: dict, rec: dict) -> dict:
         "standings_sentence": standings_sentence(rows),
         "cannot_tell_sentence": " ".join(silent) if silent else "The records and the rules give an answer for every row.",
         "proposal_the_rules_give": proposal_from(s.order, s.default, standings),
-        "note": f"The system decides nothing. {s.decides}",
+        "note": f"This read decides nothing. {s.decides}",
     }}
 
 

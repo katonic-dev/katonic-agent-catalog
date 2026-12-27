@@ -22,7 +22,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_freight import CLAIM_THRESHOLD_HOURS, SERVICE_HOURS, contract_id
 from ..seed_registry import OWN_FLEET, named, party_of
-from . import freight_coldchain, freight_counts, freight_fleet, freight_invoices, freight_pod, freight_routes
+from . import decisions, freight_coldchain, freight_counts, freight_fleet, freight_invoices, freight_pod, freight_routes
 from .freight_shared import actual, against_promise, contract_of, estimated, hm, promised_of, unit_for, when
 from .terminal_shared import DraftModel, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, words
 
@@ -102,8 +102,11 @@ def build(ctx: Ctx):
         "records with the drivers' logs, licences and medical certificates, the vehicle inspections and defects, and the fleet "
         "rules FL-1 to FL-9. It reads the fixed register and the terminal's containers, dangerous goods declarations and class "
         "table, and changes neither. The system does the sums: every hour late, count, amount, variance, tolerance, minute and "
-        "driving total is a figure it returns. Saves are drafts. Nothing here reroutes a shipment, opens a claim, approves, "
-        "disputes or pays an invoice, settles a dispute, takes a driver off duty or tells a customer anything."))
+        "driving total is a figure it returns. Saves are drafts. A text that cannot be written as UTF-8 is refused with 422. "
+        "Five operations are changes, each made in the name "
+        "of a member of staff: the decision on a carrier invoice and its payment, the settlement of a delivery dispute, the "
+        "dispatch or stand down on a duty record, and the decision on a reefer shipment's goods. Nothing here reroutes a "
+        "shipment, opens a claim, credits a customer, swaps a vehicle or tells a customer anything."))
     st = ctx.store
 
     def d() -> dict:
@@ -569,4 +572,5 @@ def build(ctx: Ctx):
     freight_counts.register(app, ctx)
     freight_routes.register(app, ctx)
     freight_coldchain.register(app, ctx)
+    decisions.register(app, ctx, KEY)
     return app

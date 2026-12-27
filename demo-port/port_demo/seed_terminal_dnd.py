@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from .seed_common import MERIDIA_HOLIDAYS, at, long_date, usd
+from .seed_common import MERIDIA_HOLIDAYS, NEVER_HELD, at, long_date, usd
 from .seed_registry import container_number
 from .seed_terminal_calls import arriving_serial, make_call
 
@@ -240,7 +240,7 @@ def dd_dispute(store, n: int):
     cases_ = store.data.setdefault("tm_dispute_cases", {})
     boxes = store.data.setdefault("tm_containers", {})
     customer, size, call, dis, out, hld, words, claimed, days, amount = DND_TEMPLATES[n % len(DND_TEMPLATES)]
-    cid = store.next_free("dispute-case", 5370, cases_, lambda k: f"DND-{k}")
+    cid = store.next_free("dispute-case", 5370, {*cases_, *NEVER_HELD}, lambda k: f"DND-{k}")
     serial = arriving_serial(store, "dispute-container", 410870)
     holds = [hold(today, hld[0], hld[1], hld[2], hld[3])] if hld else []
     rec = box(today, serial, size, customer, call, dis, out=out, holds=holds)

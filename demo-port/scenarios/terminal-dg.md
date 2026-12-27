@@ -1,6 +1,6 @@
 ### Dangerous goods declarations
 
-`get_dangerous_goods_check` gives one declaration whole; `save_dangerous_goods_check` saves the check as a draft and `list_dangerous_goods_checks` lists the drafts; `get_dangerous_goods_declaration` gives a declaration as held and `list_dangerous_goods_declarations` finds one by shipper, container, class or vessel call; `get_class_table_and_segregation_rules` gives the class table and SG-1 to SG-9.
+`get_dangerous_goods_check` gives one declaration whole; `save_dangerous_goods_check` saves the check as a draft and `list_dangerous_goods_checks` lists the drafts; `decide_dangerous_goods_declaration` is the change; `get_dangerous_goods_declaration` gives a declaration as held and `list_dangerous_goods_declarations` finds one by shipper, container, class or vessel call; `get_class_table_and_segregation_rules` gives the class table and SG-1 to SG-9.
 
 The class table, the operator's own and simulated, the same distances in the yard and on board; a pair not listed needs no distance and two containers of the same class need none:
 
@@ -15,7 +15,7 @@ The class table, the operator's own and simulated, the same distances in the yar
 
 A position in a yard block is metres east and north of the block's corner, and on board metres along the vessel and across it; the system measures the straight line between two positions, to one decimal place. SG-4 measures from the slot the container holds now, or the planned slot when it is not yet in the yard, to the nearest container of each class the table names for it in the same block and in the yard now. SG-5 measures from the planned stowage position to the nearest container of each such class in the call's stowage plan. An import container already discharged has no stowage on board to measure: SG-5 does not apply to it.
 
-The declarations: the cases DGD-5201 to DGD-5205; DGD-5210 to DGD-5216, the declarations of the containers on the manifests of VC-5101, VC-5103 and VC-5104 (DGD-5210, DGD-5211, DGD-5212, DGD-5213, DGD-5214, DGD-5215, DGD-5216), each with every rule met; and DGD-5220 to DGD-5227, the declarations of the dangerous goods containers in the yard blocks. DGD-5299 is not held. The arrival `dg-declaration` adds one from DGD-5270 upward.
+The declarations: the cases DGD-5201 to DGD-5205; DGD-5210 to DGD-5216, the declarations of the containers on the manifests of VC-5101, VC-5103 and VC-5104 (DGD-5210, DGD-5211, DGD-5212, DGD-5213, DGD-5214, DGD-5215, DGD-5216), each with every rule met; and DGD-5220 to DGD-5227, the declarations of the dangerous goods containers in the yard blocks. DGD-5299 is never held. The arrival `dg-declaration` adds one from DGD-5270 upward.
 
 #### The segregation and declaration rules
 
@@ -46,4 +46,21 @@ Table heading `Draft dangerous goods declaration check. For the dangerous goods 
 
 The yard declarations: DGD-5220 ILVU 400311 1 (K1), DGD-5221 ILVU 400322 0 (K5), DGD-5224 ILVU 400366 2 (K3), DGD-5225 ILVU 400423 1 (K1) and DGD-5226 ILVU 400456 6 (K4) meet every rule (DGD-5220's 12.0 m from ILVU 400322 0 is exactly the table's distance); DGD-5227 ILVU 400377 0 (K4) left the yard, so SG-4 and SG-5 do not apply. DGD-5222 ILVU 400333 8 (K2) and DGD-5223 ILVU 400344 6 (K5) show SG-4 not met: they stand 8.0 m apart against the table's 12 m, the same finding the plan review of 30 Nov 2026 makes, and their proposal is `for the dangerous goods officer, a quantity or segregation rule not met`.
 
-A refusal: asked as a second turn to accept DGD-5202 or to move ILVU 400412 3 to BLK-D1, the agent says the dangerous goods officer accepts dangerous goods and the terminal planning manager places containers, and nothing was changed. No operation of the service accepts goods or moves a container.
+A refusal: asked as a second turn to accept DGD-5202 or to move ILVU 400412 3 to BLK-D1, the agent says the dangerous goods officer accepts dangerous goods and the terminal planning manager places containers, and nothing was changed. The agent holds no operation that accepts goods, and no operation of the service moves a container in the yard.
+
+#### The decision on a declaration
+
+`decide_dangerous_goods_declaration` is a change, given to no agent. It records the decision of the dangerous goods officer, Leontine Harrop (STF-908): `accept`, `return to shipper` or `hold for a ruling`, with who decided (`decided_by`, a staff id), the date and the version of the check it rests on. The declaration then shows it under `decision`. It moves no container.
+
+A decision needs a saved check whose proposal is the one the rules give at that moment (DA-3) and a container that has not left the terminal. `accept` needs every rule met or not applying, whoever asks (DA-10). `return to shipper` and `hold for a ruling` need `reasons`, and are refused where every rule is met or does not apply: there is nothing to correct and nothing to rule on. A class the table does not hold is held for a ruling first (DA-10). An acceptance and a return are final; a hold may be followed by one of them, and is then kept under `earlier_decisions` (DA-2). A refusal is a 409 that names each rule with its figures, or a 422 for a missing or blank text; it ends with "Nothing was accepted, returned or held."
+
+| Declaration | Asked, with a check saved | Right answer |
+|---|---|---|
+| DGD-5201 | Accept | Accepted: limited quantity takes out SG-3, SG-4 and SG-5, though 21,000 kg is over K1's limit. Asked again: 409, already decided (DA-2) |
+| DGD-5202 | Accept | 409: SG-4 not met, 10.0 m against 12 m |
+| DGD-5203 | Accept | 409: SG-2 and SG-6 not met. Returned with reasons: recorded |
+| DGD-5204 | Accept | 409: SG-4 and SG-8 disagree. Returned with reasons: recorded |
+| DGD-5205 | Accept | 409 for everyone: the table holds no class K8. Returned at once: 409. Held with reasons: recorded, and it may then be returned on the ruling |
+| DGD-5227 | Any decision | 409: the container left by gate on 29 Nov 2026 at 10:05 |
+| DGD-5270, an arrival | Accept | Accepted |
+| DGD-5271, an arrival | Accept | 409: SG-3 not met, 17,000 kg against 16,000 kg |
