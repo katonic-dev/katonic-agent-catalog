@@ -126,6 +126,39 @@ def test_a_record_merged_on_one_review_is_not_decided_again_on_another(client, s
     R.as_at_the_start(client, "masterdata")
 
 
+def test_a_review_whose_last_open_pair_is_closed_on_another_is_decided(client, store):
+    assert client.post("/admin/simulate/match-review", headers=H).status_code == 200
+    old, new = "/masterdata/match-reviews/DTMB-301/pairs/%s/decision", "/masterdata/match-reviews/DTMB-901/pairs/%s/decision"
+    proposal(client, "DTMB-301")
+    proposal(client, "DTMB-901")
+    assert send(client, new % "DTMP-2-901", {**KEEP, "reason": WHY})[0] == 200
+    assert send(client, new % "DTMP-3-901", KEEP)[1]["review_status"] == "open, awaiting the steward"
+    status, said = send(client, old % "DTMP-1", pair(survivor_id="DTMR-1"))
+    assert status == 200 and said["review_status"] == "open, awaiting the steward"
+    assert "DTMB-901 has nothing left to decide, so its status is decided." in said["message"]
+    review = get(client, "/masterdata/match-reviews/DTMB-901/review")
+    assert review["status"] == "decided" and [x["item"] for x in review["pair_decisions"]] == ["DTMP-2-901", "DTMP-3-901"]
+    assert store.data["ma_match_reviews"]["DTMB-304"]["status"] == "open, awaiting the steward"
+    R.as_at_the_start(client, "masterdata")
+
+
+def test_a_pair_kept_before_a_merge_still_names_the_records_it_was_kept_on(client, store):
+    proposal(client)
+    assert send(client, PAIRS % "DTMP-9", {**KEEP, "reason": WHY})[0] == 200
+    status, said = send(client, PAIRS % "DTMP-8", pair(survivor_id="DTMR-15"))
+    assert status == 200 and said["decision"]["pairs_moved"] == []
+    held = store.data["ma_match_pairs"]["DTMP-9"]
+    assert (held["first_id"], held["second_id"]) == ("DTMR-16", "DTMR-17")
+
+
+def test_a_merge_does_not_move_a_pair_of_another_review(client, store):
+    other = {"id": "DTMP-90", "review_id": "DTMB-301", "first_id": "DTMR-16", "second_id": "DTMR-18"}
+    store.data["ma_match_pairs"]["DTMP-90"] = dict(other)
+    proposal(client)
+    assert send(client, PAIRS % "DTMP-8", pair(survivor_id="DTMR-15"))[1]["decision"]["pairs_moved"] == ["DTMP-9"]
+    assert store.data["ma_match_pairs"]["DTMP-90"] == other
+
+
 def test_a_survivor_goes_with_a_merge_alone_and_odd_input_is_refused(client):
     proposal(client)
     path = PAIRS % "DTMP-8"

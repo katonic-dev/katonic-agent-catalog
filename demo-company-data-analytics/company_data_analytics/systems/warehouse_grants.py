@@ -46,7 +46,8 @@ def install(app, ctx: Ctx):
         today = st.settings.company_today.isoformat()
         tables = {t["id"]: t for t in d()["ca_tables"].values()
                   if t["owner_id"] == r["owner_id"] and t["classification"] in SENSITIVE}
-        # left out: a grant revoked in another recertification, and one made by an access request since this one opened
+        # left out: a grant revoked in another recertification and not decided on in this one, and one
+        # made by an access request since this one opened
         mine = {x["item"] for x in r.get("grant_decisions", [])}
         grants = [g for g in d().get("wh_grants", {}).values() if g["table_id"] in tables and (g["id"] in mine or not (
             g.get("revoked_on") or g.get("access_request_id") and g["granted_at"][:10] >= r["opened_at"][:10]))]
@@ -115,8 +116,9 @@ def install(app, ctx: Ctx):
          "owner's restricted and personal tables, each with the grant's id as the item, the holder and table as the "
          "title, a standing in the words of the marks (in use, unused, role changed), a sentence with the holder, the "
          "last use and the department then and now, and a source. A grant last used exactly 90 days before is unused. "
-         "A grant revoked in another recertification is left out, and so is one made by an access request on the day the "
-         "recertification opened or after it. The decisions made on its grants are in grant_decisions, once there is one. "
+         "A grant revoked in another recertification is left out, unless this one has decided on it, and so is "
+         "one made by an access request on the day the recertification opened or after it. The "
+         "decisions made on its grants are in grant_decisions, once there is one. "
          "The read changes nothing. An id the system does not hold answers 404 with the id written out.")
     def get_recertification_review(recertification_id: str = rid_p):
         return whole(recert_or_404(recertification_id))

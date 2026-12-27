@@ -121,6 +121,15 @@ def install(app, ctx: Ctx):
                            if moved else "No other open pair of the review named it."))
             to_decide = [p["id"] for p in d["ma_match_pairs"].values()
                          if p["review_id"] == review["id"] and not merged_away(p)]
+            if body.decision == "merge":
+                def still_open(r: dict) -> list:
+                    done = {x["item"] for x in r.get("pair_decisions", [])}
+                    return [p["id"] for p in d["ma_match_pairs"].values()
+                            if p["review_id"] == r["id"] and p["id"] not in done and not merged_away(p)]
+
+                naming = {p["review_id"] for p in d["ma_match_pairs"].values() if other["id"] in (p["first_id"], p["second_id"])}
+                said += D.decided_elsewhere([r for r in d["ma_match_reviews"].values()
+                                             if r["id"] in naming and r is not review], still_open)
             made = D.decide(st, review, decision=body.decision, decided_by=body.decided_by, held_as=held_as,
                             rule_ids=["DT-AU-51"], draft_version=body.draft_version, reason=body.reason, note=body.note,
                             field="pair_decisions", item=pair["id"], items=to_decide, **more)
@@ -136,7 +145,8 @@ def install(app, ctx: Ctx):
         "other is marked merged_into, and each open pair of the same review that named the other names the survivor. To keep "
         "leaves both records as they are. The decision is added to pair_decisions of the review with the score it was made "
         "on, since a filled field can change the score read afterwards. The review's status is decided once every pair has a "
-        "decision or a record merged elsewhere. A merge without survivor_id, or a keep with one, answers 422. "
+        "decision or a record merged elsewhere, and so is the status of another review whose last open pair a merge "
+        "closes. A merge without survivor_id, or a keep with one, answers 422. "
         + D.refused_when("match review, or the review no such pair,", END, "the pair is already decided",
                          "a record of the pair is already merged into another", "the person is not the steward of the entity",
                          "the draft version is not saved or its row on the pair no longer agrees with the records",

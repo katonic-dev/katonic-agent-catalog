@@ -180,8 +180,8 @@ def install(app, ctx: Ctx):
                 made = D.decide(st, c, **written)
                 return {"applied": True, "kind": "change", "schema_change_id": c["id"], "decision": made,
                         "schema_change": shown(c), "change_notice": None, "message": (
-                            f"{c['id']} is sent back to {named(d(), c['proposed_by'])}. No notice is opened and the table is "
-                            "unchanged. get_schema_change_review shows the decision.")}
+                            f"{c['id']} is sent back to {named(d(), c['proposed_by'])} in the simulated company. No notice is "
+                            "opened and the table is unchanged. get_schema_change_review shows the decision.")}
             approved_at = f"{today()}T{body.at}"
             if approved_at < c["proposed_at"]:
                 raise conflict(f"{c['id']} was proposed on {long_time(c['proposed_at'])}, so it cannot be approved on "
@@ -210,8 +210,8 @@ def install(app, ctx: Ctx):
                     "No asset breaks, so no notice is opened; get_schema_change_review shows the decision.")
             return {"applied": True, "kind": "change", "schema_change_id": c["id"], "decision": made, "schema_change": shown(c),
                     "change_notice": shown(opened) if opened else None, "message": (
-                        f"{c['id']} is approved and takes effect on {long_date(body.takes_effect_on)}. {told} The table itself "
-                        "is not altered.")}
+                        f"{c['id']} is approved and takes effect on {long_date(body.takes_effect_on)}, in the "
+                        f"simulated company. {told} The table itself is not altered.")}
 
     reg(app, "post", "/schema-changes/{schema_change_id}/decision", "decide_schema_change",
         "Approve a schema change or send it back (change)",
@@ -345,23 +345,30 @@ def install(app, ctx: Ctx):
                 limit = float(body.limit)
             needed = [name] + [x["item"] for x in measures if x["standing"] in NEEDS_DECISION]
             monitor = None if body.decision == "decline" else monitor_for(p, col, check, limit)
+            also = D.decided_elsewhere(
+                [x for x in d()["pi_profiles"].values() if x["table_id"] == p["table_id"] and x is not p
+                 and any(c["name"] == name for c in x["columns"])],
+                lambda x: {r["item"] for r in measures_of("get_column_profile_review", x) if r["standing"] in NEEDS_DECISION}
+                - {r["item"] for r in x.get("check_decisions", [])}) if monitor else ""
             made = D.decide(st, p, decision=body.decision, decided_by=body.decided_by, held_as=role, rule_ids=["DT-AU-23"],
                             draft_version=body.draft_version, reason=body.reason, note=body.note, field="check_decisions",
                             item=name, items=needed, check=check, limit=limit if monitor and check == "not empty" else None,
                             monitor_id=monitor["id"] if monitor else None)
-            on = (f"The check on {name} is on: monitor {monitor['id']} of {p['table_id']}, {check}"
+            on = (f"The check on {name} is on in the simulated company: monitor {monitor['id']} of {p['table_id']}, {check}"
                   + (f", at most {limit:.1f}%" if check == "not empty" else "") + ". It has no reading until the pipeline next "
                   "runs, and no pipeline is run here. list_monitors shows it." if monitor else
-                  f"The check on {name} is declined and no monitor is switched on. get_column_profile_review shows the decision.")
+                  f"The check on {name} is declined in the simulated company and no monitor is switched "
+                  "on. get_column_profile_review shows the decision.")
             return {"applied": True, "kind": "change", "column_profile_id": p["id"], "column": name, "decision": made,
-                    "monitor": monitor, "column_profile_status": p["status"], "message": on}
+                    "monitor": monitor, "column_profile_status": p["status"], "message": on + also}
 
     reg(app, "post", "/column-profiles/{column_profile_id}/checks/{column}/decision", "decide_check_proposal",
         "Approve, change or decline a proposed quality check (change)",
         "Decide on the check proposed for one critical column of a column profile, in the name of the data owner of the table, "
         "who holds it by DT-AU-23. To approve switches a monitor on with the check as proposed; to change switches it on with "
         "the limit given; to decline switches nothing on. A monitor has no reading until its pipeline runs, and none is run. "
-        "Once every check that needs a decision has one, the profile's status is decided. " + D.refused_when(
+        "Once every check that needs a decision has one, the profile's status is decided, and so is the status of another "
+        "profile of the table whose last open check is switched on here. " + D.refused_when(
             "column profile, the profile no such column", CHANGED, "the check is decided already", "the person is not the data "
             "owner of the table", "the draft check proposal is not saved on the profile", "the column is not critical "
             "(DT-QR-1)", "the draft's mark for the column differs from the records", "a monitor checks the column already "
@@ -399,8 +406,9 @@ def install(app, ctx: Ctx):
                             what_was_done=body.what_was_done)
             return {"applied": True, "kind": "change", "quality_incident_id": i["id"], "decision": made,
                     "quality_incident": shown(i), "message": (
-                        f"{i['id']} is closed, with its cause and what was done. The data is unchanged and no pipeline is rerun. "
-                        "get_quality_incident_review shows it, and a scorecard of its domain counts open incidents only.")}
+                        f"{i['id']} is closed in the simulated company, with its cause and what was done. The data is "
+                        "unchanged and no pipeline is rerun. get_quality_incident_review shows it, and a scorecard of its "
+                        "domain counts open incidents only.")}
 
     reg(app, "post", "/quality-incidents/{quality_incident_id}/close", "close_quality_incident",
         "Close a data quality incident (change)",

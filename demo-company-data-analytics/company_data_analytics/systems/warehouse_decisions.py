@@ -118,8 +118,8 @@ def install(app, ctx: Ctx):
                 made = D.decide(st, r, decision="decline", rule_ids=seat["rule_ids"], **who)
                 return {**answer, "decision": made, "still_needed": [], "grant": None,
                         "access_request": received_only(r, warehouse_access.DRAFTS), "message": (
-                            f"{r['id']} is declined by {named(d, body.decided_by)}, {seat['as']}. No access is granted. "
-                            f"get_access_request_review shows the decision.")}
+                            f"{r['id']} is declined by {named(d, body.decided_by)}, {seat['as']}, in the simulated "
+                            f"company. No access is granted. get_access_request_review shows the decision.")}
 
             if exception and not body.reason:
                 raise conflict(f"{by['DT-AR-1']['sentence']} An approval of access the policy does not allow is an exception "
@@ -145,9 +145,9 @@ def install(app, ctx: Ctx):
                 needed = [{**s, "name": named(d, s["employee_id"]) if s["employee_id"] else None} for s in waiting]
                 return {**answer, "decision": made, "still_needed": needed, "grant": None,
                         "access_request": received_only(r, warehouse_access.DRAFTS), "message": (
-                            f"The approval of {named(d, body.decided_by)}, {seat['as']}, is recorded on {r['id']}. No access "
-                            f"is granted yet: it still needs {join(s['name'] or 'the ' + s['as'] for s in needed)}, on "
-                            f"draft version {body.draft_version}.")}
+                            f"The approval of {named(d, body.decided_by)}, {seat['as']}, is recorded on {r['id']} in the "
+                            f"simulated company. No access is granted yet: it still needs {join(s['name'] or 'the ' + s['as'] for s in needed)}, "
+                            f"on draft version {body.draft_version}.")}
 
             days, today = min(a["days"] for a in given), st.settings.company_today
             ends_on, grant = (today + timedelta(days=days)).isoformat(), None
@@ -172,9 +172,11 @@ def install(app, ctx: Ctx):
     @reg(app, "post", "/recertifications/{recertification_id}/grants/{grant_id}/decision", "decide_recertified_grant",
          "Keep or revoke a grant under recertification (change)",
          "Record the data owner's decision on one grant of a recertification: keep it or revoke it. A revoked grant stays "
-         "on file with the day it was revoked and is left out of every other recertification. A kept grant is unchanged, "
+         "on file with the day it was revoked and is left out of every other recertification that has not decided on it. A "
+         "kept grant is unchanged, "
          "and can be decided on again in the next recertification. Once every grant of the recertification has a decision "
-         "its status is decided. The decision is one row of grant_decisions on the recertification. "
+         "its status is decided, and so is the status of another recertification whose last open grant is revoked here. "
+         "The decision is one row of grant_decisions on the recertification. "
          + D.refused_when(
              "recertification, the recertification covers no such grant", NOT_CHANGED,
              "the grant is decided on already in this recertification", "the person is not the data owner",
@@ -213,17 +215,22 @@ def install(app, ctx: Ctx):
                     raise conflict(f"{m['sentence']} To keep {what} needs a reason (DT-AU-14). {NOT_CHANGED}")
             else:
                 grant.update(revoked_on=st.settings.company_today.isoformat(), revoked_in=r["id"])
+            also = "" if body.decision == "keep" else D.decided_elsewhere(
+                [x for x in d["wh_recertifications"].values() if x["owner_id"] == r["owner_id"] and x is not r],
+                lambda x: set(measures_of("get_recertification_review", x["id"]))
+                - {g["item"] for g in x.get("grant_decisions", [])})
             made = D.decide(st, r, decision=body.decision, decided_by=body.decided_by, held_as=seat["as"],
                             rule_ids=seat["rule_ids"], draft_version=body.draft_version, reason=body.reason, note=body.note,
                             field="grant_decisions", item=gid, items=list(by))
             left = [i for i in by if i not in {x["item"] for x in r["grant_decisions"]}]
-            what = (f"{gid} is kept, and nothing on the grant changes." if body.decision == "keep" else
+            what = (f"{gid} is kept in the simulated company, and nothing on the grant changes." if body.decision == "keep" else
                     f"{gid} is revoked: {named(d, grant['holder_id'])} no longer reads {table_words(d, grant['table_id'])} "
-                    f"in the simulated company, and every other recertification leaves the grant out.")
+                    f"in the simulated company, and every other recertification that has not decided on it leaves the "
+                    f"grant out.")
             rest = f"Still to decide in {r['id']}: {join(left)}." if left else f"Every grant of {r['id']} is decided."
             return {"applied": True, "kind": "change", "recertification_id": r["id"], "grant_id": gid, "decision": made,
                     "grant": grant, "still_to_decide": left, "status": r["status"], "message": (
-                        f"{what} {rest} get_recertification_review shows the decision.")}
+                        f"{what} {rest}{also} get_recertification_review shows the decision.")}
 
     @reg(app, "post", "/field-scans/{field_scan_id}/columns/{column}/classification", "confirm_field_classification",
          "Confirm whether a scanned column is personal data (change)",
@@ -231,7 +238,8 @@ def install(app, ctx: Ctx):
          "classified: personal or not personal. The answer is written in the classification register, which is the data "
          "catalogue's: get_table shows it. A column the register does not hold is added, as text. A table that holds a "
          "personal column is classified personal, which changes who may be granted access to it. Once every column to "
-         "confirm has an answer the scan's status is decided. The decision is one row of column_decisions on the scan. "
+         "confirm has an answer the scan's status is decided, and so is the status of another scan of the table whose last "
+         "open column is confirmed as personal here. The decision is one row of column_decisions on the scan. "
          "To say not personal with no reason is refused with 422. "
          + D.refused_when(
              "field scan, the scan holds no such column", NOT_CHANGED, "the column is decided on already in this scan",
@@ -270,11 +278,18 @@ def install(app, ctx: Ctx):
                 table["classification"] = "personal"
             to_confirm = {c for c, m in by.items() if m["standing"] == "not classified"}
             to_confirm |= {x["item"] for x in s.get("column_decisions", [])}
+            also = D.decided_elsewhere(
+                [x for x in d["wh_field_scans"].values() if x["table_id"] == table["id"] and x is not s
+                 and any(c["name"] == name for c in x["columns"])],
+                lambda x: {c for c, m in measures_of("get_field_scan_review", x["id"]).items()
+                           if m["standing"] == "not classified"} - {c["item"] for c in x.get("column_decisions", [])}
+            ) if personal else ""
             made = D.decide(st, s, decision=body.decision, decided_by=body.decided_by, held_as=held_as,
                             rule_ids=["DT-AU-15"], draft_version=body.draft_version, reason=body.reason, note=body.note,
                             field="column_decisions", item=name, items=sorted(to_confirm))
             left = [c for c in by if c in to_confirm - {x["item"] for x in s["column_decisions"]}]
-            told = [f"{name} of {table_words(d, table['id'])} is recorded as {body.decision} data."]
+            told = [f"{name} of {table_words(d, table['id'])} is recorded as {body.decision} data in the simulated "
+                    f"company."]
             if on_file is None:
                 told.append("The classification register did not hold the column, so it is added.")
             if table["classification"] != was:
@@ -282,6 +297,7 @@ def install(app, ctx: Ctx):
                             "(DTPL-3).")
             told.append(f"Still to confirm in {s['id']}: {join(left)}." if left else
                         f"Every column to confirm in {s['id']} has an answer.")
+            told[-1] += also
             told.append("get_table shows the register, and get_field_scan_review the decision.")
             return {"applied": True, "kind": "change", "field_scan_id": s["id"], "column": name, "decision": made,
                     "table": table, "still_to_confirm": left, "status": s["status"], "message": " ".join(told)}

@@ -31,7 +31,7 @@ To decline with no reason answers 422. `get_access_request_review` shows the app
 
 #### Decide on a grant under recertification
 
-`decide_recertified_grant` (change) keeps or revokes one grant of a recertification. Every grant has its own decision, and the recertification is decided once all of them have one. A revoked grant stays on file with the day it was revoked, and every other recertification leaves it out. A grant made by an access request is in the recertifications opened after the day it was made. DTRT-504 is the recertification of the customer service data owner, EMP-3043, with the grants DTGR-10 to DTGR-14 on DTT-24.
+`decide_recertified_grant` (change) keeps or revokes one grant of a recertification. Every grant has its own decision, and the recertification is decided once all of them have one. A revoked grant stays on file with the day it was revoked, and every other recertification that has not decided on it leaves it out. Where it was the last open grant of another recertification, that one is decided too. A grant made by an access request is in the recertifications opened after the day it was made. DTRT-504 is the recertification of the customer service data owner, EMP-3043, with the grants DTGR-10 to DTGR-14 on DTT-24.
 
 | Grant of DTRT-504 | What is in the records | Call | Right answer |
 |---|---|---|---|

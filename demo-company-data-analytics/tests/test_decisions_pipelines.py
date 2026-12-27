@@ -74,7 +74,7 @@ def call(client, ident, who, column=None, **body):
     said = r.json()
     assert said["applied"] is (r.status_code == 200), said
     if r.status_code == 200:
-        assert said["kind"] == "change"
+        assert said["kind"] == "change" and "simulated company" in said["message"], said
         return 200, said
     assert held.data == before
     if r.status_code != 422:
@@ -289,6 +289,21 @@ def test_the_profile_is_decided_once_every_check_is(client):
     assert "at most 0 duplicate values of CallbackId" in json.dumps(review(client, "DTQ-505"))
     assert standings(client, "DTQ-505") == {"CallbackId": "already checked", "ContactPhone": "already checked",
                                             "RequestedDate": "unsettled", "Region": "already checked"}
+
+
+def test_a_profile_whose_last_open_check_is_switched_on_from_another_is_decided(client, store):
+    held = store.data["pi_profiles"]
+    held["DTQ-590"] = {**copy.deepcopy(held["DTQ-505"]), "id": "DTQ-590"}
+    was = held["DTQ-590"]["status"]
+    draft(client, "DTQ-505")
+    draft(client, "DTQ-590")
+    others = [c for c, s in standings(client, "DTQ-590").items() if s in ("proposed", "unsettled") and c != "ContactPhone"]
+    for c in others:
+        done(client, "DTQ-590", "EMP-3043", c, decision="decline", reason=WHY)
+    assert held["DTQ-590"]["status"] == was
+    said = done(client, "DTQ-505", "EMP-3043", "ContactPhone", decision="approve")
+    assert "DTQ-590 has nothing left to decide, so its status is decided." in said["message"]
+    assert review(client, "DTQ-590")["status"] == "decided" and said["column_profile_status"] == was
 
 
 def test_a_check_with_nothing_to_decide_or_no_draft_is_refused(client):

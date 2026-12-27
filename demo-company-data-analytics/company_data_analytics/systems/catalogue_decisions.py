@@ -15,7 +15,7 @@ from ..seed_catalogue_tables import table_words
 from ..seed_register import named
 from . import decisions as D
 from .catalogue_docs import DRAFTS, NAMED
-from .shared import WORD_ENDS, WORD_STARTS, join, plain, received_only, words
+from .shared import WORD_ENDS, WORD_STARTS, is_blank, join, plain, received_only, words
 
 NOT_PUBLISHED, NOT_CERTIFIED = "Nothing was published.", "Nothing was certified."
 FEWEST_WORDS = 3  # of a description: a sentence, and not a name
@@ -43,8 +43,8 @@ class CertifyBody(D.StaffBody):
 
 
 def is_a_sentence(text: str) -> bool:
-    """One sentence at least: some words, and a mark that ends a sentence after the last of them."""
-    return len(words(text)) >= FEWEST_WORDS and bool(re.search(r"[.!?][\"')\]]*\s*$", text))
+    """One sentence at least: some words that show something, and a mark that ends a sentence after the last of them."""
+    return len([w for w in words(text) if not is_blank(w)]) >= FEWEST_WORDS and bool(re.search(r"[.!?][\"')\]]*\s*$", text))
 
 
 def matches_a_pattern(d: dict, column: dict) -> bool:
