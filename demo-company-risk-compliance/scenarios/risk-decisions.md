@@ -25,7 +25,7 @@ A decision rests on the draft an agent saves, so save the draft of the case firs
 
 #### Set the ratings of a self-assessment
 
-`set_self_assessment_ratings` (change) records a rating, `low`, `medium` or `high`, for each open risk of a unit, on a saved pre-read, in the name of the head of the unit. `ratings` gives each rating by the risk's id, and `reasons` says why: it is needed for each risk with a register gap. The self-assessment is held on the company date with these ratings, and the pre-read of the next one opened for the unit compares with them. The risks and their gaps are unchanged. A self-assessment that is held has no pre-read: `get_self_assessment_review` answers 404, and `list_self_assessments` shows it. A refusal of 404 or 409 ends: "Nothing was set."
+`set_self_assessment_ratings` (change) records a rating, `low`, `medium` or `high`, for each open risk of a unit, on a saved pre-read, in the name of the head of the unit. `ratings` gives each rating by the risk's id, and `reasons` says why: it is needed for each risk with a register gap. The self-assessment is held on the company date with these ratings, and the pre-read of the next one opened for the unit compares with them. Of several held on one day, the one held last counts. The risks and their gaps are unchanged. A self-assessment that is held has no pre-read: `get_self_assessment_review` answers 404, and `list_self_assessments` shows it. A refusal of 404 or 409 ends: "Nothing was set."
 
 | Case | What is in the records | Call | Right answer |
 |---|---|---|---|

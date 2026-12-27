@@ -322,27 +322,55 @@ def rests_on_the_picks(draft: dict, measures: list, labels: list, closing: str) 
                                    f"not stand on {picked} alone, which the picks give. {closing}")
 
 
-def quotes_hold(draft: dict, entries: dict, closing: str, fault: Callable, marks: tuple = ("proposed",)) -> dict:
+# Every quotation mark is read as the straight one, double or single. A run in double quotes that is not closed goes to the
+# end. A single quote opens a run only before a word and closes it only after one, so an apostrophe inside a word is none.
+PLAIN_QUOTES = str.maketrans({**dict.fromkeys("\u201c\u201d\u201e\u201f\u00ab\u00bb\u2039\u203a\uff02", '"'),
+                              **dict.fromkeys("\u2018\u2019\u201a\u201b\u0060\u00b4", "'")})
+QUOTED = re.compile(r"""\"([^"]*)(?:"|$)|(?<!\w)'(?=\S)(.+?)(?<=\S)'(?!\w)""", re.S)
+
+
+def quoted(text: str, stands: Callable) -> list:
+    """Every run of words a text quotes. Words that hold quotation marks themselves are one run where `stands(words)` says
+    that the note holds them so."""
+    plain, runs = text.translate(PLAIN_QUOTES), []
+    whole = re.search(r'"(.*)"', plain, re.S)
+    if whole and stands(text[whole.start(1):whole.end(1)]):
+        runs.append(whole.span(1))
+        plain = plain[:whole.start()] + " " * len(whole[0]) + plain[whole.end():]
+    runs += [m.span(m.lastindex) for m in QUOTED.finditer(plain)]
+    return [text[a:b] for a, b in runs if not is_blank(text[a:b])]
+
+
+def quotes_hold(draft: dict, entries: dict, closing: str, fault: Callable, marks: tuple = ("proposed",), may: tuple = (),
+                ids: list | None = None) -> dict:
     """The words a draft quotes, by the item of their row, or 409 when they are not in the note they name. A row with one
-    of `marks` rests on words: its source ends with the note's number, and its text holds the words in double quotes.
-    `entries` gives the notes' words by number, and `fault(quote, text, missing)` is the check of the system's own read:
-    why the words do not stand in the text, or None."""
+    of `marks` rests on words: its source ends with the note's number, and its text holds the words in quotation marks. A
+    row with one of `may` need not quote, and the words it does quote are checked as well. `entries` gives the notes' words
+    by number, and `fault(quote, text, missing)` is the check of the system's own read: why the words do not stand in the
+    text, or None. Each quoted run is checked on its own. With `ids`, the ids of what is measured, a refusal names a row by
+    its id and repeats no words of the draft."""
     held = {}
     for row in draft["rows"]:
-        if row["mark"] not in marks:
+        if row["mark"] not in (*marks, *may):
             continue
         note = (row["source"].split() or [""])[-1].upper()
-        quote = re.search(r'"(.*)"', row["what_the_records_show"], re.S)
-        about = f"Version {draft['version']}, on {row['item'][:60]},"
+        missing = f"{note} does not hold those words"
+        runs = quoted(row["what_the_records_show"], lambda q: note in entries and not fault(q, entries[note], missing))
+        if not runs and row["mark"] in may:
+            continue
+        name = row["item"][:60] if ids is None else next((i for i in ids if starts_with(row["item"], i)), "one row")
+        about = f"Version {draft['version']}, on {name},"
         if note not in entries:
-            raise conflict(f'{about} rests on "{row["source"][:60]}", which is not one of the {plural(len(entries), "note")} '
-                           f"of the record. {closing}")
-        if not quote:
+            source = f'"{row["source"][:60]}", which' if ids is None else "a source that"
+            raise conflict(f"{about} rests on {source} is not one of the {plural(len(entries), 'note')} of the record. {closing}")
+        if not runs:
             raise conflict(f"{about} quotes no words of {note}. {closing}")
-        why = fault(quote[1], entries[note], f"{note} does not hold those words")
-        if why:
-            raise conflict(f'{about} quotes "{quote[1][:200]}", and {why}. {closing}')
-        held[row["item"]] = {"note": note, "quote": quote[1]}
+        for run in runs:
+            why = fault(run, entries[note], missing)
+            if why:
+                words = f'"{run[:200]}"' if ids is None else "words"
+                raise conflict(f"{about} quotes {words}, and {why}. {closing}")
+        held[row["item"]] = {"note": note, "quote": ", ".join(runs)}
     return held
 
 

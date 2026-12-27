@@ -7,7 +7,6 @@ the draft is compared with what the review finds, down to the passage each secti
 one member's class in `approvals`; the class stands, in `decision`, when both members have given the same one.
 """
 
-import re
 from typing import Annotated, ClassVar, Literal
 
 from fastapi import Path
@@ -23,7 +22,8 @@ from .picking import not_shown
 from .shared import join, plural
 
 GO, CONDITIONS, STOP = "may go ahead", "may go ahead with conditions", "may not go ahead"
-SOURCED = ("proposed", "special category", "transfer")  # the standings of a section that has its source
+WEIGHED = ("special category", "transfer")  # the standings of a section the review gives no words for
+SOURCED = ("proposed", *WEIGHED)  # the standings of a section that has its source
 UNCONCLUDED, UNCLASSIFIED = "Nothing was concluded.", "Nothing was classified."
 # The class each kind of criterion asks for, lowest first.
 CLASSES = {"touches none": "no duty", "transparency duty": "transparency duty", "high-risk area": "high risk",
@@ -82,8 +82,7 @@ def install(app, ctx: Ctx):
         so a row of those two may quote none."""
         words = {p["label"]: p["text"] for p in r["passages"]}
         rests_on_the_picks(draft, measures, list(words), UNCONCLUDED)
-        rows = [x for x in draft["rows"] if x["mark"] == "proposed" or re.search('".*"', x["what_the_records_show"], re.S)]
-        quotes_hold({**draft, "rows": rows}, words, UNCONCLUDED, not_shown, SOURCED)
+        quotes_hold(draft, words, UNCONCLUDED, not_shown, may=WEIGHED)
 
     @reg(app, "post", "/impact-assessments/{assessment_id}/conclusion", "conclude_impact_assessment",
          "Conclude a data protection impact assessment (change)",
@@ -98,8 +97,8 @@ def install(app, ctx: Ctx):
                         "the person is not the data protection officer, or asked for the assessment, and then the line manager "
                         "of the data protection officer decides (RX-AU-61, RX-AU-1)",
                         "the assessment has no saved draft with that version, a mark of the draft differs from what the picks "
-                        "and the records show, or a row quotes words its passage does not hold or rests on another passage "
-                        "than the pick",
+                        "and the records show, a row rests on another passage than the pick or quotes words its passage does "
+                        "not hold, or a row marked proposed quotes no words",
                         "the project is to go ahead and a section has no source: an open question, or a pick that does not "
                         "show it (RX-DP-1 to RX-DP-4)",
                         "the project is to go ahead with no condition and it uses special category data (RX-DP-2) or the data "

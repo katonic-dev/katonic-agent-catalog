@@ -167,9 +167,11 @@ def install(app, ctx: Ctx):
     @reg(app, "get", "/self-assessments", "list_self_assessments", "List the self-assessments",
          "List the self-assessments of the risk units: id, the risk unit (unit_id), the day held (held_on) with the "
          "ratings set, or the day opened (opened_on) with the last self-assessment, and status. One held by "
-         "set_self_assessment_ratings has its decision as well. No filter. It reads only.")
+         "set_self_assessment_ratings has its decision as well, and held_order, its place in the order they were held. One "
+         "with a saved pre-read gives the count, drafts_on_file, and not the pre-read. No filter. It reads only.")
     def list_self_assessments():
-        items = list(d().get("rk_self_assessments", {}).values())
+        items = [received_only(r, DRAFTS) if any(r.get(field) for field in DRAFTS) else r
+                 for r in d().get("rk_self_assessments", {}).values()]
         return listing(items, sentence=f"The risk system holds {plural(len(items), 'self-assessment')}.")
 
     sid_p = Path(..., description="The self-assessment's id, for example RXW-3101.")

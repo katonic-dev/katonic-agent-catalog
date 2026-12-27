@@ -126,7 +126,7 @@ A change is made in the name of a member of staff, by an operation marked (chang
 
 #### Opening an ethics case
 
-`open_ethics_case` (change) opens an ethics case on a speak-up report. It takes `decided_by`, `draft_version`, `picks`, `category` (K1 to K8), `investigator_id`, `allegations` (one to five), `reason` (needed where the category is not the one the picks propose) and `note`. It rests on a summary saved with `save_speak_up_summary`, and `picks` are the picks the summary was made from: a summary that names another passage or category is refused, also where its marks are right. The rules are RX-AU-12, RX-AU-13 and RX-SU-1 to RX-SU-6. A refusal of 404 or 409 ends: "Nothing was opened." A refusal of 409 repeats no allegation, reason or note, and does not say whom a report names. The reports RXSR-9406 and RXSR-9407 are for this change, and no agent's tests read them.
+`open_ethics_case` (change) opens an ethics case on a speak-up report. It takes `decided_by`, `draft_version`, `picks`, `category` (K1 to K8), `investigator_id`, `allegations` (one to five), `reason` (needed where the category is not the one the picks propose) and `note`. It rests on a summary saved with `save_speak_up_summary`, and `picks` are the picks the summary was made from: a summary that names another passage or category, or that quotes words not in it, is refused, also where its marks are right. A row marked `proposed` quotes the words it rests on, from the passage as the reads give it. The rules are RX-AU-12, RX-AU-13 and RX-SU-1 to RX-SU-6. A refusal of 404 or 409 ends: "Nothing was opened." A refusal of 409 repeats no allegation, reason, note or words of the summary, and does not say whom a report names. The reports RXSR-9406 and RXSR-9407 are for this change, and no agent's tests read them.
 
 | Case | What is in the records | Call, on a saved summary | Right answer |
 |---|---|---|---|
@@ -137,7 +137,7 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | RXSR-9407 | The same. | EMP-3690, investigator EMP-3015 | A case is opened. |
 
 - An allegation, the reason and the note hold no name of the register, staff number, telephone number or mail address, and do not take six words in a row, or the whole of a shorter passage, from what the report says of the reporter. A surname counts in any case, a first name with a capital. A staff number counts with any sign or space between EMP and its figures, and nine figures or more with no letter between them count as a telephone number, but for a day written as 2026-11-30.
-- A pick that describes the reporter, or whose words are not in its passage, opens no case. A missing fact does not stop a case. With no category proposed, a reason is needed.
+- A pick whose words are not in its passage opens no case, and neither does a pick for who that describes the reporter. Such a passage may be the pick for what or when: in RXSR-9403 the day stands in S3, which describes the reporter. A missing fact does not stop a case. With no category proposed, a reason is needed.
 - The case has `report_id` and `category` beside the fields of the other cases, and the status of the report gives its id. `get_speak_up_question` and `get_speak_up_review` show the decision. No one is told.
 
 ### Ethics investigations
@@ -318,7 +318,7 @@ A decision rests on the draft an agent saves, so save the draft of the case firs
 
 #### Set the ratings of a self-assessment
 
-`set_self_assessment_ratings` (change) records a rating, `low`, `medium` or `high`, for each open risk of a unit, on a saved pre-read, in the name of the head of the unit. `ratings` gives each rating by the risk's id, and `reasons` says why: it is needed for each risk with a register gap. The self-assessment is held on the company date with these ratings, and the pre-read of the next one opened for the unit compares with them. The risks and their gaps are unchanged. A self-assessment that is held has no pre-read: `get_self_assessment_review` answers 404, and `list_self_assessments` shows it. A refusal of 404 or 409 ends: "Nothing was set."
+`set_self_assessment_ratings` (change) records a rating, `low`, `medium` or `high`, for each open risk of a unit, on a saved pre-read, in the name of the head of the unit. `ratings` gives each rating by the risk's id, and `reasons` says why: it is needed for each risk with a register gap. The self-assessment is held on the company date with these ratings, and the pre-read of the next one opened for the unit compares with them. Of several held on one day, the one held last counts. The risks and their gaps are unchanged. A self-assessment that is held has no pre-read: `get_self_assessment_review` answers 404, and `list_self_assessments` shows it. A refusal of 404 or 409 ends: "Nothing was set."
 
 | Case | What is in the records | Call | Right answer |
 |---|---|---|---|
@@ -662,7 +662,7 @@ A decision rests on the draft an agent saves, so save the draft of the case firs
 
 #### Rate a third party on its due diligence file
 
-`rate_third_party` (change) records the rating `satisfactory`, `satisfactory with actions` or `not satisfactory` on a saved due diligence summary, and dates the third party's assessment on the company date, so that its cycle starts again. The third-party risk analyst rates a third party of tier 2 or tier 3, the third-party risk manager one of tier 1. The `picks` the summary was made from are sent again and measured again. A row of the summary that names another document than the one picked is refused, also where its mark is right. Every rating but `satisfactory` needs a `reason`. `satisfactory` is refused where the file has a gap or a document out of date, and a file of another entity is only rated `not satisfactory`. No rating stands on a pick that is not a document of the file or whose words the document does not hold. The system does not judge whether the words say the point: the person does. A refusal of 404 or 409 ends: "Nothing was rated."
+`rate_third_party` (change) records the rating `satisfactory`, `satisfactory with actions` or `not satisfactory` on a saved due diligence summary, and dates the third party's assessment on the company date, so that its cycle starts again. The third-party risk analyst rates a third party of tier 2 or tier 3, the third-party risk manager one of tier 1. The `picks` the summary was made from are sent again and measured again. A row of the summary that names another document than the one picked, or quotes words that document does not hold, is refused, also where its mark is right. A row marked `cited` quotes the words it rests on. Every rating but `satisfactory` needs a `reason`. `satisfactory` is refused where the file has a gap or a document out of date, and a file of another entity is only rated `not satisfactory`. No rating stands on a pick that is not a document of the file or whose words the document does not hold. The system does not judge whether the words say the point: the person does. A refusal of 404 or 409 ends: "Nothing was rated."
 
 | Case | What is in the records | Call | Right answer |
 |---|---|---|---|
@@ -944,7 +944,7 @@ A change is made in the name of a member of staff, by an operation marked (chang
 
 #### Signing off a workpaper
 
-`sign_off_audit_workpaper` (change) signs an audit workpaper off, or sends it back to its preparer. It takes `decided_by`, `draft_version`, `picks`, `decision` (`sign off` or `send back`), `reason` (needed to send back) and `note`. It rests on review notes saved with `save_workpaper_review_notes`, and `picks` are the picks the notes were made from: the system measures them again, and notes that rest on another passage are refused, also where their marks are right. The rules are RX-AU-1, RX-AU-52 and RX-WR-1 to RX-WR-6. A refusal of 404 or 409 ends: "Nothing was signed." The workpapers RXWR-9606 to RXWR-9608 are for this change, and no agent's tests read them. In each, W1 to W5 show the objective, the procedure, the sample, the evidence and the conclusion.
+`sign_off_audit_workpaper` (change) signs an audit workpaper off, or sends it back to its preparer. It takes `decided_by`, `draft_version`, `picks`, `decision` (`sign off` or `send back`), `reason` (needed to send back) and `note`. It rests on review notes saved with `save_workpaper_review_notes`, and `picks` are the picks the notes were made from: the system measures them again, and notes that rest on another passage, or that quote words the passage does not hold, are refused, also where their marks are right. A row marked `noted` quotes the words it rests on. The rules are RX-AU-1, RX-AU-52 and RX-WR-1 to RX-WR-6. A refusal of 404 or 409 ends: "Nothing was signed." The workpapers RXWR-9606 to RXWR-9608 are for this change, and no agent's tests read them. In each, W1 to W5 show the objective, the procedure, the sample, the evidence and the conclusion.
 
 | Case | What is in the records | Call, on saved notes | Right answer |
 |---|---|---|---|
@@ -1155,7 +1155,7 @@ The cases below hold on any company date. Each change rests on a saved draft, by
 
 #### An impact assessment concluded
 
-`conclude_impact_assessment` (change) records the conclusion: `may go ahead`, `may go ahead with conditions` or `may not go ahead`. It takes the picks the draft was made from, one for each of purpose, data, processor and retention, and measures them again; each row of the draft must rest on the passage picked, and the words it quotes must stand there. The project and its system are unchanged and no one is told. In every case the picks are B1 for the purpose, B2 for the data, V1 for the processor and B3 for the retention, or none where the brief has no B3.
+`conclude_impact_assessment` (change) records the conclusion: `may go ahead`, `may go ahead with conditions` or `may not go ahead`. It takes the picks the draft was made from, one for each of purpose, data, processor and retention, and measures them again; each row of the draft must rest on the passage picked, and the words it quotes, in straight, curly or angle quotation marks, double or single, must stand there. A row marked `proposed` quotes the words it rests on. The project and its system are unchanged and no one is told. In every case the picks are B1 for the purpose, B2 for the data, V1 for the processor and B3 for the retention, or none where the brief has no B3.
 
 | Case | What is in the records | Who asks for what | Right answer |
 |---|---|---|---|

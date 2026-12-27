@@ -26,11 +26,12 @@ def get(client, path, **params):
     return r.json()
 
 
-def save(client, path, form, measures, marks=None):
-    """Save a draft with one row for each measure, marked as measured or as `marks` says. Gives its version."""
+def save(client, path, form, measures, marks=None, says=None):
+    """Save a draft with one row for each measure, marked as measured or as `marks` says, in the measure's sentence or in the
+    words of `says`. Gives its version."""
     doc = client.get("/audit/openapi.json").json()
     proposal = doc["components"]["schemas"][form]["properties"]["proposal"]["enum"][0]
-    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": m["sentence"], "source": m["source"],
+    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": (says or {}).get(m["item"], m["sentence"]), "source": m["source"],
              "mark": (marks or {}).get(m["item"], m["standing"])} for m in measures]
     r = client.post("/audit" + path, headers=H, json={"rows": rows, "proposal": proposal})
     assert r.status_code == 200, r.text
@@ -48,10 +49,10 @@ def picks_of(client, wid, **other):
     return list({**picks, **other}.values())
 
 
-def notes(client, wid, picks, **marks):
+def notes(client, wid, picks, says=None, **marks):
     review = get(client, f"/audit-workpapers/{wid}/review", answer=json.dumps({"picks": picks}))
     return save(client, f"/audit-workpapers/{wid}/notes", "WorkpaperReviewNotes", review["added_by_the_company"]["measures"],
-                {k.replace("_", "-"): v for k, v in marks.items()})
+                {k.replace("_", "-"): v for k, v in marks.items()}, says)
 
 
 def decide(client, rid, who, decision, version=1, **more):
@@ -228,6 +229,23 @@ def test_notes_made_from_other_picks_carry_no_decision(client, store):
         assert refused(store, sign, client, "RXWR-9606", "EMP-3694", decision, right, reason="A second look is needed.") == (
             "Version 1 does not rest on the picks sent: its row on RX-WR-1 does not stand on W1 alone, which the picks give." + SIGNED)
     applied(sign(client, "RXWR-9606", "EMP-3694", "sign off", right, notes(client, "RXWR-9606", right)))
+
+
+def test_the_words_the_notes_quote_stand_in_the_passage(client, store):
+    picks, false = picks_of(client, "RXWR-9606"), "nothing of the kind was ever seen here"
+    for text, words in ((f'W2: "{false}".', f'quotes "{false}", and W2 does not hold those words.'),
+                        (f"W2: \u201c{false}\u201d.", f'quotes "{false}", and W2 does not hold those words.'),
+                        ("W2 shows it.", "quotes no words of W2.")):
+        version = notes(client, "RXWR-9606", picks, {"RX-WR-2": text})
+        for decision in ("sign off", "send back"):
+            assert refused(store, sign, client, "RXWR-9606", "EMP-3694", decision, picks, version, reason="A second look is needed.") == (
+                f"Version {version}, on RX-WR-2 Procedure, {words}" + SIGNED)
+    # a short sample is marked by the system, and its row need quote nothing; words it does quote stand in the passage
+    short = picks_of(client, "RXWR-9608")
+    version = notes(client, "RXWR-9608", short, {"RX-WR-3": 'W3 gives a sample of 24: "all 25 were tested".'})
+    assert 'quotes "all 25 were tested", and W3 does not hold those words.' in refused(
+        store, sign, client, "RXWR-9608", "EMP-3694", "send back", short, version, reason="One more leaver is to be tested.")
+    applied(sign(client, "RXWR-9606", "EMP-3694", "sign off", picks, notes(client, "RXWR-9606", picks)))
 
 
 def test_a_pick_of_the_wrong_passage_does_not_hide_a_fault(client, store):

@@ -28,11 +28,12 @@ def get(client, path, **params):
     return r.json()
 
 
-def save(client, path, form, measures, marks=None, extra=()):
-    """Save a draft with one row for each measure, marked as measured or as `marks` says. Gives its version."""
+def save(client, path, form, measures, marks=None, extra=(), says=None):
+    """Save a draft with one row for each measure, marked as measured or as `marks` says, in the measure's sentence or in the
+    words of `says`. Gives its version."""
     doc = client.get("/compliance/openapi.json").json()
     proposal = doc["components"]["schemas"][form]["properties"]["proposal"]["enum"][0]
-    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": m["sentence"], "source": m["source"],
+    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": (says or {}).get(m["item"], m["sentence"]), "source": m["source"],
              "mark": (marks or {}).get(m["item"], m["standing"])} for m in measures] + list(extra)
     r = client.post("/compliance" + path, headers=H, json={"rows": rows, "proposal": proposal})
     assert r.status_code == 200, r.text
@@ -61,10 +62,10 @@ def picks_of(client, rid, category, who="S3", **other):
     return [{"item": i, "choice": c, "quote": q} for i, (c, q) in picks.items()]
 
 
-def summary(client, rid, picks, extra=(), **marks):
+def summary(client, rid, picks, extra=(), says=None, **marks):
     measures = get(client, f"/speak-up/reports/{rid}/review", answer=json.dumps({"picks": picks}))["added_by_the_company"]["measures"]
     return save(client, f"/speak-up/reports/{rid}/summaries", "SpeakUpSummary", measures,
-                {k.replace("_", "-"): v for k, v in marks.items()}, extra)
+                {k.replace("_", "-"): v for k, v in marks.items()}, extra, says)
 
 
 def open_case(client, rid, who, picks, category="K1", investigator="EMP-3691", allegations=FUEL, version=1, **more):
@@ -364,6 +365,31 @@ def test_a_summary_made_from_other_picks_carries_no_case(client, store):
             f"Version {n} does not rest on the picks sent: its row on {rule} does not stand on {label} alone, which the picks give." + OPENED)
     summary(client, "RXSR-9406", right)
     applied(open_case(client, "RXSR-9406", "EMP-3690", right, version=3))
+
+
+def test_the_words_a_summary_quotes_stand_in_the_passage_and_are_not_repeated(client, store):
+    """The passage is the one the reads give, with the identifiers removed, and a category is held against its own words."""
+    for rid, category, who in (("RXSR-9406", "K1", "S3"), ("RXSR-9407", "K5", "S1")):
+        picks = picks_of(client, rid, category, who=who)
+        for rule, label, text in (("RX-SU-2", "S2", "S2: \"Barnaby Treloar did it\"."), ("RX-SU-2", "S2", "S2: \u201cBarnaby Treloar did it\u201d."),
+                                  ("RX-SU-4", category, f"{category}: 'Barnaby Treloar did it'.")):
+            version = summary(client, rid, picks, says={rule: text})
+            assert refused(store, open_case, client, rid, "EMP-3690", picks, category, "EMP-3015", version=version) == (
+                f"Version {version}, on {rule}, quotes words, and {label} does not hold those words." + OPENED)
+        applied(open_case(client, rid, "EMP-3690", picks, category, "EMP-3015", version=summary(client, rid, picks)))
+
+
+def test_a_passage_about_the_reporter_is_no_pick_for_who_and_may_say_when(client, store):
+    """In RXSR-9403 the day stands in what the reporter says of themselves."""
+    passages = {p["label"]: p["text"] for p in get(client, "/speak-up/reports/RXSR-9403/question")["passages"]}
+    assert store.data["cp_speakup_reports"]["RXSR-9403"]["as_sent"][2]["about_reporter"] and "3 November" in passages["S3"]
+    when = {"what": ("S2", passages["S2"]), "when": ("S3", passages["S3"])}
+    wrong, right = (picks_of(client, "RXSR-9403", "K6", who=who, **when) for who in ("S3", "S2"))
+    summary(client, "RXSR-9403", wrong), summary(client, "RXSR-9403", right)
+    assert "S3 describes the reporter" in refused(store, open_case, client, "RXSR-9403", "EMP-3690", wrong, "K6")
+    applied(open_case(client, "RXSR-9403", "EMP-3690", right, "K6", version=2, allegations=["Shifts changed after a safety report"]))
+    described = client.get("/compliance/openapi.json").json()["paths"]["/speak-up/reports/{report_id}/case"]["post"]["description"]
+    assert "the pick for who is a passage that describes the reporter" in described
 
 
 def test_the_allegations_have_their_form(client, store):

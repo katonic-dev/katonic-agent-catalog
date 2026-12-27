@@ -244,8 +244,17 @@ def test_a_row_that_a_condition_turns_on_rests_on_its_pick_as_well(client, store
     for text, label, words in ((f'{other}: "{false}"', other, f"its row on {rule} does not stand on {picked} alone, which the picks give."),
                                (f'{picked}: "{false}"', picked, f'quotes "{false}", and {picked} does not hold those words.')):
         refused(client, store, ident, {**asked, "draft_version": row_says(text, label)}, 409, words)
+    for left, right in ("\u201c\u201d", "\u2018\u2019", "''", "\u00ab\u00bb"):
+        refused(client, store, ident, {**asked, "draft_version": row_says(f"{picked}: {left}{false}{right}", picked)}, 409,
+                f'quotes "{false}", and {picked} does not hold those words.')
     quoted = next(p["quote"] for p in PICKS[ident] if p["choice"] == picked)
     applied(client, ident, {**asked, "draft_version": row_says(f'{picked}: "{quoted}".', picked)})
+
+
+def test_a_row_may_quote_two_runs_of_its_passage(client, store):
+    applied(client, "RXDA-9307", concludes("RXDA-9307", OFFICER, CONDITIONS, drafted(client, "RXDA-9307", change=lambda row: {
+        **row, "what_the_records_show": 'B2: "medical condition" and "rescuer"'} if row["item"].startswith("RX-DP-2") else row),
+        conditions=["Seen only by those who need it"]))
 
 
 def test_an_assessment_refuses_a_record_a_person_and_a_form_it_does_not_take(client, store):

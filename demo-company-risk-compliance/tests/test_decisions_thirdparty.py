@@ -42,9 +42,10 @@ def standings(case: dict) -> dict:
     return case["added_by_the_company"]["standing_by_item"]
 
 
-def save(client, path, case, proposal, **marks) -> int:
-    """Save the draft an agent saves, one row for each measure, and give its version. `marks` changes the mark of a row."""
-    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": m["sentence"], "source": m["source"],
+def save(client, path, case, proposal, says=None, **marks) -> int:
+    """Save the draft an agent saves, one row for each measure, and give its version. `marks` changes the mark of a row and
+    `says` its words."""
+    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": (says or {}).get(m["item"], m["sentence"]), "source": m["source"],
              "mark": marks.get(m["item"].replace("-", "_"), m["standing"])} for m in case["added_by_the_company"]["measures"]]
     r = client.post(path, headers=H, json={"rows": rows, "proposal": proposal, "drafted_by": "the test"})
     assert r.status_code == 200, r.text
@@ -419,6 +420,19 @@ def test_a_rating_rests_on_a_draft_that_is_saved_and_agrees_with_the_picks(clien
     refused(client, store, path, {**right, "draft_version": 3}, 409, END_FILE, "Version 3 marks RX-DD-1 cited, and the records now show check the entity")
     store.data["tp_parties"]["RXV-7"]["company_number"] = "55120384"
     assert call(client, path, {**right, "draft_version": 3})[0] == 200
+
+
+def test_the_words_a_summary_quotes_stand_in_the_document(client, store):
+    false = "nothing of the kind was ever seen here"
+    for fid, by, label, mark in (("RXG-9106", "EMP-3689", "D2", "cited"), ("RXG-9107", "EMP-3688", "D3", "out of date")):
+        rule = f"RX-DD-{label[1]}"
+        assert standings(review(client, fid, picks(store, fid)))[rule] == mark
+        for text in (f'{label}: "{false}".', f"{label}: \u201c{false}\u201d."):
+            version = draft_file(client, store, fid, says={rule: text})
+            for rating in ("satisfactory", "satisfactory with actions", "not satisfactory"):
+                refused(client, store, FILE % fid, rate(store, fid, by, rating, version), 409, END_FILE,
+                        f'quotes "{false}", and {label} does not hold those words.')
+        assert call(client, FILE % fid, rate(store, fid, by, "satisfactory with actions", draft_file(client, store, fid)))[0] == 200
 
 
 # ------------------------------------------------------------------ the chain, and both changes

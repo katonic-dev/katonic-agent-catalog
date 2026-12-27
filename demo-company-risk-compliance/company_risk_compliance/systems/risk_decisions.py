@@ -192,6 +192,8 @@ def install(app, ctx: Ctx):
                     raise conflict(f"{m['item']}, {m['title']}. {m['sentence']} A risk with a register gap is rated with a reason. {end}")
             r["ratings"] = {i: body.ratings[i] for i in risks}
             r["held_on"], r["status"] = st.settings.company_today.isoformat(), "held"
+            # The company date may not move between two of them, so the order is kept as a running number.
+            r["held_order"] = 1 + max(x.get("held_order", 0) for x in d["rk_self_assessments"].values())
             decision = D.decide(st, r, decision="set", decided_by=body.decided_by, held_as=held_as, rule_ids=["RX-AU-22", "RX-SA-6"],
                                 draft_version=body.draft_version, note=body.note, ratings=dict(r["ratings"]),
                                 reasons={i: body.reasons[i] for i in risks if i in body.reasons})
