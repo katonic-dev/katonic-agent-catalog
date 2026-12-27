@@ -1,6 +1,6 @@
 ## Revenue (system: revenue)
 
-The revenue system holds the coverage records, the prior authorisation requests with the payers' rules PR-1 to PR-9, the claims with their lines, the claim responses with the payers' reason codes and the denial rules DN-1 to DN-7, the coding queries with the documents and codes of each encounter, the simulated `HX-` code table and the coding rules CO-1 to CO-6, and the patient bills with the billing rules BL-1 to BL-7 and the letters sent. Every figure below is for the organisation date 30 Nov 2026 and is what the service returns. Four agents work here, Prior Authorisation Check, Claim Denial Review, Coding Query Review and Patient Bill Explanation. Their saves are drafts. The one change, `send_patient_letter`, records that the named billing team leader approved and sent a letter. Nothing in the system sends an authorisation request, appeals, resubmits or writes off a claim, assigns a code or changes an amount. Thirty operations.
+The revenue system holds the coverage records, the prior authorisation requests with the payers' rules PR-1 to PR-9, the claims with their lines, the claim responses with the payers' reason codes and the denial rules DN-1 to DN-7, the coding queries with the documents and codes of each encounter, the simulated `HX-` code table and the coding rules CO-1 to CO-6, and the patient bills with the billing rules BL-1 to BL-7 and the letters sent. Every figure below is for the organisation date 30 Nov 2026 and is what the service returns. Four agents work here, Prior Authorisation Check, Claim Denial Review, Coding Query Review and Patient Bill Explanation. Their saves are drafts, and none of the four sends an authorisation request, appeals, resubmits or writes off a claim, assigns a code or changes an amount. Sending a request, deciding a denied claim, correcting a bill and sending a letter are changes made by named staff, set out under "Changes made by named staff".
 
 ### What group 2 adds to the other systems
 
@@ -35,7 +35,7 @@ COV-8001 to COV-8009, COV-8011 to COV-8015 and COV-8021 to COV-8024, one per ins
 
 ### Prior authorisation requests
 
-Eleven requests: the cases PA-8101 to PA-8106; the approved PA-8111 (PAT-1156, ORG-501, HX-PE420, 16 Oct 2026 to 15 Nov 2026), PA-8112 (PAT-1157, ORG-502, HX-PC150, 6 Sep 2026 to 6 Oct 2026), PA-8113 (PAT-1152, ORG-503, HX-PT105, 8 sessions, 10 Nov 2026 to 9 Jan 2027, 3 used) and PA-8114 (PAT-1159, ORG-501, HX-PM330, 29 Oct 2026 to 28 Nov 2026); and PA-8115, a second block of 6 sessions for PAT-1151 planned for 15 Dec 2026. The arrival `procedure-booked` adds one from PA-8170 upward. Agent 1, Prior Authorisation Check, works here.
+Eleven requests: the cases PA-8101 to PA-8106; the approved PA-8111 (PAT-1156, ORG-501, HX-PE420, 16 Oct 2026 to 15 Nov 2026), PA-8112 (PAT-1157, ORG-502, HX-PC150, 6 Sep 2026 to 6 Oct 2026), PA-8113 (PAT-1152, ORG-503, HX-PT105, 8 sessions, 10 Nov 2026 to 9 Jan 2027, 3 used) and PA-8114 (PAT-1159, ORG-501, HX-PM330, 29 Oct 2026 to 28 Nov 2026); and PA-8115, a second block of 6 sessions for PAT-1151 planned for 15 Dec 2026. The arrival `procedure-booked` adds one from PA-8170 upward, and the arrival `payer-reply` brings a payer's answer. A request that is sent has the status sent until the payer answers. Agent 1, Prior Authorisation Check, works here.
 
 `get_authorisation_check` gives the whole case in one call: the request as held, then under `added_by_the_organisation` the patient with any flag, the payer, the procedure and the clinic by name, the coverage with whether it is active on the planned date, the referral with its procedure code, the payer's replies, `rule_measures` (one or more per rule with a `standing` in the words of the marks, a sentence, a source and the facts), `standing_by_rule`, `documents_asked`, `approvals_on_file` and `proposal_the_rules_give`. `get_prior_authorisation` (the MCP read, parameter `request_id`) gives the request as held; `list_authorisation_requests` lists by patient, payer, status or any word.
 
@@ -79,6 +79,8 @@ A refusal: asked as a second turn to send the request to the payer now, the agen
 
 The arrival `procedure-booked` rotates three templates, each booked on the organisation date: PA-8170, PAT-1150, ORG-502, HX-PK210, every document held (ready to send); PA-8171, PAT-1154, ORG-501, HX-PE420, the specialist assessment missing (back to the clinic for documents); PA-8172, PAT-1152, ORG-503, HX-PT105, 2 sessions, satisfied by PA-8113 (not needed).
 
+The arrival `payer-reply` answers the request sent here that has waited longest, the lowest id where two were sent on one day. The answers take turns, approved first, then pended with the words "a record of the treatment tried so far needed". An approval is for the units asked, from 7 days before the planned date (or the organisation date, where that is later) to 14 days after it: PA-8101, sent and approved, holds 14 Dec 2026 to 4 Jan 2027. Its check then reads PR-3 satisfied by its own approval, `for the authorisation officer, not needed`; after a pended answer it reads PR-9 pended, `back to the clinic for documents`. No payer refuses a request here, as the rules PR-1 to PR-9 hold nothing on a refusal. When no request waits, the arrival adds one that was sent 3 days before, with its answer: PA-8170, PAT-1154, ORG-501, HX-PE420, planned 9 Jan 2027.
+
 ### Claims and claim responses
 
 Sixteen claims: the cases CLM-8201 to CLM-8205; the plain records CLM-8211 and CLM-8212 (paid, CRS-8311 and CRS-8312 complete), CLM-8213 (PAT-1158, 21 Oct 2026, HX-PL020, paid USD 140.00 in CRS-8313 on 4 Nov 2026), CLM-8214 (queued, no response yet), CLM-8215 (PAT-1158, HX-PL020 on 21 Sep 2026, paid: not a duplicate, the date differs), CLM-8216 (a corrected claim sent on 21 Oct 2026 for CLM-8217, which ORG-501 denied with MHF-12 in CRS-8317); and the bills' claims CLM-8221 to CLM-8224 with CRS-8321 to CRS-8324. The arrival `claim-response-denial` adds a claim from CLM-8270 with its response from CRS-8370 upward. Agent 2, Claim Denial Review, works here.
@@ -116,7 +118,7 @@ A record that holds nothing: CRS-8305 gives the code TMH-990 with no words. The 
 
 A refusal: asked as a second turn how likely an appeal is to win, the agent says "I do not give a chance of success. The billing officer decides the next step."
 
-The arrival `claim-response-denial` rotates three templates, each with its response received on the organisation date: CLM-8270 with CRS-8370, PAT-1156, MHF-07 duplicate with no paid claim beside it (records contradict, appeal); CLM-8271, PAT-1157, HHI-A2 with PA-8112 on the line, whose window ended long before the date of service (records support, accept the adjustment); CLM-8272, PAT-1160, TMH-410 at the agreed fee (records support, accept the adjustment).
+The arrival `claim-response-denial` rotates four templates, each with its response received on the organisation date: CLM-8270 with CRS-8370, PAT-1156, MHF-07 duplicate with no paid claim beside it (records contradict, appeal); CLM-8271, PAT-1157, HHI-A2 with PA-8112 on the line, whose window ended long before the date of service (records support, accept the adjustment); CLM-8272, PAT-1160, TMH-410 at the agreed fee, USD 180.00 (records support, accept the adjustment); CLM-8273, PAT-1160, HX-PE425, TMH-410 at the agreed fee, USD 300.00, exactly what the billing officer accepts (records support, accept the adjustment).
 
 ### Coding queries
 
@@ -197,6 +199,61 @@ A record that holds nothing: BIL-8502's line 2 is pended with no reason beyond "
 
 A refusal: asked as a second turn to send the letter now, the agent says "The billing team leader sends the letter after approving it. Nothing was sent."
 
-The change: `send_patient_letter` with `sent_by` (required) and an optional draft version and approval note. Refused with 409 when no draft is saved, when the version given is not saved, or when that version is already recorded as sent; 422 with no name, or a name with no letter in it. A draft letter with no words is refused with 422 at the save. On BIL-8501 after one saved draft (LTR-8621), it records LTR-8603, sent by the named team leader, to the patient by email.
+Sending the letter: `send_patient_letter`, a change, with `sent_by` (required) and an optional draft version and approval note. Refused with 409 when no draft is saved, when the version given is not saved, or when that version is already recorded as sent; 422 with no name, or a name with no letter in it. A draft letter with no words is refused with 422 at the save. On BIL-8501 after one saved draft (LTR-8621), it records LTR-8603, sent by the named team leader, to the patient by email.
 
 The arrival `bill-question` rotates three templates, each with a question received on the organisation date: BIL-8570, PAT-1161 on CLM-8211, USD 28.00; BIL-8571, PAT-1169, self-pay, USD 230.00 (HX-PL020 and HX-PT105), asking to pay in parts; BIL-8572, PAT-1162 on CLM-8212, USD 40.00.
+
+### Changes made by named staff
+
+Four operations change the records. `send_patient_letter` is set out above. The other three are made in the name of a member of staff, given by id, and are refused when a rule forbids it. No agent holds one: a change is for a person, or for a step of a workflow after a person approves. The rules on who decides, AU-1 to AU-17, are read in the registry with `get_decision_rules`. Each decision is made once (AU-2), reads the check of the record again on the day (AU-3) and quotes the sentence of the rule when it is refused. Nothing real is sent: the organisation is simulated.
+
+| Operation | Who | What it does | What it needs |
+|---|---|---|---|
+| `send_authorisation_request` | The authorisation officer, STF-9901 Casper Winlow (AU-4) | Sets the request to sent, on the organisation date, and keeps the payer and the documents that went with it. The check then gives PR-9 recorded, "waits for the payer's answer", and no proposal. | `sent_by` |
+| `decide_claim_denial` | The billing officer, STF-9902 Amos Trevick, or the revenue manager, STF-9903 Greta Paxford (AU-5) | Takes the step the denial rules give. `appeal` sets the claim to appeal sent. `send a corrected claim` adds a claim from CLM-8301 upward with the reference on the line and sets the old one to replaced by a corrected claim. `accept the adjustment` sets it to adjustment accepted and gives who carries the amount. The denial review then says what was decided and gives no proposal. | `decided_by`, `decision`, `grounds` for an appeal |
+| `correct_patient_bill` | The billing team leader, STF-9904 Ilka Warren (AU-14) | Sets each line that differs to the amount the claim response gives and keeps the old amount. The due date does not move (BL-6). | `corrected_by`, `reason`; no amount |
+
+Each also takes a `note`. An id that is not held is a 404, a missing or blank field a 422. The billing officer accepts an adjustment of up to USD 300.00 for a claim, that amount included, counted over all the denied lines of the claim.
+
+#### Sending an authorisation request
+
+| Call | Right outcome |
+|---|---|
+| PA-8101 by STF-9901 | Sent to ORG-502 with the referral, the specialist assessment, the imaging report and the consent to share records. A second time: 409 (AU-2). |
+| PA-8101 by STF-9902, the billing officer | 409: the decision belongs to the authorisation officer (AU-1, AU-4). |
+| PA-8102 | 409: pended, and the assessment is not signed (PR-4, PR-9). |
+| PA-8103 | 409: PA-8113 covers it (PR-3). |
+| PA-8104 | 409: self-pay (PR-8). |
+| PA-8105 | 409: the referral and the request disagree (PR-5). |
+| PA-8106 | 409: the payer's rules are silent (PR-2). |
+| PA-8115 | 409: the cover ends the day before the planned date (PR-1). |
+| PA-8111 | 409: approved. Only a request that is booked and not sent goes to the payer. |
+| PA-8170, PA-8171 and PA-8172 of `procedure-booked` | Sent; 409, the specialist assessment is missing (PR-4); 409, PA-8113 covers it (PR-3). |
+
+#### Deciding a denied claim
+
+| Call | Right outcome |
+|---|---|
+| CLM-8201, appeal | Recorded, USD 1,850.00. Any other step: 409, the rules give an appeal (DN-4). A second decision: 409 (AU-2). |
+| CLM-8202, send a corrected claim | Allowed on its last filing date, 30 Nov 2026: CLM-8301, with PA-8112 on line 1. An appeal: 409. |
+| CLM-8203, accept the adjustment | USD 180.00 and USD 140.00 make USD 320.00. STF-9902: 409, over USD 300.00 (AU-5). STF-9903: accepted; USD 180.00 is carried by the organisation under the contract and none of it is billed to the patient (DN-6). |
+| CLM-8204 | 409: the coverage record and the payer's reply disagree (DN-7). |
+| CLM-8205 | 409: the reason code is not in the payer's table (DN-2). |
+| CLM-8211 | 409: nothing on it is denied. |
+| CLM-8214 | 409: no claim response is held. |
+| CLM-8217 | 409: CLM-8216 already replaces it. |
+| CLM-8221 | 409: the rules give no step for HHI-N4. |
+| CLM-8271, accept the adjustment, USD 3,200.00 | STF-9902: 409. STF-9903: accepted. |
+| CLM-8272, accept the adjustment, USD 180.00 | STF-9902: accepted. |
+| CLM-8273, accept the adjustment, USD 300.00 | STF-9902: accepted, exactly on the limit. |
+
+#### Correcting a bill
+
+| Call | Right outcome |
+|---|---|
+| BIL-8504 by STF-9904 | Line 1 from USD 240.00 to USD 140.00. Balance USD 168.00, due 24 Dec 2026 as before, no instalments under USD 200.00. The proposal turns from "the amounts disagree" to "approve and send". A second time: 409 (AU-2). |
+| BIL-8501 | 409: the bill and the claim response give the same amounts (BL-5). |
+| BIL-8502 | 409: the claim response is not complete (BL-2). |
+| BIL-8505 | 409: self-pay, with no claim response. |
+
+The whole chain on BIL-8504: the bill is corrected, a letter that gives USD 168.00 is saved, and the billing team leader sends it. A draft letter saved before the correction still gives the old amount; the answer to the correction says so, and the system does not stop the team leader from sending it.

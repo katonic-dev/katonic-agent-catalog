@@ -5,8 +5,9 @@ Credentialing and Privileges Check) and quality_guide (the patient and staff gui
 
 For an incident report the system works out the timeline in order, whether the two recorded harm levels differ, whether the
 duty of candour applies with its last date and the working days left, whether the incident is serious with the last date for
-the Board report, and the earlier incidents of the same category at the same place in the 90 days before. Nothing here grades
-harm, names a cause or a fault, or sends anything.
+the Board report, and the earlier incidents of the same category at the same place in the 90 days before. The review grades no
+harm, names no cause and no fault, and sends nothing. The five changes made in the name of a member of staff are in
+quality_changes.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import add_working_days, days_between, long_date, working_days_after
 from ..seed_quality import BOARD, BOARD_WORKING_DAYS, CANDOUR_WORKING_DAYS, CATEGORIES, EARLIER_WINDOW_DAYS, HARM_LEVELS
 from ..seed_registry import name_of
-from . import quality_audit, quality_complaints, quality_credentialing, quality_devices, quality_guide
+from . import (quality_audit, quality_changes, quality_complaints, quality_credentialing, quality_devices, quality_guide)
 from .flow_shared import DraftModel, clean_proposal, flat, join, plural, received_only, words
 from .quality_shared import flag_row, measure, patient_brief, when, who
 
@@ -111,9 +112,11 @@ def build(ctx: Ctx):
         "sampled records and documents (each preliminary, final or amended) and the audit standards AS-1 to AS-9; the "
         "practitioner credentialing files with the privileges register and the privileges rules CP-1 to CP-9; and the patient "
         "and staff guide, forty numbered sections GS-1 to GS-40. It reads the fixed register and changes none of it. For each "
-        "case one read gives the whole case with every rule worked out under added_by_the_organisation. The saves are drafts. "
-        "Nothing here grades harm, names a cause or a fault, sends a report, passes or fails an audit, or grants or refuses a "
-        "privilege."))
+        "case one read gives the whole case with every rule worked out under added_by_the_organisation. The saves are drafts: "
+        "none grades harm, names a cause or a fault, sends a report, passes or fails an audit, or grants or refuses a "
+        "privilege. Five changes, each in the name of a member of staff who holds the role its rule names (AU-6, AU-9, AU-10, "
+        "AU-11, AU-15): a request for privileges granted or declined, the harm level of record set, a candour conversation "
+        "recorded, a serious incident report sent to the Board, and a complaint's acknowledgement sent."))
     st = ctx.store
 
     def d() -> dict:
@@ -170,6 +173,12 @@ def build(ctx: Ctx):
         levels = [x["level"] for x in (rep, rev or {}) if x.get("level")]
         differ = bool(rev) and rep.get("level") != rev.get("level")
         actual = r.get("actuality") == "actual"
+        record = r.get("harm_level_of_record")  # set by the patient safety manager: from then on the clocks follow it (AU-9)
+        record_sentence = (f" The level of record is {record['level']}, set by {record['by']} {record['name']} on "
+                           f"{when(record['on'])} (AU-9)." if record else "")
+        if record:
+            levels = [record["level"]]
+        unsettled = differ and not record
 
         # IF-1 actuality
         if actual:
@@ -182,23 +191,25 @@ def build(ctx: Ctx):
 
         # IF-2 harm
         differ_sentence = None
-        if differ:
+        if unsettled:
             differ_sentence = (f"The two recorded harm levels differ: {rep['level']} by the reporter {who(d(), rep['by'])} on "
                                f"{when(rep['at'])}; {rev['level']} by the reviewer {who(d(), rev['by'])} on {when(rev['at'])}. "
                                "Both stand and neither is chosen. The patient safety manager sets the level of record.")
-        rows.append(measure("harm by the reporter", "IF-2", "disagree" if differ else "recorded",
+        rows.append(measure("harm by the reporter", "IF-2", "disagree" if unsettled else "recorded",
                             f"{rep.get('level')}, recorded by the reporter {who(d(), rep.get('by'))} on {when(rep.get('at'))}."
-                            + (" It differs from the reviewer's level; both stand." if differ else ""), iid,
+                            + (" It differs from the reviewer's level; both stand." if unsettled else
+                               " It differs from the reviewer's level." if differ else ""), iid,
                             level=rep.get("level"), by=rep.get("by"), at=rep.get("at")))
         if not rev:
             rows.append(measure("harm by the reviewer", "IF-2", "not yet", "not yet recorded: the reviewer has recorded no harm "
                                                                            "level.", iid, level=None))
         else:
             note = f" The reviewer's note: \"{rev['note']}\"." if rev.get("note") else ""
-            rows.append(measure("harm by the reviewer", "IF-2", "disagree" if differ else "recorded",
+            rows.append(measure("harm by the reviewer", "IF-2", "disagree" if unsettled else "recorded",
                                 f"{rev['level']}, recorded by the reviewer {who(d(), rev['by'])} on {when(rev['at'])}.{note}"
-                                + (" It differs from the reporter's level; both stand." if differ else
-                                   " The same level as the reporter's: no disagreement."), iid,
+                                + (" It differs from the reporter's level; both stand." if unsettled else
+                                   " It differs from the reporter's level." if differ else
+                                   " The same level as the reporter's: no disagreement.") + record_sentence, iid,
                                 level=rev["level"], by=rev["by"], at=rev["at"]))
 
         # IF-5 timeline
@@ -238,6 +249,9 @@ def build(ctx: Ctx):
         # IF-3 and IF-4 candour
         cand = r.get("candour_conversation")
         clock = clock_of(r["detected_at"], CANDOUR_WORKING_DAYS, today())
+        levels_said = (f"The level of record is {record['level']}" if record else
+                       f"The recorded harm levels are {join(sorted(set(levels), key=RANK.get))}")
+        already = (f" A candour conversation is recorded on {long_date(cand['on'])} by {who(d(), cand.get('by'))}." if cand else "")
         if silent:
             applies = "cannot be told"
             c_row = measure("candour", "IF-3", "rules silent", SILENT_SENTENCE, iid, applies=applies)
@@ -247,8 +261,8 @@ def build(ctx: Ctx):
                             applies=applies)
         elif all(RANK[x] < RANK["moderate"] for x in levels):
             applies = "does not apply"
-            c_row = measure("candour", "IF-4", "does not apply", f"The recorded harm levels are {join(sorted(set(levels), key=RANK.get))}: "
-                                                                 "no candour clock starts (IF-4).", iid, applies=applies)
+            c_row = measure("candour", "IF-4", "does not apply", f"{levels_said}: no candour clock starts (IF-4)."
+                            + already, iid, applies=applies, **({"conversation": cand} if cand else {}))
         else:
             applies = "applies" if all(RANK[x] >= RANK["moderate"] for x in levels) else "applies if the duty applies"
             lead = "if the duty applies, " if applies != "applies" else ""
@@ -259,7 +273,8 @@ def build(ctx: Ctx):
                 in_time = cand["on"] <= clock["last_date"]
                 standing = "met" if in_time else "overdue"
                 s = (f"{base}. A candour conversation is recorded on {long_date(cand['on'])} by {who(d(), cand.get('by'))} with "
-                     f"{cand.get('with')}, " + ("on or before the last date: in time." if in_time else "after the last date."))
+                     f"{cand.get('with')}, " + ("on or before the last date: in time." if in_time else "after the last date."
+                                                  + (f" The reason given: {cand['reason_late']}" if cand.get("reason_late") else "")))
             elif clock["passed"]:
                 standing = "overdue"
                 s = f"{base}, {passed_text(clock)}; no conversation recorded."
@@ -277,22 +292,28 @@ def build(ctx: Ctx):
         if silent:
             s_row = measure("serious incident report", "IF-9", "rules silent", SILENT_SENTENCE, iid, serious="cannot be told")
         elif not serious:
-            why = "a near miss" if not actual else f"no recorded harm level is severe or death ({join(levels)})"
+            why = ("a near miss" if not actual else f"the level of record is {record['level']}" if record else
+                   f"no recorded harm level is severe or death ({join(levels)})")
+            sent = f" A report is recorded on {long_date(board['on'])}." if board else ""
             s_row = measure("serious incident report", "IF-9", "does not apply", f"Not a serious incident: {why}. No Board "
-                                                                                 "report is due.", iid, serious="no")
+                                                                                 f"report is due.{sent}", iid, serious="no",
+                            **({"report": board} if board else {}))
         else:
             base = (f"A serious incident, detected {long_date(r['detected_at'])}; the last date for the report to {BOARD} is "
                     f"{bclock['last_date_written_out']}")
             if board:
                 standing = "met" if board["on"] <= bclock["last_date"] else "overdue"
-                s = f"{base}. A report is recorded on {long_date(board['on'])}."
+                s = (f"{base}. A report is recorded on {long_date(board['on'])}, "
+                     + ("on or before the last date: in time." if standing == "met" else "after the last date."
+                        + (f" The reason given: {board['reason_late']}" if board.get("reason_late") else "")))
             elif bclock["passed"]:
                 standing = "overdue"
                 s = f"{base}, {passed_text(bclock)}; no report recorded."
             else:
                 standing = "due"
                 s = f"{base}, {plural(bclock['working_days_left'], 'working day')} left; no report recorded."
-            s += " The patient safety manager sends the report."
+            if not board:
+                s += " The patient safety manager sends the report."
             s_row = measure("serious incident report", "IF-9", standing, s, iid, serious="yes", report=board, **bclock)
         rows += [c_row, s_row]
 
@@ -303,7 +324,7 @@ def build(ctx: Ctx):
 
         if silent:
             proposal = SILENT
-        elif differ:
+        elif unsettled:
             proposal = DISAGREE
         elif s_row["standing"] in ("due", "overdue") and not board:
             proposal = SERIOUS
@@ -327,7 +348,7 @@ def build(ctx: Ctx):
             "reviewer": who(d(), (r.get("harm_by_reviewer") or {}).get("by")) if r.get("harm_by_reviewer") else "not yet recorded",
             **m,
             "standing_by_row": {x["item"]: x["standing"] for x in m["review_rows"]},
-            "note": "The system grades no harm, names no cause and no fault, and sends nothing. The patient safety manager decides.",
+            "note": "This review grades no harm, names no cause and no fault, and sends nothing. The patient safety manager decides.",
         }}
 
     # ------------------------------------------------------------ the framework and the reports
@@ -344,7 +365,8 @@ def build(ctx: Ctx):
          "List the incident reports as held: id, patient_id (empty when the person is not a patient), person, location_id (a "
          "ward or a clinic), category, actuality (actual, or near miss: an incident that did not reach the patient), "
          "reporter_id, reporter_words, occurred_at, detected_at, recorded_at, reviewed_at, harm_by_reporter, harm_by_reviewer, "
-         "contributing_factors, mitigating_actions, candour_conversation, board_report and status (reported, reviewed, closed). "
+         "contributing_factors, mitigating_actions, candour_conversation, board_report, status (reported, reviewed, closed) and, "
+         "where it is set, harm_level_of_record. "
          "Filters, all optional: a ward or clinic, a category, a patient and words. The words match any word, never all of them, "
          "over the id, the category, the place and the reporter's words; with no words everything is listed. A list that finds "
          "nothing answers 200 with an empty list and a sentence. Saved reviews are not listed: drafts_on_file counts them. It "
@@ -379,7 +401,8 @@ def build(ctx: Ctx):
          "category, actuality (actual or near miss), reporter_id, reporter_words, occurred_at, detected_at with detected_by, "
          "recorded_at, reviewed_at (empty until reviewed), harm_by_reporter and harm_by_reviewer (each a level with who and "
          "when; the reviewer's empty until recorded), contributing_factors and mitigating_actions (each with who recorded it), "
-         "candour_conversation and board_report (empty unless recorded) and status. Nothing is worked out here: the review read "
+         "candour_conversation and board_report (empty unless recorded), status and, where the patient safety manager has set it, "
+         "harm_level_of_record with who, when and the grounds. Nothing is worked out here: the review read "
          "does that. Saved reviews are not part of this read: drafts_on_file only counts them. An id the system does not hold "
          "answers 404 with the id written out.")
     def get_incident_report(incident_id: str = inc_p):
@@ -393,7 +416,8 @@ def build(ctx: Ctx):
          "table (actuality; harm by the reporter; harm by the reviewer; timeline; contributing factors; mitigating actions; "
          "earlier incidents; candour; serious incident report; then a row for a flagged patient), each with the rule, a "
          "standing in the words of the marks, a sentence, a source and the facts; the timeline in order (occurred, detected, "
-         "recorded, reviewed, as held); harm_differ_sentence where the two levels differ (both stand, neither chosen); the "
+         "recorded, reviewed, as held); harm_differ_sentence where the two levels differ (both stand, neither chosen) and no level "
+         "of record is set (once it is, the two harm rows are recorded and both clocks follow the level of record); the "
          "earlier incidents at the same place, each counted or not counted (the window starts 90 days before the day this one "
          "occurred and counts that day; another category is not counted), with the count; the candour clock (from the day "
          "detected, the last date the 10th working day after it, the last date in time, the working days after the organisation "
@@ -435,8 +459,9 @@ def build(ctx: Ctx):
                            "harm level was set and nothing was sent."}
 
     quality_audit.register(app, ctx)
-    quality_credentialing.register(app, ctx)
+    check_of = quality_credentialing.register(app, ctx)
     quality_guide.register(app, ctx)
-    quality_complaints.register(app, ctx)
+    complaint_measure = quality_complaints.register(app, ctx)
     quality_devices.register(app, ctx)
+    quality_changes.register(app, ctx, review_of=review_of, check_of=check_of, complaint_measure=complaint_measure)
     return app
