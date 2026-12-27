@@ -53,7 +53,7 @@ To send the copy of `main` as it is now, start the workflow by hand: `gh workflo
 
 ### The token
 
-The workflow pushes to another repository, so it needs a token for it. It reads the secret `SIMULATED_COMPANIES_TOKEN` of the environment `published-copy`. That environment allows the branch `main` and no other, so a workflow on another branch cannot read the token. With no token the job fails and says so, and nothing is sent.
+The workflow pushes to another repository, so it needs a token for it. It reads the secret `SIMULATED_COMPANIES_TOKEN` of the environment `published-copy`. That environment allows the branch `main` and no other, so a workflow on another branch cannot read the token. While no token is saved, nothing is sent: on `main` the job shows the pull request it would send, as it does on a pull request here, and puts a warning on the page of the run that names the missing secret. The job does not fail for that.
 
 The token is a fine-grained personal access token. Its resource owner is `katonic-dev`, it has access to the repository `katonic-simulated-companies` alone, and it has three repository permissions, each read and write: Contents, Pull requests and Workflows. It needs Workflows because the copy carries its own workflow file. [This link](https://github.com/settings/personal-access-tokens/new?name=simulated-companies-copy&description=Sends+the+copy+of+the+simulated+companies+as+a+pull+request&target_name=katonic-dev&expires_in=366&contents=write&pull_requests=write&workflows=write) opens the form with the owner, the permissions and a life of 366 days filled in. The repository is chosen by hand in the form. The pull request is opened in the name of the person the token belongs to.
 
