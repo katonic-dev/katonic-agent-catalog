@@ -11,7 +11,9 @@ from fastapi.testclient import TestClient
 from company_risk_compliance.app import create_app
 from company_risk_compliance.seed import build_all
 from company_risk_compliance.seed_register import employee_of, people
+from company_risk_compliance.systems import compliance_decisions
 from company_risk_compliance.systems.compliance_decisions import from_the_reporter, identifier_in, names_person
+from company_risk_compliance.systems.shared import visible
 from conftest import H, TODAY, long_row, make_env, took
 
 DECIDED, OPENED = " Nothing was decided.", " Nothing was opened."
@@ -396,6 +398,29 @@ def test_a_long_text_does_not_hold_up_the_opening_of_a_case(client, store):
     assert took(refused, store, open_case, client, "RXSR-9406", "EMP-3690", picks, version=version) < 5
     for text in ("a" * 40_000, "a.b-" * 10_000, "-" * 40_000, "a@" * 20_000, "\u0301\u0323" * 40_000, "1  " * 13_000, "EMP " * 10_000):
         assert took(identifier_in, store.data, text) < 5, ascii(text[:4])
+
+
+def test_letters_that_stand_for_many_do_not_hold_up_the_opening_of_a_case(client, store, monkeypatch):
+    """U+FDFA is one character of 3 bytes and 18 when it is written out: 32,000 of them are 96 KB."""
+    text, looked_at = "\ufdfa" * 32_000, []
+    picks = picks_of(client, "RXSR-9406", "K1")
+    version = summary(client, "RXSR-9406", picks)
+    monkeypatch.setattr(compliance_decisions, "visible", lambda c: looked_at.append(c) or visible(c))
+    assert identifier_in(store.data, text) is None and not from_the_reporter(store.data["cp_speakup_reports"]["RXSR-9406"], text)
+    assert len(looked_at) < 32_000  # each character is worked out once, and not each time it stands in the text
+    monkeypatch.undo()
+    for field in ("reason", "note"):
+        assert took(open_case, client, "RXSR-9406", "EMP-3690", picks, version=version, **{field: text}) < 2, field
+        assert store.data["cp_speakup_reports"]["RXSR-9406"]["decision"][field] == text
+        assert client.post("/admin/reset/compliance", headers=H).status_code == 200
+        version = summary(client, "RXSR-9406", picks)
+
+
+def test_a_name_and_the_words_about_the_reporter_are_found_in_every_form_of_their_letters(store):
+    report = store.data["cp_speakup_reports"]["RXSR-9403"]
+    for form in (str.upper, lambda t: t.replace("e", "e\u0301"), lambda t: "".join(chr(ord(c) + 0xFEE0) if c.isalpha() else c for c in t)):
+        assert identifier_in(store.data, "\ufdfa " * 50 + form("Trebarwith")) == "a name of the register"
+        assert from_the_reporter(report, "\ufdfa " * 50 + form("Shifts of the only setter on line 2 changed"))
 
 
 def test_a_passage_about_the_reporter_is_no_pick_for_who_and_may_say_when(client, store):
