@@ -1,5 +1,8 @@
 """The crew system, the part of Crew Roster Rule Check: each month's draft roster measured against the duty limits DL-1
 to DL-3. The right answers of scenarios/crew.md proved against the service."""
+from datetime import date
+
+from airline_demo.seed_cr_roster import month_ahead, planned_duties
 from conftest import H
 
 
@@ -63,3 +66,10 @@ def test_a_draft_is_saved_and_changes_nothing(client):
     assert after["added_by_the_system"] == before["added_by_the_system"]
     bad = dict(body, proposal="publish the roster")
     assert client.post("/crew/roster-months/2026-12/rule-checks", json=bad, headers=H).status_code == 422
+
+
+def test_the_third_month_ahead_holds_exactly_a_hundred_hours_whatever_its_length():
+    for month in range(1, 13):
+        today = date(2027, month, 3)
+        third = planned_duties(today)[month_ahead(today, 3)]
+        assert sum(x["flight_minutes"] for x in third if x["crew_id"] == "CRM-2103") == 6000, month

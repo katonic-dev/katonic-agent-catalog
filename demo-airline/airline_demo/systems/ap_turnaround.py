@@ -10,7 +10,6 @@ Nothing here charges the handler or changes a record. Every save is a draft.
 
 from __future__ import annotations
 
-import re
 from datetime import date, timedelta
 
 from fastapi import Path, Query
@@ -19,7 +18,7 @@ from ..common import Ctx, listing, not_found, reg
 from ..seed_ap_turnaround import MILESTONES, STANDARD
 from ..seed_common import clock, long_date, minutes_between, plus_minutes
 from ..seed_operations import aircraft_of
-from .shared import as_received, plural, register_drafts, row, tally
+from .shared import as_received, day_named, plural, register_drafts, row, tally
 
 OWN = {"delay_review_drafts": "turnaround_delay_reviews"}
 MARKS = ("on time", "late", "cannot tell")
@@ -34,7 +33,7 @@ def day_or_404(d: dict, today: date, day: str) -> dict:
     when = (today - timedelta(days=1)).isoformat() if asked == LAST else asked
     rec = d.get("ap_turnaround_days", {}).get(when)
     if rec is None:
-        named = long_date(when) if re.fullmatch(r"20\d\d-\d\d-\d\d", when) else when
+        named = day_named(when)
         raise not_found("day", when, f"The airport system holds no turnaround records for {named}. Nothing else was "
                                      "looked up and nothing was saved.")
     return rec

@@ -149,7 +149,7 @@ def compensation_flights(today: date) -> list[dict]:
     to LEG-4101, LEG-4102 and LEG-4104 above."""
     t = today
     return [
-        operated(flight(t, "LEG-4121", 512, "STN-15", "STN-11", 3, "10:00", 240, "ACF-302", "delayed",
+        operated(flight(t, "LEG-4121", 512, "STN-15", "STN-11", 3, "10:00", 240, "ACF-304", "delayed",
                         cause_category="technical",
                         events=[ev(t, 3, "09:20", "technical", "A fuel quantity indication fault was found before departure "
                                                                "and the part was changed.")]), 180),
