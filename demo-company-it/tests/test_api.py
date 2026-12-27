@@ -2,6 +2,7 @@
 import json
 import re
 from datetime import date
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,6 +14,10 @@ from company_it.seed import build_all
 from conftest import ALL_SYSTEMS, H, TODAY, make_env
 
 TODAY_D = date.fromisoformat(TODAY)
+
+# One spec for each agent the generator writes, and each of those agents has one save of a draft. A pack that is just
+# started has no agent and no save.
+SPECS = Path(__file__).resolve().parent.parent / "tools" / "specs"
 
 # Words that count time or name a weekday. An agent quotes what it reads, and such a word is untrue the next day.
 TIME_WORDS = ("yesterday", "last week", "last night", "days ago", "hours ago", "minutes ago", "this morning", "this evening",
@@ -255,6 +260,7 @@ def test_no_save_takes_a_text_with_half_of_a_character_pair(store, app):
     with TestClient(app, raise_server_exceptions=False) as client:
         saves = draft_saves(client)
         assert sorted(name for name, _, _ in saves) == sorted(every_save(client))
+        assert len(saves) == len(list(SPECS.glob("*.yaml")))
         for name, path, body in saves:
             assert client.post(path, headers=H, json=body).status_code == 200, name
             before, held = client.get(path, headers=H).json(), json.dumps(store.data)
@@ -299,11 +305,11 @@ def test_a_state_file_with_half_of_a_character_pair_is_read(tmp_path):
     env = make_env(DATA_DIR=str(tmp_path))
     with TestClient(create_app(env)) as client:
         saves = draft_saves(client)
-        if not saves:
-            pytest.skip("no agent of this service saves a draft yet")
         for name, path, body in saves:
             sent = {**with_text(body, "source", "x HALF"), "summary": "HALF y", "drafted_by": "z HALF"}
             assert client.post(path, headers=H, json=sent).status_code == 200, name
+    if not saves:  # with no save there is no draft, and so no state file to read
+        return
     held, = tmp_path.glob("*.json")
     held.write_text(held.read_text(encoding="utf-8").replace("HALF", "\\ud800"), encoding="utf-8")
     with TestClient(create_app(env), raise_server_exceptions=False) as client:
