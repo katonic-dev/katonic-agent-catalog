@@ -1612,7 +1612,7 @@ Six producers on one register, each with a motor licence and a home licence: thr
 
 ## Reserving data (system: reserving)
 
-Four triangles, cumulative and by accident year, six accident years ending with the year of the insurer date, ages 12 to 72 months: TRI-6601 motor paid, TRI-6602 motor incurred, TRI-6603 home paid, TRI-6604 home incurred. With the insurer date in 2026 the years are 2021 to 2026. An accident year here is the 12 months that end on the valuation day of the year named, not a calendar year: accident year 2026 runs from 27 Nov 2025 to 26 Nov 2026, so it is a complete year at 12 months on the day the triangles are valued. Each triangle says so in `accident_year_is`.
+Four triangles, cumulative and by accident year, six accident years ending with the year of the insurer date, ages 12 to 72 months: TRI-6601 motor paid, TRI-6602 motor incurred, TRI-6603 home paid, TRI-6604 home incurred. With the insurer date in 2026 the years are 2021 to 2026. An accident year here is the 12 months that end on the valuation day of the year named, not a calendar year: accident year 2026 runs from 27 Nov 2025 to 26 Nov 2026, so it is a complete year at 12 months on the day the triangles are valued. With the insurer date on 29 February the years end on the last day of February: accident year 2028 runs from 1 Mar 2027 to 29 Feb 2028. Each triangle says so in `accident_year_is`.
 
 | Triangle | `check_triangle` | Right answer |
 |---|---|---|
