@@ -305,9 +305,9 @@ def test_the_readme_lists_every_system_with_its_operations_and_every_record_pref
         row = next((x for x in page.splitlines() if x.startswith(f"| {m.TITLE} | /{m.KEY} |")), "")
         paths = client.get(f"/{m.KEY}/openapi.json").json()["paths"]
         effects = [op["x-effect"] for item in paths.values() for op in item.values()]
-        reads, drafts = effects.count("read"), effects.count("draft")
-        assert reads + drafts == len(effects)
-        said = f"{len(effects)}件：読み取り{reads}件、下書き{drafts}件" if drafts else f"{reads}件、すべて読み取り"
+        reads, drafts, changes = effects.count("read"), effects.count("draft"), effects.count("change")
+        assert reads + drafts + changes == len(effects)
+        said = f"{len(effects)}件：読み取り{reads}件、下書き{drafts}件、変更{changes}件" if drafts else f"{reads}件、すべて読み取り"
         assert row.endswith(f"| {said} |"), m.KEY
     prefixes = {str(ident).split("-")[0] for records in store.data.values() if isinstance(records, dict) for ident in records}
     assert prefixes == set(re.findall(r"[A-Z]{2,4}", line))
