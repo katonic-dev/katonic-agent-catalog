@@ -1,6 +1,7 @@
-"""Seed of the service system (客服): the company's after-sales rules (售后服务规定) SHR-1 to SHR-8, the service accounts of
-the customers (客户服务档案) KHD-, the sales orders (销售订单) XSD- with the items shipped on them, and the after-sales
-tickets (工单) LCK-, each with the customer's message as written and the notes of the staff who took it.
+"""Seed of the service system (客服): the company's after-sales rules (售后服务规定) SHR-1 to SHR-8, the procedure
+(办理流程) SHL-1 to SHL-4 that says who decides a request and who sends a reply, the service accounts of the customers
+(客户服务档案) KHD-, the sales orders (销售订单) XSD- with the items shipped on them, and the after-sales tickets (工单)
+LCK-, each with the customer's message as written and the notes of the staff who took it.
 
 澜川智能装备有限公司 (LCG-2) sells machines, parts and wearing parts to business customers and takes their after-sales
 requests by telephone, 微信 and mail. A ticket is held as the after-sales staff registered it: the customer, the
@@ -9,6 +10,9 @@ list (登记的诉求), whether an on-site visit was asked for, the sum of any c
 reply was given and when a visit was arranged. The customer's message is held as written (for a call, as the staff
 member wrote it down), and so are the notes. The system measures the registered facts against the rules; no record of
 this file holds a standing. The messages and the notes are words a person wrote, and no system reads them.
+
+What the staff do with a ticket is kept beside it, in two record sets that are empty at the start: the decision on each
+request (sv_decisions) and the replies sent (sv_replies), each by ticket.
 
 Every date is built from the company date, and so is every date a message writes as month and day. No text counts time
 from the day it is read or names a day of the week.
@@ -27,12 +31,14 @@ MACHINE, PART, WEARING = "整机", "部件", "易损件"
 LINES = (MACHINE, PART, WEARING)
 REPAIR, RETURN, REFUND, COMPENSATION, COMPLAINT, QUESTION = "维修", "退货", "退款", "赔偿", "投诉", "咨询"
 ASKS = (REPAIR, RETURN, REFUND, COMPENSATION, COMPLAINT, QUESTION)
+DECIDABLE = (REPAIR, RETURN, REFUND, COMPENSATION)   # the requests a person agrees to or not
 GRADE_A, GRADE_B, GRADE_C = "A级", "B级", "C级"
 GRADES = (GRADE_A, GRADE_B, GRADE_C)
 PHONE, WECHAT, MAIL = "电话记录", "微信", "邮件"
 CHANNELS = (PHONE, WECHAT, MAIL)
 DRAFTS_FIELD = "review_drafts"
 SELLER = "LCG-2"
+DEPARTMENT = "LCD-10"
 OFFICER, SUPERVISOR, DESK = "LCE-1802", "LCE-1801", "LCE-1803"
 
 # ---------------------------------------------------------------- the rules
@@ -65,6 +71,25 @@ RULES = [
     {"id": "SHR-8", "title": "答复期限",
      "says": "工单受理之后，应在2日之内（含第2日）给出首次答复。答复不等于处理完毕，处理结果由售后专员另行告知客户。",
      "days": 2},
+]
+
+# ---------------------------------------------------------------- the procedure: who decides and who sends
+PROCEDURES = [
+    {"id": "SHL-1", "title": "诉求处理",
+     "says": "每张工单的每项诉求处理一次，依据最新一版附有文字阅读者发现的处理意见作出。诉求须为登记的诉求或阅读者判断的诉求。"
+             "属于 SHR-7 所列情形的，无论由系统衡量得出还是由阅读者读出安全事故或对外投诉，都由售后主管处理；其他由售后专员或"
+             "售后主管处理。工单已关闭、没有可以衡量的货物，或工单与订单的客户不一致的，不得处理。不同意诉求的，以及处理意见中"
+             "有需关注的发现或文中指令的，应写明理由。"},
+    {"id": "SHL-2", "title": "处理限度",
+     "says": "同意维修的，应写明费用承担方，并与保修期的衡量结果一致：在保修期内的由公司承担，超出保修期或不在保修范围之内的由"
+             "客户承担。同意退货的，须在 SHR-3 的退货期限之内，并写明已核实未安装使用。退款以同意退货为前提。赔偿金额无论由谁"
+             "处理，都不得超过 SHR-6 的上限，恰为上限的不超出。"},
+    {"id": "SHL-3", "title": "人为损坏",
+     "says": "阅读者指出人为损坏情形的，应先写明售后工程师的认定，再处理维修诉求。认定为人为损坏的，费用由客户承担。"},
+    {"id": "SHL-4", "title": "发出回复",
+     "says": "回复按最新一版处理意见中的回复草稿原文发出，处理意见应附有文字阅读者的发现，同一版本以一次为限。属于 SHR-7 所列"
+             "情形的，由售后主管发出；其他由售后专员或售后主管发出。发出时间不得早于工单受理的时间和此前答复的时间。工单已关闭"
+             "的，不再发出回复。发出回复不等于处理完毕，也不关闭工单。"},
 ]
 
 # ---------------------------------------------------------------- the customers' service accounts
@@ -200,6 +225,9 @@ def build(today: date) -> dict:
         "sv_accounts": {a: {"id": a, "counterparty_id": c, "grade": g, "contact": who} for a, c, g, who in ACCOUNTS},
         "sv_orders": {row[0]: order_record(today, row) for row in ORDERS},
         "sv_tickets": {row[0]: ticket_record(today, row) for row in _tickets(today)},
+        "sv_procedures": {r["id"]: copy.deepcopy(r) for r in PROCEDURES},
+        "sv_decisions": {},   # by ticket: the decision on each request, oldest first
+        "sv_replies": {},     # by ticket: the replies sent to the customer, oldest first
     }
 
 
@@ -210,6 +238,7 @@ def counts(d: dict) -> dict:
 # ---------------------------------------------------------------- arrivals
 
 FIRST_ARRIVAL = 7170
+FIRST_RETURN, FIRST_RETURN_ORDER = 7180, 6180
 
 
 def _ticket_received(store, n: int):
@@ -225,4 +254,20 @@ def _ticket_received(store, n: int):
     return ident, f"工单 {ident} 已受理，待售后专员处理。"
 
 
-EVENTS = {"ticket-received": _ticket_received}
+def _return_request_received(store, n: int):
+    """A request to return wearing parts is received on the fifteenth day after delivery, the last day of the return
+    window, with the order it refers to: each arrival brings an order of its own, so none is a repeated ticket."""
+    today = store.settings.company_today
+    orders, tickets = store.data.setdefault("sv_orders", {}), store.data.setdefault("sv_tickets", {})
+    order = store.next_free("service_return_order", FIRST_RETURN_ORDER, orders, lambda k: f"XSD-{k}")
+    ident = store.next_free("service_return_ticket", FIRST_RETURN, tickets, lambda k: f"LCK-{k}")
+    orders[order] = order_record(today, (order, "LCP-205", 22, [("机床刮屑板", WEARING, 10, "条", 120, 15)]))
+    tickets[ident] = ticket_record(today, (
+        ident, "LCP-205", MAIL, (0, "09:30"), order, 1, RETURN, False, None, None, None, "待处理",
+        f"我们订的机床刮屑板规格选错了，{_md(today, 15)}收到以后一直没有拆封，也没有安装使用。\n"
+        "10条都想退回去，请安排退货退款，寄回的地址也请告诉我们。",
+        [(0, DESK, "订单号已核对，待售后专员处理。")]))
+    return ident, f"退货工单 {ident} 已受理，所涉订单为 {order}，待售后专员处理。"
+
+
+EVENTS = {"ticket-received": _ticket_received, "return-request-received": _return_request_received}
