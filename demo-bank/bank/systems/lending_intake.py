@@ -18,6 +18,7 @@ from fastapi import Body, HTTPException, Path
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, not_found, reg
+from ..fields import AMOUNT_WORDS, FiniteNumber, is_an_amount
 
 CENT = Decimal("0.01")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -34,7 +35,7 @@ class MonthlyFigure(BaseModel):
         "The figure, in plain words. Business bank statements: monthly credits. Payslips: gross pay or net pay. Personal "
         "bank statements: salary credit or loan payment."))
     period: str = Field(..., min_length=1, description="The month as the document names it, for example Month -1.")
-    value: float = Field(..., description="The figure as the document gives it, without its sign, for example 49800.")
+    value: FiniteNumber = Field(..., description="The figure as the document gives it, without its sign, for example 49800.")
 
 
 class DateRead(BaseModel):
@@ -130,16 +131,15 @@ def register(app, ctx: Ctx) -> None:
          "the application was received to it, and whether it is before that day. Sums only: it judges nothing, "
          "decides nothing and saves nothing. A document that is not the application's, a figure that is not one of "
          "the document's kind, a month that is not written Month -1 to Month -12, one month given twice with "
-         "different values, or a date that is not written 2032-02-15 is refused with 422. An application id the "
+         "different values, a figure too small or too large to be an amount of money, or a date that is not written 2032-02-15 is refused with 422. An application id the "
          "system does not hold answers 404.")
     def work_out_intake_figures(
             application_id: str = Path(..., description="The loan application's id, for example LAP-8002."),
-            body: IntakeFigures | None = Body(None)):
+            body: IntakeFigures = Body(IntakeFigures())):
         a = d()["applications"].get(application_id.strip().upper())
         if a is None:
             raise not_found("loan application", application_id, "The lending system holds no loan application with that "
                                                                  "id. Nothing was worked out and nothing was saved.")
-        body = body or IntakeFigures()
         docs = d()["application_docs"].get(a["application_id"], {})
         faults, monthly, seen, dates = [], [], {}, []
         for f in body.monthly_figures:
@@ -152,6 +152,9 @@ def register(app, ctx: Ctx) -> None:
                 continue
             if not period or not 1 <= int(period.split("-")[1]) <= 12:
                 faults.append(f"{f.period} is not a month written Month -1 to Month -12")
+                continue
+            if not is_an_amount(f.value):
+                faults.append(f"{field}, {period}, of {did} is {f.value:g}, and a figure must be {AMOUNT_WORDS}")
                 continue
             key = (did, field, period)
             if key in seen and seen[key] != abs(f.value):

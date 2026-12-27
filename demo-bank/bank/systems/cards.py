@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import NameOrAgent
 from ..store import now_iso
 
 KEY = "cards"
@@ -17,13 +18,13 @@ LINE = "Cards, card payments, blocks, replacements and disputes."
 
 class BlockBody(BaseModel):
     reason: Literal["lost", "stolen", "fraud", "customer_request"] = Field(..., description="Why the card is blocked.")
-    requested_by: str = Field("agent", description="Who asked for the block. Free text.")
+    requested_by: NameOrAgent = Field("agent", description="Who asked for the block. Free text.")
     note: str = Field("", description="Optional note.")
 
 
 class ReplacementBody(BaseModel):
     reason: Literal["lost", "stolen", "damaged", "expiring"] = Field(..., description="Why a new card is needed.")
-    requested_by: str = Field("agent", description="Who asked for the replacement. Free text.")
+    requested_by: NameOrAgent = Field("agent", description="Who asked for the replacement. Free text.")
     delivery: Literal["post", "branch"] = Field("post", description="How the customer gets the new card.")
 
 
@@ -32,7 +33,7 @@ class DisputeBody(BaseModel):
     reason: Literal["not_recognised", "duplicate_charge", "goods_not_received", "wrong_amount"] = Field(
         ..., description="Why the payments are disputed.")
     note: str = Field("", description="What the customer said, in plain sentences.")
-    opened_by: str = Field("agent", description="Who opened the dispute. Free text.")
+    opened_by: NameOrAgent = Field("agent", description="Who opened the dispute. Free text.")
 
 
 def build(ctx: Ctx):
@@ -107,17 +108,22 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/cards/{card_id}/disputes", "open_card_dispute", "Open a dispute (change)",
          "Open a dispute for one or more payments on a card. This is a change. Refused with 409 if a payment is already "
-         "disputed, and with 422 if a payment does not belong to this card. Returns the new dispute with its id.")
+         "disputed or was already refunded by a fraud case, with 404 if a payment does not belong to this card, and with 422 if "
+         "a payment is given twice. Returns the new dispute with its id.")
     def open_card_dispute(body: DisputeBody, card_id: str = card_id):
         get_or_404(card_id)
         with st.lock:
             txs = []
             for tid in body.transaction_ids:
+                if body.transaction_ids.count(tid) > 1:
+                    raise HTTPException(422, f"Payment {tid} is given twice. Name each payment once. Nothing was changed.")
                 t = d()["card_transactions"].get(tid)
                 if not t or t["card_id"] != card_id:
                     raise not_found("transaction on this card", tid, "Use list_card_transactions to see valid ids.")
                 if t["disputed"]:
                     raise conflict(f"Payment {tid} is already disputed. Nothing was changed.")
+                if t["status"] == "refunded":
+                    raise conflict(f"Payment {tid} was already refunded under fraud case {t['refund']['case_id']}. Nothing was changed.")
                 txs.append(t)
             did = f"DSP-{st.next_number('dispute', 6002)}"
             rec = {"dispute_id": did, "card_id": card_id, "customer_id": d()["cards"][card_id]["customer_id"],

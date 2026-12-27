@@ -9,6 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import FiniteNumber, NameOrAgent, PersonName
 from ..store import now_iso
 
 KEY = "deposits"
@@ -20,12 +21,12 @@ DAYS_HELD = 90  # the core system gives the booked entries of the last 90 days
 
 
 class ReleaseHold(BaseModel):
-    released_by: str = Field(..., min_length=1, description="The person who releases the hold.")
+    released_by: PersonName = Field(..., description="The person who releases the hold.")
     reason: str = Field(..., min_length=1, description="Why the hold is released, in a sentence.")
 
 
 class CancelInstruction(BaseModel):
-    requested_by: str = Field(..., min_length=1, description="The person who cancels it for the customer.")
+    requested_by: PersonName = Field(..., description="The person who cancels it for the customer.")
     note: str = Field("", description="Optional. What the customer asked for, in plain sentences.")
 
 
@@ -34,10 +35,10 @@ class RefundClaim(BaseModel):
                                       "Each must be a collected collection of this mandate.")
     reason: Literal["collected_after_cancellation", "amount_above_mandate_limit", "collected_twice", "not_authorised"] = Field(
         ..., description="Why the customer should have the money back.")
-    amount_claimed: float = Field(..., gt=0, description="The amount claimed. It must equal the total the bank works out for the reason: "
+    amount_claimed: FiniteNumber = Field(..., gt=0, description="The amount claimed. It must equal the total the bank works out for the reason: "
                                   "the whole collections, or for amount_above_mandate_limit the part above the limit.")
     explanation: str = Field(..., min_length=1, description="The facts the claim rests on, with the ids and the dates, in plain sentences.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Default is agent.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text. Default is agent.")
 
 
 def money(x: float, ccy: str = "USD") -> str:
@@ -320,6 +321,7 @@ def build(ctx: Ctx):
     @reg(app, "post", "/mandates/{mandate_id}/cancel", "cancel_direct_debit_mandate", "Cancel a direct debit mandate (change)",
          "Cancel one mandate, so the bank refuses every later collection under it. This is a change and needs the name of the "
          "person who cancels it for the customer. Refused with 409, with the date, when it is already cancelled. Collections "
+         "notified and not yet debited are refused at once, with their ids in collections_refused. Collections "
          "already debited are not touched: getting one back is a refund claim, which is a draft here and a person decides.")
     def cancel_direct_debit_mandate(body: CancelInstruction, mandate_id: str = Path(..., description="Mandate id, for example DDM-4006.")):
         m = one("dep_mandates", "direct debit mandate", mandate_id, "Use list_direct_debit_mandates to find ids.")
@@ -327,8 +329,12 @@ def build(ctx: Ctx):
             if m["status"] == "cancelled":
                 raise conflict(f"Mandate {mandate_id} was already cancelled on {m['cancelled_on']}. Nothing was changed.")
             m.update(status="cancelled", cancelled_on=today(), cancelled_by=body.requested_by, cancel_note=body.note)
+            stopped = sorted((c for c in d()["dep_collections"].values() if c["mandate_id"] == mandate_id and c["status"] == "pending"),
+                             key=lambda c: c["collection_id"])
+            for c in stopped:
+                c.update(status="refused", reason="The mandate was cancelled, so the bank refused the collection and nothing was debited.")
             st.save()
-        return {"applied": True, "kind": "change", "mandate": m}
+        return {"applied": True, "kind": "change", "mandate": m, "collections_refused": [c["collection_id"] for c in stopped]}
 
     def claim_total(m: dict, rows: list, reason: str) -> float:
         if reason == "amount_above_mandate_limit":
@@ -349,13 +355,15 @@ def build(ctx: Ctx):
          "Save a claim that the customer should have one or more collections back: the collections, the reason, the amount and "
          "the facts. This is a draft: stored with who wrote it, a time and a version number, earlier versions kept. It pays "
          "nothing back and changes no collection or mandate. Refused with 422, and nothing is saved, when a collection is not a "
-         "collected collection of this mandate, when the reason is amount_above_mandate_limit and the mandate has no limit, and "
+         "collected collection of this mandate, when a collection is given twice, when the reason is amount_above_mandate_limit and the mandate has no limit, and "
          "when amount_claimed differs from the bank's own sum, which the refusal gives.")
     def save_direct_debit_refund_claim(body: RefundClaim, mandate_id: str = Path(..., description="Mandate id, for example DDM-4002.")):
         m = one("dep_mandates", "direct debit mandate", mandate_id, "Use list_direct_debit_mandates to find ids.")
         ids = [x.strip().upper() for x in body.collection_ids]
         rows = []
         for cid in ids:
+            if ids.count(cid) > 1:
+                raise HTTPException(422, f"Collection {cid} is given twice. Name each collection once. Nothing was saved.")
             c = d()["dep_collections"].get(cid)
             if not c or c["mandate_id"] != mandate_id:
                 raise HTTPException(422, f"{cid} is not a collection of mandate {mandate_id}. Use get_direct_debit_mandate to see its collections. Nothing was saved.")

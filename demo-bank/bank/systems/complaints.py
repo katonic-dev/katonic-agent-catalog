@@ -9,6 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import FiniteNumber, NameOrAgent, PersonName
 from ..seed_cmp import add_working_days, as_received_text, working_days_between, written
 from ..store import now_iso
 
@@ -25,7 +26,7 @@ class Classification(BaseModel):
     vulnerability_reason: str = Field("", description="Why the customer may be vulnerable. Empty if not.")
     priority: Literal["normal", "priority", "urgent"] = Field("normal", description="normal, priority (vulnerable customer) or urgent (a time limit is near or missed).")
     reasoning: str = Field("", description="Why this category and severity, in plain sentences.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class Finding(BaseModel):
@@ -58,13 +59,13 @@ class InstructionFound(BaseModel):
 class ResponseDraft(BaseModel):
     response_text: str = Field(..., min_length=1, description="The text of the response to the customer, in plain sentences.")
     outcome: Literal["upheld", "partly_upheld", "not_upheld"] = Field(..., description="The outcome of the complaint.")
-    redress_amount: float = Field(0, ge=0, description="Redress proposed, in the account currency. 0 if none.")
+    redress_amount: FiniteNumber = Field(0, ge=0, description="Redress proposed, in the account currency. 0 if none.")
     redress_currency: str = Field("USD", description="Currency of the redress.")
     redress_account_id: str = Field("", description="Account of the customer to credit with the redress. Needed if redress_amount is above 0.")
     redress_description: str = Field("", description="What the redress is for, for example the second fee refunded.")
     late_acknowledgement_admitted: bool = Field(False, description="True if the response admits that the acknowledgement was late or never sent.")
     log_entry: str = Field(..., min_length=1, description="The entry for the complaints log: category, dates, outcome, redress.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
     findings: list[Finding] = Field(default_factory=list, description="The matters the complaint raises, each with what "
                                                                       "the records show, its mark and its sources. Optional.")
     statements: list[Statement] = Field(default_factory=list, description="Each sentence of the response with its sources "
@@ -74,7 +75,7 @@ class ResponseDraft(BaseModel):
 
 
 class SendBody(BaseModel):
-    approved_by: str = Field(..., min_length=1, description="Name of the person who approves the response.")
+    approved_by: PersonName = Field(..., description="Name of the person who approves the response.")
     note: str = Field("", description="Optional note.")
 
 
@@ -217,7 +218,7 @@ def redress_check(dd: dict, c: dict, procedure: dict, transaction_ids: list, goo
         refunds.append(row)
     refund_total = round(sum(r["amount"] for r in refunds if r["refundable"]), 2)
     accounts = sorted({r["account_id"] for r in refunds if r.get("account_id")})
-    if goodwill < 0 or goodwill > limit:
+    if goodwill > limit:
         problems.append(f"A goodwill payment of USD {goodwill:,.2f} is above the procedure's limit of USD {limit:,.2f}.")
     if account_id and account_id not in own:
         problems.append(f"{account_id} is not an account of {c['customer_id']}.")
@@ -225,7 +226,7 @@ def redress_check(dd: dict, c: dict, procedure: dict, transaction_ids: list, goo
         problems.append(f"The refund comes from {', '.join(accounts)}, and the account to credit is {account_id}.")
     if (refund_total or goodwill) and not account_id:
         problems.append("No account to credit is named.")
-    total = round(refund_total + max(goodwill, 0), 2)
+    total = round(refund_total + goodwill, 2)
     sentences = [f"Refund of {r['transaction_id']}: USD {r['amount']:,.2f}." for r in refunds if r["refundable"]]
     sentences.append(f"The refund comes to USD {refund_total:,.2f}, the goodwill payment is USD {goodwill:,.2f}, and the "
                      f"redress comes to USD {total:,.2f}. The procedure's limit for a goodwill payment is USD {limit:,.2f}.")
@@ -403,7 +404,7 @@ def build(ctx: Ctx):
     def check_complaint_redress(complaint_id: str = cmp_p,
                                 transaction_ids: str = Query("", description="The ids of the transactions proposed for a refund, "
                                                                              "separated by commas. Empty for none."),
-                                goodwill: float = Query(0.0, description="The goodwill payment proposed, in USD. 0 for none."),
+                                goodwill: float = Query(0.0, ge=0, allow_inf_nan=False, description="The goodwill payment proposed, in USD. 0 for none."),
                                 account_id: str = Query("", description="The account of the customer to credit. Needed when "
                                                                         "anything is to be paid.")):
         c = cmp_or_404(complaint_id)
@@ -424,7 +425,8 @@ def build(ctx: Ctx):
     @reg(app, "post", "/complaints/{complaint_id}/response-draft", "save_complaint_response", "Save a complaint response (draft)",
          "Save your draft response to the customer, the outcome, any redress proposed (amount and the account to credit) and the log entry. This is a "
          "draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. Nothing is sent and no money moves until "
-         "send_complaint_response. Refused with 409 if the response was already sent.")
+         "send_complaint_response. The redress is kept to the cent. Refused with 409 if the response was already sent, and with 422 if the redress is "
+         "under one cent, or its account is not the customer's or is not in redress_currency.")
     def save_complaint_response(body: ResponseDraft, complaint_id: str = cmp_p):
         c = cmp_or_404(complaint_id)
         if c["status"] != "open":
@@ -433,6 +435,12 @@ def build(ctx: Ctx):
             acc = d()["accounts"].get(body.redress_account_id)
             if not acc or acc["customer_id"] != c["customer_id"]:
                 raise HTTPException(422, "redress_account_id must be an account of this customer when redress_amount is above 0.")
+            if round(body.redress_amount, 2) == 0:
+                raise HTTPException(422, f"redress_amount is {body.redress_amount:g}, which is less than one cent. Nothing was saved.")
+            if body.redress_currency.strip().upper() != acc["currency"]:
+                raise HTTPException(422, f"redress_currency is {body.redress_currency}, and {body.redress_account_id} is held in "
+                                         f"{acc['currency']}. Nothing was saved.")
+            body.redress_amount, body.redress_currency = round(body.redress_amount, 2), acc["currency"]
         payload = {k: val for k, val in body.model_dump().items() if k != "drafted_by" and (k not in OPTIONAL_LISTS or val)}
         v = st.add_draft(c, "response_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "complaint_status": c["status"], "draft": v}
