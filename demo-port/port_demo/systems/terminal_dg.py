@@ -15,11 +15,11 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_registry import named
 from ..seed_terminal_dg import CLASS_TABLE, distance_between
-from .terminal_shared import (at_text, clean_proposal, flat, join, looked_for, measure, plural, received_only,
+from .terminal_shared import (DraftModel, at_text, clean_proposal, flat, join, looked_for, measure, plural, received_only,
                               standings_sentence)
 
 DRAFTS = {"check_drafts": "dangerous_goods_checks"}
@@ -34,7 +34,7 @@ PROPOSAL = Literal["for the dangerous goods officer, every rule met", "back to t
 GROUPS = ("I", "II", "III")
 
 
-class DgRow(ForgivingModel):
+class DgRow(DraftModel):
     rule: str = Field(..., min_length=1, description="The rule, SG-1 to SG-9, or for the first row: the dangerous goods.")
     what_the_declaration_shows: str = Field(..., min_length=1, description=(
         "What the declaration shows, in one line, with the figures as the system gave them. Where nothing was found, say so in "
@@ -49,7 +49,7 @@ class DgRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class DgCheck(ForgivingModel):
+class DgCheck(DraftModel):
     rows: list[DgRow] = Field(..., min_length=1, description="The dangerous goods row first, then one row for each rule SG-1 to SG-9.")
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the dangerous goods officer, the rules do not cover it (a rule is silent); for the "
@@ -57,7 +57,7 @@ class DgCheck(ForgivingModel):
         "(SG-3, SG-4 or SG-5); back to the shipper for a corrected declaration (only SG-1, SG-2 or SG-6 not met); for the "
         "dangerous goods officer, every rule met. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the dangerous goods officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod

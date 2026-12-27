@@ -22,7 +22,7 @@ from ..seed_common import MERIDIA_HOLIDAYS, long_date, usd
 from ..seed_registry import named, read_container_number
 from ..seed_terminal_dnd import DEMURRAGE_TARIFF, DETENTION_TARIFF, contract_of
 from ..store import now_iso
-from .terminal_shared import at_text, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence
+from .terminal_shared import DraftModel, at_text, clean_proposal, flat, join, looked_for, measure, plural, received_only, standings_sentence, visible
 
 DRAFTS = {"review_drafts": "dispute_reviews"}
 MARK = Literal["as invoiced", "differs from the invoice", "not counted", "claim matches", "claim does not match", "disagree",
@@ -36,7 +36,7 @@ PROPOSAL = Literal["for the commercial manager to approve, the charge stands as 
 NO_DRAFT = "No draft reply is saved for this case. Nothing was sent."
 
 
-class DisputeRow(ForgivingModel):
+class DisputeRow(DraftModel):
     item: str = Field(..., min_length=1, description=(
         "The item: a container and its charge (ILVU 410201 1 demurrage), a hold or a closure, the invoice, or the customer's "
         "claim. Never a hyphen."))
@@ -53,7 +53,7 @@ class DisputeRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class DisputeReview(ForgivingModel):
+class DisputeReview(DraftModel):
     rows: list[DisputeRow] = Field(..., min_length=1, description="One row for each container and charge, each day or period not "
                                                                   "counted, the invoice and the customer's claim.")
     reply_text: str = Field(..., min_length=1, description=(
@@ -64,7 +64,7 @@ class DisputeReview(ForgivingModel):
         "manager, the records disagree; for the commercial manager to approve, the charge is lower than invoiced; for the "
         "commercial manager to approve, the charge stands as invoiced. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the commercial manager. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -82,7 +82,7 @@ class SendReply(ForgivingModel):
     @field_validator("sent_by")
     @classmethod
     def _a_name(cls, value):
-        if not str(value).strip():
+        if not any(c.isalpha() for c in visible(value)):
             raise ValueError("a name is needed: the commercial manager who sends the reply")
         return str(value).strip()
 
@@ -311,6 +311,14 @@ def register(app, ctx: Ctx) -> None:
                                 item="public holidays"))
         # the invoice and the claim
         inv_total, claimed = invoice.get("total", 0.0), claim.get("amount", 0.0)
+        above = not many and readings[0]["total"] > inv_total
+        if above:
+            rows.append(measure("DD-9", "rules silent", f"The system's figure, {usd(readings[0]['total'])}, is above the invoice "
+                                                        f"{invoice.get('number')}, {usd(inv_total)}, by "
+                                                        f"{usd(readings[0]['total'] - inv_total)}. The charge rules say nothing "
+                                                        "about an invoice that asks less than the system's figure: what follows is "
+                                                        "the commercial manager's.", "the charge rules",
+                                item="a figure above the invoice"))
         if many:
             text = "; ".join(f"{r['reading']}, {usd(r['total'])}" for r in readings)
             rows.append(measure("DD-8" if not silent_matters else "DD-5", split_mark,
@@ -341,7 +349,7 @@ def register(app, ctx: Ctx) -> None:
                                                                     f"{usd(abs(r['total'] - claimed))} "
                                                                     f"{'more' if r['total'] > claimed else 'less'}.{week}",
                                     "the customer's claim", item="the customer's claim"))
-        if silent_matters:
+        if silent_matters or above:
             proposal = SILENT
         elif many:
             proposal = DISAGREE
@@ -440,8 +448,8 @@ def register(app, ctx: Ctx) -> None:
          "day not counted with its reasons (a closure or a hold at any time that day, for demurrage; a public holiday the "
          "contract does not count; a day with two reasons taken out once), the free days used from the first day left, the "
          "chargeable days, the charge by band and the amount, then the total and its difference from the invoice and from the "
-         "claim; rule_measures, one row per container and charge, per hold, closure or holiday not counted, the invoice and the "
-         "claim, each with a standing in the words of the marks (as invoiced, differs from the invoice, not counted, claim "
+         "claim; rule_measures, one row per container and charge, per hold, closure or holiday not counted, a system's figure above "
+         "the invoice (rules silent: the charge rules say nothing about it), the invoice and the claim, each with a standing in the words of the marks (as invoiced, differs from the invoice, not counted, claim "
          "matches, claim does not match, disagree, rules silent), a sentence and a source; proposal_the_rules_give. It sends "
          "nothing and waives nothing. An id the terminal does not hold answers 404 with the id written out.")
     def get_dispute_review(case_id: str = dnd_p):
@@ -467,7 +475,8 @@ def register(app, ctx: Ctx) -> None:
          "approve, the charge is lower than invoiced; for the commercial manager, the records disagree; for the commercial "
          "manager, the rules do not cover it) and an optional summary. This is a draft: stored with who wrote it, a time and a "
          "version number, with earlier versions kept. It sends nothing and waives or changes no charge. Refused with 422, and "
-         "nothing saved, when a mark or the proposal is not one of the words above, or no row or no reply text is sent. An id "
+         "nothing saved, when a mark or the proposal is not one of the words above, or no row or no reply text is sent, a blank text included. "
+         "An id "
          "the terminal does not hold answers 404 and nothing is saved.")
     def save_dispute_review(body: DisputeReview, case_id: str = dnd_p):
         x = case_or_404(case_id)
@@ -486,8 +495,8 @@ def register(app, ctx: Ctx) -> None:
          "records on the case who sent the reply, the role, the date, the draft version it came from, the approval note and the "
          "text, and sets the case's status to answered. With no version given, the latest saved draft is sent. Refused with 409 "
          "and \"No draft reply is saved for this case. Nothing was sent.\" when no draft is saved; refused with 409, and nothing "
-         "changed, when no saved draft has the version given or that version is already recorded as sent. Refused with 422 when "
-         "no name is given. It waives, credits and changes no charge.")
+         "changed, when no saved draft has the version given, that version is already recorded as sent, or the case is already "
+         "answered. Refused with 422 when no name is given, a blank one included. It waives, credits and changes no charge.")
     def send_dispute_reply(body: SendReply, case_id: str = dnd_p):
         x = case_or_404(case_id)
         drafts = x.get("review_drafts", [])
@@ -498,6 +507,10 @@ def register(app, ctx: Ctx) -> None:
             raise conflict(f"{x['id']} has no saved draft reply with version {version}. Nothing was sent.")
         if any(r.get("draft_version") == version and r.get("from_a_draft") for r in x.get("replies_sent", [])):
             raise conflict(f"Version {version} of the draft reply of {x['id']} is already recorded as sent. Nothing was changed.")
+        if x.get("status") == "answered":
+            last = x["replies_sent"][-1]
+            raise conflict(f"{x['id']} is already answered: {last['sent_by']} sent the reply on {long_date(last['sent_on'])}. "
+                           "Nothing was sent.")
         draft = drafts[version - 1]
         with st.lock:
             reply = {"sent_by": body.sent_by, "role": "commercial manager", "sent_on": today(), "sent_at": now_iso(),

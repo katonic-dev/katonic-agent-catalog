@@ -10,19 +10,20 @@ whether the account is on hold. The readiness check is saved as a draft. Nothing
 
 from __future__ import annotations
 
-from datetime import date
+import re
+from datetime import date, datetime
 from typing import Literal
 
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date, usd
 from ..seed_registry import location_of, named, read_container_number, vessel_of
 from ..seed_terminal_calls import HOLD_AFTER_DAYS, NOTICE_HOURS, account_of_line
 from ..seed_terminal_dg import CLASS_TABLE
 from . import terminal_dg, terminal_dnd, terminal_equipment, terminal_plan, terminal_release
-from .terminal_shared import (at_text, clean_proposal, hours, join, looked_for, measure, n_text, plural,
+from .terminal_shared import (DraftModel, at_text, clean_proposal, hours, join, looked_for, measure, n_text, plural,
                               received_only, standings_sentence, window_text, words)
 
 KEY = "terminal"
@@ -39,7 +40,7 @@ PROPOSAL = Literal["for the harbour master's office, every rule met", "back to t
                    "for the harbour master's office, the rules do not cover it"]
 
 
-class ReadinessRow(ForgivingModel):
+class ReadinessRow(DraftModel):
     rule: str = Field(..., min_length=1, description="The rule, BR-1 to BR-9, or for a safety point row the container number, "
                                                      "for example ILVU 400501 1.")
     what_the_call_shows: str = Field(..., min_length=1, description=(
@@ -55,7 +56,7 @@ class ReadinessRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Readiness(ForgivingModel):
+class Readiness(DraftModel):
     rows: list[ReadinessRow] = Field(..., min_length=1, description="One row for each rule BR-1 to BR-9, then one safety point row "
                                                                     "for each container the dangerous goods manifest lists.")
     proposal: PROPOSAL = Field(..., description=(
@@ -64,7 +65,7 @@ class Readiness(ForgivingModel):
         "BR-4 or BR-9); back to the shipping line for documents (only BR-5 to BR-8 not met); for the harbour master's office, "
         "every rule met. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the harbour master's office. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -77,15 +78,19 @@ def parse_day(text: str | None) -> str | None:
     raw = str(text or "").strip()
     if raw.upper().startswith("PLAN-"):
         raw = raw[5:]
-    try:
-        return date.fromisoformat(raw[:10]).isoformat()
-    except ValueError:
-        pass
-    months = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
-    parts = raw.replace(",", " ").split()
-    if len(parts) == 3 and parts[1][:3].lower() in months and parts[0].isdigit() and parts[2].isdigit():
+    if re.match(r"[0-9]{4}-[0-9]{2}-[0-9]{2}([T ]|$)", raw):  # a day, or a day with its time as the service writes one
         try:
-            return date(int(parts[2]), months.index(parts[1][:3].lower()) + 1, int(parts[0])).isoformat()
+            return datetime.fromisoformat(raw).date().isoformat()
+        except ValueError:
+            return None
+    months = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+              "december")
+    parts = raw.replace(",", " ").split()
+    name = parts[1].lower().rstrip(".") if len(parts) == 3 else ""
+    month = next((i for i, full in enumerate(months, 1) if len(name) >= 3 and full.startswith(name)), None)
+    if month and parts[0].isdigit() and parts[2].isdigit():
+        try:
+            return date(int(parts[2]), month, int(parts[0])).isoformat()
         except ValueError:
             return None
     return None

@@ -19,12 +19,12 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import clock, long_date, minutes_between
 from ..seed_freight_fleet import CHECK_CLOCK, FLEET_MANAGER, SAFETY_CATEGORIES
 from ..seed_registry import driver_of, named, vehicle_of
 from .freight_shared import h_mm, when
-from .terminal_shared import clean_proposal, flat, join, plural
+from .terminal_shared import DraftModel, clean_proposal, flat, join, plural
 
 MARK = Literal["met", "safety point", "question", "recorded", "disagree", "rules silent"]
 NOTHING = "for the fleet manager, nothing to act on"
@@ -36,7 +36,7 @@ PROPOSAL = Literal["for the fleet manager, nothing to act on", "for the fleet ma
 LIMIT_24, LIMIT_7, REST, GAP = 10 * 60, 56 * 60, 11 * 60, 30
 
 
-class CheckRow(ForgivingModel):
+class CheckRow(DraftModel):
     driver_or_vehicle: str = Field(..., min_length=1, description=(
         "The driver or the vehicle, with its id, for example DRV-602 Brisa Halden or VEH-707; for a load, the load and its "
         "shipment. Never a hyphen."))
@@ -53,7 +53,7 @@ class CheckRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class DayCheck(ForgivingModel):
+class DayCheck(DraftModel):
     rows: list[CheckRow] = Field(..., min_length=1, description=(
         "For each duty record: a row for the driver saying what is met, a row of its own for each finding about the driver "
         "(over the hours, a gap, a record that disagrees, a rule that is silent), a row for the vehicle saying what is met, a "
@@ -64,7 +64,7 @@ class DayCheck(ForgivingModel):
         "fleet manager, a record to settle first (a row is disagree or rules silent); for the fleet manager, a driver's log to "
         "query (a gap); for the fleet manager, nothing to act on. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the fleet manager. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -405,7 +405,7 @@ def register(app, ctx: Ctx) -> None:
          "added_by_the_operator: the driver and the vehicle from the register. Nothing is checked here: the day check does "
          "that, and reads the whole day of the record. An id the freight system does not hold answers 404 with the id written "
          "out.")
-    def get_duty_record(duty_id: str = Path(..., description="The duty record, by id, for example DR-1.")):
+    def get_duty_record(duty_id: str = Path(..., description="The duty record, by id, for example DTY-7401.")):
         x = d().get("fr_duty_records", {}).get(duty_id.strip().upper())
         if x is None:
             raise not_found("duty record", duty_id.strip().upper(), "The freight system holds no duty record with that id.")

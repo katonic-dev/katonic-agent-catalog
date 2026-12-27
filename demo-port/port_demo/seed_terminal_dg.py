@@ -12,6 +12,7 @@ from datetime import date
 
 from .seed_common import at, long_date
 from .seed_registry import container_number
+from .seed_terminal_calls import arriving_serial
 
 # class: what it covers, net quantity limit per container in kg, and the distances in metres it is kept apart from
 CLASS_TABLE = {
@@ -198,10 +199,10 @@ def build_dg(today: date) -> dict:
 
 # ------------------------------------------------------------------ the arrival: a dangerous goods declaration received
 DG_TEMPLATES = [
-    # shipper, serial base, size, name, class, group, kg, booking class, slot east, call, position on board
-    ("PTY-1137", "4007", "20 ft", "lithium ion batteries", "K6", "II", 9000, "K6", 60, "VC-5111", aboard(30, 10)),
-    ("PTY-1138", "4007", "20 ft", "drain cleaner, corrosive", "K4", "III", 17000, "K4", 70, "VC-5111", aboard(60, 10)),
-    ("PTY-1135", "4007", "20 ft", "garden fertiliser, oxidising", "K5", "III", 8000, "K1", 80, "VC-5111", aboard(90, 10)),
+    # shipper, size, name, class, group, kg, booking class, slot east, call, position on board
+    ("PTY-1137", "20 ft", "lithium ion batteries", "K6", "II", 9000, "K6", 60, "VC-5111", aboard(30, 10)),
+    ("PTY-1138", "20 ft", "drain cleaner, corrosive", "K4", "III", 17000, "K4", 70, "VC-5111", aboard(60, 10)),
+    ("PTY-1135", "20 ft", "garden fertiliser, oxidising", "K5", "III", 8000, "K1", 80, "VC-5111", aboard(90, 10)),
 ]
 
 
@@ -209,9 +210,9 @@ def dg_declaration(store, n: int):
     today = store.settings.port_today
     decls = store.data.setdefault("tm_dg_declarations", {})
     containers = store.data.setdefault("tm_containers", {})
-    shipper, base, size, name, klass, group, kg, b_class, east, call, stow = DG_TEMPLATES[n % len(DG_TEMPLATES)]
+    shipper, size, name, klass, group, kg, b_class, east, call, stow = DG_TEMPLATES[n % len(DG_TEMPLATES)]
     did = store.next_free("dg-declaration", 5270, decls, lambda k: f"DGD-{k}")
-    serial = f"{base}{int(did[4:]) - 5200:02d}"
+    serial = arriving_serial(store, "dg-container", 400770)
     block = "BLK-D2" if klass == "K6" else "BLK-D1"
     row = (did, shipper, serial, size, name, klass, group, kg, False, b_class, False, "export", call,
            (block, f"{block[4:]}-{int(did[4:]) - 5200}", pos(east, 60)), stow,

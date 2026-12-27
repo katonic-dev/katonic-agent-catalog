@@ -271,7 +271,7 @@ def review_sets(today: date) -> dict:
              "remark": "an earlier draft, superseded by the issued bill"}
     s["transport_documents"] = [draft, issued]
     out[s["id"]] = s
-    s = doc_set(today, "DOC-6216", consignee="PTY-1168", consignor="PTY-1160", goods="knitted cotton shirts", packages=100,
+    s = doc_set(freezone.stock_day(today), "DOC-6216", consignee="PTY-1168", consignor="PTY-1160", goods="knitted cotton shirts", packages=100,
                 kind="cartons", quantity=2400, unit="pieces", gross=1300, net=1150, invoice_no="WRG-X-0218", total=14400.0,
                 serials=["620113"], carrier="PTY-1104", bill_ref="TCL-B-71688", shipped_day=14, marks="DEH/WRG/1-100",
                 origin="Ostrenia", invoiced_day=18)
@@ -287,7 +287,7 @@ def review_sets(today: date) -> dict:
 
 # The filed declarations for home use out of the free zone: (declaration, document set, container serial,
 # depositor, consignor, goods, heading, cartons, quantity, unit, gross kg, invoice total, freight, insurance, drafted day,
-# filed day). DEC-6111 to DEC-6113 are November's exits, DEC-6114 to DEC-6119 October's.
+# filed day), the days counted back from the free zone's stock day. DEC-6111 to DEC-6113 are November's exits, DEC-6114 to DEC-6119 October's.
 FILED = [
     ("DEC-6111", "DOC-6221", "620190", "PTY-1159", "PTY-1163", "frozen fish fillets", "TH-A110", 300, 6000, "kg", 6150, 12000.0, 0.0, 0.0, 13, 12),
     ("DEC-6112", "DOC-6222", "620191", "PTY-1160", "PTY-1166", "knitted cotton shirts", "TH-B220", 200, 4800, "pieces", 2600, 28800.0, 0.0, 0.0, 21, 20),
@@ -302,6 +302,7 @@ FILED = [
 
 
 def filed_sets(today: date) -> tuple[dict, dict]:
+    today = freezone.stock_day(today)
     sets, decs = {}, {}
     for (did, sid, serial, importer, consignor, goods, heading, cartons, qty, unit, gross, total, freight, insurance,
          drafted, filed) in FILED:

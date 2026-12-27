@@ -2,9 +2,11 @@
 the count calendar with each month's count, the balances on the day the stock records start, the stock movements FZM- and
 the stock rules FZ-1 to FZ-9.
 
-The count calendar holds four months, each with its count date built from the operator date: day 66, day 31, day 3 and day
--24 (a day ahead, so that month's count is not taken). The stock records start on the first day of the month of the first
-count date. A month runs from the day after the count before it to its own count date.
+The count calendar holds four calendar months in a row, each with its count date: day 66, day 31, day 3 and day -24 (a day
+ahead, so that month's count is not taken), counted back from the stock day. The stock day is the operator date, or the
+nearest day before it from which the four counts fall in four months in a row (stock_day); the counts, the movements, their
+declarations and their proof of export are all counted back from it. The stock records start on the first day of the month of
+the first count date. A month runs from the day after the count before it to its own count date.
 """
 
 from __future__ import annotations
@@ -52,7 +54,7 @@ STOCK_LINES = [
     ("L06", "PTY-1159", "machine spare parts", "cases"),
 ]
 
-COUNT_DAYS = [66, 31, 3, -24]  # September, October, November and December of the operator year, as days before the date
+COUNT_DAYS = [66, 31, 3, -24]  # September, October, November and December of 2026, as days before the stock day
 # the counted balance of each line at each count; None: the count is not taken
 COUNTED = [
     {"L01": 1250, "L02": 1000, "L03": 2000, "L04": 1360, "L05": 690, "L06": 75},
@@ -93,6 +95,18 @@ def day(today: date, n: int) -> str:
     return at(today, n, "00:00")[:10]
 
 
+def stock_day(today: date) -> date:
+    """The day the free zone's days are counted back from: the operator date, or the nearest day before it from which the four
+    counts fall in four calendar months in a row and the first movement, the repack, is on or after the first of its month."""
+    first_moved = max(row[4] for row in MOVEMENTS)
+    while True:
+        counts = [date.fromisoformat(day(today, n)) for n in COUNT_DAYS]
+        months = [x.year * 12 + x.month for x in counts]
+        if months == list(range(months[0], months[0] + len(counts))) and counts[0].day > first_moved - COUNT_DAYS[0]:
+            return today
+        today -= timedelta(days=1)
+
+
 def month_key(iso: str) -> str:
     return iso[:7]
 
@@ -123,6 +137,7 @@ def movement(today: date, row) -> dict:
 
 
 def build_freezone(today: date) -> dict:
+    today = stock_day(today)
     counts = [day(today, n) for n in COUNT_DAYS]
     start = counts[0][:8] + "01"
     calendar = {}
