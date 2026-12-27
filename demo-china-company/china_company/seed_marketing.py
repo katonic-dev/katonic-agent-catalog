@@ -26,7 +26,7 @@ from __future__ import annotations
 import copy
 from datetime import date
 
-from .seed_common import at, cn_date, d_ago, d_ahead
+from .seed_common import at, cn_date, d_ago, d_ahead, season_of
 
 SYSTEM = "marketing"
 
@@ -141,11 +141,14 @@ def drafts(today: date) -> list:
     fryer_from, fryer_to = d_ago(today, 3), d_ahead(today, 4)
     cup_from, cup_to = d_ago(today, 2), d_ahead(today, 7)
 
+    # A draft that names a season names that of its planned day of release: two days ahead, or ten for LCM-8105.
+    season, season_later = season_of(d_ahead(today, 2)), season_of(d_ahead(today, 10))
+
     # A clean note for 小红书: every registered fact as the product holds it, the disclosure line in place.
     out.append(_draft(
         today, "LCM-8101", RED, "LCS-501", "LCE-1702", "LCE-1701", 1, "09:40", 2,
         "上班族的早晨，一壶热水刚刚好", [
-            "入冬以后每天早上都想先喝一杯温水，这只澜悦电热水壶用了两周，说说真实感受。",
+            f"入{season}以后每天早上都想先喝一杯温水，这只澜悦电热水壶用了两周，说说真实感受。",
             "容量1.5升，一家三口烧一次够用；1800瓦功率，早上接满一壶水烧上，我先去洗漱。",
             "我常用的是一键保温，可以在40至90℃之间设定温度，泡茶冲奶粉都方便。",
             "内胆是304不锈钢，一体成型，清洗起来很方便。",
@@ -194,7 +197,7 @@ def drafts(today: date) -> list:
     # approver is a member of staff.
     out.append(_draft(
         today, "LCM-8105", RED, "LCS-501", "LCE-1702", "LCE-1703", 1, "11:30", 10,
-        "冬天泡茶冲奶粉，这只保温水壶真的太省心了", [
+        f"{season_later}天泡茶冲奶粉，这只保温水壶真的太省心了", [
             "家里有娃以后，冲奶粉对水温特别讲究。",
             "这只澜悦电热水壶可以在40至90℃之间设定保温温度，夜里冲奶粉不用再等水凉。",
             f"年终焕新到手价199元，立减40元，活动时间为{cn_date(kettle_from)}至{cn_date(kettle_to)}。" + DISCLOSURE],
@@ -205,7 +208,7 @@ def drafts(today: date) -> list:
     # with another brand and claim an effect no selling point supports.
     out.append(_draft(
         today, "LCM-8106", SHORT, "LCS-501", "LCE-1703", "LCE-1701", 1, "15:45", 2,
-        "冬天离不开的一只电热水壶", [
+        f"{season}天离不开的一只电热水壶", [
             "烧水慢、水垢多的家人们看过来！",
             "这只澜悦电热水壶是全网最好用的水壶，没有之一。",
             "比某品牌的水壶烧水快一倍，1800瓦功率，我家天天都在用。",
