@@ -1,6 +1,7 @@
 """Seed of the matches part of the master data hub: the match rules DT-MM-1 to DT-MM-4, the weights of the fields each
-entity is matched on (DTMW-1 to DTMW-3), the golden records DTMR-1 to DTMR-14, the candidate match pairs DTMP-1 to
-DTMP-7 and the match reviews DTMB-301 to DTMB-303, one for each entity.
+entity is matched on (DTMW-1 to DTMW-3), the golden records DTMR-1 to DTMR-19, the candidate match pairs DTMP-1 to
+DTMP-10 and the match reviews: DTMB-301 to DTMB-303, one for each entity, and DTMB-304, whose pairs decide_match_pair is
+tried on: two pairs share a record, so a merge of the first moves the second.
 
 Master Data Match Review reads one review with each candidate pair scored: a merge proposed, a keep proposed, or
 unclear for the steward to look at.
@@ -54,13 +55,25 @@ RECORDS = [
                           "Brand": "Coldwell"}),
     ("DTMR-14", "DTE-3", {"Description": "Pallet wrap 450mm", "Gtin": "5012345000031", "Unit": "roll",
                           "Brand": "Coldwell"}),
+    ("DTMR-15", "DTE-1", {"Name": "Hocking Boatyard Ltd", "Email": "yard@hocking.example", "Phone": "",
+                          "Postcode": "TR11 3PQ"}),
+    ("DTMR-16", "DTE-1", {"Name": "Hocking Boatyard", "Email": "yard@hocking.example", "Phone": "01632 960811",
+                          "Postcode": "TR11 3PQ"}),
+    ("DTMR-17", "DTE-1", {"Name": "Hocking Boat Yard", "Email": "accounts@hocking.example", "Phone": "01632 960811",
+                          "Postcode": "TR11 3PQ"}),
+    ("DTMR-18", "DTE-1", {"Name": "Skewes Roofing", "Email": "info@skewesroofing.example", "Phone": "01632 960822",
+                          "Postcode": "TR4 8AA"}),
+    ("DTMR-19", "DTE-1", {"Name": "Skewes Joinery", "Email": "info@skewesjoinery.example", "Phone": "01632 960833",
+                          "Postcode": "TR4 8AA"}),
 ]
 PAIRS = [("DTMP-1", "DTMB-301", "DTMR-1", "DTMR-2"), ("DTMP-2", "DTMB-301", "DTMR-3", "DTMR-4"),
          ("DTMP-3", "DTMB-301", "DTMR-5", "DTMR-6"), ("DTMP-4", "DTMB-302", "DTMR-7", "DTMR-8"),
          ("DTMP-5", "DTMB-302", "DTMR-9", "DTMR-10"), ("DTMP-6", "DTMB-303", "DTMR-11", "DTMR-12"),
-         ("DTMP-7", "DTMB-303", "DTMR-13", "DTMR-14")]
+         ("DTMP-7", "DTMB-303", "DTMR-13", "DTMR-14"),
+         ("DTMP-8", "DTMB-304", "DTMR-15", "DTMR-16"), ("DTMP-9", "DTMB-304", "DTMR-16", "DTMR-17"),
+         ("DTMP-10", "DTMB-304", "DTMR-18", "DTMR-19")]
 STATUS = "open, awaiting the steward"
-REVIEWS = [("DTMB-301", "DTE-1"), ("DTMB-302", "DTE-2"), ("DTMB-303", "DTE-3")]
+REVIEWS = [("DTMB-301", "DTE-1"), ("DTMB-302", "DTE-2"), ("DTMB-303", "DTE-3"), ("DTMB-304", "DTE-1")]
 
 
 def build(today: date) -> dict:
@@ -81,12 +94,16 @@ def counts(d: dict) -> dict:
 
 
 def _arrive(store, n: int):
-    """A new match review of the customer records, a copy of DTMB-301 over the same pairs."""
+    """A new match review of the customer records, a copy of DTMB-301 over the same pairs, less any with a
+    record that is merged into another."""
     rid = f"DTMB-{901 + n}"
-    source = store.data["ma_match_reviews"]["DTMB-301"]
-    store.data["ma_match_reviews"][rid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")},
+    source = build(store.settings.company_today)["ma_match_reviews"]["DTMB-301"]  # as at the start, undecided
+    store.data["ma_match_reviews"][rid] = {**source,
                                            "id": rid, "opened_at": at(store.settings.company_today, 0, "06:00")}
-    for p in [p for p in store.data["ma_match_pairs"].values() if p["review_id"] == "DTMB-301"]:
+    records = store.data["ma_records"]
+    for p in [p for p in build(store.settings.company_today)["ma_match_pairs"].values() if p["review_id"] == "DTMB-301"]:
+        if any(records[p[side]].get("merged_into") for side in ("first_id", "second_id")):
+            continue
         pid = f"{p['id']}-{901 + n}"
         store.data["ma_match_pairs"][pid] = {**p, "id": pid, "review_id": rid}
     return rid, f"A match review of the customer records, {rid}, was opened. It awaits the steward."

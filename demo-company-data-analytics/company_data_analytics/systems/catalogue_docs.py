@@ -219,7 +219,8 @@ def install(app, ctx: Ctx):
          "covered, gaps, no description, description held), a sentence and a source. A pick is proposed only when its "
          "choice is on the list and its words stand in the code or the queries "
          "as whole words, three letters or figures or more; a grain is not unique when two rows of "
-         "the sample share it. Every column is described from the column dictionary. The read publishes nothing. An "
+         "the sample share it. Every column is described from the column dictionary. A request "
+         "whose description is published also gives decision, with the words published. The read publishes nothing. An "
          "answer that is not one JSON object with a list of picks answers 422. An id the catalogue does not hold answers "
          "404 with the id written out.")
     def get_table_doc_review(doc_request_id: str = rid_p,

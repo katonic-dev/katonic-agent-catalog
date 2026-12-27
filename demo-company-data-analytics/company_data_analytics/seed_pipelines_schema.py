@@ -1,6 +1,6 @@
 """Seed of the schema changes part of the pipelines and data quality system: the impact rules DT-SI-1 to DT-SI-3 and the
-schema changes DTS-601 to DTS-607, each to one column of one table: DTS-601 to DTS-604 proposed, DTS-605 to DTS-607
-approved.
+schema changes DTS-601 to DTS-613, each to one column of one table: DTS-601 to DTS-604 and DTS-608 to DTS-610 proposed,
+DTS-605 to DTS-607 and DTS-611 to DTS-613 approved. DTS-608 to DTS-613 are the records the decisions are tried on.
 
 Schema Change Impact Report reads one proposed change with every downstream table, dashboard and model feature measured
 by the column-level lineage of the data catalogue.
@@ -34,6 +34,13 @@ CHANGES = [
     ("DTS-605", "DTT-14", "Orders", "rename the column", "OrderCount", "EMP-3724", 6, "10:40", APPROVED),
     ("DTS-606", "DTT-13", "Region", "drop the column", None, "EMP-3724", 5, "15:10", APPROVED),
     ("DTS-607", "DTT-20", "Week", "change the type of the column", "date", "EMP-3726", 4, "09:30", APPROVED),
+    ("DTS-608", "DTT-14", "Channel", "rename the column", "SalesChannel", "EMP-3724", 0, "09:15"),
+    ("DTS-609", "DTT-20", "FirstTimeFixRate", "rename the column", "FixRate", "EMP-3726", 0, "09:45"),
+    ("DTS-610", "DTT-22", "Department", "rename the column", "DepartmentId", "EMP-3723", 1, "13:20"),
+    ("DTS-611", "DTT-18", "Day", "rename the column", "CoverDate", "EMP-3727", 6, "11:10", APPROVED),
+    ("DTS-612", "DTT-21", "Target", "rename the column", "TargetAmount", "EMP-3724", 5, "12:30", APPROVED),
+    ("DTS-613", "DTT-20", "FirstTimeFixRate", "change the type of the column", "decimal(5,3)", "EMP-3726", 5, "10:05",
+     APPROVED),
 ]
 
 
