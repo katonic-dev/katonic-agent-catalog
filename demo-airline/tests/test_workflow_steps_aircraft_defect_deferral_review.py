@@ -76,6 +76,17 @@ def test_deferral_each_row_is_the_systems_sentence_and_standing(client, value):
     assert "Saved:" not in args["summary"] and reply.splitlines()[-1] == "Proposal: " + args["proposal"]
 
 
+def test_deferral_an_aircraft_with_no_deferral_left_open_stops_and_the_read_holds_the_answer(client):
+    """scenarios/engineering.md says so: with the last deferral closed the read has no row, and the run saves nothing."""
+    body = {"rectification": "Light assembly replaced and tested.", "certifying_signature": "CE-0417", "closed_by": "Tobin Arkwell"}
+    assert client.post("/engineering/deferred-defects/DFR-3121/closure", json=body, headers=H).status_code == 200
+    case = read(client, case_path("ACF-303"))
+    assert stopped(step(AGENT).checked_read, case, "ACF-303") == "The read of ACF-303 does not agree with itself: it holds no row. Nothing was saved."
+    assert case["added_by_the_system"]["rows"] == []
+    assert "0 open deferred defects on 30 Nov 2026. Closed and not counted: DFR-3121." in case["added_by_the_system"]["headline"]
+    assert sum(read(client, case_path("ACF-303"))["drafts_on_file"].values()) == 0
+
+
 def test_deferral_a_aircraft_the_system_does_not_hold_ends_at_the_read(client):
     test = the_test(AGENT, message("ACF-399"))
     assert step(AGENT).find_aircraft(message("ACF-399")) == "ACF-399"

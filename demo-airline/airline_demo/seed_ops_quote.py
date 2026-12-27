@@ -67,3 +67,25 @@ def build_quote(today: date) -> dict:
             "op_cargo_tariff": [dict(x) for x in TARIFF],
             "op_cargo_surcharges": dict(SURCHARGES),
             "op_dangerous_goods": [dict(x) for x in DANGEROUS_GOODS]}
+
+
+# ------------------------------------------------------------------ the arrivals
+ENQUIRY_TEMPLATES = [
+    # chargeable by its actual weight, exactly at a weight break
+    ("Orrinwell Freight Forwarding", "Please quote from Marlow Reach to Ostravale for {fly}. We have 5 pieces of gear "
+     "wheels, 500 kg in total, each piece 100 x 80 x 60 cm. The goods are not dangerous."),
+    # one kilogram over what a passenger aircraft may carry of UN1263
+    ("Brindlecote Logistics", "We need space for paint in tins, UN1263, class 3. There are 2 pieces, 61 kg in total, each "
+     "40 x 30 x 30 cm. From Marlow Reach to Port Ilvane, flying {fly}."),
+]
+
+
+def new_cargo_enquiry(store, n: int):
+    """The arrival cargo-enquiry: a forwarder's enquiry received on the company date for the day after it."""
+    today = store.settings.airline_today
+    held = store.data.setdefault("op_cargo_enquiries", [])
+    forwarder, text = ENQUIRY_TEMPLATES[n % len(ENQUIRY_TEMPLATES)]
+    eid = store.next_free("cargo-enquiry", 5370, {x["id"] for x in held}, lambda k: f"CQE-{k}")
+    held.append({"id": eid, "forwarder": forwarder, "received_on": d_ago(today, 0),
+                 "text": text.format(fly=long_date(d_ahead(today, 1)))})
+    return eid, f"A cargo enquiry was received: {eid}, from {forwarder}. Draft the quote."

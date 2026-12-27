@@ -210,9 +210,10 @@ def build_passenger(today: date) -> dict:
     from .seed_ps_policy import build_policy  # the policy sections copy the charter rules above, so they import this module
 
     from .seed_ps_bags import build_bags
+    from .seed_ps_decisions import build_decisions
     from .seed_ps_rebook import build_rebook
 
-    return {**build_policy(), **build_bags(today), **build_rebook(today),
+    return {**build_policy(), **build_bags(today), **build_rebook(today), **build_decisions(today),
             "ps_bookings": _keyed(booking_records(today)),
             "ps_compensation_rules": {rid: {"id": rid, "title": title, "text": text} for rid, title, text in COMPENSATION_RULES},
             "ps_compensation_claims": _keyed(compensation_claims(today)),
@@ -254,6 +255,9 @@ BAGGAGE_TEMPLATES = [
      "I also had to buy a charger while my bag was missing."),
     ("BKG-5141", "LEG-4105", "400104", "lost", "Barnaby Quell", [("Suitcase", 340, True), ("Clothes", 550, True)],
      "A claim for the lost bag without the camera."),
+    ("BKG-5151", "LEG-4121", "400103", "delayed", "Ysolde Harrowgate",
+     [("Walking boots", 100, False), ("Conference outfit", 1700, True)],
+     "Two more things I had to buy while I waited for my bag."),
 ]
 
 
