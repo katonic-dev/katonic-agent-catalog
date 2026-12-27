@@ -1,9 +1,9 @@
 """Draw a run of the example as a moving picture of a terminal, or check the picture a copy holds.
 
-The front page of the published copy shows a picture of examples/mark_a_run.py running. This script draws it. It
-runs the example from a written copy, keeps the lines the run printed, and writes an SVG file in which those lines
-appear in a terminal. The lines are the run's own. The pace is not: the picture shows them at reading speed, which
-is slower than they came.
+The page of the companies in the published copy shows a picture of examples/mark_a_run.py running. This script
+draws it. It runs the example from a written copy, keeps the lines the run printed, and writes an SVG file in
+which those lines appear in a terminal. The lines are the run's own. The pace is not: the picture shows them at
+reading speed, which is slower than they came.
 
 Use:  python tools/published_copy/draw_a_run.py <folder of a written copy>
       It writes tools/published_copy/front/examples/mark_a_run.svg. Write the copy again to carry it there.
@@ -27,6 +27,9 @@ import sys
 import textwrap
 from html import escape, unescape
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from write_copy import HOME  # noqa: E402  the folder of a written copy that holds the companies and the example
 
 FRONT = Path(__file__).resolve().parent / "front"
 EXAMPLE = "examples/mark_a_run.py"
@@ -64,8 +67,8 @@ ROW = re.compile(r'<text class="l [^"]*"[^>]*>(.*?)</text>')
 TAG = re.compile(r"<[^>]+>")
 
 
-def run_the_example(copy: Path) -> list[str]:
-    done = subprocess.run([sys.executable, EXAMPLE], cwd=copy, capture_output=True, text=True, encoding="utf-8")
+def run_the_example(home: Path) -> list[str]:
+    done = subprocess.run([sys.executable, EXAMPLE], cwd=home, capture_output=True, text=True, encoding="utf-8")
     if done.returncode != 0:
         raise SystemExit(f"STOP: the example ended with code {done.returncode}.\n"
                          f"{done.stdout[-600:]}\n{done.stderr[-600:]}")
@@ -229,8 +232,8 @@ def any_run(row: str) -> str:
     return TIME.sub("<time>", PORT.sub("127.0.0.1:<port>", row))
 
 
-def check(copy: Path, lines: list[str], count: int) -> int:
-    held = copy / PICTURE
+def check(home: Path, lines: list[str], count: int) -> int:
+    held = home / PICTURE
     if not held.is_file():
         print(f"The copy has no {PICTURE}.")
         return 1
@@ -263,12 +266,13 @@ def main() -> int:
     if len(args) != 1:
         raise SystemExit(__doc__)
     copy = Path(args[0]).resolve()
-    if not (copy / EXAMPLE).is_file() or not (copy / "companies.json").is_file():
-        raise SystemExit(f"STOP: {copy} is not a written copy: it has no {EXAMPLE} or no companies.json")
-    count = len(json.loads((copy / "companies.json").read_text(encoding="utf-8")))
-    lines = run_the_example(copy)
+    home = copy / HOME
+    if not (home / EXAMPLE).is_file() or not (home / "companies.json").is_file():
+        raise SystemExit(f"STOP: {copy} is not a written copy: it has no {HOME}/{EXAMPLE} or no {HOME}/companies.json")
+    count = len(json.loads((home / "companies.json").read_text(encoding="utf-8")))
+    lines = run_the_example(home)
     if checking:
-        return check(copy, lines, count)
+        return check(home, lines, count)
     picture = draw(lines, count)
     target = FRONT / PICTURE
     with open(target, "w", encoding="utf-8", newline="\n") as fh:
