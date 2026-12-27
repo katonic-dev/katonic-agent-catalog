@@ -20,7 +20,7 @@ We build agents for enterprise work. Synthetic data gave us rows to read. An age
 
 ```
 git clone https://github.com/{copy}.git
-cd {copy_name}/demo-bank
+cd {copy_name}/{home}/demo-bank
 pip install -r requirements.txt
 python -m uvicorn main:app --port 8080
 ```
@@ -36,6 +36,8 @@ To give a system to an agent, point an MCP client at its address, for example `h
 Every company starts the same way from its own folder, on Python 3.11 or newer. Each folder has a Dockerfile too.
 
 ## Start all of them
+
+From the `{home}` folder:
 
 ```
 pip install -r demo-bank/requirements.txt
@@ -97,14 +99,14 @@ More that helps a test:
 
 ## Other open projects to know
 
-We read the code of twenty open projects before opening this one. Several do things this repository does not, and a scored benchmark is the main one.
+We read the code of twenty open projects before opening this one. Several do things these companies do not, and a scored benchmark is the main one.
 
 - **Scored benchmarks of enterprise work:** [EnterpriseOps-Gym](https://github.com/ServiceNow/EnterpriseOps-Gym), [TheAgentCompany](https://github.com/TheAgentCompany/TheAgentCompany), [EnterpriseBench](https://github.com/ast-fri/EnterpriseBench), [CRMArena](https://github.com/SalesforceAIResearch/CRMArena) and [WorkArena](https://github.com/ServiceNow/WorkArena).
 - **Customer service conversations with a careful way of marking a run:** [tau-bench](https://github.com/sierra-research/tau-bench) and [tau2-bench](https://github.com/sierra-research/tau2-bench).
 - **One industry system each:** [MedAgentBench](https://github.com/stanfordmlgroup/MedAgentBench) for a hospital's patient record and [AssetOpsBench](https://github.com/IBM/AssetOpsBench) for a plant's maintenance.
 - **Real open-source products behind MCP:** [EnterpriseLab](https://github.com/ast-fri/EnterpriseLab).
 
-What this repository adds, of the projects we read: the back office of several industries, with every system's source in the repository, every operation both an API call and an MCP tool, and nothing to sign up for.
+What these companies add, of the projects we read: the back office of several industries, with every system's source in the repository, every operation both an API call and an MCP tool, and nothing to sign up for.
 
 A longer comparison, with a link to each project: [What open environments exist for testing enterprise AI agents?](https://www.katonic.ai/blog/open-environments-for-testing-enterprise-ai-agents)
 
@@ -148,10 +150,10 @@ Katonic. We sell a platform to build, run and govern AI agents on your infrastru
 
 ## Where the companies are written
 
-This repository is a copy. The companies are written and tested in the [Katonic Agent Catalog]({source}), next to the agent packs that are built on them, and a script writes them here. The file `COPIED-FROM` names the commit of the catalogue this copy was written from.
+This folder is a copy. The companies are written and tested in the [Katonic Agent Catalog]({source}), next to the agent packs that are built on them, and a script writes them here. The file `COPIED-FROM` names the commit of the catalogue this copy was written from.
 
-- **A problem, a question or an idea:** open an issue here.
-- **A change:** open a pull request in the catalogue. A change made here would be overwritten by the next copy. [CONTRIBUTING.md](CONTRIBUTING.md) says how.
+- **A problem, a question or an idea:** open an issue in this repository.
+- **A change:** open a pull request in the catalogue. A change made in this folder would be overwritten by the next copy. [CONTRIBUTING.md](CONTRIBUTING.md) says how.
 
 A link in these pages that leads to an agent pack goes to the catalogue. The packs show what is built on a company: the instructions, the tests and a build guide for each agent on the [Katonic platform](https://www.katonic.ai).
 

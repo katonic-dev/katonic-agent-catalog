@@ -1,6 +1,6 @@
 # Contributing
 
-The simulated companies are written in the [Katonic Agent Catalog]({source}), in its `demo-*` folders. This repository is a copy of those folders, written again from the catalogue when they change.
+The simulated companies are written in the [Katonic Agent Catalog]({source}), in its `demo-*` folders. This folder is a copy of those folders, written again from the catalogue when they change.
 
 ## A problem, a question or an idea
 
@@ -10,7 +10,7 @@ For a security problem, do not open an issue. See [SECURITY.md](SECURITY.md).
 
 ## A change
 
-Open a pull request in the catalogue, not here. A change made here is overwritten by the next copy.
+Open a pull request in the catalogue, not here. A change made in this folder is overwritten by the next copy.
 
 1. Fork and clone {source}.
 2. Work in the company's folder, for example `demo-bank/`. The folders and the files have the same names there as here.
@@ -27,4 +27,4 @@ Open a pull request in the catalogue, not here. A change made here is overwritte
 
 ## Licence
 
-This repository is under Apache-2.0. Section 5 of the licence covers contributions.
+The companies are under Apache-2.0. Section 5 of the licence covers contributions.
