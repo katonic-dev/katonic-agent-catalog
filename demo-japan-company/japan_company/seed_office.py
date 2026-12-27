@@ -145,7 +145,8 @@ def _phrase(row) -> dict:
 
 
 # ---------------------------------------------------------------- the register of documents issued (文書発信簿)
-# id, department, running number, kind, subject, days since dated
+# id, department, running number, kind, subject, days since dated. The register runs per department and fiscal year, and a
+# draft of the department takes the next number: an entry is dated no earlier than the 1 April its fiscal year starts on.
 ISSUED = [
     ("HSB-301", "MND-4", 22, INSIDE, "社内報の配布方法の変更について", 41),
     ("HSB-302", "MND-4", 23, OUTSIDE, "本社来客用駐車場の利用案内", 12),
@@ -164,9 +165,11 @@ def number_of(department: str, year: int, n: int) -> str:
     return f"{CODES[department]}発第{year}-{n:03d}号"
 
 
-def issued_record(today: date, row) -> dict:
+def issued_record(today: date, row, held: list) -> dict:
+    """An entry of the register, dated in the fiscal year of the numbered drafts its department has handed in."""
     ident, dep, n, kind, subject, days = row
-    dated = d_ago(today, days)
+    year = next(fiscal_year(d["dated"]) for d in held if d["department_id"] == dep and d["number"])
+    dated = max(d_ago(today, days), date(year, 4, 1).isoformat())
     return {"id": ident, "number": number_of(dep, fiscal_year(dated), n), "kind": kind, "department_id": dep,
             "subject": subject, "dated": dated}
 
@@ -330,11 +333,12 @@ def drafts(today: date) -> list:
 
 
 def build(today: date) -> dict:
+    held = drafts(today)
     return {
         "of_rules": {r["id"]: copy.deepcopy(r) for r in RULES},
         "of_phrases": {row[0]: _phrase(row) for row in PHRASES},
-        "of_issued": {row[0]: issued_record(today, row) for row in ISSUED},
-        "of_documents": {d["id"]: d for d in drafts(today)},
+        "of_issued": {row[0]: issued_record(today, row, held) for row in ISSUED},
+        "of_documents": {d["id"]: d for d in held},
     }
 
 
