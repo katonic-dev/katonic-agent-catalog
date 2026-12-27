@@ -109,6 +109,15 @@ def applied(client, ident, body):
     return answer
 
 
+def candidate_held(client, ident, answer, key):
+    """The answer holds the candidate the decision is kept on, as held and without its saved drafts."""
+    held = answer[key]
+    record = store_of(client).data[f"sd_{key}s"][ident]
+    assert held == {k: v for k, v in record.items() if not k.endswith("_drafts")} and len(held) < len(record)
+    assert held["id"] == ident and held["decision"] == answer["decision"]
+    return held
+
+
 def reset(client, day=DAY):
     assert client.post("/admin/reset/servicedesk", headers=H).status_code == 200
     assert store_of(client).data == build_all(day) and store_of(client).counters == {}
@@ -259,6 +268,8 @@ def test_a_published_page_is_found_by_the_reads_until_the_reset(desk):
     save(desk, "KBD-4706")
     answer = applied(desk, "KBD-4706", PUBLISH)
     page = answer["page"]
+    held = candidate_held(desk, "KBD-4706", answer, "article_candidate")
+    assert held["status"] == "published" and held["published_page_id"] == "HOW-9"
     assert page["id"] == "HOW-9" and page["title"] == PUBLISH["title"] and page["kind"] == "how-to page"
     assert page["text"] == (
         "What you see: The screen on the desk stays dark when the laptop is put in the dock. Why it happens: The dock passes no "
@@ -298,7 +309,9 @@ def test_a_page_may_leave_out_the_cause_and_no_other_part(desk):
 
 def test_an_opened_problem_record_holds_the_incidents_until_the_reset(desk):
     save(desk, "PBC-4407")
-    record = applied(desk, "PBC-4407", OPEN)["problem_record"]
+    answer = applied(desk, "PBC-4407", OPEN)
+    record = answer["problem_record"]
+    assert candidate_held(desk, "PBC-4407", answer, "problem_candidate")["status"] == "problem record PBR-4383 opened"
     ids = ["SDT-4361", "SDT-4362", "SDT-4363"]
     assert record == {"id": "PBR-4383", "title": OPEN["title"], "configuration_item_id": "CI-2017", "opened_at": TODAY, "opened_by": "EMP-3608",
                       "status": "open, root cause being looked for", "closed_at": None, "incident_ids": ids, "root_cause": None, "change_ids": []}
@@ -330,6 +343,7 @@ def test_an_open_record_takes_the_incidents_and_a_new_one_names_the_changes(desk
     answer = applied(desk, "PBC-4403", ADD)
     assert answer["problem_record"]["incident_ids"] == [f"SDT-432{n}" for n in range(1, 6)] and "change_ids" not in answer["problem_record"]
     assert "with SDT-4323, SDT-4324 and SDT-4325." in answer["message"]
+    assert candidate_held(desk, "PBC-4403", answer, "problem_candidate")["status"] == "incidents added to problem record PBR-4382"
     assert "holds every incident found" in get(desk, "problem-candidates/PBC-4403/review")["added_by_the_company"]["measures"][2]["sentence"]
     save(desk, "PBC-4401")
     answer = applied(desk, "PBC-4401", OPEN)
@@ -343,6 +357,7 @@ def test_none_needs_a_reason_only_where_a_rule_calls_for_a_record(desk):
     save(desk, "PBC-4405")
     refused(desk, "PBC-4405", ADD, "There is nothing to add to.")
     answer = applied(desk, "PBC-4405", NONE)
+    assert candidate_held(desk, "PBC-4405", answer, "problem_candidate")["status"] == "no problem record opened"
     assert answer["problem_record"] is None and get(desk, "problem-candidates/PBC-4405/review")["status"] == "no problem record opened"
     for ident in ("PBC-4407", "PBC-4403"):
         save(desk, ident)

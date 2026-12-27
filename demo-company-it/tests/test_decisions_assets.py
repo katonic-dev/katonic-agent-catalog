@@ -70,8 +70,8 @@ def brief(client, renewal, **marks):
 
 
 def exception(client, scan="DCS-8306", device="DVC-9210", **fields):
-    body = {"decided_by": LEAD, "draft_version": 1, "decision": "approve", "exception_from": "encryption", "ends_on": ahead(90),
-            "reason": WHY, **fields}
+    body = {"decided_by": LEAD, "draft_version": 1, "decision": "approve", "exception_from": "encryption",
+            "ends_on": None if fields.get("decision") == "refuse" else ahead(90), "reason": WHY, **fields}
     return call(client, "POST", SCAN.format(scan, f"devices/{device}/exception"), {k: v for k, v in body.items() if v is not None})
 
 
@@ -108,6 +108,14 @@ def reset(client, store):
 
 # ------------------------------------------------------------------ an exception for a device
 
+def assert_the_scan_is_held(client, store, body):
+    """The answer holds the scan the decision is kept on, as its review gives it: as held, without the saved lists."""
+    scan = body["compliance_scan"]
+    shown = review(client, SCAN.format("DCS-8306", "review"))
+    assert scan == {k: shown[k] for k in scan} and scan["exception_decisions"] == [body["decision"]]
+    assert set(scan) == set(store.data["as_compliance_scans"]["DCS-8306"]) - {"compliance_drafts"} | {"drafts_on_file"}
+
+
 def test_an_exception_of_exactly_90_days_is_approved_and_the_scan_shows_it(client, store):
     assert device(client)["standing"] == "bring into compliance"
     scan_draft(client)
@@ -125,6 +133,7 @@ def test_an_exception_of_exactly_90_days_is_approved_and_the_scan_shows_it(clien
     assert shown["sentence"] in body["message"] and "The device is not changed." in body["message"]
     assert review(client, SCAN.format("DCS-8306", "review"))["exception_decisions"] == [body["decision"]]
     assert body["exception"] in call(client, "GET", "/assets/compliance-exceptions")[1]["items"]
+    assert_the_scan_is_held(client, store, body)
     refused(store, lambda: exception(client), "already recorded on DVC-9210 encryption in DCS-8306, by Rosenwyn Bolver (EMP-3613)",
             "on 30 Nov 2026: approve")
     reset(client, store)
@@ -166,11 +175,21 @@ def test_only_the_compliance_lead_decides_and_not_on_a_device_of_their_own(clien
 def test_an_exception_is_refused_and_none_is_put_on_file(client, store):
     scan_draft(client)
     held = deepcopy(exceptions(store.data))
-    status, body = exception(client, decision="refuse", ends_on=None, reason="The disk can be encrypted this week.")
+    status, body = exception(client, decision="refuse", reason="The disk can be encrypted this week.")
     assert status == 200 and body["exception"] is None and "No exception is on file" in body["message"]
     assert body["decision"]["decision"] == "refuse" and body["decision"]["exception_id"] is None and body["decision"]["ends_on"] is None
     assert exceptions(store.data) == held and device(client)["standing"] == "bring into compliance"
+    assert_the_scan_is_held(client, store, body)
     refused(store, lambda: exception(client), "already recorded on DVC-9210 encryption in DCS-8306", ": refuse.")
+    reset(client, store)
+
+
+def test_a_refusal_takes_no_last_day(client, store):
+    scan_draft(client)
+    for day in ("0001-01-01", TODAY, ahead(90), "2099-01-01"):
+        refused(store, lambda: exception(client, decision="refuse", ends_on=day), "ends_on: a refusal has no last day", status=422)
+    status, body = exception(client, decision="refuse")
+    assert status == 200 and body["decision"]["ends_on"] is None
     reset(client, store)
 
 

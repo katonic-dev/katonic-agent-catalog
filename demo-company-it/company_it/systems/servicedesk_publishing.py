@@ -125,7 +125,8 @@ def install(app, ctx: Ctx):
          "draft quotes from the work notes: what you see, why it happens, what to do and how to tell it worked. The cause may "
          "be missing, for IT-KA-2 asks for it only where the work notes say it. The candidate is marked published and keeps "
          "the decision. From then on search_it_help, get_it_help_page and the list of pages in get_reply_question hold the "
-         "page. The work notes and the other pages are unchanged. "
+         "page. The work notes and the other pages are unchanged. The answer gives the decision, the candidate as held "
+         "(article_candidate), the page and a message. "
          + refused_when("article candidate", NOT_PUBLISHED,
                         "the candidate is published already", "the person is not the knowledge manager",
                         "the draft version is not saved",
@@ -164,8 +165,10 @@ def install(app, ctx: Ctx):
             r["status"], r["published_page_id"] = "published", pid
             made = decide(st, r, decision="publish", decided_by=body.decided_by, held_as=role, rule_ids=["IT-AU-15"],
                           draft_version=body.draft_version, note=body.note)
+            held = as_held(r)
         left = "" if "IT-KA-2" in words else " It gives no cause, for the draft found none in the work notes."
-        return {"applied": True, "kind": "change", "article_candidate_id": r["id"], "decision": made, "page": page,
+        return {"applied": True, "kind": "change", "article_candidate_id": r["id"], "decision": made,
+                "article_candidate": held, "page": page,
                 "message": f"{pid}, {title}, is published from version {body.draft_version} of the article of {r['id']} by "
                            f"{named(d, body.decided_by)}.{left} The work notes and the other help pages are unchanged. "
                            f"search_it_help and get_it_help_page show the page."}
@@ -181,7 +184,8 @@ def install(app, ctx: Ctx):
          "problem record that is open on the item. none records that no problem record is opened. An incident that goes on a "
          "record holds the record's id in problem_id; a request and a duplicate stay off it. The candidate keeps the decision, "
          "and get_problem_candidate_review then shows the open record and what it holds. No ticket is reopened or closed. "
-         "To open without a title, or to give a title with add or none, is refused with 422. "
+         "The answer gives the decision, the candidate as held (problem_candidate), the problem record, or none where none is "
+         "opened, and a message. To open without a title, or to give a title with add or none, is refused with 422. "
          + refused_when("problem candidate", NOT_OPENED,
                         "a decision is already recorded on the candidate", "the person is not the problem manager or, where "
                         "the problem rules are silent, the IT manager",
@@ -253,6 +257,7 @@ def install(app, ctx: Ctx):
                     held[i]["problem_id"] = record["id"]
             made = decide(st, c, decision=body.decision, decided_by=body.decided_by, held_as=role, rule_ids=["IT-AU-16"],
                           draft_version=body.draft_version, reason=body.reason, note=body.note)
+            candidate = as_held(c)
         who = named(d, body.decided_by)
         if record is None:
             message = (f"No problem record is opened on {c['id']}, by {who}. The tickets and the problem records are unchanged. "
@@ -262,7 +267,7 @@ def install(app, ctx: Ctx):
                        + (f", and names {join(changes)}" if changes else "")
                        + f". No ticket is reopened or closed. get_problem_candidate_review shows what {record['id']} holds.")
         return {"applied": True, "kind": "change", "problem_candidate_id": c["id"], "decision": made,
-                "problem_record": record, "message": message}
+                "problem_candidate": candidate, "problem_record": record, "message": message}
 
     # ------------------------------------------------------------------ an update on a major incident
 
