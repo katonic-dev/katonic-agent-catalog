@@ -18,8 +18,10 @@ def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The control testing system of the simulated company. It holds the control library, each control with "
         "its owner and how often it runs, and beside it the records each agent reads, under "
-        "added_by_the_company with every rule measured. The saves are drafts for a named person: nothing here "
-        "passes or fails a control, accepts evidence, closes a finding, fixes a system or changes a record."))
+        "added_by_the_company with every rule measured. The saves are drafts for a named person. A "
+        "remediation action is moved, closed or escalated and a control issue raised only by an operation marked "
+        "(change), in the name of a member of staff: get_controls_authority_rules says who decides. No operation "
+        "passes or fails a control, accepts evidence or sends a reminder."))
     st = ctx.store
 
     def d() -> dict:
