@@ -8,27 +8,38 @@ each against the bands of the contract's kind. A required topic no clause holds 
 playbook does not hold is listed; an open dispute with the counterparty is a control point. What the system can see
 from figures alone, a body total that differs from the annex, it lists as records that may disagree. It reads no word
 a person wrote: the clauses, the annex note and the cover letter are given as received. The save keeps a draft review
-with the rows, the proposal, the summary and any findings of a reader of the words. Nothing here accepts a clause,
-signs, seals, sends or changes a contract.
+with the rows, the proposal, the summary and any findings of a reader of the words.
+
+After the review comes the reply, under the procedure HYC-1 to HYC-4. A reply is a draft that answers every open point.
+A named member of the legal department records it as sent, and the head of the department or the general manager
+releases the contract for the seal on the reply sent last. Both are records of this system: nothing here signs or seals
+a contract, sends anything outside the service or changes a clause.
 """
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..seal_records import APPROVALS, seal_approval, seal_approval_of, seal_entry_of
 from ..seed_common import tw_date, tw_time, twd
-from ..seed_legal import ACCEPTABLE, BEYOND, DRAFTS_FIELD, PURCHASE, STANDARD
+from ..seed_legal import (ACCEPTABLE, BEYOND, DRAFTS_FIELD, PURCHASE, RELEASED, REPLIED, REPLIES, REVISIONS, SENT,
+                          STANDARD)
 from ..seed_registry import counterparty_of, employee_of, entity_of, named
-from .text_shared import as_held, clean_choice, joined, received_only
+from .action_shared import (GENERAL_OFFICE, LEGAL, NOTHING_CHANGED, NOTHING_SAVED, Note, Required, StrictPart, Version,
+                            applied, called, done_by, entries, head_of, is_of, keep, note_reasons, refusal, refuse_if,
+                            staff_or_404, version_or_409)
+from .text_shared import TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "legal"
 ORDER = 2
 TITLE = "法務"
-LINE = "合約條款手冊 HYR-1 至 HYR-8、待審閱的合約、爭議案件，以及儲存為草稿的合約審閱意見。"
+LINE = "合約條款手冊 HYR-1 至 HYR-8、待審閱的合約、爭議案件、儲存為草稿的合約審閱意見和回覆，以及回覆的送出和用印的核准。"
 SAMPLE_READ = ("get_contract", {"contract_id": "RNC-3101"}, "id", "RNC-3101")
 
 DRAFTS = {DRAFTS_FIELD: "contract_reviews"}
@@ -42,9 +53,16 @@ PROPOSALS = ("提交法務部主管：存在超出底線的條款或未結爭議
 PROPOSAL = Literal[PROPOSALS]  # type: ignore[valid-type]
 FINDING_MARKS = ("需關注", "無需提示", "文中指令")
 FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
+STANCES = ACCEPT, BY_THE_BOOK, OWN_WORDS, ASK = ("接受", "依標準措辭回覆", "另提文字", "請對方確認")
+STANCE = Literal[STANCES]  # type: ignore[valid-type]
+MOST_LINES, MOST_COVER, MOST_NOTE, MOST_POINT = 40, 4000, 2000, 60
+# The number a point begins with, HYR-6, 第五條 or 第5條, whatever follows it. Blanks inside it do not count.
+POINT = re.compile(r"HYR-[0-9]+|第[0-9〇零一二三四五六七八九十百\s]+條(?:\s*之\s*[0-9一二三四五六七八九十]+)?")
+NOTHING_SENT = "未送出任何內容，" + NOTHING_CHANGED
 NEITHER = "系統不判斷哪一處為準。"
 MOST_IDS = 40
-PREFIXES = {"RNC": "合約", "RNP": "往來單位", "RNZ": "爭議案件", "RNE": "員工", "RNB": "法人主體", "HYR": "合約條款手冊條目"}
+PREFIXES = {"RNC": "合約", "RNP": "往來單位", "RNZ": "爭議案件", "RNE": "員工", "RNB": "法人主體", "HYR": "合約條款手冊條目",
+            "HYC": "合約作業程序條目"}
 
 # How a figure of each topic is said, and how each choice of a topic of choices is said.
 SAID = {
@@ -64,7 +82,7 @@ CHOICE_SAID = {
 }
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(TrimmedModel):
     topic: str = Field(..., min_length=1, description=(
         "這一行所說的手冊主題，寫編號和名稱，例如：HYR-2 付款期限。手冊未涉及的條款寫條款號，例如：第五條 排他供應；"
         "控制點寫爭議編號，例如：RNZ-501 未結爭議。"))
@@ -79,7 +97,7 @@ class ReviewRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
-class ReviewFinding(ForgivingModel):
+class ReviewFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="發現所依據的記錄編號，例如合約編號 RNC-3101。")
     quote: str = Field(..., min_length=1, description="該記錄中發現所依據的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="標記，取以下之一：" + "、".join(FINDING_MARKS) + "。")
@@ -92,7 +110,7 @@ class ReviewFinding(ForgivingModel):
         return clean_choice(value, FINDING_MARKS)
 
 
-class Review(ForgivingModel):
+class Review(TrimmedModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description=(
         "每個手冊主題一行（HYR-1 至 HYR-8，按順序），然後每個手冊未涉及的條款一行，然後每宗未結爭議一行。"))
     proposal: PROPOSAL = Field(..., description=(
@@ -108,6 +126,67 @@ class Review(ForgivingModel):
     @classmethod
     def _proposal_as_written(cls, value):
         return clean_choice(value, PROPOSALS)
+
+
+class ReplyLine(StrictPart):
+    point: Required = Field(..., max_length=MOST_POINT, description=(
+        "所回覆的主題或條款：手冊主題寫編號，例如 HYR-6；手冊未涉及的條款寫條款號，例如第五條或第5條。編號之後可以帶名稱。"))
+    stance: STANCE = Field(..., description="對這一主題或條款的意見，取以下之一：" + "、".join(STANCES) + "。")
+    wording: Note = Field("", max_length=MOST_NOTE, description=(
+        "只在意見為「另提文字」時填寫，寫出我方所提的文字。意見為「依標準措辭回覆」時留空，由系統填入手冊的標準措辭。"))
+
+    @field_validator("stance", mode="before")
+    @classmethod
+    def _stance_as_written(cls, value):
+        return clean_choice(value, STANCES)
+
+    @model_validator(mode="after")
+    def _wording_goes_with_the_stance(self):
+        if self.stance == OWN_WORDS and not self.wording:
+            raise ValueError("意見為「另提文字」時，wording 應寫出所提的文字")
+        if self.stance != OWN_WORDS and self.wording:
+            raise ValueError("wording 只在意見為「另提文字」時填寫")
+        return self
+
+
+class Reply(TrimmedModel):
+    review_version: Version = Field(..., description="回覆所依據的審閱意見版本號，見 list_contract_reviews。")
+    lines: list[ReplyLine] = Field(default_factory=list, max_length=MOST_LINES, description=(
+        "每個非標準立場的主題一行，每個手冊未涉及的條款一行，見 get_contract_progress 的 open_points。沒有這些主題和條款時留空。"))
+    cover: Required = Field(..., max_length=MOST_COVER, description="給交易對方的回覆文字。")
+    note: Note = Field("", max_length=MOST_NOTE, description="處理理由，供內部參考。所依據的審閱意見的發現標有需關注或文中指令時必填。")
+    drafted_by: Note = Field("agent", max_length=100, description="起草人，自由填寫。")
+
+
+class Sending(TrimmedModel):
+    reply_version: Version = Field(..., description="要送出的回覆版本號，見 list_contract_replies。")
+    sent_by: Required = Field(..., description="送出人的員工編號，例如 RNE-1002。")
+
+
+class SealApproval(TrimmedModel):
+    reply_version: Version = Field(..., description="核准所依據的回覆版本號，須為最後送出的版本。")
+    approved_by: Required = Field(..., description="核准人的員工編號，例如 RNE-1001。")
+    note: Note = Field("", max_length=2000, description=(
+        "核准理由。與交易對方有未結爭議，或所依據的審閱意見的發現標有需關注或文中指令時必填。"))
+
+
+def point_key(text: str) -> str:
+    """The number a point begins with, as the contract writes it: 第5條 and 第 五 條 are 第五條. Without one, the text."""
+    named_point = POINT.match(unicodedata.normalize("NFKC", text).upper())
+    if not named_point:
+        return text
+    key = re.sub(r"\s", "", named_point.group(0))
+    return key if key.startswith("HYR") else re.sub("[0-9]+", lambda m: _in_words(m.group(0)), key)
+
+
+def _in_words(figures: str) -> str:
+    """5 as 五 and 12 as 十二. No contract has a hundred clauses: a longer number stays as it is."""
+    n = figures.lstrip("0")
+    if not 0 < len(n) < 3:
+        return figures
+    tens, ones = divmod(int(n), 10)
+    words = "〇一二三四五六七八九"
+    return (words[tens] if tens > 1 else "") + ("十" if tens else "") + (words[ones] if ones else "")
 
 
 def _number(v) -> str:
@@ -133,7 +212,8 @@ def build(ctx: Ctx):
         "榕汐集團（模擬）的法務系統。它儲存合約條款手冊（HYR-1 至 HYR-8，每個主題的標準立場、可接受立場、底線和標準措辭），"
         "交易對方發來待審閱的採購合約和銷售合約（每一條款的原文、法務登記的主題和數字、附件報價明細和對方來函），"
         "以及公司與往來單位之間的爭議案件。對一份合約，一次讀取即按手冊衡量每個主題，結果放在 added_by_the_company 之下。"
-        "儲存的審閱意見都是草稿：這裡沒有任何操作會接受條款、簽署、蓋章、發出回覆或修改合約。"))
+        "儲存的審閱意見和回覆都是草稿。回覆的送出和用印的核准由具名的員工依作業程序 HYC-1 至 HYC-4 為之，只記錄在本系統中："
+        "這裡沒有任何操作會簽署合約、實際蓋章、向本服務之外發出任何內容或修改合約條款。"))
     st = ctx.store
 
     def d() -> dict:
@@ -267,6 +347,8 @@ def build(ctx: Ctx):
             return d().get("lg_disputes", {}).get(ident)
         if prefix == "HYR":
             return d().get("lg_playbook", {}).get(ident)
+        if prefix == "HYC":
+            return d().get("lg_procedures", {}).get(ident)
         if prefix == "RNP":
             return counterparty_of(d(), ident)
         if prefix == "RNE":
@@ -274,6 +356,120 @@ def build(ctx: Ctx):
         if prefix == "RNB":
             return entity_of(d(), ident)
         return None
+
+    # ------------------------------------------------------------ the reply and the release
+    def points_of(c: dict) -> list:
+        """What a reply must answer: every topic that is not at the standard position and every clause the playbook does
+        not hold. A topic that need not be agreed and is not agreed asks for no answer."""
+        worked = whole(c)["added_by_the_company"]
+        out = [{"point": m["topic"], "title": m["title"], "standing": m["standing"], "sentence": m["sentence"]}
+               for m in worked["topic_measures"] if m["standing"] not in (STANDARD, NOT_AGREED)]
+        out += [{"point": x["clause"], "title": x["heading"], "standing": UNHELD, "sentence": x["sentence"]}
+                for x in worked["topics_not_in_the_playbook"]]
+        for p in out:
+            p["stances"] = [s for s in STANCES if not barred(p["standing"], s)]
+        return out
+
+    def barred(standing: str, stance: str) -> str:
+        """Why HYC-1 does not let this stance answer a point of this standing, or an empty text."""
+        if standing == DISAGREE and stance != ASK:
+            return "正文與附件不一致，只能請對方確認"
+        if standing == MISSING and stance == ACCEPT:
+            return "為缺少的必備條款，不得接受"
+        if standing == UNHELD and stance == BY_THE_BOOK:
+            return "為手冊未涉及的條款，沒有標準措辭"
+        return ""
+
+    def point_label(p: dict) -> str:
+        return f"{p['point']}（{p['title']}）"
+
+    def versions_of(contract_id: str) -> tuple:
+        """The contract that came first and every corrected version of it, in the order they came."""
+        for first, later in d().get(REVISIONS, {}).items():
+            family = [first, *(x["contract_id"] for x in later)]
+            if contract_id in family:
+                return tuple(family)
+        return (contract_id,)
+
+    def closed_reason(c: dict) -> str:
+        """Why the contract takes no reply and no release any more (HYC-4), or an empty text."""
+        family = versions_of(c["id"])
+        for ident in family:
+            release = seal_approval_of(d(), ident)
+            if release:
+                what = ident if ident == c["id"] else f"{c['id']} 的另一版本 {ident}"
+                return (f"{what} 已於{tw_date(release['approved_on'])}由"
+                        f"{called(employee_of(d(), release['approved_by']))}核准用印（HYC-4）")
+        if family[-1] != c["id"]:
+            return f"交易對方已送來 {c['id']} 的修正版，依 HYC-4 以最後收到的 {family[-1]} 為準"
+        return ""
+
+    def disputes_with(c: dict) -> list:
+        return [x["id"] for x in d().get("lg_disputes", {}).values()
+                if x["counterparty_id"] == c["counterparty_id"] and x["status"] == "未結"]
+
+    def dispute_reason(c: dict) -> str:
+        held = disputes_with(c)
+        return f"與{counterparty_of(d(), c['counterparty_id'])['name']}之間有未結爭議 {joined(held)}" if held else ""
+
+    def beyond_accepted(reply: dict) -> list:
+        return [p for p in reply["lines"] if p["standing"] == BEYOND and p["stance"] == ACCEPT]
+
+    def why_the_head_sends(c: dict, reply: dict) -> list:
+        beyond = joined(point_label(p) for p in beyond_accepted(reply))
+        return [r for r in (dispute_reason(c),
+                            f"第{reply['version']}版回覆接受了超出底線的 {beyond}" if beyond_accepted(reply) else "") if r]
+
+    def approver_of(c: dict, reply: dict, sent_by: str) -> tuple:
+        """Who releases the contract on this reply, and why it is not the head of the legal department when it is not."""
+        head, general = head_of(d(), LEGAL), head_of(d(), GENERAL_OFFICE)
+        beyond = beyond_accepted(reply)
+        if beyond:
+            return general, f"{c['id']} 的回覆接受了超出底線的 {joined(point_label(p) for p in beyond)}"
+        if sent_by == head["id"]:
+            return general, f"{c['id']} 的第{reply['version']}版回覆由{called(head)}送出"
+        return head, ""
+
+    def why_not_released(c: dict, reply: dict) -> list:
+        """What HYC-3 still asks of the contract and of the reply, whoever approves."""
+        points, out = points_of(c), []
+        waiting = [f"{point_label(p)}的意見為{p['stance']}" for p in reply["lines"] if p["stance"] != ACCEPT]
+        if waiting:
+            out.append(f"{c['id']} 的第{reply['version']}版回覆沒有全部接受：{joined(waiting)}。依 HYC-3，全部接受之後方可核准用印")
+        missing = [point_label(p) for p in points if p["standing"] == MISSING]
+        if missing:
+            out.append(f"{c['id']} 缺少必備條款 {joined(missing)}（HYC-3）")
+        out += [f"{c['id']} 的 {p['point']} 正文與附件不一致（HYC-3）：{p['sentence'].replace(NEITHER, '').rstrip('。')}"
+                for p in points if p["standing"] == DISAGREE]
+        return out
+
+    def review_behind(c: dict, reply: dict) -> dict:
+        return next(v for v in c[DRAFTS_FIELD] if v["version"] == reply["review_version"])
+
+    def with_sending(c: dict, reply: dict) -> dict:
+        sent = next((s for s in entries(d(), SENT, c["id"]) if s["reply_version"] == reply["version"]), {})
+        return {**reply, "sent_by": sent.get("sent_by"), "sent_on": sent.get("sent_on")}
+
+    def next_step(c: dict) -> str:
+        """What the contract waits for, in one sentence."""
+        ident, replies, sent = c["id"], entries(d(), REPLIES, c["id"]), entries(d(), SENT, c["id"])
+        if seal_approval_of(d(), ident):
+            entry = seal_entry_of(d(), ident)
+            return f"{ident} 的用印已登記為 {entry['id']}。" if entry else f"{ident} 已核准用印，待行政部登記用印。"
+        if closed_reason(c):
+            return closed_reason(c) + "。"
+        if replies and replies[-1]["version"] not in {s["reply_version"] for s in sent}:
+            reasons = why_the_head_sends(c, replies[-1])
+            who = called(head_of(d(), LEGAL)) if reasons else "法務部人員"
+            return "".join(f"{r}。" for r in reasons) + f"第{replies[-1]['version']}版回覆待{who}送出（HYC-2）。"
+        if sent:
+            reply = replies[sent[-1]["reply_version"] - 1]
+            reasons = why_not_released(c, reply)
+            if reasons:
+                return "。".join(reasons) + "。"
+            who, why = approver_of(c, reply, sent[-1]["sent_by"])
+            return (f"{why}。" if why else "") + f"待{called(who)}核准用印（HYC-3）。"
+        return f"{ident} 有審閱意見，待草擬回覆。" if c[DRAFTS_FIELD] else f"{ident} 還沒有審閱意見。"
 
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/contract-playbook", "get_contract_playbook", "讀取合約條款手冊 HYR-1 至 HYR-8",
@@ -286,7 +482,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/contracts", "list_contracts", "列出待審閱的合約",
          "列出法務系統收到的合約，按收到的原樣給出：編號、名稱、合約類型（採購合約或銷售合約）、簽約主體、交易對方、"
-         "申請審閱的員工、收到時間、狀態、正文所寫合約總價、各條款、附件和來函。可按交易對方和合約類型篩選。"
+         "申請審閱的員工、收到時間、狀態（待審閱、已回覆或已核准用印）、正文所寫合約總價、各條款、附件和來函。可按交易對方和合約類型篩選。"
          "不衡量任何條款，也不顯示已儲存的審閱意見（drafts_on_file 只給出數量）。沒有符合條件的合約時返回空列表和一句說明。只讀。")
     def list_contracts(counterparty_id: str | None = Query(None, description="只列出與這家往來單位的合約，例如 RNP-201。"),
                        kind: str | None = Query(None, description="只列出這一類型的合約：採購合約或銷售合約。")):
@@ -296,7 +492,7 @@ def build(ctx: Ctx):
         return listing(items, sentence=f"找到{len(items)}份合約。" if items else "法務系統中沒有符合條件的合約。")
 
     @reg(app, "get", "/contracts/{contract_id}", "get_contract", "讀取一份合約（收到的原樣）",
-         "按收到的原樣讀取一份合約：編號、名稱、合約類型、簽約主體、交易對方、申請審閱的員工、收到時間、狀態、幣種、"
+         "按收到的原樣讀取一份合約：編號、名稱、合約類型、簽約主體、交易對方、申請審閱的員工、收到時間、狀態（待審閱、已回覆或已核准用印）、幣種、"
          "正文所寫合約總價；clauses 中每一條款的條款號、標題、法務登記的手冊主題和數字、原文（不在手冊主題之內的條款帶有 topic_words）；"
          "annex 中附件的標題、各行報價明細和附註原文；cover_letter 中對方來函的日期和原文。這裡不衡量任何條款："
          "審閱讀取才按手冊衡量。已儲存的審閱意見不在此讀取中，drafts_on_file 只給出數量。系統中沒有的編號返回 404，並寫明該編號。")
@@ -327,7 +523,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/records/read", "read_legal_records", "按編號讀取法務相關記錄的原樣",
          "按編號一次讀取至多 40 條記錄，每條按系統儲存的原樣給出，不做任何衡量，也不含已儲存的草稿：合約（RNC-）、"
-         "往來單位（RNP-）、爭議案件（RNZ-）、員工（RNE-）、法人主體（RNB-）和合約條款手冊條目（HYR-）。每一項給出編號、"
+         "往來單位（RNP-）、爭議案件（RNZ-）、員工（RNE-）、法人主體（RNB-）、合約條款手冊條目（HYR-）和合約作業程序條目（HYC-）。每一項給出編號、"
          "記錄類別和記錄本身。系統中沒有的編號列在 not_held 之下，其餘編號照常讀取。只讀。")
     def read_legal_records(ids: str = Query(..., min_length=1, description=(
             "要讀取的編號，用逗號或空格分隔，例如 RNC-3101, RNP-201, HYR-2。"))):
@@ -363,7 +559,7 @@ def build(ctx: Ctx):
          "標記（" + "、".join(MARKS) + "）和手冊標準措辭；然後是提議（" + "；".join(PROPOSALS) + "），可選的摘要，以及可選的"
          "文字閱讀者的發現，每項寫明記錄、照抄的原文、標記（" + "、".join(FINDING_MARKS) + "）、說明和手冊主題。這是草稿："
          "連同起草人、時間和版本號一起儲存，較早的版本保留。它不改變任何其他內容：不接受條款，不簽署，不蓋章，不向對方發出回覆，"
-         "合約保持原樣。標記或提議不在上述用語之內、或一行也沒有傳送時，返回 422，不儲存任何內容。系統中沒有的編號返回 404，"
+         "合約保持原樣。標記或提議不在上述用語之內、必填欄位空白、或一行也沒有傳送時，返回 422，不儲存任何內容。系統中沒有的編號返回 404，"
          "不儲存任何內容。")
     def save_contract_review(body: Review, contract_id: str = cid_p):
         c = contract_or_404(contract_id)
@@ -374,5 +570,142 @@ def build(ctx: Ctx):
         v = st.add_draft(c, DRAFTS_FIELD, payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "contract_id": c["id"], "draft": v,
                 "message": f"第{v['version']}版審閱意見已作為草稿儲存在 {c['id']} 上。合約本身保持原樣。"}
+
+    @reg(app, "get", "/contract-procedures", "get_contract_procedures", "讀取合約作業程序 HYC-1 至 HYC-4",
+         "讀取合約回覆、送出和核准用印所依據的作業程序：HYC-1 回覆、HYC-2 送出、HYC-3 核准用印、HYC-4 修正版，每一條給出編號、"
+         "名稱和原文。條款本身的立場不在這裡，見合約條款手冊 HYR-1 至 HYR-8。只讀，不衡量任何合約，也不改變任何記錄。")
+    def get_contract_procedures():
+        items = list(d().get("lg_procedures", {}).values())
+        return listing(items, sentence=f"合約作業程序共{len(items)}條，為 {items[0]['id']} 至 {items[-1]['id']}。")
+
+    @reg(app, "get", "/contracts/{contract_id}/progress", "get_contract_progress", "讀取一份合約的辦理進度",
+         "讀取一份合約從審閱到用印的辦理進度：狀態（待審閱、已回覆或已核准用印）；open_points，即回覆應表明意見的每個非標準立場的主題和每個手冊未涉及的條款，"
+         "含立場、一句說明和 HYC-1 容許的意見（stances）；未結爭議的編號；已儲存的審閱意見和回覆的份數；每次送出的版本、送出人和日期；"
+         "核准用印的記錄（seal_approval）；行政部用印登記中的記錄（seal_register_entry）；同一合約先後收到的各版本（versions_received）；"
+         "以及 next_step，用一句說明寫明合約接著等待什麼、由誰辦理。沒有的項目為 null 或空列表。只讀，不改變任何記錄。"
+         "系統中沒有的編號返回 404，並寫明該編號。")
+    def get_contract_progress(contract_id: str = cid_p):
+        with st.lock:
+            c = contract_or_404(contract_id)
+            return {"contract_id": c["id"], "title": c["title"], "status": c["status"], "open_points": points_of(c),
+                    "open_disputes": disputes_with(c), "reviews_saved": len(c[DRAFTS_FIELD]),
+                    "replies_saved": len(entries(d(), REPLIES, c["id"])), "replies_sent": entries(d(), SENT, c["id"]),
+                    "seal_approval": seal_approval_of(d(), c["id"]), "seal_register_entry": seal_entry_of(d(), c["id"]),
+                    "versions_received": list(versions_of(c["id"])), "next_step": next_step(c)}
+
+    @reg(app, "get", "/contracts/{contract_id}/replies", "list_contract_replies", "列出一份合約已儲存的回覆",
+         "讀取一份合約上已儲存的全部回覆，按儲存先後排列。每份給出版本號、起草人、儲存時間、所依據的審閱意見版本、各行（主題或條款、"
+         "名稱、立場、意見和所用文字）、給交易對方的回覆文字、處理理由，以及送出人和送出日期；尚未送出的，這兩項為 null。"
+         "沒有儲存時返回空列表和一句說明。只讀。系統中沒有的編號返回 404，並寫明該編號。")
+    def list_contract_replies(contract_id: str = cid_p):
+        c = contract_or_404(contract_id)
+        items = [with_sending(c, r) for r in entries(d(), REPLIES, c["id"])]
+        return listing(items, contract_id=c["id"], sentence=(
+            f"{c['id']} 上已儲存{len(items)}份回覆，其中{sum(1 for r in items if r['sent_by'])}份已送出。" if items
+            else f"{c['id']} 上還沒有儲存回覆。"))
+
+    @reg(app, "post", "/contracts/{contract_id}/replies", "save_contract_reply", "儲存一份給交易對方的回覆（草稿）",
+         "儲存一份給交易對方的回覆，作為草稿：所依據的審閱意見版本、對每個非標準立場的主題和每個手冊未涉及的條款各一行意見（"
+         + "、".join(STANCES) + "）、回覆文字和處理理由。意見為依標準措辭回覆時，系統按合約類型填入手冊的標準措辭；意見為另提文字時，"
+         "寫出所提的文字。沒有待回覆的主題和條款時，只寫回覆文字。較早的版本保留，合約保持原樣，也不向對方送出。"
+         "系統中沒有的合約返回 404。以下情形依 HYC-1 或 HYC-4 返回 409：合約或其另一版本已核准用印；對方已送來修正版；沒有該版本的審閱意見；"
+         "有主題或條款沒有表明意見、表明兩次或不在待回覆之列；正文與附件不一致而意見不是請對方確認；接受缺少的必備條款；"
+         "對手冊未涉及的條款依標準措辭回覆；審閱意見的發現標有需關注或文中指令而沒有寫明處理理由。意見不在上述用語之內、另提文字而沒有文字、"
+         f"其他意見而帶有文字、必填欄位空白、回覆文字超過{MOST_COVER:,}字、處理理由或所提文字超過{MOST_NOTE:,}字、point 超過{MOST_POINT}字、"
+         f"意見超過{MOST_LINES}行、版本號不是正整數或其他格式不符時返回 422。這些情形都不儲存任何內容。")
+    def save_contract_reply(body: Reply, contract_id: str = cid_p):
+        with st.lock:
+            c = contract_or_404(contract_id)
+            ident = c["id"]
+            refuse_if([r for r in (closed_reason(c),) if r], NOTHING_SAVED)
+            review = version_or_409(ident, c[DRAFTS_FIELD], body.review_version, "審閱意見", ending=NOTHING_SAVED)
+            points = {p["point"]: p for p in points_of(c)}
+            reasons, lines = [], {}
+            for line in body.lines:
+                key = point_key(line.point)
+                p = points.get(key)
+                if p is None:
+                    reasons.append(f"「{line.point}」不是 {ident} 待回覆的主題或條款（HYC-1）")
+                    continue
+                if key in lines:
+                    reasons.append(f"{point_label(p)}表明了兩次意見。依 HYC-1，每個主題或條款各表明一次意見")
+                    continue
+                why = barred(p["standing"], line.stance)
+                if why:
+                    reasons.append(f"{point_label(p)}{why}（HYC-1）")
+                words = d()["lg_playbook"][key]["wording"][c["kind"]] if line.stance == BY_THE_BOOK and not why else line.wording
+                lines[key] = {"point": key, "title": p["title"], "standing": p["standing"], "stance": line.stance,
+                              "wording": words}
+            for held, every in ((False, "每個非標準立場的主題"), (True, "每個手冊未涉及的條款")):
+                left = [point_label(p) for key, p in points.items() if key not in lines and (p["standing"] == UNHELD) == held]
+                if left:
+                    reasons.append(f"{ident} 的回覆沒有對{joined(left)}表明意見。依 HYC-1，{every}都要表明意見")
+            refuse_if(reasons, NOTHING_SAVED)
+            refuse_if(note_reasons(review, body.note, "審閱意見", "HYC-1"), NOTHING_SAVED)
+            v = st.add_draft(d().setdefault(REPLIES, {}), ident, {
+                "review_version": review["version"], "lines": [lines[key] for key in points], "cover": body.cover,
+                "note": body.note}, body.drafted_by)
+            return {"applied": True, "kind": "draft", "contract_id": ident, "draft": v,
+                    "message": f"第{v['version']}版回覆已作為草稿儲存在 {ident} 上，尚未送出。合約本身保持原樣。"}
+
+    @reg(app, "post", "/contracts/{contract_id}/replies/send", "send_contract_reply", "送出一份已儲存的回覆給交易對方（變更）",
+         "由法務部人員送出一份已儲存的回覆，並把合約的狀態改為已回覆。送出是模擬的：只在本系統記錄版本、送出人和日期，沒有任何內容離開本服務，"
+         "也不簽署合約。系統中沒有的合約或員工返回 404。以下情形依 HYC-2 或 HYC-4 返回 409：合約或其另一版本已核准用印；對方已送來修正版；"
+         "沒有該版本的回覆；該版本已送出；送出人不是法務部人員；接受超出底線的條款或與交易對方有未結爭議，而送出人不是法務部主管。"
+         "版本號或送出人空白、或格式不符時返回 422。拒絕時不送出，未變更任何內容。")
+    def send_contract_reply(body: Sending, contract_id: str = cid_p):
+        with st.lock:
+            c = contract_or_404(contract_id)
+            ident, person = c["id"], staff_or_404(d(), body.sent_by, NOTHING_SENT)
+            refuse_if([r for r in (closed_reason(c),) if r], NOTHING_SENT)
+            reply = version_or_409(ident, entries(d(), REPLIES, ident), body.reply_version, "回覆", ending=NOTHING_SENT)
+            held = with_sending(c, reply)
+            if held["sent_by"]:
+                raise refusal(f"{ident} 的第{reply['version']}版回覆已於{tw_date(held['sent_on'])}由"
+                              f"{called(employee_of(d(), held['sent_by']))}送出，同一版本以一次為限（HYC-2）", NOTHING_SENT)
+            reasons, head = why_the_head_sends(c, reply), head_of(d(), LEGAL)
+            if reasons and person["id"] != head["id"]:
+                raise refusal([*reasons, f"依 HYC-2 由{called(head)}送出"], NOTHING_SENT)
+            if not is_of(person, LEGAL):
+                raise refusal(f"{called(person)}不是法務部人員。依 HYC-2，回覆由法務部人員送出", NOTHING_SENT)
+            sent = keep(d(), SENT, ident, {"reply_version": reply["version"], **done_by(st, "sent", person)})
+            c["status"] = REPLIED
+            return applied(st, (
+                f"{ident} 的第{reply['version']}版回覆已由{called(person)}送出，合約狀態為{REPLIED}。送出是模擬的，沒有任何內容離開本服務。"),
+                contract_id=ident, status=c["status"], sent=sent)
+
+    @reg(app, "post", "/contracts/{contract_id}/seal-approval", "approve_contract_for_seal", "核准一份合約用印（變更）",
+         "依最後送出的回覆核准一份合約用印，並把合約的狀態改為已核准用印。這是核准的記錄：不簽署，也不蓋章，用印由行政部登記。"
+         "由法務部主管核准；回覆接受了超出底線的條款，或回覆由法務部主管送出的，由總經理核准。系統中沒有的合約或員工返回 404。"
+         "以下情形依 HYC-3 或 HYC-4 返回 409：合約或其另一版本已核准用印；對方已送來修正版；沒有該版本的回覆；該版本尚未送出；其後另有送出的版本；"
+         "有主題或條款的意見不是接受；缺少必備條款；正文與附件不一致；核准人是該回覆的送出人；核准人不是上述核准人；"
+         "與交易對方有未結爭議，或所依據的審閱意見的發現標有需關注或文中指令，而沒有在 note 寫明核准理由。版本號或核准人空白、或格式不符時返回 422。"
+         "拒絕時未變更任何內容。")
+    def approve_contract_for_seal(body: SealApproval, contract_id: str = cid_p):
+        with st.lock:
+            c = contract_or_404(contract_id)
+            ident, person = c["id"], staff_or_404(d(), body.approved_by)
+            refuse_if([r for r in (closed_reason(c),) if r])
+            reply = version_or_409(ident, entries(d(), REPLIES, ident), body.reply_version, "回覆")
+            sent = entries(d(), SENT, ident)
+            sending = next((s for s in sent if s["reply_version"] == reply["version"]), None)
+            if sending is None:
+                raise refusal(f"{ident} 的第{reply['version']}版回覆尚未送出。依 HYC-3，核准用印以送出的回覆為依據")
+            if sent[-1] is not sending:
+                raise refusal(f"{ident} 最後送出的是第{sent[-1]['reply_version']}版回覆。依 HYC-3，核准用印以最後送出的回覆為依據")
+            refuse_if(why_not_released(c, reply))
+            approver, why = approver_of(c, reply, sending["sent_by"])
+            if person["id"] != approver["id"]:
+                own = f"{called(person)}是該回覆的送出人，不得核准" if person["id"] == sending["sent_by"] else ""
+                raise refusal([*(r for r in (own, why) if r), f"依 HYC-3 由{called(approver)}核准用印"])
+            dispute = dispute_reason(c)
+            refuse_if([*([f"{dispute}。依 HYC-3 應在 note 寫明核准理由"] if dispute and not body.note else []),
+                       *note_reasons(review_behind(c, reply), body.note, "審閱意見", "HYC-3")])
+            done = done_by(st, "approved", person)
+            release = seal_approval(ident, done["approved_by"], done["approved_on"], reply["version"], body.note)
+            d().setdefault(APPROVALS, {})[ident] = release
+            c["status"] = RELEASED
+            return applied(st, f"{ident} 已由{called(person)}核准用印，待行政部登記用印。這裡沒有簽署合約，也沒有蓋章。",
+                           contract_id=ident, status=c["status"], seal_approval=release)
 
     return app

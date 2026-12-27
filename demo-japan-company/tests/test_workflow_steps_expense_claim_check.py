@@ -14,9 +14,11 @@ not use and a quote with a space the record does not have among them, and both r
 import json
 
 import pytest
+from jsonschema import Draft202012Validator
 
 from conftest import H
-from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
+from japan_company.mcp_doors import build_tools
+from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test, workflow
 
 AGENT = "expense-claim-check"
 if AGENT not in FORMS:
@@ -241,10 +243,13 @@ def test_each_row_is_the_systems_measure_and_the_findings_are_saved_as_built(cli
         [("第%d行 %s" % (m["line"], m["category"]), m["standing"], m["sentence"]) for m in measures]
     assert rows[-1]["item"] == "承認区分" and rows[-1]["mark"] == "承認区分"
     assert [int(r[0]) for r in rows_of(got["reply"])] == list(range(1, ROWS[ident] + 1))
-    assert got["saved"]["draft"]["rows"] == rows and got["saved"]["draft"]["findings"] == got["body"]["findings"]
+    # A finding sent without a line is kept with null.
+    assert got["saved"]["draft"]["rows"] == rows
+    assert got["saved"]["draft"]["findings"] == [{"line": None, **x} for x in got["body"]["findings"]]
     assert got["saved"]["draft"]["drafted_by"] == "経費精算・適格請求書チェック（経費精算読解エージェント）"
     for x in RIGHT[ident][0]:
         assert "- 第%d行、費目の判断は%s" % (x["line"], x["category"]) in got["reply"]
+    assert got["reply"].count("\n- 申請全体、") == len([x for x in RIGHT[ident][1] if x["line"] == "なし"])
 
 
 @pytest.mark.parametrize("ident", CASES)
@@ -323,7 +328,7 @@ def test_a_pick_that_differs_from_the_claimed_category_makes_the_proposal_strict
     assert got["body"]["proposal"] == P_LOOK
     assert "読解エージェントは、第1行の文面が裏付ける費目を接待交際費と判断しました。申請の費目は会議費です。" in got["body"]["summary"]
     saved = got["saved"]["draft"]["findings"][0]
-    assert saved["line"] == "1" and saved["category"] == "接待交際費" and saved["mark"] == L
+    assert saved["line"] == 1 and saved["category"] == "接待交際費" and saved["mark"] == L
 
 
 def test_a_taxi_reason_the_words_do_not_support_is_kept_with_the_pick(client):
@@ -478,8 +483,24 @@ def test_a_mark_or_a_line_off_the_list_is_refused(client):
         assert "費目の判断1件目の区分「%s」は、次のいずれでもありません：要確認、指摘なし" % mark in said
     said = stops(client, "SSN-5101", _finding("SSN-5101", line="第9行"))
     assert "指摘1件目の行番号「第9行」は、申請の行番号でも「なし」でもありません" in said
-    # A line number written as 第1行 or as text is read as the line.
-    assert one_run(client, "SSN-5101", _pick("SSN-5101", line="第1行"))["first"]["passed"]
+    # The digits as text are the number; a text with a word in it, a fraction or a truth value is none.
+    assert one_run(client, "SSN-5101", _pick("SSN-5101", line="1"))["body"]["findings"][0]["line"] == 1
+    for line in ("第1行", "第一行", "1、2", "１", "01", "なし", "", 1.5, 1.0, True, 0, -1, None, "9" * 5000):
+        said = stops(client, "SSN-5101", _pick("SSN-5101", line=line))
+        assert "費目の判断1件目の行番号「%s」は、申請の行（1、2、3）のいずれでもありません。その行の番号を数字で一つだけ書いてください" % line in said
+
+
+@pytest.mark.parametrize("ident", CASES)
+def test_the_draft_holds_each_line_as_a_number_or_as_nothing(client, ident):
+    lines, findings, instructions, _ = RIGHT[ident]
+    want = [x["line"] for x in lines] + [None if x["line"] == "なし" else x["line"] for x in findings] + [None] * len(instructions)
+    got = one_run(client, ident)
+    sent = got["body"]["findings"]
+    assert [x.get("line") for x in sent] == [x["line"] for x in got["saved"]["draft"]["findings"]] == want
+    assert all("line" not in x or type(x["line"]) is int for x in sent)
+    # What is sent fits the schema of the tool, which gives the line as an integer.
+    tool = build_tools(client.get("/finance/openapi.json", headers=H).json())["save_expense_claim_review"]["tool"]
+    Draft202012Validator(tool["inputSchema"]).validate(got["body"])
 
 
 def test_a_word_of_decision_a_choice_between_records_a_real_number_or_a_fault_laid_on_someone_is_refused(client):
@@ -555,6 +576,22 @@ def test_a_corrected_second_answer_is_the_one_saved(client):
                            "あなたの回答は、次の問題があるため差し戻されました：\n- ")
     assert "あなたの回答：" in sent and "お料理代19,800円" in sent
     assert got["saved"]["draft"]["findings"][0]["quote"] == "お料理代（会席コース 2名様）"
+
+
+@pytest.mark.parametrize("line", [None, "申請全体", "1、2", 9])
+def test_a_refused_line_of_a_finding_may_be_mended_to_a_number_to_none_or_to_two_findings(client, line):
+    wrong, mended = _finding("SSN-5101", line=line), canned("SSN-5101")
+    mended["findings"] += [dict(mended["findings"][0], line=n) for n in (1, 2)]
+    got = one_run(client, "SSN-5101", wrong, mended)
+    assert got["first"]["faults"] == [
+        "指摘1件目の行番号「%s」は、申請の行番号でも「なし」でもありません。行番号の数字を一つだけ書き、二つの行に関わるときは指摘を二つに分け、"
+        "どの行にも関わらないときは「なし」と書いてください。" % line]
+    message, guide = got["first"]["message"], (workflow(AGENT).parent / "instructions.md").read_text(encoding="utf-8")
+    assert "行番号の数字を一つだけ書いてください（例：1）。二つの行に関わる指摘は二つに分け、どの行にも関わらない指摘は「なし」と書いてください。" in message
+    # The instructions of the reader say the same for the second reading.
+    assert "行番号の数字を一つだけ書きます（例：1）。二つの行に関わる指摘は二つに分け、どの行にも関わらない指摘は「なし」と書きます。" in guide
+    assert [x["line"] for x in got["saved"]["draft"]["findings"]] == [1, 2, 3, None, 1, 2]
+    assert stops(client, "SSN-5101", wrong, wrong).endswith("何も保存していません。")
 
 
 def test_an_empty_first_answer_gets_the_task_again(client):

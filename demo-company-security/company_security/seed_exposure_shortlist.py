@@ -1,5 +1,5 @@
 """Seed of the fix shortlist part of exposure management: the ranking rules SE-VF-1 to SE-VF-4, the vulnerability
-catalogue SEVU-4101 to SEVU-4113 with the stored known-exploited list, and the weekly scan runs SESR-5101 to SESR-5104
+catalogue SEVU-4101 to SEVU-4113 with the stored known-exploited list, and the weekly scan runs SESR-5101 to SESR-5105
 with their open findings SEF-5201 to SEF-5231.
 
 A scan run is the weekly vulnerability scan of one group of assets: the assets it covered, the day it ran and the open
@@ -76,6 +76,9 @@ SCAN_RUNS = [
     ("SESR-5103", "Site devices", ["SEAS-8", "SEAS-9", "SEAS-15", "SEAS-16"], 2,
      ["SEF-5221", "SEF-5222", "SEF-5223", "SEF-5224", "SEF-5225"]),
     ("SESR-5104", "Workstations", ["SEAS-12"], 2, ["SEF-5231"]),
+    # the run the changes are tried on (scenarios/exposure-decisions.md)
+    ("SESR-5105", "Finance and warehouse systems", ["SEAS-3", "SEAS-4", "SEAS-5", "SEAS-8"], 1,
+     ["SEF-5211", "SEF-5212", "SEF-5213", "SEF-5222"]),
 ]
 
 

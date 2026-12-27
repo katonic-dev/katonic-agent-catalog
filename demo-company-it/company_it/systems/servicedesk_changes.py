@@ -193,6 +193,9 @@ def install(app, ctx: Ctx):
         if x:
             who = (f"the change board, chaired by {named(d(), x['by'])}," if needed == "change board"
                    else f"the change manager, {named(d(), x['by'])},")
+            if x.get("in_place_of"):  # the IT manager decides on a change of the change manager's own
+                chair = "the change board, chaired by " if needed == "change board" else ""
+                who = f"{chair}{named(d(), x['by'])}, in place of the change manager,"
             return m("IT-CK-5", "met", f"{c['id']} is {risk} risk by the matrix, so the {needed} approves, and {who} "
                                        f"approved on {long_time(x['at'])}.", c["id"])
         held = (" " + "; ".join(f"The {y['as']}'s approval of {long_date(y['at'])} does not stand for it." for y in approvals)

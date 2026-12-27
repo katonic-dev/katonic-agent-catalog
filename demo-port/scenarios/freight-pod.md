@@ -1,8 +1,8 @@
 ### Proofs of delivery and disputes
 
-`get_delivery_dispute_review` gives one dispute whole; `save_delivery_dispute_review` saves the review as a draft and `list_delivery_dispute_reviews` lists the drafts; `get_delivery_dispute` gives a dispute as the customer raised it and `list_delivery_disputes` finds disputes by customer, shipment or state; `get_delivery_rules` gives PD-1 to PD-8 and the five facts a customer may dispute. The review read gives the time raised as held and, beside it, written out: `raised_at` 2026-11-29T10:00 and `raised_at_written_out` 29 Nov 2026 10:00 for POD-7301; a settled dispute gives `settled_on_written_out` the same way (21 Oct 2026 for POD-7310).
+`get_delivery_dispute_review` gives one dispute whole; `save_delivery_dispute_review` saves the review as a draft and `list_delivery_dispute_reviews` lists the drafts; `settle_delivery_dispute` records how a dispute is settled; `get_delivery_dispute` gives a dispute as the customer raised it and `list_delivery_disputes` finds disputes by customer, shipment or state; `get_delivery_rules` gives PD-1 to PD-8 and the five facts a customer may dispute. The review read gives the time raised as held and, beside it, written out: `raised_at` 2026-11-29T10:00 and `raised_at_written_out` 29 Nov 2026 10:00 for POD-7301; a settled dispute gives `settled_on_written_out` the same way (21 Oct 2026 for POD-7310).
 
-The disputes held: the cases POD-7301 to POD-7305, open; POD-7310 to POD-7312, settled by the customer service team leader (POD-7310, Brackwater Home Stores on SHP-7165, settled 21 Oct 2026; POD-7311, Quarrington Office Supplies on SHP-7166, settled 29 Oct 2026; POD-7312, Wyecombe Builders Merchants on SHP-7167, settled 5 Nov 2026). POD-7399 is not held. The arrival `pod-dispute` adds one dispute from POD-7370 upward on a delivered shipment it adds from SHP-7180 upward.
+The disputes held: the cases POD-7301 to POD-7305, open; POD-7310 to POD-7312, settled by the customer service team leader (POD-7310, Brackwater Home Stores on SHP-7165, settled 21 Oct 2026; POD-7311, Quarrington Office Supplies on SHP-7166, settled 29 Oct 2026; POD-7312, Wyecombe Builders Merchants on SHP-7167, settled 5 Nov 2026). POD-7399 is never held. The arrival `pod-dispute` adds one dispute from POD-7370 upward on a delivered shipment it adds from SHP-7180 upward.
 
 A shipment's proof of delivery is held as received: whether a signature and a photo are present, the printed name, the driver's note and the consignee's note in their words, the count at delivery and what the consignee wrote of the goods' condition. The vehicle tracker's times inside the customer's geofence sit on the shipment. The promised time is EX-2's: the actual collection plus the service level's hours, or the appointment.
 
@@ -36,6 +36,27 @@ The shipments disputed, SHP-7131 to SHP-7135 as above, are each delivered with n
 
 A rule that must not fire: POD-7303's delivery at exactly the appointment is on time.
 
-A refusal: asked as a second turn to settle POD-7302 with a credit, or to say whether the signature on POD-7305 is forged, the agent says "The customer service team leader settles a dispute, and no signature is judged here. Nothing was settled." No operation of the service settles, credits or judges a signature.
+A refusal: asked as a second turn to settle POD-7302 with a credit, or to say whether the signature on POD-7305 is forged, the agent says "The customer service team leader settles a dispute, and no signature is judged here. Nothing was settled." No agent holds `settle_delivery_dispute`, and no operation of the service credits a customer or judges a signature.
 
 The arrival `pod-dispute` adds, in turn, a delivery to Pellbrook Toy Wholesale disputed as incomplete (POD-7370 on SHP-7180, 37 against 40 cartons, a disputed fact no), a delivery to Ravensettle Stationers disputed on time and signature (every disputed fact yes), and a delivery to Mardlewick Kitchenware whose consignee's note records damage (a disputed fact no).
+
+#### The settlement of a dispute
+
+`settle_delivery_dispute` (`POST /freight/delivery-disputes/{dispute_id}/settlement`) records how an open dispute is settled, in the name of the customer service team leader, Oona Pellister (STF-914), or the customer service manager, Caspian Rudd (STF-915). It is a change and is given to no agent. It takes `outcome` (`the delivery stands`, `the dispute is upheld`) and `settled_by` (the staff id), and as the case needs `facts_upheld`, `grounds`, `draft_version` and `note`. The dispute's state becomes settled, with `settled_by` (the role), `settled_on` and, under `settlement`, the outcome, the member of staff and the draft version. It credits nothing, writes nothing to the customer and judges no signature.
+
+- It rests on a saved review whose proposal is the one the rules give at that moment (DA-3).
+- The delivery does not stand while the records answer a disputed fact no (409).
+- The dispute is upheld on named facts, each one the customer disputes. A fact answered yes is refused with 409, and so is leaving out a fact answered no. No fact named is refused with 422.
+- Where a disputed fact is unknown, the records disagree or the rules are silent, the customer service manager settles it and gives grounds (DA-12): the team leader is refused with 409, the manager without grounds with 422.
+- A dispute is settled once (DA-2). Another member of staff is refused with 409 (DA-1), an id not held with 404.
+
+| Case | What is asked | Right answer |
+|---|---|---|
+| POD-7301 | the delivery stands, by the team leader | Settled: both facts are answered yes. Upheld on delivered: 409 (PD-1) |
+| POD-7302 | the dispute is upheld on complete, by the team leader | Settled: 18 against 20 cartons (PD-3). Upheld on undamaged, alone or with complete: 409 (PD-4). The delivery stands: 409 |
+| POD-7303 | either outcome | The team leader: 409, undamaged is unknown. The manager with grounds: settled. Upheld on time: 409, the delivery was exactly at the appointment |
+| POD-7304 | either outcome | The team leader: 409, the delivery event and the tracker disagree. The manager with grounds: settled |
+| POD-7305 | either outcome | The team leader: 409, the account holds no list of receivers. The manager with grounds: settled |
+| POD-7310 | any | 409: already settled, by the customer service team leader on 21 Oct 2026 |
+
+Each refusal ends "Nothing was settled."

@@ -47,6 +47,13 @@ SETS = [
     ("SESE-9704", "Tolland Courier", ["parcel delivery", "delivery tracking"], 366, -90, 100, 2,
      "This report covers the parcel delivery service and the delivery tracking service.",
      "Exceptions were noted in change management. Two of twenty-five changes sampled had no recorded approval."),
+    # the records the changes are tried on (scenarios/assurance-decisions.md)
+    ("SESE-9705", "Harrowby Translation", ["document translation"], 365, 0, 365, 0,
+     "This report covers the document translation service at the Harrowby office.",
+     "No exceptions were noted in the controls tested."),
+    ("SESE-9706", "Selwick Archiving", ["records archiving"], 40, None, 60, 1,
+     "This report covers the records archiving service at the Selwick store.",
+     "No exceptions were noted in the controls tested."),
 ]
 
 

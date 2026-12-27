@@ -110,7 +110,8 @@ def install(app, ctx: Ctx):
         return whole(week_or_404(monitoring_week_id))
 
     draft_operations(app, st, path="/monitoring-weeks/{monitoring_week_id}/drift-briefs", id_name="monitoring_week_id",
-                     id_example="DTO-101", record_or_404=week_or_404, field="drift_drafts", label="drift_briefs",
+                     id_example="DTO-101", record_or_404=week_or_404, review_of=whole,
+                     field="drift_drafts", label="drift_briefs",
                      what="model drift brief", list_op="list_drift_briefs", save_op="save_drift_brief",
                      for_whom="model owner", marks=MARKS, proposals=PROPOSALS, item_words="a rule of the brief",
                      model_name="DriftBrief",

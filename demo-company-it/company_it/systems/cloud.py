@@ -20,7 +20,9 @@ def build(ctx: Ctx):
         "The cloud cost management system of the simulated company. The cloud provider is simulated, and so is every price. "
         "It holds the company's cloud accounts with their environment, owner and default cost centre, and the price of "
         "each size it runs. Beside them it holds the records each agent reads, under added_by_the_company with every rule "
-        "measured. The saves are drafts for a named person: nothing here resizes, stops, buys or deletes anything."))
+        "measured. The saves are drafts for a named person. A commitment is bought and a showback run signed off only by an "
+        "operation marked (change), in the name of a member of staff: get_cloud_authority_rules says who decides. No "
+        "operation resizes, stops or deletes anything."))
     st = ctx.store
 
     def d() -> dict:

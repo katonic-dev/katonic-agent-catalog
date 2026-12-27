@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import copy
+import re
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..seed_people import RULES
+from ..decisions import Text, Whole, applied, does_not_fit, refuse, who_and_when
+from ..seed_people import RULES, goes_no_further, measure_breaches, minutes
 from ..store import now_iso
+from . import Drafter, Filled, as_given
 
 KEY = "people"
 TITLE = "People"
@@ -22,20 +26,21 @@ RULE = Literal["WT-1", "WT-2", "WT-3", "WT-4", "WT-5", "WT-6", "WT-7", "WT-8", "
 DAY = Literal["", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 PER_SHIFT = ("WT-1", "WT-2", "WT-4", "WT-5", "WT-7")
 PER_WEEK = ("WT-3", "WT-6", "WT-8")
+HALF_HOUR = re.compile(r"([01][0-9]|2[0-3]):(00|30)")  # a time of day on the hour or the half hour
 
 
 class Breach(BaseModel):
     rule: RULE = Field(..., description="The number of the rule that is broken, as the rules write it: WT-1 to WT-8 for a "
                                         "working time rule, SR-1 to SR-3 for a staffing rule.")
-    colleague_id: str = Field("", description="The id of the colleague the breach is about, for example C-01407. Needed for "
+    colleague_id: Text = Field("", description="The id of the colleague the breach is about, for example C-01407. Needed for "
                                               "every working time rule. For a staffing rule it may be left empty, or name "
                                               "the one colleague who is on shift alone.")
-    shift_id: str = Field("", description="The id of the shift the breach is on, for example SH-R014-17. Needed for WT-1, "
+    shift_id: Text = Field("", description="The id of the shift the breach is on, for example SH-R014-17. Needed for WT-1, "
                                           "WT-2, WT-4, WT-5 and WT-7. For WT-2 it is the later of the two shifts, the one "
                                           "that starts too soon. Leave empty for a rule about the whole week.")
     day: DAY = Field("", description="The day the breach falls on, in lower case, monday to sunday. Needed for a staffing "
                                      "rule. Leave empty for a rule about the whole week.")
-    what_the_roster_shows: str = Field(..., min_length=1, description="The figures of the breach in one plain sentence, for "
+    what_the_roster_shows: Filled = Field(..., min_length=1, description="The figures of the breach in one plain sentence, for "
                                        "example '10 hours 30 minutes of rest between the two shifts'. No proposal and "
                                        "nothing about the colleague.")
 
@@ -43,14 +48,23 @@ class Breach(BaseModel):
 class RosterCheck(BaseModel):
     breaches: list[Breach] = Field(default_factory=list, description="One entry for each breach of a rule. An empty list "
                                    "means the roster keeps every rule.")
-    summary: str = Field("", description="A short summary in plain sentences. No change to the roster, no shift given to "
+    summary: Text = Field("", description="A short summary in plain sentences. No change to the roster, no shift given to "
                                          "anyone and nothing about any colleague. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class PublishBody(BaseModel):
-    published_by: str = Field(..., min_length=1, description="The name of the manager who publishes the roster.")
-    note: str = Field("", description="An optional note, for example what was changed after the check.")
+    published_by: Filled = Field(..., min_length=1, description="The name of the manager who publishes the roster.")
+    note: Text = Field("", description="An optional note, for example what was changed after the check.")
+
+
+class ShiftChange(BaseModel):
+    start: Text = Field(..., description="When the shift starts, as HH:MM on the hour or the half hour, for example 16:30.")
+    end: Text = Field(..., description="When the shift ends, as HH:MM on the hour or the half hour, on the same day.")
+    break_minutes: Whole = Field(..., description="The break in minutes. 0 when the shift has none.")
+    reason: Filled = Field(..., min_length=1, description="Why the shift is changed, in plain sentences.")
+    changed_by: Filled = Field(..., min_length=1, description="The manager who owns the roster and changes the shift. Free text.")
+    note: Text = Field("", description="Optional note kept with the change.")
 
 
 def build(ctx: Ctx):
@@ -58,7 +72,8 @@ def build(ctx: Ctx):
                       description="This system holds next week's draft rosters of four restaurants and two stores, and the "
                                   "working time and staffing rules a roster is checked against. Colleagues appear by id and "
                                   "role only. Saving a roster check is a draft: it lists breaches, it changes no shift and "
-                                  "it gives no shift to anyone. The manager who owns the roster changes it and publishes it.")
+                                  "it gives no shift to anyone. The manager who owns the roster changes the times of a shift "
+                                  "and publishes the roster.")
     st = ctx.store
     d = lambda: st.data
 
@@ -96,7 +111,9 @@ def build(ctx: Ctx):
          "start and end (HH:MM, on the same day), hours (from start to end) and break_minutes. Shifts are sorted by day, "
          "then by start. The roster does not give the rest between two shifts, who is on shift at a given time or which "
          "rule is broken: those are worked out from the shifts and the rules. No colleague is named. checks holds every "
-         "saved check, each a version. Find the id with list_draft_rosters and the rules with get_working_time_rules.")
+         "saved check, each a version. shift_changes holds every change made to a shift (shift_id, colleague_id, day, was and "
+         "changed_to with start, end and break_minutes, reason, note, changed_by and changed_on), and is empty until there is "
+         "one. Find the id with list_draft_rosters and the rules with get_working_time_rules.")
     def get_draft_roster(roster_id: str = roster_p):
         return roster_or_404(roster_id)
 
@@ -154,8 +171,8 @@ def build(ctx: Ctx):
     @reg(app, "post", "/rosters/{roster_id}/publish", "publish_roster", "Publish a roster (change)",
          "Publish one roster, so that colleagues see their shifts. This is the manager's decision: it needs published_by, "
          "the manager's name. It is refused with 409 until a check of the roster has been saved with save_roster_check, "
-         "and when the roster is already published. Publishing changes the status to published and records who published "
-         "it and when. It changes no shift: this system has no operation that changes a shift. Returns the roster's new "
+         "when a shift was changed after the latest saved check, and when the roster is already published. Publishing changes the status to published and records who published "
+         "it and when. It changes no shift: record_shift_change does that, before the roster is published. Returns the roster's new "
          "status.")
     def publish_roster(body: PublishBody, roster_id: str = roster_p):
         roster = roster_or_404(roster_id)
@@ -165,10 +182,80 @@ def build(ctx: Ctx):
             if not roster["checks"]:
                 raise conflict(f"Roster {roster_id} has no saved check. Nothing was changed. Use save_roster_check first, "
                                "so that the manager publishes with the breaches in view.")
+            if roster["shift_changes"] and roster["shift_changes"][-1]["checks_saved_before"] == len(roster["checks"]):
+                last = roster["shift_changes"][-1]
+                raise refuse(f"Shift {last['shift_id']} of roster {roster_id} was changed by {last['changed_by']} after the latest "
+                             "saved check, so that check is about the roster as it was", "Use save_roster_check first, so that "
+                             "the manager publishes with the breaches in view.")
             roster["status"], roster["published_by"], roster["published_at"] = "published", body.published_by, now_iso()
             roster["publish_note"] = body.note
             st.save()
         return {"applied": True, "kind": "change", "roster_id": roster_id, "status": roster["status"],
                 "published_by": roster["published_by"], "published_at": roster["published_at"]}
+
+    def as_served(breaches):
+        return [{"rule": b["rule"], "colleague_id": b["colleague_id"], "shift_id": b["shift_id"], "day": b["day"],
+                 "what_the_roster_shows": b["what"]} for b in breaches]
+
+    @reg(app, "post", "/rosters/{roster_id}/shifts/{shift_id}", "record_shift_change", "Change the times of one shift (change)",
+         "Change the start, the end or the break of one shift of a draft roster. This is a change, made by the manager who "
+         "owns the roster: the system holds no list of staff, so it keeps the name as it is given. The day and the colleague "
+         "stay as they are. Send start, end and break_minutes as they are to be, also those that stay the same, with reason "
+         "and changed_by. The whole roster is then measured against rules WT-1 to WT-8 and SR-1 to SR-3 of "
+         "get_working_time_rules. The old times are kept under shift_changes, and the hours of the shift and of the "
+         "colleague are worked out again. The answer gives the shift, the colleague, breaches_cleared, breaches_left and "
+         "what to do next: a check saved before the change is about the roster as it was, so a new one is saved before the "
+         "roster is published. Refused with 404 for an unknown roster or shift. Refused with 409: a roster that is "
+         "published; times and a break that are the ones the shift has; and a change that makes a breach that was not "
+         "there or takes one further past its limit, with the rule and the figure. A longer shift whose break is still too "
+         "short is further past WT-4. A figure exactly on a limit keeps the rule. Refused with 422: a start or an end that is "
+         "not a time on the hour or the half hour, an end that is not after the start, and a break that is not shorter than the shift.")
+    def record_shift_change(body: ShiftChange, roster_id: str = roster_p,
+                            shift_id: str = Path(..., description="Shift id, for example SH-R014-39. get_draft_roster gives them.")):
+        with st.lock:
+            roster = roster_or_404(roster_id)
+            shift = next((s for s in roster["shifts"] if s["shift_id"] == shift_id), None)
+            if not shift:
+                raise not_found(f"shift on roster {roster_id}", shift_id, "Use get_draft_roster to find shift ids.")
+            if roster["status"] == "published":
+                raise refuse(f"Roster {roster_id} is already published, by {roster['published_by']}, so its shifts stay as they are")
+            for field, text in (("start", body.start), ("end", body.end)):
+                if not HALF_HOUR.fullmatch(text):
+                    raise does_not_fit(f"{field} {as_given(text)} is not a time on the hour or the half hour. Write it as HH:MM, from 00:00 to 23:30")
+            length = minutes(body.end) - minutes(body.start)
+            if length <= 0:
+                raise does_not_fit(f"The end, {body.end}, is not after the start, {body.start}. A shift ends on the day it starts")
+            if body.break_minutes >= length:
+                raise does_not_fit(f"A break of {body.break_minutes} minutes is not shorter than the shift of {length} minutes")
+            was = {k: shift[k] for k in ("start", "end", "break_minutes")}
+            to = {"start": body.start, "end": body.end, "break_minutes": body.break_minutes}
+            if was == to:
+                raise refuse(f"Shift {shift_id} already runs from {body.start} to {body.end} with a break of {body.break_minutes} "
+                             "minutes, so nothing would change")
+            after = copy.deepcopy({k: roster[k] for k in ("colleagues", "shifts", "opens", "closes")})
+            changed = next(s for s in after["shifts"] if s["shift_id"] == shift_id)
+            changed.update(to, hours=round(length / 60, 2))
+            person = next(c for c in after["colleagues"] if c["colleague_id"] == shift["colleague_id"])
+            person["rostered_hours"] = round(sum(s["hours"] for s in after["shifts"] if s["colleague_id"] == person["colleague_id"]), 2)
+            before, left = measure_breaches(roster), measure_breaches(after)
+            made = [b for b in left if not any(goes_no_further(b, x) for x in before)]
+            if made:
+                rules = {r["rule"]: r["text"] for r in RULES["rules"]}
+                raise refuse(f"With shift {shift_id} from {body.start} to {body.end} and a break of {body.break_minutes} minutes, the "
+                             f"roster would break the {RULES['document']}, version {RULES['version']}: " + " ".join(
+                                 f"{b['rule']}{' on ' + b['day'] if b['day'] else ''}{' for ' + b['colleague_id'] if b['colleague_id'] else ''}, "
+                                 f"{b['what']}. {rules[b['rule']]}" for b in made), "Choose times that keep every rule.")
+            after["shifts"].sort(key=lambda s: (s["date"], s["start"], s["colleague_id"]))
+            roster["shifts"], roster["colleagues"] = after["shifts"], after["colleagues"]
+            entry = {"shift_id": shift_id, "colleague_id": shift["colleague_id"], "day": shift["day"], "was": was, "changed_to": to,
+                     **who_and_when(st, "changed", body.changed_by, reason=body.reason, note=body.note),
+                     "checks_saved_before": len(roster["checks"])}
+            roster["shift_changes"].append(entry)
+            st.save()
+        cleared = [x for x in before if not any(goes_no_further(b, x) for b in left)]
+        return applied("changed", roster_id=roster_id, shift=changed, colleague=person, shift_change=entry,
+                       breaches_cleared=as_served(cleared), breaches_left=as_served(left),
+                       next_step="Save a new roster check with save_roster_check. A check saved before this change is about the "
+                                 "roster as it was, and the roster is not published on it.")
 
     return app

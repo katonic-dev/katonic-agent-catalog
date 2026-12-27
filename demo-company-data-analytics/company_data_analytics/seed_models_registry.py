@@ -1,10 +1,11 @@
-"""Seed of the registry part of the model registry system: the registry entries DTRG-1 to DTRG-6 (one for each model
+"""Seed of the registry part of the model registry system: the registry entries DTRG-1 to DTRG-9 (one for each model
 version, with its owner, intended use, limits, training data set, evaluation segments and when its model record was
-signed), the training data sets DTDS-1 to DTDS-4, the evaluation results DTEV-*, the validations DTVA-* and the
+signed), the training data sets DTDS-1 to DTDS-6, the evaluation results DTEV-*, the validations DTVA-* and the
 deployments DTDP-*.
 
 These are shared records: Model Record Draft, Model Registry Gap Review and Training Data Datasheet each read them
-through their own requests. A field the registry lacks is None.
+through their own requests. A field the registry lacks is None. DTRG-7 to DTRG-9 are deployed
+nowhere: sign_model_record is tried on them.
 """
 
 from __future__ import annotations
@@ -29,10 +30,19 @@ ENTRIES = [
      "Not for sites with fewer than 13 weeks of stock history.", "DTDS-4", ["Northgate", "Riverside"], 70),
     ("DTRG-5", "DTM-2", "v1", "EMP-3736",
      "Score each open order for the risk that it is delivered late, for the dispatch team.",
-     "Not for orders shipped by a carrier it was not trained on.", "DTDS-2", ["key account", "online"], 300),
+     "Not for orders shipped by a carrier it was not trained on.", "DTDS-5", ["key account", "online"], 300),
     ("DTRG-6", "DTM-3", "v2", "EMP-3730",
      "Estimate how long a service visit will take, for the visit schedulers.",
      "Not for visits under a contract type it was not trained on.", "DTDS-3", ["North", "South"], 20),
+    ("DTRG-7", "DTM-1", "v5", "EMP-3730",
+     "Forecast weekly demand by product and site, for the replenishment planners.",
+     "Not for products with fewer than 6 weeks of sales.", "DTDS-1", ["Northgate", "Riverside"], None),
+    ("DTRG-8", "DTM-2", "v3", "EMP-3736",
+     "Score each open order for the risk that it is delivered late, for the dispatch team.",
+     None, "DTDS-6", ["online"], None),
+    ("DTRG-9", "DTM-4", "v4", "EMP-3736",
+     "Flag products at risk of running out at a site within 7 days, for the stock controllers.",
+     "Not for sites with fewer than 13 weeks of stock history.", "DTDS-1", ["Northgate", "Eastfield"], None),
 ]
 # training data set, name, owner, tables, columns, from and to days back, rows, how collected, known gaps,
 # permitted uses (None where the records are silent)
@@ -52,6 +62,13 @@ SETS = [
     ("DTDS-4", "Stock cover history", "EMP-3033", ["DTT-18"], ["Day", "ProductCode", "Site", "DaysOfCover"],
      600, 75, 220500, "Built nightly from the stock movements by DTP-3.", "None known.",
      "Stock-out risk scoring for the stock controllers."),
+    ("DTDS-5", "Delivered orders of the first late delivery model", "EMP-3350", ["DTT-11", "DTT-13"],
+     ["OrderId", "OrderDate", "Channel", "CustomerId", "Region"], 1060, 330, 366000,
+     "Loaded from the order system by DTP-1 and joined to the customer records loaded by DTP-5.",
+     "It holds no trade orders.", "Late delivery risk scoring."),
+    ("DTDS-6", "Delivered orders without customer details", "EMP-3350", ["DTT-11"],
+     ["OrderId", "OrderDate", "Region", "Channel"], 700, 60, 431000,
+     "Loaded from the order system by DTP-1.", "None known.", "Late delivery risk scoring."),
 ]
 # evaluation: entry, segment, measure, value, rows
 EVALUATIONS = [
@@ -64,6 +81,10 @@ EVALUATIONS = [
     ("DTEV-7", "DTRG-3", "South", "mean absolute error in minutes", 14.8, 1700),
     ("DTEV-8", "DTRG-4", "Northgate", "area under the curve", 0.85, 30100),
     ("DTEV-9", "DTRG-4", "Riverside", "area under the curve", 0.83, 28400),
+    ("DTEV-10", "DTRG-7", "Northgate", "mean absolute percentage error", 8.1, 5300),
+    ("DTEV-11", "DTRG-7", "Riverside", "mean absolute percentage error", 8.8, 4900),
+    ("DTEV-12", "DTRG-8", "online", "area under the curve", 0.81, 151000),
+    ("DTEV-13", "DTRG-9", "Northgate", "area under the curve", 0.86, 31200),
 ]
 # validation: entry, by, days back
 VALIDATIONS = [("DTVA-1", "DTRG-1", "EMP-3729", 85), ("DTVA-2", "DTRG-2", "EMP-3729", 110),

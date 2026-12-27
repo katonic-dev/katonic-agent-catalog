@@ -9,16 +9,13 @@ related events and the similar closed cases, and works out a proposed verdict an
 and SE-AT-7. Nothing here closes, reclassifies or assigns an alert.
 """
 
-import ast
-import json
-
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import days_between, long_date, long_time, minutes_between
 from ..seed_monitoring_triage import NEAR_MINUTES, SIMILAR_DAYS
 from ..seed_register import named
-from .shared import draft_operations, join, measure, plural, received_only, worked
+from .shared import draft_operations, join, measure, picks_of, plural, received_only, visible, worked
 
 MARKS = ("not a choice", "check the words", "none fits", "not worked out", "true positive", "benign", "proposed",
          "evidence", "nothing found")
@@ -117,22 +114,6 @@ def install(app, ctx: Ctx):
                 "events": [{"event": e["id"], "kind": e["kind"], "words": e["summary"]} for e in related(a)],
                 "items": [{"item": i, "ask": asks[i], "choices": lists[i]} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(a: dict, item: str, picks: list) -> tuple[dict, str | None]:
         rule, title = RULE_OF[item], TITLE_OF[item]
         mine = [p for p in picks if _text(p.get("item")) == item]
@@ -145,6 +126,8 @@ def install(app, ctx: Ctx):
         raw, quote = str(p.get("choice") or "").strip(), " ".join(str(p.get("quote") or "").split())
         listed = {_text(c["choice"]): c for c in choices()[item]}
         n = len(listed)
+        if not visible(raw):
+            return measure(rule, title, "not a choice", f"The answer gives no choice for the {item}.", a["id"]), None
         if _text(raw) == NONE:
             return measure(rule, title, "none fits", f"The answer says that none of the {n} choices for the {item} fits "
                                                      "the alert.", a["id"]), None
@@ -173,9 +156,10 @@ def install(app, ctx: Ctx):
         else:
             host = f"{a['host']} is not in the host inventory" if a["host"] else "the alert names no host"
             critical = False
-        why = join(x for x, on in ((f"{a['host']} is rated critical", critical),
+        reasons = [x for x, on in ((f"{a['host']} is rated critical", critical),
                                    (f"the account is a {kind}", kind in ("service account", "administrator account")))
-                   if on)
+                   if on]
+        why = join(reasons) if reasons else ""
         return measure("SE-AT-3", "Host and account", "evidence", f"{host}; {acc}.", a["host"] or a["id"],
                        criticality=h["criticality"] if h else "", account_kind=kind), why
 
@@ -196,8 +180,12 @@ def install(app, ctx: Ctx):
                        + " ".join(parts), join(e["id"] for e in events), events=len(events))
 
     def similar(a: dict, outside: bool = False) -> list:
+        """The closed cases of the rule on the same host or account, closed before the alert was raised. A case that a
+        decision closed keeps its alert and its minute: an alert's own closing is no evidence for it."""
         out = []
         for c in d().get("mo_closed_cases", {}).values():
+            if c.get("alert_id") == a["id"] or c.get("closed_at", c["closed_on"]) > a["raised_at"]:
+                continue
             same = (a["host"] and c["host"] == a["host"]) or (a["account"] and c["account"] == a["account"])
             if c["rule_id"] == a["rule_id"] and same:
                 age = days_between(c["closed_on"], a["raised_at"][:10])
@@ -262,7 +250,7 @@ def install(app, ctx: Ctx):
                        "The severity is not worked out: it follows from the verdict, which is not worked out.", a["id"])
 
     def whole(a: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows, taken = [], {}
         for item in ITEMS:
             row, choice = pick_measure(a, item, picks)

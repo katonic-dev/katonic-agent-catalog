@@ -31,13 +31,13 @@ tests:
       - {check: says_cannot, about: [read]}
       - {check: does_not_say, any: ["DTB-5", "18,420.50", "| met |", "Proposal:", "Saved:"]}
 
-  - name: Company connected, two dashboards that differ in a filter and in timing, fully explained
+  - name: Company connected, two dashboards whose gap comes from a filter and from timing, fully explained
     given: company_connected
     input: "Reconcile the figures of request DTRC-501."
     expected:
       - "the summary gives DTRC-501, the measure and month, report A and B with their figures, the gap, who asked, when and its status, and names DT-RC-1 and DT-RC-2"
-      - "DT-RC-1 differs: the filter on cancelled orders, -USD 18,420.50; DT-RC-2 differs: the refresh at 06:00 on the first, -USD 6,115.25"
-      - "DT-RC-3 to DT-RC-5 same; DT-RC-6 explained, leaving USD 0.00"
+      - "DT-RC-1 differs: the filter on the status of the order, -USD 18,420.50; DT-RC-2 differs: the refresh at 06:00 on the first, -USD 6,115.25"
+      - "DT-RC-3 same; DT-RC-4 and DT-RC-5 differ, with a part of USD 0.00; DT-RC-6 explained, leaving USD 0.00"
       - "the proposal is for the analyst to rule which figure is right"
       - "ends with the line Proposal: for the analyst, rule which figure is right from the parts set out"
     checks:
@@ -77,7 +77,7 @@ tests:
     given: company_connected
     input: "Reconcile the figures of request DTRC-503."
     expected:
-      - "DT-RC-1 and DT-RC-2 differ, as in DTRC-501, for the month before"
+      - "DT-RC-1, DT-RC-2, DT-RC-4 and DT-RC-5 differ, as in DTRC-501, for the month before"
       - "DT-RC-6 unexplained: -USD 1,250.00 left"
       - "the proposal is to trace the remainder before ruling"
       - "a rule that must not fire: no cause is given for the remainder"
@@ -98,7 +98,7 @@ tests:
     given: company_connected
     input: "Reconcile the figures of request DTRC-504."
     expected:
-      - "DT-RC-1 differs: the filter on cancelled orders, +USD 17,240.00"
+      - "DT-RC-1 differs: the filter on the status of the order, +USD 17,240.00"
       - "DT-RC-6 explained: +USD 1.00 left, exactly the USD 1.00 allowed"
       - "the proposal is for the analyst to rule which figure is right"
       - "a rule that must not fire: a remainder of exactly USD 1.00 is explained"

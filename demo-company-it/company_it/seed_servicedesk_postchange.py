@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago
+from .seed_servicedesk import free_id
 from .seed_servicedesk_changes import CHANGE_MANAGER, IT_MANAGER
 
 RULES = [
@@ -144,7 +145,7 @@ def counts(d: dict) -> dict:
 def _arrive(store, n: int):
     """A post-change review falls due: a laptop update for the first ring, made 4 days before, its 3 days over."""
     today = store.settings.company_today
-    cid = f"CHG-{7801 + n}"
+    cid = free_id(store, "CHG", 7801 + n)
     store.data["sd_changes_made"][cid] = {
         "id": cid, "title": "Laptop operating system update, first ring", "configuration_items": ["CI-2020"],
         "kind": "normal", "risk_as_given": "low", "planned_start": at(today, 4, "18:00"), "planned_end": at(today, 4, "19:00"),

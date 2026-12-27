@@ -15,7 +15,7 @@ MARKS = ("on track", "credits short", "deadlines due", "none due", "hold", "no h
          "cannot tell")
 PROPOSALS = ("for the advisor, a record to confirm", "for the advisor, the brief ready")
 DRAFTS = {"brief_drafts": "advising_briefs"}
-DECIDED = ("approved", "refused", "withdrawn", "closed")
+DECIDED = ("approved", "granted", "refused", "withdrawn", "closed")
 
 
 def install(app, ctx: Ctx):
@@ -35,6 +35,16 @@ def install(app, ctx: Ctx):
     def m(rid, standing, sentence, source):
         return measure(rid, d()["rc_advising_rules"][rid]["title"], standing, sentence, source)
 
+    def extended(sid: str, deadline: dict) -> dict:
+        """A deadline of the advising record with the new day where an extension is granted to the student on it."""
+        for r in d().get("rc_extension_requests", {}).values():
+            work = d()["rc_assessments"][r["assessment_id"]]
+            if (r["student_id"], work["course_id"], work["title"]) == (sid, deadline["module_id"], deadline["assessment"]) \
+                    and r["status"] == "granted" and r.get("decision"):
+                return {**deadline, "due_on": r["decision"]["new_deadline"], "granted_on": r["id"],
+                        "extended": f"extended from {long_date(deadline['due_on'])} on {r['id']}, "}
+        return deadline
+
     def whole(a: dict) -> dict:
         sid = a["student_id"]
         stu = student_of(d(), sid) or {}
@@ -53,13 +63,15 @@ def install(app, ctx: Ctx):
             one = m("ADB-1", "on track", f"{e} credits earned, exactly the {x} expected, which is on track.", src)
         else:
             one = m("ADB-1", "on track", f"{e} credits earned against {x} expected.", src)
-        due = [dl for dl in rec["deadlines"] if 0 <= days_between(a["on"], dl["due_on"]) <= DEADLINE_DAYS]
+        due = [dl for dl in (extended(sid, x) for x in rec["deadlines"])
+               if 0 <= days_between(a["on"], dl["due_on"]) <= DEADLINE_DAYS]
         if due:
             two = m("ADB-2", "deadlines due", "; ".join(
-                f"{dl['assessment']} ({dl['module_id']}) due {long_date(dl['due_on'])}, "
+                f"{dl['assessment']} ({dl['module_id']}) due {long_date(dl['due_on'])}, {dl.get('extended', '')}"
                 f"{plural(days_between(a['on'], dl['due_on']), 'day')} after the appointment" for dl in due) +
                 (f"; the {DEADLINE_DAYS}th day is included" if any(days_between(a["on"], dl["due_on"]) == DEADLINE_DAYS
-                                                                   for dl in due) else "") + ".", src)
+                                                                   for dl in due) else "") + ".",
+                    ", ".join([src] + [dl["granted_on"] for dl in due if "granted_on" in dl]))
         else:
             two = m("ADB-2", "none due", f"No assessment deadline falls within {DEADLINE_DAYS} days of the "
                                          "appointment.", src)
@@ -105,7 +117,8 @@ def install(app, ctx: Ctx):
          "order, each with a standing in the words of the marks (on track, credits short or cannot tell for ADB-1; "
          "deadlines due or none due for ADB-2; hold or no hold for ADB-3; requests open or none open for ADB-4), a "
          "sentence with every credit, day and request, and a source. A deadline on the 14th day after the appointment is "
-         "within it. No section rates the student. The read changes nothing. An id the system does not hold answers 404 "
+         "within it. A deadline extended by a granted request is given with its new day, the day it is extended from and "
+         "the request. No section rates the student. The read changes nothing. An id the system does not hold answers 404 "
          "with the id written out.")
     def get_advising_review(appointment_id: str = ada_p):
         return whole(ada_or_404(appointment_id))

@@ -20,7 +20,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, not_found, reg
-from .onboarding_reads import _days, _written, _years
+from .onboarding_reads import _days, _from_bank_date, _written, _years
 
 WHATS = ("date of birth", "date of issue", "date of expiry", "document date")
 HOME_COUNTRY = "Meridia"
@@ -161,7 +161,7 @@ def register(app, ctx: Ctx) -> None:
          "gives the activity: the average credits of the last three full months against the monthly credits on file, "
          "how many times that is and whether it is more than the 3 times of the bank's rule. Each item has a plain "
          "sentence. Sums only: it judges nothing else, decides nothing and saves nothing. A document that is not the "
-         "review's, a kind of date off the list or a date that is not a date is refused with 422. A review id the "
+         "review's, a kind of date off the list, a date that is not a date or a date of birth after the bank's date is refused with 422. A review id the "
          "system does not hold answers 404.")
     def work_out_review_figures(body: ReviewDates, review_id: str = rev_p):
         r = review(review_id)
@@ -183,6 +183,9 @@ def register(app, ctx: Ctx) -> None:
                 faults.append(f"{x.date} is not a date as YYYY-MM-DD")
                 continue
             days = (today - when).days
+            if what == "date of birth" and days < 0:
+                faults.append(f"the date of birth {x.date} on {did} is after the bank date {today.isoformat()}")
+                continue
             item = {"document_id": did, "what": what, "date": when.isoformat(), "days_before_the_bank_date": days}
             shown, bank = _written(when.isoformat()), _written(today.isoformat())
             if what == "date of expiry":
@@ -193,17 +196,17 @@ def register(app, ctx: Ctx) -> None:
                 item["age_days"] = days
                 if docs[did]["doc_type"] == "proof_of_address":
                     item["within_the_rule"] = 0 <= days <= limit
-                    item["sentence"] = (f"{did} is dated {shown}, {_days(days)} before the bank date {bank}, "
+                    item["sentence"] = (f"{did} is dated {shown}, {_from_bank_date(days, bank)}, "
                                         + (f"within the {limit} days the bank allows for a proof of address."
                                            if item["within_the_rule"] else
                                            f"outside the {limit} days the bank allows for a proof of address."))
                 else:
-                    item["sentence"] = f"{did} is dated {shown}, {_days(days)} before the bank date {bank}."
+                    item["sentence"] = f"{did} is dated {shown}, {_from_bank_date(days, bank)}."
             elif what == "date of birth":
                 item["age_years"] = _years(when, today)
                 item["sentence"] = f"The date of birth {shown} on {did} gives an age of {item['age_years']} years at the bank date {bank}."
             else:
-                item["sentence"] = f"{did} was issued on {shown}, {_days(days)} before the bank date {bank}."
+                item["sentence"] = f"{did} was issued on {shown}, {_from_bank_date(days, bank)}."
             out.append(item)
         if faults:
             raise HTTPException(422, "The figures were not worked out: " + "; ".join(faults) + ". Nothing was saved.")

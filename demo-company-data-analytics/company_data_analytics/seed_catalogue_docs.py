@@ -1,11 +1,12 @@
 """Seed of the documentation part of the data catalogue: the documentation rules DT-TD-1 to DT-TD-4, the business
-glossary DTG-1 to DTG-8, the column dictionary, and the documentation requests DTDR-401 to DTDR-404, each for one table, with its transformation
+glossary DTG-1 to DTG-8, the column dictionary, and the documentation requests DTDR-401 to DTDR-405, each for one table, with its transformation
 code, the queries of its query log, a sample of its rows, the grains it could have and the description the catalogue
 holds now (None where it holds none).
 
 Table Documentation Draft reads a queued table with the glossary and its grains as closed lists, has a model pick the
 business term and the grain from the words of the code and the queries, and reads it again with the picks measured:
 the grain checked against the sample, and every column described from the column dictionary.
+DTDR-405 is the request a named member of staff publishes from (systems/catalogue_decisions.py).
 """
 
 from __future__ import annotations
@@ -25,7 +26,8 @@ RULES = [
      "description would replace."),
 ]
 WORDS_RULE = ("A pick is proposed only when it is on its list and the words it rests on stand in the transformation "
-              "code or the queries, word for word.")
+              "code or the queries, word for word. The "
+              "words count as whole words, with three letters or figures or more.")
 
 # term, name, meaning
 GLOSSARY = [
@@ -55,7 +57,7 @@ DICTIONARY = {
     "TechnicianId": "The technician who made the visit, by their staff number.",
     "ArrivedAt": "When the technician arrived on site.",
     "FinishedAt": "When the technician left the site, after ArrivedAt.",
-    "Outcome": "How the visit ended: fixed, part ordered or follow-up booked.",
+    "Outcome": "How the visit ended: fixed, second visit, parts ordered or no access.",
 }
 
 STATUS = "queued for documentation"
@@ -68,10 +70,10 @@ DOCS = [
      ["SELECT Region, SUM(Revenue) FROM sales.DailyRevenue WHERE Day >= '{m0}-01' GROUP BY Region",
       "SELECT Day, SUM(Orders) FROM sales.DailyRevenue GROUP BY Day ORDER BY Day"],
      ["one row per Day", "one row per Day and Region", "one row per Day, Region and Channel"],
-     [{"Day": "{d3}", "Region": "North", "Channel": "online", "Revenue": 11406.0, "Orders": 71},
-      {"Day": "{d3}", "Region": "North", "Channel": "trade", "Revenue": 7604.0, "Orders": 12},
-      {"Day": "{d3}", "Region": "South", "Channel": "online", "Revenue": 9887.0, "Orders": 62},
-      {"Day": "{d2}", "Region": "North", "Channel": "online", "Revenue": 9695.0, "Orders": 61}],
+     [{"Day": "{d3}", "Region": "North", "Channel": "online", "Revenue": 11406.0, "Orders": 152},
+      {"Day": "{d3}", "Region": "North", "Channel": "trade", "Revenue": 7604.0, "Orders": 27},
+      {"Day": "{d3}", "Region": "South", "Channel": "online", "Revenue": 9887.0, "Orders": 132},
+      {"Day": "{d2}", "Region": "North", "Channel": "online", "Revenue": 9695.0, "Orders": 129}],
      None, None),
     ("DTDR-402", "DTT-21", 3,
      "-- Sales target of each region for the month, loaded by hand from the planning workbook.\n"
@@ -102,10 +104,23 @@ DOCS = [
      [{"VisitId": 51201, "ContractId": "SC-114", "TechnicianId": "EMP-3101", "ArrivedAt": "{d4}T09:10",
        "FinishedAt": "{d4}T10:05", "Outcome": "fixed"},
       {"VisitId": 51202, "ContractId": "SC-114", "TechnicianId": "EMP-3205", "ArrivedAt": "{d4}T11:30",
-       "FinishedAt": "{d4}T12:40", "Outcome": "part ordered"},
+       "FinishedAt": "{d4}T12:40", "Outcome": "parts ordered"},
       {"VisitId": 51203, "ContractId": "SC-127", "TechnicianId": "EMP-3101", "ArrivedAt": "{d3}T08:45",
        "FinishedAt": "{d3}T09:20", "Outcome": "fixed"}],
      "Visits.", 400),
+    ("DTDR-405", "DTT-25", 1,
+     "-- One row per callback asked for on the support line, built every night.\n"
+     "SELECT CallbackId, ContactName, ContactPhone, RequestedDate, Region FROM upload.CallbackList",
+     ["SELECT Region, COUNT(CallbackId) FROM support.CallbackRequests GROUP BY Region",
+      "SELECT ContactName FROM support.CallbackRequests -- the customer to call"],
+     ["one row per CallbackId", "one row per Region"],
+     [{"CallbackId": 71001, "ContactName": "Tegen Rosewarne", "ContactPhone": "01632 960701", "RequestedDate": "{d2}",
+       "Region": "North"},
+      {"CallbackId": 71002, "ContactName": "Piran Hocking", "ContactPhone": "01632 960702", "RequestedDate": "{d2}",
+       "Region": "East"},
+      {"CallbackId": 71003, "ContactName": "Loveday Skewes", "ContactPhone": "01632 960703", "RequestedDate": "{d1}",
+       "Region": "North"}],
+     None, None),
 ]
 
 
@@ -141,11 +156,13 @@ def counts(d: dict) -> dict:
 
 
 def _arrive(store, n: int):
-    """A new documentation request for DTT-14, a copy of DTDR-401."""
+    """A new documentation request for DTT-14, a copy of DTDR-401 with the description the catalogue holds now."""
     rid = f"DTDR-{901 + n}"
-    source = store.data["ca_doc_requests"]["DTDR-401"]
-    store.data["ca_doc_requests"][rid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")}, "id": rid,
-                                          "queued_at": at(store.settings.company_today, 0, "08:00")}
+    source = build(store.settings.company_today)["ca_doc_requests"]["DTDR-401"]  # as at the start, undecided
+    table = store.data["ca_tables"][source["table_id"]]
+    store.data["ca_doc_requests"][rid] = {**source, "id": rid,
+                                          "queued_at": at(store.settings.company_today, 0, "08:00"),
+                                          **{k: table[k] for k in ("description", "described_on") if table.get(k)}}
     return rid, f"A documentation request, {rid}, was queued for DTT-14 sales.DailyRevenue. It awaits its steward."
 
 

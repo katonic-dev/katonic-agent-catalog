@@ -12,6 +12,7 @@ from fastapi import HTTPException, Path
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..named import Name
 from ..seed_common import long_date, long_time, minutes_between, working_days_after, days_between
 from ..seed_compliance import MAJOR_LINES, MAJOR_MINUTES, REPORT_HOURS
 from .compliance_common import DRAFT_NOTE, clean_proposal, days_from, days_words, n_of, one_decimal, percent
@@ -56,7 +57,7 @@ class ReturnDraft(ForgivingModel):
 
 
 class Submission(ForgivingModel):
-    submitted_by: str = Field(..., min_length=1, description="The name of the compliance officer who checked and submitted the return. "
+    submitted_by: Name = Field(..., min_length=1, description="The name of the compliance officer who checked and submitted the return. "
                                                              "Required. Never an agent.")
     draft_version: int = Field(..., ge=1, description="The version of the saved draft that is submitted, as the save returned it.")
 

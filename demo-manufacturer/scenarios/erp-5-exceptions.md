@@ -21,3 +21,21 @@ Table heading `Draft planning exception review. For the production planner. No o
 | MPR-7705 | an order due on the company date is not past due; two messages on one item | 2 rows. message PEX-7752 (SY-2) pull in: PEX-7752 reschedule in POR-6319, 20 of ITM-2465 Name plate, CP-65, from 8 Dec 2026 to 2 Dec 2026: stands, due 8 Dec 2026; 12 on hand, 8 allocated; other open orders: POR-6318 15 due 30 Nov 2026. | for the production planner, actions to confirm |
 | MPR-7706 | a run with no exception message | 1 rows. Every row none | for the production planner, nothing left to act on |
 | MPR-7799 | not held | `get_exception_review` answers 404: "No planning run with id MPR-7799. The ERP holds no planning run with that id. Nothing else was looked up and nothing was saved." | nothing saved |
+
+#### The action on a message
+
+One change, given to no agent of the pack. `act_on_exception_message` does what a message asks in the name of the planner of the run: `action` (pull in, push out, cancel, new due day), `acted_by`, and `new_due` for a past due order only. The purchase order is moved or cancelled, the action is kept on the message as `action_taken`, and the review of the run then reads the message as settled.
+
+| Case | Change | Right answer |
+|---|---|---|
+| PEX-7711 | pull in, by EMP-401 | POR-6311 is moved from 10 Dec 2026 to 4 Dec 2026 |
+| PEX-7711 | pull in, by EMP-402 | refused (DR-1): the run is of EMP-401 at the other plant |
+| PEX-7711 | push out; pull in with a day in `new_due` | refused (DR-13): the message asks for pull in; it gives its own day |
+| PEX-7712 | push out, by EMP-401 | POR-6312 is moved from 3 Dec 2026 to 15 Dec 2026 |
+| PEX-7721 | cancel, by EMP-402 | POR-6313 is cancelled |
+| PEX-7722 | the due day 4 Dec 2026, by EMP-402 | POR-6314 is moved from 26 Nov 2026; the company date 30 Nov 2026 is accepted too |
+| PEX-7722 | the due day 29 Nov 2026, or none | refused (DR-13): before the company date; no day given |
+| PEX-7731, PEX-7732, PEX-7751 | the action of their kind, by EMP-401 | refused (DR-13): moved already, cancelled already, and due on the company date |
+| PEX-7741, PEX-7742 | the action of their kind, by EMP-402 | refused (DR-13): no order POR-6399 and no stock record for ITM-2466, so the message cannot be told |
+| PEX-7752 | pull in, by EMP-401 | POR-6319 is moved from 8 Dec 2026 to 2 Dec 2026 |
+| any of them | a second action | refused (DR-2) |

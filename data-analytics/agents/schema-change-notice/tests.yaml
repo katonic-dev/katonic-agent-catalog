@@ -35,7 +35,7 @@ tests:
     given: company_connected
     input: "Draft change notice DTCN-701."
     expected:
-      - "the summary gives DTCN-701, the schema change DTS-605, the table, the change, the day it takes effect, the change owner, one consumer that breaks, one unaffected and its status, and names DTB-1"
+      - "the summary gives DTCN-701, the schema change DTS-605, the table, the change, the day it takes effect, the change owner, one consumer that breaks, two unaffected and its status, and names DTB-1"
       - "DTS-605 change: rename the column Orders to OrderCount"
       - "DTB-1 must migrate, its owner told"
       - "Migration on file: read OrderCount in place of Orders"

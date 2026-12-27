@@ -34,6 +34,22 @@ def _refused() -> tuple:
              "01:31 the run ended with status failed"])
 
 
+def _cover_built() -> tuple:
+    """The steps and the log of a run of the stock movements load that builds the stock cover table too."""
+    return (_ok("extract", "load", "build stock cover"),
+            ["05:00 extract started", "05:03 load wrote 1210 rows to ops.StockMovements",
+             "05:04 build stock cover replaced the rows of ops.StockCover",
+             "05:04 the run ended with status succeeded; its lock on ops.StockCover was not released"])
+
+
+def _cover_skipped(hour: str, rows: int) -> tuple:
+    """The same of a run that loads the movements and leaves the stock cover table as it was."""
+    return (_ok("extract", "load") + [("build stock cover", "skipped", None, None)],
+            [f"{hour}:00 extract started", f"{hour}:03 load wrote {rows} rows to ops.StockMovements",
+             f"{hour}:04 build stock cover skipped: the lock of the 05:00 run is still on ops.StockCover",
+             f"{hour}:04 the run ended with status succeeded"])
+
+
 # run, pipeline, days back, clock, status, rows loaded, steps as (name, status, kind of error, error), log lines
 RUNS = [
     # Order lines load, every hour, on the company date
@@ -50,10 +66,10 @@ RUNS = [
     ("DTR-114", "DTP-2", 1, "02:00", "succeeded", 18604, [], []),
     ("DTR-115", "DTP-2", 0, "02:00", "succeeded", 18590, [], []),
     # Stock movements load, every hour
-    ("DTR-121", "DTP-3", 0, "05:00", "succeeded", 1210, [], []),
-    ("DTR-122", "DTP-3", 0, "06:00", "succeeded", 1188, [], []),
-    ("DTR-123", "DTP-3", 0, "07:00", "succeeded", 1243, [], []),
-    ("DTR-124", "DTP-3", 0, "08:00", "succeeded", 1197, [], []),
+    ("DTR-121", "DTP-3", 0, "05:00", "succeeded", 1210, *_cover_built()),
+    ("DTR-122", "DTP-3", 0, "06:00", "succeeded", 1188, *_cover_skipped("06", 1188)),
+    ("DTR-123", "DTP-3", 0, "07:00", "succeeded", 1243, *_cover_skipped("07", 1243)),
+    ("DTR-124", "DTP-3", 0, "08:00", "succeeded", 1197, *_cover_skipped("08", 1197)),
     # Service visits load, every night
     ("DTR-131", "DTP-4", 3, "02:00", "succeeded", 212, [], []),
     ("DTR-132", "DTP-4", 2, "02:00", "succeeded", 198, [], []),

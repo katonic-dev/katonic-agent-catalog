@@ -46,7 +46,7 @@ STARTER_REQUIRED = ["set", "noun", "plural", "id_prefix", "fields", "rows"]
 # The files of the frame outside the package's own modules, as paths in demo-company-it.
 COPIES = [
     "main.py", "Dockerfile", "pytest.ini", "requirements.txt", "requirements-dev.txt",
-    "company_it/systems/__init__.py", "company_it/systems/shared.py",
+    "company_it/systems/__init__.py", "company_it/systems/shared.py", "company_it/systems/decisions.py",
     "tests/conftest.py", "tests/test_api.py", "tests/test_mcp.py", "tests/test_security.py", "tests/test_scenarios_page.py",
     "tests/test_agent_folders.py", "tests/test_workflow_steps.py", "tests/scenario_cases.py", "tests/test_one_company.py",
     "tools/make_workflow_files.py", "tools/join_scenarios.py", "tools/make_readme.py", "tools/make_cluster_page.py",
@@ -276,8 +276,12 @@ def edits(rel: str, text: str, c: dict) -> str:
                     "- Every service of the company takes the same date setting, `COMPANY_TODAY`, so a date in one is the "
                     "same day in the others.", rel)
         text = swap(text, "every rule id starts with `IT-`", f"every rule id starts with `{c['rule_prefix']}-`", rel)
-        text = swap(text, "There is no operation that resets a password, grants or removes access, unlocks an account, closes "
-                          "a ticket, approves a change, buys, wipes or deletes anything.",
+        text = swap(text, "No agent grants, closes, approves, buys or publishes. A named member of staff does, with an "
+                          "operation marked (change). No operation resets a password, unlocks an account or wipes a device. "
+                          "A change names the member of staff by employee id in `decided_by` and, where it rests on an "
+                          "agent's draft, the draft's version in `draft_version`. A draft is kept as it was sent, right or "
+                          "wrong; the change compares it with the records as they stand and is refused where the two "
+                          "differ. A refusal gives the reason and ends by saying that nothing was done.",
                     f"There is no operation that {c['never']}.", rel)
         text = swap(text, "http://localhost:8080/identity/accounts/USR-3018", f"http://localhost:8080{c['get_path']}", rel)
         text = swap(text, "http://localhost:8080/servicedesk/services", f"http://localhost:8080{c['list_path']}", rel)

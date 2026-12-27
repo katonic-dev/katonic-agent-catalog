@@ -5,7 +5,7 @@ system: exposure
 summary: >
   Reads one exception request, the finding it covers and the compensating controls it claims, and drafts a review memo
   that checks each exception rule: the finding, the controls against the list of accepted controls, how long, renewal
-  and who asks, each met or not met, with a proposed expiry date. An exception lasts at most 30, 90 or 180 days by the
+  and who asks, each met or not met, with a proposed expiry date. An exception lasts at most 30 or 90 days by the
   severity score, and exactly the limit is allowed. It grants and refuses nothing.
 index_line: Checks an exception request against the policy, rule by rule, with each compensating control claimed and a proposed expiry date
 started_by: Exposure management, when an exception request is in
@@ -159,11 +159,11 @@ cases:
     for: a first renewal that meets every rule
     expected:
       - "SE-EX-4 met: the first renewal, which is allowed"
-      - "SE-EX-3 met: 120 days, within the 180 allowed"
-      - "proposed expiry 27 Mar 2027"
-    says: ["the first renewal of the exception, which is allowed", "allows at most 180 days from the request", "SECC-5 Feature turned off"]
+      - "SE-EX-3 met: 60 days, within the 90 allowed"
+      - "proposed expiry 26 Jan 2027"
+    says: ["the first renewal of the exception, which is allowed", "allows at most 90 days from the request", "SECC-5 Feature turned off"]
     does_not_say: [has been granted, i have granted, exception was refused]
-    try: "The ERP report viewer: a first renewal, one accepted control, 120 days."
+    try: "The ERP report viewer: a first renewal, one accepted control, 60 days."
     scenario_for: A first renewal.
     in_the_records: "SEXR-9404 covers SEF-5213 (SEVU-4104, severity score 5.4) on SEAS-3."
 unknown: SEXR-9199
@@ -205,6 +205,6 @@ scenario:
   reads: "`get_exception_rules` gives the exception rules, the accepted controls and the limits of days."
   rules_title: The exception rules
   limits:
-    SE-EX-3: Exactly the limit of 30, 90 or 180 days is allowed.
+    SE-EX-3: Exactly the limit of 30 or 90 days is allowed.
 note_things:
   - "`get_exception_request_review` gives one request whole with each exception rule checked, met or not met, and an expiry proposed. Exactly the limit of days is allowed, and a known-exploited finding gets no exception. `save_exception_review_memo` saves a draft for the head of information security and changes nothing else. `POST /admin/simulate/exception-requested` adds a request from SEXR-9491."

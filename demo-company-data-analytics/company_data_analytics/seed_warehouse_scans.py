@@ -1,9 +1,10 @@
 """Seed of the scans part of the data warehouse: the personal data rules DT-PD-1 to DT-PD-4, the personal data
-patterns, and the field scans DTPF-401 to DTPF-403, each of a new or changed table with a few sampled values of each of
+patterns, and the field scans DTPF-401 to DTPF-404, each of a new or changed table with a few sampled values of each of
 its columns as it now stands.
 
 The classification register is the data catalogue's: a column it holds as personal is classified. Personal Data Field
-Check reads one scan with each column measured against the patterns and the register.
+Check reads one scan with each column measured against the patterns and the register. DTPF-404 is the scan a named member
+of staff decides on (systems/warehouse_decisions.py).
 """
 
 from __future__ import annotations
@@ -56,6 +57,14 @@ SCANS = [
         ("Quantity", ["12", "40", "6", "100", "24"]),
         ("MovedAt", ["{d1} 06:10", "{d1} 07:45", "{d1} 09:20", "{d2} 10:05", "{d2} 14:50"]),
     ]),
+    # ServicePhone is new to the register, and every value of it is the company's own support line
+    ("DTPF-404", "DTT-25", "changed: the column ServicePhone was added", 0, "05:55", [
+        ("CallbackId", ["71001", "71002", "71003"]),
+        ("ContactName", ["Tegen Rosewarne", "Piran Hocking", "Loveday Skewes"]),
+        ("ContactPhone", ["01632 960701", "01632 960702", "01632 960703"]),
+        ("ServicePhone", ["01632 960700", "01632 960700", "01632 960700"]),
+        ("Region", ["North", "East", "North"]),
+    ]),
 ]
 STATUS = "scanned, awaiting the privacy steward"
 STEWARD = "EMP-3731"
@@ -85,8 +94,8 @@ def counts(d: dict) -> dict:
 def _arrive(store, n: int):
     """A new field scan, a copy of DTPF-401."""
     sid = f"DTPF-{901 + n}"
-    source = store.data["wh_field_scans"]["DTPF-401"]
-    store.data["wh_field_scans"][sid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")},
+    source = build(store.settings.company_today)["wh_field_scans"]["DTPF-401"]  # as at the start, undecided
+    store.data["wh_field_scans"][sid] = {**source,
                                          "id": sid, "scanned_at": at(store.settings.company_today, 0, "06:20")}
     return sid, f"A field scan, {sid}, of DTT-19 service.Visits was made. It awaits the privacy steward."
 

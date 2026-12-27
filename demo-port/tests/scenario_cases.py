@@ -1,4 +1,5 @@
 """The case ids each built system must show on SCENARIOS.md. Each group adds its own."""
+from operations_held import PART_CASES
 
 CASES: list[str] = [
     # group 1, terminal: Vessel Call Readiness, Berth and Yard Plan Review, Dangerous Goods Declaration Check,
@@ -13,6 +14,8 @@ CASES: list[str] = [
     "EQG-5501", "EQG-5502", "EQG-5503", "EQG-5504", "EQG-5505", "EQG-5599",
     # group 1, registry
     "PTY-1101", "PTY-1140", "PTY-1199", "VSL-215", "BER-36", "WHS-41", "QMILV", "DRV-620", "VEH-720",
+    # the members of staff and the decision rules
+    "STF-901", "STF-917", "DA-1", "DA-14",
     # group 2, customs: Import Declaration Check, Shipment Document Discrepancy Review, Free Zone Stock Reconciliation,
     # Customer Shipment Q&A (the guide), and the register additions
     "DEC-6101", "DEC-6102", "DEC-6103", "DEC-6104", "DEC-6105", "DEC-6199",
@@ -35,7 +38,7 @@ CASES: list[str] = [
     "RTE-7801", "RTE-7802", "RTE-7803", "RTE-7804", "RTE-7805", "December 2026",
     # Cold Chain Excursion Review
     "RFS-7701", "RFS-7702", "RFS-7703", "RFS-7704", "RFS-7705", "RFS-7799",
-]
+] + PART_CASES
 
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-port-and-terminal.md", "02-customs-and-trade.md", "03-freight-and-fleet.md"]

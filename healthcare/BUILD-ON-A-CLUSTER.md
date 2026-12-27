@@ -38,10 +38,10 @@ In Control Room, Tools, import `<organisation>/<system>/openapi.json` once for e
 
 | Connection | Tools |
 |---|---|
-| `Halverne demo health: access` | 20 |
-| `Halverne demo health: inpatient` | 36 |
-| `Halverne demo health: revenue` | 30 |
-| `Halverne demo health: quality` | 32 |
+| `Halverne demo health: access` | 23 |
+| `Halverne demo health: inpatient` | 39 |
+| `Halverne demo health: revenue` | 33 |
+| `Halverne demo health: quality` | 37 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
@@ -70,7 +70,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_incident_review` | Incident Report Review |
 | `save_device_recall_check` | Medical Device Recall Check |
 
-Tools that change a record: `send_patient_letter`. No model agent holds one, so no model agent needs a "Requires approval" rule. `send_patient_letter` is a step of Patient Bill Explanation, after the approval of the billing team leader.
+Tools that change a record: `approve_discharge`, `book_first_appointment`, `correct_patient_bill`, `cover_unfilled_shift`, `decide_claim_denial`, `decide_privileges_request`, `decide_referral`, `record_candour_conversation`, `restart_waiting_list_clock`, `send_authorisation_request`, `send_board_report`, `send_complaint_acknowledgement`, `send_patient_letter`, `set_incident_harm_level`, `sign_off_safeguarding_plan`. No model agent holds one, so no model agent needs a "Requires approval" rule. `send_patient_letter` is a step of Patient Bill Explanation, after the approval of the billing team leader.
 
 ## Step 4: build and test the model agents
 
@@ -137,7 +137,7 @@ Things to know:
 - **If an agent step cannot be made to call the published model agent**, record exactly what happened and stop for the person's decision.
 - **Patient Bill Explanation holds the pack's one approval.** After the draft is saved comes an Approve step for the billing team leader, then the Tool step that calls `send_patient_letter` with the name of the person who decided and the version the save gave. The Approve step's own settings (who may approve, how they are told, how long it waits) are set on the canvas by hand. The tester never approves or declines: the person approves one run and declines one, and what the organisation holds after each is recorded.
 - **A form field that may be empty.** Capacity Huddle Summary: Day (leave empty for today). What the platform puts into the message for an empty field is not known: check it on the first run against the test that sends that message.
-- **Five workflows start by a call:** Medication Reconciliation Check, Claim Denial Review, Coding Query Review, Complaint Acknowledgement Preparation and Medical Device Recall Check. The organisation's arrivals `claim-response-denial` for Claim Denial Review and `coding-query-raised` for Coding Query Review stand in for that call. The organisation has no arrival for the others: start them by hand to try them.
+- **Five workflows start by a call:** Medication Reconciliation Check, Claim Denial Review, Coding Query Review, Complaint Acknowledgement Preparation and Medical Device Recall Check. The organisation's arrivals `claim-response-denial` for Claim Denial Review, `coding-query-raised` for Coding Query Review, `complaint-received` for Complaint Acknowledgement Preparation and `recall-notice` for Medical Device Recall Check stand in for that call. The organisation has no arrival for Medication Reconciliation Check: start it by hand to try it.
 - **One real start by a clock and one by an event.** Capacity Huddle Summary by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <organisation>/admin/subscriptions`) at the workflow's webhook and send `POST <organisation>/admin/simulate/referral`. On a cluster the organisation sends events only to a public `https` address, unless the host is listed in `HEALTH_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ## What only a person does

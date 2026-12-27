@@ -23,7 +23,8 @@ RULES = [
     ("DT-AT-5", "Decision", "The analytics lead assigns or declines the request. The triage note assigns nothing."),
 ]
 WORDS_RULE = ("A pick rests on words of the request: a few words, copied as they stand, no more than one line. A pick "
-              "whose words are not in the request is marked check the words.")
+              "whose words are not in the request is marked check the words. The "
+              "words count as whole words, with three letters or figures or more.")
 # type, what it means, size
 TYPES = [
     ("question on a figure", "A question about a figure a report already shows.", "under 1 day"),

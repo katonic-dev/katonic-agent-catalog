@@ -2,11 +2,13 @@
 
 The outage system holds 12 outages (OUT-7001 to OUT-7012), 24 calls, 9 device events of the control system, the six notice rules NR-1 to NR-6, four notice templates, the post-outage review format RVF-1, and the switching plans with the switching rules (below, under Switching plans). Every figure below is for the utility date 30 Nov 2026 and is what the service returns.
 
+Four operations are changes, each made in the name of a person: `send_outage_notices` for the duty manager, and `record_restoration_step`, `record_notice_call` and `set_outage_estimate` for the control room engineer. No agent holds one. They have a section of their own below, and `get_outage_decision_rules` gives the rules for deciding with the staff who hold each role, for the three made by staff id.
+
 Three reads give a whole case each, in one call:
 
 - `get_outage_triage`: the outage, its calls, and under `added_by_the_utility` the calls grouped by feeder, the lowest device each group is fed through, the customers and life-support customers behind it, the device events on it and its path, earlier outages on it, and what the meter at each calling premises reports.
 - `get_outage_notice_case`: the outage, and under `added_by_the_utility` the estimates with the minutes each moved, the notices and phone calls recorded, a measure for each notice rule, and `rows`: who is to be told, how, under which rule, the last time to send and the standing.
-- `get_outage_timeline`: the outage, and under `added_by_the_utility` every timed event in order with its source and a mark worked out (recorded or gap), the restoration steps with the customer minutes, the minutes to the first notice and to each life-support call, each estimate against the restoration, the gaps, the crew's recorded cause, and the review format.
+- `get_outage_timeline`: the outage, and under `added_by_the_utility` every timed event in order with its source and a mark worked out (recorded or gap), the restoration steps with the customer minutes, the minutes to the first notice to the area and to each life-support call, each estimate against the restoration, the gaps, the crew's recorded cause, and the review format.
 
 The network model holds only each device's normal state. A device opened or closed during an outage (a fuse opened, a recloser closed) is a record of the outage system, a device event or a restoration step, never a change to the network records.
 
@@ -76,7 +78,7 @@ The rules, with the system's measure:
 | NR-5 | A water interruption: a priority customer gets a phone call and the place of the bottled water point. | The priority customers off supply, the calls recorded and the water point. | - |
 | NR-6 | A fault at one premises: no area notice; the care team calls the customer. | Whether the calls come from one premises with no device event and no device named. | - |
 
-The rows of the read are the table: one row for each life-support or priority customer and each group. An open unplanned outage owes what is not yet done: a life-support call not made is due now, also after its 30 minutes ran out (the sentence gives the time it ran out). A restored outage has no rows. Each row with a template also gives `template_values`, the value of every gap of its template as the system works it out (the premises, or the area in the places a customer knows; times and dates written out; the work in customer words for a planned interruption; the next update time for NR-4; the bottled water point for NR-5), and `template_text_with_the_values`, the template's text with them put in. The agent's notices use these values.
+The rows of the read are the table: one row for each life-support or priority customer and each group. An open unplanned outage owes what is not yet done: a life-support call not made is due now, also after its 30 minutes ran out (the sentence gives the time it ran out). A customer whose answered call is recorded keeps the row, marked no notice needed, and so does a party to a planned interruption whose written notice is recorded. A call nobody answered does not count. An update under NR-3 is measured from the estimate the last notice gave customers to the estimate held, so two short moves count together. A restored outage has no rows. Each row with a template also gives `template_values`, the value of every gap of its template as the system works it out (the premises, or the area in the places a customer knows; times and dates written out; the work in customer words for a planned interruption; the next update time for NR-4; the bottled water point for NR-5), and `template_text_with_the_values`, the template's text with them put in. The agent's notices use these values.
 
 **OUT-7001.** For: life-support calls not made and an estimate that moved by more than 60 minutes. Records: estimate 09:30 given at 07:10, moved to 11:30 at 08:05; first notice under NR-3 (TPL-U1) sent at 07:15 to 410 customers; no phone call to UP-4105 or UP-4117 recorded. Right answer:
 
@@ -155,6 +157,56 @@ A rule that must not fire on OUT-7004: the call to UP-4105 at 16:45 is 25 minute
 
 **OUT-7099.** Not held: the set reply.
 
+### Changes by the control room (`record_restoration_step`, `record_notice_call`, `set_outage_estimate`)
+
+Each is made by a control room engineer named by staff id (AU-12): STF-208, Perrin Ashlock. Another role is refused with 409, an id that is not held with 404 and a blank one with 422. A time is given as year, month, day and clock time with no zone, and lies on or before the utility date; an estimate and a next update may lie up to 14 days after the time the estimate is given. Each change is a record: no device is operated, no call is made and no customer is told. The cases below hold on every utility date, with the clock times counted on that date.
+
+**Customers back on supply.** A step gives the customers back by that step alone, from 0 up to the number still off. When the steps reach the customers affected, the outage is restored and the time of that step is its end.
+
+| Case | Asked | Right answer |
+|---|---|---|
+| OUT-7001 | 266 back at 09:40, then 146 back at 11:45 | the first leaves the outage open with 146 off; the second restores it: 87,466 customer minutes, and a post-outage review can be saved |
+| OUT-7001 | 413 back | 409: 412 are off |
+| OUT-7001 | a step at 06:51, a minute before the start | 409; a step at 06:52 is allowed |
+| OUT-7001 | all 412 back at 08:04 | 409: an estimate was given at 08:05. At 08:05 it is allowed |
+| OUT-7001 | a step sent a second time, with the same time, action, device and number of customers | 409: already recorded. A step that differs in one of them is another step |
+| OUT-7001 | the device TX-641 | 409: it is not on the path of REC-1211 or below it |
+| OUT-7002, OUT-7003 | any step | 409: no device is named, so the number of customers off is not known |
+| OUT-7004 | any step | 409: restored |
+| OUT-7005 | any step | 409: planned |
+
+With the two steps and no other change, the timeline of OUT-7001 gives three gaps: no phone call to UP-4105, none to UP-4117, and supply to 146 customers 15 minutes after the estimate of 11:30. The records name no cause.
+
+The first notice of a timeline is the first one to the area. With notices to single customers only, `minutes_to_the_first_notice` is empty and the sentence says that no notice to the area is recorded.
+
+**A phone call to a life-support or priority customer.** The call is recorded with whether anyone answered. An answered call meets NR-2 or NR-5 and is recorded once. After a call nobody answered the call is still owed, and a later one can be recorded.
+
+| Case | Asked | Right answer |
+|---|---|---|
+| OUT-7001, UP-4105 | answered at 07:22 | recorded: 30 minutes after the start, within NR-2. Its row reads no notice needed, and the row of UP-4117 stays due now |
+| OUT-7001, UP-4117 | answered at 07:23 | recorded: 31 minutes, later than NR-2 asks, and a gap in the timeline |
+| OUT-7001, UP-4105 | not answered at 07:00 | recorded; the row stays due now |
+| OUT-7001, UP-4105 | a second call after an answered one | 409: already recorded |
+| OUT-7001, UP-4112 | any call | 409: not behind REC-1211 |
+| OUT-7001, UP-4101 | any call | 409: registered neither for life support nor for priority |
+| OUT-7006, UP-4121 | answered at 07:30 | recorded: NR-5 is met |
+| OUT-7004, UP-4105 | any call | 409: restored |
+| OUT-7005, UP-4112 | answered on the utility date | recorded, after the last day 27 Nov 2026. A time on another day is refused with 409: a call about planned work is recorded on the day it is made |
+
+**An estimate of restoration.** The answer says whether NR-3 asks for a notice.
+
+| Case | Asked | Right answer |
+|---|---|---|
+| OUT-7001, once a notice with the estimate of 11:30 is recorded | 12:30 | recorded: 60 minutes from 11:30, NR-3 asks for nothing |
+| OUT-7001, once a notice with the estimate of 11:30 is recorded | 12:31 | recorded: 61 minutes, an update is due |
+| OUT-7001, with no notice since 09:30 was given | 11:35 | recorded: 5 minutes from the estimate before and 125 from the one customers were told, so an update is due |
+| OUT-7001, once 12:30 is recorded | 12:31 | recorded: 1 minute later than the one before |
+| OUT-7001 | any estimate given at 08:04 | 409: the last estimate was given at 08:05 |
+| OUT-7001 | an estimate before the time it is given | 409 |
+| OUT-7006 | a first estimate | recorded: the row of the 179 other properties stands under NR-3 in place of NR-4 |
+| OUT-7004 | any estimate | 409: restored |
+| OUT-7005 | any estimate | 409: planned |
+
 ### Refusals and changes
 
 | Operation | Refused with | When |
@@ -162,12 +214,19 @@ A rule that must not fire on OUT-7004: the call to UP-4105 at 16:45 is 25 minute
 | any read or save | 404, the id written out | the outage is not held (OUT-7099) |
 | `save_outage_triage` | 422 | no row, or a mark or proposal not among the choices |
 | `save_outage_notices` | 409 | the outage is restored: no notice is prepared for a restored outage |
-| `save_outage_notices` | 422 | a row marked due now, inside the term or term missed has no text |
-| `send_outage_notices` (change) | 409 | no set of notices is saved; no saved set has the version given; that version is already recorded as sent |
-| `send_outage_notices` (change) | 422 | no `sent_by` |
+| `save_outage_notices` | 422 | a row marked due now, inside the term or term missed has no text; blanks, unseen characters and a dash are no text |
+| `save_outage_notices` | 422 | a written notice (a row with a text under NR-1, NR-3 or NR-4 that is no phone call) whose `who_is_told` is of neither form: one usage point id, alone or with its premises, or the group as the notice case words it. "The 410 other customers (UP-4105 and UP-4117 are called by phone)", "The area, not UP-4105", "The customers of 31 Kiln Street, UP-4101", "UP 4101", "31 Kiln Street" and "UP-4101 and UP-4102" are refused, and the answer names the two forms |
+| `send_outage_notices` (change) | 409 | the outage is restored; no set of notices is saved; no saved set has the version given; that version is already recorded as sent; that version holds no notice to send, such as the set of OUT-7003; every written notice of that version is already recorded, for the same rule and the same customers and, under NR-3, with the same estimate; a written notice of that version has a `who_is_told` of neither form; a text of blanks, unseen characters or a dash is no notice |
+| `send_outage_notices` (change) | 422 | no `sent_by`, or one that is not the name of a person: blanks or unseen characters alone, a dash, or a word such as agent, AI agent or assistant |
 | `save_post_outage_review` | 409 | the outage is not restored |
+| `record_restoration_step`, `record_notice_call`, `set_outage_estimate` (changes) | 404 | the outage, the member of staff, the device or the usage point is not held |
+| `record_restoration_step`, `record_notice_call`, `set_outage_estimate` (changes) | 422 | a field is missing or not of its form, a time has a zone or is not in the calendar, or the staff id is blank |
+| `record_restoration_step`, `record_notice_call`, `set_outage_estimate` (changes) | 409 | the person is not a control room engineer; the outage is restored; the time is before the start or after the utility date |
+| `record_restoration_step` (change) | 409 | the outage is planned; no device is named, so the number of customers off is not known; the device is not one of the outage; the same step is already recorded; the time is before the last step; more customers than are still off; the last customers back before the last entry on the record |
+| `record_notice_call` (change) | 409 | no device is named; the usage point is not off supply in the outage, or is on neither register; an answered call is already recorded; the time is not after the last call; no saved set has the version given; for planned work, the time is not on the utility date |
+| `set_outage_estimate` (change) | 409 | the outage is planned; the time given is before the last estimate or the last step; the estimate or the next update is before that time or more than 14 days after it; the same estimate given at the same time is already recorded |
 
-Every save is a draft with a version number; a second save is version 2 and the first is kept. A draft changes nothing else and is not part of a read: the reads give only `drafts_on_file`, and the lists (`list_outage_triages`, `list_outage_notices`, `list_post_outage_reviews`) give the drafts. Proposals are read as the agent writes them, with the word Proposal in front or a full stop at the end. `send_outage_notices` records which version was sent, by whom and to whom; it needs a named duty manager, sends nothing real and changes no status. With no version given it sends the latest saved version.
+Every save is a draft with a version number; a second save is version 2 and the first is kept. A draft changes nothing else and is not part of a read: the reads give only `drafts_on_file`, and the lists (`list_outage_triages`, `list_outage_notices`, `list_post_outage_reviews`) give the drafts. Proposals are read as the agent writes them, with the word Proposal in front or a full stop at the end. `send_outage_notices` records which version was sent, by whom and to whom; it needs a named duty manager, sends nothing real and changes no status. With no version given it sends the latest saved version. Each written notice of the set, under NR-1, NR-3 or NR-4, is recorded among the outage's notices with the estimate it gave, so the notice case asks for it no more. `who_is_told` is read by two forms and never guessed, and capitals do not matter. One usage point id, alone, with its premises or with words such as "customer" ("UP-4101 31 Kiln Street", "Customer UP-4101"), is a notice to one customer and counts for that customer only: the row of the area stays due. The group as the notice case words it, in full or up to the word customers or properties ("the 37 other customers behind TX-641", "the 37 other customers"), is the notice to the area. A row of neither form is not saved. A phone call, and a row with no text, are not read this way. Two rows of one set under one rule for the same customers are recorded as one notice. The same notices saved again are refused with 409: on OUT-7008 the letter to the 61 customers is recorded once. A set with another estimate than the one last told goes. After the three rows of OUT-7001 are saved and sent, the 410 other customers read no notice needed and the two phone calls are still due now: a call counts once `record_notice_call` records it. The utility has a date and no clock, so a notice carries the latest time on the outage's record (08:05 for OUT-7001), and for planned work the utility date at 00:00.
 
 ### Arrivals
 

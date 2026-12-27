@@ -35,7 +35,7 @@ tests:
     given: company_connected
     input: "Draft the datasheet of request DTDH-601."
     expected:
-      - "the summary gives DTDH-601, DTDS-2 Delivered orders with customer details, used by DTRG-2 and DTRG-5, the fields, when it was opened and its status"
+      - "the summary gives DTDH-601, DTDS-2 Delivered orders with customer details, used by DTRG-2, the fields, when it was opened and its status"
       - "DT-DH-1 Motivation blank; DT-DH-4 Known gaps blank"
       - "DT-DH-5 personal data: Email of DTT-13"
       - "the proposal is for the data set owner to fill each blank field before the datasheet is published"

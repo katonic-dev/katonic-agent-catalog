@@ -21,8 +21,10 @@ def build(ctx: Ctx):
         "The exposure management system of the simulated company. It holds the asset inventory, each asset "
         "with its product and version, its criticality, whether it faces the internet, and its owner. Beside "
         "it it holds the records each agent reads, under added_by_the_company with every rule measured. The "
-        "saves are drafts for a named person: nothing here applies a fix, raises a ticket, grants an "
-        "exception or runs a scan or a test."))
+        "saves are drafts for a named person. An exception is decided, a fix shortlist accepted and a retest "
+        "result recorded only by an operation marked (change), in the name of a member of staff: "
+        "get_exposure_authority_rules says who decides. No operation applies a fix, raises a ticket or runs a scan "
+        "or a test."))
     st = ctx.store
 
     def d() -> dict:

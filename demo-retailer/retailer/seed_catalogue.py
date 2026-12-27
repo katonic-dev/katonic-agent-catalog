@@ -147,7 +147,7 @@ def make_listing(sku: str, p: dict, status: str, new: bool, listed_on: str, imag
             "attributes": {"net_quantity": p["net_quantity"], "pack_size": str(p["pack_size"]),
                            "allergen_statement": p["allergen_statement"], "country_of_origin": p["country_of_origin"]},
             "description": text, "image_tags": [], "image_descriptions": list(images), "description_drafts": [],
-            "published": None}
+            "published": None, "corrections": []}
 
 
 # ---------------------------------------------------------------- the search log

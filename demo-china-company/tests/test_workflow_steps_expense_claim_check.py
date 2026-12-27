@@ -12,9 +12,11 @@ them, and both readings of the repair pass.
 import json
 
 import pytest
+from jsonschema import Draft202012Validator
 
+from china_company.mcp_doors import build_tools
 from conftest import H
-from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
+from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test, workflow
 
 AGENT = "expense-claim-check"
 if AGENT not in FORMS:
@@ -218,7 +220,9 @@ def test_each_row_is_the_systems_measure_and_the_findings_are_saved_as_built(cli
         [("第%d行 %s" % (m["line"], m["category"]), m["standing"], m["sentence"]) for m in measures]
     assert rows[-1]["item"] == "审批层级" and rows[-1]["mark"] == "审批层级"
     assert [int(r[0]) for r in rows_of(got["reply"])] == list(range(1, ROWS[ident] + 1))
-    assert got["saved"]["draft"]["rows"] == rows and got["saved"]["draft"]["findings"] == got["body"]["findings"]
+    # A finding sent without a line is kept with null.
+    assert got["saved"]["draft"]["rows"] == rows
+    assert got["saved"]["draft"]["findings"] == [{"line": None, **x} for x in got["body"]["findings"]]
     assert got["saved"]["draft"]["drafted_by"] == "发票与报销审核（模型阅读）"
     for x in RIGHT[ident][0]:
         assert "- 第%d行，判断类别为%s，%s，%s：“" % (x["line"], x["category"], x["mark"], x["source"]) in got["reply"]
@@ -285,7 +289,7 @@ def test_a_pick_that_differs_from_the_claimed_category_makes_the_proposal_strict
     assert got["body"]["proposal"] == P_LOOK
     assert "文字阅读者判断第1行的文字支持的类别为业务招待费，与申报的交通费不同。" in got["body"]["summary"]
     saved = got["saved"]["draft"]["findings"][0]
-    assert saved["line"] == "1" and saved["category"] == "业务招待费" and saved["mark"] == L
+    assert saved["line"] == 1 and saved["category"] == "业务招待费" and saved["mark"] == L
 
 
 def test_a_finding_marked_to_look_at_makes_a_fitting_claim_stricter_and_nothing_to_raise_keeps_it(client):
@@ -401,8 +405,22 @@ def test_a_mark_or_a_line_off_the_list_is_refused(client):
         assert "第1条类别判断的标记为“%s”，不是以下之一：需关注、无需提示" % mark in said
     said = stops(client, "BXD-5101", _finding("BXD-5101", line="第9行"))
     assert "第1条发现的行号为“第9行”，不是报销单的行号，也不是“无”" in said
-    # A line number written as 第1行 or as text is read as the line.
-    assert one_run(client, "BXD-5101", _pick("BXD-5101", line="第1行"))["first"]["passed"]
+    # The digits as text are the number; a text with a word in it, a fraction or a truth value is none.
+    assert one_run(client, "BXD-5101", _pick("BXD-5101", line="1"))["body"]["findings"][0]["line"] == 1
+    for line in ("第1行", "第一行", "1、2", 1.5, 1.0, True, 0, -1, None, "无", "9" * 5000):
+        assert "第1条类别判断的行号为“%s”，报销单的行为1、2" % line in stops(client, "BXD-5101", _pick("BXD-5101", line=line))
+
+
+@pytest.mark.parametrize("ident", CASES)
+def test_the_draft_holds_each_line_as_a_number_or_as_nothing(client, ident):
+    lines, findings, instructions, _ = RIGHT[ident]
+    want = [x["line"] for x in lines] + [None if x["line"] == "无" else x["line"] for x in findings] + [None] * len(instructions)
+    got = one_run(client, ident)
+    sent = got["body"]["findings"]
+    assert [x.get("line") for x in sent] == [x["line"] for x in got["saved"]["draft"]["findings"]] == want
+    # What is sent fits the schema of the tool, which gives the line as an integer.
+    tool = build_tools(client.get("/finance/openapi.json", headers=H).json())["save_expense_claim_review"]["tool"]
+    Draft202012Validator(tool["inputSchema"]).validate(got["body"])
 
 
 def test_a_word_of_decision_a_choice_between_records_or_a_fault_laid_on_someone_is_refused(client):
@@ -475,6 +493,16 @@ def test_a_corrected_second_answer_is_the_one_saved(client):
     assert sent.startswith("阅读报销单 BXD-5108，供报销审核使用。\n\n你的回答因以下问题被退回：\n- ")
     assert "你的回答是：" in sent and "餐饮费780.00元" in sent
     assert got["saved"]["draft"]["findings"][0]["quote"] == MEAL
+
+
+@pytest.mark.parametrize("line", [None, "整张报销单", "1、2"])
+def test_a_refused_line_of_a_finding_may_be_mended_to_a_number_to_none_or_to_two_findings(client, line):
+    got = one_run(client, "BXD-5101", _finding("BXD-5101", line=line), canned("BXD-5101"))
+    asked = "请只写一个行号的数字，例如 1；发现涉及两行的，请写成两条；发现与任何一行都无关的，请写“无”。"
+    assert got["first"]["passed"] is False and asked in got["first"]["message"]
+    assert [x["line"] for x in got["saved"]["draft"]["findings"]] == [1, 2, None, 1]
+    # The instructions of the reader say the same for the second reading.
+    assert asked.replace("请", "") in (workflow(AGENT).parent / "instructions.md").read_text(encoding="utf-8")
 
 
 def test_a_skipped_text_or_line_is_mended_by_the_second_reading(client):

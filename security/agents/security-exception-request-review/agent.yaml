@@ -7,8 +7,8 @@ summary: >
   controls it claims, and drafts a review memo that checks each exception
   rule: the finding, the controls against the list of accepted controls, how
   long, renewal and who asks, each met or not met, with a proposed expiry
-  date. An exception lasts at most 30, 90 or 180 days by the severity score,
-  and exactly the limit is allowed. It grants and refuses nothing.
+  date. An exception lasts at most 30 or 90 days by the severity score, and
+  exactly the limit is allowed. It grants and refuses nothing.
 
 type: workflow
 form: event-triggered

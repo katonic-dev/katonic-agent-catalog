@@ -107,7 +107,8 @@ def install(app, ctx: Ctx):
         return whole(request_or_404(datasheet_request_id))
 
     draft_operations(app, st, path="/datasheet-requests/{datasheet_request_id}/datasheets",
-                     id_name="datasheet_request_id", id_example="DTDH-601", record_or_404=request_or_404,
+                     id_name="datasheet_request_id", id_example="DTDH-601",
+                     record_or_404=request_or_404, review_of=whole,
                      field="datasheet_drafts", label="datasheets", what="training data datasheet",
                      list_op="list_datasheets", save_op="save_datasheet", for_whom="data set owner", marks=MARKS,
                      proposals=PROPOSALS, item_words="a field of the datasheet", model_name="Datasheet",

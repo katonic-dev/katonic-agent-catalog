@@ -19,3 +19,5 @@ Monthly intervention candidate screens (WIS-) of the Tolland Deep field, each wi
 | `WIS-1699` | Not held | The read answers 404: "No intervention screen with id WIS-1699. The hydrocarbons system holds no intervention screen with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/well-intervention-candidate-list/tests.yaml) give the least a right reply holds.
+
+A well that needs a test becomes a candidate when a test of it is accepted with `decide_well_test`. The first arrival of `well-test-recorded`, a complete test of well TA-09, does this in `WIS-1601` once it is accepted; [Well Test Validation](#well-test-validation) has the case.

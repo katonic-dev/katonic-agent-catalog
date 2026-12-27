@@ -22,7 +22,7 @@ def install(app, ctx: Ctx):
     @reg(app, "get", "/runs", "list_runs", "List the runs of the pipelines",
          f"List the runs of the run log, each with these fields: {run_fields}. No filter. It reads only.")
     def list_runs():
-        items = list(d().get(RUNS_SET, {}).values())
+        items = [{k: v for k, v in r.items() if not k.endswith("_drafts")} for r in d().get(RUNS_SET, {}).values()]
         return listing(items, sentence=f"The run log holds {len(items)} runs.")
 
     @reg(app, "get", "/runs/{run_id}", "get_run", "Get one run of a pipeline",

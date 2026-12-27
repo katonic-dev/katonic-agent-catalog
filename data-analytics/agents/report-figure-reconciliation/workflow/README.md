@@ -56,7 +56,7 @@ From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held 
 
 Answered:
 
-- Company connected, two dashboards that differ in a filter and in timing, fully explained
+- Company connected, two dashboards whose gap comes from a filter and from timing, fully explained
 - Company connected, a dashboard against the ledger, differing in date basis, source table and definition
 - Company connected, a remainder no listed cause explains
 - Company connected, a remainder of exactly USD 1.00
@@ -76,7 +76,7 @@ Left out, and why:
 4. Click the step "Save the draft", pick `save_reconciliation` on the same connection, and put in the arguments of step 5 of the table above, one field per argument. Picking the tool may leave only `reconciliation_id`, and a run with that alone is refused for want of the rows and the proposal. This tool writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it, as `changes` in [`../agent.yaml`](../agent.yaml) says.
 5. On the Test tab, type `DTRC-501` in the form's field and press Run. A run saves a draft, and a second run saves the next version: no reset is needed. Then publish, and start it from Work Room, Automations.
 
-What a run should give, from [`../../../../demo-company-data-analytics/SCENARIOS.md`](../../../../demo-company-data-analytics/SCENARIOS.md) with the company started at `COMPANY_TODAY=2026-11-30`: DTRC-501, DT-RC-1 differs and DT-RC-2 differs, "Proposal: for the analyst, rule which figure is right from the parts set out"; DTRC-502, DT-RC-3 differs and DT-RC-4 differs and DT-RC-5 differs, "Proposal: for the analyst, rule which figure is right from the parts set out"; DTRC-503, DT-RC-1 differs and DT-RC-2 differs and DT-RC-6 unexplained, "Proposal: for the analyst, part of the gap is not explained by any listed cause: trace it before ruling which figure is right"; DTRC-504, DT-RC-1 differs, "Proposal: for the analyst, rule which figure is right from the parts set out".
+What a run should give, from [`../../../../demo-company-data-analytics/SCENARIOS.md`](../../../../demo-company-data-analytics/SCENARIOS.md) with the company started at `COMPANY_TODAY=2026-11-30`: DTRC-501, DT-RC-1 differs and DT-RC-2 differs and DT-RC-4 differs and DT-RC-5 differs, "Proposal: for the analyst, rule which figure is right from the parts set out"; DTRC-502, DT-RC-3 differs and DT-RC-4 differs and DT-RC-5 differs, "Proposal: for the analyst, rule which figure is right from the parts set out"; DTRC-503, DT-RC-1 differs and DT-RC-2 differs and DT-RC-4 differs and DT-RC-5 differs and DT-RC-6 unexplained, "Proposal: for the analyst, part of the gap is not explained by any listed cause: trace it before ruling which figure is right"; DTRC-504, DT-RC-1 differs and DT-RC-4 differs and DT-RC-5 differs, "Proposal: for the analyst, rule which figure is right from the parts set out".
 
 ## Limits
 

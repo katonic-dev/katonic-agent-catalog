@@ -10,3 +10,5 @@ Things to know
 - Arrival: `production-order-completed` (PRO-7270 onwards), from two rotating templates.
 - An alternate component proposal ALT-8101 to ALT-8106 is read by `get_substitution_check`: the alternate's engineering and part approvals, each released bill of materials that uses the original, each open production and purchase order that needs it, and the stock of both (AS-1 to AS-5).
 - Arrival: `alternate-component-proposed` (ALT-8170 onwards), from two rotating templates.
+- `get_erp_decision_rules` gives the rules a change by a named member of staff is held to: who may decide, that a decision is recorded once, and the conditions of each decision (DR-1, DR-2, DR-3, DR-12, DR-13, DR-16).
+- `release_production_order` releases a planned order in the name of its planner and reserves its components (`list_reservations`); the checks of every other order count the reservation. `act_on_exception_message` moves or cancels the purchase order a planning message names, and `decide_engineering_change` records the change board's decision on an engineering change.

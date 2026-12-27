@@ -1,5 +1,6 @@
 """Purchasing: suppliers, purchase orders, goods received and supplier invoices (version 1), and delivery notes,
-supplier payments and supplier questions (version 1.2)."""
+supplier payments and supplier questions (version 1.2). The supplier's answers to a claim and a query, and the payment
+of an invoice, are in purchasing_answers.py."""
 
 from __future__ import annotations
 
@@ -9,7 +10,10 @@ from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..decisions import Text
 from ..store import now_iso
+from . import MOST, Drafter, Filled
+from .purchasing_answers import add_answers
 from .purchasing_more import add_more
 
 KEY = "purchasing"
@@ -18,21 +22,21 @@ LINE = ("Suppliers, purchase orders, goods received and supplier invoices with t
         "with the claims drafted on them, supplier payments, and supplier questions with the replies drafted on them.")
 
 INVOICE_FIELDS = ("invoice_number, supplier_id, supplier_name, invoice_date, due_date, po_number (the purchase order number printed on "
-                  "the invoice), status (received, queried or approved), net, tax, total and currency")
+                  "the invoice), status (received, queried, query_answered or approved), net, tax, total and currency")
 
 
 class MatchLine(BaseModel):
     field: Literal["price", "quantity", "item", "not_on_order", "not_received"] = Field(
         ..., description="What was compared on this line: price, quantity, item, not_on_order (the invoice line is not on the order) "
                          "or not_received (the invoice asks for more than was received).")
-    item: str = Field(..., min_length=1, description="The item as the invoice names it, for example Pizza flour, 25 kg bag.")
-    invoice_says: str = Field(..., description="What the invoice says for this field, for example 46.00 per bag.")
-    order_says: str = Field(..., description="What the purchase order says for this field, for example 44.50 per bag. Write none if the "
+    item: Filled = Field(..., min_length=1, description="The item as the invoice names it, for example Pizza flour, 25 kg bag.")
+    invoice_says: Text = Field(..., description="What the invoice says for this field, for example 46.00 per bag.")
+    order_says: Text = Field(..., description="What the purchase order says for this field, for example 44.50 per bag. Write none if the "
                                               "item is not on the order.")
-    received: str = Field("", description="What the goods receipts say was received, for example 600 bags. Leave empty if it does not apply.")
+    received: Text = Field("", description="What the goods receipts say was received, for example 600 bags. Leave empty if it does not apply.")
     mark: Literal["agrees", "price_differs", "quantity_differs", "not_on_order", "not_received"] = Field(
         ..., description="The result for this line.")
-    net_difference: float = Field(0.0, description="The difference in net amount in US dollars: what the invoice charges above what the "
+    net_difference: float = Field(0.0, allow_inf_nan=False, ge=-MOST, le=MOST, description="The difference in net amount in US dollars: what the invoice charges above what the "
                                                    "order and the goods received support. 0 when the line agrees.")
 
 
@@ -42,26 +46,27 @@ class InvoiceMatch(BaseModel):
         ..., description="What the drafter proposes for the whole invoice. ready_for_approval: everything agrees. "
                          "query_the_supplier: the invoice charges for something the order or the receipts do not support. "
                          "refer_to_the_buyer: the buyer must decide. A person decides.")
-    summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    summary: Text = Field("", description="A short summary in plain sentences. Optional.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class ApproveBody(BaseModel):
-    approved_by: str = Field(..., min_length=1, description="The person who approves the invoice for payment. Free text.")
-    note: str = Field("", description="Optional note kept with the approval.")
+    approved_by: Filled = Field(..., min_length=1, description="The person who approves the invoice for payment. Free text.")
+    note: Text = Field("", description="Optional note kept with the approval.")
 
 
 class QueryBody(BaseModel):
-    raised_by: str = Field(..., min_length=1, description="The person who raises the query. Free text.")
-    message: str = Field(..., min_length=1, description="The message to the supplier, in plain sentences.")
+    raised_by: Filled = Field(..., min_length=1, description="The person who raises the query. Free text.")
+    message: Filled = Field(..., min_length=1, description="The message to the supplier, in plain sentences.")
 
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
                       description="This system holds suppliers, purchase orders, goods receipts, supplier invoices, delivery "
                                   "notes, supplier payments and supplier questions. Saving a match, a claim or a reply "
-                                  "is a draft. Approving an invoice for payment, raising a query, sending a claim and "
-                                  "sending a reply change a record and need a named person.")
+                                  "is a draft. Approving an invoice for payment, raising a query, sending a claim, "
+                                  "sending a reply, recording a supplier's answer to a claim or a query and scheduling "
+                                  "the payment of an invoice change a record and need a named person.")
     st = ctx.store
     d = lambda: st.data
 
@@ -131,8 +136,9 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/invoices", "list_supplier_invoices", "List supplier invoices",
          f"List supplier invoices, oldest first. Each row has {INVOICE_FIELDS}. Filters are optional: status "
-         "(received, queried or approved) and supplier_id. Read the lines and the text with get_supplier_invoice.")
-    def list_supplier_invoices(status: Literal["received", "queried", "approved"] | None = Query(None, description="Only invoices with this status."),
+         "(received, queried, query_answered or approved) and supplier_id. Read the lines and the text with get_supplier_invoice.")
+    def list_supplier_invoices(status: Literal["received", "queried", "query_answered", "approved"] | None = Query(
+                                   None, description="Only invoices with this status."),
                                supplier_id: str | None = Query(None, description="Only invoices of this supplier, for example SUP-302.")):
         keys = ("invoice_number", "supplier_id", "supplier_name", "invoice_date", "due_date", "po_number", "status", "net", "tax",
                 "total", "currency")
@@ -143,7 +149,8 @@ def build(ctx: Ctx):
     @reg(app, "get", "/invoices/{invoice_number}", "get_supplier_invoice", "Get one supplier invoice",
          f"Read one supplier invoice: {INVOICE_FIELDS}; lines (line_no, item, unit, quantity, unit_price, amount); text (the invoice "
          "as printed, in plain text); matches (every saved match, each a version); query (the message to the supplier, if one was "
-         "raised) and approved_by. Compare it with get_purchase_order for the po_number and with list_goods_receipts.")
+         "raised), query_answer (the supplier's answer to it, empty until it is recorded), approved_by and payment (the payment_id "
+         "and who scheduled it, empty until then). Compare it with get_purchase_order for the po_number and with list_goods_receipts.")
     def get_supplier_invoice(invoice_number: str = inv_p):
         return invoice_or_404(invoice_number)
 
@@ -175,19 +182,23 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/invoices/{invoice_number}/query", "raise_invoice_query", "Raise a query with the supplier (change)",
          "Raise a query with the supplier about one invoice. This is a change: the status becomes queried. Needs raised_by and "
-         "the message to the supplier. Refused with 409 when the invoice is already queried or already approved.")
+         "the message to the supplier. Refused with 409 when the invoice is already queried, when the supplier has already "
+         "answered a query on it, and when it is already approved.")
     def raise_invoice_query(body: QueryBody, invoice_number: str = inv_p):
         inv = invoice_or_404(invoice_number)
         with st.lock:
             if inv["status"] == "queried":
                 raise conflict(f"Invoice {invoice_number} is already queried. Nothing was changed.")
+            if inv["status"] == "query_answered":
+                raise conflict(f"The supplier has already answered a query on invoice {invoice_number}. Nothing was changed.")
             if inv["status"] == "approved":
                 raise conflict(f"Invoice {invoice_number} is already approved. Nothing was changed.")
             inv["status"] = "queried"
-            inv["query"] = {"raised_by": body.raised_by, "raised_at": now_iso(), "message": body.message,
+            inv["query"] = {"raised_by": body.raised_by, "raised_on": st.settings.retailer_today.isoformat(), "raised_at": now_iso(), "message": body.message,
                             "to": d()["suppliers"][inv["supplier_id"]]["contact_email"]}
             st.save()
         return {"applied": True, "kind": "change", "status": "queried", "invoice": inv}
 
     add_more(app, ctx)
+    add_answers(app, ctx)
     return app

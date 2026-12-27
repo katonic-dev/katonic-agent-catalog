@@ -1,5 +1,5 @@
 """Seed of the commitment part of the cloud system: the commitment rules IT-CM-1 to IT-CM-5, the commitments the
-company holds, CMT-1 to CMT-3, and the commitment proposals CCP-8601 to CCP-8607.
+company holds, CMT-1 to CMT-3, and the commitment proposals CCP-8601 to CCP-8610.
 
 A commitment is capacity bought ahead: the company pays at the start for a number of units of one size in one cloud
 account for 12 months, at a price below the price list. A commitment proposal is raised for one size in one account: it
@@ -32,6 +32,7 @@ ENDS_DAYS = 30
 MONTHS = 12
 HOURS = 730
 BELOW_PERCENT = 30
+TERM_DAYS = 365  # from the day a commitment starts to the day it ends
 CFO_FROM = 10000
 CFO = "EMP-3001"
 
@@ -51,6 +52,9 @@ PROPOSALS = [
     ("CCP-8605", "CLA-2", "vm-4x16", ["CRS-5201", "CRS-5203"]),
     ("CCP-8606", "CLA-1", "vm-8x32", ["CRS-5101", "CRS-5102"]),
     ("CCP-8607", "CLA-3", "vm-16x64", ["CRS-5301"]),
+    ("CCP-8608", "CLA-2", "vm-8x32", ["CRS-5204"]),
+    ("CCP-8609", "CLA-4", "db-16x128", ["CRS-5402"]),
+    ("CCP-8610", "CLA-1", "vm-4x16", ["CRS-5104"]),
 ]
 ARRIVALS = [("CLA-1", "db-8x64"), ("CLA-4", "vm-16x64"), ("CLA-2", "vm-4x16")]
 
@@ -58,6 +62,11 @@ ARRIVALS = [("CLA-1", "db-8x64"), ("CLA-4", "vm-16x64"), ("CLA-2", "vm-4x16")]
 def of_size(held: list, account: str, size: str) -> list:
     """The resources of a size an account runs, by id."""
     return sorted(x["id"] for x in held if x["cloud_account_id"] == account and x["size"] == size)
+
+
+def commitment(today: date, cid: str, account: str, size: str, units: int, started: int, ends: int) -> dict:
+    return {"id": cid, "cloud_account_id": account, "size": size, "units": units, "term_months": MONTHS,
+            "started_on": d_ago(today, started), "ends_on": d_ago(today, -ends)}
 
 
 def proposal(today: date, pid: str, account: str, size: str, ids: list) -> dict:
@@ -75,9 +84,7 @@ def build(today: date) -> dict:
         proposals[pid] = proposal(today, pid, account, size, ids)
     return {
         "cl_commitment_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
-        "cl_commitments": {i: {"id": i, "cloud_account_id": a, "size": s, "units": u, "term_months": MONTHS,
-                               "started_on": d_ago(today, ago), "ends_on": d_ago(today, -ends)}
-                           for i, a, s, u, ago, ends in HELD},
+        "cl_commitments": {r[0]: commitment(today, *r) for r in HELD},
         "cl_commitment_proposals": proposals,
     }
 

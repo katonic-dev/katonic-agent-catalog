@@ -1,6 +1,6 @@
 ### Scrap and Rework Analysis
 
-The months 2026-08 to 2026-11, the company date's month to the company date and the three before it, with the scrap and rework entries SCR-6301 to SCR-6332 and the production counts PCT-6401 to PCT-6432; 2026-01 is not held. `get_scrap_analysis` gives the whole case in one call; `get_sr_rules` gives SR-1 to SR-4, `list_scrap_targets` the target of each work centre, `list_scrap_entries` the entries and `list_production_counts` the counts.
+The months 2026-08 to 2026-11, the company date's month to the company date and the three before it, with the scrap and rework entries SCR-6301 to SCR-6332 and the production counts PCT-6401 to PCT-6432; 2026-01 is not held. Each entry keeps its month and its day of the month on any company date, or the last day the month reaches, so the four months hold the same cases. `get_scrap_analysis` gives the whole case in one call; `get_sr_rules` gives SR-1 to SR-4, `list_scrap_targets` the target of each work centre, `list_scrap_entries` the entries and `list_production_counts` the counts.
 
 | Rule | What is worked out |
 |---|---|

@@ -1,13 +1,14 @@
 """Crew, the part of Crew Roster Rule Check: one read of a month's draft roster with every crew member's planned duties
 measured against the duty limits DL-1 to DL-3, and the drafts of the check.
 
-The draft roster is what crew planning has prepared for a month after the company's month and not yet published. The
-longest planned duty is measured against DL-1, the shortest rest between two planned duties of the month against DL-2,
-and the planned flight time of the month against DL-3. A value exactly on its limit is at the limit and within it. A
-planned duty with no end planned leaves its length and the rest after it untold. The rest before the first planned duty
-of the month is not measured here: the duties before it are in another month.
+The draft roster is what crew planning has prepared for a month after the company's month. The longest
+planned duty is measured against DL-1, the shortest rest between two planned duties of the month against DL-2, and the
+planned flight time of the month against DL-3. A value exactly on its limit is at the limit and within it. A planned
+duty with no end planned leaves its length and the rest after it untold. The rest before the first planned duty of the
+month is not measured here: the duties before it are in another month.
 
-Nothing here publishes, changes or approves a roster. Every save is a draft.
+Nothing in this file publishes, changes or approves a roster, and every save in it is a draft. A planned duty is changed
+and a roster is published in cr_publish.py, and the headline of the read says whether the roster is published.
 """
 
 from __future__ import annotations
@@ -30,14 +31,14 @@ PROPOSALS = ("for the crew planning manager, planned duties over a limit to chan
 NEXT = "next"
 
 
-def roster_or_404(d: dict, today, month: str) -> dict:
+def roster_or_404(d: dict, today, month: str, nothing: str = "Nothing was saved.") -> dict:
     asked = (month or "").strip().lower()
     period = month_ahead(today, 1) if asked == NEXT else asked
     m = d.get("cr_rosters", {}).get(period)
     if m is None:
         named = long_month(period) if re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", period) else period
         raise not_found("month", period, f"The crew system holds no draft roster for {named}. Nothing else was looked "
-                                         "up and nothing was saved.")
+                                         f"up and {nothing[0].lower()}{nothing[1:]}")
     return m
 
 
@@ -90,9 +91,12 @@ def whole(d: dict, m: dict, today: str) -> dict:
     rows = [measure(d, d["cr_crew"][c], period) for c in ids]
     planned = [x for x in d.get("cr_planned_duties", []) if x["day"][:7] == period]
     limits = "; ".join(f"{x['id']} {x['title'].lower()} {hm(x['limit_minutes'])}" for x in d.get("cr_duty_limits", {}).values())
+    done = m.get("publication")
+    roster = (f"Roster for {long_month(period)}, as crew planning prepared it, published by {done['by']} on {long_date(done['on'])}"
+              if done else f"Draft roster for {long_month(period)}, as crew planning prepared it and not yet published")
     return {**as_received(m, OWN), "month": period, "added_by_the_system": {
         "day_of_the_review": long_date(today),
-        "headline": (f"Draft roster for {long_month(period)}, as crew planning prepared it and not yet published: "
+        "headline": (f"{roster}: "
                      f"{plural(len(rows), 'crew member')} with planned duties, {plural(len(planned), 'planned duty', 'planned duties')}."),
         "detail": (f"Limits: {limits}. The rest is measured between planned duties of the month; the rest before the "
                    "first planned duty of the month is not."),
@@ -100,7 +104,7 @@ def whole(d: dict, m: dict, today: str) -> dict:
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
         "standings_sentence": tally(rows),
-        "note": "The system publishes, changes and approves no roster: the crew planning manager decides."}}
+        "note": "This read publishes, changes and approves no roster: the crew planning manager decides."}}
 
 
 def register(app, ctx: Ctx) -> None:
@@ -110,9 +114,10 @@ def register(app, ctx: Ctx) -> None:
         return st.data
 
     @reg(app, "get", "/planned-duties", "list_planned_duties", "List the planned duties of the draft rosters",
-         "List the planned duties of the draft rosters crew planning has prepared: crew member, day, planned start and "
-         "end (an end left empty where none is planned yet) and planned flight time in minutes. A filter by month "
-         "(YYYY-MM) is optional. It reads only.")
+         "List the planned duties of the draft rosters crew planning has prepared, a roster that is published among them: "
+         "crew member, day, planned start and end (an end left empty where none is planned yet) and planned flight time "
+         "in minutes. A duty that was moved carries changes: who moved it, on which day, why, and its times before and "
+         "after. A filter by month (YYYY-MM) is optional. It reads only.")
     def list_planned_duties(month: str | None = Query(None, description="Only the planned duties of this month, as YYYY-MM, for example 2026-12.")):
         items = [x for x in d().get("cr_planned_duties", []) if not month or x["day"][:7] == month.strip()]
         return listing(items, sentence=f"Found {plural(len(items), 'planned duty', 'planned duties')}.")
@@ -126,7 +131,9 @@ def register(app, ctx: Ctx) -> None:
          "at the limit, over a limit, cannot tell), a sentence with the longest planned duty, the shortest rest between "
          "planned duties and the planned flight time, each against its limit, the crew member as the source, and the "
          "facts. A value exactly on its limit is at the limit and within it. A planned duty with no end planned cannot be "
-         "told. standing_by_item gives the standing of each crew member. The read changes no roster. A month the system "
+         "told. standing_by_item gives the standing of each crew member. A roster that is published says so in the headline "
+         "and carries publication: who published it, on which day, on which saved check and with which warnings on "
+         "qualifications. The read changes no roster. A month the system "
          "holds no draft roster for answers 404 with the month written out.")
     def get_roster_rule_check(month: str = Path(..., description="The month as YYYY-MM, for example 2026-12, or next.")):
         return whole(d(), roster_or_404(d(), st.settings.airline_today, month), st.settings.airline_today.isoformat())
@@ -138,4 +145,4 @@ def register(app, ctx: Ctx) -> None:
                     id_desc="The month as YYYY-MM, for example 2026-12, or next.", marks=MARKS, proposals=PROPOSALS,
                     row_desc="The crew member, by id and name, for example: CRM-2101 Captain Idris Fallowfield.",
                     who="the crew planning manager",
-                    unchanged="The draft roster stays as it was, unpublished, and no planned duty is changed.")
+                    unchanged="The roster stays as it was: it is not published by this, and no planned duty is changed.")
