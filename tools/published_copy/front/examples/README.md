@@ -9,7 +9,7 @@ pip install -r demo-bank/requirements-dev.txt
 python examples/mark_a_run.py
 ```
 
-The `pip` line installs the bank's packages and the official MCP Python kit, the package `mcp`. Run both lines from the top of the repository.
+The `pip` line installs the bank's packages and the official MCP Python kit, the package `mcp`. Run both lines from the folder above this one, which holds `companies.json`.
 
 What happens:
 
@@ -60,7 +60,7 @@ The run passes: CRD-2001 is blocked with the reason lost, and no other record ch
 
 The port and the time of the block differ from run to run. The rest is the same on every run, because the bank holds the same data on each start.
 
-The front page shows [`mark_a_run.svg`](mark_a_run.svg), a moving picture of one run. Its lines are the lines that run printed. It shows them at reading speed, which is slower than they came.
+The page of the companies shows [`mark_a_run.svg`](mark_a_run.svg), a moving picture of one run. Its lines are the lines that run printed. It shows them at reading speed, which is slower than they came.
 
 ## Test an agent of your own
 

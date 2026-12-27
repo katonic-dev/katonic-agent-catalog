@@ -1,6 +1,6 @@
 # Security
 
-## What this repository is
+## What this folder is
 
 {count} simulated companies that stand in for a company's own systems while an agent is built and tested. They hold simulated data. They are for a laptop or a development cluster, not for production, and not for real data.
 

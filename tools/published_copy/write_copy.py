@@ -1,24 +1,30 @@
 """Write the published copy of the simulated companies into a folder.
 
 The companies are written and tested in this repository, in the demo-* folders, next to the agent packs built on
-them. The copy is those folders alone, with a front page of its own, for people who want a simulated company to
-test an agent on and have no use for the packs. This repository stays the one source: nothing is edited in the copy.
+them. The copy is those folders alone, with a page of its own, for people who want a simulated company to test an
+agent on and have no use for the packs. This repository stays the one source: nothing is edited in the copy.
 
-What the copy holds:
+The copy is one folder, companies, and one workflow file. The repository that holds the copy may hold more than
+the copy: a front page, other folders, other workflows. This script writes the companies folder and that one
+workflow, and leaves everything else in the folder it is given as it is.
+
+What the copy holds, in the companies folder:
   - every demo-* folder as it is at HEAD, with every file;
   - links in its pages that pointed at a pack, turned into links to this repository;
   - in each company, a conftest.py that leaves out the tests which check the agent packs (see needs_packs.py);
-  - a front page, a guide for contributors, the security page, the licence, the notice and a workflow that runs
-    each company's tests and starts all the companies together;
+  - the page of the companies, a guide for contributors, the security page, the licence and the notice;
+  - start_all.py, which starts all the companies together, and companies.json, the list it reads;
   - an examples folder, with one example that marks a run with no model and a moving picture of one run of it
     (see draw_a_run.py);
-  - glama.json, which names the maintainers to the Glama directory of MCP servers;
-  - forms for an issue, and a note for a pull request that sends it to this repository.
+  - COPIED-FROM, which names this repository and the commit.
+And outside that folder, .github/workflows/companies.yml, which runs each company's tests and starts all the
+companies together.
 
 Use:  python tools/published_copy/write_copy.py <folder>
-The folder is made if it is not there. If it holds an earlier copy, that copy is replaced; a .git folder in it is
-kept, so the folder can be a clone of the copy's repository. The packages of demo-bank/requirements.txt must be
-installed, because each company is built once to count what it serves.
+The folder is made if it is not there. If its companies folder holds an earlier copy, that copy is replaced, and
+so is the workflow. Nothing else in the folder is touched, so the folder can be a clone of the repository that
+holds the copy. The packages of demo-bank/requirements.txt must be installed, because each company is built once
+to count what it serves.
 """
 from __future__ import annotations
 
@@ -41,6 +47,8 @@ FRONT = HERE / "front"
 SOURCE = "https://github.com/katonic-dev/katonic-agent-catalog"
 COPY = "katonic-dev/katonic-simulated-companies"  # the repository the copy is published to
 MARK = "COPIED-FROM"
+HOME = "companies"                            # the folder of the copy's repository that this script writes
+WORKFLOW = ".github/workflows/companies.yml"  # and the one file it writes outside that folder
 
 LINK = re.compile(r"\]\(((?:\.\./)+)([^)\s#]+)(#[^)\s]*)?\)")
 DATE = re.compile(r'^TODAY\s*=\s*"(20\d\d-\d\d-\d\d)"', re.M)
@@ -116,19 +124,30 @@ def front(name: str) -> str:
     return (FRONT / name).read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
-def clear(target: Path) -> None:
-    """Empty the folder for a new copy, keeping .git. Refuse a folder that holds anything but an earlier copy."""
+def clear(target: Path) -> Path:
+    """Make room for a new copy, and give the folder it is written into.
+
+    Only an earlier copy is removed: the companies folder and the one workflow. Everything else in the target is
+    left as it is. A companies folder or a workflow that is not of an earlier copy is refused.
+    """
     target = target.resolve()
     if target == REPO or REPO in target.parents or target in REPO.parents:
         raise SystemExit("STOP: the folder must be outside this repository")
-    if not target.exists():
-        target.mkdir(parents=True)
-        return
-    held = [p for p in target.iterdir() if p.name != ".git"]
-    if held and not (target / MARK).is_file():
-        raise SystemExit(f"STOP: {target} holds files and no earlier copy (no {MARK} file); nothing was touched")
-    for path in held:
-        shutil.rmtree(path) if path.is_dir() and not path.is_symlink() else path.unlink()
+    home, workflow = target / HOME, target / WORKFLOW
+    if home.is_symlink() or home.is_file():
+        raise SystemExit(f"STOP: {home} is not a folder; nothing was touched")
+    if not (home / MARK).is_file():
+        if home.is_dir() and any(home.iterdir()):
+            raise SystemExit(f"STOP: {home} holds files and no earlier copy (no {MARK} file); nothing was touched")
+        if workflow.exists():
+            raise SystemExit(f"STOP: {workflow} is there and {home} holds no earlier copy, so the workflow is not "
+                             f"this script's; nothing was touched")
+    if home.is_dir():
+        shutil.rmtree(home)
+    if workflow.is_file():
+        workflow.unlink()
+    home.mkdir(parents=True)
+    return home
 
 
 def point_links_at_the_source(target: Path, companies: list[str]) -> int:
@@ -192,15 +211,15 @@ def main() -> None:
     if missing:
         raise SystemExit(f"STOP: add a line for {', '.join(missing)} to tools/published_copy/front/companies.json")
 
-    clear(target)
+    home = clear(target)
     with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", "HEAD", "--", *companies, binary=True))) as tar:
-        tar.extractall(target, filter="data")
-    links = point_links_at_the_source(target, companies)
+        tar.extractall(home, filter="data")
+    links = point_links_at_the_source(home, companies)
 
     listed = []
     rows, total, carried, left = [], {"systems": 0, "read": 0, "draft": 0, "change": 0, "unmarked": 0}, 0, 0
     for company in companies:
-        folder = target / company
+        folder = home / company
         if (folder / "conftest.py").exists():
             raise SystemExit(f"STOP: {company}/conftest.py exists; the copy writes its own there")
         tests = needs_packs(folder)
@@ -233,31 +252,30 @@ def main() -> None:
         "{drafts}": f"{total['draft']:,}", "{changes}": f"{total['change']:,}", "{tests}": f"{carried:,}",
         "{names}": ", ".join(names[:-1]) + " and " + names[-1],
         "{matrix}": ", ".join(companies),
-        "{source}": SOURCE, "{copy}": COPY, "{copy_name}": COPY.split("/")[1],
+        "{source}": SOURCE, "{copy}": COPY, "{copy_name}": COPY.split("/")[1], "{home}": HOME, "{workflow}": WORKFLOW,
     }
-    pages = {"README.md": "README.md", "CONTRIBUTING.md": "CONTRIBUTING.md", "SECURITY.md": "SECURITY.md",
-             "NOTICE": "NOTICE", "tests.yml": ".github/workflows/tests.yml",
-             "pull_request_template.md": ".github/pull_request_template.md"}
-    pages.update({f"issue_forms/{form.name}": f".github/ISSUE_TEMPLATE/{form.name}"
-                  for form in sorted((FRONT / "issue_forms").glob("*.yml"))})
+    pages = {"README.md": f"{HOME}/README.md", "CONTRIBUTING.md": f"{HOME}/CONTRIBUTING.md",
+             "SECURITY.md": f"{HOME}/SECURITY.md", "NOTICE": f"{HOME}/NOTICE", "companies.yml": WORKFLOW}
     for name, place in pages.items():
         text = front(name)
         for key, value in facts.items():
             text = text.replace(key, value)
         write(target / place, text)
-    write(target / "start_all.py", front("start_all.py"))
-    write(target / "glama.json", front("glama.json"))
+    write(home / "start_all.py", front("start_all.py"))
     for example in sorted(p for p in (FRONT / "examples").iterdir() if p.is_file()):
-        write(target / "examples" / example.name, front(f"examples/{example.name}"))
-    write(target / "companies.json", json.dumps(listed, indent=2) + "\n")
-    shutil.copyfile(REPO / "LICENSE", target / "LICENSE")
-    write(target / ".gitignore", (REPO / ".gitignore").read_text(encoding="utf-8"))
-    write(target / MARK, f"{SOURCE}\n{git('rev-parse', 'HEAD')}\n")
+        write(home / "examples" / example.name, front(f"examples/{example.name}"))
+    write(home / "companies.json", json.dumps(listed, indent=2) + "\n")
+    write(home / "LICENSE", (REPO / "LICENSE").read_text(encoding="utf-8"))  # with the line ends git holds, on any machine
+    write(home / ".gitignore", (REPO / ".gitignore").read_text(encoding="utf-8"))
+    write(home / MARK, f"{SOURCE}\n{git('rev-parse', 'HEAD')}\n")
 
     print(f"\n{len(companies)} companies, {total['systems']} systems, {operations:,} operations "
           f"({total['read']:,} read, {total['draft']:,} save a draft, {total['change']:,} change a record)")
     print(f"{carried:,} test functions carried, {left:,} left in the catalogue, {links} links pointed at the catalogue")
-    print(f"written to {target}")
+    print(f"written to {home}, and the workflow to {target / WORKFLOW}")
+    if (target / MARK).is_file():
+        print(f"\nnote: {target} also holds a copy in the old place, at its top. This script left it as it is: "
+              f"tools/published_copy/README.md says how to remove it.")
 
 
 if __name__ == "__main__":
