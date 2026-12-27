@@ -552,6 +552,27 @@ def test_what_the_page_says_is_no_date_beside_a_month_is_none():
                 day = {read_as} if int(cents) <= 31 else {"--01-04"} if after == "\nJanuary 4" else set()
                 assert readings(found[0]) == day, (amount, cents, after)
                 assert readings(found[1]) == {("USD", float(f"260.{cents}"))}, (amount, cents, after)
+    # Above 31 they are that month's day only before its year, a day no calendar holds; with no year they are no day.
+    assert ("are read as that month's day where its year follows or they are a number from 1 to 31, and stay part of the "
+            "number too (USD 260.04 with January 2027 on the line under it gives 4 January 2027 and USD 260.04; 12.45 with "
+            "January on the line under it gives no date)") in dates
+    assert dates_and_amounts("12.45\nJanuary") == ({}, {})
+    for cents in ("32", "45", "99"):
+        for month in ("January", "Jan.", "December", "March"):
+            for sep in (" ", "\n"):
+                assert dates_and_amounts(f"Version 12.{cents}{sep}{month} is the last month.") == ({}, {}), (cents, month)
+                found = dates_and_amounts(f"Fee: USD 260.{cents}{sep}{month} 2027")
+                assert list(found[0].values()) == [set()] and list(found[0])[0].startswith(cents), (cents, month)
+                assert readings(found[1]) == {("USD", float(f"260.{cents}"))}, (cents, month)
+    # Before a month that has its own day they can be left unread: with its year they are, and with no year they are not.
+    assert ("before a month that has its own day after it they can be left unread (12.15 with January 4, 2027 on the line "
+            "under it gives 4 January 2027 alone)") in dates
+    assert dates_and_amounts("12.15\nJanuary 4, 2027") == ({"January 4, 2027": {"2027-01-04"}}, {})
+    for own in ("4, 2027", "4 2027", "the 4th, 2027", "4th, 2027", "4, '27"):
+        for cents in ("15", "3", "45"):
+            found = dates_and_amounts(f"Fee: USD 260.{cents}\nJanuary {own} is the last day.")
+            assert readings(found[0]) == {"2027-01-04"} and readings(found[1]) == {("USD", float(f"260.{cents}"))}, (own, cents)
+    assert readings(dates_and_amounts("Version 12.15\nJanuary 4 is the last day.")[0]) == {"--01-15"}
     # With an ordinal after them, or a month's name before the number, they are that month's day and no part of the number.
     assert ("unless an ordinal follows them or that number is one or two figures after a month's name (USD 260.4 th January "
             "2027 gives 4 January 2027 and USD 260, and December 21.4 January 2027 gives 21 December and 4 January 2027)") in dates
