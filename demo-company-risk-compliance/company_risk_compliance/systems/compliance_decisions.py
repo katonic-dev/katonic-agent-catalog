@@ -43,8 +43,10 @@ IN_A_ROW = 6  # words taken from a passage about the reporter
 
 def bare(text: str) -> str:
     """The text as it is searched: one form of each letter and figure, no accents and no characters that show nothing."""
-    # One character at a time: a long run of accents, which are left out, is then never put in order.
-    return "".join(c for given in text for c in unicodedata.normalize("NFKD", given) if c.isspace() or visible(c))
+    # One character at a time: a long run of accents, which are left out, is then never put in order. Each character is
+    # worked out once, for some stand for many: U+FDFA alone is 18.
+    form = {given: "".join(c for c in unicodedata.normalize("NFKD", given) if c.isspace() or visible(c)) for given in set(text)}
+    return "".join(form[given] for given in text)
 
 
 def identifier_in(d: dict, text: str) -> str | None:
@@ -79,14 +81,15 @@ def names_person(d: dict, report: dict, person: dict) -> bool:
 def from_the_reporter(report: dict, text: str) -> bool:
     """Whether a text takes six words in a row, or the whole of a shorter passage, from what the report says of the
     reporter. Words that stand in another passage as well tell nothing of them."""
-    def runs(of: str, n: int) -> set:
-        w = words(bare(of))
+    def runs(w: list, n: int) -> set:
         return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
 
-    others = [p["text"] for p in report["as_sent"] if not p["about_reporter"]]
-    for p in report["as_sent"]:
-        n = min(IN_A_ROW, len(words(bare(p["text"]))))
-        if p["about_reporter"] and n and (runs(p["text"], n) - set().union(*(runs(o, n) for o in others))) & runs(text, n):
+    given = words(bare(text))  # once for all the passages, for the text may be long
+    passages = [(p["about_reporter"], words(bare(p["text"]))) for p in report["as_sent"]]
+    others = [w for about, w in passages if not about]
+    for about, w in passages:
+        n = min(IN_A_ROW, len(w))
+        if about and n and (runs(w, n) - set().union(*(runs(o, n) for o in others))) & runs(given, n):
             return True
     return False
 
