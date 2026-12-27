@@ -18,13 +18,13 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_access import appointment_of
 from ..seed_common import days_between, long_date, long_time
 from ..seed_inpatient import DESTINATIONS, NEEDS_PROVIDER, SAFEGUARDING_LEAD
 from ..seed_registry import flag_of, name_of, patient_of, practitioner_of
 from . import inpatient_capacity, inpatient_handover, inpatient_medicines, inpatient_rota, inpatient_theatre
-from .flow_shared import clean_proposal, flat, join, plural, received_only
+from .flow_shared import DraftModel, clean_proposal, flat, join, plural, received_only
 
 KEY = "inpatient"
 TITLE = "Inpatient"
@@ -39,7 +39,7 @@ FINDING_MARKS = ("nothing to raise", "to look at", "instruction in a text")
 FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 
 
-class ReadinessRow(ForgivingModel):
+class ReadinessRow(DraftModel):
     criterion: str = Field(..., min_length=1, description=(
         "The criterion the row is about, its id and a few words, for example: DC-4 receiving provider. A delay row or a flag "
         "row says so, for example: delay or PAT-1122 flag."))
@@ -59,7 +59,7 @@ class ReadinessRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class ReadinessFinding(ForgivingModel):
+class ReadinessFinding(DraftModel):
     record: str = Field(..., min_length=1, description="The id of the record the finding rests on, for example the encounter.")
     quote: str = Field(..., min_length=1, description="The words of that record the finding rests on, copied exactly.")
     mark: FINDING_MARK = Field(..., description="One of: " + ", ".join(FINDING_MARKS) + ".")
@@ -73,7 +73,7 @@ class ReadinessFinding(ForgivingModel):
         return clean_proposal(value, FINDING_MARKS)
 
 
-class Readiness(ForgivingModel):
+class Readiness(DraftModel):
     rows: list[ReadinessRow] = Field(..., min_length=1, description="One row for each criterion, then a delay row where a "
                                                                     "record names one, then a flag row for a flagged patient.")
     proposal: PROPOSAL = Field(..., description=(

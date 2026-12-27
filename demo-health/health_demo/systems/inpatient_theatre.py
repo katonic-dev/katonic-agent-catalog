@@ -8,13 +8,13 @@ is ready, not ready, or cannot be told. Nothing here moves, cancels or books a c
 
 from __future__ import annotations
 
-from fastapi import Query
+from fastapi import HTTPException, Query
 
 from ..common import Ctx, listing, reg
 from ..seed_common import days_between, long_date, long_time
 from ..seed_registry import patient_of, practitioner_of
 from ..seed_theatre import PRE_ASSESSMENT_DAYS
-from .check_shared import check_models, register_check
+from .check_shared import as_date, check_models, register_check
 from .flow_shared import join, plural, received_only
 
 DRAFTS = {"readiness_check_drafts": "theatre_readiness_checks"}
@@ -123,13 +123,17 @@ def register(app, ctx: Ctx):
     @reg(app, "get", "/theatre-lists", "list_theatre_lists", "List the theatre lists",
          "List the theatre lists as received: id, list_date, theatre, session, lead_surgeon_id and the cases in order, each "
          "with the patient, the procedure and the records behind each rule. One filter, optional: the day of the list "
-         "(YYYY-MM-DD). A list that finds nothing answers 200 with an empty list and a sentence. Nothing is worked out and "
-         "no saved check is shown: drafts_on_file only counts them. It reads only.")
+         "(YYYY-MM-DD or 1 Dec 2026); a text that is not a date is refused with 422. A list that finds nothing answers "
+         "200 with an empty list and a sentence. Nothing is worked out and no saved check is shown: drafts_on_file only "
+         "counts them. It reads only.")
     def list_theatre_lists(list_date: str | None = Query(None, description="Only the lists of this day, for example "
                                                                            "2026-12-01.")):
+        day = as_date(list_date) if list_date else None
+        if list_date and day is None:
+            raise HTTPException(422, f"{list_date} is not a date. Write it as 1 Dec 2026 or 2026-12-01. Nothing was looked up.")
         items = [received_only(x, DRAFTS) for x in d().get("ip_theatre_lists", {}).values()
-                 if not list_date or x["list_date"] == list_date.strip()]
-        looked = f"the lists of {list_date}" if list_date else "every theatre list"
+                 if not day or x["list_date"] == day]
+        looked = f"the lists of {long_date(day)}" if day else "every theatre list"
         return listing(items, sentence=(f"Looked for: {looked}. Found {len(items)}." if items else
                                         f"Looked for: {looked}. The inpatient system holds no theatre list that matches."))
 

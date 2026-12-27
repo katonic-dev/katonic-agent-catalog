@@ -9,13 +9,11 @@ shifts cannot be checked. Nothing here books, moves or asks anyone for a shift.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
-
 from ..common import Ctx, listing, reg
 from ..seed_common import long_date
 from ..seed_registry import name_of
 from ..seed_rota import GRADES, SHIFTS, WARD_IDS, establishment_key
-from .check_shared import as_date, check_models, register_check, week_key
+from .check_shared import as_date, check_models, register_check, week_end, week_key
 from .flow_shared import join, plural, received_only
 
 DRAFTS = {"rota_drafts": "rota_gap_reviews"}
@@ -104,7 +102,7 @@ def register(app, ctx: Ctx):
         app, ctx, system="inpatient", kind="rota week", record_set="ip_rota_weeks", id_field="week",
         id_example="2026-12-14", path="rota-weeks", key_of=week_key,
         not_held=lambda k: (f"The inpatient system holds no rota for the week of {long_date(k)} to "
-                            f"{long_date((date.fromisoformat(k) + timedelta(days=6)).isoformat())}."
+                            f"{long_date(week_end(k))}."
                             if as_date(k) else "That is not a date. Give the week by any of its days, for example "
                                                "2026-12-14 or 14 Dec 2026."),
         rules_set="ip_rota_rules", rules_path="rota-rules", rules_op="get_rota_rules",
