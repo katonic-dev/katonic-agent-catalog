@@ -165,6 +165,9 @@ A_FIGURE_AFTER = re.compile(rf"(?=[ )\]]*([:=(\[-]|(?=\d)))[ :=()\[\]$-]{{1,4}}{
                             rf"(?! ?{_SPAN}| ?{_AFTER})", re.I)
 A_YEAR = re.compile(r"(?<![\w.,-])(?:19|20|21)\d\d ?$")
 A_NUMBER_BEFORE_ITS_POINT = re.compile(r"\d[.,]$")
+# December 22.4 January 2027, 21 December 27.4 January 2027: the number before the point is a day or a year of its own
+A_DAY_BEFORE_ITS_POINT = re.compile(rf"\b{_NAMED}\.?[ /-](?:the )?\d{{1,2}}[.,]$")
+AN_ORDINAL = re.compile(r" ?(?:st|nd|rd|th)\b", re.I)
 # The number a line of a list begins with. It is no part of the amount or the date at the end of the line above.
 A_LIST_NUMBER = re.compile(rf"(?:^|\n)[^\S\n]*[(]?\d{{1,2}}[.)][^\S\n]+"
                            rf"(?!{_MONTH}\b(?!\.?[ /-](?:the )?\d{{1,2}}(?!\d)))(?=\S)", re.I)
@@ -305,7 +308,9 @@ def dates_and_amounts(text) -> tuple[dict, dict]:
 
     def take(pattern, read, into, a_day=False):
         """Reads each match and takes what is read out of the text. A day that is read straight after the point of a
-        number leaves its figures there, as they are that number's too: USD 260.04 on the line above January 2027."""
+        number leaves its figures there, as they are that number's too: USD 260.04 on the line above January 2027. It
+        leaves none where it has an ordinal (USD 260.4th January 2027), or where that number is a month's day or the
+        year of a date (December 22.4 January 2027), so that the date before the point is read as well."""
         nonlocal t
 
         def one(m):
@@ -313,7 +318,11 @@ def dates_and_amounts(text) -> tuple[dict, dict]:
             if found is None:
                 return m.group(0)
             into.setdefault(m.group(0).replace("¦ ", "").strip(" ,"), set()).update(found)
-            return f"{m[1] or m[2]} | " if a_day and A_NUMBER_BEFORE_ITS_POINT.search(_before(m)) else " | "
+            before = _before(m) if a_day else ""
+            if (A_NUMBER_BEFORE_ITS_POINT.search(before) and not A_DAY_BEFORE_ITS_POINT.search(before)
+                    and not AN_ORDINAL.match(m.string, m.end(1 if m[1] else 2))):
+                return f"{m[1] or m[2]} | "
+            return " | "
         t = pattern.sub(one, t)
 
     def figures(a, b, year):
