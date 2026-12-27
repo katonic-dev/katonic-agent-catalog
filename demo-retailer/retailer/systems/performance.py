@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_base import period_of
 from ..seed_perf import DEPARTURE_RULES
-from . import MOST, PERIOD_RE, Drafter
+from . import MOST, PERIOD_RE, Drafter, Text
 
 KEY = "performance"
 TITLE = "Performance"
@@ -35,13 +35,13 @@ class Departure(BaseModel):
                                                    "example -18.6. Against the peer group: leave 0 and give times_peer_average.")
     times_peer_average: float = Field(0.0, allow_inf_nan=False, ge=-MOST, le=MOST, description="Against the peer group: the restaurant's percentage divided by the "
                                                        "average of the others, for example 2.0. Against plan: leave 0.")
-    note: str = Field("", description="One plain sentence about the figures. Nothing about a person. Optional.")
+    note: Text = Field("", description="One plain sentence about the figures. Nothing about a person. Optional.")
 
 
 class PerformanceReview(BaseModel):
     departures: list[Departure] = Field(default_factory=list, description="One entry for each figure that departs under the "
                                         "company's rules. An empty list means nothing departs.")
-    summary: str = Field("", description="A short summary of the figures in plain sentences. No conclusion about any colleague. Optional.")
+    summary: Text = Field("", description="A short summary of the figures in plain sentences. No conclusion about any colleague. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 

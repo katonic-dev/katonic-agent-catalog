@@ -39,6 +39,9 @@ SITE_RULES = [
 ]
 WHO_DECIDES = ("The property committee decides which site, if any, the company makes an offer on. The property analyst "
                "prepares the comparison. No offer is made and no landlord is contacted until the committee has decided.")
+GOING_FORWARD = ("A site goes forward only when it meets every site rule by the records, no rule lacks a record, and the "
+                 "analyst has checked each finding of the latest assessment that bears on a rule for that site and found that "
+                 "the site still meets the rule. A site that breaks a rule does not go forward, whatever its score.")
 # The score of 100 and its weights: demand 30, competition 30, chain share 15, access 15, cost 10.
 WEIGHTS = {"demand": 30, "competition": 30, "chains": 15, "access": 15, "cost": 10}
 ANALYST = "Ines Carrow-Whitlam"
@@ -356,7 +359,8 @@ def build_sites_data(today: date) -> dict:
             ids.append(s["id"])
         proposals[p["id"]] = {"proposal_id": p["id"], "title": p["title"], "town": p["town"], "format": FORMAT,
                               "raised_by": f"{ANALYST}, property analyst", "raised_on": raised.isoformat(),
-                              "brief": p["brief"], "status": "open", "site_ids": ids, "assessments": []}
+                              "brief": p["brief"], "status": "open", "site_ids": ids, "assessments": [],
+                              "decisions": []}
         reader = _READER[p["id"]]
 
         def doc_of(site_id, kind):
@@ -384,5 +388,5 @@ def build_sites_data(today: date) -> dict:
                                "to sales, none at 10 percent, and 4 for the local hourly pay, full marks at USD 10.00 and "
                                "none at USD 15.00). The score compares sites; the rules decide whether a site can go "
                                "forward."},
-             "who_decides": WHO_DECIDES}
+             "who_decides": WHO_DECIDES, "what_going_forward_needs": GOING_FORWARD}
     return {"site_proposals": proposals, "candidate_sites": sites, "site_rules": rules, "site_answers": answers}

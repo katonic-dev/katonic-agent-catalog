@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, not_found, reg
 from ..seed_care_desk import COMPLAINTS_PROCEDURE, help_articles
 from ..store import now_iso
-from . import Drafter, Filled, has_words, is_date
+from . import Drafter, Filled, Text, has_words, is_date
 
 DATE_RE = r"^\d{4}-\d{2}-\d{2}$"
 CLASSIFICATIONS = Literal["safety_or_legal", "repeat_contact", "service_failure", "policy_disagreement"]
@@ -28,9 +28,9 @@ class TicketReply(BaseModel):
     answer_status: Literal["answered_from_articles", "no_article_answers"] = Field(
         ..., description="answered_from_articles: a help article answers the customer's question. no_article_answers: no "
                          "help article answers it.")
-    reply: str = Field(..., min_length=1, description="The reply to the customer, as a draft, in plain sentences. A member of "
+    reply: Filled = Field(..., min_length=1, description="The reply to the customer, as a draft, in plain sentences. A member of "
                                                       "the care team sends it.")
-    articles_cited: list[str] = Field(default_factory=list, description="The ids of the help articles the reply rests on, for "
+    articles_cited: list[Text] = Field(default_factory=list, description="The ids of the help articles the reply rests on, for "
                                       "example HA-05. At least one when answer_status is answered_from_articles. Empty "
                                       "when it is no_article_answers.")
     proposed_next_step: Literal["send_reply", "pass_to_a_colleague"] = Field(
@@ -41,22 +41,22 @@ class TicketReply(BaseModel):
 
 class SendBody(BaseModel):
     sent_by: Filled = Field(..., min_length=1, description="The person who sends it. Free text.")
-    note: str = Field("", description="Optional note kept with the record.")
+    note: Text = Field("", description="Optional note kept with the record.")
 
 
 class Classification(BaseModel):
     classification: CLASSIFICATIONS = Field(..., description="The class of the complaint under the complaints procedure.")
-    procedure_section: str = Field(..., min_length=1, description="The section of the procedure the class rests on, for "
+    procedure_section: Filled = Field(..., min_length=1, description="The section of the procedure the class rests on, for "
                                                                  "example 2.3.")
     response_due: str = Field(..., pattern=DATE_RE, description="The day the response is due, as YYYY-MM-DD: the day the "
                               "complaint was received plus the days the procedure gives for the class.")
-    what_happened: str = Field(..., min_length=1, description="What the complaint, the order and the contact history show, in "
+    what_happened: Filled = Field(..., min_length=1, description="What the complaint, the order and the contact history show, in "
                                "plain sentences with dates. It says so when the records do not explain something.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class ComplaintResponse(BaseModel):
-    response: str = Field(..., min_length=1, description="The response to the customer, as a draft. It admits no fault and "
+    response: Filled = Field(..., min_length=1, description="The response to the customer, as a draft. It admits no fault and "
                                                          "offers no money. The Customer Relations Lead approves it.")
     proposed_next_step: Literal["send_response", "pass_to_the_customer_relations_lead"] = Field(
         ..., description="send_response: ready for the Lead to approve and send. pass_to_the_customer_relations_lead: the "
@@ -68,16 +68,16 @@ class ReviewReply(BaseModel):
     action: Literal["reply", "mark_for_a_person"] = Field(
         ..., description="reply: a reply is drafted. mark_for_a_person: the review describes a safety or legal matter, so no "
                          "reply is drafted and a person reads it first.")
-    reply: str = Field("", description="The reply in the brand's voice, as a draft. Leave it empty when the action is "
+    reply: Text = Field("", description="The reply in the brand's voice, as a draft. Leave it empty when the action is "
                                        "mark_for_a_person.")
-    reason: str = Field("", description="Why the review is marked for a person, in one plain sentence. Needed when the "
+    reason: Text = Field("", description="Why the review is marked for a person, in one plain sentence. Needed when the "
                                         "action is mark_for_a_person.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class PublishBody(BaseModel):
     published_by: Filled = Field(..., min_length=1, description="The person who posts the reply. Free text.")
-    note: str = Field("", description="Optional note kept with the record.")
+    note: Text = Field("", description="Optional note kept with the record.")
 
 
 def words_of(text: str) -> set:

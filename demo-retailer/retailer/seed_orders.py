@@ -7,7 +7,7 @@ record sets (return_answers, fraud_answers) and no operation serves it.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timedelta
 
 from .seed_base import d_ago, money
 
@@ -112,6 +112,58 @@ RETURNS_POLICY = {
     "what_the_policy_does_not_decide": NOT_DECIDED,
     "text": returns_policy_markdown(),
 }
+
+REFUND_WORKING_DAYS = 5  # condition 6.1
+
+# Help article HA-03, "Changing or cancelling an order" (retailer/seed_care_desk.py), as data
+CANCEL_RULE = {"article": "HA-03", "minutes": 60, "statuses": ["placed", "released_for_dispatch"]}  # not packed yet
+
+
+def cancel_until(order: dict) -> str:
+    """The last moment at which the customer can ask to cancel, by the clock."""
+    return (datetime.fromisoformat(order["placed_at"]) + timedelta(minutes=CANCEL_RULE["minutes"])).isoformat()
+
+
+def days_since_delivery(request: dict) -> int:
+    return (date.fromisoformat(request["requested_on"]) - date.fromisoformat(request["delivered_on"])).days
+
+
+def taken_back_under(request: dict) -> str:
+    """The condition of section 5 that takes the item back, by what the request itself shows, or an empty text."""
+    days = days_since_delivery(request)
+    if request["reason"] == "damaged_on_arrival" and request["photo_attached"] and days <= RETURNS_POLICY["damage_report_days"]:
+        return "5.1"
+    if request["reason"] == "faulty" and days <= RETURNS_POLICY["window_days"]:
+        return "5.2"
+    return ""
+
+
+def refund_due(order: dict, request: dict) -> dict:
+    """The refund of an approved return: the price paid for the quantity (4.2), and the delivery charge when the whole
+    order is returned under section 5 (6.2). delivery_reason says why the charge is in it or not."""
+    goods = money(request["unit_price"] * request["quantity"])
+    section_5 = taken_back_under(request)
+    whole = all(x["quantity"] == (request["quantity"] if x["sku"] == request["sku"] else 0) for x in order["lines"])
+    if not order["delivery_charge"]:
+        charge, why = 0.0, "the order had no delivery charge"
+    elif not section_5:
+        charge, why = 0.0, "the item is not returned under section 5"
+    elif not whole:
+        charge, why = 0.0, "only a part of the order is returned"
+    else:
+        charge, why = order["delivery_charge"], f"the whole order is returned under condition {section_5}"
+    return {"amount": money(goods + charge), "goods": goods, "delivery_charge": charge, "delivery_reason": why}
+
+
+def payment_status(order: dict) -> str:
+    """What the refunds of an order make of its payment."""
+    if any(x["paid_on"] is None for x in order["refunds"]):
+        return "refund_approved_not_paid"
+    back = money(sum(x["amount"] for x in order["refunds"]))
+    if not back:
+        return "paid"
+    return "refunded" if back >= money(sum(x["amount"] for x in order["payment"]["charges"])) else "part_refunded"
+
 
 # ---------------------------------------------------------------- orders
 
@@ -221,6 +273,7 @@ def make_order(today: date, number: str, cust: dict, placed_ago: int, time: str,
                      "rescheduled_date": None, "address_ref": "" if cc else "ADDR-1", "address_first_used_on_this_order": False},
         "device_ref": "DEV-1", "device_first_seen_on_this_order": False,
         "scans": scans, "refunds": [], "flag": None, "fraud_reviews": [], "fraud_decision": None,
+        "cancellation": None,
     }
 
 
@@ -261,7 +314,8 @@ def make_return(today: date, request_id: str, order: dict, sku: str, qty: int, a
             "quantity_bought": line["quantity"], "unit_price": line["unit_price"], "reason": reason,
             "condition_reported": condition, "photo_attached": photo, "customer_statement": words,
             "delivered_on": order["delivery"]["delivered_on"], "status": "requested", "currency": "USD",
-            "assessments": [], "decided_by": "", "decided_at": None, "decision_note": ""}
+            "assessments": [], "decided_by": "", "decided_on": "", "decided_at": None, "decision_note": "",
+            "decided_on_assessment": None, "refund": None}
 
 
 # ---------------------------------------------------------------- flagged orders and the history they are read against

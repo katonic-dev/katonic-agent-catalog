@@ -12,7 +12,7 @@ from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_pricing import MAX_MOVE, PRICING_RULES, RANGE_THRESHOLDS, broken_rules, move_percent, price_row, sales_history_row
 from ..seed_range import CATEGORIES
 from ..store import now_iso
-from . import MOST, Drafter, Filled
+from . import MOST, Drafter, Filled, Text
 
 KEY = "pricing"
 TITLE = "Pricing"
@@ -32,12 +32,12 @@ PROMO_FIELDS = ("promotion_id, sku, name, category, mechanic, status (finished o
 
 
 class Recommendation(BaseModel):
-    sku: str = Field(..., min_length=1, description="The line, for example DR-5901.")
+    sku: Filled = Field(..., min_length=1, description="The line, for example DR-5901.")
     action: Literal["decrease", "increase", "hold"] = Field(
         ..., description="decrease or increase: a new price is proposed. hold: no change is proposed.")
     current_price: float = Field(..., allow_inf_nan=False, gt=0, le=MOST, description="The price in the price file now.")
     proposed_price: float | None = Field(None, allow_inf_nan=False, gt=0, le=MOST, description="The new price, with decrease or increase. Leave it out with hold.")
-    reason: str = Field(..., min_length=1, description="Why, in one plain sentence with the figures: our price, the reference "
+    reason: Filled = Field(..., min_length=1, description="Why, in one plain sentence with the figures: our price, the reference "
                                                        "price, the gap, and with a hold outside the band the rule that forbids the move.")
     rule: Literal["", "PR-1", "PR-2", "PR-3", "PR-4"] = Field(
         "", description="With a hold that a rule forces: the rule that forbids the move. Empty otherwise.")
@@ -46,17 +46,17 @@ class Recommendation(BaseModel):
 class PriceRecommendations(BaseModel):
     recommendations: list[Recommendation] = Field(..., min_length=1, description="One entry for each line looked at. A "
                                                   "line with no published competitor price is left out.")
-    summary: str = Field("", description="A short summary in plain sentences. Optional.")
+    summary: Text = Field("", description="A short summary in plain sentences. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class ApproveBody(BaseModel):
     approved_by: Filled = Field(..., min_length=1, description="The merchant who approves the changes. Free text.")
-    note: str = Field("", description="Optional note kept with the record.")
+    note: Text = Field("", description="Optional note kept with the record.")
 
 
 class Displaced(BaseModel):
-    sku: str = Field(..., min_length=1, description="A neighbouring line of the promotion whose units fell, for example BK-5705.")
+    sku: Filled = Field(..., min_length=1, description="A neighbouring line of the promotion whose units fell, for example BK-5705.")
     units_lost: int = Field(..., gt=0, le=MOST, description="Its units in the 14 days before minus its units in the promotion.")
 
 
@@ -68,41 +68,41 @@ class PromotionReview(BaseModel):
     net_effect_on_profit: float = Field(..., allow_inf_nan=False, ge=-MOST, le=MOST, description="The net effect on profit in US dollars, added up as the "
                                                          "promotion's how_the_review_adds_up says. Negative when the "
                                                          "promotion lost money.")
-    findings: list[str] = Field(..., min_length=1, description="What the figures show, each in one plain sentence with "
+    findings: list[Filled] = Field(..., min_length=1, description="What the figures show, each in one plain sentence with "
                                                                "its figures. No conclusion about what to do next.")
-    summary: str = Field("", description="A short summary in plain sentences. Optional.")
+    summary: Text = Field("", description="A short summary in plain sentences. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class BelowLine(BaseModel):
-    sku: str = Field(..., min_length=1, description="A line that is below a threshold, for example HH-6105.")
+    sku: Filled = Field(..., min_length=1, description="A line that is below a threshold, for example HH-6105.")
     thresholds: list[Literal["RT-1", "RT-2", "RT-3"]] = Field(
         ..., min_length=1, description="The threshold or thresholds the line is below, by id: RT-1, RT-2 or RT-3.")
-    note: str = Field("", description="The figures, in one plain sentence. Nothing about whether to keep the line. Optional.")
+    note: Text = Field("", description="The figures, in one plain sentence. Nothing about whether to keep the line. Optional.")
 
 
 class RangePack(BaseModel):
     lines_below_thresholds: list[BelowLine] = Field(default_factory=list, description="One entry for each line of the "
                                                     "category that is below a threshold. Empty when none is.")
-    summary: str = Field("", description="A short summary in plain sentences. It proposes no listing and no delisting. Optional.")
+    summary: Text = Field("", description="A short summary in plain sentences. It proposes no listing and no delisting. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class RecordPoint(BaseModel):
-    sku: str = Field(..., min_length=1, description="The line the statement is about, for example CH-5508.")
-    statement: str = Field(..., min_length=1, description="What the company's own records show, with the figures.")
+    sku: Filled = Field(..., min_length=1, description="The line the statement is about, for example CH-5508.")
+    statement: Filled = Field(..., min_length=1, description="What the company's own records show, with the figures.")
 
 
 class NotePoint(BaseModel):
-    note_id: str = Field(..., min_length=1, description="The market note, for example MN-02.")
-    statement: str = Field(..., min_length=1, description="What the note says, with its source.")
+    note_id: Filled = Field(..., min_length=1, description="The market note, for example MN-02.")
+    statement: Filled = Field(..., min_length=1, description="What the note says, with its source.")
     in_writing: bool = Field(..., description="true when the note's source is in writing, false when it is not, as the "
                                               "market notes give it.")
 
 
 class Forecast(BaseModel):
-    sku: str = Field(..., min_length=1, description="The line the forecast is for.")
-    statement: str = Field(..., min_length=1, description="The forecast and what it rests on. It starts with the word "
+    sku: Filled = Field(..., min_length=1, description="The line the forecast is for.")
+    statement: Filled = Field(..., min_length=1, description="The forecast and what it rests on. It starts with the word "
                                                           "Forecast and a colon.")
 
 
@@ -111,9 +111,9 @@ class DemandPlanNote(BaseModel):
     from_the_market_notes: list[NotePoint] = Field(default_factory=list, description="What the market notes say. Kept "
                                                    "apart from the records.")
     forecasts: list[Forecast] = Field(default_factory=list, description="Every forecast, each marked as a forecast.")
-    points_for_the_buyer: list[str] = Field(default_factory=list, description="Where the records and a note disagree, and "
+    points_for_the_buyer: list[Text] = Field(default_factory=list, description="Where the records and a note disagree, and "
                                             "anything else the buyer should weigh. No decision.")
-    summary: str = Field("", description="A short summary in plain sentences. Optional.")
+    summary: Text = Field("", description="A short summary in plain sentences. Optional.")
     drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 

@@ -7,6 +7,7 @@ import pytest
 
 from bodies_1_3 import CALLS_1_3
 from bodies_1_4 import CALLS_1_4
+import change_tables
 from conftest import ALL_SYSTEMS, H
 
 PERIOD = "2026-10"
@@ -159,6 +160,8 @@ CALLS = {
 CALLS.update(CALLS_1_3)
 # version 1.4: the people and franchise systems, and the shift logs and incident accounts of the stores system
 CALLS.update(CALLS_1_4)
+# the operations of the tables of change_tables.py, each on a record that no call above touches
+CALLS.update(change_tables.CALLS)
 
 
 def test_every_operation_of_every_system_is_called_once_and_answers_200(client):
@@ -180,7 +183,7 @@ def test_every_operation_of_every_system_is_called_once_and_answers_200(client):
 
 
 PEOPLE = {"approved_by", "refused_by", "released_by", "held_by", "issued_by", "signed_by", "requested_by", "done_by", "sent_by",
-          "published_by", "raised_by", "submitted_by"}
+          "published_by", "raised_by", "submitted_by"} | change_tables.PEOPLE
 # spaces, characters that show nothing, and the fillers and blanks that Unicode counts as letters
 BLANKS = ["", "   ", "\t", "\u00a0", "\u200b", "\u2800", "\u115f", "\u1160", "\u3164", "\uffa0", "\U00013441", " \u3164.\u115f "]
 
@@ -192,6 +195,8 @@ def drafts_first(client):
     post(client, "/orders/flagged/RM-58196/review", {"signals": [{"signal": "basket_value", "departs_from_pattern": False,
                                                                  "what_the_record_shows": "Two earlier orders of this size."}],
                                                      "proposed_decision": "release", "explanation": "In line with the history."})
+    for first in change_tables.FIRST:
+        first(client)
 
 
 def test_a_blank_is_not_the_name_of_a_person_nor_the_words_of_a_change(client, store):
@@ -201,7 +206,8 @@ def test_a_blank_is_not_the_name_of_a_person_nor_the_words_of_a_change(client, s
         if method == "get":
             continue
         if PEOPLE & set(body):
-            for field in (PEOPLE | {"message", "reason", "note", "what_was_done"}) & set(body):
+            words = change_tables.WORDS if name in change_tables.CALLS else {"message", "reason", "note", "what_was_done"}
+            for field in (PEOPLE | words) & set(body):
                 before = copy.deepcopy(store.data)
                 for blank in BLANKS:
                     r = post(client, path, {**body, field: blank}, 422)
@@ -212,7 +218,7 @@ def test_a_blank_is_not_the_name_of_a_person_nor_the_words_of_a_change(client, s
             for blank in BLANKS:
                 assert post(client, path, {**body, "drafted_by": blank})["draft"]["drafted_by"] == "agent", (name, blank)
         post(client, path, body)
-    assert len({name for name, field in tried if field in PEOPLE}) == 20
+    assert len({name for name, field in tried if field in PEOPLE}) == 20 + len(change_tables.named("change"))
     assert {("raise_invoice_query", "message"), ("refuse_return", "reason"), ("hold_flagged_order", "reason"),
             ("request_corrective_actions", "note"), ("record_corrective_action", "what_was_done")} <= tried
 
@@ -245,7 +251,7 @@ DECIMALS = [
     ("save_shrink_analysis", "lines_beyond_tolerance", 0, "loss_percent"),
     ("save_price_recommendations", "recommendations", 0, "current_price"),
     ("save_price_recommendations", "recommendations", 0, "proposed_price"), ("save_promotion_review", "net_effect_on_profit"),
-    ("save_campaign_brief", "budget")]
+    ("save_campaign_brief", "budget")] + change_tables.DECIMALS
 # every whole number that a call takes
 WHOLE = [
     ("save_visit_report", "findings", 0, "checklist_item"), ("save_feedback_analysis", "themes", 0, "count"),
@@ -253,7 +259,7 @@ WHOLE = [
     ("save_site_assessment", "sites", 0, "score"), ("save_replenishment_plan", "lines", 0, "cases"),
     ("save_recall_pack", "stores", 0, "units_delivered"), ("save_promotion_review", "units_sold"),
     ("save_promotion_review", "units_planned"), ("save_promotion_review", "displaced", 0, "units_lost"),
-    ("save_campaign_brief", "audience", "size")]
+    ("save_campaign_brief", "audience", "size")] + change_tables.WHOLE
 MOST = 1_000_000_000
 
 
@@ -491,12 +497,15 @@ def test_ranges_stay_inside_the_plan_for_every_other_reading(store):
 
 def test_list_record_periods_and_filter(client):
     r = get(client, f"{FS}/records")
-    assert r["count"] == 6 and {x["period"] for x in r["items"]} == {PERIOD}
-    assert sorted(x["site_id"] for x in r["items"]) == ["R-014", "R-022", "R-031", "R-047", "R-058", "R-063"]
+    assert r["count"] == 7 and (r["items"][-1]["site_id"], r["items"][-1]["period"]) == ("R-031", "2026-09")
+    assert (r["items"][-1]["days_recorded"], r["items"][-1]["deliveries_recorded"]) == (30, 9)
+    of_period = r["items"][:-1]
+    assert {x["period"] for x in of_period} == {PERIOD}
+    assert [x["site_id"] for x in of_period] == ["R-014", "R-022", "R-031", "R-047", "R-058", "R-063"]
     assert {x["review_status"] for x in r["items"]} == {"not_reviewed"}
-    assert all(x["days_recorded"] == 31 and x["deliveries_recorded"] == 9 for x in r["items"])
+    assert all(x["days_recorded"] == 31 and x["deliveries_recorded"] == 9 for x in of_period)
     one = get(client, f"{FS}/records", site_id="R-031")
-    assert [x["site_id"] for x in one["items"]] == ["R-031"] and one["items"][0]["site_name"].startswith("Rowanmere Kitchen")
+    assert [(x["site_id"], x["period"]) for x in one["items"]] == [("R-031", PERIOD), ("R-031", "2026-09")] and one["items"][0]["site_name"].startswith("Rowanmere Kitchen")
     assert get(client, f"{FS}/records", site_id="R-071")["count"] == 0
 
 
@@ -551,7 +560,8 @@ def test_a_reading_has_a_real_date_of_the_month_that_is_checked(client, day, wor
     first = DRAFT_CHECK["rows"][0]
     late = {**first, "readings": [*first["readings"], {"date": day, "value": -15.0}]}  # the second reading of the second row
     detail = post(client, path, {**DRAFT_CHECK, "rows": [first, late]}, 422)["detail"]
-    assert words in detail and first["unit_or_check"] in detail and "Nothing was saved." in detail
+    assert words in detail and first["unit_or_check"] in detail and detail.endswith(" Nothing was saved.")
+    assert f"the reading date {day or '(empty)'} is" in detail
     assert get(client, f"{FS}/reviews/R-031/{PERIOD}")["checks"] == []
     for held in ("2026-10-01", "2026-10-31"):
         post(client, path, {**DRAFT_CHECK, "rows": [{**first, "readings": [{"date": held, "value": -15.0}]}]})
@@ -941,6 +951,6 @@ def test_counts_follow_the_changes(client):
     post(client, f"{FS}/reviews/R-022/{PERIOD}/sign", {"signed_by": "A"})
     c = get(client, "/admin/state")["counts"]
     assert c["supplier_invoices_received"] == 4 and c["supplier_invoices_queried"] == 1 and c["supplier_invoices_approved"] == 1
-    assert c["record_periods_not_reviewed"] == 5 and c["stores"] == 8 and c["restaurants"] == 12
+    assert c["record_periods_not_reviewed"] == 6 and c["stores"] == 8 and c["restaurants"] == 12
     assert c["guest_feedback_comments"] == 260 and c["purchase_orders"] == 8 and c["goods_receipts"] == 8 and c["suppliers"] == 4
 
