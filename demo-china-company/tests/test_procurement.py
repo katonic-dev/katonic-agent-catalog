@@ -203,3 +203,19 @@ def test_there_is_a_complete_and_an_incomplete_sample():
     if not AGENT.is_dir():
         pytest.skip("the agent folders of the china pack are not next to this copy of the company")
     assert sorted(p.name for p in AGENT.glob("sample-data/*.txt")) == ["LCB-6201-complete.txt", "LCB-6202-incomplete.txt"]
+
+
+def test_spaces_in_a_save_are_read_as_an_empty_value(client):
+    r = client.post("/procurement/bids/LCB-6201/reviews", json={**good_body(), "drafted_by": "  "}, headers=H)
+    assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
+    for blank in ("  ", "\u3000"):
+        for field in ("rule", "what_the_records_show"):
+            body = good_body()
+            body["rows"][0][field] = blank
+            r = client.post("/procurement/bids/LCB-6201/reviews", json=body, headers=H)
+            assert r.status_code == 422 and r.json()["detail"].startswith("请求无效，未保存任何内容。"), field
+        for field in ("record", "quote", "finding"):
+            finding = {"record": "LCB-6201", "quote": "x", "mark": "无需提示", "finding": "x", field: blank}
+            assert client.post("/procurement/bids/LCB-6201/reviews", json={**good_body(), "findings": [finding]},
+                               headers=H).status_code == 422, field
+    assert client.get("/procurement/bids/LCB-6201/reviews", headers=H).json()["count"] == 1

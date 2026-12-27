@@ -20,12 +20,12 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import cn_date, cn_time, days_between
 from ..seed_office import (COMPANY_HEAD, DEPARTMENT_HEAD, DRAFTS_FIELD, ELEMENT_FIELDS, LEVELS, MINUTES, NOTICE,
                            REQUEST, STAFF)
 from ..seed_registry import department_of, employee_of, entity_of, named
-from .text_shared import as_held, clean_choice, joined, received_only
+from .text_shared import TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "office"
 ORDER = 4
@@ -52,7 +52,7 @@ PREFIXES = {"GWD": "公文草稿", "GWF": "发文登记", "GWR": "公文管理�
 NUMBER = re.compile(r"^(澜川[\u4e00-\u9fff]{1,2})〔(\d{4})〕([1-9]\d*)号$")
 
 
-class CheckRow(ForgivingModel):
+class CheckRow(TrimmedModel):
     check: str = Field(..., min_length=1, description=(
         "这一行所说的校核项，写编号和名称，例如：GWR-2 发文字号。发文字号重号的控制点写发文登记的编号，例如：GWF-307 发文字号重号。"))
     what_the_records_show: str = Field(..., min_length=1, description="记录所示，一行，日期、字数和天数照系统所给的写。")
@@ -65,7 +65,7 @@ class CheckRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
-class CheckFinding(ForgivingModel):
+class CheckFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="发现所依据的记录编号，例如公文编号 GWD-4101。")
     quote: str = Field(..., min_length=1, description="该记录中发现所依据的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="标记，取以下之一：" + "、".join(FINDING_MARKS) + "。")
@@ -80,7 +80,7 @@ class CheckFinding(ForgivingModel):
         return clean_choice(value, FINDING_MARKS)
 
 
-class Check(ForgivingModel):
+class Check(TrimmedModel):
     rows: list[CheckRow] = Field(..., min_length=1, description=(
         "每个校核项一行（GWR-1 至 GWR-7，按顺序），然后每个发文字号重号的控制点一行。"))
     proposal: PROPOSAL = Field(..., description=(
@@ -425,7 +425,7 @@ def build(ctx: Ctx):
          + "、".join(MARKS) + "）；然后是提议（" + "；".join(PROPOSALS) + "），可选的摘要，可选的文字阅读者的发现（每项写明记录、"
          "照抄的原文、标记（" + "、".join(FINDING_MARKS) + "）、说明、校核项、问题类别和规范用语编号），以及可选的校核稿全文。"
          "这是草稿：连同起草人、时间和版本号一起保存，较早的版本保留。它不改变任何其他内容：不编发文字号，不签发，不印发，"
-         "不发出，公文草稿保持原样。标记或提议不在上述用语之内、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的"
+         "不发出，公文草稿保持原样。标记或提议不在上述用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的"
          "编号返回 404，不保存任何内容。")
     def save_document_check(body: Check, document_id: str = did_p):
         x = document_or_404(document_id)

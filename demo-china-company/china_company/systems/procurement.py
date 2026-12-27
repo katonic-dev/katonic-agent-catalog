@@ -20,11 +20,11 @@ from typing import Literal
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import cn_date, cn_time, yuan
 from ..seed_procurement import COMPLIANT, DRAFTS_FIELD, MISSING
 from ..seed_registry import counterparty_of, employee_of, entity_of, named
-from .text_shared import as_held, clean_choice, joined, received_only
+from .text_shared import TrimmedModel, as_held, clean_choice, joined, received_only
 
 KEY = "procurement"
 ORDER = 5
@@ -48,7 +48,7 @@ PREFIXES = {"LCB": "投标文件", "LCT": "招标项目", "ZBR": "招标管理�
             "LCG": "法人主体"}
 
 
-class ReviewRow(ForgivingModel):
+class ReviewRow(TrimmedModel):
     rule: str = Field(..., min_length=1, description="这一行所说的招标管理办法条目，写编号和名称，例如：ZBR-4 投标有效期。")
     what_the_records_show: str = Field(..., min_length=1, description="记录所示，一行，日期、金额和天数照系统所给的写。")
     source: str = Field("-", description="出处：投标文件编号和所在部分，例如 LCB-6201 投标函。没有时写一个连字符。")
@@ -61,7 +61,7 @@ class ReviewRow(ForgivingModel):
         return clean_choice(value, MARKS)
 
 
-class ReviewFinding(ForgivingModel):
+class ReviewFinding(TrimmedModel):
     record: str = Field(..., min_length=1, description="发现所依据的记录编号，例如投标文件编号 LCB-6201。")
     quote: str = Field(..., min_length=1, description="该记录中发现所依据的原文，逐字照抄。")
     mark: FINDING_MARK = Field(..., description="标记，取以下之一：" + "、".join(FINDING_MARKS) + "。")
@@ -74,7 +74,7 @@ class ReviewFinding(ForgivingModel):
         return clean_choice(value, FINDING_MARKS)
 
 
-class Review(ForgivingModel):
+class Review(TrimmedModel):
     rows: list[ReviewRow] = Field(..., min_length=1, description="每条招标管理办法一行，ZBR-1 至 ZBR-8，按顺序。")
     proposal: PROPOSAL = Field(..., description=(
         "取第一个适用的：" + "；".join(PROPOSALS[:4]) + "。各项均符合、而文字阅读者标出需关注的发现时：" + PROPOSALS[4]
@@ -331,7 +331,7 @@ def build(ctx: Ctx):
          "办法条文；然后是提议（" + "；".join(PROPOSALS) + "），可选的摘要，以及可选的文字阅读者的发现，每项写明记录、照抄的原文、"
          "标记（" + "、".join(FINDING_MARKS) + "）、说明和办法条目。这是草稿：连同起草人、时间和版本号一起保存，较早的版本保留。"
          "它不改变任何其他内容：不评分，不排序，不接受或否决投标，不确定中标人，不联系供应商，投标文件保持原样。标记或提议不在上述"
-         "用语之内、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号返回 404，不保存任何内容。")
+         "用语之内、必填字段为空白、或一行也没有发送时，返回 422，不保存任何内容。系统中没有的编号返回 404，不保存任何内容。")
     def save_bid_review(body: Review, bid_id: str = bid_p):
         b = bid_or_404(bid_id)
         payload = {"bid_id": b["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,

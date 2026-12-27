@@ -44,7 +44,7 @@ def document(r: dict) -> str:
         for band in r["levels"]:
             top = band["up_to"]
             span = (f"{yuan(top)}及以下" if low is None else
-                    f"{yuan(low + 0.01)}至{yuan(top)}" if top is not None else f"{yuan(low)}以上")
+                    f"{yuan(low + 0.01)}至{yuan(top)}" if top is not None else f"超过{yuan(low)}")
             lines.append(f"| {span} | {band['level']} |")
             low = top
     lines += ["", "财务系统按本制度衡量每一份报销单，审核意见只是草稿，由财务专员决定是否通过报销。", ""]
