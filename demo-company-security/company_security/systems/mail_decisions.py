@@ -56,7 +56,8 @@ def install(app, ctx: Ctx):
          "decision, and one confirmed verdict is opened with one campaign report for each, from which the replies are "
          "drafted. By SE-AU-51 a security analyst or a senior security analyst confirms. The verdict rests on a saved "
          "triage note, draft_version, and on picks, the answer that note was written from: the picks are measured again and "
-         "each row of the note is compared. reason is needed where the verdict differs from the one the triage works out, "
+         "each row of the note is compared: each row on a pick names the choice sent, in the words of its list. "
+         "reason is needed where the verdict differs from the one the triage works out, "
          "or where the triage works out none. No mail is purged, no sender is blocked and no reply is sent. "
          + refused_when("reported email", VERDICT_END, "the report or its campaign has a confirmed verdict already",
                         "the person does not hold the decision",
@@ -64,7 +65,7 @@ def install(app, ctx: Ctx):
                         "manager decides)",
                         "no triage note is saved with that version",
                         "a row of the note differs from the measure of the picks, is missing or is on nothing measured",
-                        "a row of the note names another choice than the pick sent for it",
+                        "a row of the note does not name the choice sent for it, in the words of its list",
                         "an email of a running exercise is given a verdict other than simulation, or any other email the "
                         "verdict simulation (SE-PH-6)",
                         "the verdict differs from the triage and no reason is given",

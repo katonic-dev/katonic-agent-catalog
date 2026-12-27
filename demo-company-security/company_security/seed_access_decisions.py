@@ -24,10 +24,14 @@ RULES = [
      [{"as": "line manager", "who": "manager_id of rg_employees of employee_id"}],
      None),
     ("SE-AU-11", "An assignment under privileged access review",
-     "The owner of the privileged role decides whether an assignment is kept or removed. The assignment of a "
-     "service account is decided by the owner of the account. (SE-PA-4)",
+     "The owner of the privileged role decides whether an assignment is kept or removed. Where the owner of the role "
+     "has not started yet, the owner's line manager decides. The assignment of a service account is decided by the "
+     "owner of the account. (SE-PA-4)",
      "decide_privileged_assignment", ["keep", "remove"],
      [{"as": "owner of the role", "who": "owner_id of ac_privileged_roles of role_id"},
+      {"as": "line manager of the owner of the role",
+       "who": "manager_id of rg_employees of owner_id of ac_privileged_roles of role_id",
+       "when": "the owner of the role has not started yet"},
       {"as": "owner of the account", "who": "employee_id of ac_accounts of account_id", "when": "the account is a service account"}],
      None),
     ("SE-AU-12", "An account under account check",

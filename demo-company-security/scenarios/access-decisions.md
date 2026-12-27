@@ -5,11 +5,11 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | Rule | What it says | Who holds it |
 |---|---|---|
 | SE-AU-1 | Nobody decides on their own request: Nobody decides on a request they made, on their own access or on their own account. Their line manager in the company's register decides in their place. This stands for every change of every security system. | The person's line manager in the register. |
-| SE-AU-11 | An assignment under privileged access review: The owner of the privileged role decides whether an assignment is kept or removed. The assignment of a service account is decided by the owner of the account. (SE-PA-4) | owner of the role: as the record names; owner of the account: as the record names, when the account is a service account |
+| SE-AU-11 | An assignment under privileged access review: The owner of the privileged role decides whether an assignment is kept or removed. Where the owner of the role has not started yet, the owner's line manager decides. The assignment of a service account is decided by the owner of the account. (SE-PA-4) | owner of the role: as the record names; line manager of the owner of the role: as the register names, when the owner of the role has not started yet; owner of the account: as the record names, when the account is a service account |
 | SE-AU-12 | An account under account check: The identity security engineer decides whether an account is disabled or kept, and names the owner of a service account. | identity security engineer: Melyn Opie (EMP-3709) |
 | SE-AU-13 | A change to an administrator group: The identity security engineer lets a change to an administrator group stand or orders it reversed. | identity security engineer: Melyn Opie (EMP-3709) |
 
-The changes are tried on SEPV-8405, SEPV-8406, SEAK-8604 and SEGR-8704, which no agent's test uses. Every case below stands on any company date; the dates in the answers are those of 30 Nov 2026. Each call rests on a saved draft that agrees with the records on the item decided. An item is decided once in its review or check, and a refusal changes nothing. After a change, `POST /admin/reset/access` gives the start back.
+The changes are tried on SEPV-8405, SEPV-8406, SEAK-8604 and SEGR-8704, which no agent's test uses, and on SEPV-8403, a case of Privileged Access Review Preparation. Every case below stands on any company date; the dates in the answers are those of 30 Nov 2026. Each call rests on a saved draft that agrees with the records on the item decided. An item is decided once in its review or check, and a refusal changes nothing. After a change, `POST /admin/reset/access` gives the start back.
 
 #### An assignment is kept or removed in a privileged access review
 
@@ -25,6 +25,8 @@ The changes are tried on SEPV-8405, SEPV-8406, SEAK-8604 and SEGR-8704, which no
 | SEPV-8405, SEPA-8543 | The same. | EMP-3017, keep | Applied. |
 | SEPV-8405, SEPA-8544 | Held by Melyn Opie (EMP-3709) of Information technology: propose keep. | EMP-3014, keep | Applied. With the other three decided, SEPV-8405 reads certified. |
 | SEPV-8406, SEPA-8551 | SEPR-4 Mail administrator, owned by Kit Sandercock (EMP-3018); one assignment, used 89 days before: propose keep. | EMP-3018, keep | Applied, and SEPV-8406 reads certified. |
+| SEPV-8403, SEPA-8522 | SEPR-6 Backup operator, owned by Ottoline Rouse (EMP-3135), who starts three days after the company date. Assigned 45 days before and never used: propose remove. | EMP-3135, remove | 409: "Ottoline Rouse (EMP-3135) starts on 3 Dec 2026, and a person who has not started decides nothing. By SE-AU-11 their line manager decides: Kit Sandercock (EMP-3018)." |
+| SEPV-8403, SEPA-8522 | The same. | EMP-3018, remove | Applied, as line manager of the owner of the role. |
 
 #### An account is disabled, kept or given an owner
 

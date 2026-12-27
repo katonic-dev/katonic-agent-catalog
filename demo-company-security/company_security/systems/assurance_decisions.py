@@ -39,8 +39,8 @@ class EvidenceSignOff(D.StaffBody):
 
 
 def rests_on_the_picks(draft: dict, measures: list, closing: str) -> None:
-    """409 when a row of the draft names another choice than the pick sent for it. Two choices of one list may have the
-    same standing, so the marks alone would let a draft carry an answer it does not hold."""
+    """409 when a row of the draft does not name the choice picked for it, or names another. Two choices of
+    one list may have the same standing, so the marks alone would let a draft carry an answer it does not hold."""
     for m in measures:
         if m["standing"] not in PICKED:  # the other standings are refused by the rule, whatever the row names
             continue
@@ -73,7 +73,7 @@ def install(app, ctx: Ctx):
              "no answer set is saved with that version",
              "a mark of the answer set differs from what the picks and the records show, an area has no row in it, "
              "or a row is about something else",
-             "a row of the answer set names another approved answer than the picks",
+             "a row of the answer set does not name the approved answer picked, or names another",
              "an area has no approved answer, a pick that is not on its list, words the question does not hold, or a source "
              "that is not current"))
     def release_questionnaire_answers(body: AnswerRelease, questionnaire_id: str = Path(
@@ -119,7 +119,7 @@ def install(app, ctx: Ctx):
              "the person does not hold the decision", "no memo is saved with that version",
              "a mark of the memo differs from what the picks and the records show, a rule has no row in it, or "
              "a row is about something else",
-             "a row of the memo names another service or control area than the picks",
+             "a row of the memo does not name the service or control area picked",
              "a pick is not on its list or rests on words the report does not hold, so the questions are not worked out",
              "evidence with something out of date, a gap, an exclusion or an exception is accepted with no reason",
              "evidence is sent back with no question to ask"))
