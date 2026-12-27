@@ -16,6 +16,7 @@ from ..seed_common import usd
 from ..seed_register import named
 from ..seed_thirdparty_decisions import SET
 from . import decisions as D
+from .picking import not_shown
 from .shared import join, received_only
 
 NOT_DECIDED, NOT_RATED = "Nothing was changed.", "Nothing was rated."
@@ -166,7 +167,8 @@ def install(app, ctx: Ctx):
                           "the person does not hold the decision, or is the relationship owner",
                           "the draft version is not saved on the file",
                           "a mark of the draft differs from what the picks and the records show",
-                          "a row of the draft names another document than the one picked",
+                          "a row of the draft names another document than the one picked, quotes words that document does not "
+                          "hold, or is marked cited and quotes no words",
                           "a pick is not one of the documents, or its words are not in the document picked",
                           "the entity in the file is not the one in the vendor master, for any rating but not satisfactory "
                           "(RX-DD-1)",
@@ -185,7 +187,9 @@ def install(app, ctx: Ctx):
             measures = D.measured(app, "get_diligence_review", f["id"],
                                   answer=D.answer_of(body.picks))["added_by_the_company"]["measures"]
             D.draft_agrees(draft, measures, end)
-            D.rests_on_the_picks(draft, measures, [p["label"] for p in f["documents"]], end)
+            documents = {p["label"]: p["text"] for p in f["documents"]}
+            D.rests_on_the_picks(draft, measures, list(documents), end)
+            D.quotes_hold(draft, documents, end, not_shown, ("cited",), ("out of date", "check the entity"))
 
             def those(standings, needs: str) -> None:
                 found = [f"{m['sentence']} ({m['item']})" for m in measures if m["standing"] in standings]

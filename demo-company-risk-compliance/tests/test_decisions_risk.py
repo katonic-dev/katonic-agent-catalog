@@ -240,6 +240,37 @@ def test_the_next_one_opened_for_a_unit_compares_with_the_last_one_held(client, 
     assert last(opened()) == (second["id"], ["low"] * 3)
 
 
+def test_of_two_held_on_one_day_the_one_held_last_counts(client, store):
+    def arrives() -> str:
+        """The next self-assessment opened for RXU-1. Every second arrival is of another unit."""
+        while True:
+            before = set(store.data["rk_self_assessments"])
+            client.post("/admin/simulate/self-assessment", headers=H)
+            sid, = set(store.data["rk_self_assessments"]) - before
+            if store.data["rk_self_assessments"][sid]["unit_id"] == "RXU-1":
+                return sid
+
+    later = arrives()  # opened while RXW-3101 is open, and held before it
+    for sid, given in ((later, "low"), ("RXW-3101", "high")):
+        body = rated("EMP-3024", pre_read(client, sid), ratings={f"RXR-{n}": given for n in (1, 2, 3)}, reasons={f"RXR-{n}": WHY for n in (1, 2, 3)})
+        assert call(client, RATINGS % sid, body)[0] == 200
+    case = read(client, f"/risk/self-assessments/{arrives()}/review")
+    assert case["last_self_assessment_id"] == "RXW-3101"
+    assert [m["facts"]["last_rating"] for m in case["added_by_the_company"]["measures"]] == ["high"] * 3
+
+
+def test_the_list_gives_the_count_of_the_drafts_and_not_the_drafts(client, store):
+    def rows() -> dict:
+        return {x["id"]: x for x in read(client, "/risk/self-assessments")["items"]}
+
+    start = rows()
+    assert start == store.data["rk_self_assessments"]
+    pre_read(client, "RXW-3101"), pre_read(client, "RXW-3106")
+    assert rows() == {**start, **{i: {**start[i], "drafts_on_file": {"self_assessment_pre_reads": 1}} for i in ("RXW-3101", "RXW-3106")}}
+    assert call(client, RATINGS % "RXW-3106", rated())[0] == 200
+    assert "pre_read_drafts" not in rows()["RXW-3106"] and rows()["RXW-3106"]["status"] == "held"
+
+
 def test_a_self_assessment_held_at_the_start_stands(client, store):
     refused(client, store, RATINGS % "RXW-3001", rated("EMP-3024"), 409, END_RATINGS, "RXW-3001 was held on 31 Aug 2026, and its ratings stand.")
 

@@ -15,6 +15,7 @@ from company_risk_compliance.common import make_subapp, reg
 from company_risk_compliance.seed import build_all
 from company_risk_compliance.seed_register import employee_of
 from company_risk_compliance.systems import decisions as D
+from company_risk_compliance.systems.picking import not_shown
 from conftest import ALL_SYSTEMS, H, TODAY
 
 END = "Nothing was granted."
@@ -268,8 +269,35 @@ def test_the_words_a_draft_quotes_stand_in_the_note_it_names():
         "IT-RS-1 Cause": {"note": "N1", "quote": 'client says "expired"'}}
     for text, source, said in (('N2: "Replaced it"', "SDT-1 N2", 'quotes "Replaced it", and N2 does not hold those words.'),
                                ('N7: "Renewed it"', "SDT-1 N7", 'rests on "SDT-1 N7", which is not one of the 2 notes'),
-                               ("Renewed it", "SDT-1 N2", "quotes no words of N2"), ('"Renewed it"', "-", 'rests on "-"')):
+                               ("Renewed it", "SDT-1 N2", "quotes no words of N2"), ('""', "SDT-1 N2", "quotes no words of N2"),
+                               ('"Renewed it"', "-", 'rests on "-"')):
         assert said in refused(D.quotes_hold, draft(("IT-RS-2", "proposed", text, source)), entries, END, fault)
+
+
+def test_each_run_of_quoted_words_is_held_against_the_note_in_every_kind_of_quotation_mark():
+    entries = {"N1": 'The drivers\' cards were changed. A sign says "closed".', "N2": "Nothing."}
+
+    def said_of(text, mark="proposed", **more):
+        rows = draft(("RX-1 Aim", mark, text, "SDT-1 N1"))
+        return D.quotes_hold(rows, entries, END, not_shown, may=("short",), **more)
+
+    for left, right in ('""', "\u201c\u201d", "\u201e\u201c", "\u00ab\u00bb", "\u2039\u203a", "''", "\u2018\u2019", "``"):
+        true, false = f"{left}cards were changed{right}", f"{left}cards were sold{right}"
+        assert said_of(f"N1: {true}, and {left}a sign says{right}.")["RX-1 Aim"]["quote"] == "cards were changed, a sign says"
+        for text in (f"N1: {false}.", f"N1: {true} and {false}", f"N1: {false} and {true}"):
+            for mark in ("proposed", "short"):
+                assert 'quotes "cards were sold", and N1 does not hold those words.' in refused(said_of, text, mark)
+    assert 'quotes "cards were sold"' in refused(said_of, 'N1: "cards were sold')  # a mark that is not closed
+    assert said_of('N1: "A sign says "closed"".')["RX-1 Aim"]["quote"] == 'A sign says "closed"'
+    assert 'quotes "cards were sold"' in refused(said_of, "N1: \"A sign says \"closed\"\", 'cards were sold'.")
+    # an apostrophe is no quotation mark, and a row that need not quote may quote none
+    assert said_of("The drivers' cards and the owner's sign.", "short") == {}
+    assert "quotes no words of N1" in refused(said_of, "The drivers' cards and the owner's sign.")
+    # with the ids of what is measured, a refusal repeats no words of the draft
+    assert refused(said_of, 'N1: "cards were sold"', ids=["RX-1"]) == (
+        f"Version 2, on RX-1, quotes words, and N1 does not hold those words. {END}")
+    assert refused(D.quotes_hold, draft(("RX-1 Aim", "proposed", '"cards"', "A name")), entries, END, not_shown, ids=["RX-1"]) == (
+        f"Version 2, on RX-1, rests on a source that is not one of the 2 notes of the record. {END}")
 
 
 def test_a_draft_rests_on_the_choices_picked_and_on_no_other():

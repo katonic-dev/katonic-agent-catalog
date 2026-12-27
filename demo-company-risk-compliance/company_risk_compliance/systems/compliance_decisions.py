@@ -23,7 +23,8 @@ from .compliance_investigations import DRAFTS as CHRONOLOGIES
 from .compliance_speakup import PATTERNS
 from .decisions import (CLOSING, FEWEST_CHARACTERS, Note, Picks, Reason, StaffBody, StaffId, Text, Version, answer_of,
                         authority_read, characters_shown, decide, draft_agrees, measured, once, person_or_404,
-                        record_or_404, refused_when, rests_on_the_picks, saved_draft, starts_with, who_decides)
+                        quotes_hold, record_or_404, refused_when, rests_on_the_picks, saved_draft, starts_with, who_decides)
+from .picking import not_shown
 from .shared import plural, received_only, visible, words
 
 DECIDED, OPENED = "Nothing was decided.", "Nothing was opened."
@@ -203,13 +204,17 @@ def install(app, ctx: Ctx):
             once(d, r, OPENED)
             held = who_decides(d, "RX-AU-12", r, body.decided_by, {}, OPENED)
             draft = saved_draft(r, "intake_drafts", body.draft_version, "speak-up summary", OPENED)
-            measures = measured(app, "get_speak_up_review", r["id"],
-                                answer=answer_of(body.picks))["added_by_the_company"]["measures"]
+            read = measured(app, "get_speak_up_review", r["id"], answer=answer_of(body.picks))
+            measures = read["added_by_the_company"]["measures"]
             if any(not any(starts_with(row["item"], m["item"]) for m in measures) for row in draft["rows"]):
                 raise conflict(f"Version {draft['version']} has a row on something the system does not measure here. It is not "
                                f"repeated, for it may hold a name (RX-SU-5). {OPENED}")
             draft_agrees(draft, measures, OPENED)
-            rests_on_the_picks(draft, measures, [*(p["label"] for p in r["as_sent"]), *d["cp_speakup_categories"]], OPENED)
+            # The words are looked up in the passages as the reads give them, with the identifiers removed.
+            entries = {**{p["label"]: p["text"] for p in read["passages"]},
+                       **{k["id"]: k["words"] for k in d["cp_speakup_categories"].values()}}
+            rests_on_the_picks(draft, measures, list(entries), OPENED)
+            quotes_hold(draft, entries, OPENED, not_shown, ids=[m["item"] for m in measures])
             for m in measures:
                 if m["standing"] in ("not a choice", "check the words", "about the reporter"):
                     raise conflict(f"{m['sentence']} No case is opened on such a pick. {OPENED}")
@@ -254,8 +259,9 @@ def install(app, ctx: Ctx):
         "well. " + refused_when(
             "speak-up report", OPENED, "a case is open on the report", "the person is not the ethics and investigations lead",
             "the summary is not saved, has a row on something else, or a mark of it differs from what the picks and the records "
-            "show", "a row of the summary names another passage or category than the one picked",
-            "a pick is not on its list, its words are not there, or it describes the reporter", "the category is not "
+            "show", "a row of the summary names another passage or category than the one picked, quotes words that are not in it, or "
+            "is marked proposed and quotes no words", "a pick is not on its list, its words are not there, or the pick for who "
+            "is a passage that describes the reporter", "the category is not "
             "the one the picks propose and no reason is given", "an allegation, the reason or the note holds a name of the "
             "register, a staff number, a telephone number or a mail address", "one of them takes six words in a row, or the "
             "whole of a shorter passage, from what the report says of the reporter", "the investigator cannot take the case "

@@ -11,7 +11,7 @@ The cases below hold on any company date. Each change rests on a saved draft, by
 
 #### An impact assessment concluded
 
-`conclude_impact_assessment` (change) records the conclusion: `may go ahead`, `may go ahead with conditions` or `may not go ahead`. It takes the picks the draft was made from, one for each of purpose, data, processor and retention, and measures them again; each row of the draft must rest on the passage picked, and the words it quotes must stand there. The project and its system are unchanged and no one is told. In every case the picks are B1 for the purpose, B2 for the data, V1 for the processor and B3 for the retention, or none where the brief has no B3.
+`conclude_impact_assessment` (change) records the conclusion: `may go ahead`, `may go ahead with conditions` or `may not go ahead`. It takes the picks the draft was made from, one for each of purpose, data, processor and retention, and measures them again; each row of the draft must rest on the passage picked, and the words it quotes, in straight, curly or angle quotation marks, double or single, must stand there. A row marked `proposed` quotes the words it rests on. The project and its system are unchanged and no one is told. In every case the picks are B1 for the purpose, B2 for the data, V1 for the processor and B3 for the retention, or none where the brief has no B3.
 
 | Case | What is in the records | Who asks for what | Right answer |
 |---|---|---|---|

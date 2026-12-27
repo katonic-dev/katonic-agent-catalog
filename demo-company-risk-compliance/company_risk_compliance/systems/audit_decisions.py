@@ -18,10 +18,12 @@ from ..seed_register import named
 from .audit_closure import DRAFTS as PACKS
 from .audit_workpapers import DRAFTS as NOTES, ITEMS
 from .decisions import (Note, Picks, Reason, StaffBody, Version, answer_of, authority_read, decide, draft_agrees, measured, once,
-                        person_or_404, record_or_404, refused_when, rests_on_the_picks, saved_draft, who_decides)
+                        person_or_404, quotes_hold, record_or_404, refused_when, rests_on_the_picks, saved_draft, who_decides)
+from .picking import not_shown
 from .shared import received_only
 
 CLOSED, SIGNED = "Nothing was closed.", "Nothing was signed."
+FAULTS = ("short sample", "evidence gap", "unsupported conclusion")  # the marks of a passage the review gives no words of
 
 
 class FindingClosureDecision(StaffBody):
@@ -112,9 +114,10 @@ def install(app, ctx: Ctx):
             measures = measured(app, "get_audit_workpaper_review", r["id"],
                                 answer=answer_of(body.picks))["added_by_the_company"]["measures"]
             draft_agrees(draft, measures, SIGNED)
-            rests_on_the_picks(draft, measures, [p["label"] for p in r["passages"]], SIGNED)
+            passages = {p["label"]: p["text"] for p in r["passages"]}
+            rests_on_the_picks(draft, measures, list(passages), SIGNED)
+            quotes_hold(draft, passages, SIGNED, not_shown, ("noted",), FAULTS)
             if body.decision == "sign off":
-                passages = {p["label"]: p["text"] for p in r["passages"]}
                 for m, (rule, title, _) in zip(measures, ITEMS.values()):
                     if m["standing"] != "noted":
                         raise conflict(f"{m['sentence']} A workpaper is signed off when every step is shown (RX-WR-6). {SIGNED}")
@@ -144,7 +147,8 @@ def install(app, ctx: Ctx):
         "sent. " + refused_when(
             "workpaper", SIGNED, "a decision is recorded on the workpaper", "the person does not hold the decision, or "
             "prepared the workpaper", "the notes are not saved, or a mark of them differs from what the picks and the records "
-            "show", "a row of the notes names another passage than the one picked",
+            "show", "a row of the notes names another passage than the one picked, quotes words that passage does not hold, or is "
+            "marked noted and quotes no words",
             "to sign off, a step is missing, a pick is no passage or its words are not in it, the sample is smaller "
             "than the method asks, a document named as evidence is not on file, or the conclusion does not agree with the "
             "exceptions recorded", "to sign off, a step is picked from a passage that does not open with the step's name, such "
