@@ -15,13 +15,16 @@ SET = "pv_authority_rules"
 FIELDS = ("id", "title", "words", "operation_id", "decision", "held_by", "limit")
 RULES = [
     ("RX-AU-61", "An impact assessment",
-     "The data protection officer concludes a data protection impact assessment. (RX-DP-5)",
+     "The data protection officer concludes a data protection impact assessment. A project goes ahead only when every "
+     "section has a source, and only with a condition where it uses special category data or the data leaves Meridia. "
+     "(RX-DP-5)",
      "conclude_impact_assessment", ["may go ahead", "may go ahead with conditions", "may not go ahead"],
      [{"as": "data protection officer", "who": "EMP-3692"}],
      None),
     ("RX-AU-62", "The class of an AI system",
      "The AI governance committee classifies an AI system. Its members are the AI governance lead and the data "
-     "protection officer, and a class stands when both have given the same one. (RX-AC-5)",
+     "protection officer, and a class stands when both have given the same one. No class is below what the answers "
+     "touch, and a class above it needs a reason. (RX-AC-5)",
      "classify_ai_system", ["prohibited", "high risk", "transparency duty", "no duty"],
      [{"as": "AI governance lead", "who": "EMP-3693"},
       {"as": "data protection officer", "who": "EMP-3692"}],

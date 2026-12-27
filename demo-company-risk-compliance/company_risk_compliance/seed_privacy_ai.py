@@ -2,7 +2,7 @@
 questions RXUQ-1 to RXUQ-8 with each system's answers, the criteria of the simulated Meridia Artificial Intelligence
 Act RXAC-1 to RXAC-8 that each answer may touch, the controls of the company's AI management standard AM-1 to AM-6
 with the evidence on file RXAE-1 to RXAE-12, the classification rules RX-AC-1 to RX-AC-5 and the classification
-requests RXCQ-9301 to RXCQ-9305.
+requests RXCQ-9301 to RXCQ-9308.
 
 Before an AI system is used, its owner answers the use-case questions, and the AI governance committee classifies it
 under the simulated Meridia Artificial Intelligence Act. AI System Risk Classification Preparation reads one request
@@ -81,7 +81,7 @@ EVIDENCE = [
 ]
 # request, AI system
 REQUESTS = [("RXCQ-9301", "RXAI-1"), ("RXCQ-9302", "RXAI-2"), ("RXCQ-9303", "RXAI-5"), ("RXCQ-9304", "RXAI-4"),
-            ("RXCQ-9305", "RXAI-6")]
+            ("RXCQ-9305", "RXAI-6"), ("RXCQ-9306", "RXAI-3"), ("RXCQ-9307", "RXAI-7"), ("RXCQ-9308", "RXAI-8")]
 STATUS = "awaiting the AI governance committee"
 ARRIVALS = [0, 4]
 

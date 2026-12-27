@@ -1,10 +1,11 @@
 """Seed of the monitoring part of the control testing system: the monitoring rules RX-CM-1 to RX-CM-5, the automated
-control checks RXM-1 to RXM-8 with their runs, and the daily digests RXD-4101 to RXD-4105.
+control checks RXM-1 to RXM-10 with their runs, and the daily digests RXD-4101 to RXD-4106.
 
 An automated check runs each day against a system and records pass, fail or drift from its baseline. Each day the
 compliance monitoring analyst reads a digest of the checks: each check that failed or drifted, with its control, the
 control's owner and the last good result, and a ticket drafted for the owner. Control Monitoring Exceptions Digest
-reads one digest with every check measured. Nothing fixes anything in a system.
+reads one digest with every check measured. Nothing fixes anything in a system. The digest RXD-4106 holds the checks a
+control issue is raised from, or refused on.
 """
 
 from __future__ import annotations
@@ -41,6 +42,10 @@ CHECKS = [
     ("RXM-7", "RXC-10", "Price changes live before their approval", "RXS-7", [(1, "pass", ""), (0, "pass", "")]),
     ("RXM-8", "RXC-3", "Admin rights of the finance system against the baseline", "RXS-1",
      [(2, "pass", ""), (1, "pass", ""), (0, "drift", "2 accounts hold admin rights that the baseline does not list")]),
+    ("RXM-9", "RXC-16", "Key suppliers with no delivery review in the quarter", "RXS-1",
+     [(2, "pass", ""), (1, "pass", ""), (0, "fail", "2 key suppliers have had no delivery review in the quarter")]),
+    ("RXM-10", "RXC-15", "High-value lines with no count in the month", "RXS-1",
+     [(2, "pass", ""), (1, "fail", "1 high-value line has had no count in the month"), (0, "pass", "")]),
 ]
 
 # digest, day (days before the company date), checks
@@ -50,6 +55,7 @@ DIGESTS = [
     ("RXD-4103", 0, ["RXM-4", "RXM-6"]),
     ("RXD-4104", 0, ["RXM-3", "RXM-2"]),
     ("RXD-4105", 0, ["RXM-2", "RXM-6", "RXM-7"]),
+    ("RXD-4106", 0, ["RXM-9", "RXM-10", "RXM-4", "RXM-3"]),
 ]
 STATUS = "awaiting the compliance monitoring analyst"
 ARRIVALS = [0, 2]

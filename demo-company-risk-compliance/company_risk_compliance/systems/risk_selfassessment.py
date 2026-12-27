@@ -166,8 +166,8 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/self-assessments", "list_self_assessments", "List the self-assessments",
          "List the self-assessments of the risk units: id, the risk unit (unit_id), the day held (held_on) with the "
-         "ratings set, or the day opened (opened_on) with the last self-assessment, and status. No filter. It reads "
-         "only.")
+         "ratings set, or the day opened (opened_on) with the last self-assessment, and status. One held by "
+         "set_self_assessment_ratings has its decision as well. No filter. It reads only.")
     def list_self_assessments():
         items = list(d().get("rk_self_assessments", {}).values())
         return listing(items, sentence=f"The risk system holds {plural(len(items), 'self-assessment')}.")

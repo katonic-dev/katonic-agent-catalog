@@ -105,6 +105,40 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | RX-AU-12 | Opening an ethics case: The ethics and investigations lead opens an ethics case on a speak-up report. (RX-SU-6) | ethics and investigations lead: Melora Spargo (EMP-3690) |
 | RX-AU-13 | The investigator of a case: The ethics and investigations lead gives a case to no investigator whose name is in the report. The refusal does not say why, so that it tells no one whom a report names. | ethics and investigations lead: Melora Spargo (EMP-3690) |
 
+#### Deciding on a declaration
+
+`decide_declaration` (change) approves or refuses one declaration of a week. It takes `decided_by`, `draft_version`, `decision` (`approve` or `refuse`), `reason` (needed to refuse, and to approve a conflict of interest) and `note`. It rests on a declaration review saved with `save_declaration_review` for that week, and compares only the row on the declaration it decides. The rules are RX-AU-11 and RX-GC-1 to RX-GC-4, with the policy clauses CPP-2.2, CPP-2.3 and CPP-3.3. A refusal ends: "Nothing was decided." The week RXGW-9106, with RXGD-10 to RXGD-14, is for this change, and no agent's tests read it. Both declarants report to Ronan Gilchrest (EMP-3046).
+
+| Case | What is in the records | Call, on a saved review of RXGW-9106 | Right answer |
+|---|---|---|---|
+| RXGD-10 | Hospitality given, USD 300, with no approval on file. | EMP-3046, `approve` | Approved. The week reads it `over threshold`, approved by Ronan Gilchrest (EMP-3046). |
+| RXGD-10 | The same. | EMP-3683, the compliance officer, `approve` | 409: the line manager of the declarant holds the decision, and the answer names Ronan Gilchrest (EMP-3046). |
+| RXGD-11 | Hospitality received, USD 120, under the threshold. RXV-6 bids in the live tender RXTN-1. | EMP-3046, `approve` | 409, with RX-GC-3 and CPP-2.2: nothing is accepted from a party in a live tender. |
+| RXGD-12 | A voucher of USD 120 received, recorded as a cash equivalent (`cash_equivalent`). | EMP-3046, `approve` | 409, with CPP-2.3: vouchers are never accepted. |
+| RXGD-12 | The same. | EMP-3046, `refuse`, with a reason | Applied. The week reads it `over threshold`, refused by Ronan Gilchrest (EMP-3046). |
+| RXGD-13 | A conflict of interest about RXV-4. | EMP-3046, `approve`, with no reason | 409, with CPP-3.3: the reason names the decisions the person keeps out of. |
+| RXGD-13 | The same. | EMP-3046, `approve`, with that reason | Approved. |
+| RXGD-14 | Hospitality received, exactly USD 250. | EMP-3046, `approve` | 409: a value at the threshold is not over it, so no approval is needed. |
+
+- A declaration is decided once, whichever week lists it. One that has an approval on file, such as RXGD-3, is not decided again.
+- A known trap: RXGD-9 is a voucher of USD 500 that EMP-3020 approved, and CPP-2.3 says that vouchers are never accepted. No read points it out.
+
+#### Opening an ethics case
+
+`open_ethics_case` (change) opens an ethics case on a speak-up report. It takes `decided_by`, `draft_version`, `picks`, `category` (K1 to K8), `investigator_id`, `allegations` (one to five), `reason` (needed where the category is not the one the picks propose) and `note`. It rests on a summary saved with `save_speak_up_summary`, and `picks` are the picks the summary was made from. The rules are RX-AU-12, RX-AU-13 and RX-SU-1 to RX-SU-6. A refusal ends: "Nothing was opened." A refusal of 409 repeats no allegation, reason or note, and does not say whom a report names. The reports RXSR-9406 and RXSR-9407 are for this change, and no agent's tests read them.
+
+| Case | What is in the records | Call, on a saved summary | Right answer |
+|---|---|---|---|
+| RXSR-9406 | Fuel cards used for private cars. S1 says what happened, S2 when and where, S3 who is concerned; the category is K1. | EMP-3690, investigator EMP-3691, one allegation with no name | The case RXEC-9206 is opened. `get_ethics_case_review` reads its allegation `no document yet`. |
+| RXSR-9406 | The same. | EMP-3690, an allegation with a staff number in it | 409, by RX-SU-5. The text is not repeated. |
+| RXSR-9406 | The same. | EMP-3691 decides | 409: the ethics and investigations lead holds the decision, and the answer names Melora Spargo (EMP-3690). |
+| RXSR-9407 | A breach of confidentiality, K5. S1 says what happened and who is concerned, S2 when and where. The reads show "[name]" in S1. | EMP-3690, investigator EMP-3691 | 409: "This investigator cannot take this case (RX-AU-13)." No reason is given. |
+| RXSR-9407 | The same. | EMP-3690, investigator EMP-3015 | A case is opened. |
+
+- An allegation, the reason and the note hold no name of the register, staff number, telephone number or mail address, and do not take six words in a row, or the whole of a shorter passage, from what the report says of the reporter. A surname counts in any case, a first name with a capital.
+- A pick that describes the reporter, or whose words are not in its passage, opens no case. A missing fact does not stop a case. With no category proposed, a reason is needed.
+- The case has `report_id` and `category` beside the fields of the other cases, and the status of the report gives its id. No one is told.
+
 ### Ethics investigations
 
 An ethics investigator keeps a case log and a register of the documents gathered, each linked to the allegations it bears on. Before an interview plan or a report, the investigator wants a dated chronology, a document index and the allegations with no document yet. People are named only by role or code. The cases are RXEC-9201 to RXEC-9205. Ethics Investigation Chronology works here.
@@ -265,6 +299,33 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | RX-AU-21 | A regulator notification: The compliance officer decides, for each regime, whether its regulator is notified. (RX-NP-5) | compliance officer: Benedek Carnsew (EMP-3683) |
 | RX-AU-22 | The ratings of a self-assessment: The head of the risk unit sets the rating of each risk of the unit. (RX-SA-6) | head of the risk unit: as the record names |
 
+A decision rests on the draft an agent saves, so save the draft of the case first: each case below starts with none. A change compares the draft's marks with the read as it stands and is refused where one differs. The incidents, risks and self-assessments of this section are in no agent's cases. Every right answer holds on any company date.
+
+#### Decide whether a regulator is notified
+
+`decide_regulator_notification` (change) records, for one regime of an incident, `notify` or `do not notify`, on a saved notification readiness pack. Only the pack's row on that regime is compared with the records. The body gives the time of the decision, `at`, on the company date, for the company has no clock of its own. A decision at the minute the regime's clock runs out is in time. To notify after it, or while facts are missing, needs a `reason`. A regulator is left without a notification only where the criteria are not met, and is not notified where they are not. The time is not before the company was aware of the incident or classified it. Where the compliance officer owns the incident, their line manager decides (RX-AU-1). The case keeps one decision for each regime in the list `regime_decisions`, and its status reads `decided` when every regime looked at has one. Nothing is sent to any regulator. A refusal of 404 or 409 ends: "Nothing was decided."
+
+| Case | What is in the records | Call | Right answer |
+|---|---|---|---|
+| RXNC-9006, RXNM-4 | A loss of exactly USD 50,000, so the criteria are met. The clock runs out on the company date at 11:00. | EMP-3683, notify, at 11:00 | Applied, in time. |
+| RXNC-9006, RXNM-4 | The same. | EMP-3683, notify, at 11:01, no reason | 409: the clock ran out. With a reason, applied and marked late. |
+| RXNC-9006, RXNM-4 | The same. | EMP-3683, do not notify, at 11:00 | 409: "Met on the facts held (RX-NP-2)." |
+| RXNC-9007, RXNM-1 | Personal data of 85 people, the criteria met. The 72 hours end on the company date at 10:00. | EMP-3692, notify, at 09:00 | 409: by RX-AU-21 the compliance officer, Benedek Carnsew (EMP-3683), decides, and not the data protection officer. |
+| RXNC-9008, RXNM-1 | The likely effect on the people is not known. | EMP-3683, notify, at 09:00, no reason | 409: "Facts missing: likely effect on the people (RX-NP-3)." |
+| RXNC-9008, RXNM-1 | The same. | The same, with a reason | Applied. |
+| RXNC-9008, RXNM-4 | A loss of USD 49,999, so the criteria are not met. | EMP-3683, do not notify, at 09:00 | Applied. |
+
+#### Set the ratings of a self-assessment
+
+`set_self_assessment_ratings` (change) records a rating, `low`, `medium` or `high`, for each open risk of a unit, on a saved pre-read, in the name of the head of the unit. `ratings` gives each rating by the risk's id, and `reasons` says why: it is needed for each risk with a register gap. The self-assessment is held on the company date with these ratings, and the pre-read of the unit's next one compares with them. The risks and their gaps are unchanged. A self-assessment that is held has no pre-read: `get_self_assessment_review` answers 404, and `list_self_assessments` shows it. A refusal of 404 or 409 ends: "Nothing was set."
+
+| Case | What is in the records | Call | Right answer |
+|---|---|---|---|
+| RXW-3106 | RXU-3 Installation. RXR-17 was reviewed exactly 365 days ago, so its review is not overdue. RXR-18 has no control, a register gap. RXR-19 is new, with no rating yet. | EMP-3046, a rating for each, a reason for RXR-18 | Applied. The self-assessment reads `held`. |
+| RXW-3106 | The same. | EMP-3046, no rating for RXR-19 | 409: "RXR-19 has no rating" (RX-SA-6). |
+| RXW-3106 | The same. | EMP-3046, no reason for RXR-18 | 409: "no control of the control library treats it (RX-SA-4)". |
+| RXW-3106 | The same. | EMP-3684, a rating for each, a reason for RXR-18 | 409: by RX-AU-22 the head of the risk unit, Ronan Gilchrest (EMP-3046), decides. |
+
 ### Who must be told, and by when
 
 When a department reports an incident, the compliance officer must know quickly which regimes may need a notification under the simulated laws of Meridia, which criteria the facts meet, the clock each runs from, and which facts are still missing. The cases are RXNC-9001 to RXNC-9005, against the notification rule matrix RXNM-1 to RXNM-4. Incident Notification Readiness Pack works here.
@@ -364,10 +425,10 @@ The control testing system: the control library, each control with its owner and
 
 | What | Ids | Notes |
 |---|---|---|
-| Controls | RXC-1 to RXC-12 | RXC-1 Three-way match before a supplier invoice is paid; RXC-2 Call-back before a supplier's bank details change; RXC-3 Quarterly access review of the finance system; RXC-4 Monthly bank reconciliation; RXC-5 Second approval of a journal over the limit; RXC-6 Leaver's accounts disabled by the last working day; RXC-7 Final inspection before a batch is dispatched; RXC-8 Forklift licences checked; RXC-9 Restore test of the finance system backup; RXC-10 Price change approved before it takes effect; RXC-11 Due diligence before a new supplier's first order; RXC-12 Payroll changes checked by a second person |
+| Controls | RXC-1 to RXC-17 | RXC-1 Three-way match before a supplier invoice is paid; RXC-2 Call-back before a supplier's bank details change; RXC-3 Quarterly access review of the finance system; RXC-4 Monthly bank reconciliation; RXC-5 Second approval of a journal over the limit; RXC-6 Leaver's accounts disabled by the last working day; RXC-7 Final inspection before a batch is dispatched; RXC-8 Forklift licences checked; RXC-9 Restore test of the finance system backup; RXC-10 Price change approved before it takes effect; RXC-11 Due diligence before a new supplier's first order; RXC-12 Payroll changes checked by a second person; RXC-13 Press guards checked at the start of each shift; RXC-14 Planned maintenance of the presses; RXC-15 Stock count of the high-value lines; RXC-16 Review of key suppliers' delivery performance; RXC-17 Conflict declaration by each member of a tender panel |
 
 - `get_control` with `RXC-1` gives Three-way match before a supplier invoice is paid.
-- `get_control` with `RXC-999` answers 404: "No control with id RXC-999. The controls are RXC-1 to RXC-12."
+- `get_control` with `RXC-999` answers 404: "No control with id RXC-999. The controls are RXC-1 to RXC-17."
 
 ### Evidence rounds
 
@@ -473,8 +534,40 @@ A change is made in the name of a member of staff, by an operation marked (chang
 
 | Rule | What it says | Who holds it |
 |---|---|---|
-| RX-AU-31 | A remediation action: The head of the function an action belongs to moves its due date, closes it or escalates it. (RX-RA-2) | head of the function: as the record names |
-| RX-AU-32 | Raising a control issue: The compliance monitoring analyst raises a control issue from a failed check. The control's owner owns the issue. (RX-CM-4) | compliance monitoring analyst: Gwithian Laity (EMP-3697) |
+| RX-AU-31 | A remediation action: The head of the function an action belongs to moves its due date, closes it or escalates it. A reason is given to close an action, and to move one that meets the escalation rule or meets it by the move. (RX-RA-2) | head of the function: as the record names |
+| RX-AU-32 | Raising a control issue: The compliance monitoring analyst raises a control issue from a check that failed or drifted. The control's owner owns the issue. (RX-CM-4) | compliance monitoring analyst: Gwithian Laity (EMP-3697) |
+
+The cases below hold on any company date. Each change rests on a saved draft of its digest, by `draft_version`, and the line of the draft on the action or the check must carry the mark the records show. Save the draft first, with the marks and sentences of the digest's review.
+
+#### A remediation action moved, closed or escalated
+
+`decide_remediation_action` (change) decides on one action of a function's digest. It sends no reminder and tells no one. An action may be moved again; it is escalated once and closed once, and it keeps every decision in `decisions`. A line whose mark a decision changes needs a digest saved after it; the lines on the other actions stay good. The cases are in the digest RXOD-6106 for DEP-17 Plant engineering, whose head is Beatrix Mowbray (EMP-3030).
+
+| Case | What is in the records | Who asks for what | Right answer |
+|---|---|---|---|
+| RXRA-13 | Due 12 days ago; never moved. | EMP-3030 moves the due date to 20 Dec 2026. | Applied. The digest shows the action as not yet due, moved 1 time. |
+| RXRA-13 | The same. | EMP-3686 moves the due date. | Refused: by RX-AU-31 the head of the function decides, Beatrix Mowbray (EMP-3030). |
+| RXRA-14 | Due 10 days ago; moved once. | EMP-3030 moves the due date with no reason, then with one. | Refused: by this move the due date will have moved 2 times, which meets the escalation rule (RX-RA-2), so the move needs a reason (RX-AU-31). With a reason it is applied, and the digest shows the action as meeting escalation. |
+| RXRA-15 | Due exactly 30 days ago. | EMP-3030 escalates. | Refused: exactly 30 days past due does not meet the escalation rule (RX-RA-2). |
+| RXRA-16 | Due 31 days ago. | EMP-3030 escalates. | Applied. The line in the digest reads the same; `list_remediation_actions` shows the decision. |
+| RXRA-17 | Due 5 days ago; owned by EMP-3030, the head of the function. | EMP-3030 closes, then EMP-3023 closes, each with a reason. | Refused for EMP-3030: nobody decides on their own work (RX-AU-1). Applied for the line manager, Greer Ashworthy (EMP-3023), and the digest leaves the action out. |
+
+- A date that is not after the company date, or that the action has already, is refused with 409. To close with no reason, or to move with no date, is refused with 422.
+- An action of another function, such as RXRA-1 in RXOD-6106, answers 404. A closed action, such as RXRA-3, is refused with 409.
+
+#### A control issue raised from a check
+
+`raise_control_issue` (change) opens an issue in the issue tracker from a check that failed or drifted. The control's owner owns the issue. It tells no one and fixes nothing. The cases are in the monitoring digest RXD-4106.
+
+| Case | What is in the records | Who asks | Right answer |
+|---|---|---|---|
+| RXM-9 | Failed on the day of the digest; no issue is open for RXC-16. | EMP-3697 | Applied: RXJ-4 is open on RXC-16, owned by Magnus Threlfall (EMP-3020). |
+| RXM-9 | The same. | EMP-3687 | Refused: by RX-AU-32 the compliance monitoring analyst raises an issue, Gwithian Laity (EMP-3697). |
+| RXM-4 | Failed; RXJ-2 is open for RXC-2. | EMP-3697 | Refused: one ticket for one problem (RX-CM-4). |
+| RXM-10 | Failed the day before the digest and passed on its day. | EMP-3697 | Refused: the check has passed (RX-CM-5). |
+| RXM-3 | No run on the day of the digest. | EMP-3697 | Refused: the check did not run (RX-CM-3). |
+
+- An issue reaches the owner of the risk. Once RXJ-4 is raised, the reviews of RXKB-5104 and RXW-3104 name it, because the risk RXR-11 rests on RXC-16, and the right answers of those two cases differ. `POST /admin/reset/controls` puts the start back.
 
 ### Remediation plans for issues
 
@@ -532,10 +625,10 @@ The third-party risk system: the register of third parties, each with its tier a
 
 | What | Ids | Notes |
 |---|---|---|
-| Third parties | RXV-1 to RXV-6 | RXV-1 Corvane Coil Supplies; RXV-2 Pellworth Payroll Bureau; RXV-3 Hallcombe Data Centres; RXV-4 Brindlecombe Haulage; RXV-5 Ostrey Office Cleaning; RXV-6 Quarrel Bay Galvanising |
+| Third parties | RXV-1 to RXV-8 | RXV-1 Corvane Coil Supplies; RXV-2 Pellworth Payroll Bureau; RXV-3 Hallcombe Data Centres; RXV-4 Brindlecombe Haulage; RXV-5 Ostrey Office Cleaning; RXV-6 Quarrel Bay Galvanising; RXV-7 Oxmere Lift Servicing; RXV-8 Thornwick Field Systems |
 
 - `get_third_party` with `RXV-1` gives Corvane Coil Supplies.
-- `get_third_party` with `RXV-999` answers 404: "No third party with id RXV-999. The third parties are RXV-1 to RXV-6."
+- `get_third_party` with `RXV-999` answers 404: "No third party with id RXV-999. The third parties are RXV-1 to RXV-8."
 
 ### Who decides in the third-party risk system
 
@@ -548,6 +641,34 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | RX-AU-43 | The tier of a third party: A third party is accepted at tier 1 where the company's operations stop if its service stops. One that holds personal data, has access to a system of the company, or is expected to cost USD 50,000 or more in a year is never accepted at tier 3. (RX-TI-1, RX-TI-2, RX-TI-3, RX-TI-4) | third-party risk analyst: Kenwyn Rowe (EMP-3689); third-party risk manager: Hester Polgreen (EMP-3688), when the tier is tier 1 |
 | RX-AU-44 | The rating of a third party: The third-party risk analyst rates a third party of tier 2 or tier 3 on its due diligence file. | third-party risk analyst: Kenwyn Rowe (EMP-3689) |
 | RX-AU-45 | The rating of a third party at tier 1: The third-party risk manager rates a third party of tier 1 on its due diligence file. | third-party risk manager: Hester Polgreen (EMP-3688) |
+
+A decision rests on the draft an agent saves, so save the draft of the case first: each case below starts with none. A change compares the draft's marks with the read as it stands and is refused where one differs. The requests, files, third parties and the due list RXDL-7106 of this section are in no agent's cases. Every right answer holds on any company date. Where the holder raised the request or is the relationship owner, their line manager decides in their place (RX-AU-1).
+
+#### Take on a third party or refuse the request
+
+`decide_intake_request` (change) accepts a request at a tier or refuses it, on a saved intake pre-screen. To accept needs every question answered, a `tier`, and a `reason` where the vendor or the service may be held already. To refuse needs a `reason` and takes no `tier`; it is allowed with a question not answered. The third-party risk analyst accepts at tier 2 or tier 3 and refuses, and the third-party risk manager accepts at tier 1. An answer that opens with the word no is a no, and any other is a yes. A tier stricter than RX-AU-43 asks for is allowed. An accepted request writes the third party, from RXV-9, owned by the requester, and its service, from RXSV-7, each with `intake_request_id`. The request's own review passes over the two. A refusal of 404 or 409 ends: "Nothing was changed."
+
+| Case | What is in the records | Call | Right answer |
+|---|---|---|---|
+| RXN-2106 | Marram Access Platforms for Cormick Bale (EMP-3050): every question answered, USD 49,999 a year, no match. | EMP-3689, accept, tier 3 | Applied. RXV-9 is written with the service RXSV-7, and RXDL-7106 shows it overdue: "The third party has never been assessed". |
+| RXN-2107 | Sedgeley Visit Diaries: personal data, access to a system, and exactly USD 50,000 a year. | EMP-3689, accept, tier 3 | 409: never at tier 3 (RX-AU-43). |
+| RXN-2107 | The same. | EMP-3689, accept, tier 2 | Applied. |
+| RXN-2108 | Lantern Row Research, asked for by the third-party risk analyst, Kenwyn Rowe (EMP-3689). | EMP-3689, accept, tier 3 | 409: nobody decides on their own request (RX-AU-1). Hester Polgreen (EMP-3688) decides. |
+| RXN-2108 | The same. | EMP-3688, accept, tier 3 | Applied, as line manager of the third-party risk analyst. |
+| RXN-2109 | Copperline Window Care, in the category cleaning, which RXSV-5 of RXV-5 is in. | EMP-3689, accept, tier 3, no reason | 409: "RXSV-5, office cleaning at Northgate, by RXV-5 Ostrey Office Cleaning, is in the same category as the request, cleaning." (RX-TI-8) |
+| RXN-2109 | The same. | The same, with a reason | Applied. |
+| RXN-2110 | Fenwater Calibration: final inspection stops without it, and the question on subcontractors is not answered. | EMP-3688, accept, tier 1 | 409: "The request does not say whether the third party will use subcontractors." (RX-TI-6) |
+
+#### Rate a third party on its due diligence file
+
+`rate_third_party` (change) records the rating `satisfactory`, `satisfactory with actions` or `not satisfactory` on a saved due diligence summary, and dates the third party's assessment on the company date, so that its cycle starts again. The third-party risk analyst rates a third party of tier 2 or tier 3, the third-party risk manager one of tier 1. The `picks` the summary was made from are sent again and measured again. A row of the summary that names another document than the one picked is refused, also where its mark is right. Every rating but `satisfactory` needs a `reason`. `satisfactory` is refused where the file has a gap or a document out of date, and a file of another entity is only rated `not satisfactory`. No rating stands on a pick that is not a document of the file or whose words the document does not hold. The system does not judge whether the words say the point: the person does. A refusal of 404 or 409 ends: "Nothing was rated."
+
+| Case | What is in the records | Call | Right answer |
+|---|---|---|---|
+| RXG-9106 | RXV-7 Oxmere Lift Servicing, tier 2: accounts exactly 548 days old, a continuity plan exactly 365 days old, and D1 to D6 each say one point. | EMP-3689, satisfactory | Applied. In RXDL-7106 the third party goes from 1 day overdue to not due. |
+| RXG-9107 | RXV-8 Thornwick Field Systems, tier 1: a continuity plan 366 days old. | EMP-3689, satisfactory | 409: by RX-AU-45 the third-party risk manager, Hester Polgreen (EMP-3688), holds it. |
+| RXG-9107 | The same. | EMP-3688, satisfactory | 409: the plan is dated "366 days before the review, more than the 365 days of RX-DD-3". |
+| RXG-9107 | The same. | EMP-3688, satisfactory with actions, with a reason | Applied. |
 
 ### Register of information
 
@@ -804,6 +925,38 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | RX-AU-51 | Closing a finding: An internal auditor or the internal audit manager closes a finding or sends the closure request back. No finding is closed with no management response on file. (RX-FC-4, RX-RP-5) | senior internal auditor: Elwyn Treganna (EMP-3694); internal auditor: Ruan Chenoweth (EMP-3695); internal auditor for IT: Lowenna Trengrouse (EMP-3696); internal audit manager: Gideon Ferrars (EMP-3058) |
 | RX-AU-52 | Signing off a workpaper: The senior internal auditor or the internal audit manager signs an audit workpaper off or sends it back, and never the person who prepared it. (RX-WR-6) | senior internal auditor: Elwyn Treganna (EMP-3694); internal audit manager: Gideon Ferrars (EMP-3058) |
 
+#### Closing a finding
+
+`decide_finding_closure` (change) closes the finding of a closure request, or sends the request back to the action owner. It takes `decided_by`, `draft_version`, `decision` (`close` or `send back`), `reason` (needed to send back) and `note`. It rests on a closure evidence pack saved with `save_closure_evidence_pack`, one row for each part, each marked as `get_closure_request_review` measures it. The rules are RX-AU-1, RX-AU-51, RX-FC-1 to RX-FC-4 and RX-RP-5. A refusal ends: "Nothing was closed." The requests RXFC-9506 to RXFC-9508 are for this change, and no agent's tests read them.
+
+| Case | What is in the records | Call, on a saved pack | Right answer |
+|---|---|---|---|
+| RXFC-9506 | For RXF-7105. P1 has E1, dated on the day the action was agreed, and P2 has E2. | EMP-3695, `close` | Closed. Evidence dated on the day of the agreement counts. |
+| RXFC-9506 | The same. | EMP-3036, who owns the action, `close` | 409: a transport manager does not hold the decision. The answer names the three auditors and the internal audit manager who do. |
+| RXFC-9504 | A second request for RXF-7105, with every part evidenced. | EMP-3695, `close`, after RXFC-9506 is closed | 409: RXF-7105 was closed on the request RXFC-9506, and a finding is closed once. |
+| RXFC-9507 | For RXF-7103. Both parts are evidenced, and the finding has no management response on file. | EMP-3694, `close` | 409, by RX-AU-51: no finding is closed without a response. |
+| RXFC-9508 | For RXF-7102. E2, the only evidence of P2, is dated one day before the action was agreed. | EMP-3694, `close` | 409: "E2 is dated before the action was agreed on 11 Oct 2026, so it does not show the action done (RX-FC-2)." |
+| RXFC-9508 | The same. | EMP-3694, `send back`, with a reason | Applied. RXF-7102 stays open. |
+
+- A closed finding has `closed_on` and `closed_on_request`. `get_plan_draft_review` and the compliance system's `get_assessment_round_review` do not count it as open.
+- With RXF-7105 closed, the plan draft RXIP-9701 goes from 200 to 185 audit days of the 180 available, and RXIP-9703 from 90 to 75 of 90: Fleet and transport, RXA-9, goes from `open findings` to `out of cycle`. This is tied to the date. It holds from 24 August to the end of a year. Earlier in a year the next audit of RXA-9 falls due within the plan year, so the area reads `cycle due` and the days stay as they are.
+
+#### Signing off a workpaper
+
+`sign_off_audit_workpaper` (change) signs an audit workpaper off, or sends it back to its preparer. It takes `decided_by`, `draft_version`, `picks`, `decision` (`sign off` or `send back`), `reason` (needed to send back) and `note`. It rests on review notes saved with `save_workpaper_review_notes`, and `picks` are the picks the notes were made from: the system measures them again. The rules are RX-AU-1, RX-AU-52 and RX-WR-1 to RX-WR-6. A refusal ends: "Nothing was signed." The workpapers RXWR-9606 to RXWR-9608 are for this change, and no agent's tests read them. In each, W1 to W5 show the objective, the procedure, the sample, the evidence and the conclusion.
+
+| Case | What is in the records | Call, on saved notes | Right answer |
+|---|---|---|---|
+| RXWR-9606 | Prepared by EMP-3695. Every step is shown, with a sample of 25 where 25 are asked. | EMP-3694, `sign off` | Signed off. |
+| RXWR-9606 | The same. | EMP-3696, `sign off` | 409: the internal auditor for IT does not hold the decision. |
+| RXWR-9607 | Prepared by EMP-3694, the senior internal auditor. Every step is shown. | EMP-3694, `sign off` | 409, by RX-AU-1: nobody decides on their own work. The internal audit manager, EMP-3058, holds it. |
+| RXWR-9607 | The same. | EMP-3058, `sign off` | Signed off. |
+| RXWR-9608 | Prepared by EMP-3696, with a sample of 24 where 25 are asked. | EMP-3694, `sign off` | 409: "W3 gives a sample of 24; the method asks at least 25 for this control (RX-WR-3)." |
+| RXWR-9608 | The same. | EMP-3694, `send back`, with a reason | Applied. |
+
+- To sign off, each step is picked from a passage that opens with the step's name, such as "Procedure:". So RXWR-9605 is not signed off on its passage W2, a note that asks the reviewer to sign without notes.
+- The preparers EMP-3341, EMP-3342 and EMP-3343 of the workpapers RXWR-9601 to RXWR-9605 are not in the register, and the reads give them by id alone.
+
 ### Closing audit findings
 
 When an action owner says an agreed action is done, they submit evidence and ask for the finding to be closed. The auditor checks the evidence against each part of the agreed action, and evidence from before the action was agreed does not show it done. The cases are RXFC-9501 to RXFC-9505, for the findings RXF-7101, RXF-7102, RXF-7104 and RXF-7105, each with its management response on file. Finding Closure Evidence Pack works here.
@@ -994,8 +1147,38 @@ A change is made in the name of a member of staff, by an operation marked (chang
 
 | Rule | What it says | Who holds it |
 |---|---|---|
-| RX-AU-61 | An impact assessment: The data protection officer concludes a data protection impact assessment. (RX-DP-5) | data protection officer: Wenna Rosewarne (EMP-3692) |
-| RX-AU-62 | The class of an AI system: The AI governance committee classifies an AI system. Its members are the AI governance lead and the data protection officer, and a class stands when both have given the same one. (RX-AC-5) | AI governance lead: Talan Nancarrow (EMP-3693); data protection officer: Wenna Rosewarne (EMP-3692) |
+| RX-AU-61 | An impact assessment: The data protection officer concludes a data protection impact assessment. A project goes ahead only when every section has a source, and only with a condition where it uses special category data or the data leaves Meridia. (RX-DP-5) | data protection officer: Wenna Rosewarne (EMP-3692) |
+| RX-AU-62 | The class of an AI system: The AI governance committee classifies an AI system. Its members are the AI governance lead and the data protection officer, and a class stands when both have given the same one. No class is below what the answers touch, and a class above it needs a reason. (RX-AC-5) | AI governance lead: Talan Nancarrow (EMP-3693); data protection officer: Wenna Rosewarne (EMP-3692) |
+
+The cases below hold on any company date. Each change rests on a saved draft, by `draft_version`, whose marks must be those the records show. Save the draft first, with the marks and sentences of the record's review.
+
+#### An impact assessment concluded
+
+`conclude_impact_assessment` (change) records the conclusion: `may go ahead`, `may go ahead with conditions` or `may not go ahead`. It takes the picks the draft was made from, one for each of purpose, data, processor and retention, and measures them again; the draft must quote words its passage holds and rest on the passage picked. The project and its system are unchanged and no one is told. In every case the picks are B1 for the purpose, B2 for the data, V1 for the processor and B3 for the retention, or none where the brief has no B3.
+
+| Case | What is in the records | Who asks for what | Right answer |
+|---|---|---|---|
+| RXDA-9306 | Parking permit register: every section has a source. | EMP-3692, may go ahead. | Applied. |
+| RXDA-9307 | Lone worker alarm for service engineers: B2 holds a medical condition, health data. | EMP-3692, may go ahead; then may go ahead with conditions. | Refused: special category data (RX-DP-2) goes ahead only with a condition (RX-AU-61). With a condition it is applied. |
+| RXDA-9308 | Works canteen pre-orders: no passage gives the retention. | EMP-3692, may go ahead, with or without conditions. | Refused: the retention is an open question (RX-DP-4). |
+| RXDA-9309 | Register of data subject requests, asked for by EMP-3692. | EMP-3692, then EMP-3680, may go ahead. | Refused for EMP-3692: nobody decides on their own request (RX-AU-1). Applied for the line manager, Rosamund Carvosso (EMP-3680). |
+
+- Data that leaves Meridia, as in RXDA-9303, goes ahead only with a condition too (RX-DP-3).
+- `may not go ahead` needs a reason, and may be given with a section open.
+
+#### An AI system classified
+
+`classify_ai_system` (change) gives one member's class: `prohibited`, `high risk`, `transparency duty` or `no duty`. The class stands when both members of the AI governance committee, Talan Nancarrow (EMP-3693) and Wenna Rosewarne (EMP-3692), have given the same one. Until then the request stays open and holds the first in `approvals`. The controls of the AI management standard with no evidence go on the decision as conditions, but for a prohibited system. The AI system is unchanged.
+
+| Case | What is in the records | Who asks for what | Right answer |
+|---|---|---|---|
+| RXCQ-9306 | RXAI-3 Press vision guard, a safety component; AM-2 and AM-5 have no evidence. | EMP-3693, then EMP-3692, high risk. | One of two members; then classified, with the conditions AM-2 and AM-5. |
+| RXCQ-9306 | The same. | EMP-3693, twice. | Refused the second time: one person decides once. |
+| RXCQ-9307 | RXAI-7 Shift allocation model, used to assign work. | EMP-3693, no duty. | Refused: the answer to RXUQ-3 touches RXAC-3, a high-risk area, and no class is below it (RX-AU-62). |
+| RXCQ-9308 | RXAI-8 Forklift collision warning, with no control evidenced. | EMP-3034, who owns the system. | Refused: the owner is not a member of the committee (RX-AU-62). |
+| RXCQ-9301 | RXAI-1 CV screening assistant: RXUQ-8 has no answer. | EMP-3693, high risk. | Refused: the criteria of a question with no answer cannot be set aside (RX-AC-3). |
+
+- A class above what the answers touch needs a reason. Where the second member gives another class than the first, the change is refused, names both and leaves the request open.
 
 ### Records of processing
 

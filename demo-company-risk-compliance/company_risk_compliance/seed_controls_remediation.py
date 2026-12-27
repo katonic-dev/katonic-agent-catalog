@@ -1,10 +1,11 @@
 """Seed of the remediation part of the control testing system: the remediation rules RX-RA-1 to RX-RA-4, the remediation
-actions of the issue tracker RXRA-1 to RXRA-12, and the weekly digests of a function's actions RXOD-6101 to RXOD-6105.
+actions of the issue tracker RXRA-1 to RXRA-17, and the weekly digests of a function's actions RXOD-6101 to RXOD-6106.
 
 An issue, an incident or a risk is put right by remediation actions. The action agreed for an audit finding is held with
 its closure request, in the internal audit system. Each action belongs to a function, has an owner and a due date, and
 keeps the number of times its due date was moved. Each week the issue manager reads a digest of a function's open actions: those past due, with a reminder drafted for each owner, and those that meet the escalation
 rule, for the head of function. Overdue Remediation Action Digest reads one digest with every open action measured.
+The actions RXRA-13 to RXRA-17 and the digest RXOD-6106 are those the head of plant engineering decides on.
 """
 
 from __future__ import annotations
@@ -41,6 +42,11 @@ ACTIONS = [
     ("RXRA-10", "DEP-18", "Inspect the racking in the second warehouse", "RXI-3", "EMP-3033", -14, 0, None),
     ("RXRA-11", "DEP-18", "Keep a tracker of forklift licence renewals", "RXJ-3", "EMP-3034", 70, 1, 60),
     ("RXRA-12", "DEP-18", "Mark the pedestrian routes in aisle 6", "RXI-3", "EMP-3035", -21, 1, None),
+    ("RXRA-13", "DEP-17", "Fit a lockout point on press 3", "RXI-1", "EMP-3031", 12, 0, None),
+    ("RXRA-14", "DEP-17", "Update the maintenance plan of the press line", "RXR-3", "EMP-3031", 10, 1, None),
+    ("RXRA-15", "DEP-17", "Label the isolators of the presses", "RXI-1", "EMP-3031", 30, 0, None),
+    ("RXRA-16", "DEP-17", "Replace the worn guard of press 5", "RXI-1", "EMP-3031", 31, 0, None),
+    ("RXRA-17", "DEP-17", "Agree a maintenance window with production", "RXR-3", "EMP-3030", 5, 0, None),
 ]
 
 # digest, function, opened days before the company date
@@ -50,6 +56,7 @@ DIGESTS = [
     ("RXOD-6103", "DEP-15", 0),
     ("RXOD-6104", "DEP-14", 0),
     ("RXOD-6105", "DEP-18", 0),
+    ("RXOD-6106", "DEP-17", 0),
 ]
 STATUS = "awaiting the issue manager"
 ARRIVALS = [0, 2]
