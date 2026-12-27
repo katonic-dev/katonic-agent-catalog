@@ -42,7 +42,7 @@ def rests_on_the_picks(draft: dict, measures: list, closing: str) -> None:
     """409 when a row of the draft does not name the choice picked for it, or names another. Two choices of
     one list may have the same standing, so the marks alone would let a draft carry an answer it does not hold."""
     for m in measures:
-        if m["standing"] not in PICKED:  # the other standings are refused by the rule, whatever the row names
+        if m["standing"] not in PICKED:  # no choice is named: a pick of none, or a standing the rule refuses
             continue
         picked = m["facts"]["picked"]
         for row in draft["rows"]:
@@ -111,7 +111,8 @@ def install(app, ctx: Ctx):
          "Accept a supplier's security evidence or send it back (change)",
          "Accept one supplier evidence set for the year, or send it back with the follow-up questions, in the name of the "
          "security assurance lead (SE-AU-62). The picks the memo rests on are sent again and measured again, and each row of the "
-         "memo is compared with what they give. Evidence with a period out of date, a gap, a scope exclusion or an exception is "
+         "memo is compared with what they give; a row on a pick of none is compared by its mark alone. "
+         "Evidence with a period out of date, a gap, a scope exclusion or an exception is "
          "accepted only with a reason, and the questions left open are kept with the decision. Evidence sent back carries the "
          "standard questions of SE-SE-6. A set is decided once: what the supplier sends next is held as another set. The answer "
          "gives the decision, with its questions, and the evidence set. No message is sent. " + D.refused_when(

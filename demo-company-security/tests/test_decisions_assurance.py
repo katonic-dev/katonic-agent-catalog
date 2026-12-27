@@ -193,6 +193,20 @@ def test_a_memo_stands_on_the_same_picks_and_a_pick_that_is_not_settled_is_not_d
     assert sign(client, "SESE-9701", "send back", sent=EXCLUDED)[1]["decision"]["questions"] == ["Please say what assurance covers managed backup, which the report excludes."]
 
 
+def test_a_row_on_a_pick_of_none_is_held_to_its_mark_alone(client, store):
+    said = {"SE-SE-4": "The scope excludes the managed backup service.", "SE-SE-5": "The auditor noted an exception in access control."}
+    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": said.get(m["item"], m["sentence"]), "source": m["source"],
+             "mark": m["standing"]} for m in review(client, EVIDENCE, "SESE-9705", NONE_FOUND)["added_by_the_company"]["measures"]]
+    assert {r["mark"] for r in rows if r["item"][:7] in said} == {"none stated"}
+    assert client.post(EVIDENCE[1] % "SESE-9705", headers=H, json={"rows": rows, "proposal": EVIDENCE[2]}).status_code == 200
+    status, answer = sign(client, "SESE-9705")
+    assert status == 200 and store.data["sa_supplier_evidence"]["SESE-9705"]["status"] == "evidence accepted", answer
+    page = (SPECS.parents[1] / "scenarios" / "assurance-decisions.md").read_text(encoding="utf-8")
+    about = next(op["description"] for p in client.get("/assurance/openapi.json", headers=H).json()["paths"].values()
+                 for op in p.values() if op.get("operationId") == "sign_off_supplier_evidence")
+    assert "A row on a pick of none is held to its mark alone." in page and "a row on a pick of none is compared by its mark alone" in about
+
+
 # ------------------------------------------------------------------ every change of the system
 
 RIGHT = [("release_questionnaire_answers", "questionnaire_id", "SEQN-404", "/assurance/questionnaires/%s/release",
