@@ -234,6 +234,34 @@ def test_a_version_held_may_be_taken_on_a_later_review_and_not_the_other_way(cli
     R.as_at_the_start(client, "masterdata")
 
 
+def test_a_version_taken_closes_the_other_reviews_of_it(client):
+    def arrive() -> dict:
+        return client.post("/admin/simulate/code-list-review", headers=H).json()
+
+    def status(review: str) -> str:
+        return get(client, f"/masterdata/code-list-reviews/{review}/review")["status"]
+
+    waiting = "open, awaiting the reference data owner"
+    for review in ("DTRL-601", "DTRL-602"):
+        change_list(client, review)
+    arrive()
+    change_list(client, "DTRL-901")
+    said = send(client, CODES % "DTRL-901", {"decided_by": OTHER, "draft_version": 1, "decision": "hold", "reason": "Wait for the summer."})[1]
+    assert "nothing left to decide" not in said["message"] and status("DTRL-601") == waiting  # a version held is still to be taken
+    assert "awaits the reference data owner" in json.dumps(arrive()) and status("DTRL-902") == waiting
+    said = send(client, CODES % "DTRL-601", take(OTHER, ("NA", "CA")))[1]
+    assert "DTRL-902 has nothing left to decide, so its status is decided." in said["message"] and "DTRL-901" not in said["message"]
+    assert status("DTRL-902") == "decided" and status("DTRL-602") == waiting
+    assert "decision" not in get(client, "/masterdata/code-list-reviews/DTRL-902/review")
+    late = json.dumps(arrive())
+    assert "v4 of DTCL-1 was already taken on DTRL-601, so it holds nothing to decide." in late and "awaits" not in late
+    assert status("DTRL-903") == "decided"
+    change_list(client, "DTRL-903")
+    refused(client, CODES % "DTRL-903", take(OTHER, ("NA", "CA")), 409, "v4 of DTCL-1 was already taken on DTRL-601, on 30 Nov 2026.")
+    R.as_at_the_start(client, "masterdata")
+    assert "awaits the reference data owner" in json.dumps(arrive())
+
+
 def test_a_version_is_decided_on_a_saved_list_that_still_agrees(client, store):
     path, right = CODES % "DTRL-604", take(OTHER, ("OT", "GQ"))
     refused(client, path, right, 409, "DTRL-604 has no saved code list change list with version 1. None is saved.")

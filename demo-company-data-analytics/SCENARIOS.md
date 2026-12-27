@@ -494,7 +494,7 @@ Each change names the saved draft it rests on (`draft_version`), and is refused 
 | Operation | What it does | What it does not do |
 |---|---|---|
 | `decide_schema_change` | Approves a schema change, or sends it back with a reason. An approval opens the change notice (from DTCN-791) with the time it was approved, the day it takes effect, the way to migrate where one is given, and an owner for each asset that breaks and has none on file. Where nothing breaks, no notice is opened. | The table is not altered and no one is told. An owner named here is kept on the notice, and the dashboard's own record still has none. |
-| `send_change_notice` | Records the notice as sent, with one row for each asset that breaks and the owner who is told. The sender gives what the notice lacks: a way to migrate, an owner, or a later day. | No message leaves and the change is not applied. |
+| `send_change_notice` | Records the notice as sent, with one row for each asset that breaks and the owner who is told. The sender gives what the notice lacks: a way to migrate, an owner, or a later day. A way to migrate given here is in the decision, and the review says that the change owner wrote it when the notice was sent. | No message leaves and the change is not applied. |
 | `decide_check_proposal` | Approves a proposed check, changes its limit, or declines it with a reason. An approved or changed check is a monitor (from DTN-91). Once each check of the profile that needs a decision has one, the profile is decided; a check switched on from another profile of the table needs none. | No pipeline runs, so the monitor has no reading. |
 | `close_quality_incident` | Closes a quality incident with its cause and what was done. A scorecard counts open incidents only. | The data is unchanged and no pipeline is rerun. |
 
@@ -524,7 +524,7 @@ The records are the schema changes DTS-608 to DTS-613, the notices DTCN-704 to D
 
 - DTS-608 goes from proposed to sent: the impact report, the approval, the draft of DTCN-791, and the sending by Hollis Bodinnar with a way to migrate. DTS-608 then reads "approved, notice sent".
 - The changes DTS-605 to DTS-607 are approved in the records, so `decide_schema_change` answers 409 for each and names its notice.
-- The owners are told of one change once. A second notice of the same change, such as one from `POST /admin/simulate/change-notice`, is refused when the first is sent.
+- The owners are told of one change once. A second notice of the same change, such as one from `POST /admin/simulate/change-notice`, is closed when the first is sent, and its sending is refused. Its status is "closed, the owners are told by DTCN-701", and one that arrives later has the same status.
 - A decision on a record an agent works on changes what that agent reads. A check approved on DTQ-501 is a monitor of DTT-11 and shows in the review of the data product DTPS-301. Reset the system before the agents' cases are run.
 
 ### Failed runs
@@ -1094,7 +1094,7 @@ Two code lists have a review that no agent's case reads. DTCL-4, Contact topic c
 | DTRL-604 | A retired code in use. | v3 of DTCL-4 retires OT Other, which 310 rows of DTT-24 hold, and adds GQ General question. | EMP-3737 takes it with no replacement: refused, "What OT becomes is decided before v3 is taken (DT-CL-4)." With OT to OT: refused, "OT is not a code of v3, so OT cannot become it." With OT to GQ: taken, and "v2 stays in use until v3 is loaded". |
 | DTRL-605 | A version that only adds. | v2 of DTCL-5 adds C Central and retires nothing. | EMP-3732 takes it with no replacement. EMP-3737 is refused: "By DT-AU-52 it is held by the reference data owner, Arthek Bosustow (EMP-3732)." |
 
-- To hold a version needs a reason, and without one the request answers 422. A version held may be decided again on a later review of the list. A version taken may not.
+- To hold a version needs a reason, and without one the request answers 422. A version held may be decided again on a later review of the list. A version taken may not: the status of every other open review of the list is then decided, and the message of the change names it. A review that arrives later, such as one from `POST /admin/simulate/code-list-review`, arrives decided.
 
 ### Master data match reviews
 

@@ -191,6 +191,9 @@ def install(app, ctx: Ctx):
                                             "decided_on": st.settings.company_today.isoformat(),
                                             "replacements": [dict(x) for x in rows]}
             review["status"] = "decided"
+            closed = D.decided_elsewhere([r for r in d["ma_code_reviews"].values()
+                                          if r["list_id"] == held["id"] and r is not review],
+                                         lambda r: []) if body.decision == "take" else ""
             made = D.decide(st, review, decision=body.decision, decided_by=body.decided_by, held_as=held_as,
                             rule_ids=["DT-AU-52"], draft_version=body.draft_version, reason=body.reason, note=body.note,
                             version=version, replacements=rows)
@@ -202,7 +205,7 @@ def install(app, ctx: Ctx):
                                f"{held['id']} is " + (f"taken, and {said}. {in_use} stays in use until {version} is loaded, "
                                                       "which this system does not do." if body.decision == "take"
                                                       else f"held, and {in_use} stays in use.")
-                               + " No table is changed. get_code_list_review and list_code_lists show the decision."}
+                               + closed + " No table is changed. get_code_list_review and list_code_lists show the decision."}
 
     reg(app, "post", "/code-list-reviews/{code_review_id}/decision", "decide_code_list_version",
         "Take or hold a new version of a code list (change)",
@@ -211,7 +214,8 @@ def install(app, ctx: Ctx):
         "use, and one for a retired code not in use if wanted. The decision is written on the review and, as "
         "new_version_decision, on the code list. The version in use stays, and the review keeps its measures, until the new "
         "version is loaded, which is not done here; no table changes. A version held may be decided again on a later review "
-        "of the list, and a version taken may not. A hold with no reason, or with replacements, answers 422. "
+        "of the list, and a version taken may not: the status of every other open review of the list is then decided, and so "
+        "is that of a review opened later. A hold with no reason, or with replacements, answers 422. "
         + D.refused_when("code list review", END, "the review is already decided",
                          "the version was already taken on another review", "the person is not the owner of the code list",
                          "the draft version is not saved or no longer agrees with the records",

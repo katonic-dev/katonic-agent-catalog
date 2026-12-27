@@ -86,12 +86,19 @@ def counts(d: dict) -> dict:
 
 
 def _arrive(store, n: int):
-    """A new review of the visit outcome codes, a copy of DTRL-601."""
+    """A new review of the visit outcome codes, a copy of DTRL-601. Where the new version is taken already, the review
+    holds nothing to decide and arrives decided."""
     rid = f"DTRL-{901 + n}"
     source = build(store.settings.company_today)["ma_code_reviews"]["DTRL-601"]  # as at the start, undecided
     store.data["ma_code_reviews"][rid] = {**source,
                                           "id": rid, "opened_at": at(store.settings.company_today, 0, "06:40")}
-    return rid, f"A code list review, {rid}, was opened for a new version of DTCL-1. It awaits the reference data owner."
+    opened = f"A code list review, {rid}, was opened for a new version of DTCL-1."
+    earlier = store.data["ma_code_lists"]["DTCL-1"].get("new_version_decision")
+    if earlier and earlier["decision"] == "take":
+        store.data["ma_code_reviews"][rid]["status"] = "decided"
+        return rid, (f"{opened} {earlier['version']} of DTCL-1 was already taken on {earlier['review_id']}, so it holds "
+                     "nothing to decide.")
+    return rid, f"{opened} It awaits the reference data owner."
 
 
 EVENTS = {"code-list-review": _arrive}
