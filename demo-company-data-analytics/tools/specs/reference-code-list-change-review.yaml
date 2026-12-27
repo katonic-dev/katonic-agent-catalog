@@ -141,7 +141,7 @@ cases:
     does_not_say: [has been changed, should become]
     try: "Visit outcomes: no access dropped while visits still hold it, parts ordered renamed, a cancellation code added."
     scenario_for: A retired code in use.
-    in_the_records: "DTRL-601 for DTCL-1, v3 to v4; DTCU-1 to DTCU-3."
+    in_the_records: "DTRL-601 for DTCL-1, v3 to v4; DTCU-1 to DTCU-3 and DTCU-7."
   - id: DTRL-602
     for: a version that only adds a code
     expected:
@@ -198,7 +198,7 @@ scenario:
   intro: >
     The master data hub holds three external code lists (DTCL-1 to DTCL-3), each with its version in use and a new
     version, the internal code list (DTIC-1 to DTIC-13) that maps the company's codes to them, and where each internal
-    code is held (DTCU-1 to DTCU-6). A review is opened when a new version arrives. The cases are DTRL-601 to DTRL-603.
+    code is held (DTCU-1 to DTCU-7). A review is opened when a new version arrives. The cases are DTRL-601 to DTRL-603.
     Reference Code List Change Review works here.
   reads: "`get_code_list_rules` gives the rules; `list_code_lists` gives the code lists."
   rules_title: The rules of a code list change review

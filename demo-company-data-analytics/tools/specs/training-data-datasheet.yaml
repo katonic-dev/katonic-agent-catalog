@@ -131,7 +131,7 @@ cases:
   - id: DTDH-601
     for: blank permitted uses and known gaps, and a personal column
     expected:
-      - "the summary gives DTDH-601, DTDS-2 Delivered orders with customer details, used by DTRG-2 and DTRG-5, the fields, when it was opened and its status"
+      - "the summary gives DTDH-601, DTDS-2 Delivered orders with customer details, used by DTRG-2, the fields, when it was opened and its status"
       - "DT-DH-1 Motivation blank; DT-DH-4 Known gaps blank"
       - "DT-DH-5 personal data: Email of DTT-13"
       - the proposal is for the data set owner to fill each blank field before the datasheet is published
@@ -192,7 +192,7 @@ followup_test:
 scenario:
   title: Training data datasheet requests
   intro: >
-    The model operations system holds the training data sets (DTDS-1 to DTDS-4) used by the registry entries, and the
+    The model operations system holds the training data sets (DTDS-1 to DTDS-5) used by the registry entries, and the
     data catalogue holds which columns are personal. A request is opened when a datasheet is wanted for a set. The
     cases are DTDH-601 to DTDH-603. Training Data Datasheet works here.
   reads: "`get_datasheet_rules` gives the rules; `list_training_data_sets` gives the training data sets."

@@ -131,18 +131,18 @@ rests_on_a_person: >
 
 cases:
   - id: DTS-601
-    for: dropping a column that a table, two dashboards and a model feature depend on
+    for: dropping a column that a table, three dashboards and a model feature depend on
     expected:
       - "the summary gives DTS-601, the table DTT-11 sales.Orders, the change, who proposed it and the status, and the rows marked breaks with their sentences"
-      - "DTT-14 breaks: it reads Channel of DTT-11; DTB-1 and DTB-5 break: they read DTT-14, which breaks"
+      - "DTT-14 breaks: it reads Channel of DTT-11; DTB-1, DTB-5 and DTB-8 break: they read DTT-14, which breaks"
       - "DTM-1 Weekly demand forecast, the model feature orders by channel, breaks"
       - "DTT-23 unaffected: it reads other columns"
       - "a rule that must not fire: DTT-23 is not said to break"
     says: ["reads Channel of DTT-11 sales.Orders, so it breaks (DT-SI-1)", "reads DTT-14 sales.DailyRevenue, which breaks, so it breaks (DT-SI-2)", "the model feature orders by channel", "not the changed column: it is unaffected", "for the change approver, weigh the change against the assets that break and their owners"]
     does_not_say: [has been applied, "DTT-23 sandbox.OrdersCopy, a table owned by Ione Trevaskis (EMP-3725), reads OrderId, OrderDate, Region and NetAmount of DTT-11 sales.Orders, so it breaks"]
-    try: "Dropping the channel column of the orders table: a table, two dashboards and a forecast feature break."
-    scenario_for: A dropped column reaching four assets.
-    in_the_records: "DTS-601 drops Channel of DTT-11; DTT-14 and DTM-1 read it; DTB-1 and DTB-5 read DTT-14; DTT-23 reads other columns."
+    try: "Dropping the channel column of the orders table: a table, three dashboards and a forecast feature break."
+    scenario_for: A dropped column reaching five assets.
+    in_the_records: "DTS-601 drops Channel of DTT-11; DTT-14 and DTM-1 read it; DTB-1, DTB-5 and DTB-8 read DTT-14; DTT-23 reads other columns."
   - id: DTS-602
     for: renaming a column, which breaks a dashboard with no owner on file
     expected:
@@ -168,14 +168,14 @@ cases:
   - id: DTS-604
     for: dropping a column that no asset reads
     expected:
-      - "DTM-2 unaffected: it reads CustomerId and Region of DTT-13"
+      - "DTM-2, DTB-9 and DTB-10 unaffected: they read other columns of DTT-13"
       - the summary says that no downstream asset reads the changed column
       - "a rule that must not fire: nothing is marked breaks"
     says: ["reads CustomerId and Region of DTT-13 sales.Customers, not the changed column: it is unaffected", "No downstream asset reads the changed column.", "for the change approver, no downstream asset reads the changed column"]
     does_not_say: [has been applied, "so it breaks"]
-    try: "Dropping the segment column of the customers table, which no asset reads: nothing breaks."
+    try: "Dropping the name column of the customers table, which no asset reads: nothing breaks."
     scenario_for: Nothing breaks.
-    in_the_records: "DTS-604 drops Segment of DTT-13; DTM-2 reads only CustomerId and Region."
+    in_the_records: "DTS-604 drops Name of DTT-13; DTM-2, DTB-9 and DTB-10 read other columns."
 unknown: DTS-499
 nothing_connected_says_not: [DTT-14, sales.DailyRevenue, Channel]
 row_asserts:
@@ -210,7 +210,7 @@ scenario:
     A schema change is proposed to one column of one table: to drop it, rename it or change its type. The impact report
     follows the column-level lineage of the data catalogue: an asset that reads the column breaks, a table that reads
     it carries it on under the same name, and every asset of a table that breaks breaks too. The cases are the changes
-    DTS-601 to DTS-604, over the column reads DTV-1 to DTV-18. Schema Change Impact Report works here.
+    DTS-601 to DTS-604, over the column reads DTV-1 to DTV-24. Schema Change Impact Report works here.
   reads: "`get_schema_impact_rules` gives the rules, `list_schema_changes` the proposed changes, and `list_column_reads` of the data catalogue the column-level lineage with each asset's use."
   rules_title: The rules of a schema change impact report
   limits:

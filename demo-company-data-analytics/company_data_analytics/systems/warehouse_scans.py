@@ -104,7 +104,7 @@ def install(app, ctx: Ctx):
         return whole(scan_or_404(field_scan_id))
 
     draft_operations(app, st, path="/field-scans/{field_scan_id}/check-lists", id_name="field_scan_id",
-                     id_example="DTPF-401", record_or_404=scan_or_404, field="field_drafts",
+                     id_example="DTPF-401", record_or_404=scan_or_404, review_of=whole, field="field_drafts",
                      label="field_check_lists", what="personal data field check", list_op="list_field_check_lists",
                      save_op="save_field_check_list", for_whom="privacy steward", marks=MARKS, proposals=PROPOSALS,
                      item_words="a column", model_name="FieldCheckList",

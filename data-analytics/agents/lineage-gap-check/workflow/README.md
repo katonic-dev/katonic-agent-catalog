@@ -56,7 +56,7 @@ From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held 
 
 Answered:
 
-- Company connected, a table built by a job not on file, a dashboard with a read the graph lacks, and dashboards broken by the table they read
+- Company connected, a table built by a job not on file, two dashboards with a read the graph lacks, and dashboards broken by the table they read
 - Company connected, a table the graph holds no edge for and the dashboard that reads it
 - Company connected, a domain whose every critical table and dashboard traces back to source
 - Company connected, a lineage check the system does not hold
@@ -75,7 +75,7 @@ Left out, and why:
 4. Click the step "Save the draft", pick `save_lineage_gap_list` on the same connection, and put in the arguments of step 5 of the table above, one field per argument. Picking the tool may leave only `lineage_check_id`, and a run with that alone is refused for want of the rows and the proposal. This tool writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it, as `changes` in [`../agent.yaml`](../agent.yaml) says.
 5. On the Test tab, type `DTLC-801` in the form's field and press Run. A run saves a draft, and a second run saves the next version: no reset is needed. Then publish, and start it from Work Room, Automations.
 
-What a run should give, from [`../../../../demo-company-data-analytics/SCENARIOS.md`](../../../../demo-company-data-analytics/SCENARIOS.md) with the company started at `COMPANY_TODAY=2026-11-30`: DTLC-801, DTT-13 broken lineage and DTB-5 missing lineage and DTB-9 broken lineage and DTB-10 broken lineage, "Proposal: for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"; DTLC-802, DTT-16 missing lineage and DTB-4 broken lineage, "Proposal: for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"; DTLC-803, every one traced, "Proposal: for the data steward, nothing to investigate: every critical table and dashboard traces back to source".
+What a run should give, from [`../../../../demo-company-data-analytics/SCENARIOS.md`](../../../../demo-company-data-analytics/SCENARIOS.md) with the company started at `COMPANY_TODAY=2026-11-30`: DTLC-801, DTT-13 broken lineage and DTB-5 missing lineage and DTB-8 missing lineage and DTB-9 broken lineage and DTB-10 broken lineage, "Proposal: for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"; DTLC-802, DTT-16 missing lineage and DTB-4 broken lineage, "Proposal: for the data steward, find how each table or dashboard with missing lineage is built and have its lineage recorded"; DTLC-803, every one traced, "Proposal: for the data steward, nothing to investigate: every critical table and dashboard traces back to source".
 
 ## Limits
 

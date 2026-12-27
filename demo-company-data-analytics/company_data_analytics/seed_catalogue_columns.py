@@ -31,6 +31,12 @@ READS = [
     ("DTV-16", "DTB-2", "dashboard", None, "DTT-18", ["Day", "ProductCode", "Site", "DaysOfCover"], 520),
     ("DTV-17", "DTB-7", "dashboard", None, "DTT-18", ["Site", "DaysOfCover"], 75),
     ("DTV-18", "DTM-4", "model feature", "days of cover", "DTT-18", ["DaysOfCover"], 30),
+    ("DTV-19", "DTB-5", "dashboard", None, "DTT-11", ["OrderDate", "Region", "NetAmount", "Status"], 240),
+    ("DTV-20", "DTB-8", "dashboard", None, "DTT-14", ["Day", "Region", "Revenue"], 0),
+    ("DTV-21", "DTB-8", "dashboard", None, "DTT-21", ["Month", "Region", "Target"], 0),
+    ("DTV-22", "DTB-9", "dashboard", None, "DTT-13", ["CustomerId", "Segment"], 0),
+    ("DTV-23", "DTB-10", "dashboard", None, "DTT-13", ["CustomerId", "Email"], 0),
+    ("DTV-24", "DTB-11", "dashboard", None, "DTT-22", ["Grade"], 0),
 ]
 
 

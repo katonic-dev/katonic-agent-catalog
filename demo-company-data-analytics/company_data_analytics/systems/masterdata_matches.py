@@ -113,7 +113,7 @@ def install(app, ctx: Ctx):
         return whole(review_or_404(match_review_id))
 
     draft_operations(app, st, path="/match-reviews/{match_review_id}/proposals", id_name="match_review_id",
-                     id_example="DTMB-301", record_or_404=review_or_404, field="match_drafts",
+                     id_example="DTMB-301", record_or_404=review_or_404, review_of=whole, field="match_drafts",
                      label="match_proposals", what="match proposal", list_op="list_match_proposals",
                      save_op="save_match_proposal", for_whom="steward", marks=MARKS, proposals=PROPOSALS,
                      item_words="a candidate pair", model_name="MatchProposal",
