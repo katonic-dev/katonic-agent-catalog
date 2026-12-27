@@ -20,3 +20,20 @@ Well tests (WTR-) of the Tolland Alpha wells, each with its method, duration, st
 | `WTR-1299` | Not held | The read answers 404: "No well test with id WTR-1299. The hydrocarbons system holds no well test with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/well-test-validation/tests.yaml) give the least a right reply holds.
+
+The decision is `decide_well_test`, a change given to no agent. An accepted test gives the well's expected rate in the daily production reports (DPV-1) and confirms the rate in the candidate screens (WIR-3). For a pending test the rules let be accepted, the read names under `if_accepted` each row of those that would change. With a validation of each test saved:
+
+| Case | Asked for by PER-3105 | Right answer |
+|---|---|---|
+| `WTR-1206` | accept, with no answer to the query | Refused, WTV-4 and AR-11: a change of 30.0%, 3,900 against 3,000 bbl a day |
+| `WTR-1206` | accept, with the answer | Accepted. The expected rate of well TA-05 becomes 3,900 bbl a day, and its rows in `DPR-1101` (21.79% under) and `DPR-1102` turn from on target to no cause recorded |
+| `WTR-1207` | accept | Refused, WTV-5: the rules do not cover a multiphase meter. Reject, with a reason, is recorded |
+| `WTR-1208` | accept | Refused, WTV-3: the gas rate is not recorded. Reject, with a reason, is recorded |
+| `WTR-1203`, `WTR-1204` | accept or reject | Refused, AR-2: already accepted, already rejected |
+
+The arrival `well-test-recorded` (WTR-1270 onward) has two templates in turn:
+
+| Arrival | What it is for | Right answer |
+|---|---|---|
+| first, WTR-1270 | A complete test of well TA-09 at 1,250 bbl a day | Valid for allocation. Accepted, it turns TA-09 in `WIS-1601` from test needed to candidate |
+| second, WTR-1271 | A test of well TA-07 stopped after 4 hours, 1 of them stable | Not valid for allocation: accept is refused, WTV-1 and WTV-2. Reject, with a reason, is recorded |

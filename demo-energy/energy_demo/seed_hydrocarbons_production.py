@@ -41,12 +41,25 @@ VALIDATION_RULES = [
 ]
 
 
+def one_test(today: date, tid, well, days_ago, oil, decision, hours=12, stable=6, water=20, gas=1500,
+             method="test separator") -> dict:
+    return {"id": tid, "well": well, "tested_on": d_ago(today, days_ago), "method": method, "duration_hours": hours,
+            "stable_hours": stable,
+            "separator": {"oil_bbl_per_day": oil, "water_cut_percent": water, "gas_mscf_per_day": gas},
+            "decision": decision}
+
+
+def arriving_test(today: date, tid: str, n: int) -> dict:
+    """The test the arrival records, two templates in turn: well TA-09, complete, at the oil rate of the latest candidate
+    screen; and well TA-07, stopped after 4 hours."""
+    if n % 2 == 0:
+        return one_test(today, tid, "AST-2209", 0, 1250, "pending", hours=16, stable=8, water=14, gas=650)
+    return one_test(today, tid, "AST-2202", 0, 1950, "pending", hours=4, stable=1, water=32, gas=880)
+
+
 def well_tests(today: date) -> dict:
-    def wt(tid, well, days_ago, oil, decision, hours=12, stable=6, water=20, gas=1500, method="test separator"):
-        return {"id": tid, "well": well, "tested_on": d_ago(today, days_ago), "method": method, "duration_hours": hours,
-                "stable_hours": stable,
-                "separator": {"oil_bbl_per_day": oil, "water_cut_percent": water, "gas_mscf_per_day": gas},
-                "decision": decision}
+    def wt(*args, **more):
+        return one_test(today, *args, **more)
 
     return {t["id"]: t for t in [
         wt("WTR-1201", "AST-2201", 20, 5000, "accepted", water=18, gas=2100),
