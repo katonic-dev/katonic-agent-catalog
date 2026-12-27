@@ -13,6 +13,7 @@ from .company import C
 import copy
 from datetime import date, timedelta
 
+from .seed_claim_money import paid_with_lines_held, payments_that_pay, reserve_held, settlement_among_the_payments
 from .seed_policy import annual_premium, d_ago, d_ahead, long_date, schedule_on
 
 
@@ -1048,8 +1049,36 @@ def _ratio(cost: float, premium: float) -> float:
     return money(cost / premium * 100)
 
 
+def renewal_policy(renewal: dict, data: dict) -> dict:
+    """The policy record a renewal is about, from the system that holds it."""
+    held = "policies" if renewal["policy_held_in"] == "policy" else "uw_commercial_policies"
+    return data[held][renewal["policy_id"]]
+
+
+def cover_for_renewal(policy: dict) -> dict:
+    """Where the cover of a policy stands for its renewal: the status, the cancellation date of a cancelled policy, the last
+    day of cover and whether a renewal is due. The cover of a cancelled policy ends on the day before the cancellation date,
+    as servicing and the claims system read it; a policy cancelled from the first day of its period gave no day of cover, and
+    its last day of cover is None. A renewal is due only on a policy in force."""
+    status = policy.get("status") or "in_force"
+    cancelled_on = policy.get("cancelled_on") if status == "cancelled" else None
+    end = date.fromisoformat(policy["period_end"])
+    if cancelled_on:
+        end = min(end, date.fromisoformat(cancelled_on) - timedelta(days=1))
+    no_day = end < date.fromisoformat(policy["period_start"])
+    return {"policy_status": status, "cancelled_on": cancelled_on, "last_day_of_cover": None if no_day else end.isoformat(),
+            "cover_ends": end, "renewal_is_due": status == "in_force"}
+
+
+def renewal_is_due(renewal: dict, data: dict) -> bool:
+    """Whether a renewal is due: only on a policy in force. A cancelled or a lapsed policy has no renewal to review."""
+    return cover_for_renewal(renewal_policy(renewal, data))["renewal_is_due"]
+
+
 def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
-    """Expiring terms, the period's claims with totals and loss ratios, the changes reported, and the renewal rules measured."""
+    """Expiring terms, the period's claims with totals and loss ratios, the changes reported, and the renewal rules measured.
+    The policy's status and cancellation date are with the terms. On a cancelled or a lapsed policy the days and the dates of
+    loss are measured against the last day of cover, and the pack says that no renewal is due."""
     pid = renewal["policy_id"]
     if renewal["policy_held_in"] == "policy":
         p = data["policies"][pid]
@@ -1068,10 +1097,23 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
         for c in data["claims"].values():
             if c["policy_id"] != pid:
                 continue
-            paid = money(sum(x["amount"] for x in c.get("payments", [])))
+            paid = money(sum(x["amount"] for x in payments_that_pay(data, c)))
             declined = (c.get("decision") or {}).get("decision") == "declined"
             is_open = c["status"] != "closed" and not declined
-            reserve = money(max(c["estimate"] - paid, 0.0)) if is_open else 0.0
+            # A claim whose settlement is paid can be open: it stays open for an expense reserve or a payment that has not
+            # cleared, and it can be reopened. What its estimate has above the payment is then the deductible and whatever
+            # else the settlement took off, not a reserve: the reserve is the one the claim's money holds, which is nothing
+            # unless one was set for a further amount or a voided or stopped payment went back into it. This holds only
+            # when the settlement is among the payments added up here: a final payment issued from the reserve is on the
+            # claim record nowhere, and the estimate stands for it.
+            # A settlement paid on a calculation that holds lines for the adjuster leaves the estimate less paid while
+            # nobody has dealt with those lines (paid_with_lines_held says when somebody has).
+            if not is_open:
+                reserve = 0.0
+            elif settlement_among_the_payments(data, c) and not paid_with_lines_held(data, c):
+                reserve = money(reserve_held(data, c["claim_id"]))
+            else:
+                reserve = money(max(c["estimate"] - paid, 0.0))
             claims.append({"claim_id": c["claim_id"], "date_of_loss": c["loss_date"], "cause": c["claim_type_label"],
                            "status": "open" if is_open else ("declined" if declined else "closed"), "paid": paid,
                            "outstanding_reserve": reserve, "held_in": "the claims system"})
@@ -1085,26 +1127,93 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
                  "broker": p["broker"]}
         claims = [{**c, "held_in": "the commercial claims ledger"} for c in p["claims"]]
     start, end, today = date.fromisoformat(p["period_start"]), date.fromisoformat(p["period_end"]), date.fromisoformat(today_iso)
-    days = (end - today).days
-    terms = {**terms, "period_start": p["period_start"], "period_end": p["period_end"], "annual_premium": premium, "currency": C.currency,
-             "days_until_the_period_ends": days,
-             "sentence": f"The period runs from {long_date(p['period_start'])} to {long_date(p['period_end'])}, and ends "
-                         f"{plural(days, 'day')} after {long_date(today_iso)}. The premium for the period is {usd(premium)}."}
+    cover = cover_for_renewal(p)
+    cover_ends, last_day, cancelled_on = cover.pop("cover_ends"), cover["last_day_of_cover"], cover["cancelled_on"]
+    # a period that starts after the insurer date is told as coming: it starts, and nothing is reported since it started
+    started, since = ("started", " since the period started") if p["period_start"] <= today_iso else ("starts", "")
+    why = f": {p['status_note']}" if p.get("status_note") else "."
+    days = (cover_ends - today).days   # for a policy in force the cover ends with the period
+    if cover["renewal_is_due"]:        # these words are quoted by the desks: they stay as they are
+        period_sentence = (f"The period runs from {long_date(p['period_start'])} to {long_date(p['period_end'])}, and ends "
+                           f"{plural(days, 'day')} after {long_date(today_iso)}.")
+        renewal_note = due_sentence = ""
+    elif cancelled_on:
+        # a cancellation from the first day that is dated ahead is told as coming too: the policy gives no day of cover
+        was, gave = ("was", "gave") if cancelled_on <= today_iso else ("is", "gives")
+        if last_day is None:
+            ended = f"It {was} cancelled from the first day of the period, so it {gave} no day of cover."
+        elif days < 0:
+            ended = f"The last day of cover was {long_date(last_day)}, {plural(-days, 'day')} before {long_date(today_iso)}."
+        elif days == 0:
+            ended = f"The last day of cover is {long_date(last_day)}, the insurer date."
+        else:
+            ended = f"The last day of cover is {long_date(last_day)}, {plural(days, 'day')} after {long_date(today_iso)}."
+        # A cancellation dated ahead has not taken effect yet: it is told as coming, and the terms are those that stand on
+        # the insurer date, as for a policy in force. Once it has taken effect the terms as they stand are those of the
+        # last day of cover, because an endorsement dated on or after the cancellation date never took effect.
+        if date.fromisoformat(cancelled_on) <= today:
+            told = "was cancelled on"
+            stands = (f"An endorsement dated on or after {long_date(cancelled_on)} never took effect, so the terms and the "
+                      f"premium are those of {'the start of the period' if last_day is None else 'the last day of cover'}.")
+        else:
+            told = "is cancelled with effect from"
+            stands = (f"An endorsement dated on or after {long_date(cancelled_on)} will not take effect. The terms and the "
+                      f"premium are those that stand on {long_date(today_iso)}.")
+        period_sentence = (f"The period on the schedule runs from {long_date(p['period_start'])} to {long_date(p['period_end'])}. "
+                           f"The policy {told} {long_date(cancelled_on)}{why} {ended}")
+        due_sentence = f"No renewal is due on {pid}: the policy {told} {long_date(cancelled_on)}."
+        renewal_note = (f"No renewal is due on {pid}. The policy {told} {long_date(cancelled_on)}{why} "
+                        + (f"It {gave} no day of cover. " if last_day is None else
+                           f"Its last day of cover {'was' if days < 0 else 'is'} {long_date(last_day)}. ")
+                        + f"{stands} The claims and the rules are measured for the record. No terms are to be offered "
+                          "unless the policy is reinstated.")
+    else:
+        ran = (f"The period ran from {long_date(p['period_start'])} to {long_date(p['period_end'])}, and ended "
+               f"{plural(-days, 'day')} before {long_date(today_iso)}." if days < 0 else
+               f"The period runs from {long_date(p['period_start'])} to {long_date(p['period_end'])}, and ends "
+               f"{plural(days, 'day')} after {long_date(today_iso)}.")
+        period_sentence = f"{ran} The policy is {cover['policy_status']}{why}"
+        due_sentence = f"No renewal is due on {pid}: the policy is {cover['policy_status']}."
+        renewal_note = (f"No renewal is due on {pid}. The policy is {cover['policy_status']}{why} Its last day of cover "
+                        f"{'was' if days < 0 else 'is'} {long_date(last_day)}. The claims and the rules are measured for the "
+                        "record. No terms are to be offered on this policy.")
+    renewal_due = cover.pop("renewal_is_due")
+    terms = {**terms, "period_start": p["period_start"], "period_end": p["period_end"], **cover, "annual_premium": premium,
+             "currency": C.currency, "days_until_the_period_ends": days,
+             "sentence": f"{period_sentence} The premium for the period is {usd(premium)}."}
 
     disagreements = []
     for c in claims:
         loss = date.fromisoformat(c["date_of_loss"])
         c["incurred"] = money(c["paid"] + c["outstanding_reserve"])
-        c["date_of_loss_is_inside_the_period"] = start <= loss <= end
+        c["date_of_loss_is_inside_the_period"] = start <= loss <= cover_ends
         if loss < start:
             n = (start - loss).days
             disagreements.append({"claim_id": c["claim_id"], "about": "date",
                                   "claims_record": f"Date of loss {long_date(c['date_of_loss'])}, booked to {pid}.",
-                                  "policy_record": f"The period of {pid} started on {long_date(p['period_start'])}.",
+                                  "policy_record": f"The period of {pid} {started} on {long_date(p['period_start'])}.",
                                   "sentence": f"The claims record gives {c['claim_id']} a date of loss of {long_date(c['date_of_loss'])}, "
-                                              f"{plural(n, 'day')} before the period started on {long_date(p['period_start'])} by the "
+                                              f"{plural(n, 'day')} before the period {started} on {long_date(p['period_start'])} by the "
                                               "policy record. The two records disagree: either the date of loss is wrong, or the "
                                               "claim does not belong to this period."})
+        elif cancelled_on and loss > cover_ends:   # the cover ended on the day before the cancellation date
+            n = (loss - cover_ends).days
+            if last_day is None:
+                held = f"{pid} {told} {long_date(cancelled_on)}, the first day of its period: it {gave} no day of cover."
+                said = (f"The claims record gives {c['claim_id']} a date of loss of {long_date(c['date_of_loss'])}. The policy "
+                        f"{told} {long_date(cancelled_on)}, the first day of its period, by the policy record, so it "
+                        f"{gave} no day of cover.")
+            else:   # a cancellation dated ahead is told as coming here too, in the words the period sentence uses
+                held = (f"{pid} {told} {long_date(cancelled_on)}: its last day of cover {'was' if days < 0 else 'is'} "
+                        f"{long_date(last_day)}.")
+                said = (f"The claims record gives {c['claim_id']} a date of loss of {long_date(c['date_of_loss'])}, "
+                        f"{plural(n, 'day')} after the last day of cover, {long_date(last_day)}: the policy {told} "
+                        f"{long_date(cancelled_on)} by the policy record.")
+            disagreements.append({"claim_id": c["claim_id"], "about": "date",
+                                  "claims_record": f"Date of loss {long_date(c['date_of_loss'])}, booked to {pid}.",
+                                  "policy_record": held,
+                                  "sentence": f"{said} The two records disagree: either the date of loss is wrong, or the loss "
+                                              "is outside the cover."})
         elif loss > end:
             n = (loss - end).days
             disagreements.append({"claim_id": c["claim_id"], "about": "date",
@@ -1158,7 +1267,7 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
             rule(rule_id, True, f"A change of the kind {kind} was reported on "
                                 f"{' and '.join(long_date(c['reported_on']) for c in hits)}: {need}.")
         else:
-            rule(rule_id, False, f"No change of the kind {kind} is reported since the period started.")
+            rule(rule_id, False, f"No change of the kind {kind} is reported{since}.")
     if everything["open_claims"]:
         open_ids = [c["claim_id"] for c in claims if c["status"] == "open"]
         rule("RN-4", True, f"{' and '.join(open_ids)} {'is' if len(open_ids) == 1 else 'are'} open. Of the cost of "
@@ -1171,20 +1280,30 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
     if disagreements:
         rule("RN-5", True, "The claims record and the policy record disagree: " + " ".join(x["sentence"] for x in disagreements)
              + " Show both, choose neither, and ask the claims team.")
+    elif cancelled_on and last_day is None:
+        rule("RN-5", False, f"No date of loss on the claims record is inside the period, and the policy {gave} no day of cover.")
+    elif cancelled_on:
+        rule("RN-5", False, "Every date of loss on the claims record is inside the period on the policy record and on or before "
+                            f"the last day of cover, {long_date(last_day)}.")
     else:
         rule("RN-5", False, "Every date of loss on the claims record is inside the period on the policy record.")
     applies = [r["rule_id"] for r in rules if r["applies"] is True]
     depends = [r["rule_id"] for r in rules if r["applies"] == "depends_on_the_disagreement"]
     if not applies and not depends:
         sentence = "No renewal rule applies. The renewal is ready for the underwriter, who decides the terms."
+        if not renewal_due:
+            sentence = "No renewal rule applies."
     else:
         sentence = (f"Rules that apply: {', '.join(applies) or 'none'}."
                     + (f" Depends on the disagreement: {', '.join(depends)}." if depends else ""))
-    return {"expiring_terms": terms, "claims_of_the_period": claims,
+    if not renewal_due:
+        sentence = f"{due_sentence} {sentence} The rules are measured for the record."
+    return {"renewal_is_due": renewal_due, "renewal_note": renewal_note,
+            "expiring_terms": terms, "claims_of_the_period": claims,
             "claims_note": "" if claims else "No claim is recorded against this policy in the period.",
             "totals": everything, "totals_leaving_out_the_disputed_claims": undisputed,
             "record_disagreements": disagreements, "changes_reported": changes,
-            "changes_note": "" if changes else "No change in the risk is reported since the period started.",
+            "changes_note": "" if changes else f"No change in the risk is reported{since}.",
             "rules": rules, "rules_that_apply": applies, "rules_that_depend_on_the_disagreement": depends, "sentence": sentence,
             "what_this_is": "The figures of the expiring period set beside the renewal rules. It offers no terms: an underwriter decides."}
 
@@ -1192,7 +1311,8 @@ def renewal_pack(renewal: dict, data: dict, today_iso: str) -> dict:
 # What a renewal holds as it reads, without the system's answers: no total, no loss ratio, no rule, no kind given to a
 # change and no finding on a date. A reader opens the letters and the claim notes one by one.
 TERMS_AS_HELD = ("policy_id", "policy_held_in", "class_of_business", "insured", "address", "insured_item", "construction_class",
-                 "sprinklers", "total_sum_insured", "deductible", "broker", "period_start", "period_end", "annual_premium", "currency")
+                 "sprinklers", "total_sum_insured", "deductible", "broker", "period_start", "period_end", "policy_status", "cancelled_on",
+                 "annual_premium", "currency")
 CLAIM_AS_BOOKED = ("claim_id", "date_of_loss", "cause", "status", "paid", "outstanding_reserve", "held_in")
 
 
@@ -1221,14 +1341,28 @@ def renewal_figures(renewal: dict, data: dict, today_iso: str) -> dict:
     for c in pack["claims_of_the_period"]:
         if c["claim_id"] in outside:
             loss, edge = date.fromisoformat(c["date_of_loss"]), date.fromisoformat(terms["period_start"])
-            where = (f"{plural((edge - loss).days, 'day')} before the period started on {long_date(terms['period_start'])}"
-                     if loss < edge else f"{plural((loss - date.fromisoformat(terms['period_end'])).days, 'day')} after the period "
-                                         f"ended on {long_date(terms['period_end'])}")
+            if loss < edge:
+                started = "started" if terms["period_start"] <= today_iso else "starts"
+                where = f"{plural((edge - loss).days, 'day')} before the period {started} on {long_date(terms['period_start'])}"
+            elif terms["cancelled_on"] and terms["last_day_of_cover"] is None:
+                gave = "gave" if terms["cancelled_on"] <= today_iso else "gives"
+                where = (f"after the cancellation on {long_date(terms['cancelled_on'])}, the first day of the period: the policy "
+                         f"{gave} no day of cover")
+            elif terms["cancelled_on"]:
+                last = date.fromisoformat(terms["last_day_of_cover"])
+                told = "was cancelled on" if terms["cancelled_on"] <= today_iso else "is cancelled with effect from"
+                where = (f"{plural((loss - last).days, 'day')} after the last day of cover, {long_date(terms['last_day_of_cover'])}: "
+                         f"the policy {told} {long_date(terms['cancelled_on'])}")
+            else:
+                where = (f"{plural((loss - date.fromisoformat(terms['period_end'])).days, 'day')} after the period "
+                         f"ended on {long_date(terms['period_end'])}")
         else:
             where = "inside the period"
         claims.append({"claim_id": c["claim_id"], "date_of_loss": c["date_of_loss"], "incurred": c["incurred"],
                        "date_of_loss_against_the_period": where})
     return {"renewal_id": renewal["renewal_id"], "period_start": terms["period_start"], "period_end": terms["period_end"],
+            "policy_status": terms["policy_status"], "cancelled_on": terms["cancelled_on"],
+            "last_day_of_cover": terms["last_day_of_cover"],
             "annual_premium": terms["annual_premium"], "days_until_the_period_ends": terms["days_until_the_period_ends"],
             "period_sentence": terms["sentence"], "claims": claims, "totals": pack["totals"],
             "totals_leaving_out_claims_dated_outside_the_period": pack["totals_leaving_out_the_disputed_claims"],
