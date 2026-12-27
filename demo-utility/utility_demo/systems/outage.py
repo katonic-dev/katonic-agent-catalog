@@ -5,6 +5,7 @@ switching rules) is added by outage_switching.register."""
 from __future__ import annotations
 
 import string
+import unicodedata
 from datetime import date, datetime, timedelta
 from typing import Literal
 
@@ -156,6 +157,13 @@ class OutageNotices(ForgivingModel):
     @classmethod
     def _proposal_as_written(cls, value):
         return _clean_proposal(value, NOTICE_PROPOSAL.__args__)
+
+
+def _name_of(text: str) -> str:
+    """A name without the blanks and the characters that cannot be seen at its ends; empty when it holds no letter or digit."""
+    unseen = "".join(c for c in set(text) if c.isspace() or unicodedata.category(c)[0] in "CZ")
+    name = text.strip(unseen)
+    return name if any(c.isalnum() for c in name) else ""
 
 
 class SendNotices(ForgivingModel):
@@ -1022,10 +1030,16 @@ def build(ctx: Ctx):
          "held for the duty manager and not for an agent; the wrapper of Customer Outage Notification calls it only after the duty "
          "manager approves. The simulated utility sends nothing real: it records on the outage which version was sent, by whom, "
          "when, and to which parties. With no version given, the latest saved version is sent. Refused with 409, and nothing "
-         "changed, when no set of notices is saved, when no saved set has the version given, or when that version is already "
-         "recorded as sent. Refused with 422 when no name is given. It changes no status and restores nothing.")
+         "changed, when no set of notices is saved, when no saved set has the version given, when that version is already "
+         "recorded as sent, or when that version holds no notice to send. Refused with 422, and nothing changed, "
+         "when no name is given: blanks are not a name, and neither is the word agent. It "
+         "changes no status and restores nothing.")
     def send_outage_notices(body: SendNotices, outage_id: str = out_p):
         o = outage_or_404(outage_id)
+        sent_by = _name_of(body.sent_by)
+        if not sent_by or sent_by.lower() == "agent":
+            raise HTTPException(422, "The send holds the name of the duty manager who approved and sent the notices, and no name of "
+                                     "a person is given. Nothing was sent or changed.")
         drafts = o.get("notice_drafts", [])
         if not drafts:
             raise conflict(f"No set of notices is saved on {o['id']}. The notices are saved as a draft first and the duty manager "
@@ -1037,13 +1051,15 @@ def build(ctx: Ctx):
             raise conflict(f"Version {version} of the notices of {o['id']} is already recorded as sent. Nothing was changed.")
         draft = drafts[version - 1]
         told = [r["who_is_told"] for r in draft["rows"] if r["notice_text"].strip()]
+        if not told:
+            raise conflict(f"Version {version} of the notices of {o['id']} holds no notice to send. Nothing was sent or changed.")
         with st.lock:
-            record = {"draft_version": version, "sent_by": body.sent_by, "role": "duty manager", "sent_at": now_iso(),
+            record = {"draft_version": version, "sent_by": sent_by, "role": "duty manager", "sent_at": now_iso(),
                       "parties_told": told, "notice_count": len(told)}
             o.setdefault("notice_sets_sent", []).append(record)
             st.save()
         return {"applied": True, "kind": "change", "outage_id": o["id"], "sent": record,
-                "message": (f"Version {version} of the notices of {o['id']} is recorded as sent by {body.sent_by}: "
+                "message": (f"Version {version} of the notices of {o['id']} is recorded as sent by {sent_by}: "
                             f"{_plural(len(told), 'notice')}. Nothing real was sent: the utility is simulated.")}
 
     # ------------------------------------------------------------ timeline and review

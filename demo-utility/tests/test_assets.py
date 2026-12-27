@@ -85,6 +85,16 @@ def test_a_record_the_system_does_not_hold_is_a_404_that_writes_out_the_id(clien
     assert "WO-9099" in refused["detail"] and "nothing was saved" in refused["detail"]
 
 
+def test_the_materials_of_a_depot_and_of_a_depot_the_system_does_not_hold(client):
+    held = get(client, "/materials?depot=marlow reach")
+    assert held["count"] == 10 and all("stock_at_the_depot_asked" in m for m in held["items"])
+    none = get(client, "/materials?depot=zzz")
+    assert none["count"] == 0 and none["items"] == [] and none["sentence"] == (
+        "Looked for: the depot zzz. The assets system holds no depot of that name. The depots are Port Ilvane, Marlow Reach "
+        "and Tallowby.")
+    assert get(client, "/materials?depot= ")["count"] == 10
+
+
 # ------------------------------------------------------------------ the cases
 
 def test_wo_9001_crew_and_materials_ready_no_switching_plan_and_history_worth_a_look(client, store):
