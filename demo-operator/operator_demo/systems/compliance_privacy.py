@@ -30,7 +30,9 @@ OTHERS_LINE = "a line of the account that another person uses"
 
 class AssemblyRow(ForgivingModel):
     entry: str = Field(..., min_length=1, description="The entry of the data map the row is for, for example DM-2. For a row on the "
-                                                      "request itself or on the procedure, write the request or the steps, for example PP-1 and PP-2.")
+                                                      "request itself, write: the request. That row, marked disagree, says the letter asks for something "
+                                                      "else than the log says, and only with it can the request be closed as the other kind. For a row on "
+                                                      "the procedure, write the steps, for example PP-1 and PP-2.")
     system: str = Field("-", description="The system that holds the records, for example billing. A hyphen when the row is on no system.")
     what_it_holds: str = Field(..., min_length=1, description="What the system holds for the customer, with the system's counts.")
     retention_rule: str = Field("-", description="The retention rule of the entry and why, with the date the system gives. A hyphen when none applies.")
@@ -398,11 +400,15 @@ def register(app, ctx: Ctx) -> None:
             raise conflict(f"No assembly of {r['id']} has version {body.assembly_version}. Nothing was {what}.")
         return version
 
+    def on_the_request(row: dict) -> bool:
+        """The row is for the request itself, not for an entry of the data map and not for a step of the procedure."""
+        return " ".join(row["entry"].lower().split()).strip(" .:") in ("the request", "request", "the request itself")
+
     def of_the_kind_logged(r: dict, version: dict, kind: str, what: str) -> None:
-        """The request is of the kind logged. Where its letter says otherwise, the assembly says so in a row marked disagree."""
-        if r["kind_logged"] != kind and not any(row["mark"] == "disagree" for row in version["rows"]):
+        """The request is of the kind logged. Where its letter says otherwise, the assembly's row on the request is marked disagree."""
+        if r["kind_logged"] != kind and not any(row["mark"] == "disagree" and on_the_request(row) for row in version["rows"]):
             raise conflict(f"{r['id']} is logged as a request {r['kind_logged']}, not {kind}, and assembly version {version['version']} "
-                           f"has no row marked disagree that says the letter asks for something else. Nothing was {what}.")
+                           f"has no row on the request itself (entry: the request) marked disagree that says the letter asks for something else. Nothing was {what}.")
 
     @reg(app, "post", "/data-subject-requests/{request_id}/release", "release_data_subject_response",
          "Record the privacy officer's approval of a release (change)",
@@ -410,8 +416,8 @@ def register(app, ctx: Ctx) -> None:
          "the officer's name. This is a change for a named person: it closes the request as released and keeps who approved which "
          "version and when. It is held for the privacy officer and is not for an agent. Nothing real is sent to anyone. Refused "
          "with 409, and nothing changed, when identity is not confirmed, the request is not open, no assembly has the version "
-         "given, that assembly does not propose a release, or the request is logged as a request to erase data and no row of the "
-         "assembly is marked disagree.")
+         "given, that assembly does not propose a release, or the request is logged as a request to erase data and the assembly "
+         "has no row on the request itself (entry: the request) marked disagree. A row on an entry of the data map does not count.")
     def release_data_subject_response(body: Decision, request_id: str = dsr_p):
         r = request_or_404(request_id)
         version = decide(r, body, "released")
@@ -432,8 +438,9 @@ def register(app, ctx: Ctx) -> None:
          "name. This is a change for a named person: it closes the request as erased and keeps who approved which version and "
          "when. It is held for the privacy officer and is not for an agent. In this demo no record of any system is deleted. "
          "Refused with 409, and nothing changed, when identity is not confirmed, the request is not open, no assembly has the "
-         "version given, that assembly does not propose an erasure, or the request is logged as a request to see data and no row of "
-         "the assembly is marked disagree.")
+         "version given, that assembly does not propose an erasure, or the request is logged as a request to see data and the "
+         "assembly has no row on the request itself (entry: the request) marked disagree. A row on an entry of the data map does "
+         "not count.")
     def erase_customer_records(body: Decision, request_id: str = dsr_p):
         r = request_or_404(request_id)
         version = decide(r, body, "erased")
