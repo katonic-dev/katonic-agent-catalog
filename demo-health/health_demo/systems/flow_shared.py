@@ -1,9 +1,52 @@
 """Small pieces the access and inpatient systems share: words, proposals as an agent writes them, a record as received
-without its drafts, figures to one decimal place, and lists written out."""
+without its drafts, figures to one decimal place, lists written out, and the body of a save whose words can be read."""
 
 from __future__ import annotations
 
+import unicodedata
 from decimal import ROUND_HALF_UP, Decimal
+
+from pydantic import field_validator
+
+from ..common import ForgivingModel
+
+FILLERS = "\u115f\u1160\u2800\u3164\uffa0"  # Hangul fillers and the empty Braille cell: a letter or a sign that shows nothing
+BLANK_ENDS = "\u200b\ufeff\u2060"  # with white space, all that is taken off the two ends of a name
+
+
+def can_be_read(text: str) -> bool:
+    """Whether a text has a character that shows: not only spaces, control or format characters, marks and fillers."""
+    return any(unicodedata.category(c)[0] not in "ZCM" and c not in FILLERS for c in text)
+
+
+def is_a_name(text: str) -> bool:
+    """Whether a text has a letter that shows, as the name of a person has."""
+    return any(c.isalpha() and c not in FILLERS for c in text)
+
+
+def as_sent(name: str) -> str:
+    """A name as it was sent, less the white space, U+200B, U+FEFF and U+2060 at its two ends. Nothing inside it is changed."""
+    while (less := name.strip().strip(BLANK_ENDS)) != name:
+        name = less
+    return name
+
+
+class DraftModel(ForgivingModel):
+    """The body of a save, or a row of it: a required text that shows nothing is refused, a draft whose author shows
+    nothing is the agent's, and an author's name is kept by as_sent. A text that may be left empty is kept as sent."""
+
+    @field_validator("*")
+    @classmethod
+    def _words_that_can_be_read(cls, value, info):
+        if not isinstance(value, str):
+            return value
+        if info.field_name == "drafted_by":
+            return as_sent(value) if can_be_read(value) else "agent"
+        if can_be_read(value):
+            return value
+        if cls.model_fields[info.field_name].is_required():
+            raise ValueError("the text is blank. Nothing was saved.")
+        return value
 
 
 def flat(text) -> str:
