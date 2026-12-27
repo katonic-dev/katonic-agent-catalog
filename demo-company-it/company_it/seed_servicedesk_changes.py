@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago, working_day_back
+from .seed_servicedesk import free_id
 
 RULES = [
     ("IT-CK-1", "The risk the matrix gives", "The risk given to the change is at least the risk the risk matrix gives it. "
@@ -129,7 +130,7 @@ def counts(d: dict) -> dict:
 def _arrive(store, n: int):
     """A new change request: a laptop update for the pilot ring, in the daily window for end-user devices."""
     today = store.settings.company_today
-    cid = f"CHG-{7901 + n}"
+    cid = free_id(store, "CHG", 7901 + n)
     hour = 18 + (n // 4) % 4
     store.data["sd_changes"][cid] = {
         "id": cid, "title": "Laptop operating system update, pilot ring", "configuration_items": ["CI-2020"],

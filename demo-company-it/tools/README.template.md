@@ -31,7 +31,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 - The company has a pinned date and no clock. Every date and time in the data is built from `COMPANY_TODAY`; the right answers are written for `2026-11-30`.
 - The system does the sums: days, working days, hours, counts, percentages, amounts and differences are returned as figures, each with a sentence where a rule turns on it.
 - Each agent reads one whole case in one read. What the system worked out sits under `added_by_the_company`: the facts the reply opens with, and one measure for each rule or item with a standing in the words of the agent's marks, a sentence and a source.
-- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. There is no operation that resets a password, grants or removes access, unlocks an account, closes a ticket, approves a change, buys, wipes or deletes anything.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. A save is refused, and nothing is saved, when an item, what the records show, a source or the author's name is blank, when two rows are for the same item, or when any of its texts holds half of a character pair (`\ud800` in JSON), which cannot be written. Where a state file holds a draft with such a half, the list of drafts shows it as the replacement character, U+FFFD. There is no operation that resets a password, grants or removes access, unlocks an account, closes a ticket, approves a change, buys, wipes or deletes anything.
 
 {things}
 

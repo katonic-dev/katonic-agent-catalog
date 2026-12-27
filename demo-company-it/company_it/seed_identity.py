@@ -147,7 +147,7 @@ def build_identity(today: date) -> dict:
             "id": aid, "employee_id": emp["id"], "name": emp["name"], "user_name": user_name(emp["name"]),
             "kind": "employee", "status": "enabled", "created_on": emp["start_date"],
             "last_sign_in": at(today, n % 3, f"08:{10 + n % 40:02d}"),
-            "password_last_set": d_ago(today, 20 + n % 150),
+            "password_last_set": max(emp["start_date"], d_ago(today, 20 + n % 150)),
             "sign_in_methods": SIGN_IN_METHODS.get(emp["id"], ["authenticator app"]),
             "locked": False}
         for gid in ["GRP-1", ENTITY_GROUP[emp["entity_id"]], f"GRP-{int(emp['department_id'].split('-')[1])}"]:

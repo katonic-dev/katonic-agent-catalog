@@ -10,6 +10,8 @@ each agent is a draft kept with its author, a time and a version number; it chan
 
 import importlib
 import pkgutil
+import re
+import unicodedata
 from typing import Callable, Literal
 
 from fastapi import FastAPI
@@ -52,6 +54,27 @@ def clean_choice(value, choices):
     return text
 
 
+BLANK_LETTERS = "\u115f\u1160\u3164\uffa0\u2800"  # letters and signs that show nothing
+
+
+def is_blank(text: str) -> bool:
+    """Whether a text shows no character: only spaces, marks with nothing under them and characters that show nothing."""
+    return all(c in BLANK_LETTERS or unicodedata.category(c)[0] in "ZCM" for c in text)
+
+
+HALF_A_PAIR = re.compile("[\ud800-\udfff]")  # a character outside the basic plane sent as its two halves is read as one
+
+
+def writable(value):
+    """The value with every half of a character pair in its texts shown as the replacement character, U+FFFD. JSON can
+    hold such a half, as \\ud800, and UTF-8 cannot, so an answer that held one could not be sent."""
+    if isinstance(value, str):
+        return HALF_A_PAIR.sub("\ufffd", value)
+    if isinstance(value, dict):
+        return {k: writable(v) for k, v in value.items()}
+    return [writable(v) for v in value] if isinstance(value, list) else value
+
+
 def received_only(record: dict, draft_sets: dict) -> dict:
     """A record as held: the saved drafts left out, every agent's (a field ending _drafts), and only the count of this
     agent's given. Two agents may read the same record, as the quality check and the risk check read a change request."""
@@ -89,9 +112,33 @@ def draft_models(name: str, marks: tuple, proposals: tuple, item_words: str):
     def _proposal(cls, value):
         return clean_choice(value, proposals)
 
+    def _shown(cls, value):
+        if isinstance(value, str) and is_blank(value):
+            raise ValueError("this text is blank. Nothing was saved.")
+        return value
+
+    def _whole(cls, value):
+        if isinstance(value, str) and HALF_A_PAIR.search(value):
+            raise ValueError("the text holds half of a character pair, which cannot be written. Nothing was saved.")
+        return value
+
+    def _one_row_each(cls, rows):
+        seen = set()
+        for r in rows:
+            item = " ".join(r.item.casefold().split())
+            if item in seen:
+                raise ValueError(f'two rows are for "{r.item}", and one row is asked for. Nothing was saved.')
+            seen.add(item)
+        return rows
+
     row = create_model(
         f"{name}Row", __base__=ForgivingModel,
-        __validators__={"_mark_as_written": field_validator("mark", mode="before")(classmethod(_mark))},
+        __validators__={"_mark_as_written": field_validator("mark", mode="before")(classmethod(_mark)),
+                        "_text_shown": field_validator("item", "what_the_records_show", "source", mode="before")(
+                            classmethod(_shown)),
+                        # after _text_shown, so that it runs first: a half on its own shows nothing either
+                        "_text_whole": field_validator("item", "what_the_records_show", "source", "mark", mode="before")(
+                            classmethod(_whole))},
         item=(str, Field(..., min_length=1, description=f"What the row is about: {item_words}, by its id and title.")),
         what_the_records_show=(str, Field(..., min_length=1, description="What the records show for the row, in one line, "
                                                                           "with the figures and dates as the system gave them.")),
@@ -100,7 +147,11 @@ def draft_models(name: str, marks: tuple, proposals: tuple, item_words: str):
     )
     body = create_model(
         name, __base__=ForgivingModel,
-        __validators__={"_proposal_as_written": field_validator("proposal", mode="before")(classmethod(_proposal))},
+        __validators__={"_proposal_as_written": field_validator("proposal", mode="before")(classmethod(_proposal)),
+                        "_author_shown": field_validator("drafted_by", mode="before")(classmethod(_shown)),
+                        "_text_whole": field_validator("proposal", "summary", "drafted_by", mode="before")(
+                            classmethod(_whole)),
+                        "_one_row_each": field_validator("rows")(classmethod(_one_row_each))},
         rows=(list[row], Field(..., min_length=1, description="One row for each row of the reply's table, in order.")),
         proposal=(proposal_type, Field(..., description="One of: " + "; ".join(proposals) + ". Send the words without "
                                                                                             "the word Proposal in front.")),
@@ -121,7 +172,7 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
 
     def list_drafts(record_id: str = ident):
         r = record_or_404(record_id)
-        items = r.get(field, [])
+        items = writable(r.get(field, []))  # a state file may hold a draft with a text that cannot be written
         return listing(items, **{id_name: r["id"]}, sentence=(
             f"{plural(len(items), 'saved ' + what)} on {r['id']}." if items else f"No {what} is saved on {r['id']}."))
 
@@ -143,8 +194,9 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
         "a mark (" + ", ".join(marks) + "), then the proposal (" + "; ".join(proposals) + ") and an optional summary. This "
         "is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing "
         f"else: {unchanged[0].lower()}{unchanged[1:]} Refused with 422, and nothing saved, when a mark or the proposal is "
-        "not one of the words above or no row is sent. An id the system does not hold answers 404 and nothing is "
-        "saved.")(save_draft)
+        "not one of the words above, no row is sent, two rows are for the same item, an item, what the records show, a "
+        "source or the author's name is blank, or a text holds half of a character pair. An id the system does not hold "
+        "answers 404 and nothing is saved.")(save_draft)
     return body_model
 
 

@@ -9,14 +9,14 @@ measures each pick, turns back words that name a person, and works out whether t
 days.
 
 The reviews are in a set of their own and hold no configuration item and no ticket, so no other part counts them.
-Every time is laid back from the company date.
+Every time is laid back from the company date, and the review past its 5 working days by working days.
 """
 
 from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at
+from .seed_common import at, d_ago, working_days_after
 
 SET = "sd_incident_reviews"
 MAJOR_INCIDENT_MANAGER = "EMP-3616"
@@ -72,8 +72,26 @@ def record(today: date, rid, title, description, days, clock, notes) -> dict:
                               for n, (text, names) in enumerate(notes, start=1)]}
 
 
+# The review planted past its 5 working days: the working days from its incident to the company date, on every date.
+WORKING_DAYS_AGO = {"PIR-4204": 6}
+
+
+def days_ago(today: date, rid: str, days: int) -> int:
+    """The days ago an incident was resolved: as written in REVIEWS, moved to the nearest day with the working days that
+    WORKING_DAYS_AGO gives the review."""
+    want = WORKING_DAYS_AGO.get(rid)
+    if want is None:
+        return days
+    while working_days_after(d_ago(today, days), today.isoformat()) < want:
+        days += 1
+    while working_days_after(d_ago(today, days), today.isoformat()) > want:
+        days -= 1
+    return days
+
+
 def reviews(today: date) -> dict:
-    return {row[0]: record(today, *row) for row in REVIEWS}
+    return {rid: record(today, rid, title, words, days_ago(today, rid, days), clock, notes)
+            for rid, title, words, days, clock, notes in REVIEWS}
 
 
 ARRIVALS = [

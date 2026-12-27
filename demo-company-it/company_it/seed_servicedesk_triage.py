@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at
+from .seed_servicedesk import free_id
 
 SET = "sd_tickets_triage"
 
@@ -83,7 +84,7 @@ ARRIVALS = [
 def _arrive(store, n: int):
     """A new ticket raised on the service portal: the words of the person who raised it, nothing triaged."""
     kind, title, description, raised_by = ARRIVALS[n % len(ARRIVALS)]
-    tid = f"SDT-{4901 + n}"
+    tid = free_id(store, "SDT", 4901 + n)
     store.data.setdefault(SET, {})[tid] = {
         "id": tid, "kind": kind, "title": title, "description": description, "category_id": None, "service_id": None,
         "configuration_item_id": None, "impact": None, "urgency": None, "priority": None, "support_group_id": None,
