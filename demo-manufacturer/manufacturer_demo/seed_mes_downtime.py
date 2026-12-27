@@ -36,8 +36,11 @@ REASON_CODES = [
 
 
 def stoppages(today: date) -> list[dict]:
-    def s(sid, line, wc, days_ago, clock, minutes, code, words, by):
-        return {"id": sid, "line_id": line, "work_centre_id": wc, "started_at": at(today, days_ago, clock),
+    monday = today - timedelta(days=today.weekday())
+
+    def s(sid, line, wc, days_before, clock, minutes, code, words, by, week_starts=monday):
+        # days_before counts from the first day of the company date's week, so each stoppage stays in its week
+        return {"id": sid, "line_id": line, "work_centre_id": wc, "started_at": at(week_starts, days_before, clock),
                 "minutes": minutes, "reason_code": code, "operator_words": words, "closed_by": by}
     return [
         # 2026-W48, 23 Nov to 29 Nov
@@ -61,7 +64,8 @@ def stoppages(today: date) -> list[dict]:
         s("STP-7132", "LN-12", "WC-121", 24, "14:00", 60, "RC-MECH", "Press-fit fixture slipping.", "EMP-424"),
         s("STP-7133", "LN-21", "WC-212", 25, "14:10", 25, None, "Press stopped, not sure why.", "EMP-429"),
         # the company date's own week, 2026-W49: not a held week
-        s("STP-7141", "LN-22", "WC-221", 0, "01:00", 20, "RC-MAT", "Waiting for gate valve bodies.", "EMP-431"),
+        s("STP-7141", "LN-22", "WC-221", 0, "01:00", 20, "RC-MAT", "Waiting for gate valve bodies.", "EMP-431",
+          week_starts=today),
     ]
 
 

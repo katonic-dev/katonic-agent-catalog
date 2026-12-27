@@ -25,6 +25,11 @@ def make_env(**extra):
     return env
 
 
+def client_on(day):
+    """A client of the company started on another date. Use it with "with"."""
+    return TestClient(create_app(make_env(PLANT_TODAY=day)))
+
+
 @pytest.fixture()
 def app():
     return create_app(make_env())

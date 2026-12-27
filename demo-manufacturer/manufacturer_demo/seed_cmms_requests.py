@@ -22,7 +22,8 @@ MX_RULES = [
      "An open work order, or another request not yet accepted or declined, on the same asset is a possible duplicate. "
      "Without an asset, duplicates cannot be told."),
     ("MX-4", "History",
-     "The work orders raised on the asset in the 365 days before the request are counted and named."),
+     "The maintenance work orders (MWO) raised on the asset in the 365 days before the request are counted and named. The "
+     "history of corrective work orders (MWH) is read by the repeat failure review, not here."),
     ("MX-5", "The proposed priority",
      "A safety concern: priority 1. Otherwise, where the production impact or the asset's criticality is not known, the "
      "priority cannot be told. Otherwise a line stopped on an asset of criticality A: priority 1; a line stopped on another "
