@@ -10,11 +10,13 @@ system serves:
   list_<check>s       the drafts saved on the record, oldest first
   save_<check>        save a draft: rows, proposal, summary, author. A draft changes nothing else
 
-The system works out every figure, date and standing. Nothing here authorises, approves, files or pays anything.
+The system works out every figure, date and standing. A check decides nothing. The changes a named person makes rest on a
+saved draft of a check, and what they share is in decisions.py.
 """
 
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass
 from typing import Callable, Literal
 
@@ -33,6 +35,18 @@ def words(text) -> list[str]:
     return [w for w in "".join(c.lower() if c.isalnum() or c == "-" else " " for c in str(text or "")).split() if w]
 
 
+BLANK_SIGNS = frozenset("\u115f\u1160\u2800\u3164\uffa0")  # signs of a letter's or a symbol's kind that show nothing
+
+
+def seen(c: str) -> bool:
+    """A sign a reader sees: no space of any kind, no control or zero-width sign, and no accent with no letter under it."""
+    return unicodedata.category(c)[0] not in "CMZ" and c not in BLANK_SIGNS
+
+
+def is_blank(text: str) -> bool:
+    return not any(seen(c) for c in text)
+
+
 def join(items) -> str:
     items = [str(x) for x in items]
     if not items:
@@ -49,6 +63,26 @@ def num(n) -> str:
     if isinstance(n, float) and not n.is_integer():
         return f"{n:,.2f}"
     return f"{int(n):,}"
+
+
+def who(d: dict, pid: str | None) -> str:
+    """A person by id and name. The shore staff are not people of the installation: their names are with their authority."""
+    p = d["op_people"].get(pid or "") or next((a for a in d["op_authorities"].values() if a["person_id"] == pid), None)
+    return f"{pid} {p['name']}" if p else (pid or "not named")
+
+
+def competence_on(d: dict, pid: str | None, competence: str, day: str) -> tuple[str, str]:
+    p = d["op_people"].get(pid or "")
+    held = [c for c in (p or {}).get("competences", []) if c["competence"] == competence]
+    if not held:
+        return "missing", f"{who(d, pid)} holds no {competence} competence."
+    expires = held[0]["expires_on"]
+    if expires >= day[:10]:
+        on = " It expires on that day and is in date on it." if expires == day[:10] else ""
+        return "met", (f"{who(d, pid)} holds the {competence} competence, in date on {long_date(day)} (expires "
+                       f"{long_date(expires)}).{on}")
+    return "expired", (f"{who(d, pid)}'s {competence} competence expired on {long_date(expires)}, before the permit starts on "
+                       f"{long_date(day)}.")
 
 
 def measure(item: str, rule: str, standing: str, sentence: str, source: str, **facts) -> dict:
@@ -163,10 +197,10 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
         return clean(value, choices)
 
     def text_validator(cls, value):
-        return value.strip() if isinstance(value, str) else value
+        return ("" if is_blank(value) else value.strip()) if isinstance(value, str) else value
 
     def author_validator(cls, value):
-        return value.strip() or "agent" if isinstance(value, str) else value
+        return ("agent" if is_blank(value) else value.strip()) if isinstance(value, str) else value
 
     Row = create_model(
         f"{check.op.title().replace('_', '')}Row", __base__=ForgivingModel,

@@ -12,7 +12,7 @@ from __future__ import annotations
 import copy
 from datetime import date, timedelta
 
-from .seed_common import d_ago, d_ahead
+from .seed_common import d_ago, d_ahead, usd
 from . import (seed_hydrocarbons_deferment, seed_hydrocarbons_interventions, seed_hydrocarbons_production,
                seed_hydrocarbons_meters, seed_hydrocarbons_returns)
 from .seed_integrity import add_months
@@ -108,17 +108,22 @@ def budgets(today: date) -> dict:
     return out
 
 
+def jib_for(today: date, bid: str, back: int, days_ago: int, lines, overhead: float, billed: float) -> dict:
+    """One billing of the month so many months back. It is never received before that month is over."""
+    _, words, _, nxt = period(today, back)
+    return {"id": bid, "venture": AGREEMENT["venture"], "operator": AGREEMENT["operator"], "period": words,
+            "received_on": max(d_ago(today, days_ago), nxt.isoformat()),
+            "lines": [{"line": f"L{n}", "description": d_, "category": c, "afe": a, "gross": g}
+                      for n, (d_, c, a, g) in enumerate(lines, 1)],
+            "overhead_gross": overhead, "billed_to_varrowby": billed}
+
+
 def billings(today: date) -> dict:
     def platform(back):
         return f"Platform operations, {MONTH_NAMES[period(today, back)[2].month - 1]}"
 
     def jib(bid, back, lines, overhead, billed):
-        pid, words, _, nxt = period(today, back)
-        return {"id": bid, "venture": AGREEMENT["venture"], "operator": AGREEMENT["operator"], "period": words,
-                "received_on": max(d_ago(today, 6), nxt.isoformat()),
-                "lines": [{"line": f"L{n}", "description": d_, "category": c, "afe": a, "gross": g}
-                          for n, (d_, c, a, g) in enumerate(lines, 1)],
-                "overhead_gross": overhead, "billed_to_varrowby": billed}
+        return jib_for(today, bid, back, 6, lines, overhead, billed)
 
     return {b["id"]: b for b in [
         jib("JIB-5101", 1, [(platform(1), "operations", "AFE-6202", 300000.0),
@@ -219,7 +224,9 @@ def liftings(today: date) -> dict:
         nom("NOM-5503", "PTN-501", 550000, 26, 28, "VSL-5802"),
         nom("NOM-5504", "PTN-502", 400000, 34, 36, "VSL-5801", grade="Tolland condensate"),
     ]}
-    return {"hc_entitlements": entitlement, "hc_lifting_slots": slots, "hc_vessels": vessels, "hc_nominations": noms}
+    # The cargoes accepted nominations are held as, in the order they were accepted. None at the start.
+    return {"hc_entitlements": entitlement, "hc_lifting_slots": slots, "hc_vessels": vessels, "hc_nominations": noms,
+            "hc_cargoes": {}}
 
 
 def build_hydrocarbons(today: date) -> dict:
@@ -260,4 +267,31 @@ def nomination_received(store, n: int):
     return new_id, f"A cargo nomination was received: {new_id}, {r['quantity_bbl']:,} barrels for {r['partner']}. Check nomination {new_id}."
 
 
-EVENTS = {"nomination-received": nomination_received}
+def billing_received(store, n: int):
+    """A joint interest billing arrives from Corrow Petroleum. Two templates in turn: a second invoice for the workover of
+    well HN-2, exactly what is left of its budget until another billing against it is approved, and the month's helicopters
+    and supply vessels, billed at exactly USD 150,000.00."""
+    lines, overhead, billed = (
+        ([("Workover rig and crew, well HN-2, second invoice", "drilling and workover", "AFE-6201", 400000.0)], 8000.0,
+         102000.0),
+        ([("Helicopters and supply vessels", "operations", "AFE-6202", 588235.29)], 11764.71, 150000.0))[n % 2]
+    records = store.data["hc_billings"]
+    new_id = store.next_free("JIB", 5170, records, lambda k: f"JIB-{k}")
+    records[new_id] = r = jib_for(store.settings.energy_today, new_id, 1, 0, lines, overhead, billed)
+    return new_id, (f"A joint interest billing was received: {new_id}, {usd(billed)} billed by {r['operator']} for "
+                    f"{r['period']}. Check billing {new_id}.")
+
+
+def well_test_recorded(store, n: int):
+    """A well test is recorded and waits for its decision. Two templates in turn: a complete test of well TA-09, and a test of
+    well TA-07 stopped after 4 hours."""
+    records = store.data["hc_well_tests"]
+    new_id = store.next_free("WTR", 1270, records, lambda k: f"WTR-{k}")
+    records[new_id] = r = seed_hydrocarbons_production.arriving_test(store.settings.energy_today, new_id, n)
+    well = seed_hydrocarbons_production.PRODUCING_WELLS[r["well"]]
+    return new_id, (f"A well test was recorded: {new_id}, well {well} ({r['well']}), {r['duration_hours']} hours. Validate well "
+                    f"test {new_id}.")
+
+
+EVENTS = {"nomination-received": nomination_received, "billing-received": billing_received,
+          "well-test-recorded": well_test_recorded}

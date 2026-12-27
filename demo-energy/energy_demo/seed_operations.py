@@ -1,6 +1,6 @@
 ﻿"""The operations system's starting data: the people with their competences, the permits to work with their isolations and
-gas tests, the control of work rules CW-1 to CW-6, the changes with their reviews and approvals, and the management of
-change procedure MC-1 to MC-6.
+gas tests, the control of work rules CW-1 to CW-6, the changes with their reviews and approvals, the management of
+change procedure MC-1 to MC-6, and the decision rules with who holds each authority (seed_decisions).
 
 Every date and time is built from the company date. The right answers in scenarios/operations.md are written for
 2026-11-30.
@@ -11,7 +11,7 @@ from __future__ import annotations
 import copy
 from datetime import date
 
-from . import seed_operations_overrides, seed_operations_shifts
+from . import seed_decisions, seed_operations_overrides, seed_operations_shifts
 from .seed_common import at, d_ago, d_ahead
 
 INSTALLATION = "Tolland Alpha"
@@ -172,6 +172,7 @@ def build_operations(today: date) -> dict:
         "op_control_of_work_rules": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in CONTROL_OF_WORK_RULES},
         "op_changes": changes(today),
         "op_change_procedure": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in CHANGE_PROCEDURE},
+        **seed_decisions.build(people(today)),
         **seed_operations_overrides.build(today),
         **seed_operations_shifts.build(today),
     }
@@ -214,10 +215,11 @@ def permit_requested(store, n: int):
 
 
 def change_raised(store, n: int):
-    """A change is raised. Two templates in turn: the medium risk clamp of MOC-3101 (ready for decision) and the high risk
-    injection point of MOC-3102 (HAZOP and the technical authority missing)."""
+    """A change is raised. Two templates in turn: the medium risk clamp of MOC-3101 and the high risk injection point of
+    MOC-3102. It is raised on the company date, so no review and no approval is recorded on it yet."""
     template = ("MOC-3101", "MOC-3102")[n % 2]
-    new_id, r = _arrive(store, "changes", template, "MOC", 3170, n, {})
+    new_id, r = _arrive(store, "changes", template, "MOC", 3170, n,
+                        {"raised_on": d_ago(store.settings.energy_today, 0), "reviews": [], "approvals": []})
     return new_id, f"A change was raised: {new_id}, {r['title'].lower()}. Review change {new_id}."
 
 
