@@ -11,6 +11,7 @@ from pydantic import Field, field_validator
 
 from ..bill_checks import check_answer as check_explanation
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..named import Name
 from ..seed_billing import (AIMED_AT_A_MODEL, CREDIT_LIMIT_CENTS, DECIDED, DISPUTE_DAYS, GOODWILL_HOURS, OPEN, TARIFF_OF_PLAN, TOLERANCE_CENTS,
                             amount_of, cents, close_before, part_cents, period_of)
 from ..seed_common import clock, days_between, long_date, long_time, minutes_between
@@ -291,7 +292,7 @@ class BillingCorrection(ForgivingModel):
     amount: float = Field(..., description="The correction to the account's bill in USD: a positive amount adds to the bill, a "
                           "negative amount takes off it. Never zero.")
     reason: str = Field(..., min_length=1, description="The reason, in a sentence.")
-    corrected_by: str = Field(..., min_length=1, description="The name of the member of the revenue assurance team who decided the "
+    corrected_by: Name = Field(..., min_length=1, description="The name of the member of the revenue assurance team who decided the "
                               "correction. Required. Never an agent.")
 
 
@@ -345,7 +346,7 @@ class DisputeOutcome(ForgivingModel):
     amount: float = Field(0.0, ge=0, description="The amount credited in USD. Zero for no credit.")
     rule: Literal["ADJ-1", "ADJ-2", "ADJ-3", "ADJ-4", "ADJ-5", "ADJ-6", "ADJ-7", "ADJ-8"] = Field(
         ..., description="The adjustment rule the outcome rests on, as ADJ-8 asks.")
-    decided_by: str = Field(..., min_length=1, description="The name of the member of billing staff who decided. Required. Never an agent.")
+    decided_by: Name = Field(..., min_length=1, description="The name of the member of billing staff who decided. Required. Never an agent.")
     role: Literal["billing staff", "billing supervisor"] = Field("billing staff", description="The role of the person who decided: "
                                                                  "billing staff or billing supervisor.")
     reason: str = Field("", description="The reason, in a sentence. May be left empty.")
@@ -1548,10 +1549,12 @@ def build(ctx: Ctx):
          "supervisor) of the person who decided. This is a change for a named person: it sets the dispute to decided, keeps the "
          "outcome on it and, where an amount is credited, keeps a credit record on the account. It is held for billing staff and "
          "is not for an agent, and no draft save reaches it. Refused with 409, and nothing changed, when: the dispute already has "
-         "an outcome; the amount is more than the disputed amount; a credit is recorded with no amount, or no credit with an "
+         "an outcome; the amount is more than the disputed amount; the disputed lines already carry a credit from another "
+         "dispute on the same bill and the two together are more than the disputed amount; a credit is recorded with no amount, or no credit with an "
          "amount; the amount is over the limit of ADJ-4 and the person is not the billing supervisor (exactly USD 50.00 is within "
          "the limit); the charge is out of time under ADJ-5 and a credit is recorded by anyone but the billing supervisor; or a "
-         "goodwill credit is recorded on an account that has one in the 12 months before the dispute was opened. Refused with 422 "
+         "goodwill credit is recorded on an account that has one in the 12 months before the dispute was opened or was given one "
+         "since. Refused with 422 "
          "when no name is given. It sends nothing to the customer and changes no bill.")
     def record_dispute_outcome(body: DisputeOutcome, dispute_id: str = dsp_p):
         x = dispute_or_404(dispute_id)
@@ -1563,6 +1566,13 @@ def build(ctx: Ctx):
             raise conflict(f"{x['id']} already has an outcome: its status is {x['status']}. Nothing was changed.")
         if amount > disputed:
             raise conflict(f"{money(amount)} is more than the disputed amount of {x['id']}, {money(disputed)}. Nothing was changed.")
+        others = [y for y in d()["bl_disputes"].values() if y["id"] != x["id"] and y["bill_id"] == x["bill_id"]
+                  and set(y["disputed_lines"]) & set(x["disputed_lines"]) and (y.get("outcome") or {}).get("amount")]
+        credited = sum(cents(y["outcome"]["amount"]) for y in others)
+        if amount and credited + amount > disputed:
+            raise conflict(f"{money(credited)} is already credited on the disputed charge of bill {x['bill_id']}, under "
+                           f"{' and '.join(y['id'] for y in others)}. With {money(amount)} more the credits would be more than the "
+                           f"disputed amount, {money(disputed)}. Nothing was changed.")
         if body.outcome == "no credit" and amount:
             raise conflict(f"The outcome no credit goes with an amount of USD 0.00, and {money(amount)} was sent. Nothing was changed.")
         if body.outcome != "no credit" and not amount:
@@ -1576,6 +1586,11 @@ def build(ctx: Ctx):
         if body.outcome == "goodwill credit" and f["goodwill_credits_12_months"]["count"]:
             raise conflict(f"Account {x['account_id']} already has {count_of(f['goodwill_credits_12_months']['count'], 'goodwill credit')} "
                            "in the 12 months before the dispute was opened, and ADJ-6 allows one. Nothing was changed.")
+        since = [c for c in d()["bl_credits"].values() if c["account_id"] == x["account_id"] and c["kind"] == "goodwill"
+                 and c["date"] > x["opened"]]
+        if body.outcome == "goodwill credit" and since:
+            raise conflict(f"Account {x['account_id']} was given a goodwill credit since {x['id']} was opened: {since[0]['id']}, on "
+                           f"{since[0].get('dispute_id') or 'the account'}. ADJ-6 allows one on an account in 12 months. Nothing was changed.")
         with st.lock:
             credit_id = None
             if amount:

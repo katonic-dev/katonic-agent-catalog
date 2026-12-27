@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, first_free, long_date
 
 AS_RULES = [
     ("AS-1", "The alternate's approvals",
@@ -86,6 +86,6 @@ def alternate_proposed(store, n: int):
     """An alternate component is proposed: ALT-8170 onward, from the two templates in turn, each alternate approved."""
     today = store.settings.plant_today
     orig, alt, why = ALTERNATE_TEMPLATES[n % len(ALTERNATE_TEMPLATES)]
-    aid = f"ALT-{8170 + n}"
+    aid = f"ALT-{first_free(store.data['erp_alternate_proposals'], 'ALT-', 8170, passed_over=(8199,))}"
     store.data["erp_alternate_proposals"][aid] = _proposal(aid, orig, alt, "EMP-401", 0, why, today)
     return aid, f"Alternate {alt} for {orig} is proposed as {aid} on {long_date(d_ago(today, 0))}."

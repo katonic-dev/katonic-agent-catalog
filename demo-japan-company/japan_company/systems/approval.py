@@ -12,8 +12,13 @@ route the rules give, each person named from the registry's manager chain and ra
 possible split are control points. Where two records disagree it lists both and believes neither. It reads no word a
 person wrote: the purpose, the content, the effect, the payment terms, the remarks and the notes are given as drafted.
 The save keeps a draft check with the rows, the proposal, the summary, the findings of a reader of the words, the
-checked draft and the route. Nothing here submits, approves, decides, rejects or returns a request, orders anything or
-reserves a budget.
+checked draft and the route.
+
+Three changes, each made in the name of a member of staff and held to the procedure (稟議手続) RGT-1 to RGT-4: the head
+of the department confirms a control point, the drafter submits the request, and each person of the route records their
+step in its order. Each measures again and takes no word of a saved check for it. The decision commits the amount on the
+budget line, so what is left for a request counts the sums committed for the others and never its own. No operation here
+orders anything, pays or changes the budget table, and none rewrites a request.
 """
 
 from __future__ import annotations
@@ -24,17 +29,21 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
-from ..seed_approval import (CEILINGS, COMPETITIVE_FROM, CONSULTED, DRAFTS_FIELD, ITEMS, LEAST_DAYS, LEAST_QUOTES,
-                             LEVELS, ORDER_KINDS, OUTSIDE, OUTSIDE_BUDGET_CONSULTED, SPLIT_DAYS, WITHIN)
+from ..seed_approval import (ALLOWED_TO_GO, CEILINGS, CIRCULATING, COMPETITIVE_FROM, CONSULTED, DECIDED, DRAFTING,
+                             DRAFTS_FIELD, ITEMS, LEAST_DAYS, LEAST_QUOTES, LEVELS, NEEDS_REASON, ORDER_KINDS, OUTCOMES,
+                             OUTSIDE, OUTSIDE_BUDGET_CONSULTED, REJECTED, RETURNED, SENT_BACK, SPLIT_DAYS, WITHIN)
 from ..seed_common import days_between, jp_date, yen
 from ..seed_registry import (LEVELS as RANK_OF_LEVEL, PRESIDENT, RANKS, approver_at, counterparty_of, department_of,
                              employee_of, entity_of, managers_of, named)
+from .action_shared import (Note, StaffId, VersionNumber, Words, acted, applied, note_for_open_points, nothing,
+                            only_person, refuse, saved_version, staff_or_404, who)
 from .text_shared import as_held, clean_choice, joined, received_only
 
 KEY = "approval"
 ORDER = 4
 TITLE = "稟議"
-LINE = "稟議規程 RGK-1 から RGK-8（決裁権限表を含む）と定型文、各部署が起案した稟議書、予算台帳、および下書きとして保存した稟議書チェック結果。"
+LINE = "稟議規程 RGK-1 から RGK-8（決裁権限表を含む）と定型文、各部署が起案した稟議書、予算台帳、下書きとして保存した稟議書チェック結果、"\
+       "および稟議手続 RGT-1 から RGT-4 による回付の記録。"
 SAMPLE_READ = ("get_ringi_request", {"request_id": "RGS-6101"}, "id", "RGS-6101")
 
 DRAFTS = {DRAFTS_FIELD: "ringi_checks"}
@@ -58,7 +67,8 @@ FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 NEITHER = "どちらが正しいかは判断していません。"
 CONTROL = "統制上の確認事項であり、特定の個人の責任を示すものではありません。"
 MOST_IDS = 40
-PREFIXES = {"RGS": "稟議書", "RGK": "稟議規程", "TKB": "定型文", "YSN": "予算", "MNE": "社員", "MND": "部署",
+KIND_OF_DRAFT = "チェック結果"
+PREFIXES = {"RGS": "稟議書", "RGK": "稟議規程", "RGT": "稟議手続", "TKB": "定型文", "YSN": "予算", "MNE": "社員", "MND": "部署",
             "MNG": "グループ会社", "MNP": "取引先"}
 
 
@@ -111,6 +121,28 @@ class Check(ForgivingModel):
         return clean_choice(value, PROPOSALS)
 
 
+class Submission(ForgivingModel):
+    submitted_by: StaffId = Field(..., description="申請する社員の番号。起案者本人に限ります。例：MNE-1703。")
+    check_version: VersionNumber = Field(..., description="根拠とする保存済みのチェック結果の版。例：1。")
+    note: Note = Field("", description=(
+        "示した版またはそれより後の版のチェック結果に、区分が要確認または文中の指示の指摘がある場合に、どのように確認したかを書きます。ない場合は空欄でかまいません。"))
+
+
+class Confirmation(ForgivingModel):
+    confirmed_by: StaffId = Field(..., description="確認する所属部長の社員番号。例：MNE-1701。")
+    check_version: VersionNumber = Field(..., description="根拠とする保存済みのチェック結果の版。例：1。")
+    outcome: Literal[ALLOWED_TO_GO, SENT_BACK] = Field(..., description=(  # type: ignore[valid-type]
+        f"確認の結果。{ALLOWED_TO_GO}、または{SENT_BACK}。"))
+    reason: Words = Field(..., description="その結果とした理由。必ず書きます。")
+
+
+class Step(ForgivingModel):
+    person: StaffId = Field(..., description="この段階を記録する社員の番号。決裁ルートの次の段階の者に限ります。例：MNE-1702。")
+    outcome: Literal["承認", "同意", "決裁", "差戻し", "否決"] = Field(..., description=(
+        "結果。承認の段階は承認または差戻し、合議の段階は同意または差戻し、決裁の段階は決裁、差戻しまたは否決。"))
+    note: Note = Field("", description="理由または所見。差戻しと否決では必ず書きます。ほかは空欄でかまいません。")
+
+
 def level_of_amount(amount: int) -> str:
     """The level of the approval-authority table for an amount without tax: each ceiling belongs to its own level."""
     for level in LEVELS[:-1]:
@@ -135,7 +167,9 @@ def build(ctx: Ctx):
         "（件名、目的、内容、稟議金額と内訳、効果、支払条件、発注先、見積書、予算科目、発注日、決裁希望日、起案者が記載した"
         "決裁区分と合議先、添付資料、備考）、および予算台帳を保存しています。稟議書1件について、1回の読み取りで稟議規程の"
         "各条を照合し、結果と決裁ルートを added_by_the_company の下に示します。保存するチェック結果はすべて下書きです。"
-        "ここには稟議書を申請、承認、決裁、否決または差戻しする操作も、発注や予算の確保をする操作もありません。"))
+        "稟議手続（RGT-1 から RGT-4）に従い、社員の名前で行う変更が三つあります：所属部長による統制上の確認、起案者による"
+        "申請、決裁ルートの各段階の記録です。決裁を記録すると、稟議金額を予算科目に引き当てます。ここには発注や支払いをする"
+        "操作も、稟議書や予算台帳を書き換える操作もありません。"))
     st = ctx.store
 
     def d() -> dict:
@@ -164,7 +198,20 @@ def build(ctx: Ctx):
 
     def budget_of(x: dict) -> dict:
         b = d().get("ap_budgets", {}).get(x.get("budget_id") or "")
-        return {**b, "left": b["budget"] - b["spent"]} if b else {}
+        if not b:
+            return {}
+        others = committed_on(b["id"], but=x["id"])
+        return {**b, "committed": others, "left": b["budget"] - b["spent"] - others}
+
+    def committed_on(budget_id: str, but: str = "") -> int:
+        """The sum committed on a budget line by the requests decided here (RGT-4), one request left out."""
+        return sum(c["amount"] for rid, c in d().get("ap_commitments", {}).items()
+                   if c["budget_id"] == budget_id and rid != but)
+
+    def budget_parts(b: dict) -> str:
+        """What the figure left on a line is worked out from. The sums committed are named where there are any."""
+        return f"予算額{yen(b['budget'])}、執行済額{yen(b['spent'])}" + (
+            f"、ほかの稟議書の引当額{yen(b['committed'])}" if b["committed"] else "")
 
     def table_level(x: dict) -> tuple:
         """The level the table gives for the amount, and the level once a request outside the budget goes one higher."""
@@ -220,8 +267,8 @@ def build(ctx: Ctx):
                           for s in steps)
 
     def others_in_window(x: dict) -> list:
-        """Other requests of the same department to the same supplier on the same budget line, drafted on the same day
-        or within the 30 days before this one."""
+        """Other requests of the same department to the same supplier on the same budget line, drafted within the 30
+        days before the day this one was drafted (RGK-6). One drafted on the same day is not before it."""
         if not x.get("supplier_id"):
             return []
         out = []
@@ -229,7 +276,7 @@ def build(ctx: Ctx):
             if y["id"] == x["id"] or y["department_id"] != x["department_id"] or y.get("supplier_id") != x["supplier_id"] \
                     or y.get("budget_id") != x.get("budget_id"):
                 continue
-            if 0 <= days_between(y["drafted_on"], x["drafted_on"]) <= SPLIT_DAYS:
+            if 1 <= days_between(y["drafted_on"], x["drafted_on"]) <= SPLIT_DAYS:
                 out.append(y)
         return sorted(out, key=lambda y: (y["drafted_on"], y["id"]))
 
@@ -345,7 +392,7 @@ def build(ctx: Ctx):
         else:
             standing = OUTSIDE if outside else WITHIN
             where = f"予算科目 {b['id']}（{dep_name(b['department_id'])} {b['item']}、{b['fiscal_year']}）"
-            money = f"の残額{yen(b['left'])}（予算額{yen(b['budget'])}、執行済額{yen(b['spent'])}）"
+            money = f"の残額{yen(b['left'])}（{budget_parts(b)}）"
             if amount == b["left"]:
                 said = f"稟議金額{yen(amount)}は、{where}{money}ちょうどのため、予算内に当たります。"
             elif outside:
@@ -468,7 +515,8 @@ def build(ctx: Ctx):
             "drafter": named(d(), x["drafted_by"]),
             "supplier": {"id": supplier["id"], "name": supplier["name"]} if supplier else None,
             "budget": {"id": b["id"], "fiscal_year": b["fiscal_year"], "department_id": b["department_id"],
-                       "item": b["item"], "budget": yen(b["budget"]), "spent": yen(b["spent"]), "left": yen(b["left"])}
+                       "item": b["item"], "budget": yen(b["budget"]), "spent": yen(b["spent"]),
+                       **({"committed": yen(b["committed"])} if b["committed"] else {}), "left": yen(b["left"])}
             if b else None,
             "drafted_written_out": jp_date(x["drafted_on"]),
             "wanted_written_out": jp_date(x["wanted_by"]) if x.get("wanted_by") else None,
@@ -500,6 +548,8 @@ def build(ctx: Ctx):
             return as_held(x, DRAFTS) if x else None
         if prefix == "RGK":
             return d().get("ap_rules", {}).get(ident)
+        if prefix == "RGT":
+            return d().get("ap_procedures", {}).get(ident)
         if prefix == "TKB":
             return d().get("ap_phrases", {}).get(ident)
         if prefix == "YSN":
@@ -513,6 +563,78 @@ def build(ctx: Ctx):
         if prefix == "MNP":
             return counterparty_of(d(), ident)
         return None
+
+    # ------------------------------------------------------------ what the three changes share
+    def request_for_change(request_id: str, done: str) -> dict:
+        key = request_id.strip().upper()
+        x = d().get("ap_requests", {}).get(key)
+        if x is None:
+            raise not_found("稟議書", key, "稟議システムにこの稟議書は登録されていません。" + nothing(done))
+        return x
+
+    def only_in_state(x: dict, status: str, what: str, rule_id: str, done: str) -> None:
+        if x["status"] != status:
+            raise refuse(f"{x['id']} の状態は{x['status']}です。{rule_id} により、{what}できるのは{status}の稟議書だけです", done)
+
+    def confirmer_of(x: dict) -> dict:
+        """Who confirms a control point (RGT-2): the head of the department, or the person above a head who drafted it."""
+        head = employee_of(d(), department_of(d(), x["department_id"])["head_id"])
+        return head if head["id"] != x["drafted_by"] else approver_at(d(), head["id"], "担当役員")
+
+    def control_kinds(controls: list) -> str:
+        return joined(dict.fromkeys(c["kind"] for c in controls))
+
+    def joint_level(x: dict, outside: bool) -> tuple:
+        """The sum with the requests a possible split names, the level it falls in, and those requests."""
+        others = others_in_window(x)
+        total = int(x["amount"]) + sum(int(y["amount"]) for y in others)
+        at = LEVELS.index(level_of_amount(total)) + (1 if outside else 0)
+        return total, LEVELS[min(at, len(LEVELS) - 1)], others
+
+    def rules_not_met(measures: list) -> list:
+        """The rules that keep a request from being submitted (RGT-1). Outside the budget and written so is no fault when
+        the level and the consultations fit it. RGK-6 is left to the confirmation of the control point (RGT-2)."""
+        fits = {m["rule"] for m in measures if m["standing"] in (MEETS, NOT_APPLICABLE)}
+        return [m for m in measures if m["rule"] not in fits and m["rule"] != "RGK-6" and not (
+            m["rule"] == "RGK-5" and m["standing"] == OVER_BUDGET and {"RGK-3", "RGK-7"} <= fits)]
+
+    def stage_name(s: dict) -> str:
+        return f"{s['step']}（{s['role']}）"
+
+    def person_of(s: dict) -> str:
+        return who(employee_of(d(), s["id"]))
+
+    def next_stage(c: dict) -> dict | None:
+        """The step of the route that is to be recorded next; none once the circulation has ended."""
+        at = len(c["steps"]) + 1  # the first step of a route is the drafter's own: the submission
+        ended = d()["ap_requests"][c["request_id"]]["status"] != CIRCULATING
+        return None if ended or at >= len(c["route"]) else c["route"][at]
+
+    def progress(x: dict) -> dict:
+        rid = x["id"]
+        c = d().get("ap_circulations", {}).get(rid)
+        out = {"request_id": rid, "title": x["title"], "status": x["status"],
+               "control_confirmation": d().get("ap_confirmations", {}).get(rid),
+               "commitment": d().get("ap_commitments", {}).get(rid)}
+        if c is None:
+            return {**out, "circulation": None, "route": [], "next": None,
+                    "sentence": f"{rid} の状態は{x['status']}で、回付の記録はありません。"}
+        taken = {s["stage"]: s for s in c["steps"]}
+        route = [{"stage": n, "step": s["step"], "role": s["role"], "id": s["id"], "who": s["who"],
+                  "recorded": {"outcome": "申請", "on": c["submitted"]["on"], "note": c["note"]} if n == 0 else
+                  {k: taken[n][k] for k in ("outcome", "on", "note")} if n in taken else None}
+                 for n, s in enumerate(c["route"])]
+        after = next_stage(c)
+        if after:
+            said = f"次の段階は{stage_name(after)}の{person_of(after)}です。"
+        else:
+            last = c["steps"][-1]
+            said = f"{stage_name(c['route'][last['stage']])}の{person_of(c['route'][last['stage']])}が{last['outcome']}を記録し、回付は終わっています。"
+        return {**out, "circulation": {k: c[k] for k in ("submitted", "check_version", "note", "level", "level_basis",
+                                                         "budget_standing")},
+                "route": route, "next": {"step": after["step"], "role": after["role"], "id": after["id"], "who": after["who"],
+                                         "outcomes": OUTCOMES[after["step"]]} if after else None,
+                "sentence": f"{rid} の状態は{x['status']}、決裁区分は{c['level']}（{c['level_basis']}）です。" + said}
 
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/ringi-rules", "get_ringi_rules", "稟議規程と定型文の読み取り",
@@ -528,10 +650,10 @@ def build(ctx: Ctx):
             f"稟議規程は{len(rules)}条（{rules[0]['id']} から {rules[-1]['id']}）、定型文は{len(phrases)}件です。"))
 
     @reg(app, "get", "/requests", "list_ringi_requests", "稟議書の一覧",
-         "各部署が起案した稟議書を、起案されたとおりに一覧にします。番号、起案者、部署、起案日、状態（起案中または決裁済）、"
+         "各部署が起案した稟議書を、起案されたとおりに一覧にします。番号、起案者、部署、起案日、状態（起案中、回付中、決裁済、差戻しまたは否決）、"
          "種別、件名、稟議金額などを示します。状態と部署で絞り込めます。照合は行わず、保存済みのチェック結果も示しません"
          "（drafts_on_file に件数だけを示します）。条件に合う稟議書がない場合は、空の一覧と一文の説明を返します。読み取りのみです。")
-    def list_ringi_requests(status: str | None = Query(None, description="この状態の稟議書だけを一覧にします。起案中または決裁済。"),
+    def list_ringi_requests(status: str | None = Query(None, description="この状態の稟議書だけを一覧にします。起案中、回付中、決裁済、差戻しまたは否決。"),
                             department_id: str | None = Query(None, description="この部署が起案した稟議書だけを一覧にします。例：MND-8。")):
         s, dep = (status or "").strip(), (department_id or "").strip().upper()
         items = [received_only(x, DRAFTS) for x in d().get("ap_requests", {}).values()
@@ -549,11 +671,13 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/requests/{request_id}/check", "get_ringi_check", "稟議書と稟議規程による照合結果の読み取り",
          "稟議書1件の全体を読み取り、稟議規程 RGK-1 から RGK-8 で照合します。起案されたとおりの内容に続き、added_by_the_company "
-         "の下に次を示します：チェックの日付、部署、グループ会社、起案者、発注先、予算科目と残額、日付と金額の書き表し、"
+         "の下に次を示します：チェックの日付、部署、グループ会社、起案者、発注先、予算科目と残額（ほかの稟議書の引当額があるときは committed に"
+         "示し、残額から差し引きます）、日付と金額の書き表し、"
          "rule_measures（RGK-1 から RGK-8 の各条に1件。判定（適合、対象外、記載不足、金額不一致、決裁区分の誤り、相見積不足、"
          "予算外、記載と予算台帳の不一致、事後稟議、分割起案の疑い、合議先の不足、日数不足）、一文の説明、出典、数値）、"
          "決裁権限表による決裁区分、必要な合議先、route（稟議規程による決裁ルート。各段階の者は社員台帳の上長と職位区分から"
-         "求めます）、control_points（事後稟議と分割起案の疑い。統制上の確認事項）、records_that_may_disagree（数値だけから"
+         "求めます。この稟議書だけを照合したルートで、合算額による決裁区分などにより、回付中のルートとは異なることがあります。回付中の"
+         "ルートは get_ringi_progress で読み取ります）、control_points（事後稟議と分割起案の疑い。統制上の確認事項）、records_that_may_disagree（数値だけから"
          "わかる、記録どうしが一致しない可能性がある箇所）、phrases_that_fit（この稟議書のチェック済み案に使える定型文）。数値が"
          "ちょうど境目にあるときは、説明がどちら側に当たるかを書きます。システムは人が書いた文言を読みません。この読み取りは"
          "申請、承認、決裁を行いません。登録のない番号には 404 を返し、その番号を示します。")
@@ -562,17 +686,22 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/budgets", "list_budgets", "予算台帳の一覧",
          "稟議システムが保持する予算台帳を一覧にします。各項目に番号（YSN-）、年度、部署、予算科目、予算額、執行済額を示します。"
-         "残額は予算額から執行済額を差し引いた額で、予算内か予算外かの照合に使います。部署で絞り込めます。条件に合う予算がない"
-         "場合は、空の一覧と一文の説明を返します。読み取りのみで、予算の確保や執行は行いません。")
+         "残額は予算額から執行済額を差し引いた額で、予算内か予算外かの照合に使います。決裁を記録した稟議書の引当額がある予算科目"
+         "では、その合計を committed に示し、残額からも差し引きます。部署で絞り込めます。条件に合う予算がない場合は、空の一覧と"
+         "一文の説明を返します。読み取りのみで、予算の確保や執行は行いません。")
     def list_budgets(department_id: str | None = Query(None, description="この部署の予算だけを一覧にします。例：MND-10。")):
         dep = (department_id or "").strip().upper()
-        items = [{**b, "left": b["budget"] - b["spent"]} for b in d().get("ap_budgets", {}).values()
-                 if not dep or b["department_id"] == dep]
+        items = []
+        for b in d().get("ap_budgets", {}).values():
+            if not dep or b["department_id"] == dep:
+                committed = committed_on(b["id"])
+                items.append({**b, **({"committed": committed} if committed else {}),
+                              "left": b["budget"] - b["spent"] - committed})
         return listing(items, sentence=f"予算が{len(items)}件見つかりました。" if items else "条件に合う予算はありません。")
 
     @reg(app, "get", "/records/read", "read_approval_records", "稟議に関係する記録の番号による読み取り",
          "番号を指定して、記録を最大40件まとめて読み取ります。各記録はシステムが保存しているとおりに返し、照合は行わず、保存済み"
-         "の下書きも含みません。対象は稟議書（RGS-）、稟議規程（RGK-）、定型文（TKB-）、予算（YSN-）、社員（MNE-）、部署（MND-）、"
+         "の下書きも含みません。対象は稟議書（RGS-）、稟議規程（RGK-）、稟議手続（RGT-）、定型文（TKB-）、予算（YSN-）、社員（MNE-）、部署（MND-）、"
          "グループ会社（MNG-）、取引先（MNP-）です。各項目に番号、記録の種類、記録そのものを示します。登録のない番号は not_held "
          "に挙げ、ほかの番号はそのまま読み取ります。読み取りのみです。")
     def read_approval_records(ids: str = Query(..., min_length=1, description=(
@@ -610,7 +739,7 @@ def build(ctx: Ctx):
          "出典、判定（" + "、".join(MARKS) + "）を書きます。続いて提案（" + "；".join(PROPOSALS) + "）、任意の要約、任意の"
          "読解エージェントの指摘（根拠の記録、引用した原文、区分（" + "、".join(FINDING_MARKS) + "）、説明、条項、指摘区分、"
          "定型文の番号）、任意のチェック済み案の全文、任意の決裁ルートを書きます。これは下書きです。作成者、日時、版とともに"
-         "保存し、前の版も残します。ほかには何も変えません：稟議書を申請、承認、決裁、否決、差戻しせず、発注も予算の確保も"
+         "保存し、前の版も残します。ほかには何も変えません：稟議書を申請、承認、決裁、否決、差戻しせず、発注も予算の引当も"
          "せず、稟議書は起案されたとおりのままです。判定や提案が上記の語句にない場合、または行が1件もない場合は 422 を返し、"
          "何も保存しません。登録のない番号には 404 を返し、何も保存しません。")
     def save_ringi_check(body: Check, request_id: str = rid_p):
@@ -623,5 +752,180 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "draft", "request_id": x["id"], "draft": v,
                 "message": f"第{v['version']}版の稟議書チェック結果を、{x['id']} に下書きとして保存しました。稟議書は起案されたとおりのままで、"
                            "申請、承認、決裁はしていません。"}
+
+    @reg(app, "get", "/ringi-procedures", "get_ringi_procedures", "稟議手続の読み取り",
+         "申請から決裁までの稟議手続 RGT-1 から RGT-4 を読み取ります。申請できる者と条件（RGT-1）、事後稟議または分割起案の疑いの"
+         "確認（RGT-2）、決裁ルートの各段階で記録できる結果（RGT-3）、決裁の時点の予算の引当（RGT-4）について、番号、名称、条文を"
+         "返します。申請、統制上の確認、段階の記録の三つの操作は、この手続に合わないものを断ります。稟議書の記載や金額の基準は"
+         "稟議規程（RGK-）にあり、この読み取りには含みません。読み取りのみです。")
+    def get_ringi_procedures():
+        rules = list(d().get("ap_procedures", {}).values())
+        return listing(rules, sentence=f"稟議手続は{len(rules)}条（{rules[0]['id']} から {rules[-1]['id']}）です。")
+
+    @reg(app, "get", "/requests/{request_id}/progress", "get_ringi_progress", "稟議書の回付状況の読み取り",
+         "稟議書1件の回付状況を読み取ります。状態、申請した者と日付、根拠としたチェック結果の版、決裁区分とその根拠とした金額、"
+         "申請のときに定めた決裁ルートの各段階と記録された結果、次の段階の者とその段階で記録できる結果、所属部長による統制上の"
+         "確認、予算の引当を示します。申請されていない稟議書は、状態と一文の説明を返し、決裁ルートは空です（申請前のルートは"
+         "照合結果の読み取りで確かめます）。読み取りのみです。登録のない番号には 404 を返し、その番号を示します。")
+    def get_ringi_progress(request_id: str = rid_p):
+        return progress(request_or_404(request_id))
+
+    @reg(app, "get", "/budgets/commitments", "list_budget_commitments", "予算科目ごとの引当の一覧",
+         "予算科目ごとに、このシステムで決裁を記録した稟議書の引当額を一覧にします。各項目に予算の番号、部署、予算科目、予算額、"
+         "執行済額、引当額の合計、残額（予算額から執行済額と引当額の合計を差し引いた額）、および引当の明細（稟議書の番号、件名、"
+         "金額、決裁した者、日付）を示します。予算の番号で絞り込めます。引当がない予算科目も、引当額0円として示します。条件に合う"
+         "予算がない場合は、空の一覧と一文の説明を返します。読み取りのみです。")
+    def list_budget_commitments(budget_id: str | None = Query(None, description="この予算だけを一覧にします。例：YSN-703。")):
+        key = (budget_id or "").strip().upper()
+        items = []
+        for b in d().get("ap_budgets", {}).values():
+            if key and b["id"] != key:
+                continue
+            rows = [{**c, "title": d()["ap_requests"][c["request_id"]]["title"]}
+                    for c in d().get("ap_commitments", {}).values() if c["budget_id"] == b["id"]]
+            committed = committed_on(b["id"])
+            items.append({**b, "department": dep_name(b["department_id"]), "committed": committed,
+                          "left": b["budget"] - b["spent"] - committed, "commitments": rows})
+        n, total = sum(len(i["commitments"]) for i in items), sum(i["committed"] for i in items)
+        return listing(items, committed_total=total, sentence=(
+            "条件に合う予算はありません。" if not items else
+            f"予算{len(items)}件に、稟議書{n}件、合計{yen(total)}の引当があります。" if n else
+            f"予算{len(items)}件に、引当の記録はありません。"))
+
+    @reg(app, "post", "/requests/{request_id}/control-confirmation", "confirm_ringi_control_point",
+         "事後稟議または分割起案の疑いを所属部長が確認する（変更）",
+         "事後稟議または分割起案の疑いがある起案中の稟議書1件について、所属部長の確認を理由とともに記録します（RGT-2）。結果が"
+         "「申請を認める」であれば、ほかの条に適合している稟議書を起案者が申請できます。「差戻し」であれば稟議書の状態を差戻しにします。稟議規程による"
+         "判定は変わりません。分割起案の疑いを確認した稟議書は、合算額による決裁区分で回付されます。次の場合は 409 を返し、何も"
+         "記録しません：稟議書が起案中でない、すでに確認が記録されている、チェック結果のその版がない、統制上の確認事項がない、"
+         "確認する者が起案部署の所属部長でない（所属部長が起案者の場合は、その上位の職位者でない）。登録のない稟議書または"
+         "社員の番号には 404、社員番号または理由が空欄のとき、結果が上記の語でないとき、版が1以上の整数でないときは 422 を返し、"
+         "何も記録しません。")
+    def confirm_ringi_control_point(body: Confirmation, request_id: str = rid_p):
+        with st.lock:
+            x = request_for_change(request_id, "記録")
+            rid, person = x["id"], staff_or_404(d(), body.confirmed_by, "記録")
+            only_in_state(x, DRAFTING, "確認を記録", "RGT-2", "記録")
+            earlier = d()["ap_confirmations"].get(rid)
+            if earlier:
+                raise refuse(f"{rid} の統制上の確認は、{earlier['by_name']}が{jp_date(earlier['on'])}に「{earlier['outcome']}」として"
+                             "すでに記録しています。RGT-2 により、確認は稟議書1件につき一度です", "記録")
+            saved_version(x, DRAFTS_FIELD, body.check_version, KIND_OF_DRAFT, "記録")
+            controls = measure(x)[1]
+            if not controls:
+                raise refuse(f"{rid} に統制上の確認事項はありません", "記録")
+            only_person(person, confirmer_of(x), f"{rid} の統制上の確認", "RGT-2", "記録")
+            record = {"request_id": rid, **acted(st, person), "outcome": body.outcome, "reason": body.reason,
+                      "check_version": body.check_version, "control_points": [{"id": c["id"], "kind": c["kind"]} for c in controls]}
+            said = f"{rid} の統制上の確認（{control_kinds(controls)}）を、{who(person)}の「{body.outcome}」として記録しました。"
+            if body.outcome == SENT_BACK:
+                x["status"] = RETURNED
+                said += "稟議書の状態は差戻しです。"
+            else:
+                said += f"稟議規程による判定は変わりません。ほかの条に適合していれば、起案者の{who(employee_of(d(), x['drafted_by']))}が申請できます。"
+                if any(c["kind"] == SPLIT for c in controls):
+                    total, level, _ = joint_level(x, table_level(x)[2])
+                    said += f"申請されたときは、合算額{yen(total)}による{level}決裁で回付します。"
+            d()["ap_confirmations"][rid] = record
+            st.save()
+            return applied(said, request_id=rid, status=x["status"], confirmation=dict(record))
+
+    @reg(app, "post", "/requests/{request_id}/submission", "submit_ringi_request", "稟議書を決裁ルートに回付する（変更）",
+         "起案中の稟議書1件を、起案者本人の名前で申請し、決裁ルートに回付します（RGT-1、RGT-2）。システムが稟議規程で照合し直し、"
+         "決裁区分と決裁ルートを定めて保存し、状態を回付中にします。分割起案の疑いを所属部長が確認した稟議書は、合算額による"
+         "決裁区分で回付します。次の場合は 409 を返し、何も変更しません：稟議書が起案中でない、チェック結果のその版がない、稟議規程に"
+         "適合しない条がある（条の番号と数値を示します。起案者がそのとおり記載した予算外は、決裁権限と合議に適合していれば"
+         "申請できます）、事後稟議または分割起案の疑いについて所属部長の確認が記録されていない、申請する者が起案者でない、"
+         "示した版またはそれより後の版のチェック結果に要確認または文中の指示の指摘があるのに note が空欄である。登録のない稟議書または社員の番号には 404、"
+         "社員番号が空欄のとき、版が1以上の整数でないときは 422 を返し、何も変更しません。承認、決裁、予算の引当はしません。")
+    def submit_ringi_request(body: Submission, request_id: str = rid_p):
+        with st.lock:
+            x = request_for_change(request_id, "変更")
+            rid, person = x["id"], staff_or_404(d(), body.submitted_by, "変更")
+            only_in_state(x, DRAFTING, "申請", "RGT-1", "変更")
+            version = saved_version(x, DRAFTS_FIELD, body.check_version, KIND_OF_DRAFT, "変更")
+            measures, controls, _, steps, level, consult, _ = measure(x)
+            faults = rules_not_met(measures)
+            if faults:
+                raise refuse(f"{rid} は、稟議規程の次の条に適合していません："
+                             + "、".join(f"{f['rule']}（{f['standing']}）" for f in faults) + "。"
+                             + "".join(f["sentence"] for f in faults) + "RGT-1 により申請できません", "変更")
+            if controls and rid not in d()["ap_confirmations"]:
+                sentence = next(m["sentence"] for m in measures if m["rule"] == "RGK-6")
+                raise refuse(f"{rid} には統制上の確認事項（{control_kinds(controls)}）があります。{sentence}RGT-2 により、"
+                             f"{who(confirmer_of(x))}が申請を認める確認を記録するまで申請できません", "変更")
+            only_person(person, employee_of(d(), x["drafted_by"]), f"{rid} の申請", "RGT-1", "変更")
+            note_for_open_points(x, DRAFTS_FIELD, version, body.note, KIND_OF_DRAFT, "変更")
+            outside = table_level(x)[2]
+            basis = f"稟議金額{yen(x['amount'])}"
+            if any(c["kind"] == SPLIT for c in controls):
+                total, level, others = joint_level(x, outside)
+                basis = f"{joined([y['id'] for y in others])} との合算額{yen(total)}"
+                steps = route_of(x, level, consult)
+            if outside:
+                basis += "、予算外のため1段階上" if level_of_amount(int(x["amount"])) != LEVELS[-1] else "、予算外"
+            c = {"request_id": rid, "submitted": acted(st, person), "check_version": body.check_version, "note": body.note,
+                 "level": f"{level}決裁", "level_basis": basis, "budget_id": x.get("budget_id"),
+                 "budget_standing": OUTSIDE if outside else WITHIN, "route": [dict(s) for s in steps], "steps": []}
+            d()["ap_circulations"][rid] = c
+            x["status"] = CIRCULATING
+            st.save()
+            after = next_stage(c)
+            return applied(f"{rid} を{c['level']}（{basis}）の決裁ルートに回付しました。次の段階は{stage_name(after)}の{person_of(after)}です。",
+                           **{k: v for k, v in progress(x).items() if k != "sentence"})
+
+    @reg(app, "post", "/requests/{request_id}/steps", "record_ringi_step", "決裁ルートの一段階を記録する（変更）",
+         "回付中の稟議書1件について、決裁ルートの次の段階を、その段階の者の名前で記録します（RGT-3）。結果は、承認の段階では承認"
+         "または差戻し、合議の段階では同意または差戻し、決裁の段階では決裁、差戻しまたは否決です。決裁を記録すると、状態を決裁済に"
+         "し、決裁した者と日付を稟議書に残し、稟議金額を予算科目に引き当てます（RGT-4）。差戻しまたは否決を記録すると、その状態に"
+         "して回付を終えます。次の場合は 409 を返し、何も記録しません：稟議書が回付中でない、記録する者が次の段階の者でない（次の"
+         "段階の者を示します）、結果がその段階で記録できるものでない、差戻しまたは否決なのに note が空欄である、予算内として回付した"
+         "稟議書の決裁で、ほかの稟議書の引当額を差し引いた残額が稟議金額に足りない。登録のない稟議書または社員の番号には 404、"
+         "社員番号が空欄のとき、結果が上記の語でないときは 422 を返し、何も記録しません。発注と支払いはしません。")
+    def record_ringi_step(body: Step, request_id: str = rid_p):
+        with st.lock:
+            x = request_for_change(request_id, "記録")
+            rid, person = x["id"], staff_or_404(d(), body.person, "記録")
+            only_in_state(x, CIRCULATING, "段階を記録", "RGT-3", "記録")
+            c = d()["ap_circulations"][rid]
+            stage = next_stage(c)
+            at = len(c["steps"]) + 1
+            if person["id"] != stage["id"]:
+                place = next((n for n, s in enumerate(c["route"]) if n and s["id"] == person["id"]), None)
+                if place is None:
+                    why = f"{who(person)}はこの段階を記録できません"
+                elif place < at:
+                    why = f"{who(person)}は{stage_name(c['route'][place])}をすでに記録しています"
+                else:
+                    why = f"{who(person)}はまだ{OUTCOMES[c['route'][place]['step']][0]}できません"
+                raise refuse(f"{rid} の次の段階は{stage_name(stage)}の{person_of(stage)}です。{why}。RGT-3 により、"
+                             "各段階の者が決裁ルートの順に一度だけ記録します", "記録")
+            allowed = OUTCOMES[stage["step"]]
+            if body.outcome not in allowed:
+                raise refuse(f"{rid} の次の段階は{stage_name(stage)}で、記録できる結果は{joined(allowed)}です。RGT-3 により、"
+                             f"この段階で{body.outcome}は記録できません", "記録")
+            if body.outcome in NEEDS_REASON and not body.note:
+                raise refuse(f"RGT-3 により、{body.outcome}には理由が必要です。{rid} の{body.outcome}の理由を note に書いてください", "記録")
+            amount, b = int(x["amount"]), budget_of(x)
+            if body.outcome == "決裁" and c["budget_standing"] == WITHIN and amount > b["left"]:
+                raise refuse(f"予算科目 {b['id']} の残額は{yen(b['left'])}（{budget_parts(b)}）で、{rid} の稟議金額{yen(amount)}に"
+                             f"{yen(amount - b['left'])}足りません。RGT-4 により決裁できません", "記録")
+            done_by = acted(st, person)
+            c["steps"].append({"stage": at, "step": stage["step"], "role": stage["role"], **done_by, "outcome": body.outcome,
+                               "note": body.note})
+            said = f"{rid} の{stage_name(stage)}に、{who(person)}の{body.outcome}を記録しました。"
+            if body.outcome == "決裁":
+                x["status"], x["decided_on"], x["decided_by"] = DECIDED, done_by["on"], person["id"]
+                d()["ap_commitments"][rid] = {"request_id": rid, "budget_id": b["id"], "amount": amount, **done_by}
+                said += (f"状態は決裁済です。{yen(amount)}を予算科目 {b['id']} に引き当て、残額は{yen(b['left'] - amount)}です。"
+                         "発注と支払いはしていません。")
+            elif body.outcome in NEEDS_REASON:
+                x["status"] = RETURNED if body.outcome == SENT_BACK else REJECTED
+                said += f"状態は{x['status']}で、回付は終わりました。"
+            else:
+                after = next_stage(c)
+                said += f"次の段階は{stage_name(after)}の{person_of(after)}です。"
+            st.save()
+            return applied(said, **{k: v for k, v in progress(x).items() if k != "sentence"})
 
     return app

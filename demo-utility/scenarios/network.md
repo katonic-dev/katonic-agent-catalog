@@ -1,6 +1,6 @@
 ## Network (system: network)
 
-The network model is fixed: no case changes it, no operation writes to it, and it holds no date. It holds the normal state of each device. A device opened or closed during an outage or for planned work is a record of the outage system.
+The network model is fixed: no case and no operation changes it, and it holds no date. The network system saves two drafts, a connection check (`save_connection_check`) and a loss review (`save_loss_review`), and makes one change, the decision on a connection application (`decide_connection_application`), all in the parts below; none of them changes the model. It holds the normal state of each device. A device opened or closed during an outage or for planned work is a record of the outage system.
 
 ### The electricity network
 
@@ -35,4 +35,4 @@ UP-4101 to UP-4128 are the named premises, each with its meter (MTR-5101 to MTR-
 ### Refusals and things to know
 
 - An id the model does not hold (for example TX-699 or UP-4199) answers 404 with the id written out.
-- Every operation reads. The model is the same for every utility date.
+- The operations of this part only read. The model is the same for every utility date.

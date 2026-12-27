@@ -1,7 +1,7 @@
 """Reporting and metrics, the retirement part: the retirement rules DT-DR-1 to DT-DR-3, the view logs and the retirement
 reviews. One read gives every dashboard of a review's workspace measured: its owner, its last view and its views in
-the window, and the tables it reads, marked in use, unused or owner missing. Nothing here retires, hides or deletes a
-dashboard.
+the window, and the tables it reads, marked in use, unused or owner missing. The part reporting_decisions retires
+or keeps a dashboard; nothing here retires, hides or deletes one.
 """
 
 from fastapi import Path
@@ -86,7 +86,8 @@ def install(app, ctx: Ctx):
     @reg(app, "get", "/retirement-reviews/{retirement_review_id}/review", "get_retirement_review",
          "Get one retirement review with every dashboard of its workspace measured",
          "Read one retirement review whole, in one call, with every dashboard of its workspace measured. First the "
-         "review as opened: the workspace, its dashboards, the window in days, when, and its status. Then, under "
+         "review as opened: the workspace, its dashboards, the window in days, when, its status and, once "
+         "decided on, approvals (the BI lead's, each waiting for the owner) and dashboard_decisions. Then, under "
          "added_by_the_company: the day of the review; the facts the reply opens with (workspace, window, dashboards, "
          "opened, status); and measures, one for each dashboard in the order of the workspace, each with the "
          "dashboard's id as the item, its name as the title, a standing in the words of the marks (in use, unused, "
@@ -97,7 +98,8 @@ def install(app, ctx: Ctx):
         return whole(review_or_404(retirement_review_id))
 
     draft_operations(app, st, path="/retirement-reviews/{retirement_review_id}/retirement-lists",
-                     id_name="retirement_review_id", id_example="DTRV-301", record_or_404=review_or_404,
+                     id_name="retirement_review_id", id_example="DTRV-301",
+                     record_or_404=review_or_404, review_of=whole,
                      field="retirement_drafts", label="retirement_lists", what="dashboard retirement list",
                      list_op="list_retirement_lists", save_op="save_retirement_list", for_whom="BI lead",
                      marks=MARKS, proposals=PROPOSALS, item_words="a dashboard", model_name="RetirementList",

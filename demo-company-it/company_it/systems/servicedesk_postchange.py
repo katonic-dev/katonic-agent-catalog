@@ -157,7 +157,8 @@ def install(app, ctx: Ctx):
         return m("IT-PC-5", "met", f"No incident on {join(ci_words(x) for x in cis)} began in the 3 days after the work "
                                    f"ended, to {long_time(until)}.{note}", cid)
 
-    def whole(c: dict) -> dict:
+    def reviewable(ident: str) -> dict:
+        c = change_or_404(ident)
         cid = c["id"]
         if not c.get("made"):
             raise conflict(f"{cid} has not been made: it is planned {span_words(c['planned_start'], c['planned_end'])}. A "
@@ -167,6 +168,10 @@ def install(app, ctx: Ctx):
             raise conflict(f"The 3 days after the work on {cid} end on {long_time(until)}. A post-change review reads a "
                            "change once they have ended, so that an incident it caused has had time to show. Nothing was "
                            "saved.")
+        return c
+
+    def whole(c: dict) -> dict:
+        cid, until = c["id"], window_end(c)
         mk = c["made"]
         k = mk.get("checked")
         measures = [pc1(c), pc2(c), pc3(c), pc4(c), pc5(c)]
@@ -206,10 +211,10 @@ def install(app, ctx: Ctx):
          "the sentence that says so. The read closes nothing. An id the system does not hold answers 404 with the id "
          "written out.")
     def get_post_change_review(change_id: str = cid_p):
-        return whole(change_or_404(change_id))
+        return whole(reviewable(change_id))
 
     draft_operations(app, st, path="/changes/{change_id}/post-change-reviews", id_name="change_id", id_example="CHG-7201",
-                     record_or_404=change_or_404, field="post_change_review_drafts", label="post_change_reviews",
+                     record_or_404=reviewable, field="post_change_review_drafts", label="post_change_reviews",
                      what="post-change review", list_op="list_post_change_reviews", save_op="save_post_change_review",
                      for_whom="change manager", marks=MARKS, proposals=PROPOSALS, item_words="a post-change rule",
                      model_name="PostChangeReview",

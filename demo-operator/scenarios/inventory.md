@@ -4,9 +4,9 @@ The inventory holds the network and works out what depends on what. No agent of 
 
 ### The network
 
-Three regions: Port Ilvane (the core), Marlow Reach and Tallowby. Fourteen sites, 23 pieces of equipment, 25 links, 26 services.
+Three regions: Port Ilvane (the core), Marlow Reach and Tallowby. Twenty-six sites, 38 pieces of equipment, 44 links, 44 services.
 
-The first group built twelve sites, 17 pieces of equipment, 17 links and 18 services: the tables below. The orders area added two sites, six pieces of equipment, eight links and eight single lines: see "Added by the orders area" further down. Nothing of the first group's network changed with that: every figure in this section is as it was.
+The first group built twelve sites, 17 pieces of equipment, 17 links and 18 services: the tables below. The orders area added two sites, six pieces of equipment, eight links and eight single lines: see "Added by the orders area" further down. The service assurance and field area added seven sites and the business customers area five, each in a section of its own. Nothing of the first group's network changed with that: every figure in this section is as it was.
 
 | Site | Name | Region | Kind | Equipment |
 |---|---|---|---|---|

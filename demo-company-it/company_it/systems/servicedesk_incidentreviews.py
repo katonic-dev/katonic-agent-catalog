@@ -9,17 +9,15 @@ person, which a review does not. It works out whether the review is within 5 wor
 resolved. Nothing here writes the review, approves it or sends it to anyone.
 """
 
-import ast
-import json
 import re
 
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, long_time, working_days_after
 from ..seed_register import name_of
 from ..seed_servicedesk_incidentreviews import REVIEW_WORKING_DAYS, SET
-from .servicedesk_triage import _text
+from .servicedesk_picks import _text, not_shown, picks_of
 from .shared import draft_operations, measure, plural, received_only, worked
 
 MARKS = ("proposed", "names a person", "check the words", "not a choice", "none fits", "met", "missed")
@@ -33,7 +31,6 @@ PROPOSALS = ("for the major incident manager, a pick is missing or not one of th
              "for the major incident manager, check the review and send it to the people affected")
 DRAFTS = {"review_drafts": "post_incident_reviews"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("strength", "weakness", "action")
 RULE_OF = {"strength": ("IT-PR-1", "What went well", "what went well"),
            "weakness": ("IT-PR-2", "What went badly", "what went badly"),
@@ -67,22 +64,6 @@ def install(app, ctx: Ctx):
         return {"review": r["id"], "title": r["title"], "description": r["description"],
                 "items": [{"item": i, "ask": ASKS[i], "choices": notes} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def names_a_person(note: dict, quote: str) -> bool:
         words = set(re.findall(r"[a-z']+", quote.lower()))
         for emp in note["names"]:
@@ -109,8 +90,9 @@ def install(app, ctx: Ctx):
             return measure(rule, title, "not a choice", f'The answer picks "{raw[:60]}", which is not one of the '
                                                         f"{count} of {r['id']}.", r["id"])
         source = f"{r['id']} {note['note']}"
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in _text(note["text"]):
-            said = "from words that note does not hold" if quote else "with no words of the note"
+        fault = not_shown(quote, note["text"], "that note does not hold those words")
+        if fault:
+            said = f"from words not given here, and {fault}" if quote else "with no words of the note"
             return measure(rule, title, "check the words", f"The answer picks {note['note']}, {said}.", source)
         if names_a_person(note, quote):
             return measure(rule, title, "names a person", f"The answer picks {note['note']}, and the words it rests on "
@@ -133,7 +115,7 @@ def install(app, ctx: Ctx):
                        f"past the {REVIEW_WORKING_DAYS} working days.", r["id"], working_days=used)
 
     def whole(r: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows = [pick_measure(r, item, picks) for item in ITEMS] + [days_measure(r)]
         facts = [("major incident", r["title"]), ("priority", r["priority"]),
                  ("resolved", long_time(r["resolved_at"])), ("meeting notes", str(len(r["meeting_notes"])))]
@@ -173,9 +155,10 @@ def install(app, ctx: Ctx):
          "incident, priority, resolved, meeting notes); and measures, one for each review "
          "rule IT-PR-1 to IT-PR-4 in order, each with a standing in the words of the marks (proposed, names a person, "
          "check the words, not a choice, none fits, met, missed), a sentence, a source and the facts. A pick is "
-         "proposed only when it is one of the review's notes, its words stand in that note and they name no person "
-         "the note names. Working days are counted from the day after the incident was resolved to the day of the "
-         "review. The read changes nothing. An answer that is not one JSON object with a list of picks answers 422. "
+         "proposed only when it is one of the review's notes, its words stand in that note as whole words with three "
+         "letters or figures or more, and they name no person the note names. Working days are counted from the day "
+         "after the incident was resolved to the day of the review. The read changes nothing. An answer that is not "
+         "one JSON object with a list of picks answers 422. "
          "An id the system does not hold answers 404 with the id written out.")
     def get_incident_review(review_id: str = rid_p,
                             answer: str = Query(..., description='The answer as JSON text, for example {"picks": '

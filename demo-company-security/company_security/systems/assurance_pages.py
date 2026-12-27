@@ -6,7 +6,7 @@ incident, a request, an account or a person, and nothing here changes anything.
 from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
-from .shared import words
+from .shared import plural, words
 
 # words too common to find a page by
 COMMON = {"the", "and", "for", "how", "can", "what", "when", "who", "why", "does", "are", "with", "you", "your", "have",
@@ -51,7 +51,7 @@ def install(app, ctx: Ctx):
             if hits:
                 scored.append((-hits, n, page))
         found = [page for _, _, page in sorted(scored, key=lambda x: (x[0], x[1]))]
-        return listing(found, sentence=(f"{len(found)} pages match." if found else
+        return listing(found, sentence=(f"{plural(len(found), 'page matches', 'pages match')}." if found else
                                         "No security page matches those words."))
 
     page_p = Path(..., description="The page's id, for example SEPC-5 or SEPY-2.")

@@ -109,8 +109,8 @@ def install(app, ctx: Ctx):
          "(control, test, sample, period tested, evidence passages, status); and measures, one for each attribute "
          "RX-WP-1 to RX-WP-4 in order, each with a standing in the words of the marks (filled, outside the period, check "
          "the words, not a choice, possible exception), a sentence and a source. A pick is filled only when it is one of "
-         "the passages, its words stand in that passage and its file is dated within the test period. The read changes "
-         "nothing. An answer that is not one JSON object with a list of picks answers 422. An id the system does not "
+         "the passages, its words stand in that passage as whole words and its file is dated within the test period. The "
+         "read changes nothing. An answer that is not one JSON object with a list of picks answers 422. An id the system does not "
          "hold answers 404 with the id written out.")
     def get_workpaper_review(workpaper_id: str = wid_p,
                              answer: str = Query(..., description='The answer as JSON text, for example {"picks": '

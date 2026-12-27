@@ -7,12 +7,29 @@ item, each with a standing in the words of the agent's marks, a sentence, a sour
 each agent is a draft kept with its author, a time and a version number; it changes nothing else.
 """
 
-from typing import Callable, Literal
+from typing import Annotated, Callable, Literal
 
 from fastapi import FastAPI
-from pydantic import Field, create_model, field_validator
+from pydantic import Field, StringConstraints, create_model, field_validator, model_validator
 
 from ..common import ForgivingModel, listing, reg
+
+# Text that must say something: the spaces around it are taken off before its length is checked.
+Said = Annotated[str, StringConstraints(strip_whitespace=True)]
+
+
+class StoredModel(ForgivingModel):
+    """The body of a save or a change. JSON can carry half of a character pair, such as \\ud83d without its other half,
+    and no answer and no state file can. Text with one is refused here, before anything is looked up or written."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _text_can_be_stored(cls, data):
+        for name, value in data.items() if isinstance(data, dict) else ():
+            for text in value if isinstance(value, list) else [value]:
+                if name in cls.model_fields and isinstance(text, str) and any("\ud800" <= c <= "\udfff" for c in text):
+                    raise ValueError(f"{name} holds a character that cannot be stored. Nothing was changed.")
+        return data
 
 
 def flat(text) -> str:
@@ -32,6 +49,16 @@ def join(items) -> str:
 
 def plural(n: int, one: str, many: str | None = None) -> str:
     return f"{n} {one if n == 1 else (many or one + 's')}"
+
+
+def many(what: str) -> str:
+    """The plural of a name: reviews, summaries, replies."""
+    return what[:-1] + "ies" if what.endswith("y") and what[-2:-1] not in "aeiou" else what + "s"
+
+
+def a_or_an(what: str) -> str:
+    """The name with its article in front: a clash review, an attendance review."""
+    return ("an " if what[:1].lower() in "aeiou" else "a ") + what
 
 
 def clean_choice(value, choices):
@@ -86,22 +113,22 @@ def draft_models(name: str, marks: tuple, proposals: tuple, item_words: str):
         return clean_choice(value, proposals)
 
     row = create_model(
-        f"{name}Row", __base__=ForgivingModel,
+        f"{name}Row", __base__=StoredModel,
         __validators__={"_mark_as_written": field_validator("mark", mode="before")(classmethod(_mark))},
-        item=(str, Field(..., min_length=1, description=f"What the row is about: {item_words}, by its id and title.")),
-        what_the_records_show=(str, Field(..., min_length=1, description="What the records show for the row, in one line, "
-                                                                          "with the figures and dates as the system gave them.")),
+        item=(Said, Field(..., min_length=1, description=f"What the row is about: {item_words}, by its id and title.")),
+        what_the_records_show=(Said, Field(..., min_length=1, description="What the records show for the row, in one line, "
+                                                                           "with the figures and dates as the system gave them.")),
         source=(str, Field("-", description="The record the fact comes from, by id. A hyphen when there is none.")),
         mark=(mark_type, Field(..., description="One of: " + ", ".join(marks) + ".")),
     )
     body = create_model(
-        name, __base__=ForgivingModel,
+        name, __base__=StoredModel,
         __validators__={"_proposal_as_written": field_validator("proposal", mode="before")(classmethod(_proposal))},
         rows=(list[row], Field(..., min_length=1, description="One row for each row of the reply's table, in order.")),
         proposal=(proposal_type, Field(..., description="One of: " + "; ".join(proposals) + ". Send the words without "
                                                                                             "the word Proposal in front.")),
         summary=(str, Field("", description="The few lines of summary. May be left empty.")),
-        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text.")),
+        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")),
     )
     return body
 
@@ -119,9 +146,9 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
         r = record_or_404(record_id)
         items = r.get(field, [])
         return listing(items, **{id_name: r["id"]}, sentence=(
-            f"{plural(len(items), 'saved ' + what)} on {r['id']}." if items else f"No {what} is saved on {r['id']}."))
+            f"{plural(len(items), 'saved ' + what, 'saved ' + many(what))} on {r['id']}." if items else f"No {what} is saved on {r['id']}."))
 
-    reg(app, "get", path, list_op, f"List the {what}s saved on a record",
+    reg(app, "get", path, list_op, f"List the {many(what)} saved on a record",
         f"Read every {what} saved on one record, oldest first, each with its version number, who wrote it and when, its "
         "rows (item, what the records show, source, mark), its proposal and its summary. A saved draft is a proposal for "
         f"the {for_whom}, not a decision. With none saved the list is empty and a sentence says so. An id the system does "
@@ -130,15 +157,15 @@ def draft_operations(app: FastAPI, st, *, path: str, id_name: str, id_example: s
     def save_draft(body: body_model, record_id: str = ident):  # type: ignore[valid-type]
         r = record_or_404(record_id)
         v = st.add_draft(r, field, {id_name: r["id"], "rows": [x.model_dump() for x in body.rows],
-                                    "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+                                    "proposal": body.proposal, "summary": body.summary}, body.drafted_by.strip())
         return {"applied": True, "kind": "draft", id_name: r["id"], "draft": v,
                 "message": f"{what[0].upper()}{what[1:]} version {v['version']} is saved on {r['id']} as a draft. {unchanged}"}
 
-    reg(app, "post", path, save_op, f"Save a {what} for the {for_whom} (draft)",
-        f"Save a {what} of one record: one row for each row of the table, each with what the records show, the source and "
+    reg(app, "post", path, save_op, f"Save {a_or_an(what)} for the {for_whom} (draft)",
+        f"Save {a_or_an(what)} of one record: one row for each row of the table, each with what the records show, the source and "
         "a mark (" + ", ".join(marks) + "), then the proposal (" + "; ".join(proposals) + ") and an optional summary. This "
         "is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing "
         f"else: {unchanged[0].lower()}{unchanged[1:]} Refused with 422, and nothing saved, when a mark or the proposal is "
-        "not one of the words above or no row is sent. An id the system does not hold answers 404 and nothing is "
-        "saved.")(save_draft)
+        "not one of the words above, no row is sent, or a row's item or what its records show is blank. An id the system "
+        "does not hold answers 404 and nothing is saved.")(save_draft)
     return body_model

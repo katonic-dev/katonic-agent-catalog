@@ -3,12 +3,13 @@
 2026, each named by its Monday. A rota week holds, for each ward, whether its rota is published, and the shifts that are
 not staffed exactly as the establishment asks; every other shift is staffed at its establishment.
 
-A date is counted from the organisation date (30 Nov 2026 is a Monday, so the weeks below start on Mondays at that date).
+A date is counted from the Monday of the organisation date's week, so a rota week starts on a Monday on every organisation
+date (30 Nov 2026 is a Monday).
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from .seed_common import d_ahead
 
@@ -51,13 +52,15 @@ def establishment_key(ward_id: str) -> str:
 
 
 def rota_week_records(today: date) -> list[dict]:
+    this_monday = today - timedelta(days=today.weekday())
+
     def week(n, published, shifts):
-        monday = d_ahead(today, 7 * n)
-        return {"id": monday, "week_starts": monday, "week_ends": d_ahead(today, 7 * n + 6),
+        monday = d_ahead(this_monday, 7 * n)
+        return {"id": monday, "week_starts": monday, "week_ends": d_ahead(this_monday, 7 * n + 6),
                 "published_ward_ids": list(published), "shifts_not_as_establishment": shifts}
 
     def day(n, weekday):
-        return d_ahead(today, 7 * n + weekday)
+        return d_ahead(this_monday, 7 * n + weekday)
 
     every = list(WARD_IDS)
     return [

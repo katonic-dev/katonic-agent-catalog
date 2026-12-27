@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, first_free, long_date
 
 RY_RULES = [
     ("RY-1", "The suspect lot",
@@ -31,12 +31,12 @@ RY_RULES = [
 
 # id, item, supplier (None for a lot made in the plant), quantity, days ago received or made, reason held
 LOTS = [
-    ("LOT-7501", "ITM-2204", "SUP-3103", 30, 66, "Supplier notice: seal faces lapped out of flatness on one shift."),
+    ("LOT-7501", "ITM-2204", "SUP-3103", 12, 66, "Supplier notice: seal faces lapped out of flatness on one shift."),
     ("LOT-7502", "ITM-2311", "SUP-3106", 24, 52, "Mill certificate gives a chromium content below the grade."),
     ("LOT-7512", "ITM-2203", None, 20, 45, None),
     ("LOT-7503", "ITM-2205", "SUP-3102", 40, 17, "Bearings found with corrosion on the outer race at goods in."),
     ("LOT-7504", "ITM-2207", "SUP-3104", 50, 38, "Gasket thickness out of tolerance on a sample."),
-    ("LOT-7505", "ITM-2212", "SUP-3105", 12, 94, "Impeller vane cracking reported from the field."),
+    ("LOT-7505", "ITM-2212", "SUP-3105", 3, 94, "Impeller vane cracking reported from the field."),
     ("LOT-7506", "ITM-2209", "SUP-3104", 25, 24, "Sleeve bore found undersize at goods in."),
 ]
 SUSPECT = ["LOT-7501", "LOT-7502", "LOT-7503", "LOT-7504", "LOT-7505", "LOT-7506"]
@@ -45,7 +45,7 @@ SUSPECT = ["LOT-7501", "LOT-7502", "LOT-7503", "LOT-7504", "LOT-7505", "LOT-7506
 STOCK = [
     ("LOT-7501", "PLT-1", 6),
     ("LOT-7502", "PLT-1", 4),
-    ("LOT-7512", "PLT-1", 12),
+    ("LOT-7512", "PLT-1", 16),
     ("LOT-7503", "PLT-1", 32),
     ("LOT-7503", "LN-12", 8),
     ("LOT-7504", "PLT-1", 46),
@@ -109,7 +109,7 @@ def lot_held(store, n: int):
     """A lot is held as suspect: LOT-7570 onward, received the same day, from the two templates in turn."""
     today = store.settings.plant_today
     item, sup, q, reason = HOLD_TEMPLATES[n % len(HOLD_TEMPLATES)]
-    lot = f"LOT-{7570 + n}"
+    lot = f"LOT-{first_free(store.data['mes_trace_lots'], 'LOT-', 7570, passed_over=(7599,))}"
     store.data["mes_trace_lots"][lot] = {"id": lot, "item_id": item, "supplier_id": sup, "quantity": q,
                                          "received_on": d_ago(today, 0), "status": "suspect", "reason_held": reason,
                                          "stock": [{"location_id": "PLT-1", "quantity": q}]}

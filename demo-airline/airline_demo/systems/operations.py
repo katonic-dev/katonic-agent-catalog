@@ -2,7 +2,8 @@
 fleet, and the flights with their times, status, cause and events as operations control records them. The parts of the
 agents register their operations on the same app (the modules named in PARTS).
 
-Nothing here delays, cancels, rebooks or changes a flight, a slot or a load. Every save is a draft.
+A named member of staff can move a cargo booking to another flight (ops_cargo_move) and decide a schedule change request
+(ops_schedule_decide). Every other save is a draft, and nothing here delays, cancels or rebooks a flight or files a slot.
 """
 
 from __future__ import annotations
@@ -12,13 +13,16 @@ from fastapi import Path, Query
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_time
 from ..seed_operations import aircraft_of, flight_of, name_of, station_of
-from . import ops_cargo, ops_catering, ops_delay, ops_disruption, ops_fuel, ops_quote, ops_recovery, ops_schedule, ops_slots
+from . import (ops_cargo, ops_cargo_move, ops_catering, ops_delay, ops_disruption, ops_fuel, ops_quote, ops_recovery,
+               ops_schedule, ops_schedule_decide, ops_slots)
 from .shared import flat, looked_for, words
 
 KEY = "operations"
 TITLE = "Operations"
 LINE = "Operations control: stations with slots and curfews, the fleet, flights with their times, status, cause and events."
-PARTS: list = [ops_disruption, ops_schedule, ops_cargo, ops_catering, ops_delay, ops_fuel, ops_slots, ops_recovery, ops_quote]  # the modules that register an agent's operations on this app
+# the modules that register an agent's operations, and those of the named staff's changes, on this app
+PARTS: list = [ops_disruption, ops_schedule, ops_schedule_decide, ops_cargo, ops_cargo_move, ops_catering, ops_delay, ops_fuel,
+               ops_slots, ops_recovery, ops_quote]
 
 
 def flight_whole(d: dict, f: dict) -> dict:
@@ -39,7 +43,9 @@ def build(ctx: Ctx):
         "curfew and its distance from the home base), the fleet (each aircraft with its seats and its cargo capacity) and "
         "the flights (each with its number, its stations, its scheduled and actual times, its status, the cause category "
         "operations control recorded and its events). What the system works out sits under added_by_the_system. The saves "
-        "are drafts for a named manager: nothing here delays, cancels, rebooks or changes a flight, a slot or a load."))
+        "are drafts for a named manager. Two operations change a record, each in the name of a member of staff and refused "
+        "where a rule forbids it: a cargo booking is moved to another flight, and a schedule change request is approved or "
+        "rejected. Nothing here delays, cancels or rebooks a flight or files a slot."))
     st = ctx.store
 
     def d() -> dict:

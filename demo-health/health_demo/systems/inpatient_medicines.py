@@ -21,12 +21,12 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, create_model, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, reg
+from ..common import Ctx, listing, reg
 from ..seed_common import long_time
 from ..seed_medicines import MEDICINE_NAMES
 from ..seed_registry import name_of, patient_of, practitioner_of
 from .check_shared import check_models, register_check
-from .flow_shared import clean_proposal, plural, received_only
+from .flow_shared import DraftModel, clean_proposal, plural, received_only
 
 DRAFTS = {"reconciliation_drafts": "medicines_reconciliation_checks"}
 MARKS = ("same", "explained", "difference", "cannot tell")
@@ -47,7 +47,7 @@ _Reconciliation = check_models(
     rows_doc="One row for each medicine: those of the admission list in its order, then those only on the chart.")
 
 
-class MedicinesFinding(ForgivingModel):
+class MedicinesFinding(DraftModel):
     medicine: str = Field("none", description="The medicine the finding is about, as the chart or the list writes it, or "
                                               "none.")
     record: str = Field(..., min_length=1, description="The id of the document or record the finding rests on.")

@@ -20,10 +20,12 @@ LINE = (
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The data catalogue of the simulated company. It holds the data domains, each with its owner, and "
-        "beside them the tables, columns, lineage, glossary and data policies each agent reads, under "
-        "added_by_the_company with every rule measured. The saves are drafts for a named person: nothing here "
-        "certifies, classifies, publishes or changes a record."))
+        "The data catalogue of the simulated company. It holds the data domains, each with its owner, and beside "
+        "them the tables, columns, lineage, glossary and data policies each agent reads, under "
+        "added_by_the_company with every rule measured. The saves are drafts for a named person. The description "
+        "of a table is published and a table certified only by an operation marked (change), in the name of a "
+        "member of staff: get_catalogue_authority_rules says who decides. No operation deletes a table or reads "
+        "its rows."))
     st = ctx.store
 
     def d() -> dict:

@@ -1,6 +1,6 @@
 ### Master data match reviews
 
-The master data hub holds the golden records of customers, suppliers and products (DTMR-1 to DTMR-14), the weights of the fields each entity is matched on, and the candidate match pairs (DTMP-1 to DTMP-7). A match review is opened for each entity's pairs. The cases are DTMB-301 to DTMB-303. Master Data Match Review works here.
+The master data hub holds the golden records of customers, suppliers and products (DTMR-1 to DTMR-19), the weights of the fields each entity is matched on, and the candidate match pairs (DTMP-1 to DTMP-10). A match review is opened for each entity's pairs. The cases are DTMB-301 to DTMB-303. Master Data Match Review works here.
 
 `get_match_review` gives the whole case in one call, with one measure for each candidate pair under `added_by_the_company`. `get_match_rules` gives the rules; `list_match_pairs` gives the pairs.
 

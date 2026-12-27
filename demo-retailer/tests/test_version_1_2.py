@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from change_tables import OPERATIONS, count_of
 from conftest import H, KEY, TODAY
 from retailer.seed import build_all
 from retailer.seed_care_desk import complaints_procedure_markdown, help_articles_markdown
@@ -131,6 +132,12 @@ def test_delivery_charges_follow_the_rule_and_totals_add_up(store):
         charge = 0.0 if service == "click_and_collect" else 7.95 if service == "next_day" else 0.0 if o["goods_total"] >= 60 else 4.95
         assert o["delivery_charge"] == charge and o["total"] == round(o["goods_total"] + charge, 2), o["order_number"]
         assert o["customer_email"].endswith("@mail.invalid") and o["customer_id"] in store.data["customers"]
+
+
+def test_the_scans_of_every_order_are_in_time_order_and_after_the_order(store):
+    for o in store.data["orders"].values():
+        times = [o["placed_at"]] + [s["time"] for s in o["scans"]]
+        assert times == sorted(times), o["order_number"]
 
 
 def test_order_search_filters_and_404(client):
@@ -360,6 +367,16 @@ def test_two_flagged_orders_look_odd_and_the_history_explains_them(client):
     assert get(client, "/orders/customers/C-0000/history", 404)["applied"] is False
 
 
+@pytest.mark.parametrize("day", [TODAY, "2026-11-29", "2026-11-30", "2026-12-28", "2027-03-31", "2028-11-30"])
+def test_the_part_refunded_order_is_the_previous_order_on_any_retailer_date(day):
+    d = build_all(date.fromisoformat(day))
+    earlier = d["customers"]["C-4023"]["earlier_orders"]
+    if earlier[0]["refund"]:
+        assert "a refund on the customer's previous order" in d["orders"]["RM-58198"]["flag"]["reasons"]
+        assert earlier[0]["order_number"] == "RM-57990" and all(x["placed_on"] < earlier[0]["placed_on"] for x in earlier[1:])
+    assert [x["placed_on"] for x in earlier] == sorted((x["placed_on"] for x in earlier), reverse=True)
+
+
 def test_a_fraud_review_is_a_draft_and_a_person_releases_or_holds(client):
     r = post(client, f"{F1}/hold", {"held_by": "H. Reviewer", "reason": "To be checked."}, 409)
     assert r["applied"] is False and "save_fraud_review" in r["detail"]
@@ -564,9 +581,22 @@ def test_a_complaint_is_classified_then_answered_and_a_person_sends(client):
     assert get(client, "/admin/state")["counts"]["complaints_open"] == 7
 
 
+def test_a_response_drafted_to_send_is_not_sent_once_the_complaint_is_a_safety_or_legal_one(client):
+    post(client, f"{C2}/classification", CLASSIFY)
+    post(client, f"{C2}/response", RESPONSE)
+    post(client, f"{C2}/classification", {**CLASSIFY, "classification": "safety_or_legal", "procedure_section": "2.1"})
+    r = post(client, f"{C2}/send", {"sent_by": "E. Lead"}, 409)
+    assert "safety_or_legal" in r["detail"] and "pass_to_the_customer_relations_lead" in r["detail"] and "Nothing was changed" in r["detail"]
+    c = get(client, C2)
+    assert c["status"] == "open" and not c["response_sent"]
+    post(client, f"{C2}/response", {**RESPONSE, "proposed_next_step": "pass_to_the_customer_relations_lead"})
+    assert post(client, f"{C2}/send", {"sent_by": "E. Lead"})["complaint"]["response_sent"]["version"] == 2
+
+
 def test_complaint_drafts_that_do_not_fit_are_refused_with_a_readable_message(client):
     for change, words in (({"classification": "angry"}, "classification"), ({"response_due": "26 November"}, "response_due"),
                           ({"response_due": "2026-11-20"}, "before the day the complaint was received"),
+                          ({"response_due": "2026-99-99"}, "is not a date"), ({"response_due": "2027-02-30"}, "is not a date"),
                           ({"what_happened": ""}, "what_happened")):
         r = post(client, f"{C2}/classification", {**CLASSIFY, **change}, 422)
         assert r["applied"] is False and words in r["detail"], r["detail"]
@@ -1106,7 +1136,8 @@ def call(client, system, name, arguments):
 
 def test_the_drafts_of_version_1_2_are_described_with_their_accepted_values(client):
     orders, care, purchasing = tools(client, "orders"), tools(client, "care"), tools(client, "purchasing")
-    assert len(orders) == 14 and len(care) == 20 and len(purchasing) == 20
+    assert len(orders) == 14 + count_of("orders") and len(care) == 20
+    assert len(purchasing) == 20 + count_of("purchasing")
     a = orders["save_return_assessment"]["inputSchema"]
     assert set(a["required"]) == {"request_id", "conditions", "proposed_decision"} and "$ref" not in json.dumps(a)
     assert a["properties"]["proposed_decision"]["enum"] == ["approve", "refuse", "refer_to_a_person"]
@@ -1174,12 +1205,13 @@ def test_the_openapi_documents_describe_version_1_2(client):
                 assert op["summary"].endswith("(change)"), op["operationId"]
             if op["operationId"].startswith("save_"):
                 assert op["summary"].endswith("(draft)"), op["operationId"]
-    assert counts == {"orders": 14, "care": 20, "purchasing": 20}
+    assert counts == {"orders": 14 + count_of("orders"), "care": 20, "purchasing": 20 + count_of("purchasing")}
     doc = client.get("/orders/openapi.json").json()
-    assert set(doc["paths"]) == {"/orders", "/orders/{order_number}", "/orders/{order_number}/scans", "/returns-policy", "/returns",
-                                 "/returns/{request_id}", "/returns/{request_id}/assessment", "/returns/{request_id}/approve",
-                                 "/returns/{request_id}/refuse", "/flagged", "/customers/{customer_id}/history",
-                                 "/flagged/{order_number}/review", "/flagged/{order_number}/release", "/flagged/{order_number}/hold"}
+    paths = {path for path, item in doc["paths"].items() if {op["operationId"] for op in item.values()} - set(OPERATIONS)}
+    assert paths == {"/orders", "/orders/{order_number}", "/orders/{order_number}/scans", "/returns-policy", "/returns",
+                     "/returns/{request_id}", "/returns/{request_id}/assessment", "/returns/{request_id}/approve",
+                     "/returns/{request_id}/refuse", "/flagged", "/customers/{customer_id}/history",
+                     "/flagged/{order_number}/review", "/flagged/{order_number}/release", "/flagged/{order_number}/hold"}
     assert "anyOf" not in json.dumps(doc) and "ApiKeyAuth" in doc["components"]["securitySchemes"]
 
 
@@ -1194,7 +1226,9 @@ def test_the_operations_version_1_added_to_keep_their_paths_and_shapes(client):
             "/invoices/{invoice_number}/query"} <= set(p)
     inv = get(client, "/purchasing/invoices/INV-77102")
     assert set(inv) == {"demo_data", "invoice_number", "supplier_id", "supplier_name", "invoice_date", "due_date", "po_number",
-                        "status", "currency", "lines", "net", "tax", "total", "matches", "query", "approved_by", "approved_at", "text"}
+                        "status", "currency", "lines", "net", "tax", "total", "matches", "query", "approved_by", "approved_at", "text",
+                        "query_answer", "payment"}
+    assert inv["query_answer"] is None and inv["payment"] is None  # until a person records them
     po = get(client, "/purchasing/purchase-orders/PO-450131")
     assert set(po) == {"demo_data", "po_number", "supplier_id", "supplier_name", "order_date", "buyer", "currency", "status",
                        "net_total", "lines", "goods_receipt_ids", "invoice_numbers"}

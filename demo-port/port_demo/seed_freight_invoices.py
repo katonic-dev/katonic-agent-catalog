@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at
+from .seed_common import NEVER_HELD, at
 from .seed_freight import HANDHELD, ev, shipment
 from .seed_registry import named
 
@@ -203,12 +203,32 @@ def build_invoices(today: date) -> dict:
 PREFIX = {"PTY-1129": "GT", "PTY-1130": "CRF", "PTY-1132": "DH", "PTY-1134": "TRF"}
 
 
+def invoice_on_the_limit(store, number: int, invs: dict, ships: dict, t: date):
+    """Two shipments of its own by Duncastle Haulage, 350.00 each, each four hours at the site: three hours to charge at 50.00.
+    Every line is as expected and the total is exactly USD 1,000.00."""
+    carrier, lines = "PTY-1132", []
+    for customer, day in (("PTY-1180", 3), ("PTY-1182", 2)):
+        sid = store.next_free("carrier-invoice-shipment", 7300, ships, lambda k: f"SHP-{k}")
+        ships[sid] = billed(t, sid, customer, carrier, EASTQUAY, day, handheld=("09:00", "13:00"))
+        lines += [line(len(lines) + 1, sid, None, day, "base", 350.0, t),
+                  line(len(lines) + 2, sid, None, day, "waiting time", 150.0, t, "3 hours")]
+    iid = store.next_free("carrier-invoice", 7270, {*invs, *NEVER_HELD}, lambda k: f"CIN-{k}")
+    invs[iid] = invoice(iid, carrier, f"{PREFIX[carrier]}-{number}", 0, lines, t)
+    return iid, (f"Carrier invoice {iid} arrived from {named(store.data, carrier)}, billing {lines[0]['shipment_id']} and "
+                 f"{lines[2]['shipment_id']}. Audit carrier invoice {iid}.")
+
+
 def carrier_invoice(store, n: int):
-    """Lines on one of SHP-7150 to SHP-7159, priced at the card in force: every second arrival bills its base USD 12.00 high."""
+    """Eleven invoices in turn. The third is of exactly USD 1,000.00, what the freight payables officer may approve (DA-8). The
+    others bill SHP-7150 to SHP-7159, priced at the card in force, every second one with its base USD 12.00 high."""
     t = store.settings.port_today
     invs = store.data.setdefault("fr_carrier_invoices", {})
-    ships = store.data.get("fr_shipments", {})
-    sid = f"SHP-{7150 + n % 10}"
+    ships = store.data.setdefault("fr_shipments", {})
+    turn, number = n % 11, 90001 + n
+    if turn == 2:
+        return invoice_on_the_limit(store, number, invs, ships, t)
+    n = turn if turn < 2 else turn - 1
+    sid = f"SHP-{7150 + n}"
     s = ships.get(sid, {})
     carrier = s.get("carrier_id", "PTY-1129")
     contract = store.data.get("fr_carrier_contracts", {}).get(f"CCN-{carrier[4:]}", {})
@@ -216,10 +236,10 @@ def carrier_invoice(store, n: int):
     c = next((c for c in contract.get("cards", []) if c["first_day"] <= collected <= c["last_day"]), {})
     lane = next((x for x in c.get("lanes", []) if x["lane"] == s.get("lane")), {})
     base = lane.get("rate") or (lane.get("rates_by_size") or {}).get(s.get("container_size"), 0.0)
-    iid = store.next_free("carrier-invoice", 7270, invs, lambda k: f"CIN-{k}")
+    iid = store.next_free("carrier-invoice", 7270, {*invs, *NEVER_HELD}, lambda k: f"CIN-{k}")
     day = (date.fromisoformat(t.isoformat()) - date.fromisoformat(collected)).days
     lines = [line(1, sid, s.get("container"), day, "base", round(base + (12.0 if n % 2 else 0.0), 2), t)]
     if c.get("fuel_per_cent"):
         lines.append(line(2, sid, s.get("container"), day, "fuel", round(base * c["fuel_per_cent"] / 100, 2), t))
-    invs[iid] = invoice(iid, carrier, f"{PREFIX.get(carrier, 'INV')}-{90001 + n}", 0, lines, t)
+    invs[iid] = invoice(iid, carrier, f"{PREFIX.get(carrier, 'INV')}-{number}", 0, lines, t)
     return iid, f"Carrier invoice {iid} arrived from {named(store.data, carrier)}, billing {sid}. Audit carrier invoice {iid}."

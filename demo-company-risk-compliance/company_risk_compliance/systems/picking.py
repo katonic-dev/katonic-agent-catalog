@@ -2,18 +2,23 @@
 
 A question gives items, each with what is asked and a closed list of passages, each by its label with its words. The
 model answers one JSON object, {"picks": [{"item": ..., "choice": ..., "quote": ...}]}. The review measures each pick:
-one of the passages or not, and its quote in that passage or not.
+one of the passages or not, and its quote in that passage, as whole words, or not.
 """
 
 import ast
 import json
+import re
 
 from fastapi import HTTPException
 
-from .shared import measure, plural
+from .shared import measure, plural, visible
 
 NONE = "none"
 LONGEST_QUOTE = 200
+FEWEST_CHARACTERS = 3
+# A quote starts and ends where a word of the passage does. A hyphen, an apostrophe or the mark inside a time or a figure
+# does not end a word.
+WORD_STARTS, WORD_ENDS = r"(?<!\w)(?<!\w[-':.,])", r"(?!\w)(?![-':.,]\w)"
 
 
 def text(value) -> str:
@@ -25,16 +30,24 @@ def text(value) -> str:
 def parsed(answer: str) -> list:
     try:
         value = json.loads(answer)
+    except RecursionError:  # nested too deep to be read
+        value = None
     except ValueError:
         # A workflow builder may read the JSON text as an object before it sends it, and send that object as Python
         # writes it: single quotes, True, False and None. The same answer is read from that text. Only literal values
         # are read, so nothing in the answer is run.
         try:
             value = ast.literal_eval(answer)
-        except (ValueError, SyntaxError, MemoryError, RecursionError):
+        except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
             value = None
     picks = value.get("picks") if isinstance(value, dict) else None
-    if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
+    sound = isinstance(picks, list) and all(isinstance(p, dict) for p in picks)
+    try:
+        if sound:  # half of a character pair, such as \ud800, cannot be written in the review
+            "".join(str(v) for p in picks for v in p.values()).encode("utf-8")
+    except (ValueError, RecursionError):
+        sound = False
+    if not sound:
         raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing was "
                                  "measured and nothing was saved.")
     return picks
@@ -51,7 +64,20 @@ def one_pick(picks: list, item: str):
         return None, "The answer gives no pick for it."
     if len(mine) > 1:
         return None, f"The answer gives {len(mine)} picks for it, and one is asked for."
+    if not visible(mine[0].get("choice") or ""):
+        return None, "The answer gives no choice for it."
     return mine[0], ""
+
+
+def not_shown(quote: str, passage: str, missing: str) -> str | None:
+    """Why the words of a pick do not show it, or None when they do. They do when they stand in the passage as whole
+    words, with three letters or figures or more. `missing` says that the passage does not hold them."""
+    want = text(quote)
+    if not want or len(quote) > LONGEST_QUOTE or not re.search(WORD_STARTS + re.escape(want) + WORD_ENDS, text(passage)):
+        return missing
+    if sum(c.isalnum() for c in want) < FEWEST_CHARACTERS:
+        return "the words of a pick hold three letters or figures or more"
+    return None
 
 
 def measure_pick(rule: str, title: str, picks: list, item: str, passages: list, record_id: str, *, none_mark: str,
@@ -67,14 +93,16 @@ def measure_pick(rule: str, title: str, picks: list, item: str, passages: list, 
     by = {p["label"].upper(): p for p in passages}
     passage = by.get(raw.upper())
     if passage is None:
+        listed = "the one passage" if len(passages) == 1 else f'one of the {plural(len(passages), "passage")}'
         return measure(rule, title, "not a choice",
-                       f'The answer picks "{raw[:60]}", which is not one of the {plural(len(passages), "passage")} of '
+                       f'The answer picks "{raw[:60]}", which is not {listed} of '
                        f"{record_id}.", record_id)
     source = f"{record_id} {passage['label']}"
-    if not text(quote) or len(quote) > LONGEST_QUOTE or text(quote) not in text(passage["text"]):
+    fault = not_shown(quote, passage["text"], "that passage does not hold those words")
+    if fault:
         said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the passage"
         return measure(rule, title, "check the words",
-                       f"The answer picks {passage['label']}, {said}, and that passage does not hold those words.", source)
+                       f"The answer picks {passage['label']}, {said}, and {fault}.", source)
     if judge is not None:
         found = judge(passage)
         if found:

@@ -16,11 +16,11 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, working_days_after
 from ..seed_registry import name_of
 from ..seed_revenue import AUTOMATIC, CLINICIAN, OVERDUE_AFTER_WORKING_DAYS
-from .flow_shared import clean_proposal, join, plural, received_only, words
+from .flow_shared import DraftModel, clean_proposal, join, plural, received_only, words
 from .revenue_shared import holidays_between, measure, patient_brief, said, standings_sentence
 
 DRAFTS = {"review_drafts": "coding_query_reviews"}
@@ -35,7 +35,7 @@ PROPOSAL = Literal["for the coding manager, the query is still open", "for the c
 NO_REQUIREMENT = "the code table gives no documentation requirement for this code"
 
 
-class CodingRow(ForgivingModel):
+class CodingRow(DraftModel):
     item: str = Field(..., min_length=1, description=(
         "What the row is about, for example: the query, discharge summary version 2, code HX-DR110, the answer of record."))
     what_the_records_show: str = Field(..., min_length=1, description=(
@@ -52,7 +52,7 @@ class CodingRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class CodingReview(ForgivingModel):
+class CodingReview(DraftModel):
     rows: list[CodingRow] = Field(..., min_length=1, description="One row for each item.")
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the coding manager, overtaken by an amended document; for the coding manager, the records "

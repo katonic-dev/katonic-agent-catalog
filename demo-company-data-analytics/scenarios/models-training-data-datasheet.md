@@ -1,6 +1,6 @@
 ### Training data datasheet requests
 
-The model operations system holds the training data sets (DTDS-1 to DTDS-4) used by the registry entries, and the data catalogue holds which columns are personal. A request is opened when a datasheet is wanted for a set. The cases are DTDH-601 to DTDH-603. Training Data Datasheet works here.
+The model operations system holds the training data sets (DTDS-1 to DTDS-6) used by the registry entries, and the data catalogue holds which columns are personal. A request is opened when a datasheet is wanted for a set. The cases are DTDH-601 to DTDH-603. Training Data Datasheet works here.
 
 `get_datasheet_request` gives the whole case in one call, with one measure for each field of the datasheet under `added_by_the_company`. `get_datasheet_rules` gives the rules; `list_training_data_sets` gives the training data sets.
 

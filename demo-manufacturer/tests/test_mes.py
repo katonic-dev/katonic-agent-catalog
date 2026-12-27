@@ -1,5 +1,7 @@
 """The MES: every right answer of scenarios/mes*.md proved against the service, the refusals, the limits and the arrivals."""
-from conftest import H
+import pytest
+
+from conftest import H, client_on
 
 
 def get(client, path, status=200):
@@ -216,3 +218,28 @@ def test_shift_lists_a_shift_not_held_and_a_handover_that_changes_nothing(client
     assert post(client, "/shifts/SFT-3103/handovers", body)["draft"]["version"] == 1
     assert get(client, "/holds") == before
     post(client, "/shifts/SFT-3103/handovers", {**body, "proposal": "send maintenance"}, 422)
+
+
+# ---------------------------------------------------------------- The same cases on other dates
+
+@pytest.mark.parametrize("day", [f"2026-12-{n}" for n in range(21, 28)])
+def test_the_four_weeks_hold_their_cases_on_every_day_of_the_week(client, day):
+    held = [week(client, w) for w in ("2026-W45", "2026-W46", "2026-W47", "2026-W48")]
+    with client_on(day) as c:
+        there = [week(c, w) for w in c.app.state.ctx.store.data["mes_downtime_weeks"]]
+        own = next(x for x in get(c, "/stoppages")["items"] if x["id"] == "STP-7141")
+    assert own["started_at"] == f"{day}T01:00"
+    assert [w["proposal_the_rules_give"] for w in there] == [w["proposal_the_rules_give"] for w in held]
+    assert [[(r["item"], r["facts"]) for r in w["check_rows"]] for w in there] == \
+        [[(r["item"], r["facts"]) for r in w["check_rows"]] for w in held]
+
+
+@pytest.mark.parametrize("day", ["2027-01-01", "2026-12-15", "2026-12-31", "2027-02-28", "2027-05-31"])
+def test_the_four_months_hold_their_cases_on_other_dates(client, day):
+    held = [month(client, m) for m in ("2026-08", "2026-09", "2026-10", "2026-11")]
+    with client_on(day) as c:
+        there = [month(c, m) for m in c.app.state.ctx.store.data["mes_scrap_months"]]
+        assert all(x["recorded_on"] <= day for x in get(c, "/scrap-entries")["items"])
+    assert [m["proposal_the_rules_give"] for m in there] == [m["proposal_the_rules_give"] for m in held]
+    assert [[(r["item"], r["facts"]) for r in m["check_rows"]] for m in there] == \
+        [[(r["item"], r["facts"]) for r in m["check_rows"]] for m in held]

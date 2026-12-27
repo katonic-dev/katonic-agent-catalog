@@ -1,6 +1,8 @@
 """Seed of the office system (総務・文書): the company's document rules (文書作成規程) BSK-1 to BSK-8, the standard
 wordings (標準表現) HYG-1 to HYG-10, the register of documents issued (文書発信簿) HSB-, and the draft business documents
-(文書案) BSA- that departments hand to 総務部 to be checked before they go out.
+(文書案) BSA- that departments hand to 総務部 to be checked before they go out. The procedures (文書管理手続) BST-1 and
+BST-2 say who numbers a draft again and who enters it in the register. Each number replaced is kept in of_number_changes
+(文書番号の付し直しの記録, BNH-), empty at the start.
 
 A draft is held as submitted: its kind (社外文書, 社内文書 or 議事録), the department, who drafted it and when it was
 submitted, the document number, the date as written and the date registered, the addressee (its text, the kind of
@@ -29,6 +31,9 @@ SYSTEM = "office"
 
 OUTSIDE, INSIDE, MINUTES = "社外文書", "社内文書", "議事録"
 KINDS = (OUTSIDE, INSIDE, MINUTES)
+WAITING, REGISTERED = "チェック待ち", "登録済"  # the status of a draft
+OFFICE_DEPARTMENT = "MND-4"
+FIRST_NUMBER_CHANGE, FIRST_REGISTERED = 601, 310  # the first numbers of BNH-, and of HSB- for a draft that is registered
 
 # The parts each kind of document must show (BSK-1).
 PARTS = {
@@ -111,6 +116,21 @@ RULES = [
      "issues": list(ISSUES)},
 ]
 
+# ---------------------------------------------------------------- the procedures (文書管理手続)
+# Who numbers a draft again and who enters it in the register. The department a procedure names is in its data.
+PROCEDURES = [
+    {"id": "BST-1", "title": "文書番号の付し直し",
+     "text": "文書番号に誤りまたは重複がある社外文書および社内文書の文書案には、総務部の者が、理由を付して番号を付し直す。新しい番号は、"
+             "発信部署と文書の日付が属する年度について、文書発信簿の最後の番号の次とする。文書発信簿の番号と重複がある場合は"
+             "総務部長が行う。前の番号は記録に残す。文書発信簿に登録した文書の番号は付し直さない。",
+     "department": OFFICE_DEPARTMENT},
+    {"id": "BST-2", "title": "文書発信簿への登録",
+     "text": "文書発信簿への登録は、BSK-1 から BSK-7 に適合した社外文書および社内文書について、総務部の者が、保存済みの文書チェック"
+             "結果を示して一度だけ行う。示した版またはそれより後の版の結果に文面の確認が必要な指摘があるときは、どのように"
+             "確認したかを記録する。登録は発信を意味しない。",
+     "department": OFFICE_DEPARTMENT},
+]
+
 # id, the kind of fault, the kinds of document it is for, the pairs (as drafted, as the company writes it)
 PHRASES = [
     ("HYG-1", "くだけた承諾の返事", KINDS,
@@ -145,7 +165,8 @@ def _phrase(row) -> dict:
 
 
 # ---------------------------------------------------------------- the register of documents issued (文書発信簿)
-# id, department, running number, kind, subject, days since dated
+# id, department, running number, kind, subject, days since dated. The register runs per department and fiscal year, and a
+# draft of the department takes the next number: an entry is dated no earlier than the 1 April its fiscal year starts on.
 ISSUED = [
     ("HSB-301", "MND-4", 22, INSIDE, "社内報の配布方法の変更について", 41),
     ("HSB-302", "MND-4", 23, OUTSIDE, "本社来客用駐車場の利用案内", 12),
@@ -164,9 +185,11 @@ def number_of(department: str, year: int, n: int) -> str:
     return f"{CODES[department]}発第{year}-{n:03d}号"
 
 
-def issued_record(today: date, row) -> dict:
+def issued_record(today: date, row, held: list) -> dict:
+    """An entry of the register, dated in the fiscal year of the numbered drafts its department has handed in."""
     ident, dep, n, kind, subject, days = row
-    dated = d_ago(today, days)
+    year = next(fiscal_year(d["dated"]) for d in held if d["department_id"] == dep and d["number"])
+    dated = max(d_ago(today, days), date(year, 4, 1).isoformat())
     return {"id": ident, "number": number_of(dep, fiscal_year(dated), n), "kind": kind, "department_id": dep,
             "subject": subject, "dated": dated}
 
@@ -188,7 +211,7 @@ def _draft(today, ident, kind, dep, prepared_by, days_submitted, clock, days_dat
     dated = d_ago(today, days_dated)
     return {
         "id": ident, "kind": kind, "department_id": dep, "prepared_by": prepared_by,
-        "submitted_at": at(today, days_submitted, clock), "status": "チェック待ち",
+        "submitted_at": at(today, days_submitted, clock), "status": WAITING,
         "number": number_of(dep, fiscal_year(dated), n) if n else None,
         "dated_as_written": written(dated) if written else jp_date(dated), "dated": dated,
         "addressee": addressee, "sender": sender, "sender_line": sender_line, "confirmer": confirmer,
@@ -330,16 +353,19 @@ def drafts(today: date) -> list:
 
 
 def build(today: date) -> dict:
+    held = drafts(today)
     return {
         "of_rules": {r["id"]: copy.deepcopy(r) for r in RULES},
+        "of_procedures": {r["id"]: copy.deepcopy(r) for r in PROCEDURES},
         "of_phrases": {row[0]: _phrase(row) for row in PHRASES},
-        "of_issued": {row[0]: issued_record(today, row) for row in ISSUED},
-        "of_documents": {d["id"]: d for d in drafts(today)},
+        "of_issued": {row[0]: issued_record(today, row, held) for row in ISSUED},
+        "of_documents": {d["id"]: d for d in held},
+        "of_number_changes": {},
     }
 
 
 def counts(d: dict) -> dict:
-    return {"チェック待ちの文書案": sum(1 for x in d.get("of_documents", {}).values() if x.get("status") == "チェック待ち")}
+    return {"チェック待ちの文書案": sum(1 for x in d.get("of_documents", {}).values() if x.get("status") == WAITING)}
 
 
 # ---------------------------------------------------------------- arrivals

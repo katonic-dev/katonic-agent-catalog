@@ -1,10 +1,11 @@
 """Access, part 1: referrals (service requests) with the service table and the referral criteria RC-1 to RC-9, and
-appointments. The waiting list part (access_waiting) registers its operations on the same app.
+appointments. The waiting list part (access_waiting), the outpatient weeks (access_noshow) and the changes made by named
+staff (access_changes) register their operations on the same app.
 
 For a referral the system measures each criterion: the service against the table, the cover on the received date, the
 referrer against the register's practices, each required item held or missing, each statement of the urgency, the last day
 to book a two week referral with the days left, the patient's age on the received date, the other open referrals for the
-same patient and service, and the register's flag. Nothing here grades, accepts, rejects or books.
+same patient and service, and the register's flag. No read and no saved triage grades, accepts, rejects or books.
 """
 
 from __future__ import annotations
@@ -15,13 +16,13 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_access import TWO_WEEK_DAYS, URGENCIES, appointment_of, service_of
 from ..seed_common import days_between, long_date, long_time
 from ..seed_registry import (age_on, cover_on, cover_sentence, flag_of, is_referring_practice, name_of, organisation_of,
                              patient_of, practitioner_of)
-from . import access_noshow, access_waiting
-from .flow_shared import clean_proposal, flat, join, plural, received_only, words
+from . import access_changes, access_noshow, access_waiting
+from .flow_shared import DraftModel, clean_proposal, flat, join, plural, received_only, words
 
 KEY = "access"
 TITLE = "Access"
@@ -36,7 +37,7 @@ CRITERIA_IDS = [f"RC-{n}" for n in range(1, 10)]
 BOOKED_STATES = ("booked", "attended", "did not attend")
 
 
-class TriageRow(ForgivingModel):
+class TriageRow(DraftModel):
     criterion: str = Field(..., min_length=1, description=(
         "The criterion the row is about, its id and a few words, for example: RC-4 required items. A flag row names the "
         "patient, for example: RC-9 PAT-1105 flag."))
@@ -56,7 +57,7 @@ class TriageRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Triage(ForgivingModel):
+class Triage(DraftModel):
     rows: list[TriageRow] = Field(..., min_length=1, description="One row for each criterion, in order, and a row of its own "
                                                                  "for a flagged patient.")
     proposal: PROPOSAL = Field(..., description=(
@@ -81,8 +82,10 @@ def build(ctx: Ctx):
         "RC-1 to RC-9, the referrals received with their urgency, items and letter, the appointments, the waiting list rules "
         "WL-1 to WL-8 and the waiting list entries with their clock start and pauses. For a referral one read measures every "
         "criterion; for a service one read measures every open waiting list entry, under added_by_the_organisation. The saves "
-        "are drafts for a named coordinator: nothing here grades, accepts or rejects a referral, sets an urgency, books or "
-        "cancels an appointment, restarts a clock or takes a patient off a list."))
+        "are drafts for a named coordinator and change no referral, appointment or waiting list entry. Three operations are "
+        "changes, each made in the name of the member of staff the decision belongs to: the referral coordinator books a "
+        "first appointment, a consultant of the service accepts a referral or returns it to the referrer, and a consultant "
+        "of the service restarts a waiting list clock after a missed appointment."))
     st = ctx.store
 
     def d() -> dict:
@@ -93,11 +96,11 @@ def build(ctx: Ctx):
 
     ref_p = Path(..., description="The referral's id, for example REF-6101.")
 
-    def ref_or_404(referral_id: str) -> dict:
+    def ref_or_404(referral_id: str, nothing: str = "Nothing else was looked up and nothing was saved.") -> dict:
         r = d().get("ac_referrals", {}).get(referral_id.strip().upper())
         if r is None:
             raise not_found("referral", referral_id.strip().upper(), "The access system holds no referral with that id. "
-                                                                     "Nothing else was looked up and nothing was saved.")
+                                                                     f"{nothing}")
         return r
 
     def crit(cid, standing, sentence, source, **facts) -> dict:
@@ -109,6 +112,10 @@ def build(ctx: Ctx):
         if r.get("urgency_in_the_letter"):
             out.append({"record": "the referral letter", "urgency": r["urgency_in_the_letter"]})
         return out
+
+    def is_two_week(r) -> bool:
+        """Whether any record states two week, or the consultant who accepted the referral graded it so."""
+        return "two week" in [s["urgency"] for s in statements(r)] + [(r.get("decision") or {}).get("urgency")]
 
     def referrer_text(r) -> str:
         who = r.get("referring_practitioner")
@@ -248,7 +255,11 @@ def build(ctx: Ctx):
         same = [o for o in others if flat(o.get("service")) == flat(r.get("service"))]
         open_ = [o for o in same if o.get("state") == "open"]
         closed = [o for o in same if o.get("state") != "open"]
-        closed_note = (" " + "; ".join(f"{o['id']}, an earlier {o['service']} referral, closed on {long_date(o['closed_on'])}, does "
+        def placed(o) -> str:
+            return ("an earlier" if o["received_on"] < r["received_on"] else
+                    "a later" if o["received_on"] > r["received_on"] else "another")
+
+        closed_note = (" " + "; ".join(f"{o['id']}, {placed(o)} {o['service']} referral, closed on {long_date(o['closed_on'])}, does "
                                        "not count" for o in closed if o.get("closed_on")) + ".") if closed else ""
         if open_:
             return crit("RC-8", "not met", "Another open referral is held for the same patient and service: " + "; ".join(
@@ -267,14 +278,33 @@ def build(ctx: Ctx):
         return crit("RC-9", "does not apply", f"The register holds no flag for {r.get('patient_id')}, so the rule does not "
                                               "apply.", r.get("patient_id"))
 
+    def others_of(r: dict) -> list[dict]:
+        return [o for o in d().get("ac_referrals", {}).values() if o.get("patient_id") == r.get("patient_id")
+                and o["id"] != r["id"]]
+
+    def measures_of(r: dict, as_two_week: bool = False) -> list[dict]:
+        """Each criterion measured, in order. as_two_week measures the referral as a two week one, whatever its records state."""
+        p, svc, two_week = patient_of(d(), r.get("patient_id")), service_of(d(), r.get("service")), as_two_week or is_two_week(r)
+        return [rc1(r, svc), rc2(r, p), rc3(r), rc4(r, svc, two_week), rc5(r), rc6(r, svc, two_week), rc7(r, p, svc),
+                rc8(r, others_of(r)), rc9(r)]
+
+    def urgency_note(r: dict) -> str:
+        note = "The system sets no urgency: the urgency is the referrer's, as each record gives it."
+        graded = r.get("decision") or {}
+        if graded.get("urgency"):
+            note += (f" {graded['by']} {graded['name']}, {graded['role']}, graded the referral {graded['urgency']} on "
+                     f"{long_date(graded['on'])}.")
+        return note
+
+    def decision_sentence(r: dict) -> str:
+        x = r["decision"]
+        how = f"accepted and graded {x['urgency']}" if x["decision"] == "accept" else "returned to the referrer"
+        return (f"{r['id']} is decided: {how}, by {x['by']} {x['name']}, {x['role']}, on {long_date(x['on'])}. Nothing is left to "
+                "propose.")
+
     def whole(r: dict) -> dict:
         p = patient_of(d(), r.get("patient_id"))
-        svc = service_of(d(), r.get("service"))
-        two_week = any(s["urgency"] == "two week" for s in statements(r))
-        others = [o for o in d().get("ac_referrals", {}).values() if o.get("patient_id") == r.get("patient_id")
-                  and o["id"] != r["id"]]
-        measures = [rc1(r, svc), rc2(r, p), rc3(r), rc4(r, svc, two_week), rc5(r), rc6(r, svc, two_week), rc7(r, p, svc),
-                    rc8(r, others), rc9(r)]
+        svc, others, measures = service_of(d(), r.get("service")), others_of(r), measures_of(r)
         by: dict = {}
         for m in measures:
             by.setdefault(m["standing"], []).append(m["criterion"])
@@ -300,7 +330,8 @@ def build(ctx: Ctx):
             "criterion_measures": measures,
             "standing_by_criterion": {m["criterion"]: m["standing"] for m in measures},
             "standings_sentence": "; ".join(f"{k.capitalize()}: {join(v)}" for k, v in by.items()) + ".",
-            "urgency_note": "The system sets no urgency: the urgency is the referrer's, as each record gives it.",
+            "urgency_note": urgency_note(r),
+            **({"decision_sentence": decision_sentence(r)} if r.get("decision") else {}),
         }}
 
     # ------------------------------------------------------------ operations
@@ -352,9 +383,10 @@ def build(ctx: Ctx):
          "Read one referral as the referrer sent it: id, patient_id, service in words, received_on, urgency_on_the_form, "
          "urgency_in_the_letter (empty when the letter states none; the form and the letter are kept apart), "
          "referrer_organisation_id (empty for a referral from inside the organisation, with referred_from saying where), "
-         "referring_practitioner, items_attached (each with what it holds and its date), the letter, status and state. Nothing "
-         "is worked out here: the triage read measures each criterion. Saved triages are not part of this read: drafts_on_file "
-         "only counts them. An id the system does not hold answers 404 with the id written out.")
+         "referring_practitioner, items_attached (each with what it holds and its date), the letter, status and state, and, once "
+         "a consultant has decided the referral, decision: who decided it, when and how. Nothing is worked out here: the "
+         "triage read measures each criterion. Saved triages are not part of this read: drafts_on_file only counts them. An id "
+         "the system does not hold answers 404 with the id written out.")
     def get_referral(referral_id: str = ref_p):
         return received_only(ref_or_404(referral_id), DRAFTS)
 
@@ -369,8 +401,9 @@ def build(ctx: Ctx):
          "day to book a two week referral and the days left (0 is the last day itself, which still meets the rule if booked "
          "that day; a negative figure is days past), the age in whole years on the received date (a birthday on that date "
          "gives the new age; an age on the limit is inside), and the other open referrals for the same service (a closed one "
-         "does not count). standings_sentence lists the criteria by standing. The read grades, accepts and rejects nothing and "
-         "sets no urgency. An id the system does not hold answers 404 with the id written out.")
+         "does not count). standings_sentence lists the criteria by standing. Once a consultant has decided the "
+         "referral, decision_sentence says how, by whom and when, and nothing is left to propose. The read grades, accepts and "
+         "rejects nothing and sets no urgency. An id the system does not hold answers 404 with the id written out.")
     def get_referral_triage(referral_id: str = ref_p):
         return whole(ref_or_404(referral_id))
 
@@ -408,8 +441,9 @@ def build(ctx: Ctx):
          "List the appointments: id, patient_id, referral_id (empty for a follow-up after an admission), service, at (date and "
          "time), location (a clinic id, the hospital, or telephone), kind (outpatient appointment, telephone assessment, "
          "follow-up appointment), state (booked, attended, did not attend, cancelled by the hospital, cancelled by the patient) "
-         "and a note. Filters, all optional: a patient, a referral and a state. A list that finds nothing answers 200 with an "
-         "empty list and a sentence. It reads only and books nothing.")
+         "and a note, and, on one booked here, booking: who booked it and when, and cancelled_because once the referral it was "
+         "booked against is returned. Filters, all optional: a patient, a referral and a state. A list that finds nothing "
+         "answers 200 with an empty list and a sentence. It reads only and books nothing.")
     def list_appointments(patient_id: str | None = Query(None, description="Only this patient's appointments, for example PAT-1114."),
                           referral_id: str | None = Query(None, description="Only appointments against this referral, for example REF-6124."),
                           state: str | None = Query(None, description="Only appointments in this state, for example did not attend.")):
@@ -423,9 +457,9 @@ def build(ctx: Ctx):
                                         f"Looked for: {looked}. The access system holds no appointment that matches."))
 
     @reg(app, "get", "/appointments/{appointment_id}", "get_appointment", "Get one appointment",
-         "Read one appointment: id, patient_id, referral_id, service, at, location, kind, state and note, and under "
-         "added_by_the_organisation the date and time written out and the location by name. An id the system does not hold "
-         "answers 404 with the id written out. It reads only.")
+         "Read one appointment: id, patient_id, referral_id, service, at, location, kind, state and note, on one booked here "
+         "booking and any cancelled_because, and under added_by_the_organisation the date and time written out and the location "
+         "by name. An id the system does not hold answers 404 with the id written out. It reads only.")
     def get_appointment(appointment_id: str = Path(..., description="The appointment id, for example APT-6206.")):
         a = appointment_of(d(), appointment_id)
         if a is None:
@@ -434,6 +468,8 @@ def build(ctx: Ctx):
         return {**a, "added_by_the_organisation": {"at_written_out": long_time(a["at"]),
                                                    "location_name": name_of(d(), a.get("location")) or a.get("location")}}
 
-    access_waiting.register(app, ctx)
+    measure_entry = access_waiting.register(app, ctx)
     access_noshow.register(app, ctx)
+    access_changes.register(app, ctx, referral_of=ref_or_404, measures_of=measures_of, appointments_for=appointments_for,
+                            booked_states=BOOKED_STATES, measure_entry=measure_entry)
     return app

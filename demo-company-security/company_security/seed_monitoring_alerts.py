@@ -1,5 +1,5 @@
-"""Seed of the alert queue and the event log of security monitoring: the alerts SEA-7201 to SEA-7256 the detection rules
-raised, and the sign-in, process and network events SEVT-7301 to SEVT-7359 the log sources recorded.
+"""Seed of the alert queue and the event log of security monitoring: the alerts SEA-7201 to SEA-7267 the detection rules
+raised, and the sign-in, process and network events SEVT-7301 to SEVT-7363 the log sources recorded.
 
 An alert is raised by one detection rule, at a minute, on a host, for an account or both. It carries the technique of
 its rule, or none where the rule has no tag. An event is one line of a log source: a sign-in, a process or a network
@@ -62,6 +62,18 @@ ALERTS = [
      "Remote desktop from IT-WS-02 to HR-LT-03, from one workstation to another.", "new"),
     ("SEA-7256", 0, "06:48", "SEDR-15", "PRN-01", None,
      "The security agent service stopped on PRN-01.", "new"),
+    # the alerts settle_alert is tried on, and the two alerts of the cases SEC-6205 and SEC-6206
+    ("SEA-7261", 5, "01:24", "SEDR-28", "FR-BK-01", "svc-frbackup",
+     "An archive of the whole share WH-DATA was made on FR-BK-01.", "new"),
+    ("SEA-7262", 4, "22:15", "SEDR-27", "FR-WS-03", "EMP-3019",
+     "Remote desktop from IT-WS-02 to FR-WS-03, from one workstation to another.", "new"),
+    ("SEA-7263", 2, "21:15", "SEDR-27", "FR-WS-03", "EMP-3019",
+     "Remote desktop from IT-WS-02 to FR-WS-03, from one workstation to another.", "new"),
+    ("SEA-7264", 3, "19:20", "SEDR-16", "FR-WS-03", None,
+     "A new scheduled task on FR-WS-03 runs a program from a temporary folder.", "new"),
+    ("SEA-7266", 6, "16:05", "SEDR-32", "DC-01", None, "The event log of DC-01 was cleared.", "in a case"),
+    ("SEA-7267", 6, "10:12", "SEDR-34", "QA-LT-02", None,
+     "The antivirus found a known tool in a download folder of QA-LT-02.", "in a case"),
 ]
 
 # event, days ago, minute, kind, host, account, log source, what the log holds
@@ -119,6 +131,12 @@ EVENTS_LOGGED = [
      "Remote support session from IT-WS-02 to HR-LT-03 for service desk ticket SDT-5120."),
     ("SEVT-7358", 0, "06:47", "process", "PRN-01", None, "SELS-1",
      "The security agent on PRN-01 stopped, and the printer's power was off."),
+    ("SEVT-7361", 5, "01:00", "process", "FR-BK-01", "svc-frbackup", "SELS-1",
+     "The nightly backup job of FR-BK-01 started as scheduled."),
+    ("SEVT-7362", 4, "22:10", "sign-in", "FR-WS-03", "EMP-3019", "SELS-2",
+     "Remote support session from IT-WS-02 to FR-WS-03 in the service desk's planned maintenance change."),
+    ("SEVT-7363", 2, "21:10", "sign-in", "FR-WS-03", "EMP-3019", "SELS-2",
+     "Remote support session from IT-WS-02 to FR-WS-03 in the service desk's planned maintenance change."),
 ]
 
 

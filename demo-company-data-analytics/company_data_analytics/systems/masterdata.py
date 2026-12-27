@@ -20,10 +20,11 @@ LINE = (
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The master data hub of the simulated company. It holds the master data entities, each with its "
-        "steward. Beside them it holds the records each agent reads, under added_by_the_company with every "
-        "rule measured. The saves are drafts for a named person: nothing here merges, splits or changes a "
-        "record or a code list."))
+        "The master data hub of the simulated company. It holds the master data entities, each with its steward. "
+        "Beside them it holds the records each agent reads, under added_by_the_company with every rule measured. "
+        "The saves are drafts for a named person. A pair of records is merged and a new version of a code list "
+        "taken only by an operation marked (change), in the name of a member of staff: "
+        "get_masterdata_authority_rules says who decides. No operation splits or deletes a record."))
     st = ctx.store
 
     def d() -> dict:

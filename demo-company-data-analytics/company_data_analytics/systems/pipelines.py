@@ -20,10 +20,12 @@ LINE = (
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The pipelines and data quality system of the simulated company. It holds the pipelines, each with "
-        "its schedule and owner. Beside them it holds the records each agent reads, under "
-        "added_by_the_company with every rule measured. The saves are drafts for a named person: nothing here "
-        "reruns or redeploys a pipeline, merges code, switches a check on or changes data."))
+        "The pipelines and data quality system of the simulated company. It holds the pipelines, each with its "
+        "schedule and owner. Beside them it holds the records each agent reads, under added_by_the_company with "
+        "every rule measured. The saves are drafts for a named person. A schema change is approved, a change "
+        "notice sent, a check switched on and a quality incident closed only by an operation marked (change), in "
+        "the name of a member of staff: get_pipelines_authority_rules says who decides. No operation reruns or "
+        "redeploys a pipeline, merges code or sends a real message."))
     st = ctx.store
 
     def d() -> dict:

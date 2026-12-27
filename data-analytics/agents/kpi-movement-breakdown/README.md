@@ -46,7 +46,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated company's data and analytics systems at their starting data, started with `COMPANY_TODAY=2026-11-30`:
 
-- `DTKM-201`: Net revenue up 3.6% from one month to the next, most of it North, with South down. Proposal: for the analyst, write the explanation, naming the members that moved against the total.
+- `DTKM-201`: Net revenue up 2.8% from one month to the next, most of it North, with South down. Proposal: for the analyst, write the explanation, naming the members that moved against the total.
 - `DTKM-202`: Orders down 2.3%, all of it online, with trade and the West up. Proposal: for the analyst, write the explanation, naming the members that moved against the total.
 - `DTKM-203`: Net revenue all but unchanged between two months: flat, and not broken down. Proposal: for the analyst, the change is flat: say so, and break down no share of it.
 - `DTKM-204`: Orders up exactly 0.5%: a movement, spread across the regions. Proposal: for the analyst, write the explanation, starting from the member that carries most of the change.

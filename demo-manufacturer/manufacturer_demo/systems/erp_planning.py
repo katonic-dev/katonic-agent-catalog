@@ -4,8 +4,9 @@ erp.build.
 
 For a planning group the system works out, from its open production orders, their bills of materials, the stock and the
 open purchase orders, one row for each component the orders in the outlook need, each with a standing in the words of
-the marks (covered, covered by a purchase order, short, cannot tell), and the proposal the rules give. Nothing here
-reschedules an order or expedites a purchase.
+the marks (covered, covered by a purchase order, short, cannot tell), and the proposal the rules give. The
+components reserved for a released order in the outlook are part of what it needs; those reserved for any other order are
+not available. Nothing here reschedules an order or expedites a purchase.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from ..common import Ctx, listing, reg
 from ..seed_common import add_working_days, long_date
 from ..seed_erp import name_of, who
 from .checks import draft_models, figure, join, measure, plural, register_check
+from .erp_reservations import reserved_for
 
 WINDOW_DAYS = 10
 OPEN = ("planned", "released")
@@ -58,11 +60,12 @@ def outlook_of(d: dict, g: dict, today: str) -> dict:
                                 f"{label}: {figure(total)} {unit} needed ({by_order}); the ERP holds no stock record for it, so "
                                 "whether it is covered cannot be told.", cid, needed=total, available=None, held_up=[]))
             continue
-        available = s["on_hand"] - s["allocated"]
+        reserved, reserved_words = reserved_for(d, cid, {o["id"] for o in orders})  # these orders count as need above
+        available = s["on_hand"] - s["allocated"] - reserved
         pos = sorted((p for p in d.get("erp_purchase_orders", {}).values() if p["item_id"] == cid and p["status"] == "open"),
                      key=lambda p: (p["due"], p["id"]))
         head = (f"{label}: {figure(total)} {unit} needed ({by_order}); {figure(s['on_hand'])} on hand, "
-                f"{figure(s['allocated'])} allocated, {figure(available)} available")
+                f"{figure(s['allocated'])} allocated{reserved_words}, {figure(available)} available")
         cumulative, held, used_po = 0, [], False
         for o, q in wanted:
             cumulative += q

@@ -7,7 +7,7 @@ it falls within 60 days of the review (exactly 60 included, and the day of the r
 otherwise. A qualification with no date recorded cannot be told. The rows come in the order of the crew member's
 qualifications.
 
-Nothing here removes a crew member from a duty, changes a roster or judges fitness. Every save is a draft.
+Nothing in this file removes a crew member from a duty, changes a roster or judges fitness. Every save is a draft.
 """
 
 from __future__ import annotations
@@ -45,8 +45,9 @@ def measure(d: dict, m: dict, item: str, today: str) -> dict:
                    f"{m['id']} {item}", days_left=None, duties_after=None)
     left = days_between(today, rec["valid_to"])
     after = sorted(x["day"] for x in d.get("cr_planned_duties", []) if x["crew_id"] == m["id"] and x["day"] > rec["valid_to"])
-    duties = (f" {plural(len(after), 'planned duty', 'planned duties')} on the draft rosters after that day, the first on "
-              f"{long_date(after[0])}." if after else " No planned duty on the draft rosters falls after that day.")
+    rosters = "the rosters" if any(m["published"] for m in d.get("cr_rosters", {}).values()) else "the draft rosters"
+    duties = (f" {plural(len(after), 'planned duty', 'planned duties')} on {rosters} after that day, the first on "
+              f"{long_date(after[0])}." if after else f" No planned duty on {rosters} falls after that day.")
     head = f"{name}: valid to {long_date(rec['valid_to'])}"
     if left < 0:
         return row(name, "lapsed", f"{head}, lapsed {plural(-left, 'day')} ago.{duties}", f"{m['id']} {item}",
@@ -72,7 +73,7 @@ def whole(d: dict, f: dict, today: str) -> dict:
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
         "standings_sentence": tally(rows),
-        "note": "The system removes no one from a duty, changes no roster and judges no fitness: the crew training manager decides."}}
+        "note": "This read removes no one from a duty, changes no roster and judges no fitness: the crew training manager decides."}}
 
 
 def register(app, ctx: Ctx) -> None:
@@ -94,10 +95,11 @@ def register(app, ctx: Ctx) -> None:
          "Read one crew member for the qualification expiry list, in one call. First the crew member. Then, under "
          "added_by_the_system: a headline, the window of 60 days, and rows: one for each of the crew member's "
          "qualifications, each with a standing (current, lapses in 60 days, lapsed, cannot tell), a sentence with the "
-         "date it is valid to, the days left and the planned duties of the draft rosters after that day, the "
-         "qualification as its source, and the facts. Exactly 60 days left is within the window. A qualification with no "
-         "date recorded cannot be told. standing_by_item gives the standing of each. The read changes nothing. An id the "
-         "system does not hold answers 404 with the id written out.")
+         "date it is valid to, the days left and the planned duties after that day on the rosters crew "
+         "planning has prepared, a published one among them, the qualification as its source, and the facts. Exactly "
+         "60 days left is within the window. A qualification with no date recorded cannot be told. standing_by_item "
+         "gives the standing of each. The read changes nothing. An id the system does not hold answers 404 with the "
+         "id written out.")
     def get_qualification_expiry_list(crew_id: str = Path(..., description="The crew member's id, for example CRM-2101.")):
         return whole(d(), file_or_404(d(), crew_id), st.settings.airline_today.isoformat())
 

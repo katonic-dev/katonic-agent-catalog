@@ -9,15 +9,12 @@ or not, and its words in that entry or not. It works out whether the update was 
 one. Nothing here sends an update, changes the incident or writes to anyone.
 """
 
-import ast
-import json
-
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, long_time, minutes_between
 from ..seed_servicedesk_majorupdates import SET, UPDATE_MINUTES
-from .servicedesk_triage import _text
+from .servicedesk_picks import LONGEST_QUOTE, _text, not_shown, picks_of
 from .shared import draft_operations, measure, plural, received_only, worked
 
 MARKS = ("proposed", "check the words", "not a choice", "none fits", "met", "missed")
@@ -28,7 +25,6 @@ PROPOSALS = ("for the major incident manager, a pick is missing or not one of th
              "for the major incident manager, check the update and send it to the people affected")
 DRAFTS = {"update_drafts": "major_incident_updates"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("status", "impact", "step", "workaround")
 RULE_OF = {"status": ("IT-MU-1", "Where it stands", "where things stand"),
            "impact": ("IT-MU-2", "Who is affected", "who is affected"),
@@ -63,22 +59,6 @@ def install(app, ctx: Ctx):
         return {"major_incident": r["id"], "title": r["title"], "description": r["description"],
                 "items": [{"item": i, "ask": ASKS[i], "choices": entries} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(r: dict, item: str, picks: list) -> dict:
         rule, title, words = RULE_OF[item]
         entries = {e["entry"]: e for e in r["call_log"]}
@@ -98,10 +78,11 @@ def install(app, ctx: Ctx):
             return measure(rule, title, "not a choice", f'The answer picks "{raw[:60]}", which is not one of the '
                                                         f"{count} of {r['id']}.", r["id"])
         when = long_time(entry["at"])
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in _text(entry["text"]):
+        fault = not_shown(quote, entry["text"], "that entry does not hold those words")
+        if fault:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the entry"
             return measure(rule, title, "check the words", f"The answer picks {entry['entry']} of {when}, {said}, and "
-                                                           "that entry does not hold those words.",
+                                                           f"{fault}.",
                            f"{r['id']} {entry['entry']}")
         return measure(rule, title, "proposed", f'{entry["entry"]} of {when}: "{quote}".',
                        f"{r['id']} {entry['entry']}", entry=entry["entry"], quote=quote)
@@ -118,7 +99,7 @@ def install(app, ctx: Ctx):
                        f"after it, {plural(used - UPDATE_MINUTES, 'minute')} past the hour.", r["id"], minutes=used)
 
     def whole(r: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows = [pick_measure(r, item, picks) for item in ITEMS] + [hour_measure(r)]
         facts = [("major incident", r["title"]), ("declared", long_time(r["declared_at"])),
                  ("last update", long_time(r["last_update_at"])),
@@ -161,7 +142,8 @@ def install(app, ctx: Ctx):
          "with (major incident, declared, last update, this update asked for, log entries since the last update); and "
          "measures, one for each update rule IT-MU-1 to IT-MU-5 in order, each with a standing in the words of the "
          "marks (proposed, check the words, not a choice, none fits, met, missed), a sentence, a source and the facts. "
-         "A pick is proposed only when it is one of the incident's log entries and its words stand in that entry. The "
+         "A pick is proposed only when it is one of the incident's log entries and its words stand in that entry, as whole words with "
+         "three letters or figures or more. The "
          "hour is counted from when the last update went out to when this one was asked for. The read changes "
          "nothing. An answer that is not one JSON object with a list of picks answers 422. An id the system does not "
          "hold answers 404 with the id written out.")

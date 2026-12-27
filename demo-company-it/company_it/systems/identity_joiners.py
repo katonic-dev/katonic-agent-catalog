@@ -74,8 +74,11 @@ def install(app, ctx: Ctx):
         p = d()["as_software"][pid]
         return p["seats_bought"] - len([s for s in seats(d()) if s["product_id"] == pid])
 
-    def set_aside_elsewhere(r: dict) -> dict:
-        return {dv: other["id"] for other in d().get("id_joiner_requests", {}).values() if other["id"] != r["id"]
+    def set_aside_on_others(r: dict, same_starter: bool) -> dict:
+        """The devices set aside on the other joiner requests, each with its request: those of the same starter, or those
+        of anyone else. A device set aside on another request of the starter is not set aside for anyone else."""
+        return {dv: other["id"] for other in d().get("id_joiner_requests", {}).values()
+                if other["id"] != r["id"] and (other["employee_id"] == r["employee_id"]) == same_starter
                 for dv in other.get("devices_set_aside", [])}
 
     def jn1(r, emp):
@@ -139,15 +142,19 @@ def install(app, ctx: Ctx):
     def jn4(r, emp):
         models = d()["as_models"]
         stock = sorted((x for x in devices(d()) if x.get("status") == "in stock"), key=lambda x: x["id"])
-        elsewhere = set_aside_elsewhere(r)
+        elsewhere, earlier = set_aside_on_others(r, False), set_aside_on_others(r, True)
         mine = [x for x in stock if x["id"] in r.get("devices_set_aside", [])]
         issued, lacking = [], []
         for model in models_for(emp):
             here = next((x for x in mine if x["model_id"] == model), None)
+            theirs = next((x for x in stock if x["model_id"] == model and x["id"] in earlier), None)
             free = next((x for x in stock if x["model_id"] == model and x["id"] not in elsewhere
                          and x["id"] not in r.get("devices_set_aside", [])), None)
             if here:
                 issued.append(f"{here['id']} {models[model]['name']} ({model}), set aside")
+            elif theirs:
+                issued.append(f"{theirs['id']} {models[model]['name']} ({model}), set aside for the starter on "
+                              f"{earlier[theirs['id']]}")
             elif free:
                 issued.append(f"{free['id']} {models[model]['name']} ({model}), free in stock")
             else:
@@ -219,8 +226,9 @@ def install(app, ctx: Ctx):
          "date, department and role profile, hiring manager, account, groups to give, software to give, extras asked, "
          "earlier account, status); the starter, the role profile and the account; and measures, one for each rule with a "
          "standing in the words of the marks (met, not met, missing, rules silent, does not apply), a sentence, a source "
-         "and the facts. An account made exactly 5 working days before the start date keeps to the rule. The read makes "
-         "nothing. An id the system does not hold answers 404 with the id written out.")
+         "and the facts. An account made exactly 5 working days before the start date keeps to the rule. A device set aside "
+         "on another request of the same starter is theirs to issue, and the sentence of IT-JN-4 names that request. The "
+         "read makes nothing. An id the system does not hold answers 404 with the id written out.")
     def get_joiner_request_review(joiner_request_id: str = rid_p):
         return whole(request_or_404(joiner_request_id))
 

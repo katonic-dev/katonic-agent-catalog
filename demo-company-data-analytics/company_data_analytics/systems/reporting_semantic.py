@@ -143,7 +143,8 @@ def install(app, ctx: Ctx):
         return whole(request_or_404(semantic_request_id))
 
     draft_operations(app, st, path="/semantic-requests/{semantic_request_id}/semantic-models",
-                     id_name="semantic_request_id", id_example="DTSM-701", record_or_404=request_or_404,
+                     id_name="semantic_request_id", id_example="DTSM-701",
+                     record_or_404=request_or_404, review_of=whole,
                      field="semantic_drafts", label="semantic_models", what="semantic model draft",
                      list_op="list_semantic_models", save_op="save_semantic_model", for_whom="analytics engineer",
                      marks=MARKS, proposals=PROPOSALS, item_words="a join, measure or dimension",

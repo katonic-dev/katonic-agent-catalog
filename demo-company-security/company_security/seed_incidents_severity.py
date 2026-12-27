@@ -30,6 +30,10 @@ FACTS = [
     ("SEIF-7102", "SEIN-7102", False, 0, [], 2, 1, 0, None, False, (1, "03:20")),
     ("SEIF-7103", "SEIN-7103", False, 0, [], 0, 0, 0, 0, True, (12, "16:35")),
     ("SEIF-7104", "SEIN-7104", False, 0, ["cloud storage"], 1, 1, 100, 100, False, (0, "07:15")),
+    ("SEIF-7105", "SEIN-7105", False, 0, [], 1, 0, 0, 0, False, (3, "20:10")),
+    ("SEIF-7106", "SEIN-7106", False, 0, ["customer service"], 1, 1, 100, 100, False, (8, "12:00")),
+    ("SEIF-7107", "SEIN-7107", False, 0, ["service planning"], 1, 1, None, 40, False, (9, "12:10")),
+    ("SEIF-7108", "SEIN-7108", False, 0, [], 1, 0, 0, 0, False, (6, "12:40")),
 ]
 
 

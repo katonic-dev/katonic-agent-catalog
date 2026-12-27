@@ -132,3 +132,14 @@ def test_a_quote_that_is_not_in_its_record_is_refused_and_nothing_is_saved(clien
     entry = {"topic": "screening", "point": "x", "sources": ["WL-9020"],
              "quotes": [{"source_id": "WL-9020", "words": "Papers issued in Meridia give the name Teodor Brascu."}]}
     assert client.post("/onboarding/reviews/KYR-1004/profile-draft", headers=H, json=_draft(points=[entry])).status_code == 200
+
+
+def test_a_date_after_the_bank_date_is_said_to_be_after_it(client):
+    def figures(what, day):
+        return client.post("/onboarding/reviews/KYR-1001/figures", headers=H, json={"dates": [
+            {"document_id": "KYD-1001-01", "what": what, "date": day}]})
+
+    assert "3 days after the bank date 24 Nov 2026" in figures("document date", "2026-11-27").json()["dates"][0]["sentence"]
+    assert "issued on 25 Nov 2026, 1 day after the bank date" in figures("date of issue", "2026-11-25").json()["dates"][0]["sentence"]
+    born = figures("date of birth", "2027-01-01")
+    assert born.status_code == 422 and "is after the bank date 2026-11-24" in born.json()["detail"]

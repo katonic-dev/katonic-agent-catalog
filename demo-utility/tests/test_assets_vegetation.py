@@ -107,3 +107,16 @@ def test_a_cutting_list_that_does_not_fit_the_patrol_is_refused(client, bad):
 def test_every_case_is_on_the_scenarios_page():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert all(c in text for c in CASES)
+
+
+def test_a_cutting_list_names_a_rule_that_exists_and_keeps_the_ids_as_the_record_holds_them(client):
+    spans = ["SPN-1311", "SPN-1312", "SPN-1313", "SPN-1314"]
+    sent = body([x.lower() for x in spans])
+    for r in sent["rows"]:
+        r["rule"] = " vg-5 "
+    saved = post(client, "/vegetation-patrols/VGP-2101/cutting-lists", sent)["draft"]["rows"]
+    assert [r["span_id"] for r in saved] == spans and {r["rule"] for r in saved} == {"VG-5"}
+    sent["rows"][0]["rule"] = "VG-9"
+    detail = post(client, "/vegetation-patrols/VGP-2101/cutting-lists", sent, status=422)["detail"]
+    assert detail == "The cutting list names VG-9, which is not a vegetation rule. Use VG-1 to VG-6. Nothing was saved."
+    assert get(client, "/vegetation-patrols/VGP-2101/cutting-lists")["count"] == 1

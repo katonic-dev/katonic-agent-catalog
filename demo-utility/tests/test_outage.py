@@ -380,6 +380,29 @@ def test_sending_needs_a_named_duty_manager_and_a_saved_draft(client):
     assert get(client, "/outages/OUT-7001/notices")["notice_sets_sent"][0]["sent_by"] == "Ines Varga"
 
 
+@pytest.mark.parametrize("name", [" ", "\t", "\n", "\u00a0", "\u200b", " \u200b ", "-", "agent", " Agent "])
+def test_a_send_without_the_name_of_a_person_is_refused(client, name):
+    post(client, "/outages/OUT-7001/notices", notice_body())
+    detail = post(client, "/outages/OUT-7001/notices/send", {"sent_by": name}, 422)["detail"]
+    assert "duty manager" in detail and detail.endswith("Nothing was sent or changed.")
+    assert get(client, "/outages/OUT-7001/notices")["notice_sets_sent"] == []
+
+
+def test_the_name_on_a_send_is_stored_without_the_blanks_around_it(client):
+    post(client, "/outages/OUT-7001/notices", notice_body())
+    sent = post(client, "/outages/OUT-7001/notices/send", {"sent_by": " \u200bInes Varga\n"})
+    assert sent["sent"]["sent_by"] == "Ines Varga" and "recorded as sent by Ines Varga: 2 notices." in sent["message"]
+
+
+def test_a_set_that_holds_no_notice_is_not_sent(client):
+    post(client, "/outages/OUT-7003/notices", notice_body(
+        [{"who_is_told": "UP-4115 40 Orchard Gate", "how": "a call from the customer care team", "rule_id": "NR-6",
+          "mark": "no notice needed"}], "for the duty manager, no area notice is needed"))
+    detail = post(client, "/outages/OUT-7003/notices/send", {"sent_by": "Ines Varga"}, 409)["detail"]
+    assert detail == "Version 1 of the notices of OUT-7003 holds no notice to send. Nothing was sent or changed."
+    assert get(client, "/outages/OUT-7003/notices")["notice_sets_sent"] == []
+
+
 def test_no_draft_save_reaches_a_send(client):
     post(client, "/outages/OUT-7001/notices", notice_body())
     post(client, "/outages/OUT-7001/triages", triage_body())

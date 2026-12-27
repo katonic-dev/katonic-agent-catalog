@@ -169,7 +169,8 @@ def build_tariffs() -> dict:
 
 def build_rating_rules(cal: Cycle) -> dict:
     c0 = cal.close(0)
-    year_start = date(c0.year, 1, 1).isoformat()
+    # In force for all the usage the data holds: early in a year that usage reaches back into the year before.
+    year_start = date((c0 - timedelta(days=200)).year, 1, 1).isoformat()
     new_rate_from = date(c0.year, c0.month, 1)
     old_rate_from = date(c0.year - 1, c0.month, 1).isoformat()
     old_rate_to = (new_rate_from - timedelta(days=1)).isoformat()

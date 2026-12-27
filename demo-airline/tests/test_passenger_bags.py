@@ -39,6 +39,12 @@ def test_a_closed_file_is_not_listed(client):
     assert not any(k.startswith("DBF-8105") for k in standings(client, "STN-11"))
 
 
+def test_a_station_with_no_open_file_says_so(client):
+    for sid in ("STN-15", "STN-16"):
+        worked = read(client, sid)["added_by_the_system"]
+        assert worked["rows"] == [] and worked["standings_sentence"] == "No delayed bag file is open."
+
+
 def test_a_station_not_held_answers_404(client):
     assert read(client, "STN-99", 404)["detail"] == (
         "No station with id STN-99. The passenger system holds no bag service office at a station with that id. Nothing "

@@ -35,7 +35,6 @@ def install(app, ctx: Ctx):
             raise HTTPException(404, f"No attendance is held for {p}. The records system holds attendance for "
                                      f"{', '.join(sorted(d().get('rc_attendance_months', {})))} only. Nothing else was "
                                      "looked up and nothing was saved.")
-        mo.setdefault("id", p)
         return mo
 
     def one(period: str, row: dict) -> dict:

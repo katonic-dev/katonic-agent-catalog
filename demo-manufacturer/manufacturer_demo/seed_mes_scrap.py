@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago
 
 SR_RULES = [
     ("SR-1", "The month",
@@ -45,25 +44,29 @@ def months_held(today: date) -> list[dict]:
 
 
 def entries(today: date) -> list[dict]:
-    def e(eid, wc, item, days_ago, scrapped, reworked, words, by):
-        return {"id": eid, "work_centre_id": wc, "item_id": item, "recorded_on": d_ago(today, days_ago),
+    ends = [date.fromisoformat(m["ends_on"]) for m in reversed(months_held(today))]  # the company date's month first
+
+    def e(eid, wc, item, months_back, day, scrapped, reworked, words, by):
+        end = ends[months_back]  # a day the month does not reach is its last day, or the company date in its own month
+        return {"id": eid, "work_centre_id": wc, "item_id": item,
+                "recorded_on": end.replace(day=min(day, end.day)).isoformat(),
                 "scrapped": scrapped, "reworked": reworked, "words": words, "recorded_by": by}
     return [
         # 2026-11, to 30 Nov
-        e("SCR-6301", "WC-111", "ITM-2203", 29, 12, 4, "Shaft diameter under size after the insert change.", "EMP-420"),
-        e("SCR-6302", "WC-111", "ITM-2203", 12, 18, 0, "Chatter marks on the bearing seat.", "EMP-421"),
-        e("SCR-6303", "WC-212", "ITM-2223", 20, 35, 15, "Flash on the seal ring lip.", "EMP-429"),
-        e("SCR-6304", "WC-212", "ITM-2223", 6, 25, 10, "Short shots after the heater band fault.", "EMP-428"),
-        e("SCR-6305", "WC-221", "ITM-1003", 9, 8, 3, "Stem seal leaking on the shell test.", "EMP-430"),
+        e("SCR-6301", "WC-111", "ITM-2203", 0, 1, 12, 4, "Shaft diameter under size after the insert change.", "EMP-420"),
+        e("SCR-6302", "WC-111", "ITM-2203", 0, 18, 18, 0, "Chatter marks on the bearing seat.", "EMP-421"),
+        e("SCR-6303", "WC-212", "ITM-2223", 0, 10, 35, 15, "Flash on the seal ring lip.", "EMP-429"),
+        e("SCR-6304", "WC-212", "ITM-2223", 0, 24, 25, 10, "Short shots after the heater band fault.", "EMP-428"),
+        e("SCR-6305", "WC-221", "ITM-1003", 0, 21, 8, 3, "Stem seal leaking on the shell test.", "EMP-430"),
         # 2026-10
-        e("SCR-6311", "WC-111", "ITM-2203", 30, 20, 6, "Shaft run-out over the limit.", "EMP-420"),
-        e("SCR-6312", "WC-122", "ITM-1001", 45, 2, 5, "Pump failed the hydrostatic test, casing porosity.", "EMP-425"),
+        e("SCR-6311", "WC-111", "ITM-2203", 1, 31, 20, 6, "Shaft run-out over the limit.", "EMP-420"),
+        e("SCR-6312", "WC-122", "ITM-1001", 1, 16, 2, 5, "Pump failed the hydrostatic test, casing porosity.", "EMP-425"),
         # 2026-09
-        e("SCR-6321", "WC-212", "ITM-2223", 70, 40, 0, "Compound batch too stiff, rings cracked on ejection.", "EMP-429"),
-        e("SCR-6322", "WC-111", "ITM-2203", 80, 15, 2, "Thread damaged on the drive end.", "EMP-421"),
+        e("SCR-6321", "WC-212", "ITM-2223", 2, 21, 40, 0, "Compound batch too stiff, rings cracked on ejection.", "EMP-429"),
+        e("SCR-6322", "WC-111", "ITM-2203", 2, 11, 15, 2, "Thread damaged on the drive end.", "EMP-421"),
         # 2026-08
-        e("SCR-6331", "WC-131", "ITM-1001", 100, 15, 20, "Paint runs on the casing.", "EMP-426"),
-        e("SCR-6332", "WC-211", "ITM-2301", 110, 9, 0, "Compound batch off colour.", "EMP-427"),
+        e("SCR-6331", "WC-131", "ITM-1001", 3, 22, 15, 20, "Paint runs on the casing.", "EMP-426"),
+        e("SCR-6332", "WC-211", "ITM-2301", 3, 12, 9, 0, "Compound batch off colour.", "EMP-427"),
     ]
 
 

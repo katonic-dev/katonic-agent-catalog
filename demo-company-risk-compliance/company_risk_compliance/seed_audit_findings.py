@@ -35,8 +35,8 @@ FINDINGS = [
          "had to be recorded."),
         ("W4", "analysis of payments after the changes",
          "A change made without a call-back could send a supplier payment to an account the supplier does not hold."),
-    ], ("EMP-3003", 6, "Agreed. The call-back step will be added to the cover checklist, owned by the vendor master team "
-                       "lead.")),
+    ], ("EMP-3003", 60, "Agreed. The call-back step will be added to the cover checklist, owned by the vendor master team "
+                        "lead.")),
     ("RXF-7102", "RXA-2", "Payroll changes approved by the person who keyed them", [
         ("W1", "sample test of payroll changes",
          "Of the 30 payroll changes sampled, 3 were approved by the same person who keyed them."),
@@ -44,7 +44,7 @@ FINDINGS = [
          "The payroll policy requires every change to be checked and approved by a second person."),
         ("W3", "analysis of the payroll system roles",
          "Three people hold both the keying role and the approval role in the payroll system."),
-    ], ("EMP-3017", 4, "Agreed. The approval role will be removed from the people who key changes.")),
+    ], ("EMP-3017", 50, "Agreed. The approval role will be removed from the people who key changes.")),
     ("RXF-7103", "RXA-4", "Leavers' accounts disabled after their last working day", [
         ("W1", "sample test of leavers",
          "Of the 20 leavers sampled, 4 still had an enabled account in the finance system after their last working day, "
@@ -66,7 +66,7 @@ FINDINGS = [
          "The write-offs were posted at the month-end count, before the approver had signed, to close the count on time."),
         ("W4", "analysis of write-offs",
          "Stock could be written off and removed without anyone with authority agreeing that it was lost or damaged."),
-    ], ("EMP-3033", 3, "Agreed. Write-offs will be held in a pending state until approved.")),
+    ], ("EMP-3033", 40, "Agreed. Write-offs will be held in a pending state until approved.")),
     ("RXF-7105", "RXA-9", "Vehicle checks missing on working days", [
         ("W1", "sample test of vehicle check sheets",
          "In the 8 weeks sampled, 11 vehicle checks were missing on working days, so those vans went out unchecked."),
@@ -74,7 +74,7 @@ FINDINGS = [
          "The fleet safety procedure requires a check of each van before its first run on every working day."),
         ("W3", "interview with the transport manager",
          "Relief drivers were not shown where the check sheets are kept."),
-    ], ("EMP-3036", 2, "Agreed. Relief drivers will be briefed on the checks at their induction.")),
+    ], ("EMP-3036", 35, "Agreed. Relief drivers will be briefed on the checks at their induction.")),
 ]
 STATUS = "awaiting the chief audit executive"
 ARRIVALS = [0, 2]

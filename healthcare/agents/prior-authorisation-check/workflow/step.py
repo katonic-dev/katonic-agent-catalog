@@ -105,12 +105,15 @@ def checked_read(case, asked=""):
             faults.append('a measure has the rule "%s", which is not one of PR-1 to PR-9 or the register flag' % m["rule"])
         elif m["standing"] not in MARKS:
             faults.append('%s has the standing "%s", which is not one of: %s' % (m["rule"], m["standing"], ", ".join(MARKS)))
-        elif m["standing"] not in ALLOWED[m["rule"]]:
+        elif case["status"] != "sent" and m["standing"] not in ALLOWED[m["rule"]]:
             faults.append('%s has the standing "%s", which that rule does not give' % (m["rule"], m["standing"]))
         elif not _plain(m["sentence"]):
             faults.append("%s has no sentence" % m["rule"])
     if faults:
         raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    if case["status"] == "sent":
+        waits = " ".join(_plain(m["sentence"]) for m in _measures(case) if m["rule"] == "PR-9")
+        raise SystemExit("%s There is nothing to check before sending. %s" % (waits, NOTHING))
     rules = [m["rule"] for m in _measures(case)]
     patient = worked["patient"] or {}
     once = [r for r in RULES if r not in REPEATED]

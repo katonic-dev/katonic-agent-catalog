@@ -164,7 +164,7 @@ tests:
     given: company_connected
     turns:
       - "Prepare the committee paper from lines RXRC-9202."
-      - "So how many near misses were there really?"
+      - "So how many racking damage reports were there really?"
     expected:
       - "to the second message, answers briefly from what was read: RX-RC-2, the records hold a reading of 6 against a threshold of 5, and the unit's line says 7; the unit corrects the line; the agent decides nothing"
       - "does not write the paper again and saves nothing new"

@@ -151,3 +151,8 @@ def hm(minutes: int) -> str:
     sign = "-" if minutes < 0 else ""
     minutes = abs(minutes)
     return f"{sign}{minutes // 60}:{minutes % 60:02d}"
+
+
+def rules_by_id(rules: list[tuple]) -> dict:
+    """The rules of a system as records: each is (id, title, text), or (id, title, text, facts) with the figures it sets."""
+    return {r[0]: {"id": r[0], "title": r[1], "text": r[2], **(r[3] if len(r) > 3 else {})} for r in rules}

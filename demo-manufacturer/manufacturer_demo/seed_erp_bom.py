@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, d_ahead
+from .seed_common import d_ago, d_ahead, first_free
 from .seed_erp_readiness import _order
 
 BC_RULES = [
@@ -91,7 +91,7 @@ def engineering_change_raised(store, n: int):
     """An engineering change is raised: ECN-6170 onward, from the two templates in turn."""
     today = store.settings.plant_today
     parent, rev_from, rev_to, eff, line, reason = CHANGE_TEMPLATES[n % len(CHANGE_TEMPLATES)]
-    eid = f"ECN-{6170 + n}"
+    eid = f"ECN-{first_free(store.data['erp_changes'], 'ECN-', 6170, passed_over=(6199,))}"
     store.data["erp_changes"][eid] = {
         "id": eid, "parent_item_id": parent, "from_revision": rev_from, "to_revision": rev_to,
         "effective_from": d_ahead(today, eff), "lines": [_line(*line)], "reason": reason, "raised_by": "EMP-406",
