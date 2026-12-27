@@ -26,9 +26,10 @@ _NAMED = (r"((?i:jan(?:uary)?|feb(?:ruary)?|apr(?:il)?|june?|july?|aug(?:ust)?|s
           r"|dec(?:ember)?)|Mar(?:ch)?|MAR(?:CH)?|May|MAY)\b")
 _DAY = r"(\d{1,2})(?: ?(?:st|nd|rd|th)(?: day)?)?"
 _OF = r"(?:of )?(?:the month of )?"
-# A year after of belongs to the date before it (4 January of 2027). A year after in does not: 21 December. In 2027 the
-# fee is the same.
-_YEAR = r"(?:[ ,/-]*|,? of(?: the year)? )(\d{4}|'\d{2})\b"
+# A year after of belongs to the date before it (4 January of 2027). A year after in is read past with that date and is
+# no part of it: in 21 December. In 2027 the fee is the same, the date is 21 December.
+_YEAR = r"(?:[ ,/-]*|,? (?:of|in)(?: the year)? )(\d{4}|'\d{2})\b"
+AFTER_IN = re.compile(r"\bin(?: the year)? $", re.I)
 _SPAN = r"(?:%|per cent\b|(?:working |calendar |more )?(?:days?|weeks?|months?|years?|hours?|minutes?)\b)"
 _STREETS = "street|road|lane|row|yard|close|terrace|avenue|court|place|square|way|drive|walk|wharf|quay|house"
 _STREET = rf"(?! (?:{_STREETS})\b)"
@@ -40,8 +41,11 @@ YEAR_FIRST = re.compile(rf"(?<![\w-])((?:19|20|21)\d\d)[ ,/-]+{_MONTH}\.?[ /-]+{
 DAY_FIRST_SHORT_YEAR = re.compile(rf"(?<![\w.-])(\d{{1,2}})([-/.]){_MONTH}\2(\d{{2}})(?!\w|[-/.]\d)", re.I)
 MONTH_FIRST_SHORT_YEAR = re.compile(rf"(?<![\w./-]){_MONTH}([-/.])(\d{{1,2}})\2(\d{{2}})(?!\w|[-/.]\d)", re.I)
 ENDING_SHORT_YEAR = re.compile(rf"\b{_DAY} (?:of )?{_NAMED} ([2-4]\d)(?=[.;)!?](?!\d)|,(?! ?\d)|$)")
-# A year, a full stop and a space end a sentence, so 2027. 9.30 is no date; nor is the 2027/04/01 of 2027/04/01/2027.
-FIGURES_YEAR_FIRST = re.compile(r"(?<![\w-])(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?!\d| ?\2 ?\d{4}(?!\d))")
+# A space after the first mark and none beside the second are the end of a sentence, or a dash, and a time or a date:
+# 2027. 9.30, 2027 - 9-12, 2026. 4.1.27. A third mark spaced as the second and a year make the end of another date:
+# 04/01/2027 after 2027/.
+FIGURES_YEAR_FIRST = re.compile(r"(?<![\w-])(?!\d{4} ?[-/.] \d{1,2}[-/.]\d)(\d{4}) ?([-/.]) ?(\d{1,2})( ?)\2( ?)(\d{1,2})"
+                                r"(?!\d|\4\2\5\d{4}(?!\d))")
 FIGURES_YEAR_LAST = re.compile(r"(?<![\w./-])(\d{1,2}) ?([-/.]) ?(\d{1,2}) ?\2 ?(\d{4})(?!\d)")
 FIGURES_SHORT_YEAR = re.compile(r"(?<![\w./-])(\d{1,2})(?:(/)(\d{1,2})/(\d{2})(?![\d/])|(\.)(\d{1,2})\.(\d{2})(?!\w|[./-]\d)"
                                 r"|(-)(\d{1,2})-([2-4]\d)(?!\w|[./-]\d))")
@@ -158,17 +162,21 @@ A_LIST_NUMBER = re.compile(rf"(?:^|\n)[^\S\n]*[(]?\d{{1,2}}[.)][^\S\n]+"
                            rf"(?!{_MONTH}\b(?!\.?[ /-](?:the )?\d{{1,2}}(?!\d)))(?=\S)", re.I)
 # What the end of a line parts from the line under it: an amount from a number (260 USD, then 9 Rope Walk), a figure from
 # three figures (USD 260, then 120 Rope Walk), the number of a room or a form from anything, a date from a house number,
-# a month and its day from a month or a currency (January 4, then Euros are not taken). A tab ends a column as a line's
-# end does.
+# a month and its day from a month, and from a currency where they are read as a date and the day is one of a month's
+# (January 4, then Euros are not taken). A tab ends a column as a line's end does.
 _LINE_END = r"[^\S\t\n\r\v\f\x1c-\x1e\x85\u2028\u2029]*[\t\n\r\v\f\x1c-\x1e\x85\u2028\u2029]\s*"
 AN_AMOUNT_ENDS_A_LINE = re.compile(rf"(?<![\w.,/-])(?<!\bLIC )(?!(?:19|20|21)\d\d\b)(\d+(?:,\d+)*(?:\.\d+)?[^\S\n]?[)\]]?"
                                    rf"[^\S\n]?[=(\[-]?{_AFTER}[)\]]?){_LINE_END}(?=\d)", re.I)
 A_FIGURE_ENDS_A_LINE = re.compile(rf"(\d){_LINE_END}(?=\d{{3}}(?!\d))")
 A_NUMBERED_LINE_END = re.compile(rf"({NUMBERED.pattern[:-1]}\d{{1,4}}){_LINE_END}(?=\S)", re.I)
 A_MONTH_ENDS_A_LINE = re.compile(rf"({_NAMED}){_LINE_END}(?=\d\d, [A-Z])")
-A_DAY_ENDS_A_LINE = re.compile(rf"({_NAMED}\.?[ /-](?:the )?\d{{1,2}}(?:st|nd|rd|th)?){_LINE_END}"
-                               rf"(?={_NAMED}|(?i:[(\[]?{_AFTER}))")
+A_DAY_ENDS_A_LINE = re.compile(rf"({_NAMED}\.?[ /-](?:the )?\d{{1,2}}(?:st|nd|rd|th)?){_LINE_END}(?={_NAMED})")
+A_DATE_ENDS_A_LINE = re.compile(rf"((?:\b{_NAMED}\.? +(?:the +)?|(?<![\w./-]){_NAMED}(?<![A-Z])[-/])(?:0?[1-9]|[12]\d|3[01])"
+                                rf"(?:st|nd|rd|th)?){_LINE_END}(?=(?i:[(\[]?{_AFTER}))")
 A_NAMED_AMOUNT_ENDS_A_LINE = re.compile(rf"(\b(?:{_NAMES})(?:-|[ :=]{{0,4}})\d[\d.,]*){_LINE_END}(?=[(\[]?{_AFTER})", re.I)
+# While the dates are read, this mark stands where a month and its day end a line and a currency begins the next. No
+# text holds it, as it is a hidden character. A month that is read with a day before it leaves the number to the currency.
+A_LINE_ENDED = "\u2060"
 # 260 on one line and USD (3 copies) on the next, or Unit 4 and USD: 260: either figure may be the amount.
 A_CURRENCY_BEGINS_A_LINE = re.compile(rf"(\d){_LINE_END}(?=[(\[]?{_AFTER}[ )\]]*[:=(\[-]?[ (\[$]*\d)", re.I)
 A_STREET = re.compile(r" (?:%s)\b" % "|".join(x.title() for x in _STREETS.split("|")))
@@ -233,12 +241,12 @@ def _written(text) -> str:
                    A_DAY_ENDS_A_LINE):
         t = parted.sub(r"\1 | ", t)
     t = A_CURRENCY_BEGINS_A_LINE.sub(r"\1 ¦ ", t)
-    return " ".join(t.split())
+    return " ".join(A_DATE_ENDS_A_LINE.sub(rf"\1 {A_LINE_ENDED} ", t).split())
 
 
 def _before(m) -> str:
-    """The few words before a match."""
-    return m.string[max(0, m.start() - 40):m.start()]
+    """The few words before a match. A line's end that is marked is the space it is read as."""
+    return m.string[max(0, m.start() - 80):m.start()].replace(f" {A_LINE_ENDED} ", " ")[-40:]
 
 
 def _awaits_a_figure(before: str) -> bool:
@@ -276,7 +284,8 @@ def _each_day(t: str) -> str:
 
     def month_before(m):
         found = days(m, m[3])
-        return " and ".join(f"{m[1]} {x}, {m[5]}" for x in found) if found else m[0]
+        year = f" in {m[5]}" if AFTER_IN.search(m[4][:-len(m[5])]) else f", {m[5]}"
+        return " and ".join(f"{m[1]} {x}{year}" for x in found) if found else m[0]
     return DAYS_AFTER_A_MONTH.sub(month_before, DAYS_BEFORE_A_MONTH.sub(month_after, t))
 
 
@@ -300,8 +309,12 @@ def dates_and_amounts(text) -> tuple[dict, dict]:
     def figures(a, b, year):
         return {x for x in (_iso(year, b, a), _iso(year, a, b)) if x}
 
+    def year_of(m):
+        """The year of a date. One after in is none: 21 December. In 2027 the fee is the same."""
+        return None if AFTER_IN.search(m.string[m.start():m.start(3)]) else m[3]
+
     def year_first(m):
-        found = _iso(m[1], m[3], m[4])
+        found = _iso(m[1], m[3], m[6])
         return {found} if found else set() if "1900" <= m[1] < "2200" else None  # 5550-12-34 is a number, not a date
 
     def short_year(m):
@@ -317,13 +330,16 @@ def dates_and_amounts(text) -> tuple[dict, dict]:
             return None
         return {found}
 
-    def cents(m, day):
-        """The cents of USD 260.00 on the line above December 2026, which are no day."""
-        return int(day) == 0 and m.string[max(0, m.start() - 1):m.start()] in (".", ",")
+    def cents(m):
+        """The cents of an amount that is read (USD 260.00 on the line above December 2026), which are no day."""
+        return _before(m)[-1:] in (".", ",") and any(
+            a.start() < m.start() < a.end() and read(a) is not None
+            for money_before, read in ((MONEY_BEFORE, before), (MONEY_NAMED_BEFORE, bool))
+            for a in money_before.finditer(m.string, max(0, m.start() - 40), m.end() + 40))
 
     def day_and_month(m):
         day = m[1] or m[2]
-        if cents(m, day):
+        if cents(m) or int(day) == 0 and _before(m)[-1:] in (".", ","):  # and 00 after a point where no currency is
             return None
         numbered = NUMBERED.search(_before(m)) and A_CAPITAL.match(m.string, m.end())  # Desk 3 Mar Vista
         return _named_day(day, m[3], None) if int(day) <= 31 and not numbered else None
@@ -331,21 +347,6 @@ def dates_and_amounts(text) -> tuple[dict, dict]:
     def month_and_day(m):
         """In December 21 dollars is an amount."""
         return _named_day(m[2], m[1], None) if int(m[2]) <= 31 and not MONEY_BESIDE_AFTER.match(m.string, m.end()) else None
-
-    take(FIGURES_YEAR_FIRST, year_first, dates)
-    take(FIGURES_YEAR_LAST, lambda m: figures(m[1], m[3], m[4]), dates)
-    take(FIGURES_SHORT_YEAR, short_year, dates)
-    take(EIGHT_FIGURES, eight, dates)
-    take(DAY_FIRST_SHORT_YEAR, lambda m: _named_day(m[1], m[3], m[4]), dates)
-    take(MONTH_FIRST_SHORT_YEAR, lambda m: _named_day(m[3], m[1], m[4]), dates)
-    take(DAY_FIRST, lambda m: None if cents(m, m[1]) else _named_day(m[1], m[2], m[3]), dates)
-    take(MONTH_FIRST, lambda m: _named_day(m[2], m[1], m[3]), dates)
-    take(YEAR_FIRST, lambda m: _named_day(m[3], m[2], m[1]), dates)
-    take(ENDING_SHORT_YEAR, lambda m: _named_day(m[1], m[2], m[3]) if int(m[1]) <= 31 and not cents(m, m[1]) else None, dates)
-    take(DAY_AND_MONTH, day_and_month, dates)
-    take(DAY_OF_MONTH, lambda m: _named_day(m[1], m[2], None) if int(m[1]) <= 31 else None, dates)
-    take(MONTH_AND_DAY, month_and_day, dates)
-    take(MONTH_JOINED_TO_DAY, month_and_day, dates)
 
     def money(number, times, currency, whose=None, cents=None):
         """The amount of a number beside a currency. A bare sign or name of dollars is the dollars of the code after it."""
@@ -383,6 +384,22 @@ def dates_and_amounts(text) -> tuple[dict, dict]:
     def bracketed(m):
         return or_the_figure_after(m, money(m[1], m[2] or m[3], m[4]))
 
+    take(FIGURES_YEAR_FIRST, year_first, dates)
+    take(FIGURES_YEAR_LAST, lambda m: figures(m[1], m[3], m[4]), dates)
+    take(FIGURES_SHORT_YEAR, short_year, dates)
+    take(EIGHT_FIGURES, eight, dates)
+    take(DAY_FIRST_SHORT_YEAR, lambda m: _named_day(m[1], m[3], m[4]), dates)
+    take(MONTH_FIRST_SHORT_YEAR, lambda m: _named_day(m[3], m[1], m[4]), dates)
+    take(DAY_FIRST, lambda m: None if cents(m) else _named_day(m[1], m[2], year_of(m)), dates)
+    take(MONTH_FIRST, lambda m: _named_day(m[2], m[1], year_of(m)), dates)
+    take(YEAR_FIRST, lambda m: _named_day(m[3], m[2], m[1]), dates)
+    take(ENDING_SHORT_YEAR, lambda m: _named_day(m[1], m[2], m[3]) if int(m[1]) <= 31 and not cents(m) else None, dates)
+    take(DAY_AND_MONTH, day_and_month, dates)
+    take(DAY_OF_MONTH, lambda m: _named_day(m[1], m[2], None) if int(m[1]) <= 31 and not cents(m) else None, dates)
+    take(MONTH_AND_DAY, month_and_day, dates)
+    take(MONTH_JOINED_TO_DAY, month_and_day, dates)
+    # In 21 December 4 the month is read with the day before it, and the 4 is a figure of the currency under it.
+    t = t.replace(f" {A_LINE_ENDED} ", " ")
     take(MONEY_BEFORE, before, amounts)
     take(MONEY_BRACKETED, bracketed, amounts)
     take(BRACKETED_MONEY, bracketed, amounts)
