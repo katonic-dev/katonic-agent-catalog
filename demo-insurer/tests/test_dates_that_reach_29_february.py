@@ -1,8 +1,8 @@
-"""The insurer is built on every date, also where a date so many years on or back would fall on 29 February."""
+"""The insurer is built on every date, also where a date so many years on or back would fall on 29 February, and a
+triangle valued on that day says what its accident years are."""
 from datetime import date
 
 import pytest
-
 from fastapi.testclient import TestClient
 
 from conftest import H, make_env
@@ -26,6 +26,7 @@ def test_the_insurer_is_built_on_a_date_that_reaches_29_february(day):
 
 @pytest.mark.parametrize("day, ends_on, runs", [
     ("2028-02-29", "the last day of February", "from 01 March 2027 to 29 February 2028"),
+    ("2032-02-29", "the last day of February", "from 01 March 2031 to 29 February 2032"),
     ("2028-02-28", "28 February", "from 01 March 2027 to 28 February 2028"),
     ("2028-03-01", "1 March", "from 02 March 2027 to 01 March 2028"),
     ("2029-02-28", "28 February", "from 29 February 2028 to 28 February 2029"),
