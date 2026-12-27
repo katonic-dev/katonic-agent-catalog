@@ -20,8 +20,10 @@ def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The security monitoring system of the simulated company. It holds the log sources the security team "
         "collects, each with its owner. Beside them it holds the records each agent reads, under "
-        "added_by_the_company with every rule measured. The saves are drafts for a named person: nothing here "
-        "closes an alert, isolates a host, disables an account or deploys a rule."))
+        "added_by_the_company with every rule measured. The saves are drafts for a named person. An alert is "
+        "settled and a containment approved only by an operation marked (change), in the name of a member of staff: "
+        "get_monitoring_authority_rules says who decides. No operation isolates a host, disables an account or "
+        "deploys a rule."))
     st = ctx.store
 
     def d() -> dict:

@@ -1,5 +1,5 @@
 """Seed of the timeline part of the security incident register: the timeline rules SE-TL-1 to SE-TL-4, the incidents
-SEIN-7101 to SEIN-7104 and their case notes SENO-7401 to SENO-7432.
+SEIN-7101 to SEIN-7108 and their case notes SENO-7401 to SENO-7432.
 
 An incident names the hosts and the accounts it is about and a window, from a first minute to a last minute. Its
 timeline is every alert and event of security monitoring on those hosts or accounts inside the window, and every case
@@ -36,6 +36,15 @@ INCIDENTS = [
      "SESV-4", (12, "14:00"), (12, "16:45"), ["WEB-ORD-01"], []),
     ("SEIN-7104", "Cloud access key of svc-reporting used from a new address", (0, "06:20"), "EMP-3701", "open", None,
      (0, "06:05"), (0, "07:10"), [], ["svc-reporting"]),
+    # the incidents set_incident_severity and close_incident are tried on
+    ("SEIN-7105", "Program run from a temporary folder on FR-WS-03", (3, "19:40"), "EMP-3704", "open", None,
+     (3, "19:00"), (3, "20:30"), ["FR-WS-03"], []),
+    ("SEIN-7106", "Customer list sent to an outside address", (8, "09:10"), "EMP-3705", "contained", None,
+     (8, "08:30"), (8, "11:00"), ["CS-WS-11"], ["EMP-3044"]),
+    ("SEIN-7107", "Sign-in to the planning app with a shared password", (9, "10:05"), "EMP-3704", "contained", None,
+     (9, "09:30"), (9, "12:00"), ["PLN-APP-01"], []),
+    ("SEIN-7108", "Known tool found on a quality laptop", (6, "10:20"), "EMP-3704", "contained", "SESV-3",
+     (6, "10:00"), (6, "12:30"), ["QA-LT-02"], []),
 ]
 
 # case note, incident, days ago, minute, author, text
