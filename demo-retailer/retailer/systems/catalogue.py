@@ -14,13 +14,13 @@ from ..seed_catalogue import (ADULT_SENTENCE, ATTRIBUTES, BANNED_WORDS, IMAGES_N
                               STYLE_GUIDE)
 from ..seed_range import CATEGORIES
 from ..store import now_iso
+from . import PERIOD_RE, Drafter, Filled
 
 KEY = "catalogue"
 TITLE = "Catalogue"
 LINE = ("The online shop's product listings, the suppliers' specifications, the style guide for descriptions, new products "
         "with their image descriptions, and the shop's search log.")
 
-PERIOD_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 Category = Literal["ambient_grocery", "chilled_food", "frozen_food", "bakery", "fresh_produce", "drinks", "household",
                    "personal_care"]
 Attribute = Literal["net_quantity", "pack_size", "allergen_statement", "country_of_origin"]
@@ -46,11 +46,11 @@ class DescriptionDraft(BaseModel):
     differences_for_the_content_lead: list[str] = Field(default_factory=list, description="Each place where an image "
                                                         "description and the specification disagree, in one plain "
                                                         "sentence. Empty when there is none.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class PublishBody(BaseModel):
-    published_by: str = Field(..., min_length=1, description="The content lead who publishes it. Free text.")
+    published_by: Filled = Field(..., min_length=1, description="The content lead who publishes it. Free text.")
     note: str = Field("", description="Optional note kept with the record.")
 
 
@@ -70,7 +70,7 @@ class DataCheck(BaseModel):
                                         "does not match. An empty list means nothing was found.")
     category: str = Field("", description="Leave empty for a check of every listing. Give a category when the check covers one.")
     summary: str = Field("", description="A short summary in plain sentences. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class TermGroup(BaseModel):
@@ -84,7 +84,7 @@ class TermGroup(BaseModel):
 class TermsAnalysis(BaseModel):
     groups: list[TermGroup] = Field(..., min_length=1, description="The groups. Every term is in one group only.")
     summary: str = Field("", description="A short summary in plain sentences. It proposes no change to the shop. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def words(text: str) -> list[str]:

@@ -133,6 +133,12 @@ def test_delivery_charges_follow_the_rule_and_totals_add_up(store):
         assert o["customer_email"].endswith("@mail.invalid") and o["customer_id"] in store.data["customers"]
 
 
+def test_the_scans_of_every_order_are_in_time_order_and_after_the_order(store):
+    for o in store.data["orders"].values():
+        times = [o["placed_at"]] + [s["time"] for s in o["scans"]]
+        assert times == sorted(times), o["order_number"]
+
+
 def test_order_search_filters_and_404(client):
     one = get(client, "/orders/orders", order_number="rm-58162")
     assert one["count"] == 1 and one["items"][0]["customer_name"] == "Dunstan Yarrowby-Finn"
@@ -360,6 +366,16 @@ def test_two_flagged_orders_look_odd_and_the_history_explains_them(client):
     assert get(client, "/orders/customers/C-0000/history", 404)["applied"] is False
 
 
+@pytest.mark.parametrize("day", [TODAY, "2026-11-29", "2026-11-30", "2026-12-28", "2027-03-31", "2028-11-30"])
+def test_the_part_refunded_order_is_the_previous_order_on_any_retailer_date(day):
+    d = build_all(date.fromisoformat(day))
+    earlier = d["customers"]["C-4023"]["earlier_orders"]
+    if earlier[0]["refund"]:
+        assert "a refund on the customer's previous order" in d["orders"]["RM-58198"]["flag"]["reasons"]
+        assert earlier[0]["order_number"] == "RM-57990" and all(x["placed_on"] < earlier[0]["placed_on"] for x in earlier[1:])
+    assert [x["placed_on"] for x in earlier] == sorted((x["placed_on"] for x in earlier), reverse=True)
+
+
 def test_a_fraud_review_is_a_draft_and_a_person_releases_or_holds(client):
     r = post(client, f"{F1}/hold", {"held_by": "H. Reviewer", "reason": "To be checked."}, 409)
     assert r["applied"] is False and "save_fraud_review" in r["detail"]
@@ -564,9 +580,22 @@ def test_a_complaint_is_classified_then_answered_and_a_person_sends(client):
     assert get(client, "/admin/state")["counts"]["complaints_open"] == 7
 
 
+def test_a_response_drafted_to_send_is_not_sent_once_the_complaint_is_a_safety_or_legal_one(client):
+    post(client, f"{C2}/classification", CLASSIFY)
+    post(client, f"{C2}/response", RESPONSE)
+    post(client, f"{C2}/classification", {**CLASSIFY, "classification": "safety_or_legal", "procedure_section": "2.1"})
+    r = post(client, f"{C2}/send", {"sent_by": "E. Lead"}, 409)
+    assert "safety_or_legal" in r["detail"] and "pass_to_the_customer_relations_lead" in r["detail"] and "Nothing was changed" in r["detail"]
+    c = get(client, C2)
+    assert c["status"] == "open" and not c["response_sent"]
+    post(client, f"{C2}/response", {**RESPONSE, "proposed_next_step": "pass_to_the_customer_relations_lead"})
+    assert post(client, f"{C2}/send", {"sent_by": "E. Lead"})["complaint"]["response_sent"]["version"] == 2
+
+
 def test_complaint_drafts_that_do_not_fit_are_refused_with_a_readable_message(client):
     for change, words in (({"classification": "angry"}, "classification"), ({"response_due": "26 November"}, "response_due"),
                           ({"response_due": "2026-11-20"}, "before the day the complaint was received"),
+                          ({"response_due": "2026-99-99"}, "is not a date"), ({"response_due": "2027-02-30"}, "is not a date"),
                           ({"what_happened": ""}, "what_happened")):
         r = post(client, f"{C2}/classification", {**CLASSIFY, **change}, 422)
         assert r["applied"] is False and words in r["detail"], r["detail"]

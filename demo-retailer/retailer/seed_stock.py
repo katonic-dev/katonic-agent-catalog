@@ -228,13 +228,14 @@ def loss_by_line(counts: list) -> dict:
     for c in counts:
         for r in c["rows"]:
             x = out.setdefault(r["sku"], {"sku": r["sku"], "name": r["name"], "category": r["category"], "units_sold": 0,
-                                          "sales_value": 0.0, "loss_units": 0, "loss_value": 0.0, "stores_counted": 0})
+                                          "sales_value": 0.0, "loss_units": 0, "loss_value": 0.0, "stores_counted": set()})
             x["units_sold"] += r["units_sold"]
             x["sales_value"] = money(x["sales_value"] + r["sales_value"])
             x["loss_units"] += r["loss_units"]
             x["loss_value"] = money(x["loss_value"] + r["loss_value"])
-            x["stores_counted"] += 1
+            x["stores_counted"].add(c["site_id"])
     for x in out.values():
+        x["stores_counted"] = len(x["stores_counted"])  # a store counted twice in the month is one store
         x["loss_percent"] = round(x["loss_value"] / x["sales_value"] * 100 + 1e-9, 2) if x["sales_value"] else 0.0
     return out
 

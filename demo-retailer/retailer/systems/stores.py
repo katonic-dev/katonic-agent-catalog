@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_visits import STANDARDS
 from ..store import now_iso
+from . import MOST, PERIOD_RE, Drafter, Filled, is_date
 
 KEY = "stores"
 TITLE = "Stores"
@@ -19,7 +20,6 @@ LINE = ("The group's stores and restaurants: town, street, area, area manager an
         "notes saved on it, and colleagues' accounts of accidents and incidents with the report forms saved on them.")
 
 SITE_FIELDS = "site_id, name, kind (store or restaurant), format, town, street, area, area_manager, franchised and franchisee"
-PERIOD_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 STANDARD_RE = r"^BS-\d\.\d$"
 VISIT_ROW = "visit_id, site_id, site_name, town, date, time, area, area_manager, score, max_score, findings_on_checklist and reports"
 
@@ -29,7 +29,7 @@ class Finding(BaseModel):
                                                                 "as on the checklist, for example BS-3.2.")
     source: Literal["checklist", "notes"] = Field(..., description="Where the finding comes from: an item of the checklist "
                                                                    "scored below 2, or the area manager's notes.")
-    checklist_item: int = Field(0, ge=0, description="The item number on the checklist, when the source is checklist. 0 when "
+    checklist_item: int = Field(0, ge=0, le=MOST, description="The item number on the checklist, when the source is checklist. 0 when "
                                                      "the source is notes.")
     what_was_found: str = Field(..., min_length=1, description="What the area manager found, in their own words or close to them.")
 
@@ -41,7 +41,7 @@ class VisitReport(BaseModel):
                                   "standard, in the area manager's own words. The area manager is asked what was meant.")
     summary: str = Field("", description="A short summary in plain sentences. No action, no deadline and nothing about any "
                                          "colleague. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 DATE_RE = r"^\d{4}-\d{2}-\d{2}$"
@@ -68,7 +68,7 @@ class HandoverNote(BaseModel):
                                          "each with the time the entry gives. Every entry here is also in still_open. An "
                                          "empty list means the log gives no time for any open entry.")
     summary: str = Field("", description="A short summary in plain sentences. Nothing that is not in the log. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class NextStep(BaseModel):
@@ -108,11 +108,11 @@ class IncidentReport(BaseModel):
     not_in_the_account: list[str] = Field(default_factory=list, description="Each thing the form or the procedure needs that "
                                           "the account does not give, for example the time of the incident or the guest's "
                                           "contact details.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class SubmitBody(BaseModel):
-    submitted_by: str = Field(..., min_length=1, description="The name of the manager who submits the report.")
+    submitted_by: Filled = Field(..., min_length=1, description="The name of the manager who submits the report.")
     note: str = Field("", description="An optional note.")
 
 
@@ -217,6 +217,8 @@ def build(ctx: Ctx):
     def log_or_error(site_id: str, log_date: str | None) -> dict:
         if site_id not in d()["sites"]:
             raise not_found("site", site_id, "Use list_sites to find site ids.")
+        if log_date and not is_date(log_date):
+            raise HTTPException(422, f"log_date {log_date} is not a date. Write it as YYYY-MM-DD. Nothing was read or saved.")
         own = sorted((x for x in d()["shift_logs"].values() if x["site_id"] == site_id), key=lambda x: x["date"])
         if not own:
             held = sorted({x["site_id"] for x in d()["shift_logs"].values()})
@@ -240,7 +242,8 @@ def build(ctx: Ctx):
          "finished business. The log does not say which entries are still open or what comes first: that is read from the "
          "text of each entry. handover_notes holds every saved note, each a version. log_date is optional: without it the "
          "answer is the latest log the site has, which at the start is the day before the retailer date. A site with no "
-         "log, or a day with no log, answers 404 and the message says what is held. Find site ids with list_sites.")
+         "log, or a day with no log, answers 404 and the message says what is held. A log_date that is not a day that exists "
+         "is refused with 422. Find site ids with list_sites.")
     def get_shift_log(site_id: str = site_log_p, log_date: str | None = log_date_q):
         return {**log_or_error(site_id, log_date), "retailer_date": st.settings.retailer_today.isoformat()}
 
