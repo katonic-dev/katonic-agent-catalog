@@ -58,8 +58,9 @@ def install(app, ctx: Ctx):
                                     f"{words} with no owner on file, {how}, so it breaks: no one is on file to tell. It "
                                     f"had {used} over the last 30 days.", read["id"]))
         if n["migration"]:
-            rows.append(measure("Migration", "for consumers", "migration on file",
-                                f"As written when the change was approved: {n['migration']}", n["id"]))
+            written = ("As the change owner wrote it when the notice was sent" if n.get("decision", {}).get("migration")
+                       else "As written when the change was approved")
+            rows.append(measure("Migration", "for consumers", "migration on file", f"{written}: {n['migration']}", n["id"]))
         else:
             rows.append(measure("Migration", "for consumers", "no migration",
                                 "No way to migrate was written when the change was approved, so the notice cannot say "

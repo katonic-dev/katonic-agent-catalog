@@ -12,7 +12,7 @@ from pydantic import AfterValidator, Field, model_validator
 from ..common import Ctx, conflict, not_found, reg
 from ..seed_common import days_between, long_date, long_time
 from ..seed_pipelines_decisions import SET
-from ..seed_pipelines_notices import STATUS as TO_SEND
+from ..seed_pipelines_notices import CLOSED as TOLD_BY, STATUS as TO_SEND
 from ..seed_pipelines_schema import APPROVED
 from ..seed_register import named
 from . import decisions as D
@@ -267,20 +267,27 @@ def install(app, ctx: Ctx):
             if owners:
                 n["owners"] = owners
             c["status"] = NOTICE_SENT
+            others = [x for x in d()["pi_change_notices"].values() if x["schema_change_id"] == c["id"] and x is not n]
+            for x in others:
+                x["status"] = TOLD_BY.format(n["id"])
+            closed = (f" {join(x['id'] for x in others)} {'is' if len(others) == 1 else 'are'} closed, for the owners are "
+                      f"told of {c['id']} by {n['id']}." if others else "")
             made = D.decide(st, n, decision="send", decided_by=body.decided_by, held_as=role, rule_ids=["DT-AU-22"],
-                            draft_version=body.draft_version, note=body.note, told=told)
+                            draft_version=body.draft_version, note=body.note, told=told,
+                            **({"migration": body.migration} if body.migration else {}))
             return {"applied": True, "kind": "change", "notice_id": n["id"], "decision": made, "change_notice": shown(n),
                     "message": f"{n['id']} is recorded as sent, in the simulated company, to "
                                + join(f"{named(d(), t['owner_id'])} for {t['asset_id']}" for t in told)
-                               + f". The change takes effect on {long_date(day)}. No message leaves and the change is not "
-                                 "applied. get_change_notice_review shows who is told."}
+                               + f". The change takes effect on {long_date(day)}.{closed} No message leaves and the change is "
+                                 "not applied. get_change_notice_review shows who is told."}
 
     reg(app, "post", "/change-notices/{notice_id}/send", "send_change_notice",
         "Send a schema change notice to the owners it affects (change)",
         "Record a schema change notice as sent, in the name of the person who proposed the change, who holds it by DT-AU-22, "
         "with one row for each asset that breaks and the owner who is told. What the notice still lacks is given with it: how "
         "a consumer migrates, an owner for each asset with none on file, or a later day for the change to take effect. No "
-        "message leaves, and the change is not applied. " + D.refused_when(
+        "message leaves, and the change is not applied. Another notice of the same change is closed with it: its status names "
+        "the notice sent, and so does that of a notice opened later. " + D.refused_when(
             "change notice", SENT, "the notice is sent already, or another notice of the same change is", "the person did not "
             "propose the change", "the draft notice is not saved on the notice, or a mark in it differs from the records",
             "a way to migrate is given where the notice holds one", "none is on file or given (DT-CN-3)", "an owner is named "

@@ -32,6 +32,7 @@ NOTICES = [
     ("DTCN-706", "DTS-613", "EMP-3723", 1, 6, "Round the rate to three decimals before comparing it."),
 ]
 STATUS = "drafting, awaiting the change owner"
+CLOSED = "closed, the owners are told by {}"  # the notice of the same change that was sent
 
 
 def build(today: date) -> dict:
@@ -50,11 +51,17 @@ def counts(d: dict) -> dict:
 
 
 def _arrive(store, n: int):
-    """A new notice to draft, a copy of DTCN-701."""
+    """A new notice to draft, a copy of DTCN-701. Where a notice of the change is sent already, it arrives closed."""
     nid = f"DTCN-{901 + n}"
     source = build(store.settings.company_today)["pi_change_notices"]["DTCN-701"]  # as at the start, undecided
-    store.data["pi_change_notices"][nid] = {**source,
-                                            "id": nid}
+    notices = store.data["pi_change_notices"]
+    sent = next((x["id"] for x in notices.values()
+                 if x["schema_change_id"] == source["schema_change_id"] and x["status"] == "sent"), None)
+    notices[nid] = {**source, "id": nid}
+    if sent:
+        notices[nid]["status"] = CLOSED.format(sent)
+        return nid, (f"A change notice, {nid}, was opened for DTS-605. The owners are told of it by {sent}, so it is not "
+                     "to be sent.")
     return nid, f"A change notice, {nid}, is to be drafted for DTS-605. It awaits the change owner."
 
 

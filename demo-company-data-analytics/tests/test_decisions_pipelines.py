@@ -207,7 +207,40 @@ def test_a_notice_with_no_way_to_migrate_waits_for_one(client):
         refused(client, 409, "It is not sent until one is written (DT-CN-3)", "DTCN-705", "EMP-3724", **blank)
     said = done(client, "DTCN-705", "EMP-3724", migration="Read TargetAmount in place of Target.")
     assert [(t["asset_id"], t["owner_id"]) for t in said["decision"]["told"]] == [("DTB-5", "EMP-3350"), ("DTB-8", "EMP-3350")]
-    assert standings(client, "DTCN-705")["Migration"] == "migration on file"
+    held = review(client, "DTCN-705")["added_by_the_company"]
+    assert held["standing_by_item"]["Migration"] == "migration on file"
+    assert held["measures"][-1]["sentence"] == "As the change owner wrote it when the notice was sent: Read TargetAmount in place of Target."
+    assert said["decision"]["migration"] == "Read TargetAmount in place of Target."
+
+
+def test_a_way_to_migrate_on_file_before_the_sending_is_as_written_at_the_approval(client):
+    was = review(client, "DTCN-704")["added_by_the_company"]["measures"][-1]
+    assert was["sentence"] == "As written when the change was approved: Read CoverDate in place of Day; the values are the same."
+    draft(client, "DTCN-704")
+    assert "migration" not in done(client, "DTCN-704", "EMP-3727")["decision"]
+    assert review(client, "DTCN-704")["added_by_the_company"]["measures"][-1] == was
+
+
+def test_a_notice_sent_closes_the_other_notices_of_the_change(client, store):
+    def arrive():
+        return client.post("/admin/simulate/change-notice", headers=H).json()
+
+    waiting, closed = "drafting, awaiting the change owner", "closed, the owners are told by DTCN-701"
+    first, second = arrive()["item_id"], arrive()["item_id"]
+    assert review(client, first)["status"] == review(client, second)["status"] == waiting
+    draft(client, "DTCN-701")
+    said = done(client, "DTCN-701", "EMP-3724")
+    assert f"{first} and {second} are closed, for the owners are told of DTS-605 by DTCN-701." in said["message"]
+    assert review(client, "DTCN-701")["status"] == "sent" and review(client, "DTCN-702")["status"] == waiting
+    late = arrive()
+    assert "The owners are told of it by DTCN-701, so it is not to be sent." in json.dumps(late) and "awaits" not in json.dumps(late)
+    for ident in (first, second, late["item_id"]):
+        held = review(client, ident)
+        assert held["status"] == closed and "decision" not in held
+        draft(client, ident)
+        refused(client, 409, "The owners are told of DTS-605 already, by the notice DTCN-701, sent by Hollis Bodinnar", ident, "EMP-3724")
+    put_back(client, store)
+    assert "awaits the change owner" in json.dumps(arrive())
 
 
 def test_a_notice_waits_for_an_owner_and_for_a_day_far_enough(client):
