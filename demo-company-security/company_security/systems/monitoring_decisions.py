@@ -170,7 +170,9 @@ def install(app, ctx: Ctx):
     reg(app, "post", "/alerts/{alert_id}/settle", "settle_alert",
         "Close an alert as expected activity, or open a case on it (change)",
         "Settle one new alert, in the name of a security analyst or a senior security analyst (SE-AU-32), on a saved "
-        "alert triage note and the picks it rests on, which are measured again. An alert proposed as benign is closed as "
+        "alert triage note and the picks it rests on, which are measured again; each row on a pick "
+        "names the choice sent, in the words of its list. "
+        "An alert proposed as benign is closed as "
         "expected activity, one proposed as a true positive is never closed, and a case is opened on it, and "
         "one whose verdict is not worked out is closed or opened as a case, either with a reason. To open a case on an alert "
         "proposed as benign needs a reason too. To close writes a closed case with the alert, its rule, host and "
@@ -182,7 +184,7 @@ def install(app, ctx: Ctx):
                          "the person does not hold the decision", "the alert names the person's own account",
                          "the draft version is not saved on the alert",
                          "a mark of the draft differs from the records measured with the picks sent",
-                         "a row of the draft names another choice than the pick sent for it",
+                         "a row of the draft does not name the choice sent for it, in the words of its list",
                          "a playbook is named to close the alert",
                          "an alert proposed as a true positive is to be closed (SE-AT-6)",
                          "a reason is needed and none is given", "the time is before the alert was raised"))(settle_alert)

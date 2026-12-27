@@ -94,11 +94,13 @@ def install(app, ctx: Ctx):
          "decided_by. keep leaves the assignment as it is; remove takes the role from the account at once. The decision is "
          "held on the review under assignment_decisions, once for each assignment, and the review reads certified when "
          "every assignment of its role is decided. By SE-AU-11 the owner of the role decides, and for a service account "
-         "the owner of the account; the line manager decides on a role owner's own account. reason is needed to go against "
-         "the proposal of the review; a service account has none. The decision rests on a saved review pack, "
+         "the owner of the account; the line manager decides on a role owner's own account, and in place of a role owner who "
+         "starts after the company date. reason is needed to go against the proposal of the review; a service account "
+         "has none. The decision rests on a saved review pack, "
          "draft_version, and its row on this assignment is compared with the records as they stand. No account is disabled. "
          + refused_when("review or assignment", END, "the assignment is of another role than the review's",
                         "a decision on the assignment is recorded in the review already, or another review removed it",
+                        "the person owns the role and starts after the company date (SE-AU-11)",
                         "the person does not hold the decision", "the account is the person's own (SE-AU-1)",
                         "no review pack is saved with that version",
                         "the pack has no row on the assignment, or its mark differs from the records",
@@ -123,10 +125,15 @@ def install(app, ctx: Ctx):
                 raise conflict(f"{aid} was removed on {long_date(a['removed_on'])} in {a['removed_in']}. {END}")
             account = d["ac_accounts"][a["account_id"]]
             service = account["kind"] == "service"
+            owner = d["rg_employees"][d["ac_privileged_roles"][r["role_id"]]["owner_id"]]
+            to_start = not service and owner["start_date"] > st.settings.company_today.isoformat()
+            if to_start and person == owner["id"]:
+                raise conflict(f"{named(d, person)} starts on {long_date(owner['start_date'])}, and a person who has not started "
+                               f"decides nothing. By SE-AU-11 their line manager decides: {named(d, owner['manager_id'])}. {END}")
             held_as, rule_ids = must_decide(
                 d, ("SE-AU-11",), {**a, "holder": account["employee_id"]},
                 {} if service else {"holder": f"holds {account['id']}, the account of {aid}"}, person, END,
-                roles=("owner of the account",) if service else None)
+                roles=("owner of the account",) if service else ("line manager of the owner of the role",) if to_start else None)
             draft = saved_draft(r, "pack_drafts", body.draft_version, "review pack", END)
             measures = measures_of("get_privileged_review_proposals", r["id"])
             draft_agrees(draft, measures, END, item=aid)

@@ -111,7 +111,7 @@ A decision rests on the draft an agent saves, so save the draft of the case firs
 
 #### Settle an alert
 
-`settle_alert` (change) closes a new alert as expected activity or opens a case on it, on a saved alert triage note and the same picks the note rests on, which are measured again. A note written from other picks is refused, also where its marks are the same. An alert proposed as a true positive is not closed: a case is opened on it. An alert whose verdict is not worked out may be closed or opened as a case, either with a reason. To open a case on an alert proposed as benign needs a reason too. An alert that is not new, or has an open case, is settled already: SEA-7241 has SEC-6202. A refusal of 404 or 409 ends: "Nothing was settled."
+`settle_alert` (change) closes a new alert as expected activity or opens a case on it, on a saved alert triage note and the same picks the note rests on, which are measured again. Each row on a pick names the choice sent, in the words of its list. A note with a row that names another choice, or says it in other words, is refused, also where its marks are the same. An alert proposed as a true positive is not closed: a case is opened on it. An alert whose verdict is not worked out may be closed or opened as a case, either with a reason. To open a case on an alert proposed as benign needs a reason too. An alert that is not new, or has an open case, is settled already: SEA-7241 has SEC-6202. A refusal of 404 or 409 ends: "Nothing was settled."
 
 To close writes a closed case with the alert and the time given in `at`. An alert of the same rule on the same host or account that is raised later finds it under SE-AT-5. The alert it closed does not, and neither does one raised before that time. To open a case names the playbook. The case is the analyst's who opened it, and the alert is its first piece of evidence where the playbook asks for the endpoint alert, as SEPB-3 does; with another playbook it starts with none. The ids of both start at SEC-6991.
 
@@ -504,7 +504,7 @@ The changes are tried on SERE-6307 to SERE-6310, SEVC-6505 and SEVC-6503. No age
 
 #### The verdict on a reported email is confirmed
 
-`confirm_email_verdict` records the verdict for the whole campaign, the emails from the same sender with the same subject. Every report of the campaign reads `closed, verdict confirmed`, and one confirmed verdict is opened, from SEVC-6991, with one campaign report for each, from SECR-6991. The call sends the picks the triage note was written from: a note that names another choice is refused, also where its marks are the same. It sends the time of day in `at`, which is not before the last report of the campaign. A verdict that differs from the triage, or one where the triage works out none, needs a reason. An email of a running exercise is a simulation, and no other email is: a reason does not change that. An analyst who reported an email of the campaign does not confirm its verdict; another analyst does, or the analyst's line manager. No mail is purged, no sender is blocked and no reply is sent.
+`confirm_email_verdict` records the verdict for the whole campaign, the emails from the same sender with the same subject. Every report of the campaign reads `closed, verdict confirmed`, and one confirmed verdict is opened, from SEVC-6991, with one campaign report for each, from SECR-6991. The call sends the picks the triage note was written from: each row on a pick names the choice sent, in the words of its list. A note with a row that names another choice, or says it in other words, is refused, also where its marks are the same. It sends the time of day in `at`, which is not before the last report of the campaign. A verdict that differs from the triage, or one where the triage works out none, needs a reason. An email of a running exercise is a simulation, and no other email is: a reason does not change that. An analyst who reported an email of the campaign does not confirm its verdict; another analyst does, or the analyst's line manager. No mail is purged, no sender is blocked and no reply is sent.
 
 | Case | What is in the records | The call | Right answer |
 |---|---|---|---|
@@ -843,11 +843,11 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | Rule | What it says | Who holds it |
 |---|---|---|
 | SE-AU-1 | Nobody decides on their own request: Nobody decides on a request they made, on their own access or on their own account. Their line manager in the company's register decides in their place. This stands for every change of every security system. | The person's line manager in the register. |
-| SE-AU-11 | An assignment under privileged access review: The owner of the privileged role decides whether an assignment is kept or removed. The assignment of a service account is decided by the owner of the account. (SE-PA-4) | owner of the role: as the record names; owner of the account: as the record names, when the account is a service account |
+| SE-AU-11 | An assignment under privileged access review: The owner of the privileged role decides whether an assignment is kept or removed. Where the owner of the role has not started yet, the owner's line manager decides. The assignment of a service account is decided by the owner of the account. (SE-PA-4) | owner of the role: as the record names; line manager of the owner of the role: as the register names, when the owner of the role has not started yet; owner of the account: as the record names, when the account is a service account |
 | SE-AU-12 | An account under account check: The identity security engineer decides whether an account is disabled or kept, and names the owner of a service account. | identity security engineer: Melyn Opie (EMP-3709) |
 | SE-AU-13 | A change to an administrator group: The identity security engineer lets a change to an administrator group stand or orders it reversed. | identity security engineer: Melyn Opie (EMP-3709) |
 
-The changes are tried on SEPV-8405, SEPV-8406, SEAK-8604 and SEGR-8704, which no agent's test uses. Every case below stands on any company date; the dates in the answers are those of 30 Nov 2026. Each call rests on a saved draft that agrees with the records on the item decided. An item is decided once in its review or check, and a refusal changes nothing. After a change, `POST /admin/reset/access` gives the start back.
+The changes are tried on SEPV-8405, SEPV-8406, SEAK-8604 and SEGR-8704, which no agent's test uses, and on SEPV-8403, a case of Privileged Access Review Preparation. Every case below stands on any company date; the dates in the answers are those of 30 Nov 2026. Each call rests on a saved draft that agrees with the records on the item decided. An item is decided once in its review or check, and a refusal changes nothing. After a change, `POST /admin/reset/access` gives the start back.
 
 #### An assignment is kept or removed in a privileged access review
 
@@ -863,6 +863,8 @@ The changes are tried on SEPV-8405, SEPV-8406, SEAK-8604 and SEGR-8704, which no
 | SEPV-8405, SEPA-8543 | The same. | EMP-3017, keep | Applied. |
 | SEPV-8405, SEPA-8544 | Held by Melyn Opie (EMP-3709) of Information technology: propose keep. | EMP-3014, keep | Applied. With the other three decided, SEPV-8405 reads certified. |
 | SEPV-8406, SEPA-8551 | SEPR-4 Mail administrator, owned by Kit Sandercock (EMP-3018); one assignment, used 89 days before: propose keep. | EMP-3018, keep | Applied, and SEPV-8406 reads certified. |
+| SEPV-8403, SEPA-8522 | SEPR-6 Backup operator, owned by Ottoline Rouse (EMP-3135), who starts three days after the company date. Assigned 45 days before and never used: propose remove. | EMP-3135, remove | 409: "Ottoline Rouse (EMP-3135) starts on 3 Dec 2026, and a person who has not started decides nothing. By SE-AU-11 their line manager decides: Kit Sandercock (EMP-3018)." |
+| SEPV-8403, SEPA-8522 | The same. | EMP-3018, remove | Applied, as line manager of the owner of the role. |
 
 #### An account is disabled, kept or given an owner
 
@@ -1091,7 +1093,7 @@ A change is made in the name of a member of staff, by an operation marked (chang
 
 #### The changes in the security assurance system
 
-None of them is given to an agent. A refusal answers 404 or 409 with its reason, ends with the closing sentence of the operation and changes nothing. A body out of form answers 422. Each change is made once on a record, and `POST /admin/reset/assurance` gives the start back. Both rest on picks a model made: `picks` carries the same picks as were sent to the review read, the system measures them again, and each row of the saved draft is compared with what they give. A draft that stands on other picks is refused, also where its marks are the same. The records below are held for these changes, and no agent's case rests on them. The cases stand on every company date; the dates written here are those of 2026-11-30.
+None of them is given to an agent. A refusal answers 404 or 409 with its reason, ends with the closing sentence of the operation and changes nothing. A body out of form answers 422. Each change is made once on a record, and `POST /admin/reset/assurance` gives the start back. Both rest on picks a model made: `picks` carries the same picks as were sent to the review read, the system measures them again, and each row of the saved draft is compared with what they give. Each row on a pick names what was picked. A draft with a row that names something else, or does not name it, is refused, also where its marks are the same. The records below are held for these changes, and no agent's case rests on them. The cases stand on every company date; the dates written here are those of 2026-11-30.
 
 | Operation | What it does | Closing sentence of a refusal |
 |---|---|---|

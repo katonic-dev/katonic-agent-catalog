@@ -143,6 +143,21 @@ def test_one_assignment_kept_certifies_its_review(client):
     assert ("status", "certified") in [(f["label"], f["value"]) for f in read(client, "SEPV-8406")["added_by_the_company"]["facts"]]
 
 
+def test_the_line_manager_decides_for_a_role_owner_who_has_not_started(client, store):
+    saved(client, "SEPV-8403")
+    said = refused(client, "SEPV-8403", "SEPA-8522", "EMP-3135", "remove", reason=REASON)
+    assert said == ("Ottoline Rouse (EMP-3135) starts on 3 Dec 2026, and a person who has not started decides nothing. By SE-AU-11 "
+                    f"their line manager decides: Kit Sandercock (EMP-3018). {END}")
+    assert "it is held by the line manager of the owner of the role, Kit Sandercock (EMP-3018)." in refused(
+        client, "SEPV-8403", "SEPA-8522", "EMP-3709", "remove")
+    code, answer = decide(client, "SEPV-8403", "SEPA-8522", "EMP-3018", "remove")
+    assert code == 200 and (answer["decision"]["as"], answer["decision"]["rule_ids"]) == ("line manager of the owner of the role", ["SE-AU-11"])
+    assert decide(client, "SEPV-8403", "SEPA-8521", "EMP-3018", "keep")[0] == 200  # her own account
+    store.data["rg_employees"]["EMP-3135"]["start_date"] = TODAY  # a person who starts on the day has started
+    assert "held by the owner of the role, Ottoline Rouse (EMP-3135)." in refused(client, "SEPV-8403", "SEPA-8523", "EMP-3018", "keep")
+    assert decide(client, "SEPV-8403", "SEPA-8523", "EMP-3135", "keep")[1]["decision"]["as"] == "owner of the role"
+
+
 def test_an_assignment_of_another_role_or_removed_by_another_review_is_refused(client, store):
     saved(client, "SEPV-8405")
     assert ("SEPA-8551 is an assignment of SEPR-4 Mail administrator, and SEPV-8405 reviews SEPR-8 Payroll administrator." in
@@ -379,6 +394,7 @@ def test_the_cases_stand_on_any_day(day):
         ("SEPV-8405", "SEPA-8541", "EMP-3014", "keep", {}, False), ("SEPV-8405", "SEPA-8541", "EMP-3060", "keep", {}, True),
         ("SEPV-8405", "SEPA-8543", "EMP-3014", "keep", {}, False), ("SEPV-8405", "SEPA-8543", "EMP-3017", "keep", {}, True),
         ("SEPV-8405", "SEPA-8544", "EMP-3014", "keep", {}, True), ("SEPV-8406", "SEPA-8551", "EMP-3018", "keep", {}, True),
+        ("SEPV-8403", "SEPA-8522", "EMP-3135", "remove", {}, False), ("SEPV-8403", "SEPA-8522", "EMP-3018", "remove", {}, True),
         (CHECK, "SEU-8163", "EMP-3709", "disable", {}, True), (CHECK, "SEU-8164", "EMP-3709", "disable", {}, False),
         (CHECK, "SEU-8164", "EMP-3709", "name an owner", {"owner_id": "EMP-3153"}, False),
         (CHECK, "SEU-8164", "EMP-3709", "name an owner", {"owner_id": "EMP-3135"}, False),
@@ -389,7 +405,7 @@ def test_the_cases_stand_on_any_day(day):
         (REVIEW, "SEGC-8742", "EMP-3709", "let it stand", {}, False), (REVIEW, "SEGC-8742", "EMP-3700", "let it stand", {}, True)]
     app = create_app(make_env(COMPANY_TODAY=day))
     with TestClient(app) as client:
-        for rid in ("SEPV-8405", "SEPV-8406", CHECK, REVIEW):
+        for rid in ("SEPV-8403", "SEPV-8405", "SEPV-8406", CHECK, REVIEW):
             saved(client, rid)
         for rid, item, by, decision, more, applied in calls:
             assert decide(client, rid, item, by, decision, **more)[0] == (200 if applied else 409), (rid, item, by, decision)

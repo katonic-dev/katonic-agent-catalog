@@ -394,6 +394,23 @@ def test_a_note_written_from_other_picks_settles_nothing(client, store):
     assert call(client, ALERT % "SEA-7264", {**sent, "picks": away})[0] == 200
 
 
+def test_a_note_that_says_the_choice_in_other_words_settles_nothing(client, store):
+    """The marks and the picks are right, and the row on the activity words the choice its own way."""
+    case = review(client, "SEA-7264", PICKS["SEA-7264"])
+    row = next(m for m in case["added_by_the_company"]["measures"] if m["item"] == "SE-AT-1")
+    row["sentence"] = "The scheduled task starts a program out of a temp folder."
+    save(client, "/monitoring/alerts/SEA-7264/triage-notes", case, monitoring_triage.PROPOSALS[0])
+    refused(client, store, ALERT % "SEA-7264", opened("SEA-7264", "EMP-3702"), 409, END_ALERT,
+            f"its row on SE-AT-1 does not name {TEMPORARY}, which the picks give.")
+
+
+@pytest.mark.parametrize("system, path", [("monitoring", "/alerts/{alert_id}/settle"), ("mail", "/reported-emails/{report_id}/verdict")])
+def test_the_description_says_that_each_row_names_the_choice_sent(client, system, path):
+    said = client.get(f"/{system}/openapi.json", headers=H).json()["paths"][path]["post"]["description"]
+    assert "each row on a pick names the choice sent, in the words of its list" in said
+    assert "does not name the choice sent for it, in the words of its list" in said
+
+
 def test_the_description_says_which_alert_is_closed_and_which_becomes_a_case(client):
     said = client.get("/monitoring/openapi.json", headers=H).json()["paths"]["/alerts/{alert_id}/settle"]["post"]["description"]
     assert "one proposed as a true positive is never closed, and a case is opened on it" in said
