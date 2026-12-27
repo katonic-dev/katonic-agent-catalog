@@ -20,7 +20,6 @@ from ..seed_compliance_investigations import case_record
 from ..seed_compliance_speakup import CATEGORIES
 from ..seed_register import named, people
 from .compliance_investigations import DRAFTS as CHRONOLOGIES
-from .compliance_speakup import PATTERNS
 from .decisions import (CLOSING, FEWEST_CHARACTERS, Note, Picks, Reason, StaffBody, StaffId, Text, Version, answer_of,
                         authority_read, characters_shown, decide, draft_agrees, measured, once, person_or_404,
                         quotes_hold, record_or_404, refused_when, rests_on_the_picks, saved_draft, starts_with, who_decides)
@@ -37,20 +36,22 @@ EMP = rf"(?<![^\W_])EMP{BETWEEN}"
 STAFF_NUMBER = re.compile(rf"{EMP}\d(?:{BETWEEN}\d){{2,}}", re.I)
 TELEPHONE = re.compile(rf"\d(?:{BETWEEN}\d){{8,}}")  # nine figures or more with no letter between them
 ISO_DAY = re.compile(r"\b20\d\d-[01]\d-[0-3]\d\b")
+MAIL_ADDRESS = re.compile(r"[\w.+-]@[\w-]+\.[\w-]")  # the one character before the sign is enough to find one
 WORD = re.compile(r"[^\W\d_]+")
 IN_A_ROW = 6  # words taken from a passage about the reporter
 
 
 def bare(text: str) -> str:
     """The text as it is searched: one form of each letter and figure, no accents and no characters that show nothing."""
-    return "".join(c for c in unicodedata.normalize("NFKD", text) if c.isspace() or visible(c))
+    # One character at a time: a long run of accents, which are left out, is then never put in order.
+    return "".join(c for given in text for c in unicodedata.normalize("NFKD", given) if c.isspace() or visible(c))
 
 
 def identifier_in(d: dict, text: str) -> str | None:
     """The kind of the first identifier a text holds, or None: a mail address, a staff number, a telephone number, or a
     name of the register (a surname in any case, a first name with a capital)."""
     text = bare(text)
-    if PATTERNS["mail address"].search(text):
+    if MAIL_ADDRESS.search(text):
         return "a mail address"
     if STAFF_NUMBER.search(text):
         return "a staff number"
@@ -214,7 +215,7 @@ def install(app, ctx: Ctx):
             entries = {**{p["label"]: p["text"] for p in read["passages"]},
                        **{k["id"]: k["words"] for k in d["cp_speakup_categories"].values()}}
             rests_on_the_picks(draft, measures, list(entries), OPENED)
-            quotes_hold(draft, entries, OPENED, not_shown, ids=[m["item"] for m in measures])
+            quotes_hold(draft, entries, OPENED, not_shown, ids=[m["item"] for m in measures], measures=measures)
             for m in measures:
                 if m["standing"] in ("not a choice", "check the words", "about the reporter"):
                     raise conflict(f"{m['sentence']} No case is opened on such a pick. {OPENED}")
@@ -260,8 +261,8 @@ def install(app, ctx: Ctx):
             "speak-up report", OPENED, "a case is open on the report", "the person is not the ethics and investigations lead",
             "the summary is not saved, has a row on something else, or a mark of it differs from what the picks and the records "
             "show", "a row of the summary names another passage or category than the one picked, quotes words that are not in it, or "
-            "is marked proposed and quotes no words", "a pick is not on its list, its words are not there, or the pick for who "
-            "is a passage that describes the reporter", "the category is not "
+            "is marked proposed and quotes no run of three letters or figures or more", "a pick is not on its list, its words are "
+            "not there, or the pick for who is a passage that describes the reporter", "the category is not "
             "the one the picks propose and no reason is given", "an allegation, the reason or the note holds a name of the "
             "register, a staff number, a telephone number or a mail address", "one of them takes six words in a row, or the "
             "whole of a shorter passage, from what the report says of the reporter", "the investigator cannot take the case "

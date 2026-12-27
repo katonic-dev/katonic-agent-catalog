@@ -116,7 +116,7 @@ def install(app, ctx: Ctx):
             draft_agrees(draft, measures, SIGNED)
             passages = {p["label"]: p["text"] for p in r["passages"]}
             rests_on_the_picks(draft, measures, list(passages), SIGNED)
-            quotes_hold(draft, passages, SIGNED, not_shown, ("noted",), FAULTS)
+            quotes_hold(draft, passages, SIGNED, not_shown, ("noted",), FAULTS, measures=measures)
             if body.decision == "sign off":
                 for m, (rule, title, _) in zip(measures, ITEMS.values()):
                     if m["standing"] != "noted":
@@ -148,7 +148,7 @@ def install(app, ctx: Ctx):
             "workpaper", SIGNED, "a decision is recorded on the workpaper", "the person does not hold the decision, or "
             "prepared the workpaper", "the notes are not saved, or a mark of them differs from what the picks and the records "
             "show", "a row of the notes names another passage than the one picked, quotes words that passage does not hold, or is "
-            "marked noted and quotes no words",
+            "marked noted and quotes no run of three letters or figures or more",
             "to sign off, a step is missing, a pick is no passage or its words are not in it, the sample is smaller "
             "than the method asks, a document named as evidence is not on file, or the conclusion does not agree with the "
             "exceptions recorded", "to sign off, a step is picked from a passage that does not open with the step's name, such "

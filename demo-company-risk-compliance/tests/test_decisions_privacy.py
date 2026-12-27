@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from company_risk_compliance.app import create_app
 from company_risk_compliance.seed import build_all
-from conftest import H, TODAY, make_env
+from conftest import H, TODAY, long_row, make_env, took
 
 # The pinned date, then days spread to the end of 2028: a month end, 1 January, weekend days, 29 February, early April.
 DAYS = [TODAY, "2026-12-25", "2026-12-31", "2027-01-01", "2027-02-28", "2027-04-01", "2027-04-03", "2027-08-15", "2027-10-31",
@@ -255,6 +255,21 @@ def test_a_row_may_quote_two_runs_of_its_passage(client, store):
     applied(client, "RXDA-9307", concludes("RXDA-9307", OFFICER, CONDITIONS, drafted(client, "RXDA-9307", change=lambda row: {
         **row, "what_the_records_show": 'B2: "medical condition" and "rescuer"'} if row["item"].startswith("RX-DP-2") else row),
         conditions=["Seen only by those who need it"]))
+
+
+@pytest.mark.parametrize("source", ["B1 of RXDA-9307", "RXDA-9307 B1.", "RXDA-9307 (B1)", "RXDA-9307 B1, purpose", "RXDA-9307"])
+def test_a_true_row_is_taken_in_every_form_of_its_source_and_with_a_short_word(client, source):
+    version = drafted(client, "RXDA-9307", change=lambda row: {**row, "source": source, "what_the_records_show":
+                      'B1: "an engineer working alone", and not "an" office.'} if row["item"].startswith("RX-DP-1") else row)
+    applied(client, "RXDA-9307", concludes("RXDA-9307", OFFICER, CONDITIONS, version, conditions=["Seen only by those who need it"]))
+
+
+def test_a_long_row_of_quotation_marks_does_not_hold_up_a_conclusion(client, store):
+    drafted(client, "RXDA-9307", change=lambda row: {**row, "what_the_records_show": long_row("B2")}
+            if row["item"].startswith("RX-DP-2") else row)
+    asked = concludes("RXDA-9307", OFFICER, CONDITIONS, conditions=["Seen only by those who need it"])
+    # a row of special category data need not quote, and marks that close no run quote nothing
+    assert took(applied, client, "RXDA-9307", asked) < 5
 
 
 def test_an_assessment_refuses_a_record_a_person_and_a_form_it_does_not_take(client, store):

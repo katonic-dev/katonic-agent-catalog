@@ -12,7 +12,7 @@ from company_risk_compliance.app import create_app
 from company_risk_compliance.seed import build_all
 from company_risk_compliance.seed_register import employee_of, people
 from company_risk_compliance.systems.compliance_decisions import from_the_reporter, identifier_in, names_person
-from conftest import H, TODAY, make_env
+from conftest import H, TODAY, long_row, make_env, took
 
 DECIDED, OPENED = " Nothing was decided.", " Nothing was opened."
 WEEK = "RXGW-9106"
@@ -28,12 +28,13 @@ def get(client, path, **params):
     return r.json()
 
 
-def save(client, path, form, measures, marks=None, extra=(), says=None):
+def save(client, path, form, measures, marks=None, extra=(), says=None, sources=None):
     """Save a draft with one row for each measure, marked as measured or as `marks` says, in the measure's sentence or in the
-    words of `says`. Gives its version."""
+    words of `says`, with the measure's source or the one `sources` gives. Gives its version."""
     doc = client.get("/compliance/openapi.json").json()
     proposal = doc["components"]["schemas"][form]["properties"]["proposal"]["enum"][0]
-    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": (says or {}).get(m["item"], m["sentence"]), "source": m["source"],
+    rows = [{"item": f"{m['item']} {m['title']}", "what_the_records_show": (says or {}).get(m["item"], m["sentence"]),
+             "source": (sources or {}).get(m["item"], m["source"]),
              "mark": (marks or {}).get(m["item"], m["standing"])} for m in measures] + list(extra)
     r = client.post("/compliance" + path, headers=H, json={"rows": rows, "proposal": proposal})
     assert r.status_code == 200, r.text
@@ -62,10 +63,10 @@ def picks_of(client, rid, category, who="S3", **other):
     return [{"item": i, "choice": c, "quote": q} for i, (c, q) in picks.items()]
 
 
-def summary(client, rid, picks, extra=(), says=None, **marks):
+def summary(client, rid, picks, extra=(), says=None, sources=None, **marks):
     measures = get(client, f"/speak-up/reports/{rid}/review", answer=json.dumps({"picks": picks}))["added_by_the_company"]["measures"]
     return save(client, f"/speak-up/reports/{rid}/summaries", "SpeakUpSummary", measures,
-                {k.replace("_", "-"): v for k, v in marks.items()}, extra, says)
+                {k.replace("_", "-"): v for k, v in marks.items()}, extra, says, sources)
 
 
 def open_case(client, rid, who, picks, category="K1", investigator="EMP-3691", allegations=FUEL, version=1, **more):
@@ -377,6 +378,24 @@ def test_the_words_a_summary_quotes_stand_in_the_passage_and_are_not_repeated(cl
             assert refused(store, open_case, client, rid, "EMP-3690", picks, category, "EMP-3015", version=version) == (
                 f"Version {version}, on {rule}, quotes words, and {label} does not hold those words." + OPENED)
         applied(open_case(client, rid, "EMP-3690", picks, category, "EMP-3015", version=summary(client, rid, picks)))
+
+
+def test_a_true_row_is_taken_in_every_form_of_its_source_and_with_a_short_word(app):
+    for sources in ({"RX-SU-2": "S2 of RXSR-9406", "RX-SU-4": "RXSR-9406 K1."}, {"RX-SU-2": "RXSR-9406", "RX-SU-4": "K1, the category"}):
+        client = TestClient(app)
+        picks = picks_of(client, "RXSR-9406", "K1")
+        version = summary(client, "RXSR-9406", picks, says={"RX-SU-2": 'S2: "It happened at the Marlow Reach filling station", "at" night.'},
+                          sources=sources)
+        applied(open_case(client, "RXSR-9406", "EMP-3690", picks, version=version))
+        assert client.post("/admin/reset/compliance", headers=H).status_code == 200
+
+
+def test_a_long_text_does_not_hold_up_the_opening_of_a_case(client, store):
+    picks = picks_of(client, "RXSR-9406", "K1")
+    version = summary(client, "RXSR-9406", picks, says={"RX-SU-2": long_row("S2")})
+    assert took(refused, store, open_case, client, "RXSR-9406", "EMP-3690", picks, version=version) < 5
+    for text in ("a" * 40_000, "a.b-" * 10_000, "-" * 40_000, "a@" * 20_000, "\u0301\u0323" * 40_000, "1  " * 13_000, "EMP " * 10_000):
+        assert took(identifier_in, store.data, text) < 5, ascii(text[:4])
 
 
 def test_a_passage_about_the_reporter_is_no_pick_for_who_and_may_say_when(client, store):

@@ -16,7 +16,7 @@ from company_risk_compliance.seed import build_all
 from company_risk_compliance.seed_register import employee_of
 from company_risk_compliance.systems import decisions as D
 from company_risk_compliance.systems.picking import not_shown
-from conftest import ALL_SYSTEMS, H, TODAY
+from conftest import ALL_SYSTEMS, H, TODAY, took
 
 END = "Nothing was granted."
 BLANKS = ["", " ", "\t", "\u00a0", "\u200b", "\u3164", "\u115f", "\u1160", "\u2800", "\ufeff", "\u00ad", " \u200b\t"]
@@ -298,6 +298,60 @@ def test_each_run_of_quoted_words_is_held_against_the_note_in_every_kind_of_quot
         f"Version 2, on RX-1, quotes words, and N1 does not hold those words. {END}")
     assert refused(D.quotes_hold, draft(("RX-1 Aim", "proposed", '"cards"', "A name")), entries, END, not_shown, ids=["RX-1"]) == (
         f"Version 2, on RX-1, rests on a source that is not one of the 2 notes of the record. {END}")
+
+
+def test_a_short_run_that_stands_in_the_note_is_no_fault_beside_a_longer_one():
+    entries = {"N1": "Sample: 25 shifts picked at random."}
+
+    def said_of(text, mark="proposed"):
+        return D.quotes_hold(draft(("RX-1 Aim", mark, text, "SDT-1 N1")), entries, END, not_shown, may=("short",))
+
+    for text in ('N1: "Sample: 25 shifts picked at random.", so "25" were tested.', "N1: '25' of \u201c25 shifts\u201d."):
+        assert "25" in said_of(text)["RX-1 Aim"]["quote"].split(", ")
+    assert said_of('N1 gives "25".', "short")["RX-1 Aim"]["quote"] == "25"  # a row that need not quote rests on no words
+    assert 'quotes "25", and the words of a pick hold three letters or figures or more.' in refused(said_of, 'N1: "25", of "at".')
+    for text in ('N1: "25 shifts", so "24" were tested.', 'N1: "24", of "25 shifts".', 'N1: "25 shifts", "25" and "5".'):
+        for mark in ("proposed", "short"):  # a short run that the note does not hold as a whole word
+            assert "N1 does not hold those words" in refused(said_of, text, mark)
+
+
+def test_with_the_measures_the_note_of_a_row_is_the_passage_picked_for_it():
+    entries = {"W1": "The aim.", "W3": "Sample: 25 shifts."}
+    measures = [{**measure("RX-1", "noted"), "facts": {"passage": "W1"}}, {**measure("RX-3", "noted"), "facts": {"passage": "W3"}},
+                {**measure("RX-5", "none"), "facts": {}}]
+    for source in ("W3 of WP-9", "WP-9 W3.", "WP-9 (W3)", "WP-9 W3, sample", "WP-9", "WP-9 W3", "WP-9 w3"):
+        rows = draft(("RX-3 Sample", "proposed", 'W3: "25 shifts"', source))
+        assert D.quotes_hold(rows, entries, END, not_shown, measures=measures)["RX-3 Sample"] == {"note": "W3", "quote": "25 shifts"}
+        rows = draft(("RX-3 Sample", "proposed", 'W3: "the aim"', source))
+        assert "W3 does not hold those words" in refused(D.quotes_hold, rows, entries, END, not_shown, measures=measures)
+    # a measure with no passage leaves the note to the source
+    rows = draft(("RX-5 End", "proposed", '"25 shifts"', "WP-9 W3."))
+    assert 'rests on "WP-9 W3.", which is not one of the 2 notes' in refused(D.quotes_hold, rows, entries, END, not_shown, measures=measures)
+
+
+LONG = 40_000  # characters
+
+
+@pytest.mark.parametrize("unit", [*(f" {q}a" for q in "'\"\u2018\u2019\u201a\u201b\u0060\u00b4\u201c\u201d\u201e\u201f\u00ab\u00bb\u2039\u203a\uff02"),
+                                  " 'a \u201cb \u2018c \u00abd `e \u201ef", "'", '"', "'\"", "a' ", "' ", "'cards were changed' "], ids=ascii)
+def test_a_long_row_of_quotation_marks_is_checked_in_time_that_grows_with_its_length(unit):
+    """A pattern that looks for the end of a run again from every mark takes many times as long."""
+    row = draft(("RX-1 Aim", "proposed", "N1: " + unit * (LONG // len(unit)), "SDT-1 N1"))
+
+    def check():
+        try:
+            D.quotes_hold(row, {"N1": "The cards were changed."}, END, not_shown)
+        except HTTPException as refusal:
+            assert refusal.status_code == 409
+
+    assert took(check) < 5
+
+
+def test_quoted_runs_are_taken_from_left_to_right():
+    for text, runs in (("'a' 'b'", ["a", "b"]), ("'a \"b\" c'", ["a \"b\" c"]), ("\"a 'b' c\" 'd'", ["a 'b' c", "d"]), ("''a'", ["'a"]),
+                       ("'a b", []), ("'a \"b c", ["b c"]), ("drivers' and 'owners' cards'", ["owners"]), ("'it's so'", ["it's so"]),
+                       ("' a' 'b '", []), ("a \"b", ["b"]), ("\"\"", [""])):
+        assert [text[a:b] for a, b in D.quoted_spans(text)] == runs, text
 
 
 def test_a_draft_rests_on_the_choices_picked_and_on_no_other():

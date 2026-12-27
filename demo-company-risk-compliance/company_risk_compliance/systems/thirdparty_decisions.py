@@ -168,7 +168,7 @@ def install(app, ctx: Ctx):
                           "the draft version is not saved on the file",
                           "a mark of the draft differs from what the picks and the records show",
                           "a row of the draft names another document than the one picked, quotes words that document does not "
-                          "hold, or is marked cited and quotes no words",
+                          "hold, or is marked cited and quotes no run of three letters or figures or more",
                           "a pick is not one of the documents, or its words are not in the document picked",
                           "the entity in the file is not the one in the vendor master, for any rating but not satisfactory "
                           "(RX-DD-1)",
@@ -189,7 +189,8 @@ def install(app, ctx: Ctx):
             D.draft_agrees(draft, measures, end)
             documents = {p["label"]: p["text"] for p in f["documents"]}
             D.rests_on_the_picks(draft, measures, list(documents), end)
-            D.quotes_hold(draft, documents, end, not_shown, ("cited",), ("out of date", "check the entity"))
+            D.quotes_hold(draft, documents, end, not_shown, ("cited",), ("out of date", "check the entity"),
+                          measures=measures)
 
             def those(standings, needs: str) -> None:
                 found = [f"{m['sentence']} ({m['item']})" for m in measures if m["standing"] in standings]

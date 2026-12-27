@@ -326,7 +326,29 @@ def rests_on_the_picks(draft: dict, measures: list, labels: list, closing: str) 
 # end. A single quote opens a run only before a word and closes it only after one, so an apostrophe inside a word is none.
 PLAIN_QUOTES = str.maketrans({**dict.fromkeys("\u201c\u201d\u201e\u201f\u00ab\u00bb\u2039\u203a\uff02", '"'),
                               **dict.fromkeys("\u2018\u2019\u201a\u201b\u0060\u00b4", "'")})
-QUOTED = re.compile(r"""\"([^"]*)(?:"|$)|(?<!\w)'(?=\S)(.+?)(?<=\S)'(?!\w)""", re.S)
+OPENS, CLOSES = re.compile(r"""\"|(?<!\w)'(?=\S)"""), re.compile(r"(?<=\S)'(?!\w)")
+
+
+def quoted_spans(plain: str) -> list:
+    """Where each quoted run of a text with straight quotes starts and ends, from left to right. The single quotes that
+    close a run are found once and passed once, so the time grows in line with the text: a pattern for the whole run would
+    look for the end again from every quote that opens one."""
+    closes, spans, at, n = [m.start() for m in CLOSES.finditer(plain)], [], 0, 0
+    for start in (m.start() for m in OPENS.finditer(plain)):
+        if start < at:  # inside the run before it
+            continue
+        if plain[start] == '"':
+            end = plain.find('"', start + 1)
+            end = len(plain) if end < 0 else end
+        else:
+            while n < len(closes) and closes[n] < start + 2:
+                n += 1
+            if n == len(closes):
+                continue
+            end = closes[n]
+        spans.append((start + 1, end))
+        at = end + 1
+    return spans
 
 
 def quoted(text: str, stands: Callable) -> list:
@@ -337,23 +359,27 @@ def quoted(text: str, stands: Callable) -> list:
     if whole and stands(text[whole.start(1):whole.end(1)]):
         runs.append(whole.span(1))
         plain = plain[:whole.start()] + " " * len(whole[0]) + plain[whole.end():]
-    runs += [m.span(m.lastindex) for m in QUOTED.finditer(plain)]
+    runs += quoted_spans(plain)
     return [text[a:b] for a, b in runs if not is_blank(text[a:b])]
 
 
 def quotes_hold(draft: dict, entries: dict, closing: str, fault: Callable, marks: tuple = ("proposed",), may: tuple = (),
-                ids: list | None = None) -> dict:
+                ids: list | None = None, measures: list | tuple = ()) -> dict:
     """The words a draft quotes, by the item of their row, or 409 when they are not in the note they name. A row with one
     of `marks` rests on words: its source ends with the note's number, and its text holds the words in quotation marks. A
     row with one of `may` need not quote, and the words it does quote are checked as well. `entries` gives the notes' words
     by number, and `fault(quote, text, missing)` is the check of the system's own read: why the words do not stand in the
-    text, or None. Each quoted run is checked on its own. With `ids`, the ids of what is measured, a refusal names a row by
-    its id and repeats no words of the draft."""
+    text, or None. Each quoted run is checked on its own. A fault other than `missing` is of a run that stands in the note
+    and is too short to rest on: it is refused only where a row rests on words and quotes no longer run. With `ids`, the ids
+    of what is measured, a refusal names a row by its id and repeats no words of the draft. With `measures`, those that
+    rests_on_the_picks has held the draft against, a row's note is the passage picked for it, in whatever form its source
+    names it."""
     held = {}
     for row in draft["rows"]:
         if row["mark"] not in (*marks, *may):
             continue
-        note = (row["source"].split() or [""])[-1].upper()
+        note = next((m["facts"]["passage"] for m in measures if m["facts"].get("passage") and starts_with(row["item"], m["item"])),
+                    (row["source"].split() or [""])[-1].upper())
         missing = f"{note} does not hold those words"
         runs = quoted(row["what_the_records_show"], lambda q: note in entries and not fault(q, entries[note], missing))
         if not runs and row["mark"] in may:
@@ -365,11 +391,16 @@ def quotes_hold(draft: dict, entries: dict, closing: str, fault: Callable, marks
             raise conflict(f"{about} rests on {source} is not one of the {plural(len(entries), 'note')} of the record. {closing}")
         if not runs:
             raise conflict(f"{about} quotes no words of {note}. {closing}")
-        for run in runs:
+        rests, short = row["mark"] in may, None
+        for run in dict.fromkeys(runs):
             why = fault(run, entries[note], missing)
-            if why:
-                words = f'"{run[:200]}"' if ids is None else "words"
-                raise conflict(f"{about} quotes {words}, and {why}. {closing}")
+            words = f'"{run[:200]}"' if ids is None else "words"
+            refusal = conflict(f"{about} quotes {words}, and {why}. {closing}") if why else None
+            if why == missing:
+                raise refusal
+            rests, short = rests or not why, short or refusal
+        if short and not rests:
+            raise short
         held[row["item"]] = {"note": note, "quote": ", ".join(runs)}
     return held
 
