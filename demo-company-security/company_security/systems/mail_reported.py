@@ -9,16 +9,13 @@ by rule SE-PH-6 and lists the other recipients of the same campaign. Nothing her
 mail, blocks a sender or writes to anyone.
 """
 
-import ast
-import json
-
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import days_between, long_date, long_time
 from ..seed_mail_reported import COMPANY_DOMAIN, NEW_SENDER_DAYS
 from ..seed_register import named
-from .shared import draft_operations, join, measure, plural, received_only, worked
+from .shared import draft_operations, join, measure, picks_of, plural, received_only, visible, worked
 
 MARKS = ("not a choice", "check the words", "none fits", "not worked out", "phishing", "simulation", "spam", "safe",
          "indicator found", "recipients listed", "proposed", "no indicator", "no other recipient")
@@ -108,22 +105,6 @@ def install(app, ctx: Ctx):
         return {"report": r["id"], "sender_name": m["from_name"], "subject": m["subject"], "body": m["body"],
                 "items": [{"item": i, "ask": asks[i], "choices": lists[i]} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(r: dict, item: str, picks: list) -> tuple[dict, str | None]:
         """One row for a pick of the model: proposed, check the words, not a choice or none fits. Gives the choice taken
         when it is proposed."""
@@ -139,6 +120,8 @@ def install(app, ctx: Ctx):
         raw, quote = str(p.get("choice") or "").strip(), " ".join(str(p.get("quote") or "").split())
         listed = {_text(c["choice"]): c for c in choices()[item]}
         n = len(listed)
+        if not visible(raw):
+            return measure(rule, title, "not a choice", f"The answer gives no choice for {what}.", m["id"]), None
         if _text(raw) == NONE:
             return measure(rule, title, "none fits", f"The answer says that none of the {n} choices for {what} fits "
                                                      "the email.", m["id"]), None
@@ -263,7 +246,7 @@ def install(app, ctx: Ctx):
                        f"{people}.", join(x["id"] for x in others), recipients=len(others))
 
     def whole(r: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows, taken = [], {}
         for item in ITEMS:
             row, choice = pick_measure(r, item, picks)

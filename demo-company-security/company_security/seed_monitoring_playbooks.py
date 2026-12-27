@@ -57,7 +57,7 @@ CASES = [
     ("SEC-6202", "SEA-7241", "SEPB-3", "EMP-3713", (0, "07:50"), [
         ("E1", "SEA-7241", 0, "07:50"), ("E2", "SEVT-7341, process tree attached to the case", 0, "08:15"),
         ("E3", "memory image of QA-LT-02 attached to the case", 0, "11:43"),
-        ("E4", "QA-LT-02, owner Arlo Fennimore (EMP-3029), criticality low", 0, "08:20")]),
+        ("E4", "QA-LT-02, owner Arlo Fennimore (EMP-3029), criticality normal", 0, "08:20")]),
     ("SEC-6203", "SEA-7202", "SEPB-1", "EMP-3702", (3, "08:25"), [
         ("E1", "sign-in records of EMP-3004 attached to the case", 3, "08:30"), ("E2", "SEVT-7303", 3, "08:32"),
         ("E3", "SEVT-7302, address 198.51.100.23, device not known to the company", 3, "08:33"),
