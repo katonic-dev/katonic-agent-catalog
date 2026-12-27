@@ -163,8 +163,8 @@ A rule that must not fire on OUT-7004: the call to UP-4105 at 16:45 is 25 minute
 | `save_outage_triage` | 422 | no row, or a mark or proposal not among the choices |
 | `save_outage_notices` | 409 | the outage is restored: no notice is prepared for a restored outage |
 | `save_outage_notices` | 422 | a row marked due now, inside the term or term missed has no text |
-| `send_outage_notices` (change) | 409 | no set of notices is saved; no saved set has the version given; that version is already recorded as sent |
-| `send_outage_notices` (change) | 422 | no `sent_by` |
+| `send_outage_notices` (change) | 409 | no set of notices is saved; no saved set has the version given; that version is already recorded as sent; that version holds no notice to send, such as the set of OUT-7003 |
+| `send_outage_notices` (change) | 422 | no `sent_by`, or one that is not the name of a person: blanks alone, or the word agent |
 | `save_post_outage_review` | 409 | the outage is not restored |
 
 Every save is a draft with a version number; a second save is version 2 and the first is kept. A draft changes nothing else and is not part of a read: the reads give only `drafts_on_file`, and the lists (`list_outage_triages`, `list_outage_notices`, `list_post_outage_reviews`) give the drafts. Proposals are read as the agent writes them, with the word Proposal in front or a full stop at the end. `send_outage_notices` records which version was sent, by whom and to whom; it needs a named duty manager, sends nothing real and changes no status. With no version given it sends the latest saved version.

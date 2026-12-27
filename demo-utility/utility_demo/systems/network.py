@@ -26,7 +26,8 @@ def build(ctx: Ctx):
         "distribution transformers, with the number of customers behind each transformer; the usage points a case needs by name; "
         "the water supply zones with their mains; and the gas pressure areas with their governors. For a device it works out "
         "the path up to the substation, every transformer fed through it and the customers behind it, so that nobody has to "
-        "count. Every operation here reads, except the draft check of a connection application, which a later part adds. " + WORDS_NOTE))
+        "count. The system saves two drafts, the check of a connection application (save_connection_check) and the loss review "
+        "of a month's water balance (save_loss_review); neither changes the network model. " + WORDS_NOTE))
     st = ctx.store
 
     def d() -> dict:
