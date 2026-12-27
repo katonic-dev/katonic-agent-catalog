@@ -156,9 +156,10 @@ def install(app, ctx: Ctx):
         else:
             host = f"{a['host']} is not in the host inventory" if a["host"] else "the alert names no host"
             critical = False
-        why = join(x for x, on in ((f"{a['host']} is rated critical", critical),
+        reasons = [x for x, on in ((f"{a['host']} is rated critical", critical),
                                    (f"the account is a {kind}", kind in ("service account", "administrator account")))
-                   if on)
+                   if on]
+        why = join(reasons) if reasons else ""
         return measure("SE-AT-3", "Host and account", "evidence", f"{host}; {acc}.", a["host"] or a["id"],
                        criticality=h["criticality"] if h else "", account_kind=kind), why
 
@@ -179,8 +180,12 @@ def install(app, ctx: Ctx):
                        + " ".join(parts), join(e["id"] for e in events), events=len(events))
 
     def similar(a: dict, outside: bool = False) -> list:
+        """The closed cases of the rule on the same host or account, closed before the alert was raised. A case that a
+        decision closed keeps its alert and its minute: an alert's own closing is no evidence for it."""
         out = []
         for c in d().get("mo_closed_cases", {}).values():
+            if c.get("alert_id") == a["id"] or c.get("closed_at", c["closed_on"]) > a["raised_at"]:
+                continue
             same = (a["host"] and c["host"] == a["host"]) or (a["account"] and c["account"] == a["account"])
             if c["rule_id"] == a["rule_id"] and same:
                 age = days_between(c["closed_on"], a["raised_at"][:10])

@@ -5,6 +5,7 @@ Security Alert Triage Preparation reads one new alert: a model picks what the al
 words name a known task, and the system gives the host's context, the events on the same host or account within 60
 minutes of the alert, the closed cases of the same rule on the same host or account in the 90 days before, a proposed
 verdict and a proposed severity. The new alerts it reads are SEA-7251 to SEA-7256 of the alert queue.
+The hosts of Ferry Row and the closed case SEC-6141 belong to the alerts SEA-7261 to SEA-7264.
 """
 
 from __future__ import annotations
@@ -41,6 +42,8 @@ HOSTS = {
     "HR-LT-03": ("human resources laptop", "normal", "EMP-3016"),
     "PRN-01": ("office printer", "normal", "EMP-3019"),
     "OPS-WS-05": ("plant engineering workstation", "normal", "EMP-3031"),
+    "FR-BK-01": ("backup server of Ferry Row", "high", "EMP-3135"),
+    "FR-WS-03": ("warehouse office workstation", "normal", "EMP-3033"),
 }
 
 # closed case: detection rule, host, account, disposition, closed days ago (from the company date)
@@ -53,6 +56,7 @@ CLOSED = [
     ("SEC-6121", "SEDR-27", "HR-LT-03", "EMP-3019", "expected activity", 92),
     ("SEC-6131", "SEDR-13", None, "EMP-3010", "true positive", 40),
     ("SEC-6132", "SEDR-13", None, "EMP-3010", "expected activity", 15),
+    ("SEC-6141", "SEDR-28", "FR-BK-01", "svc-frbackup", "expected activity", 30),
 ]
 
 
@@ -74,8 +78,8 @@ def counts(d: dict) -> dict:
 def _arrive(store, n: int):
     """A new alert: the scheduled task of SEA-7251 seen again on DC-01, raised on the company date."""
     aid = f"SEA-{7901 + n}"
-    seen = {k: v for k, v in store.data["mo_alerts"]["SEA-7251"].items() if not k.endswith("_drafts")}
-    store.data["mo_alerts"][aid] = {**copy.deepcopy(seen), "id": aid}
+    seen = {k: v for k, v in store.data["mo_alerts"]["SEA-7251"].items() if k != "decision" and not k.endswith("_drafts")}
+    store.data["mo_alerts"][aid] = {**copy.deepcopy(seen), "id": aid, "status": "new"}
     return aid, f"A detection rule raises a new alert, {aid}. It awaits triage."
 
 
