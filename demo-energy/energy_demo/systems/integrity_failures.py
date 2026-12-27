@@ -38,7 +38,7 @@ def _text(value) -> str:
 def _parsed(answer: str) -> list:
     try:
         value = json.loads(answer)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):
         # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
         # Only literal values are read, so nothing in the answer is run.
         try:

@@ -127,9 +127,9 @@ def permits(today: date) -> dict:
 
 def changes(today: date) -> dict:
     def change(cid, title, ctype, risk, asset, owner, start, end, *, status="in review", reviews=(), approvals=(), docs=(),
-               pssr=None):
+               pssr=None, raised=20):
         return {"id": cid, "title": title, "change_type": ctype, "risk_class": risk, "asset_id": asset, "owner": owner,
-                "starts_on": start, "ends_on": end, "status": status, "raised_on": d_ago(today, 20),
+                "starts_on": start, "ends_on": end, "status": status, "raised_on": d_ago(today, raised),
                 "reviews": [{"review": r, "by": b, "on": o} for r, b, o in reviews],
                 "approvals": [{"approval": a, "by": b, "on": o} for a, b, o in approvals],
                 "documents_to_update": list(docs), "pre_start_up_review": pssr}
@@ -154,14 +154,14 @@ def changes(today: date) -> dict:
                d_ago(today, 14), None, status="in use",
                reviews=[("discipline engineer", "PER-3011", d_ago(today, 30)), ("process safety", "PER-3008", d_ago(today, 28))],
                approvals=[("asset manager", "PER-3009", d_ago(today, 25))],
-               docs=["pump datasheet DS-P201", "maintenance routine MR-55"]),
+               docs=["pump datasheet DS-P201", "maintenance routine MR-55"], raised=35),
         change("MOC-3105", "Change the flare tip purge gas rate", "permanent", None, "AST-2207", "PER-3008",
                d_ahead(today, 20), None, docs=["flare operating procedure FL-2"]),
         change("MOC-3107", "Add a second inspection port to separator V-110", "permanent", "medium", "AST-2207", "PER-3011",
                d_ahead(today, 60), None, status="approved",
                reviews=[("discipline engineer", "PER-3011", d_ago(today, 40)), ("process safety", "PER-3008", d_ago(today, 38))],
                approvals=[("asset manager", "PER-3009", d_ago(today, 35))],
-               docs=["vessel drawing VD-110"]),
+               docs=["vessel drawing VD-110"], raised=45),
     ]}
 
 
@@ -195,11 +195,17 @@ def _arrive(store, kind_set, template_id, prefix, start, n, fields):
 
 def permit_requested(store, n: int):
     """A permit to work is requested. Two templates in turn: the hot work of PTW-4101 (ready for review) and the cold work of
-    PTW-4102 with one isolation point not verified."""
+    PTW-4102 with one isolation point not verified. The work is on the first day, from a week on, that no other permit is on
+    the same equipment."""
     template = ("PTW-4101", "PTW-4102")[n % 2]
     new_id, r = _arrive(store, "permits", template, "PTW", 4170, n, {})
-    _later(r, 7 * (n + 1))  # a week on for each arrival, so that it overlaps no other permit
-    if r.get("gas_tester"):  # a gas tester whose competence is in date a week on
+    requested_at = r["requested_at"]
+    others = [p for p in store.data["op_permits"].values() if p["id"] != new_id and p["asset_id"] == r["asset_id"]]
+    _later(r, 7)
+    while any(p["start_at"] < r["end_at"] and r["start_at"] < p["end_at"] for p in others):
+        _later(r, 1)
+    r["requested_at"] = requested_at
+    if r.get("gas_tester"):  # a gas tester whose competence is in date on that day
         r["gas_tester"] = "PER-3005"
         for t in r["gas_tests"]:
             t["by"] = "PER-3005"

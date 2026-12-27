@@ -162,9 +162,16 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
     def proposal_validator(cls, value):
         return clean(value, choices)
 
+    def text_validator(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    def author_validator(cls, value):
+        return value.strip() or "agent" if isinstance(value, str) else value
+
     Row = create_model(
         f"{check.op.title().replace('_', '')}Row", __base__=ForgivingModel,
-        __validators__={"m": field_validator("mark", mode="before")(classmethod(mark_validator))},
+        __validators__={"m": field_validator("mark", mode="before")(classmethod(mark_validator)),
+                        "t": field_validator("check", "what_the_records_show", mode="before")(classmethod(text_validator))},
         check=(str, Field(..., min_length=1, description="What the row checks, as the table's Check cell gives it.")),
         what_the_records_show=(str, Field(..., min_length=1, description="The system's sentence for the measure, whole.")),
         rule=(str, Field("-", description="The rule's id, for example the first rule of the check. A hyphen when none.")),
@@ -173,11 +180,12 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
     )
     Body = create_model(
         f"{check.op.title().replace('_', '')}Body", __base__=ForgivingModel,
-        __validators__={"p": field_validator("proposal", mode="before")(classmethod(proposal_validator))},
+        __validators__={"p": field_validator("proposal", mode="before")(classmethod(proposal_validator)),
+                        "a": field_validator("drafted_by", mode="before")(classmethod(author_validator))},
         rows=(list[Row], Field(..., min_length=1, description="One row for each measure the case read gives, in its order.")),
         proposal=(proposal, Field(..., description="One of: " + "; ".join(choices) + ". Without the word Proposal in front.")),
         summary=(str, Field("", description="The lines of the summary. May be left empty.")),
-        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text.")),
+        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text. Left blank, it is agent.")),
     )
 
     def one(ident: str, answer: str | None = None) -> dict:
@@ -218,8 +226,9 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
         f"Save the {check.name} of one {check.kind}: one row for each measure, each with the check, what the records show, the "
         f"rule, the source and a mark ({', '.join(check.marks)}), then the proposal ({'; '.join(choices)}) and an optional "
         f"summary. This is a draft: stored with who wrote it, a time and a version number, earlier versions kept. "
-        f"{check.unchanged} Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above or "
-        f"no row is sent. An id the system does not hold answers 404 and nothing is saved.")(
+        f"{check.unchanged} Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, "
+        f"no row is sent, or a row's check or what the records show is blank. An id the "
+        f"system does not hold answers 404 and nothing is saved.")(
         endpoint(save, check.id_param, id_p, Body))
 
 
