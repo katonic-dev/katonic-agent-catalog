@@ -118,7 +118,7 @@ def install(app, ctx: Ctx):
         school = school_of(d(), t["school_id"]) or {}
         facts = [("school", f"{t['school_id']} {school.get('name')}"), ("period", t["period"]),
                  ("exams", str(len(exams))), ("status:", t["status"])]
-        modules = [{"id": x["module_id"], "name": (course_of(d(), x["module_id"]) or {}).get("name"),
+        modules = [{"id": x["module_id"], "name": (course_of(d(), x["module_id"]) or {}).get("title"),
                     "students_registered": sum(d()["tt_groups"][g]["size"] for g in x["group_ids"])} for x in exams]
         return {**received_only(t, DRAFTS), "added_by_the_university": worked(
             long_date(st.settings.university_today.isoformat()), facts, measures,
