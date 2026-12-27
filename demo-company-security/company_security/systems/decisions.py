@@ -74,10 +74,14 @@ def _number(value):
 
 
 def written_as(form: str, example: str) -> Callable:
-    """The check of a day or a time sent as text: written in this form, and one the calendar and the clock have."""
+    """The check of a day or a time sent as text: written as the example is, figure for figure and mark for mark, and one
+    the calendar and the clock have. The text is held against the example and is not written again from the day read:
+    some systems write a year below 1000 again without its zeros, and 0001-01-01 is a day in this form."""
+    shape = re.compile("".join("[0-9]" if c.isdigit() else re.escape(c) for c in example))
+
     def check(value):
         try:
-            if isinstance(value, str) and datetime.strptime(value, form).strftime(form) == value:
+            if isinstance(value, str) and shape.fullmatch(value) and datetime.strptime(value, form):
                 return value
         except ValueError:
             pass
