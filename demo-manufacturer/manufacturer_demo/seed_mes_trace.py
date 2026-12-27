@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, first_free, long_date
 
 RY_RULES = [
     ("RY-1", "The suspect lot",
@@ -109,7 +109,7 @@ def lot_held(store, n: int):
     """A lot is held as suspect: LOT-7570 onward, received the same day, from the two templates in turn."""
     today = store.settings.plant_today
     item, sup, q, reason = HOLD_TEMPLATES[n % len(HOLD_TEMPLATES)]
-    lot = f"LOT-{7570 + n}"
+    lot = f"LOT-{first_free(store.data['mes_trace_lots'], 'LOT-', 7570, passed_over=(7599,))}"
     store.data["mes_trace_lots"][lot] = {"id": lot, "item_id": item, "supplier_id": sup, "quantity": q,
                                          "received_on": d_ago(today, 0), "status": "suspect", "reason_held": reason,
                                          "stock": [{"location_id": "PLT-1", "quantity": q}]}

@@ -3,8 +3,9 @@ rules RD-1 to RD-5. Registered on the ERP app by erp.build.
 
 For an order the system works out, from the bill of materials, the stock, the routing, the tool register and the shift
 roster, one row for each component, each tool, the routing and each operation's labour, each with a standing in the
-words of the marks (ready, short, not ready, cannot tell), and the proposal the rules give. Nothing here releases,
-reschedules or changes an order.
+words of the marks (ready, short, not ready, cannot tell), and the proposal the rules give. The components reserved for
+other released orders are not available to this one. The check releases, reschedules and changes no order: the release is
+in systems/erp_decisions.py.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from ..common import Ctx, listing, reg
 from ..seed_common import long_date
 from ..seed_erp import item_of, name_of, who
 from .checks import draft_models, figure, flat, join, measure, plural, register_check
+from .erp_reservations import reserved_for
 
 MARKS = ("ready", "short", "not ready", "cannot tell")
 HOLD = "for the production planner, hold: not ready"
@@ -44,16 +46,19 @@ def readiness_of(d: dict, o: dict) -> dict:
                                 f"{label}: {figure(need)} {unit} needed; the ERP holds no stock record for it, so whether it "
                                 "is available cannot be told.", cid, needed=need, available=None))
             continue
-        available = s["on_hand"] - s["allocated"]
+        reserved, reserved_words = reserved_for(d, cid, (oid,))
+        available = s["on_hand"] - s["allocated"] - reserved
         head = (f"{label}: {figure(need)} {unit} needed ({o['quantity']} times {figure(line['quantity_per'])}); "
-                f"{figure(s['on_hand'])} on hand, {figure(s['allocated'])} allocated to other orders, "
-                f"{figure(available)} available")
+                f"{figure(s['on_hand'])} on hand, {figure(s['allocated'])} allocated to other orders"
+                f"{reserved_words}, {figure(available)} available")
+        facts = {"reserved": reserved} if reserved else {}
         if available >= need:
             tail = "; exactly the quantity needed, which is enough." if available == need else "."
-            rows.append(measure(f"material {cid}", "RD-1", "ready", head + tail, s["id"], needed=need, available=available))
+            rows.append(measure(f"material {cid}", "RD-1", "ready", head + tail, s["id"], needed=need, available=available,
+                                **facts))
         else:
             rows.append(measure(f"material {cid}", "RD-1", "short", f"{head}; short by {figure(need - available)}.",
-                                s["id"], needed=need, available=available, short_by=need - available))
+                                s["id"], needed=need, available=available, short_by=need - available, **facts))
 
     # RD-2 tooling
     for op in (routing or {}).get("operations", []):
@@ -115,7 +120,7 @@ def readiness_of(d: dict, o: dict) -> dict:
         proposal = MISSING
     else:
         proposal = RELEASE
-    planner = who(d, o["planner_id"])
+    planner, release = who(d, o["planner_id"]), o.get("release")
     return {
         "headline": (f"{oid}: {o['quantity']} of {o['item_id']} {name_of(d, o['item_id'])}, bill of materials revision "
                      f"{o['bom_revision']}, routing revision {o['routing_revision']}, at {o['plant_id']} "
@@ -124,7 +129,9 @@ def readiness_of(d: dict, o: dict) -> dict:
         "check_rows": rows,
         "standing_by_row": {r["item"]: r["standing"] for r in rows},
         "proposal_the_rules_give": proposal,
-        "decides": f"The production planner {planner} decides whether to release the order.",
+        "decides": (f"The order is released, by {who(d, release['by'])} on {long_date(release['on'])}, and its components are "
+                    "reserved for it." if release else
+                    f"The production planner {planner} decides whether to release the order."),
         "start_day_written_out": long_date(start),
         "roster_id": roster["id"] if roster else None,
     }
@@ -144,8 +151,8 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/production-orders", "list_production_orders", "List the production orders",
          "List the production orders as held: id, item_id, quantity, bom_revision, routing_revision, plant_id, start_day, "
-         "shift, status (planned, released, in progress, completed), planner_id and customer_id. Filters, both optional: a "
-         "plant and a status. Saved checks are not listed: drafts_on_file counts them. It reads only.")
+         "shift, status (planned, released, in progress, completed), planner_id and customer_id, and release (who released it "
+         "and when) on an order released through release_production_order. Filters, both optional: a plant and a status. Saved checks are not listed: drafts_on_file counts them. It reads only.")
     def list_production_orders(plant_id: str | None = Query(None, description="Only this plant, for example PLT-1."),
                                status: str | None = Query(None, description="Only this status, for example planned.")):
         items = [{k: v for k, v in o.items() if k not in ("readiness_drafts", "variance_drafts")}
@@ -168,17 +175,17 @@ def register(app, ctx: Ctx) -> None:
         draft_path="readiness-checks", models=models, hide=("variance_drafts",),
         get_op=("get_production_order", "Get one production order as held",
                 "Read one production order as held: id, item_id, quantity, bom_revision, routing_revision, plant_id, "
-                "start_day, shift, status, planner_id, customer_id and created_on. Nothing is worked out here: the check read "
-                "does that. Saved checks are not part of this read: drafts_on_file only counts them. An id the ERP does not "
+                "start_day, shift, status, planner_id, customer_id and created_on, and release (by, on, draft_version) once "
+                "the order is released through release_production_order. Nothing is worked out here: the check read does that. Saved checks are not part of this read: drafts_on_file only counts them. An id the ERP does not "
                 "hold answers 404 with the id written out."),
         case_op=("get_order_readiness", "Get one production order with its readiness worked out",
                  "Read one production order whole, in one call. First the order as held. Then, under added_by_the_company: "
                  "the headline sentence; check_rows, one for each component of the bill of materials (RD-1), each tool of "
                  "the routing (RD-2), the routing (RD-3) and each operation's labour on the roster of the start day and shift "
                  "(RD-4), each with the rule, a standing (ready, short, not ready, cannot tell), a sentence, a source and the "
-                 "facts; standing_by_row; proposal_the_rules_give; and the sentence on who decides. Exactly the quantity "
-                 "needed is ready; a calibration due on the start day is ready. It releases nothing. An id the ERP does not "
-                 "hold answers 404 with the id written out."),
+                 "facts; standing_by_row; proposal_the_rules_give; and the sentence on who decides. Stock reserved for "
+                 "other released orders is not available. Exactly the quantity needed is ready; a calibration due on the start "
+                 "day is ready. It releases nothing. An id the ERP does not hold answers 404 with the id written out."),
         list_op=("list_readiness_checks", "List the readiness checks saved on an order",
                  "Read every readiness check saved on one production order, oldest first, each with its version number, who "
                  "wrote it and when, its rows (point, what the records show, rule, source, mark), its proposal and its "

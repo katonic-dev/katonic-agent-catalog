@@ -3,8 +3,8 @@ SN-1 to SN-5. Registered on the QMS app by qms.build.
 
 For a report that records the supplier of the material the system works out, from the report, the supplier lot and goods
 receipt, the specification and the costs recorded, one row for the supplier, the lot, the measurements, the cost and the
-request, each with a standing in the words of the marks, and the proposal the rules give. Nothing here sends a notice to
-a supplier or charges one.
+request, each with a standing in the words of the marks, and the proposal the rules give. A saved notice sends
+nothing and charges no one: send_supplier_notice, in qms_decisions.py, records the notice as sent.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from ..common import Ctx, listing, reg
 from ..seed_common import add_working_days, long_date
 from ..seed_erp import supplier_of, who
 from .checks import draft_models, measure, plural, register_check
-from .qms_ncr import limits
+from .qms_ncr import gauge_of, limits
 
 SN_MARKS = ("listed", "missing", "cannot tell")
 SN_MISSING = "for the supplier quality engineer, evidence missing before the notice"
@@ -47,15 +47,22 @@ def notice_of(d: dict, r: dict, today: str) -> dict:
     if spec is None:
         rows.append(measure("measurements", "SN-2", "cannot tell",
                             f"The QMS holds no specification {r['specification_id']}, so the measurements cannot be held "
-                            f"to it.", nid, spec_held=False, outside=None))
+                            f"to it.", nid, spec_held=False, outside=None,
+                            gauge_out_of_calibration=None))
     else:
         low, high = limits(spec)
         out = [m for m in r["measurements"] if not (low <= Decimal(m["value"]) <= high)]
         listed = "; ".join(f"{m['id']} {m['sample']}: {m['value']} {spec['unit']}" for m in out)
         s = (f"{spec['characteristic'].capitalize()} of {who(d, spec['item_id'])}, {low} to {high} {spec['unit']}: "
              + (f"{plural(len(out), 'measurement')} outside, {listed}." if out else "no measurement outside."))
+        doubtful = [m for m in out if not gauge_of(d, m)[0]]
+        for m in doubtful:
+            s += (f" {m['id']} was taken on {long_date(m['measured_on'])} with {m['gauge_id']}, due for calibration on "
+                  f"{gauge_of(d, m)[1]}, before the measurement: the non-conformance review holds that it cannot be told, and "
+                  f"the sender writes why the evidence stands.")
         rows.append(measure("measurements", "SN-2", "listed" if out else "missing", s, out[0]["id"] if out else spec["id"],
-                            spec_held=True, outside=[m["id"] for m in out]))
+                            spec_held=True, outside=[m["id"] for m in out],
+                            gauge_out_of_calibration=[m["id"] for m in doubtful]))
     costs = sorted((c for c in d.get("qms_nc_costs", {}).values() if c["ncr_id"] == nid), key=lambda c: c["id"])
     if costs:
         total = sum(Decimal(c["amount"]) for c in costs)
@@ -68,6 +75,7 @@ def notice_of(d: dict, r: dict, today: str) -> dict:
     rows.append(measure("request", "SN-4", "listed",
                         f"Contain the stock at the supplier's works by {long_date(contain)} and answer with a corrective "
                         f"action by {long_date(answer)}.", nid, contain_by=contain, answer_by=answer))
+    sent = r.get("supplier_notice")
     marks = [x["standing"] for x in rows]
     proposal = SN_MISSING if "missing" in marks else SN_UNTOLD if "cannot tell" in marks else SN_READY
     return {
@@ -78,7 +86,9 @@ def notice_of(d: dict, r: dict, today: str) -> dict:
         "check_rows": rows,
         "standing_by_row": {x["item"]: x["standing"] for x in rows},
         "proposal_the_rules_give": proposal,
-        "decides": f"The supplier quality engineer {who(d, 'EMP-408')} sends the notice and decides any charge.",
+        "decides": (f"The notice was sent by {who(d, sent['by'])} on {long_date(sent['on'])} and opened {sent['request_id']}; "
+                    "it is not sent again." if sent else
+                    f"The supplier quality engineer {who(d, 'EMP-408')} sends the notice and decides any charge."),
     }
 
 
@@ -124,14 +134,14 @@ def register(app, ctx: Ctx) -> None:
         get_op=("get_supplier_non_conformance", "Get one non-conformance report caused by supplier material as held",
                 "Read one non-conformance report that records the supplier of the material, as held: id, item_id, "
                 "specification_id, lot, quantity_affected, lot_quantity, raised_on, work_centre_id, status, description, "
-                "measurements and supplier_id. Nothing is worked out here. Saved notices are not part of this read: "
+                "measurements and supplier_id, and the supplier notice once sent. Nothing is worked out here. Saved notices are not part of this read: "
                 "drafts_on_file only counts them. An id the QMS does not hold, or a report with no supplier recorded, "
                 "answers 404 with the id written out."),
         case_op=("get_supplier_notice", "Get one report caused by supplier material with its notice worked out",
                  "Read one non-conformance report caused by supplier material whole, in one call. First the report as "
                  "held. Then, under added_by_the_company: the company date; the headline, the opening of the notice; "
                  "check_rows: the supplier (SN-1), the supplier lot and goods receipt with the quantity affected and each "
-                 "measurement outside its specification (SN-2), each cost recorded with the total (SN-3) and the request "
+                 "measurement outside its specification, with a word where its gauge was out of calibration (SN-2), each cost recorded with the total (SN-3) and the request "
                  "with its days (SN-4), each with the rule, a standing, a sentence, a source and the facts; "
                  "standing_by_row; proposal_the_rules_give; and the sentence on who decides. It sends nothing. An id the "
                  "QMS does not hold, or a report with no supplier recorded, answers 404 with the id written out."),

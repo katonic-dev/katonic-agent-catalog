@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from .seed_common import d_ago, days_between, long_date
+from .seed_common import d_ago, days_between, first_free, long_date
 
 WC_RULES = [
     ("WC-1", "The warranty",
@@ -91,7 +91,7 @@ def warranty_claim_received(store, n: int):
     """A warranty claim is received: WCL-9170 onward, from the two templates in turn, the failure two days before."""
     today = store.settings.plant_today
     serial, words = CLAIM_TEMPLATES[n % len(CLAIM_TEMPLATES)]
-    cid = f"WCL-{9170 + n}"
+    cid = f"WCL-{first_free(store.data['qms_warranty_claims'], 'WCL-', 9170, passed_over=(9199,))}"
     store.data["qms_warranty_claims"][cid] = {"id": cid, "serial": serial, "failed_on": d_ago(today, 2),
                                               "claimed_on": d_ago(today, 0), "failure_words": words, "logged_by": "EMP-412",
                                               "status": "open"}

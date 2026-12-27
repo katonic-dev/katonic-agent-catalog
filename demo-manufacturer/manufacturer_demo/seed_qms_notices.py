@@ -64,12 +64,15 @@ def build_notices(today: date) -> dict:
 NOTICE_TEMPLATES = [
     ("ITM-2212", "SPC-8222", "SUP-3105", "3.87", "GAU-306", "Impeller vanes thin on receipt at the assembly bench."),
     ("ITM-2205", "SPC-8225", "SUP-3102", "30.003", "GAU-302", "Bearing bore oversize found at the assembly bench."),
+    # the gauge was due for calibration nine days before the company date, so the sender writes why the evidence stands
+    ("ITM-2202", "SPC-8223", "SUP-3105", "3.37", "GAU-305", "Impeller vane thin on one impeller at the assembly bench."),
 ]
 
 
 def supplier_non_conformance_raised(store, n: int):
-    """A report caused by supplier material is raised: NCR-7870 onward, from the two templates in turn, with its supplier
-    lot, goods receipt and one sorting cost, ready for a notice."""
+    """A report caused by supplier material is raised: NCR-7870 onward, from the three templates in turn, with its
+    supplier lot, goods receipt and one sorting cost, ready for a notice. The third, such as NCR-7872, was measured with a
+    gauge out of calibration."""
     today = store.settings.plant_today
     item, spec, sup, value, gauge, words = NOTICE_TEMPLATES[n % len(NOTICE_TEMPLATES)]
     number = first_free(store.data["qms_ncrs"], "NCR-", 7870, passed_over=(7899,))
