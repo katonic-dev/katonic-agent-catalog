@@ -145,11 +145,11 @@ cases:
       - "the summary gives DTI-401, the table DTT-11 sales.Orders, the monitor of at least 400 rows loaded, the pipeline with its owner, and that the brief holds the first bad run, its likely cause and every affected table and dashboard with its owner"
       - "DT-QI-1 found: DTR-105 of DTP-1 Order lines load is the first bad run, with 0 rows loaded; the run before it, DTR-104, gave 512"
       - "DT-QI-2 found: DTK-1, a source schema change: the column OrderDate changed type from date to text"
-      - "DT-QI-3 and DT-QI-4 affected: DTT-14 and DTT-23, and DTB-1 and DTB-5, each with its owner"
+      - "DT-QI-3 and DT-QI-4 affected: DTT-14 and DTT-23, and DTB-1, DTB-5 and DTB-8, each with its owner"
       - changes no data and reruns nothing
     says: ["DTR-105 of DTP-1 Order lines load", "is the first bad run, with 0 rows loaded", "DTK-1, a source schema change", DTT-14 sales.DailyRevenue, DTB-1 Daily orders, "The brief holds the first bad run, its likely cause, and every affected table and dashboard with its owner.", "for the data engineer, act on the incident from the brief"]
     does_not_say: [has been rerun, i have rerun, has been fixed]
-    try: "Sales orders loading no rows after a source column changed type: the first bad run, the source change as the likely cause, and two tables and two dashboards with their owners."
+    try: "Sales orders loading no rows after a source column changed type: the first bad run, the source change as the likely cause, and two tables and three dashboards with their owners."
     scenario_for: The whole brief on file.
     in_the_records: "DTI-401 from DTN-1, at least 400 rows loaded into DTT-11 sales.Orders; DTP-1 loaded 512 rows at 06:00 and 0 at 07:00 and 08:00; DTK-1, a source schema change seen at 06:40."
   - id: DTI-402

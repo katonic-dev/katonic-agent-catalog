@@ -47,10 +47,10 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated company's data and analytics systems at their starting data, started with `COMPANY_TODAY=2026-11-30`:
 
-- `DTS-601`: Dropping the channel column of the orders table: a table, two dashboards and a forecast feature break. Proposal: for the change approver, weigh the change against the assets that break and their owners.
+- `DTS-601`: Dropping the channel column of the orders table: a table, three dashboards and a forecast feature break. Proposal: for the change approver, weigh the change against the assets that break and their owners.
 - `DTS-602`: Renaming the outcome column of service visits: a dashboard with no owner on file breaks. Proposal: for the change approver, an asset that breaks has no owner on file: name one before the change is approved.
 - `DTS-603`: Changing the amount column of the ledger to text: the month-end balances and their dashboard break. Proposal: for the change approver, weigh the change against the assets that break and their owners.
-- `DTS-604`: Dropping the segment column of the customers table, which no asset reads: nothing breaks. Proposal: for the change approver, no downstream asset reads the changed column.
+- `DTS-604`: Dropping the name column of the customers table, which no asset reads: nothing breaks. Proposal: for the change approver, no downstream asset reads the changed column.
 - `DTS-499`: the system holds no such schema change. The run ends at the read with the system's own words, and nothing is saved.
 
 Tarnwell Group is simulated, and so is everyone and everything in it.

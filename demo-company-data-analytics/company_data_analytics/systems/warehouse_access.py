@@ -129,7 +129,8 @@ def install(app, ctx: Ctx):
         return whole(request_or_404(access_request_id))
 
     draft_operations(app, st, path="/access-requests/{access_request_id}/checks", id_name="access_request_id",
-                     id_example="DTY-801", record_or_404=request_or_404, field="check_drafts", label="access_checks",
+                     id_example="DTY-801", record_or_404=request_or_404, review_of=whole,
+                     field="check_drafts", label="access_checks",
                      what="access request check", list_op="list_access_checks", save_op="save_access_check",
                      for_whom="data owner", marks=MARKS, proposals=PROPOSALS, item_words="a rule of the check",
                      model_name="AccessCheck",

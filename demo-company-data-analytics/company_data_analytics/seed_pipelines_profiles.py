@@ -68,7 +68,7 @@ PROFILES = [
         ("ContractId", 20, False, None, (0.0, 0.0, 0)),
         ("ArrivedAt", 88, False, None, (1.0, 5.0, 11)),
         ("FinishedAt", 92, False, None, (2.0, 9.0, 8)),
-        ("Outcome", 104, False, ["completed", "no access", "part fitted", "return needed"], (0.0, 0.0, 0)),
+        ("Outcome", 104, False, ["fixed", "no access", "parts ordered", "second visit"], (0.0, 0.0, 0)),
     ]),
 ]
 

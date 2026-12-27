@@ -25,7 +25,8 @@ RULES = [
      "description would replace."),
 ]
 WORDS_RULE = ("A pick is proposed only when it is on its list and the words it rests on stand in the transformation "
-              "code or the queries, word for word.")
+              "code or the queries, word for word. The "
+              "words count as whole words, with three letters or figures or more.")
 
 # term, name, meaning
 GLOSSARY = [
@@ -55,7 +56,7 @@ DICTIONARY = {
     "TechnicianId": "The technician who made the visit, by their staff number.",
     "ArrivedAt": "When the technician arrived on site.",
     "FinishedAt": "When the technician left the site, after ArrivedAt.",
-    "Outcome": "How the visit ended: fixed, part ordered or follow-up booked.",
+    "Outcome": "How the visit ended: fixed, second visit, parts ordered or no access.",
 }
 
 STATUS = "queued for documentation"
@@ -68,10 +69,10 @@ DOCS = [
      ["SELECT Region, SUM(Revenue) FROM sales.DailyRevenue WHERE Day >= '{m0}-01' GROUP BY Region",
       "SELECT Day, SUM(Orders) FROM sales.DailyRevenue GROUP BY Day ORDER BY Day"],
      ["one row per Day", "one row per Day and Region", "one row per Day, Region and Channel"],
-     [{"Day": "{d3}", "Region": "North", "Channel": "online", "Revenue": 11406.0, "Orders": 71},
-      {"Day": "{d3}", "Region": "North", "Channel": "trade", "Revenue": 7604.0, "Orders": 12},
-      {"Day": "{d3}", "Region": "South", "Channel": "online", "Revenue": 9887.0, "Orders": 62},
-      {"Day": "{d2}", "Region": "North", "Channel": "online", "Revenue": 9695.0, "Orders": 61}],
+     [{"Day": "{d3}", "Region": "North", "Channel": "online", "Revenue": 11406.0, "Orders": 152},
+      {"Day": "{d3}", "Region": "North", "Channel": "trade", "Revenue": 7604.0, "Orders": 27},
+      {"Day": "{d3}", "Region": "South", "Channel": "online", "Revenue": 9887.0, "Orders": 132},
+      {"Day": "{d2}", "Region": "North", "Channel": "online", "Revenue": 9695.0, "Orders": 129}],
      None, None),
     ("DTDR-402", "DTT-21", 3,
      "-- Sales target of each region for the month, loaded by hand from the planning workbook.\n"
@@ -102,7 +103,7 @@ DOCS = [
      [{"VisitId": 51201, "ContractId": "SC-114", "TechnicianId": "EMP-3101", "ArrivedAt": "{d4}T09:10",
        "FinishedAt": "{d4}T10:05", "Outcome": "fixed"},
       {"VisitId": 51202, "ContractId": "SC-114", "TechnicianId": "EMP-3205", "ArrivedAt": "{d4}T11:30",
-       "FinishedAt": "{d4}T12:40", "Outcome": "part ordered"},
+       "FinishedAt": "{d4}T12:40", "Outcome": "parts ordered"},
       {"VisitId": 51203, "ContractId": "SC-127", "TechnicianId": "EMP-3101", "ArrivedAt": "{d3}T08:45",
        "FinishedAt": "{d3}T09:20", "Outcome": "fixed"}],
      "Visits.", 400),

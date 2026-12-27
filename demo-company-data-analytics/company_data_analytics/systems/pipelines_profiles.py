@@ -143,7 +143,7 @@ def install(app, ctx: Ctx):
         return whole(profile_or_404(column_profile_id))
 
     draft_operations(app, st, path="/column-profiles/{column_profile_id}/check-proposals", id_name="column_profile_id",
-                     id_example="DTQ-501", record_or_404=profile_or_404, field="proposal_drafts",
+                     id_example="DTQ-501", record_or_404=profile_or_404, review_of=whole, field="proposal_drafts",
                      label="check_proposals", what="check proposal", list_op="list_check_proposals",
                      save_op="save_check_proposal", for_whom="data owner", marks=MARKS, proposals=PROPOSALS,
                      item_words="a critical column", model_name="CheckProposal",

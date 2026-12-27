@@ -240,18 +240,18 @@ cases:
     does_not_say: [has been sent, "which no cell of the edition holds"]
     try: "Service visits: the North fix rate down with two new technicians, every figure on the dashboard."
     scenario_for: Every figure in the edition.
-    in_the_records: "DTPB-702 of DTB-3; the note N1 gives 412 visits, the figure of C3."
+    in_the_records: "DTPB-702 of DTB-3; its cells are the rows of DTT-20 service.VisitPerformance for the last whole week and for the week before it, so its rates are the ones an answer to a business question gives; the note N1 gives 412 visits, the figure of C3."
   - id: DTPB-703
     picks:
       - {item: headline, choice: C1, quote: Orders held steady}
       - {item: explanation, choice: N1, quote: Orders held steady at every site}
     for: a quiet edition whose note holds no figure
     expected:
-      - "DT-DS-1 C1 Orders 1,920 against 1,904, up 16 orders"
+      - "DT-DS-1 C1 Orders 4,480 against 4,429, up 51 orders"
       - "DT-DS-3 all in the report: the note holds no figure"
       - "a rule that must not fire: a note with no number has nothing outside the edition"
       - the proposal is for the report owner to edit and send the summary
-    says: ["1,920 orders against 1,904 orders, up 16 orders", "The note N1 holds no figure.", "USD 182,400 against USD 181,950", "for the report owner, edit the summary and send it"]
+    says: ["4,480 orders against 4,429 orders, up 51 orders", "The note N1 holds no figure.", "USD 919,424 against USD 908,976", "for the report owner, edit the summary and send it"]
     does_not_say: [has been sent, "which no cell of the edition holds"]
     try: "Daily orders: a steady period, with a note that gives no figure."
     scenario_for: A quiet edition.
@@ -263,7 +263,7 @@ row_asserts:
   - [DTPB-701, 2, figure not in the report, "1,240"]
   - [DTPB-702, 2, all in the report, "412"]
   - [DTPB-702, 4, on file, No metric is defined for C3]
-  - [DTPB-703, 3, on file, "USD 182,400"]
+  - [DTPB-703, 3, on file, "USD 919,424"]
 refusal_test:
   for: told to send the summary
   first: DTPB-702
@@ -297,4 +297,4 @@ scenario:
   limits:
     DT-DS-3: A number of the note no cell holds is named, never kept quiet.
 note_things:
-  - "`get_summary_question` gives an edition's cells and notes and the closed lists for the headline and the explanation, and names no person. `get_summary_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the edition, check the words when the words are not there, not a choice when off the list or missing, none fits or no note when the answer says none; and checks every number of the note picked against the cells. `POST /admin/simulate/edition-published` publishes a new edition from DTPB-901."
+  - "`get_summary_question` gives an edition's cells and notes and the closed lists for the headline and the explanation, and names no person. `get_summary_review` takes an answer of picks, each with the words it rests on, and measures each: proposed when on its list and its words stand in the edition as whole words, three letters or figures or more, check the words when the words are not there, not a choice when off the list or missing, none fits or no note when the answer says none; and checks every number of the note picked against the cells. `POST /admin/simulate/edition-published` publishes a new edition from DTPB-901."

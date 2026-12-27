@@ -134,7 +134,7 @@ cases:
     for: a name worked out two ways, a logic under two names, and a name spelled two ways
     expected:
       - "the summary gives DTMC-601, the domain, the number of uses, when it was opened and its status, and names DTMU-1 and DTMU-4"
-      - "DTMU-1 name clash: Net revenue is SUM(Revenue) on DTT-14 in the semantic layer and DTB-1, and SUM(NetAmount) on DTT-11 in DTB-5"
+      - "DTMU-1 name clash: Net revenue is SUM(Revenue) on DTT-14 in the semantic layer and DTB-1, and SUM(NetAmount) on the invoiced and shipped orders of DTT-11 in DTB-5"
       - "DTMU-4 duplicate logic: SUM(Revenue) on DTT-14 is shown as Net revenue and as Sales"
       - "DTMU-5 consistent: Orders and orders differ only in capitals"
       - the proposal is for the governance office to rule which logic each clashing name takes

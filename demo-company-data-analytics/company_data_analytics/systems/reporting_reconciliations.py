@@ -106,7 +106,8 @@ def install(app, ctx: Ctx):
         return whole(request_or_404(reconciliation_id))
 
     draft_operations(app, st, path="/reconciliations/{reconciliation_id}/drafts", id_name="reconciliation_id",
-                     id_example="DTRC-501", record_or_404=request_or_404, field="reconciliation_drafts",
+                     id_example="DTRC-501", record_or_404=request_or_404, review_of=whole,
+                     field="reconciliation_drafts",
                      label="reconciliations", what="report figure reconciliation", list_op="list_reconciliations",
                      save_op="save_reconciliation", for_whom="analyst", marks=MARKS, proposals=PROPOSALS,
                      item_words="a rule of the reconciliation", model_name="Reconciliation",

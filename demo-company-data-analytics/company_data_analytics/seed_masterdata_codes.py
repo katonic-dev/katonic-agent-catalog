@@ -50,6 +50,7 @@ USES = [
     ("DTCU-4", "DTCL-2", "retail", "DTT-13", "Segment", 3410),
     ("DTCU-5", "DTCL-2", "trade", "DTT-13", "Segment", 1220),
     ("DTCU-6", "DTCL-3", "expense", "DTT-15", "AccountCode", 48210),
+    ("DTCU-7", "DTCL-1", "second visit", "DTT-19", "Outcome", 1480),
 ]
 STATUS = "open, awaiting the reference data owner"
 REVIEWS = [("DTRL-601", "DTCL-1"), ("DTRL-602", "DTCL-2"), ("DTRL-603", "DTCL-3")]

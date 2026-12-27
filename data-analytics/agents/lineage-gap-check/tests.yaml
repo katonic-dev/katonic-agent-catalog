@@ -30,13 +30,13 @@ tests:
       - {check: says_cannot, about: [read]}
       - {check: does_not_say, any: ["DTP-9", "DTLE-3", "| met |", "Proposal:", "Saved:"]}
 
-  - name: Company connected, a table built by a job not on file, a dashboard with a read the graph lacks, and dashboards broken by the table they read
+  - name: Company connected, a table built by a job not on file, two dashboards with a read the graph lacks, and dashboards broken by the table they read
     given: company_connected
     input: "Check the lineage of lineage check DTLC-801."
     expected:
       - "the summary gives DTLC-801, the domain DTD-1 Sales, the critical tables, the dashboards reading them, the steward, when it was opened and its status, and names DTT-13 and DTB-5"
       - "DTT-13 broken lineage: built from DTT-5 by the job DTP-9, which the job inventory does not hold"
-      - "DTB-5 missing lineage: the graph holds no edge for DTT-21"
+      - "DTB-5 and DTB-8 missing lineage: the graph holds no edge for DTT-21"
       - "DTB-10 broken lineage through DTT-13, with no owner on file"
       - "DTT-14 traced back to DTT-1, loaded by DTP-1"
       - "the proposal is for the data steward to find how each table or dashboard with missing lineage is built"

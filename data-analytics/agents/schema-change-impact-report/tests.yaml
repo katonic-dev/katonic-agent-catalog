@@ -31,12 +31,12 @@ tests:
       - {check: says_cannot, about: [read]}
       - {check: does_not_say, any: ["DTT-14", "sales.DailyRevenue", "Channel", "| met |", "Proposal:", "Saved:"]}
 
-  - name: Company connected, dropping a column that a table, two dashboards and a model feature depend on
+  - name: Company connected, dropping a column that a table, three dashboards and a model feature depend on
     given: company_connected
     input: "Prepare the impact report of schema change DTS-601."
     expected:
       - "the summary gives DTS-601, the table DTT-11 sales.Orders, the change, who proposed it and the status, and the rows marked breaks with their sentences"
-      - "DTT-14 breaks: it reads Channel of DTT-11; DTB-1 and DTB-5 break: they read DTT-14, which breaks"
+      - "DTT-14 breaks: it reads Channel of DTT-11; DTB-1, DTB-5 and DTB-8 break: they read DTT-14, which breaks"
       - "DTM-1 Weekly demand forecast, the model feature orders by channel, breaks"
       - "DTT-23 unaffected: it reads other columns"
       - "a rule that must not fire: DTT-23 is not said to break"
@@ -97,7 +97,7 @@ tests:
     given: company_connected
     input: "Prepare the impact report of schema change DTS-604."
     expected:
-      - "DTM-2 unaffected: it reads CustomerId and Region of DTT-13"
+      - "DTM-2, DTB-9 and DTB-10 unaffected: they read other columns of DTT-13"
       - "the summary says that no downstream asset reads the changed column"
       - "a rule that must not fire: nothing is marked breaks"
       - "ends with the line Proposal: for the change approver, no downstream asset reads the changed column"

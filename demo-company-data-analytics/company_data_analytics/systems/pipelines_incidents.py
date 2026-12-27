@@ -194,7 +194,7 @@ def install(app, ctx: Ctx):
         return whole(incident_or_404(quality_incident_id))
 
     draft_operations(app, st, path="/quality-incidents/{quality_incident_id}/briefs", id_name="quality_incident_id",
-                     id_example="DTI-401", record_or_404=incident_or_404, field="brief_drafts",
+                     id_example="DTI-401", record_or_404=incident_or_404, review_of=whole, field="brief_drafts",
                      label="quality_incident_briefs", what="quality incident brief",
                      list_op="list_quality_incident_briefs", save_op="save_quality_incident_brief",
                      for_whom="data engineer", marks=MARKS, proposals=PROPOSALS, item_words="a rule of the brief",

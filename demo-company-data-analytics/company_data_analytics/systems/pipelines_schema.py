@@ -135,7 +135,7 @@ def install(app, ctx: Ctx):
         return whole(change_or_404(schema_change_id))
 
     draft_operations(app, st, path="/schema-changes/{schema_change_id}/impact-reports", id_name="schema_change_id",
-                     id_example="DTS-601", record_or_404=change_or_404, field="impact_drafts",
+                     id_example="DTS-601", record_or_404=change_or_404, review_of=whole, field="impact_drafts",
                      label="schema_impact_reports", what="schema change impact report",
                      list_op="list_schema_impact_reports", save_op="save_schema_impact_report",
                      for_whom="change approver", marks=MARKS, proposals=PROPOSALS,
