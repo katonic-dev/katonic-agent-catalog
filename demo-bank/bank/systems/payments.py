@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from .. import ibanutil
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import NameOrAgent, PersonName, a_date
 from ..store import now_iso
 
 KEY = "payments"
@@ -53,7 +54,7 @@ class InstructionFound(BaseModel):
 class ReplyDraft(BaseModel):
     reply_text: str = Field(..., min_length=1, description="The reply to the customer, in plain sentences.")
     key_findings: list[str] = Field(default_factory=list, description="Facts found, one per item, each with its source message id.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
     findings: list[Finding] = Field(default_factory=list, description="The findings, each with the records it rests on "
                                                                       "and the words it quotes. Optional.")
     rules: list[RuleApplied] = Field(default_factory=list, description="The bank rules that apply, each with why. An empty "
@@ -187,7 +188,7 @@ class Proposal(BaseModel):
     corrections: list[Correction] = Field(default_factory=list, description="The proposed corrections. Empty only "
                                                                             "where the draft asks a question instead.")
     explanation: str = Field(..., min_length=1, description="Why, and where each new value comes from.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
     findings: list[RepairFinding] = Field(default_factory=list, description="What the records show, each with the "
                                                                             "records it rests on. Optional.")
     questions: list[RepairQuestion] = Field(default_factory=list, description="Questions for the operator or the "
@@ -206,13 +207,13 @@ class Proposal(BaseModel):
 
 
 class ReleaseBody(BaseModel):
-    approved_by: str = Field(..., min_length=1, description="Name of the person who approves the release.")
+    approved_by: PersonName = Field(..., description="Name of the person who approves the release.")
     note: str = Field("", description="Optional note.")
 
 
 class RecallBody(BaseModel):
     reason: Literal["duplicate", "fraud", "technical_error", "customer_request"] = Field(..., description="Why the payment is recalled.")
-    requested_by: str = Field("agent", description="Who asks for the recall. Free text.")
+    requested_by: NameOrAgent = Field("agent", description="Who asks for the recall. Free text.")
     note: str = Field("", description="Optional note.")
 
 
@@ -264,6 +265,7 @@ def build(ctx: Ctx):
                                                                 "IBAN of at least 6 characters also matches."),
                         limit: int = Query(25, ge=1, le=200, description="Most rows to return.")):
         rows = []
+        date_from = a_date(date_from, "date_from")
         account = beneficiary_account.replace(" ", "").upper() if beneficiary_account else ""
         if account and len(account) < 6:
             raise HTTPException(422, "beneficiary_account must be a full IBAN or a part of at least 6 characters.")
@@ -476,12 +478,14 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/payments/{payment_id}/recall", "request_payment_recall", "Request a recall of a sent payment (change)",
          "Ask for a payment that was already sent to be recalled (message camt.056). This is a change. Refused with 409 if the payment "
-         "was never sent (held), was returned, or a recall is already requested.")
+         "was never sent (held, released or cancelled), was returned, or a recall is already requested.")
     def request_payment_recall(body: RecallBody, payment_id: str = pid_p):
         p = pay_or_404(payment_id)
         with st.lock:
             if p["status"] in ("held", "released"):
                 raise conflict(f"Payment {payment_id} has not been sent ({p['status']}). A recall needs a sent payment. Nothing was changed.")
+            if p["status"] == "cancelled":
+                raise conflict(f"Payment {payment_id} was cancelled before it was sent. A recall needs a sent payment. Nothing was changed.")
             if p["status"] == "returned":
                 raise conflict(f"Payment {payment_id} was already returned. Nothing was changed.")
             if p["recall"]:

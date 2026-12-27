@@ -1105,3 +1105,8 @@ def test_scenarios_file_has_a_section_per_new_system_with_every_right_answer():
     assert "twenty-two systems" in readme and "264 operations" in readme and "thirteen" not in readme.lower()
     for s in NEW:
         assert f"`/{s}`" in readme
+
+
+@pytest.mark.parametrize("sql, words", [("select x'ff' as raw", "raw gives binary data"), ("select 9e999 as big", "big gives a number without an end")])
+def test_a_finance_query_whose_answer_json_cannot_hold_is_refused(client, sql, words):
+    assert words in post(client, "/finance/query", {"sql": sql}, status=400)["detail"]
