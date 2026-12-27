@@ -79,10 +79,10 @@ def test_the_first_time_is_read_in_its_one_form_or_refused(client):
     assert whole_day["count"] == 6 and "from 30 Nov 2026 at 00:00" in whole_day["sentence"]
 
 
-def test_the_system_and_its_pages_name_both_of_its_drafts(client):
+def test_the_system_and_its_pages_name_both_of_its_drafts_and_its_change(client):
     doc = client.get("/meter/openapi.json").json()
     posts = [op["operationId"] for item in doc["paths"].values() for m, op in item.items() if m == "post"]
-    assert sorted(posts) == ["save_read_exception_review", "save_rollout_exception_review"]
+    assert sorted(posts) == ["save_read_exception_review", "save_rollout_exception_review", "settle_read_exception"]
     for text in (doc["info"]["description"], SCENARIOS.read_text(encoding="utf-8"),
                  (SCENARIOS.parent / "meter-readme.md").read_text(encoding="utf-8")):
         assert all(p in text for p in posts)
@@ -95,9 +95,9 @@ def test_the_meters_and_events_part_only_reads(client, store):
     doc = client.get("/meter/openapi.json").json()
     ops = {op["operationId"]: m for item in doc["paths"].values() for m, op in item.items()}
     assert {"get_meter", "list_meters", "list_meter_events"} <= set(ops)
-    drafts = ("save_read_exception_review", "save_rollout_exception_review")
-    assert all(m == "get" for op, m in ops.items() if op not in drafts)
-    assert all(ops[op] == "post" for op in drafts) and len(ops) == 12
+    posts = ("save_read_exception_review", "save_rollout_exception_review", "settle_read_exception")
+    assert all(m == "get" for op, m in ops.items() if op not in posts)
+    assert all(ops[op] == "post" for op in posts) and len(ops) == 14
     get(client, "/meters/MTR-5101")
     assert store.data["md_meters"] == fresh["md_meters"]
 

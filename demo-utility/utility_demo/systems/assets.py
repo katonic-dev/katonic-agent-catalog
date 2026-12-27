@@ -3,17 +3,20 @@ model), the crews with their skills, the materials with the stock at each depot,
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal
 
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
-from ..seed_common import long_date, long_time
+from ..seed_common import is_working_day, long_date, long_time
 from . import assets_condition
 from . import assets_vegetation
 from . import assets_permits
 from . import assets_capital
+from . import decisions
+from .decisions import NOTE, ChangeRequest, draft_version
 
 KEY = "assets"
 TITLE = "Assets and work"
@@ -21,6 +24,7 @@ LINE = ("The asset register of poles, the crews with their skills, the materials
         "orders, with the asset, the crew, the materials and the switching plan each needs worked out.")
 
 DRAFT_SETS = ("summary_drafts",)
+DAYS_AHEAD = 365  # the last day a work order can be scheduled for, counted from the utility date
 SUMMARY_MARK = Literal["ready", "not met", "not stated", "worth a look", "disagree"]
 SUMMARY_PROPOSAL = Literal["for the planner, ready to schedule", "for the planner, a point to settle first", "back to the requester"]
 
@@ -84,6 +88,15 @@ class WorkOrderSummary(ForgivingModel):
         return _clean_proposal(value, SUMMARY_PROPOSAL.__args__)
 
 
+class WorkOrderSchedule(ChangeRequest):
+    crew_id: str = Field(..., description="The crew that does the work, for example CRW-29: the crew the work order names, or another. "
+                                          "Its materials come from its own depot.")
+    planned_on: str = Field(..., description="The day of the work, YYYY-MM-DD: a working day, from the utility date to 365 days after it.")
+    scheduled_by: str = decisions.staff_field("the work planner who schedules the work", "assets")
+    draft_version: int | None = draft_version("summary of the work order")
+    note: str | None = NOTE
+
+
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The assets and work system of the simulated utility. It holds the poles of the asset register with their condition, the "
@@ -92,8 +105,9 @@ def build(ctx: Ctx):
         "a meter from the meter system. For a work order it works out, so that nobody has to count: the asset and where it is "
         "held, the earlier work orders on the same asset, the skills the work needs that the crew lacks, each material's "
         "shortfall at the crew's depot, whether the work needs the network made dead and names no switching plan, and the "
-        "outage the work came from. A summary is saved as a draft. Nothing here schedules work, assigns a crew, moves stock "
-        "or changes the network model."))
+        "outage the work came from. A summary is saved as a draft. A work order is scheduled with a crew, and a contractor's "
+        "permit is issued or refused, as changes in the name of a member of staff. Nothing here moves stock between depots or "
+        "changes the network model."))
     st = ctx.store
 
     def d() -> dict:
@@ -175,6 +189,12 @@ def build(ctx: Ctx):
                 "sentence": f"The work needs {_join(w['skills_needed'])}, and {crew['id']} {crew['name']} holds "
                             f"{'it' if len(w['skills_needed']) == 1 else 'them all'}."}
 
+    def reserved(material_id: str, depot: str, but: str | None = None) -> int:
+        """How much of a material scheduled work orders hold at a depot, added up from the work orders. `but` leaves one out."""
+        return sum(m["quantity"] for x in d().get("am_work_orders", {}).values()
+                   if x.get("schedule") and x["id"] != but and x["depot"] == depot
+                   for m in x["schedule"]["materials_reserved"] if m["material_id"] == material_id)
+
     def materials_part(w):
         mats = d().get("am_materials", {})
         rows = []
@@ -187,14 +207,17 @@ def build(ctx: Ctx):
                                          "cannot be told."})
                 continue
             stock = m["stock_by_depot"].get(w["depot"], 0)
-            short = max(0, need["quantity"] - stock)
+            taken = reserved(m["id"], w["depot"], but=w["id"])
+            short = max(0, need["quantity"] - (stock - taken))
+            held = f", {taken} of it reserved for other work orders" if taken else ""
             rows.append({"material_id": m["id"], "name": m["name"], "unit": m["unit"], "needed": need["quantity"],
                          "in_stock_at_the_depot": stock, "depot": w["depot"], "shortfall": short,
+                         **({"reserved_for_other_work_orders": taken} if taken else {}),
                          "stock_by_depot": m["stock_by_depot"], "standing": "not met" if short else "ready",
                          "sentence": (f"{m['id']} {m['name']}: {need['quantity']} needed, {stock} in stock at the {w['depot']} "
-                                      f"depot, short by {short}." if short else
+                                      f"depot{held}, short by {short}." if short else
                                       f"{m['id']} {m['name']}: {need['quantity']} needed, {stock} in stock at the {w['depot']} "
-                                      "depot, none short.")})
+                                      f"depot{held}, none short.")})
         if not rows:
             standing, sentence = "ready", f"{w['id']} needs no material."
         else:
@@ -260,16 +283,18 @@ def build(ctx: Ctx):
         out["sentence"] = " ".join(parts)
         return out
 
+    def main_points(asset, crew, mats, plan) -> list[dict]:
+        """The points a work order must have ready to be scheduled: what the read gives, and what the schedule turns on."""
+        return [{"finding": name, "standing": part["standing"], "sentence": part["sentence"]}
+                for name, part in (("the asset", asset), ("crew skills", crew), ("materials", mats), ("switching plan", plan))]
+
     def whole(w: dict) -> dict:
         asset = asset_part(w)
         crew = crew_part(w)
         mats = materials_part(w)
         plan = plan_part(w)
         earlier = work_orders_on(w["asset_id"], before=w["raised_at"], but=w["id"])
-        points = [{"finding": "the asset", "standing": asset["standing"], "sentence": asset["sentence"]},
-                  {"finding": "crew skills", "standing": crew["standing"], "sentence": crew["sentence"]},
-                  {"finding": "materials", "standing": mats["standing"], "sentence": mats["sentence"]},
-                  {"finding": "switching plan", "standing": plan["standing"], "sentence": plan["sentence"]}]
+        points = main_points(asset, crew, mats, plan)
         if earlier:
             points.append({"finding": "earlier work orders", "standing": "worth a look",
                            "sentence": f"Earlier work orders on {w['asset_id']}: " + "; ".join(
@@ -297,7 +322,7 @@ def build(ctx: Ctx):
 
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/work-orders", "list_work_orders", "List work orders",
-         "List the work orders the assets system holds, as they were raised: id, status (awaiting planning or completed), the "
+         "List the work orders the assets system holds, as they were raised: id, status (awaiting planning, scheduled or completed), the "
          "work, the asset by id, the crew by id and its depot, the skills the work needs, the materials needed with quantities, "
          "whether the work needs the network made dead, the outage it came from, the switching plan it names, priority, when "
          "and by whom it was raised, when it was completed and the crew's note. Three filters, all optional: a status, an asset "
@@ -305,7 +330,7 @@ def build(ctx: Ctx):
          "everything is listed. A list that finds nothing answers 200 with an empty list and a sentence. The list holds nothing "
          "worked out and no saved summary: drafts_on_file only counts the summaries.")
     def list_work_orders(
-            status: str | None = Query(None, description="Only work orders with this status: awaiting planning or completed."),
+            status: str | None = Query(None, description="Only work orders with this status: awaiting planning, scheduled or completed."),
             asset_id: str | None = Query(None, description="Only work orders on this asset, for example PL-3307."),
             q: str | None = Query(None, description="Words to look for. Any word matches. Leave empty to list everything.")):
         words = set(_words(q or ""))
@@ -337,12 +362,14 @@ def build(ctx: Ctx):
          "work order and the register disagree; the earlier work orders on the same asset, raised before this one, with their "
          "status and the crew's note; the crew with its skills and the list of skills the work needs that the crew lacks; each "
          "material with the number needed, the stock at the crew's depot, the shortfall (needed less stock, never below 0; "
-         "stock exactly equal to the need leaves none short) and the stock at every depot; the switching plan named with its "
+         "stock exactly equal to the need leaves none short; what other scheduled work orders have reserved there is not counted as "
+         "stock, and is given) and the stock at every depot; the switching plan named with its "
          "status and window, or the sentence that the work needs the network made dead and names no plan; the outage the work "
          "came from as the outage system holds it; for a meter exchange, what the meter system holds for each meter; and "
          "points_worked_out, one entry each for the asset, crew skills, materials, the switching plan and, when there are any, "
          "earlier work orders, each with a standing in the words of the summary's marks (ready, not met, not stated, worth a "
-         "look, disagree) and a sentence. The read schedules nothing, assigns no crew and moves no stock. Saved summaries are not "
+         "look, disagree) and a sentence. A scheduled work order also holds schedule: the day, the crew, the materials reserved, who "
+         "scheduled it, the role and the date. The read schedules nothing, assigns no crew and moves no stock. Saved summaries are not "
          "part of this read: drafts_on_file only counts them. An id the system does not hold answers 404 with the id written out.")
     def get_work_order(work_order_id: str = wo_p):
         return whole(wo_or_404(work_order_id))
@@ -387,7 +414,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/crews/{crew_id}", "get_crew", "Get one crew with its work orders",
          "Read one crew: id, name, depot, the number of people and its skills. Under added_by_the_utility: the work orders "
-         "awaiting planning that name the crew, and those it completed, each by id with the work and the asset. It assigns "
+         "awaiting planning that name the crew, those it completed and, when there are any, those scheduled with it and the day of "
+         "each, each by id with the work and the asset. It assigns "
          "nothing. An id the system does not hold answers 404 with the id written out.")
     def get_crew(crew_id: str = crew_p):
         crew = d().get("am_crews", {}).get(crew_id.strip().upper())
@@ -395,12 +423,16 @@ def build(ctx: Ctx):
             raise not_found("crew", crew_id, "The asset register holds no crew with that id. Nothing else was looked up.")
         wos = [w for w in d().get("am_work_orders", {}).values() if w["crew_id"] == crew["id"]]
         brief = lambda w: {"id": w["id"], "work": w["work"], "asset_id": w["asset_id"]}  # noqa: E731
-        waiting = [brief(w) for w in wos if w["status"] != "completed"]
+        waiting = [brief(w) for w in wos if w["status"] == "awaiting planning"]
+        planned = sorted(({**brief(w), "planned_on": w["schedule"]["planned_on"]} for w in wos if w["status"] == "scheduled"),
+                         key=lambda x: (x["planned_on"], x["id"]))
         done = [brief(w) for w in wos if w["status"] == "completed"]
         return {**crew, "added_by_the_utility": {
             "work_orders_awaiting_planning": waiting, "work_orders_completed": done,
+            **({"work_orders_scheduled": planned} if planned else {}),
             "sentence": f"{crew['id']} {crew['name']} is named on {len(waiting)} work order(s) awaiting planning and "
-                        f"{len(done)} completed."}}
+                        f"{len(done)} completed." + (" Scheduled: " + "; ".join(
+                            f"{w['id']} on {long_date(w['planned_on'])}" for w in planned) + "." if planned else "")}}
 
     @reg(app, "get", "/assets/{asset_id}", "get_asset", "Get one asset and the work orders on it",
          "Read one asset by id: where it is held (the asset register for a pole; the network model for a transformer, "
@@ -423,6 +455,8 @@ def build(ctx: Ctx):
          "List the materials: id, name, unit, the stock at each of the three depots (Port Ilvane, Marlow Reach, Tallowby) and "
          "the stock in all, the system's sum. Two filters, both optional: words, which match any word of the id or the name and "
          "list everything when empty, and a depot, which adds the stock at that depot alone. A stock of 0 is a stock of 0, held. "
+         "Where scheduled work orders have reserved a material, reserved_by_depot gives how much of the stock they hold at each "
+         "depot. A material with a delivery on record gives its deliveries. "
          "A list that finds nothing answers 200 with an empty list and a sentence; so does a depot the system does not hold, and the "
          "sentence names the three depots. It reads only and moves no stock.")
     def list_materials(
@@ -438,6 +472,9 @@ def build(ctx: Ctx):
             if words and not words & set(_words(f"{m['id']} {m['name']}")):
                 continue
             row = {**m, "stock_in_all_worked_out": sum(m["stock_by_depot"].values())}
+            held = {dep: n for dep in m["stock_by_depot"] if (n := reserved(m["id"], dep))}
+            if held:
+                row["reserved_by_depot"] = held
             if place:
                 row["stock_at_the_depot_asked"] = m["stock_by_depot"][place]
             items.append(row)
@@ -446,6 +483,80 @@ def build(ctx: Ctx):
         return listing(items, sentence=(f"Looked for: {looked}. Found {len(items)}." if items else
                                         f"Looked for: {looked}. The assets system holds no material that matches."))
 
+    # ------------------------------------------------------------ the change
+    @reg(app, "post", "/work-orders/{work_order_id}/schedule", "schedule_work_order", "Schedule a work order with a crew (change)",
+         "Schedule one work order with a crew for a day, in the name of a named work planner (AU-8). This is a change, made by a "
+         "person and never by an agent. The work order's status becomes scheduled, it names the crew and the crew's depot, and it "
+         "keeps the schedule: the day, the crew, the materials reserved at that depot, who scheduled it, the role, the utility "
+         "date and the version of the saved summary it rests on where one is given. Materials reserved stay in the depot's stock "
+         "and count as taken for every other work order. The system works out the asset, crew skills, materials and switching plan "
+         "points for the crew given, as the read of the work order does, and each must be ready; earlier work orders on the asset, "
+         "marked worth a look, do not stand in the way. A switching plan the work order names must also be approved, and the day "
+         "must fall in the plan's window. Refused, and nothing changed. With 404: the system does not hold the work order, the "
+         "crew or the staff id. With 422: the crew id, the day or the staff id is missing or blank; the day is not a date of the "
+         "calendar as YYYY-MM-DD; or a field is unknown or of the wrong form. With 409: the member of staff is not a work planner; "
+         "the work order is completed, or already scheduled (AU-10); no saved summary has the version given; the day is before "
+         "the utility date, more than 365 days after it, or not a working day; a point is not ready; the switching plan is not "
+         "approved, or its window does not cover the day; or the crew has another work order that day.")
+    def schedule_work_order(body: WorkOrderSchedule, work_order_id: str = wo_p):
+        with st.lock:
+            ident = work_order_id.strip().upper()
+            w = d().get("am_work_orders", {}).get(ident)
+            if w is None:
+                raise decisions.refused(404, f"No work order with id {ident}. The assets system holds no work order with that id.")
+            crew_id = decisions.needed(body.crew_id, "A work order is scheduled with a crew, and no crew id is given.").upper()
+            day = decisions.read_day(body.planned_on, "The day of the work")
+            who = decisions.holder(st, body.scheduled_by, ("work planner",))
+            if w["status"] == "completed":
+                raise decisions.refused(409, f"{w['id']} is completed, on {long_date(w['completed_at'])}. Completed work is not scheduled.")
+            decisions.decided_once(w, "schedule")
+            summary = decisions.saved_draft(w, "summary_drafts", body.draft_version, "summary")
+            crew = d().get("am_crews", {}).get(crew_id)
+            if crew is None:
+                raise decisions.refused(404, f"No crew with id {crew_id}. The asset register holds no crew with that id.")
+            today, on = ctx.settings.utility_today, date.fromisoformat(day)
+            if on < today:
+                raise decisions.refused(409, f"{long_date(day)} is before the utility date, {long_date(today.isoformat())}. Work is "
+                                             "scheduled from the utility date on.")
+            if (on - today).days > DAYS_AHEAD:
+                raise decisions.refused(409, f"{long_date(day)} is more than {DAYS_AHEAD} days after the utility date, "
+                                             f"{long_date(today.isoformat())}. Work is scheduled up to {DAYS_AHEAD} days ahead.")
+            if not is_working_day(on):
+                raise decisions.refused(409, f"{long_date(day)} is not a working day: it is a rest day or a public holiday of Meridia.")
+            asked = {**w, "crew_id": crew["id"], "depot": crew["depot"]}
+            points = main_points(asset_part(asked), crew_part(asked), materials_part(asked), plan_part(asked))
+            against = [f"{p['finding'][0].upper() + p['finding'][1:]}, {p['standing']}: {p['sentence']}"
+                       for p in points if p["standing"] != "ready"]
+            plan = d().get("ou_sw_plans", {}).get(w.get("switching_plan_id") or "")
+            if plan and plan["status"] != "approved":
+                against.append(f"The switching plan {plan['id']} is not approved: its status is {plan['status']}.")
+            elif plan and not plan["window_start"][:10] <= day <= plan["window_end"][:10]:
+                against.append(f"The switching plan {plan['id']} is for {long_time(plan['window_start'])} to "
+                               f"{long_time(plan['window_end'])}, and {long_date(day)} is outside that window.")
+            if against:
+                raise decisions.refused(409, f"{w['id']} cannot be scheduled with {crew['id']}. {' '.join(against)} "
+                                             "A work order is scheduled when its points are ready (AU-8).")
+            busy = next((x for x in d()["am_work_orders"].values() if x.get("schedule") and x["crew_id"] == crew["id"]
+                         and x["schedule"]["planned_on"] == day), None)
+            if busy:
+                raise decisions.refused(409, f"{crew['id']} {crew['name']} has {busy['id']} on {long_date(day)}. A crew has one work "
+                                             "order a day (AU-8).")
+            schedule = {"decision": "scheduled", **who, "planned_on": day, "crew_id": crew["id"], "depot": crew["depot"],
+                        "materials_reserved": [dict(m) for m in w["materials_needed"]]}
+            for name, value in (("crew_named_when_raised", w["crew_id"] if w["crew_id"] != crew["id"] else None),
+                                ("note", decisions.written(body.note)), ("summary_version", summary and summary["version"])):
+                if value:
+                    schedule[name] = value
+            w["schedule"], w["status"], w["crew_id"], w["depot"] = schedule, "scheduled", crew["id"], crew["depot"]
+            st.save()
+            took = _join([f"{m['quantity']} of {m['material_id']}" for m in schedule["materials_reserved"]])
+            return {"applied": True, "kind": "change", "work_order_id": w["id"], "status": w["status"], "schedule": schedule,
+                    "message": f"{w['id']} is scheduled with {crew['id']} {crew['name']} for {long_date(day)}, by {who['name']}, "
+                               f"{who['role']}, on {long_date(who['on'])}. " + (
+                                   f"Reserved at the {crew['depot']} depot: {took}." if schedule["materials_reserved"] else
+                                   "It needs no material.")}
+
+    decisions.rules_read(app, ctx, KEY)
     assets_condition.register(app, ctx)
     assets_vegetation.register(app, ctx)
     assets_permits.register(app, ctx)

@@ -82,10 +82,14 @@ def main() -> str:
     conn_rows = [f"| `Quillmoor demo utility: {s}` | {counts[s]} |" for s in used]
     draft_rows = [f"| `{op}` | {name} |" for op, name in drafts] + \
                  [f"| `{op}` (a look-up sent as a POST; it saves nothing) | {name} |" for op, name in posts_that_read]
+    held_by_agents = {op for op, _ in drafts}
+    unheld = [f"`{o}`" for o, v in sorted(ops.items()) if v["summary"].endswith("(draft)") and o not in held_by_agents]
+    unheld_words = (f" No agent holds {' or '.join(unheld)}, which save{'s' if len(unheld) == 1 else ''} a draft too: no row is needed "
+                    "for it." if unheld else "")
     desks = sorted(p.name for p in (PACK / "desks").glob("*/desk.config.json"))
     return TEMPLATE.format(
         n_agents=n_agents, n_flows=n_flows, n_chats=len(chat_rows), fixed=fixed, flows_passing=flows_passing,
-        chats_passing=chats_passing, starts_done=STARTS_DONE, n_conn=len(used), n_drafts=len(draft_rows), desks=len(desks),
+        chats_passing=chats_passing, starts_done=STARTS_DONE, n_conn=len(used), n_drafts=len(draft_rows), unheld_words=unheld_words, desks=len(desks),
         conn_rows="\n".join(conn_rows), draft_rows="\n".join(draft_rows), agent_rows="\n".join(chat_rows),
         flow_rows="\n".join(rows_flows), changes=", ".join(f"`{c}`" for c in changes) or "none",
         systems=", ".join(f"`{s}`" for s in systems), used=", ".join(f"`{s}`" for s in used))
@@ -137,13 +141,13 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-{n_drafts} tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+{n_drafts} of the tools the agents hold save a draft or are a look-up sent as a POST.{unheld_words} Each of the {n_drafts} needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
 {draft_rows}
 
-Tools that change a record: {changes}. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_outage_notices` is a step of one workflow, after that workflow's approval by the duty manager.
+Tools that change a record: {changes}. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_outage_notices` is a step of one workflow, after that workflow's approval by the duty manager. The others are made by a named member of staff and are in no workflow.
 
 ## Step 4: build and test the chat agent
 
@@ -155,10 +159,11 @@ Build it as a blank chat agent with its name, a description of at most 160 chara
 
 The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
 
-### The utility is shared, and needs no reset
+### The utility is shared, and what a run leaves behind
 
-A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version. Do not send `POST /admin/reset` while anyone is testing.
+A saved draft is not part of a record's read, so a second run does not see the first run's answer, and a save only adds a version: runs that only save need no reset. Do not send `POST /admin/reset` while anyone is testing.
 
+- A send of notices that the duty manager approved, or any change made by a member of staff, changes what later runs read. After the notices of OUT-7001 are sent, its area row reads no notice needed, and the test of OUT-7001 fails. Do the approved run of Customer Outage Notification after all its test runs, or send `POST /admin/reset/outage` after it when nobody is testing: it puts the outage system back to the start, its saved drafts included.
 - After a run that should save, read the drafts from the utility with the operation that lists them (each system has one beside each save, named `list_...`) and record what the newest holds. Judge "saved, with the version the system gave" against what the utility holds after the run, not against "version 1".
 - After a run that must not save, prove that the count of drafts is unchanged. After a refusal, prove that nothing was sent or changed: for Customer Outage Notification, the notices recorded as sent on the outage are as they were.
 

@@ -401,7 +401,7 @@ def build_customer(today: date) -> dict:
                          "programme": "the hardship programme", "entered_on": d_ago(today, entered),
                          "review_on": d_ahead(today, review), "entered_by": "the hardship officer", "note": note}
 
-    policy = {pid: {"id": pid, "title": title, "text": text, "figures": figures} for pid, title, text, figures in POLICY}
+    policy = {pid: {"id": pid, "title": title, "text": text, "figures": dict(figures)} for pid, title, text, figures in POLICY}
 
     requests = {}
     for rid, acc, n, hm, channel, words, inst, freq, first in REQUESTS:
@@ -466,4 +466,4 @@ def _new_request(store, n: int) -> tuple[str, str]:
                  f"{long_time(at(today, 0, '08:45'))}. The customer said: {words}")
 
 
-EVENTS = {"high-bill-enquiry": _new_enquiry, "arrangement-request": _new_request}
+EVENTS = {"high-bill-enquiry": _new_enquiry, "arrangement-request": _new_request, **seed_customer_disconnection.EVENTS}
