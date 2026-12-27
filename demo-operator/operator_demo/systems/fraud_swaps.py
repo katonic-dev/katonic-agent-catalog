@@ -12,6 +12,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator, model_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..named import Name
 from ..seed_common import days_between, long_date, long_time, minutes_between
 from ..seed_customer import account_whole, line_by_number
 from ..seed_fraud_swaps import CHANGES_DAYS, CONTACTS_DAYS, DECIDED, LIMIT_DAYS, LIMIT_HOURS, RECEIVED, STEP_IDS
@@ -191,7 +192,7 @@ class SimSwapCheck(ForgivingModel):
 
 class SimSwapDecision(ForgivingModel):
     decision: Literal["approved", "refused"] = Field(..., description="The decision of the member of staff on the swap.")
-    decided_by: str = Field(..., min_length=1, description="The name of the member of staff who decided. Required. Never an agent.")
+    decided_by: Name = Field(..., min_length=1, description="The name of the member of staff who decided. Required. Never an agent.")
     reason: str = Field(..., min_length=1, description="The reason, in a sentence.")
     fraud_desk_decision: FRAUD_DESK_DECISION | None = Field(None, description="The fraud desk's decision on the request, where the "
                                                             "fraud desk has looked at it: may go ahead, or must not go ahead. "

@@ -16,6 +16,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..named import Name
 from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
 from ..seed_common import clock, d_ago, days_between, long_date, long_time, minutes_between, usd
 from ..seed_customer import account_whole, is_vulnerable
@@ -105,7 +106,7 @@ class FraudDecision(ForgivingModel):
     decision: DECISION = Field(..., description="The fraud desk's decision on the account. investigate: the desk takes the account "
                                "up. keep under watch: the desk looks again at the next screening. no further action: the desk "
                                "closes the point.")
-    decided_by: str = Field(..., min_length=1, description="The name of the member of the fraud desk who decided. Required. Never an agent.")
+    decided_by: Name = Field(..., min_length=1, description="The name of the member of the fraud desk who decided. Required. Never an agent.")
     reason: str = Field(..., min_length=1, description="The reason, in a sentence.")
     ask_to_suspend_lines: list[str] = Field(default_factory=list, description="The ids of lines of this account the fraud desk asks "
                                             "to have suspended. Leave empty when none. The record asks. It suspends no line.")
