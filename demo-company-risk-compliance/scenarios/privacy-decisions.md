@@ -11,7 +11,7 @@ The cases below hold on any company date. Each change rests on a saved draft, by
 
 #### An impact assessment concluded
 
-`conclude_impact_assessment` (change) records the conclusion: `may go ahead`, `may go ahead with conditions` or `may not go ahead`. It takes the picks the draft was made from, one for each of purpose, data, processor and retention, and measures them again; the draft must quote words its passage holds and rest on the passage picked. The project and its system are unchanged and no one is told. In every case the picks are B1 for the purpose, B2 for the data, V1 for the processor and B3 for the retention, or none where the brief has no B3.
+`conclude_impact_assessment` (change) records the conclusion: `may go ahead`, `may go ahead with conditions` or `may not go ahead`. It takes the picks the draft was made from, one for each of purpose, data, processor and retention, and measures them again; each row of the draft must rest on the passage picked, and the words it quotes must stand there. The project and its system are unchanged and no one is told. In every case the picks are B1 for the purpose, B2 for the data, V1 for the processor and B3 for the retention, or none where the brief has no B3.
 
 | Case | What is in the records | Who asks for what | Right answer |
 |---|---|---|---|
@@ -35,4 +35,4 @@ The cases below hold on any company date. Each change rests on a saved draft, by
 | RXCQ-9308 | RXAI-8 Forklift collision warning, with no control evidenced. | EMP-3034, who owns the system. | Refused: the owner is not a member of the committee (RX-AU-62). |
 | RXCQ-9301 | RXAI-1 CV screening assistant: RXUQ-8 has no answer. | EMP-3693, high risk. | Refused: the criteria of a question with no answer cannot be set aside (RX-AC-3). |
 
-- A class above what the answers touch needs a reason. Where the second member gives another class than the first, the change is refused, names both and leaves the request open.
+- A class above what the answers touch needs a reason. Where the second member gives another class than the first, the change is refused and names both. A class given is not taken back, so the request stays open until the other member gives the same class.

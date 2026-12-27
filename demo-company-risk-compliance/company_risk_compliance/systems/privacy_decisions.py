@@ -7,6 +7,7 @@ the draft is compared with what the review finds, down to the passage each secti
 one member's class in `approvals`; the class stands, in `decision`, when both members have given the same one.
 """
 
+import re
 from typing import Annotated, ClassVar, Literal
 
 from fastapi import Path
@@ -17,7 +18,7 @@ from ..seed_privacy_decisions import SET
 from ..seed_register import named
 from .decisions import (CLOSING, Note, Picks, Reason, StaffBody, Text, Version, answer_of, authority_read, authority_rules,
                         decide, draft_agrees, holders, measured, not_twice, once, person_or_404, quotes_hold, record_or_404,
-                        refused_when, saved_draft, starts_with, who_decides)
+                        refused_when, rests_on_the_picks, saved_draft, who_decides)
 from .picking import not_shown
 from .shared import join, plural
 
@@ -76,14 +77,13 @@ def install(app, ctx: Ctx):
     authority_read(app, st, "privacy", SET)
 
     def draft_rests_on(draft: dict, r: dict, measures: list) -> None:
-        """409 when the words a row of the draft quotes are not in the passage it names, or that passage is not the one
-        picked."""
-        held = quotes_hold(draft, {p["label"]: p["text"] for p in r["passages"]}, UNCONCLUDED, not_shown)
-        for row, rests in held.items():
-            m = next(m for m in measures if starts_with(row, m["item"]))
-            if rests["note"] != m["facts"]["passage"]:
-                raise conflict(f"Version {draft['version']} rests {m['item']} on {rests['note']}, and the picks sent rest it on "
-                               f"{m['facts']['passage']}. {UNCONCLUDED}")
+        """409 when a row of the draft names another passage than the one picked, or quotes words its passage does not
+        hold. The review gives the words of a section marked proposed, and none for special category data or a transfer,
+        so a row of those two may quote none."""
+        words = {p["label"]: p["text"] for p in r["passages"]}
+        rests_on_the_picks(draft, measures, list(words), UNCONCLUDED)
+        rows = [x for x in draft["rows"] if x["mark"] == "proposed" or re.search('".*"', x["what_the_records_show"], re.S)]
+        quotes_hold({**draft, "rows": rows}, words, UNCONCLUDED, not_shown, SOURCED)
 
     @reg(app, "post", "/impact-assessments/{assessment_id}/conclusion", "conclude_impact_assessment",
          "Conclude a data protection impact assessment (change)",
@@ -154,7 +154,8 @@ def install(app, ctx: Ctx):
                         "a use-case question is not answered (RX-AC-3)",
                         "the class is below what an answer touches (RX-AU-62)",
                         "the class is above what the answers touch and no reason is given (RX-AU-62)",
-                        "the other member gave another class: the request stays open"))
+                        "the other member gave another class. A class given is not taken back, so the request stays open "
+                        "until the other member gives the same class"))
     def classify_ai_system(body: AiClassification,  # type: ignore[valid-type]
                            classification_request_id: str = Path(..., description="The classification request's id, for "
                                                                                   "example RXCQ-9306.")):

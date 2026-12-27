@@ -23,7 +23,7 @@ from .compliance_investigations import DRAFTS as CHRONOLOGIES
 from .compliance_speakup import PATTERNS
 from .decisions import (CLOSING, FEWEST_CHARACTERS, Note, Picks, Reason, StaffBody, StaffId, Text, Version, answer_of,
                         authority_read, characters_shown, decide, draft_agrees, measured, once, person_or_404,
-                        record_or_404, refused_when, saved_draft, starts_with, who_decides)
+                        record_or_404, refused_when, rests_on_the_picks, saved_draft, starts_with, who_decides)
 from .shared import plural, received_only, visible, words
 
 DECIDED, OPENED = "Nothing was decided.", "Nothing was opened."
@@ -31,8 +31,10 @@ DECIDED, OPENED = "Nothing was decided.", "Nothing was opened."
 
 # ------------------------------------------------------------------ what a text of an ethics case may not hold
 
-STAFF_NUMBER = re.compile(r"\bEMP[\s-]*\d{3,}", re.I)
-TELEPHONE = re.compile(r"\+?\d(?:[\s().-]*\d){8,}")  # nine figures or more
+BETWEEN = r"[\W_]*"  # any run of characters that are not letters or figures: a space, a dash of any kind, a sign
+EMP = rf"(?<![^\W_])EMP{BETWEEN}"
+STAFF_NUMBER = re.compile(rf"{EMP}\d(?:{BETWEEN}\d){{2,}}", re.I)
+TELEPHONE = re.compile(rf"\d(?:{BETWEEN}\d){{8,}}")  # nine figures or more with no letter between them
 ISO_DAY = re.compile(r"\b20\d\d-[01]\d-[0-3]\d\b")
 WORD = re.compile(r"[^\W\d_]+")
 IN_A_ROW = 6  # words taken from a passage about the reporter
@@ -63,7 +65,7 @@ def identifier_in(d: dict, text: str) -> str | None:
 def names_person(d: dict, report: dict, person: dict) -> bool:
     """Whether the report as sent names a person, by name or by staff number. Another person's full name does not count."""
     text = bare(" ".join(p["text"] for p in report["as_sent"]))
-    if re.search(rf"\bEMP[\s-]*{person['id'][len('EMP-'):]}\b", text, re.I):
+    if re.search(EMP + BETWEEN.join(person["id"][len("EMP-"):]) + r"(?!\d)", text, re.I):
         return True
     for e in people(d):
         if e["id"] != person["id"]:
@@ -175,7 +177,7 @@ def install(app, ctx: Ctx):
                     "decision": made, "declaration": dict(g),
                     "message": f"{ident} is {'approved' if body.decision == 'approve' else 'refused'} by "
                                f"{named(d, body.decided_by)}. The other declarations of the week are unchanged and no message "
-                               "was sent. get_declaration_week_review shows it."}
+                               "was sent. get_declaration_week_review shows the decision."}
 
     reg(app, "post", "/declaration-weeks/{declaration_week_id}/declarations/{declaration_id}/decision", "decide_declaration",
         "Approve or refuse a gift, hospitality or conflict declaration (change)",
@@ -207,6 +209,7 @@ def install(app, ctx: Ctx):
                 raise conflict(f"Version {draft['version']} has a row on something the system does not measure here. It is not "
                                f"repeated, for it may hold a name (RX-SU-5). {OPENED}")
             draft_agrees(draft, measures, OPENED)
+            rests_on_the_picks(draft, measures, [*(p["label"] for p in r["as_sent"]), *d["cp_speakup_categories"]], OPENED)
             for m in measures:
                 if m["standing"] in ("not a choice", "check the words", "about the reporter"):
                     raise conflict(f"{m['sentence']} No case is opened on such a pick. {OPENED}")
@@ -239,7 +242,7 @@ def install(app, ctx: Ctx):
                     "ethics_case": received_only(cases[cid], CHRONOLOGIES),
                     "message": f"The ethics case {cid} is open on {r['id']}, with {plural(len(allegations), 'allegation')} and no "
                                "document yet. The report's words are unchanged. No one was told, the reporter least of all. "
-                               "get_ethics_case_review reads the case."}
+                               "get_ethics_case_review reads the case, and get_speak_up_question shows the decision."}
 
     reg(app, "post", "/speak-up/reports/{report_id}/case", "open_ethics_case",
         "Open an ethics case on a speak-up report (change)",
@@ -251,7 +254,8 @@ def install(app, ctx: Ctx):
         "well. " + refused_when(
             "speak-up report", OPENED, "a case is open on the report", "the person is not the ethics and investigations lead",
             "the summary is not saved, has a row on something else, or a mark of it differs from what the picks and the records "
-            "show", "a pick is not on its list, its words are not there, or it describes the reporter", "the category is not "
+            "show", "a row of the summary names another passage or category than the one picked",
+            "a pick is not on its list, its words are not there, or it describes the reporter", "the category is not "
             "the one the picks propose and no reason is given", "an allegation, the reason or the note holds a name of the "
             "register, a staff number, a telephone number or a mail address", "one of them takes six words in a row, or the "
             "whole of a shorter passage, from what the report says of the reporter", "the investigator cannot take the case "

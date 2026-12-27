@@ -18,7 +18,7 @@ from ..seed_register import named
 from .audit_closure import DRAFTS as PACKS
 from .audit_workpapers import DRAFTS as NOTES, ITEMS
 from .decisions import (Note, Picks, Reason, StaffBody, Version, answer_of, authority_read, decide, draft_agrees, measured, once,
-                        person_or_404, record_or_404, refused_when, saved_draft, who_decides)
+                        person_or_404, record_or_404, refused_when, rests_on_the_picks, saved_draft, who_decides)
 from .shared import received_only
 
 CLOSED, SIGNED = "Nothing was closed.", "Nothing was signed."
@@ -72,7 +72,7 @@ def install(app, ctx: Ctx):
                         raise conflict(f"{m['sentence']} A finding is closed when each part of its action is evidenced "
                                        f"(RX-FC-1). {CLOSED}")
                 f["closed_on"] = st.settings.company_today.isoformat()
-                f["closed_on_request"] = r["id"]
+                f["closed_on_request"], f["status"] = r["id"], "closed"
                 r["status"] = "finding closed"
                 said = (f"{f['id']}, {f['title']}, is closed on {r['id']}. The audit plan and the compliance risk assessment "
                         "do not count it as open: get_plan_draft_review and get_assessment_round_review show it.")
@@ -84,16 +84,16 @@ def install(app, ctx: Ctx):
                           rule_ids=held["rule_ids"], draft_version=body.draft_version, reason=body.reason, note=body.note)
             return {"applied": True, "kind": "change", "closure_request_id": r["id"], "decision": made,
                     "closure_request": received_only(r, PACKS),
-                    "finding": {k: f.get(k) for k in ("id", "area_id", "title", "closed_on", "closed_on_request")},
+                    "finding": {k: f.get(k) for k in ("id", "area_id", "title", "closed_on", "closed_on_request", "status")},
                     "message": said}
 
     reg(app, "post", "/closure-requests/{closure_request_id}/decision", "decide_finding_closure",
         "Close a finding or send the request back (change)",
         "Close the audit finding of a closure request, or send the request back to the action owner with what is missing, in "
         "the name of an internal auditor or the internal audit manager (RX-AU-51). It rests on a saved closure evidence pack, "
-        "which is compared with the records again. To close writes the day on the finding (closed_on) and the request that "
-        "closed it (closed_on_request); to send back leaves the finding open. Both write the decision and the status on the "
-        "request. No message is sent. " + refused_when(
+        "which is compared with the records again. To close writes on the finding the day (closed_on), the request that "
+        "closed it (closed_on_request) and the status closed; to send back leaves the finding open. Both write the "
+        "decision and the status on the request. No message is sent. " + refused_when(
             "closure request", CLOSED, "a decision is recorded on the request", "the finding is closed, on any request",
             "the person does not hold the decision, or owns the action", "the pack is not saved, or a mark of it differs "
             "from what the records show", "to close, no management response to the finding is on file",
@@ -112,6 +112,7 @@ def install(app, ctx: Ctx):
             measures = measured(app, "get_audit_workpaper_review", r["id"],
                                 answer=answer_of(body.picks))["added_by_the_company"]["measures"]
             draft_agrees(draft, measures, SIGNED)
+            rests_on_the_picks(draft, measures, [p["label"] for p in r["passages"]], SIGNED)
             if body.decision == "sign off":
                 passages = {p["label"]: p["text"] for p in r["passages"]}
                 for m, (rule, title, _) in zip(measures, ITEMS.values()):
@@ -143,7 +144,8 @@ def install(app, ctx: Ctx):
         "sent. " + refused_when(
             "workpaper", SIGNED, "a decision is recorded on the workpaper", "the person does not hold the decision, or "
             "prepared the workpaper", "the notes are not saved, or a mark of them differs from what the picks and the records "
-            "show", "to sign off, a step is missing, a pick is no passage or its words are not in it, the sample is smaller "
+            "show", "a row of the notes names another passage than the one picked",
+            "to sign off, a step is missing, a pick is no passage or its words are not in it, the sample is smaller "
             "than the method asks, a document named as evidence is not on file, or the conclusion does not agree with the "
             "exceptions recorded", "to sign off, a step is picked from a passage that does not open with the step's name, such "
             "as Procedure:")

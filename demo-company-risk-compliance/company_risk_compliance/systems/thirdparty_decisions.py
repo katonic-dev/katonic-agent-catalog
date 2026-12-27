@@ -64,21 +64,6 @@ def says_no(answer) -> bool:
     return bool(re.match(r"\s*no\b", str(answer), re.I))
 
 
-def rests_on_the_picks(draft: dict, measures: list, labels: list, closing: str) -> None:
-    """409 when a row of the draft names another document than the one picked for it. Two documents may have the same
-    standing, so the marks alone would let a draft carry a rating on a file read in another way."""
-    for m in measures:
-        picked = m["facts"].get("passage")
-        if not picked:  # a pick of none names no document
-            continue
-        for row in draft["rows"]:
-            if D.starts_with(row["item"], m["item"]):
-                text = f"{row['what_the_records_show']} {row['source']}"
-                if [x for x in labels if re.search(rf"\b{re.escape(x)}\b", text, re.I)] != [picked]:
-                    raise conflict(f"Version {draft['version']} does not rest on the picks sent: its row on {m['item']} does "
-                                   f"not stand on {picked} alone, which the picks give. {closing}")
-
-
 def install(app, ctx: Ctx):
     st = ctx.store
     D.authority_read(app, st, "thirdparty", SET)
@@ -200,7 +185,7 @@ def install(app, ctx: Ctx):
             measures = D.measured(app, "get_diligence_review", f["id"],
                                   answer=D.answer_of(body.picks))["added_by_the_company"]["measures"]
             D.draft_agrees(draft, measures, end)
-            rests_on_the_picks(draft, measures, [p["label"] for p in f["documents"]], end)
+            D.rests_on_the_picks(draft, measures, [p["label"] for p in f["documents"]], end)
 
             def those(standings, needs: str) -> None:
                 found = [f"{m['sentence']} ({m['item']})" for m in measures if m["standing"] in standings]

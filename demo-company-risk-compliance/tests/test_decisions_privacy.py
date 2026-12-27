@@ -223,11 +223,29 @@ def test_a_conclusion_rests_on_the_draft_its_picks_were_measured_for(client, sto
     # the draft rests the purpose on another passage of the brief than the picks sent
     drafted(client, "RXDA-9306", picks(("B2", "a name and a number plate")) + PICKS["RXDA-9306"][1:])
     refused(client, store, "RXDA-9306", {**asked, "draft_version": 3}, 409,
-            "Version 3 rests RX-DP-1 on B2, and the picks sent rest it on B1.")
+            "Version 3 does not rest on the picks sent: its row on RX-DP-1 does not stand on B1 alone, which the picks give.")
     drafted(client, "RXDA-9306")
     refused(client, store, "RXDA-9306", {**asked, "draft_version": 4, "picks": PICKS["RXDA-9306"][:3]}, 409,
             "Version 4 marks RX-DP-4 proposed, and the records now show not a choice: The answer gives no pick for it.")
     applied(client, "RXDA-9306", {**asked, "draft_version": 4})
+
+
+@pytest.mark.parametrize("ident, rule, picked, other, false", [
+    ("RXDA-9307", "RX-DP-2", "B2", "B1", "the alarm holds nothing about health"), ("RXDA-9303", "RX-DP-3", "V1", "V9", "data stays in Meridia")])
+def test_a_row_that_a_condition_turns_on_rests_on_its_pick_as_well(client, store, ident, rule, picked, other, false):
+    """The row of special category data and of a transfer names its passage. The review gives no words for it, so it quotes
+    none; words it does quote stand in the passage."""
+    asked = concludes(ident, OFFICER, CONDITIONS, conditions=["Seen only by those who need it"])
+
+    def row_says(text, label):
+        return drafted(client, ident, change=lambda row: {**row, "what_the_records_show": text, "source": f"{ident} {label}"}
+                       if row["item"].startswith(rule) else row)
+
+    for text, label, words in ((f'{other}: "{false}"', other, f"its row on {rule} does not stand on {picked} alone, which the picks give."),
+                               (f'{picked}: "{false}"', picked, f'quotes "{false}", and {picked} does not hold those words.')):
+        refused(client, store, ident, {**asked, "draft_version": row_says(text, label)}, 409, words)
+    quoted = next(p["quote"] for p in PICKS[ident] if p["choice"] == picked)
+    applied(client, ident, {**asked, "draft_version": row_says(f'{picked}: "{quoted}".', picked)})
 
 
 def test_an_assessment_refuses_a_record_a_person_and_a_form_it_does_not_take(client, store):
@@ -254,6 +272,12 @@ def test_two_members_with_two_classes_leave_the_request_open(client, store):
     refused(client, store, "RXCQ-9308", gives(LEAD, "prohibited", reason="It scores the drivers."), 409,
             "Wenna Rosewarne (EMP-3692) gave RXCQ-9308 the class high risk, and Talan Nancarrow (EMP-3693) gives prohibited.",
             "the request stays open")
+    # a class given is not taken back, which the page and the description say
+    refused(client, store, "RXCQ-9308", gives(OFFICER, "prohibited", reason="It scores the drivers."), 409, "One person decides once.")
+    said = "A class given is not taken back, so the request stays open until the other member gives the same class."
+    described = client.get("/privacy/openapi.json").json()["paths"]["/classification-requests/{classification_request_id}/classification"]
+    page = (SPECS.parents[1] / "scenarios" / "privacy-decisions.md").read_text(encoding="utf-8")
+    assert said in described["post"]["description"] and said in page
     out = applied(client, "RXCQ-9308", gives(LEAD, "high risk"), "with 6 conditions: AM-1, AM-2, AM-3, AM-4, AM-5 and AM-6")
     assert out["decision"]["approved_by"] == [OFFICER, LEAD]
     for person in (LEAD, OFFICER):

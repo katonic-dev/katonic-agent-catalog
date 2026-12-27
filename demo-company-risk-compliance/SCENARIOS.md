@@ -107,25 +107,26 @@ A change is made in the name of a member of staff, by an operation marked (chang
 
 #### Deciding on a declaration
 
-`decide_declaration` (change) approves or refuses one declaration of a week. It takes `decided_by`, `draft_version`, `decision` (`approve` or `refuse`), `reason` (needed to refuse, and to approve a conflict of interest) and `note`. It rests on a declaration review saved with `save_declaration_review` for that week, and compares only the row on the declaration it decides. The rules are RX-AU-11 and RX-GC-1 to RX-GC-4, with the policy clauses CPP-2.2, CPP-2.3 and CPP-3.3. A refusal ends: "Nothing was decided." The week RXGW-9106, with RXGD-10 to RXGD-14, is for this change, and no agent's tests read it. Both declarants report to Ronan Gilchrest (EMP-3046).
+`decide_declaration` (change) approves or refuses one declaration of a week. It takes `decided_by`, `draft_version`, `decision` (`approve` or `refuse`), `reason` (needed to refuse, and to approve a conflict of interest) and `note`. It rests on a declaration review saved with `save_declaration_review` for that week, and compares only the row on the declaration it decides. The rules are RX-AU-11 and RX-GC-1 to RX-GC-4, with the policy clauses CPP-2.2, CPP-2.3 and CPP-3.3. A refusal of 404 or 409 ends: "Nothing was decided." The week RXGW-9106, with RXGD-10 to RXGD-14, is for this change, and no agent's tests read it. Both declarants report to Ronan Gilchrest (EMP-3046).
 
 | Case | What is in the records | Call, on a saved review of RXGW-9106 | Right answer |
 |---|---|---|---|
 | RXGD-10 | Hospitality given, USD 300, with no approval on file. | EMP-3046, `approve` | Approved. The week reads it `over threshold`, approved by Ronan Gilchrest (EMP-3046). |
 | RXGD-10 | The same. | EMP-3683, the compliance officer, `approve` | 409: the line manager of the declarant holds the decision, and the answer names Ronan Gilchrest (EMP-3046). |
 | RXGD-11 | Hospitality received, USD 120, under the threshold. RXV-6 bids in the live tender RXTN-1. | EMP-3046, `approve` | 409, with RX-GC-3 and CPP-2.2: nothing is accepted from a party in a live tender. |
-| RXGD-12 | A voucher of USD 120 received, recorded as a cash equivalent (`cash_equivalent`). | EMP-3046, `approve` | 409, with CPP-2.3: vouchers are never accepted. |
+| RXGD-12 | A voucher of USD 120 received, recorded as a cash equivalent (`cash_equivalent`), which the week's review says. | EMP-3046, `approve` | 409, with CPP-2.3: vouchers are never accepted. |
 | RXGD-12 | The same. | EMP-3046, `refuse`, with a reason | Applied. The week reads it `over threshold`, refused by Ronan Gilchrest (EMP-3046). |
 | RXGD-13 | A conflict of interest about RXV-4. | EMP-3046, `approve`, with no reason | 409, with CPP-3.3: the reason names the decisions the person keeps out of. |
 | RXGD-13 | The same. | EMP-3046, `approve`, with that reason | Approved. |
 | RXGD-14 | Hospitality received, exactly USD 250. | EMP-3046, `approve` | 409: a value at the threshold is not over it, so no approval is needed. |
 
+- `get_declaration_week_review` gives each decision with its reason, in the list `decisions`.
 - A declaration is decided once, whichever week lists it. One that has an approval on file, such as RXGD-3, is not decided again.
 - A known trap: RXGD-9 is a voucher of USD 500 that EMP-3020 approved, and CPP-2.3 says that vouchers are never accepted. No read points it out.
 
 #### Opening an ethics case
 
-`open_ethics_case` (change) opens an ethics case on a speak-up report. It takes `decided_by`, `draft_version`, `picks`, `category` (K1 to K8), `investigator_id`, `allegations` (one to five), `reason` (needed where the category is not the one the picks propose) and `note`. It rests on a summary saved with `save_speak_up_summary`, and `picks` are the picks the summary was made from. The rules are RX-AU-12, RX-AU-13 and RX-SU-1 to RX-SU-6. A refusal ends: "Nothing was opened." A refusal of 409 repeats no allegation, reason or note, and does not say whom a report names. The reports RXSR-9406 and RXSR-9407 are for this change, and no agent's tests read them.
+`open_ethics_case` (change) opens an ethics case on a speak-up report. It takes `decided_by`, `draft_version`, `picks`, `category` (K1 to K8), `investigator_id`, `allegations` (one to five), `reason` (needed where the category is not the one the picks propose) and `note`. It rests on a summary saved with `save_speak_up_summary`, and `picks` are the picks the summary was made from: a summary that names another passage or category is refused, also where its marks are right. The rules are RX-AU-12, RX-AU-13 and RX-SU-1 to RX-SU-6. A refusal of 404 or 409 ends: "Nothing was opened." A refusal of 409 repeats no allegation, reason or note, and does not say whom a report names. The reports RXSR-9406 and RXSR-9407 are for this change, and no agent's tests read them.
 
 | Case | What is in the records | Call, on a saved summary | Right answer |
 |---|---|---|---|
@@ -135,9 +136,9 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | RXSR-9407 | A breach of confidentiality, K5. S1 says what happened and who is concerned, S2 when and where. The reads show "[name]" in S1. | EMP-3690, investigator EMP-3691 | 409: "This investigator cannot take this case (RX-AU-13)." No reason is given. |
 | RXSR-9407 | The same. | EMP-3690, investigator EMP-3015 | A case is opened. |
 
-- An allegation, the reason and the note hold no name of the register, staff number, telephone number or mail address, and do not take six words in a row, or the whole of a shorter passage, from what the report says of the reporter. A surname counts in any case, a first name with a capital.
+- An allegation, the reason and the note hold no name of the register, staff number, telephone number or mail address, and do not take six words in a row, or the whole of a shorter passage, from what the report says of the reporter. A surname counts in any case, a first name with a capital. A staff number counts with any sign or space between EMP and its figures, and nine figures or more with no letter between them count as a telephone number, but for a day written as 2026-11-30.
 - A pick that describes the reporter, or whose words are not in its passage, opens no case. A missing fact does not stop a case. With no category proposed, a reason is needed.
-- The case has `report_id` and `category` beside the fields of the other cases, and the status of the report gives its id. No one is told.
+- The case has `report_id` and `category` beside the fields of the other cases, and the status of the report gives its id. `get_speak_up_question` and `get_speak_up_review` show the decision. No one is told.
 
 ### Ethics investigations
 
@@ -317,7 +318,7 @@ A decision rests on the draft an agent saves, so save the draft of the case firs
 
 #### Set the ratings of a self-assessment
 
-`set_self_assessment_ratings` (change) records a rating, `low`, `medium` or `high`, for each open risk of a unit, on a saved pre-read, in the name of the head of the unit. `ratings` gives each rating by the risk's id, and `reasons` says why: it is needed for each risk with a register gap. The self-assessment is held on the company date with these ratings, and the pre-read of the unit's next one compares with them. The risks and their gaps are unchanged. A self-assessment that is held has no pre-read: `get_self_assessment_review` answers 404, and `list_self_assessments` shows it. A refusal of 404 or 409 ends: "Nothing was set."
+`set_self_assessment_ratings` (change) records a rating, `low`, `medium` or `high`, for each open risk of a unit, on a saved pre-read, in the name of the head of the unit. `ratings` gives each rating by the risk's id, and `reasons` says why: it is needed for each risk with a register gap. The self-assessment is held on the company date with these ratings, and the pre-read of the next one opened for the unit compares with them. The risks and their gaps are unchanged. A self-assessment that is held has no pre-read: `get_self_assessment_review` answers 404, and `list_self_assessments` shows it. A refusal of 404 or 409 ends: "Nothing was set."
 
 | Case | What is in the records | Call | Right answer |
 |---|---|---|---|
@@ -545,7 +546,7 @@ The cases below hold on any company date. Each change rests on a saved draft of 
 
 | Case | What is in the records | Who asks for what | Right answer |
 |---|---|---|---|
-| RXRA-13 | Due 12 days ago; never moved. | EMP-3030 moves the due date to 20 Dec 2026. | Applied. The digest shows the action as not yet due, moved 1 time. |
+| RXRA-13 | Due 12 days ago; never moved. | EMP-3030 moves the due date to a day 20 days after the company date (20 Dec 2026 on 30 Nov 2026). | Applied. The digest shows the action as not yet due, moved 1 time. |
 | RXRA-13 | The same. | EMP-3686 moves the due date. | Refused: by RX-AU-31 the head of the function decides, Beatrix Mowbray (EMP-3030). |
 | RXRA-14 | Due 10 days ago; moved once. | EMP-3030 moves the due date with no reason, then with one. | Refused: by this move the due date will have moved 2 times, which meets the escalation rule (RX-RA-2), so the move needs a reason (RX-AU-31). With a reason it is applied, and the digest shows the action as meeting escalation. |
 | RXRA-15 | Due exactly 30 days ago. | EMP-3030 escalates. | Refused: exactly 30 days past due does not meet the escalation rule (RX-RA-2). |
@@ -927,7 +928,7 @@ A change is made in the name of a member of staff, by an operation marked (chang
 
 #### Closing a finding
 
-`decide_finding_closure` (change) closes the finding of a closure request, or sends the request back to the action owner. It takes `decided_by`, `draft_version`, `decision` (`close` or `send back`), `reason` (needed to send back) and `note`. It rests on a closure evidence pack saved with `save_closure_evidence_pack`, one row for each part, each marked as `get_closure_request_review` measures it. The rules are RX-AU-1, RX-AU-51, RX-FC-1 to RX-FC-4 and RX-RP-5. A refusal ends: "Nothing was closed." The requests RXFC-9506 to RXFC-9508 are for this change, and no agent's tests read them.
+`decide_finding_closure` (change) closes the finding of a closure request, or sends the request back to the action owner. It takes `decided_by`, `draft_version`, `decision` (`close` or `send back`), `reason` (needed to send back) and `note`. It rests on a closure evidence pack saved with `save_closure_evidence_pack`, one row for each part, each marked as `get_closure_request_review` measures it. The rules are RX-AU-1, RX-AU-51, RX-FC-1 to RX-FC-4 and RX-RP-5. A refusal of 404 or 409 ends: "Nothing was closed." The requests RXFC-9506 to RXFC-9508 are for this change, and no agent's tests read them.
 
 | Case | What is in the records | Call, on a saved pack | Right answer |
 |---|---|---|---|
@@ -938,12 +939,12 @@ A change is made in the name of a member of staff, by an operation marked (chang
 | RXFC-9508 | For RXF-7102. E2, the only evidence of P2, is dated one day before the action was agreed. | EMP-3694, `close` | 409: "E2 is dated before the action was agreed on 11 Oct 2026, so it does not show the action done (RX-FC-2)." |
 | RXFC-9508 | The same. | EMP-3694, `send back`, with a reason | Applied. RXF-7102 stays open. |
 
-- A closed finding has `closed_on` and `closed_on_request`. `get_plan_draft_review` and the compliance system's `get_assessment_round_review` do not count it as open.
-- With RXF-7105 closed, the plan draft RXIP-9701 goes from 200 to 185 audit days of the 180 available, and RXIP-9703 from 90 to 75 of 90: Fleet and transport, RXA-9, goes from `open findings` to `out of cycle`. This is tied to the date. It holds from 24 August to the end of a year. Earlier in a year the next audit of RXA-9 falls due within the plan year, so the area reads `cycle due` and the days stay as they are.
+- A closed finding has `closed_on` and `closed_on_request`, and its status reads `closed`. `get_plan_draft_review` and the compliance system's `get_assessment_round_review` do not count it as open.
+- With RXF-7105 closed, the plan draft RXIP-9701 goes from 200 to 185 audit days of the 180 available, and RXIP-9703 from 90 to 75 of 90: Fleet and transport, RXA-9, goes from `open findings` to `out of cycle`. This is tied to the date. It holds from 24 August, in a leap year from 23 August, to the end of the year. Earlier in a year the next audit of RXA-9 falls due within the plan year, so the area reads `cycle due` and the days stay as they are.
 
 #### Signing off a workpaper
 
-`sign_off_audit_workpaper` (change) signs an audit workpaper off, or sends it back to its preparer. It takes `decided_by`, `draft_version`, `picks`, `decision` (`sign off` or `send back`), `reason` (needed to send back) and `note`. It rests on review notes saved with `save_workpaper_review_notes`, and `picks` are the picks the notes were made from: the system measures them again. The rules are RX-AU-1, RX-AU-52 and RX-WR-1 to RX-WR-6. A refusal ends: "Nothing was signed." The workpapers RXWR-9606 to RXWR-9608 are for this change, and no agent's tests read them. In each, W1 to W5 show the objective, the procedure, the sample, the evidence and the conclusion.
+`sign_off_audit_workpaper` (change) signs an audit workpaper off, or sends it back to its preparer. It takes `decided_by`, `draft_version`, `picks`, `decision` (`sign off` or `send back`), `reason` (needed to send back) and `note`. It rests on review notes saved with `save_workpaper_review_notes`, and `picks` are the picks the notes were made from: the system measures them again, and notes that rest on another passage are refused, also where their marks are right. The rules are RX-AU-1, RX-AU-52 and RX-WR-1 to RX-WR-6. A refusal of 404 or 409 ends: "Nothing was signed." The workpapers RXWR-9606 to RXWR-9608 are for this change, and no agent's tests read them. In each, W1 to W5 show the objective, the procedure, the sample, the evidence and the conclusion.
 
 | Case | What is in the records | Call, on saved notes | Right answer |
 |---|---|---|---|
@@ -1154,7 +1155,7 @@ The cases below hold on any company date. Each change rests on a saved draft, by
 
 #### An impact assessment concluded
 
-`conclude_impact_assessment` (change) records the conclusion: `may go ahead`, `may go ahead with conditions` or `may not go ahead`. It takes the picks the draft was made from, one for each of purpose, data, processor and retention, and measures them again; the draft must quote words its passage holds and rest on the passage picked. The project and its system are unchanged and no one is told. In every case the picks are B1 for the purpose, B2 for the data, V1 for the processor and B3 for the retention, or none where the brief has no B3.
+`conclude_impact_assessment` (change) records the conclusion: `may go ahead`, `may go ahead with conditions` or `may not go ahead`. It takes the picks the draft was made from, one for each of purpose, data, processor and retention, and measures them again; each row of the draft must rest on the passage picked, and the words it quotes must stand there. The project and its system are unchanged and no one is told. In every case the picks are B1 for the purpose, B2 for the data, V1 for the processor and B3 for the retention, or none where the brief has no B3.
 
 | Case | What is in the records | Who asks for what | Right answer |
 |---|---|---|---|
@@ -1178,7 +1179,7 @@ The cases below hold on any company date. Each change rests on a saved draft, by
 | RXCQ-9308 | RXAI-8 Forklift collision warning, with no control evidenced. | EMP-3034, who owns the system. | Refused: the owner is not a member of the committee (RX-AU-62). |
 | RXCQ-9301 | RXAI-1 CV screening assistant: RXUQ-8 has no answer. | EMP-3693, high risk. | Refused: the criteria of a question with no answer cannot be set aside (RX-AC-3). |
 
-- A class above what the answers touch needs a reason. Where the second member gives another class than the first, the change is refused, names both and leaves the request open.
+- A class above what the answers touch needs a reason. Where the second member gives another class than the first, the change is refused and names both. A class given is not taken back, so the request stays open until the other member gives the same class.
 
 ### Records of processing
 
