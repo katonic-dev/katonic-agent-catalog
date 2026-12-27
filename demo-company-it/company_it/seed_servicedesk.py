@@ -265,6 +265,13 @@ def build_servicedesk(today: date) -> dict:
     }
 
 
+def free_id(store, prefix: str, number: int) -> str:
+    """The id an arrival takes: the prefix with the number given, or the first number after it that no record has."""
+    while any(f"{prefix}-{number}" in held for held in store.data.values() if isinstance(held, dict)):
+        number += 1
+    return f"{prefix}-{number}"
+
+
 def build(today: date) -> dict:
     return build_servicedesk(today)
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 from .seed_common import at, working_minutes_back
+from .seed_servicedesk import free_id
 
 SET = "sd_tickets_resolution"
 WALL_CLOCK = ("P1", "P2")
@@ -100,7 +101,7 @@ ARRIVALS = [
 def _arrive(store, n: int):
     """A ticket just resolved, with its work notes and no resolution note yet."""
     title, p, group, tech, raised_by, minutes, notes = ARRIVALS[n % len(ARRIVALS)]
-    tid = f"SDT-{5981 + n}"
+    tid = free_id(store, "SDT", 5981 + n)
     resolved = at(store.settings.company_today, 0, "11:00")
     store.data.setdefault(SET, {})[tid] = {
         "id": tid, "kind": "incident", "title": title, "description": title + ".", "category_id": None,

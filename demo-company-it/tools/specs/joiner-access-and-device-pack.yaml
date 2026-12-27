@@ -248,10 +248,12 @@ scenario:
     the hiring manager asked for, the account if one is made, the stock devices set aside, and any earlier account of the
     same person. The cases are JNR-6101 to JNR-6106, for the six people of the register who start after the company date.
     The accounts made so far, USR-3131, USR-3132 and USR-3135, and CNA-412, the earlier contractor account of Gawen
-    Trebilcock, are in the directory beside the others. Joiner Access and Device Pack works here.
+    Trebilcock, are in the directory beside the others. A request that arrives is HR's revised notice for one of these
+    starters: it has no device set aside on it, and a device set aside on the starter's first request is theirs to issue.
+    Joiner Access and Device Pack works here.
   reads: "`get_joiner_rules` gives the rules and the most working days before the start date an account may be made."
   rules_title: The joiner rules
   limits:
     IT-JN-1: An account made exactly 5 working days before the start date keeps to it.
 note_things:
-  - "`get_joiner_request_review` gives one joiner request whole with each rule IT-JN-1 to IT-JN-5 measured. An account made exactly 5 working days before the start date keeps to the rule; a device set aside for one starter is not free for another; an earlier contractor account of the same person is a case the rules hold nothing for."
+  - "`get_joiner_request_review` gives one joiner request whole with each rule IT-JN-1 to IT-JN-5 measured. An account made exactly 5 working days before the start date keeps to the rule; a device set aside for one starter is not free for another, and one set aside on another request of the same starter is theirs to issue; an earlier contractor account of the same person is a case the rules hold nothing for."
