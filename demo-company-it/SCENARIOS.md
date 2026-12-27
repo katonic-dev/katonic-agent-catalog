@@ -29,6 +29,60 @@ The IT staff who decide are on the copy of the register: EMP-3600 Isolde Penward
 - `get_it_service` with `SVC-199` answers 404: "No IT service with id SVC-199. The service desk holds no IT service with that id."
 - `get_it_policy_clause` with `ITP-5` gives the clause on confirming a person before a reset.
 
+### Who decides in the service desk system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_servicedesk_authority_rules` gives the rules of who decides, each with the person who holds it. IT-AU-1, nobody decides on their own request, stands for every change and is on the page of the identity system. IT-AU-15 to IT-AU-17 are in the section on publishing below.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-11 | A change request: The change manager approves a change request or sends it back. A high-risk change is decided by the change board, whose chair is the change manager. (ITP-15) | change manager: Bryher Lugg (EMP-3607); change board: Bryher Lugg (EMP-3607), when the change is high risk by the matrix |
+| IT-AU-12 | A change of the change manager's own: The IT manager decides on a change request that the change manager asked for or carries out. | IT manager: Kit Sandercock (EMP-3018) |
+| IT-AU-13 | Closing a ticket: The technician who holds a ticket closes it, or the service desk lead does. Neither closes a ticket they raised (IT-AU-1). | technician who holds the ticket: as the record names; service desk lead: Isolde Penwarden (EMP-3600) |
+| IT-AU-14 | Reopening a ticket: The person who raised a ticket reopens it, or the service desk lead does, up to 14 days after it was closed. After that a new ticket is opened. Reopening only asks for the work to go on, so IT-AU-1 does not bar the person who raised it. | person who raised the ticket: as the record names; service desk lead: Isolde Penwarden (EMP-3600) |
+
+A refusal leaves every record as it was, gives the reason and ends with `Nothing was decided.`, `Nothing was closed.` or `Nothing was reopened.` The cases below stand on every date. `POST /admin/reset/servicedesk` puts the records back after a trial.
+
+#### Deciding on a change request
+
+`decide_change_request` (change) approves a change request or sends it back. It takes `decided_by`, `draft_version` (the saved change risk check the decision rests on), `decision` (`approve` or `send back`), `reason` (needed to send back) and `note`. The check must show what the records show: a row whose mark differs is refused with the sentence of the read. An approval is given only when IT-CK-1 to IT-CK-4 and IT-CQ-1 to IT-CQ-6 are all met; IT-CK-5 is the approval itself. The approval is dated on the company date at 18:00, the end of the working day, for the company has no clock. `get_change_risk_review` and `get_change_quality_review` then show it. A change request is decided once, and one whose work is made is not decided.
+
+In every row the change risk check is saved first, as version 1, with the marks the review gives.
+
+| Case | For | What is in the records | Call | Right answer |
+|---|---|---|---|---|
+| CHG-7011 | An approval by the change manager. | A laptop update on CI-2020, low risk, every rule met but IT-CK-5. | EMP-3607, approve | Applied. IT-CK-5 met: "CHG-7011 is low risk by the matrix, so the change manager approves, and the change manager, Bryher Lugg (EMP-3607), approved on 30 Nov 2026 at 18:00." A second call answers 409. |
+| CHG-7012 | An approval by the change board. | Firmware on CI-2002, high risk, every rule met but IT-CK-5. | EMP-3607, approve | Applied, as the change board. IT-CK-5 met. |
+| CHG-7006 | An earlier approval that does not stand. | High risk with no way back out, approved by the change manager only. | EMP-3607, approve | Applied, as the change board. Both approvals are on it: the change manager and the chair of the board are one person, and only the board's counts at high risk. |
+| CHG-7013 | The change manager's own request. | A laptop update on CI-2020 that EMP-3607 asked for, every rule met but IT-CK-5. | EMP-3607, approve | 409: "By IT-AU-12 it is held by the IT manager, Kit Sandercock (EMP-3018)." |
+| CHG-7013 | The person who decides in place of the change manager. | The same. | EMP-3018, approve | Applied. IT-CK-5 met: "CHG-7013 is low risk by the matrix, so the change manager approves, and Kit Sandercock (EMP-3018), in place of the change manager, approved on 30 Nov 2026 at 18:00." |
+| CHG-7010 | A rule that is not met. | On CI-2011 at the same time as CHG-7005. | EMP-3607, approve | 409, IT-CK-4: "CHG-7005 File server storage expansion works on CI-2011 File server, Northgate on 6 Dec 2026 from 03:00 to 05:00, at the same time as CHG-7010, planned on 6 Dec 2026 from 02:30 to 04:00." |
+| CHG-7010 | Sending back. | The same. | EMP-3607, send back, with a reason | Applied. The status is "sent back to the person who asked for it", and the reason is on the record. Its approval and its planned time stay, so CHG-7005 still reads the clash. |
+
+#### Closing a ticket
+
+`close_ticket` (change) closes a resolved ticket with a saved resolution note. It takes `decided_by`, `draft_version` (the saved note), `cause` (only where no work note says the cause: the cause, or that it is not known), `reason` (needed where the ticket was resolved past its target) and `note`. The words of each part are looked up in the work note the row names. The confirmation counts only when the work note says that the person confirmed it: a test the technician ran alone is refused. The note is written on the ticket as `resolution_note`, and `get_resolution_question` shows it.
+
+| Case | For | What is in the records | Call | Right answer |
+|---|---|---|---|---|
+| SDT-4616 | A ticket closed with its note. | P3, resolved within target: N1 the client ends the session when the address changes; N2 the setting turned on; N3 the person confirmed. Held by EMP-3605, raised by EMP-3047. | EMP-3605, a note that picks N1, N2 and N3 | Applied. The status is closed and `resolution_note` holds the three parts. |
+| SDT-4616 | A person without the role. | The same. | EMP-3602, the same note | 409: "By IT-AU-13 it is held by the technician who holds the ticket, Treve Polsue (EMP-3605) or the service desk lead, Isolde Penwarden (EMP-3600)." |
+| SDT-4616 | Words that are not in the work note. | The same. | EMP-3605, a note that quotes other words for N3 | 409: "N3 does not hold those words." |
+| SDT-4617 | Nobody confirmed. | N2 new toner fitted; N3 the technician printed ten test labels. Held by EMP-3019, raised by EMP-3047. | EMP-3019, a note with none for the confirmation | 409, IT-RS-3: ask Elodie Sparrowe (EMP-3047) first. A note that picks N3 as the confirmation is refused as well. |
+| SDT-4614 | Resolved past its target. | Resolved 10 working hours past the target of a P3. | EMP-3019, a right note | 409, IT-RS-4, without a reason. Applied with one. |
+| SDT-4615 | No note says the cause. | No work note says the cause. | EMP-3614, a note with none for the cause | 409, IT-RS-1, without `cause`. Applied with it. |
+
+#### Reopening a ticket
+
+`reopen_ticket` (change) opens a closed ticket again. It takes `decided_by`, `reason` and `note`. Exactly 14 days after the closing day is within the limit. The resolution note goes to `earlier_notes`; the technician, the work notes and the time the ticket was resolved stay. The ticket can be closed again with a resolution note saved after it was reopened, on the same work notes, for no operation adds a work note.
+
+| Case | For | What is in the records | Call | Right answer |
+|---|---|---|---|---|
+| SDT-4618 | Exactly on the limit. | Closed 14 days before the company date, raised by EMP-3047. | EMP-3047, with a reason | Applied. The status is open and the note is in `earlier_notes`. |
+| SDT-4619 | One day past the limit. | Closed 15 days before the company date, raised by EMP-3047. | EMP-3047, with a reason | 409: "SDT-4619 was closed on 15 Nov 2026, 15 days ago, and a ticket is reopened up to 14 days after it was closed (IT-AU-14). Open a new ticket." |
+| SDT-4616 | A ticket that is not closed. | Resolved. | EMP-3047, with a reason | 409: "SDT-4616 is not closed: its status is resolved." |
+
+The round trip on SDT-4616: close it with version 1, reopen it as EMP-3047, save version 2, close it with version 2. Version 1 is refused the second time, for it was saved before the ticket was reopened.
+
 ### Change request quality
 
 A change request is read for its quality before its risk: whether it names the configuration items it changes and each is in the configuration database, whether it gives a risk, where it was tested and whether the test passed, how it is backed out and in how long or why it cannot be, who carries the work out and whether their account is enabled on the planned day, and whether its approvals name who gave them and when, none by the person who asked for the change or carries it out. The cases are CHG-7101 to CHG-7107, held with the other change requests, so the risk check reads them too. The contractors' accounts and their extensions are the identity system's (CNA-431, CNA-432): an extension counts when it was asked for before the end date and runs at most 6 months. IT Change Request Quality Check works here.
@@ -399,6 +453,59 @@ Table heading `Draft service level report. For the service owner. Not issued.`, 
 
 - `get_service_level_run_review` with `SLR-8699` answers 404: "No service level run with id SLR-8699. The service desk system holds no service level run with that id. Nothing else was looked up and nothing was saved."
 
+### Who publishes and sends in the service desk system
+
+The rules of who publishes a help page, opens a problem record and sends an update on a major incident. `get_servicedesk_authority_rules` gives them with the others of the system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-15 | A help page: The knowledge manager publishes a how-to page. | knowledge manager: Elowyn Rodda (EMP-3611) |
+| IT-AU-16 | A problem record: The problem manager opens a problem record, adds incidents to an open one, or decides that none is opened. (ITP-19) Where the problem rules are silent, the IT manager decides, and gives a reason. | problem manager: Talan Mennear (EMP-3608); IT manager: Kit Sandercock (EMP-3018), when the problem rules are silent |
+| IT-AU-17 | An update on a major incident: The major incident manager who runs the incident sends the update to the people affected. (ITP-16) | major incident manager of the incident: as the record names |
+
+Three operations marked (change) make these decisions, and no agent is given one: a person calls it, or a workflow step after a person's approval. Each rests on a saved draft, named by its version. The save keeps a draft as it is sent, and the change is where a wrong one is caught: a row whose mark is not the present standing, or words that are not in the note or log entry they name, refuse the change with 409. Each case below starts from the draft a right agent saves on the record. KBD-4706, PBC-4407 and MJI-4806 are held for these changes and are in no agent's cases. What a change does stands until the system is reset with `POST /admin/reset/servicedesk`. Every case stands on every company date, with `sent_at` on that date.
+
+#### Publish a help page
+
+`publish_help_page` writes a how-to page from the words the draft quotes from the work notes, under the next free id from HOW-9. A page needs the symptom, the steps and the check; the cause may be left out, for IT-KA-2 asks for it only where the work notes say it. No two help pages share a title. The answer gives the page, and the candidate as held in `article_candidate`. A published page is in `search_it_help` and `get_it_help_page`, and in the list of pages of `get_reply_question`, so the cases SDT-4801 to SDT-4806 list one page more until the reset.
+
+| Case | What is in the records | Decided by | Right answer |
+|---|---|---|---|
+| KBD-4706 | A desk screen that stays dark, with the four parts in N1 to N4 and no page on the topic. | EMP-3611, title "Desk screen stays dark" | Applied: HOW-9 is published and the candidate's status is `published`. A second call answers 409: "A decision is already recorded on KBD-4706". |
+| KBD-4706 | The same. | EMP-3615, who put it forward | 409: "it is held by the knowledge manager, Elowyn Rodda (EMP-3611)." |
+| KBD-4706 | The same. | EMP-3611, title "Print from a laptop" | 409: "HOW-8 already has the title Print from a laptop". |
+| KBD-4702 | The candidate names HOW-4. | EMP-3611 | 409, IT-KA-5: "The candidate names HOW-4, Work from home with remote access, as a how-to page on the same topic." |
+| KBD-4704 | No work note gives the check. | EMP-3611 | 409, IT-KA-4: "The answer says that none of the 3 work notes says how the person can tell it worked." |
+
+#### Open a problem record
+
+`open_problem_record` takes one of three decisions on a problem candidate: `open`, with a title, `add` or `none`. A record that is opened takes every incident of the candidate and names the changes of IT-PB-4; a request and a duplicate stay off it. Where a problem rule is silent on the candidate, the IT manager decides in the problem manager's place, and every decision takes a reason. Each incident then holds the record's id in `problem_id`, and `get_problem_candidate_review` shows the open record. The answer gives the candidate as held in `problem_candidate`, whatever the decision. After an opening on CI-2017, an arrived candidate on that item lists none of the three incidents until the reset.
+
+| Case | What is in the records | Decided by, and the decision | Right answer |
+|---|---|---|---|
+| PBC-4407 | CI-2017 Sign-in service, flagged at 12:00 with SDT-4361, SDT-4362 and SDT-4363, 18 days from the first to the last: IT-PB-1 calls for a record. | EMP-3608, `open` | Applied: PBR-4383 is opened with the three incidents, and IT-PB-3 then says that it "holds every incident found". |
+| PBC-4407 | The same. | EMP-3603, `open` | 409: "it is held by the problem manager, Talan Mennear (EMP-3608)." |
+| PBC-4407 | The same. | EMP-3608, `add` | 409: "No problem record is open on CI-2017 Sign-in service." |
+| PBC-4407 | The same. | EMP-3608, `none`, no reason | 409: "To decide on none needs a reason." With a reason it is applied. |
+| PBC-4405 | Two incidents, a duplicate and a request. | EMP-3608, `open` | 409: "2 incidents on CI-2001 Mail gateway are among the tickets found". |
+| PBC-4405 | The same. | EMP-3608, `none` | Applied, and no reason is asked for. |
+| PBC-4403 | PBR-4382 is open on CI-2006. | EMP-3608, `open` | 409, IT-PB-3: "Add the incidents to PBR-4382." |
+| PBC-4403 | The same. | EMP-3608, `add` | Applied: PBR-4382 holds SDT-4321 to SDT-4325. |
+| PBC-4406 | Three incidents only with one resolved with no fault found: IT-PB-1 is silent. | EMP-3608, any decision | 409: "By IT-AU-16 it is held by the IT manager, Kit Sandercock (EMP-3018)." |
+| PBC-4406 | The same. | EMP-3018, any decision, no reason | 409: "Where the problem rules are silent a decision takes a reason (IT-AU-16)." |
+| PBC-4406 | The same. | EMP-3018, `open`, with a reason | Applied: a problem record is opened with the three incidents. With `none` and a reason, none is opened. |
+
+#### Send an update on a major incident
+
+`send_major_incident_update` records a saved update as sent at the time given, `sent_at`, and answers when the next one is due. No real message goes to anyone. The text is the words the draft quotes from the log, and a part the draft finds in no log entry is left out. The incident then holds the time as `last_update_at`, the time the next one is due as `update_asked_at`, and the update under `updates_sent`; the answer gives the incident as held in `major_incident`. An update that is late is still sent.
+
+| Case | What is in the records | Decided by, and the time | Right answer |
+|---|---|---|---|
+| MJI-4806 | The file shares of Northgate, open, last update at 09:00, this one asked for at 09:50, the four parts in L1 to L4, the last of them at 09:40. | EMP-3616, 10:00 | Applied: exactly 60 minutes after the last one, within the hour. The next is due by 11:00. The same version a second time answers 409: "A decision is already recorded on version 1 in MJI-4806". |
+| MJI-4806 | The same. | EMP-3616, 10:01 | Applied: 61 minutes after the last one, "1 minute late". |
+| MJI-4806 | The same. | EMP-3603, 10:00 | 409: "it is held by the major incident manager of the incident, Dowr Penhallow (EMP-3616)." |
+| MJI-4806 | The same. | EMP-3616, 08:59 | 409: "The last update on MJI-4806 went out on 30 Nov 2026 at 09:00, and this one cannot be sent before it". |
+
 ### Queue scans
 
 A queue scan is what the service desk tool runs each morning for one support group: the open tickets in its queue at that moment. Each ticket has a priority from its impact and urgency, and a first response and a resolution due within the targets of that priority: the clock of a P1 or P2 ticket runs every hour, the clock of a P3 or P4 ticket runs in working hours, and the clock stops while a ticket waits on the person who raised it. The cases are SDQ-4501 to SDQ-4505, one for each of five support groups, run at 10:00 on the company date. Service Desk Breach Risk List works here.
@@ -639,6 +746,59 @@ Table heading `Draft reset request check. For the service desk analyst. Not issu
 
 - `get_reset_request_review` with `PWR-5099` answers 404: "No credential reset request with id PWR-5099. The identity system holds no credential reset request with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the identity system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_identity_authority_rules` gives the rules of who decides, each with the person who holds it. IT-AU-1 stands for every change of every IT system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-1 | Nobody decides on their own request: Nobody decides on a request they asked for, or on one that is for them. This stands for every change of every IT system. (ITP-6, ITP-15) | Nobody. |
+| IT-AU-2 | An access request: The line manager of the person the access is for approves an access request. The owner of the business system approves access to a sensitive group as well, and the IT manager approves access to a privileged group. Each may refuse it. (ITP-6) | line manager: as the record names; business system owner: as the record names, when the group is sensitive; IT manager: Kit Sandercock (EMP-3018), when the group is privileged |
+| IT-AU-3 | Granting access: The identity administrator grants the access of an access request once every access rule is met. The IT manager grants the access that is for the identity administrator or that the identity administrator asked for. (ITP-6) | identity administrator: Austol Coad (EMP-3610); IT manager: Kit Sandercock (EMP-3018), when the access is for the identity administrator, or the identity administrator asked for it |
+| IT-AU-4 | A holding under access review: The owner of the business system decides whether an account keeps an access under review. The IT manager decides on the owner's own access. Where the access review rules are silent, the IT compliance lead decides. (ITP-11) | business system owner: as the record names; IT manager: Kit Sandercock (EMP-3018), when the access is the owner's own; IT compliance lead: Rosenwyn Bolver (EMP-3613), when the access review rules are silent |
+
+The changes are tried on ARQ-6008 to ARQ-6012 and UAR-6407, which no agent's test uses, and on three of the agents' own cases: ARQ-6001 and ARQ-6005, which a change refuses and so leaves as they were, and ARQ-6006, to which a change is applied. Every case below stands on any company date; the dates in the answers are those of 30 Nov 2026. After a change, `POST /admin/reset/identity` gives the start back.
+
+#### An access request is approved or refused
+
+`record_access_approval` gives one approval to an access request, as line manager, business system owner or IT manager, or refuses the request. An approval is held at 18:00 on the company date, as the company has no clock. It grants nothing. A refusal needs a reason and ends the request.
+
+| Case | What is in the records | The call | Right answer |
+|---|---|---|---|
+| ARQ-6008 | USR-3028, GRP-49 File share: Finance, a sensitive group. The line manager approved; IT-AR-4 is missing. | EMP-3018 as business system owner, approve | Applied. `get_access_request_review` then has IT-AR-4 met, and every access rule is met. |
+| ARQ-6008 | The same. | EMP-3023 as business system owner | 409: "By IT-AU-2 it is held by the business system owner, Kit Sandercock (EMP-3018)." |
+| ARQ-6009 | ADM-3605, GRP-63 Cloud administrators, a privileged group. The line manager approved; IT-AR-5 is missing. | EMP-3018 as IT manager, approve | Applied. IT-AR-5 is met. |
+| ARQ-6011 | For Kit Sandercock (EMP-3018), who owns the file shares; GRP-49. | EMP-3018 as business system owner | 409, IT-AU-1: "The rules name no one in their place: the IT compliance lead, Rosenwyn Bolver (EMP-3613), settles who decides." |
+| ARQ-6012 | USR-3041, GRP-51 File share: Engineering drawings, a standard group. No approval; IT-AR-3 is missing. | EMP-3039 as line manager, refuse, with a reason | Applied. The status is `refused`. A second call answers 409, as a decision is recorded. |
+| ARQ-6001 | The line manager, Maren Throssell (EMP-3002), approved. | EMP-3002 as line manager, approve | 409: "The approval as line manager is already on ARQ-6001". |
+| ARQ-6006 | Kit Sandercock (EMP-3018) is both the line manager and the owner, and approved as line manager; IT-AR-4 is silent. | EMP-3018 as business system owner, approve | Applied. One person who holds two roles gives one approval for each, and IT-AR-4 is met. The case is an agent's: reset the system afterwards. |
+
+#### The access of a request is granted
+
+`grant_access_request` makes the account a member of the group and closes the request as granted. It rests on a saved access request preparation, by its version, and compares each row with the records as they stand. It adds no approval.
+
+| Case | What is in the records | The call | Right answer |
+|---|---|---|---|
+| ARQ-6010 | USR-3013, GRP-50 File share: HR, approved by the line manager and the owner. Every rule is met. | EMP-3610, with a saved preparation | Applied. `get_directory_account` of USR-3013 shows GRP-50, and the request is `granted`. A second call answers 409. |
+| ARQ-6010 | The same. | EMP-3603 | 409: "By IT-AU-3 it is held by the identity administrator, Austol Coad (EMP-3610)." |
+| ARQ-6010 | No preparation is saved. | EMP-3610, version 1 | 409: "ARQ-6010 has no saved access request preparation with version 1." |
+| ARQ-6009 | IT-AR-5 is missing, and the saved preparation marks it `does not apply`. The save takes a preparation as it is sent. | EMP-3610, with that preparation | 409: "Version 1 marks IT-AR-5 does not apply, and the records now show missing". |
+| ARQ-6005 | Every approval is in place; IT-AR-7 is not met. | EMP-3610, with a right preparation | 409, with the sentence of the review: Caspar Nolloth (EMP-3022) holds GRP-42 ERP purchasing, and the two groups are kept apart. |
+
+ARQ-6009 goes the whole way: the IT manager approves, a preparation is saved, the identity administrator grants, and ADM-3605 stands in UAR-6407 as a holding in order.
+
+#### A holding under access review is kept or removed
+
+`decide_access_holding` decides on one account that holds the group of an access review. To remove takes the account out of the group. The decision is held on the review under `holding_decisions`, once for each account, and the review is not signed off. A reason is needed to keep an access marked for the owner, and for either decision where the rules are silent. UAR-6407 is the review of GRP-63 Cloud administrators, whose owner is Hal Kernick (EMP-3603). ADM-3604 is also the account of the reset request PWR-5004: `get_directory_account` lists both its groups, and the review of PWR-5004 does not rest on them. Each call below rests on a saved access review preparation.
+
+| Account | What is in the records | The call | Right answer |
+|---|---|---|---|
+| ADM-3604 | Marked for the owner: MBR-19050 was added by hand. | EMP-3603, remove | Applied. MBR-19050 is removed, and the account is not among the holdings. A second call answers 409. |
+| ADM-3604 | The same. | EMP-3603, keep, no reason | 409: "To keep the access of ADM-3604 needs a reason, as it is marked for the owner's decision". |
+| ADM-3603 | The owner's own access, marked for the IT manager. | EMP-3603, keep | 409, IT-AU-1: "By IT-AU-4 the decision is held by the IT manager, Kit Sandercock (EMP-3018)." |
+| ADM-3603 | The same. | EMP-3018, keep | Applied. |
+| ADM-3606 | In order. | EMP-3603, keep | Applied, with no reason asked. |
+
 ### Joiner requests
 
 A joiner request is what IT holds once HR's notice of a starter arrives: the starter, the hiring manager, any extras the hiring manager asked for, the account if one is made, the stock devices set aside, and any earlier account of the same person. The cases are JNR-6101 to JNR-6106, for the six people of the register who start after the company date. The accounts made so far, USR-3131, USR-3132 and USR-3135, and CNA-412, the earlier contractor account of Gawen Trebilcock, are in the directory beside the others. A request that arrives is HR's revised notice for one of these starters: it has no device set aside on it, and a device set aside on the starter's first request is theirs to issue. Joiner Access and Device Pack works here.
@@ -727,6 +887,48 @@ The hardware and software asset system, with device management, holds the device
 
 - `get_device` with `DVC-3018` gives the engineering laptop of Kit Sandercock (EMP-3018), encrypted and managed.
 - `get_device` with `DVC-9999` answers 404: "No device with id DVC-9999. The asset system holds no device with that id."
+
+### Who decides in the assets system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_assets_authority_rules` gives the rules of who decides, each with the person who holds it. IT-AU-1, nobody decides on their own request, stands for every change and is on the page of the identity system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-31 | An exception for a device: The IT compliance lead approves or refuses an exception for a device out of compliance, with an end date at most 90 days ahead. (ITP-12) | IT compliance lead: Rosenwyn Bolver (EMP-3613) |
+| IT-AU-32 | A software renewal: The contract owner decides whether a software contract is renewed or ended. A renewal that costs more for the new term than for the term before is approved by the IT finance manager as well. (ITP-14) The IT finance manager may refuse it, with a reason, and it goes back to the person who approved it first, who ends the contract or gives a reason to renew it again. | contract owner: as the record names; IT finance manager: Ythan Carne (EMP-3614), when the new term costs more |
+| IT-AU-33 | A renewal after its notice date: Once the notice date of a software contract has passed, the IT manager renews it or ends the contract, and gives a reason. For a new term the seats are not lowered; a contract that ends has no new term, so it may still be ended. The notice date itself is in time. | IT manager: Kit Sandercock (EMP-3018) |
+
+Two operations marked (change) make these decisions, and no agent is given one: a person calls it, or a workflow step after a person's approval. Each rests on a saved draft, named by its version. The save keeps a draft as it is sent, and the change is where a wrong one is caught: a row whose mark is not the present standing refuses the change with 409. Each case below starts from the draft a right agent saves on the record. DCS-8306 with its device DVC-9210, and RNW-8507 to RNW-8510, are held for these changes and are in no agent's cases. What a change does stands until the system is reset with `POST /admin/reset/assets`. Every case stands on every company date, with `ends_on` counted from that date.
+
+#### Decide on an exception for a device
+
+`decide_device_exception` approves or refuses an exception for one device a compliance scan found, from one of the three things a device is held to: `encryption`, `check-in` or `management`. Both decisions take a reason. To approve takes the last day, `ends_on`; a refusal has none, and one that gives it answers 422. To approve puts an exception on file under the next free DCX id, and `get_compliance_scan_review` and `list_compliance_exceptions` show it. The scan keeps each decision in `exception_decisions`, one for each device and each of the three things, and the answer gives the scan as held in `compliance_scan`. The device is not changed. The lead does not decide on a device they keep or hold themselves (IT-AU-1). The rules say nothing of an exception that follows another, so none is approved where an earlier one from the same thing is on file.
+
+| Case | What is in the records | Decided by, and the decision | Right answer |
+|---|---|---|---|
+| DCS-8306, DVC-9210 | The desktop of the Paint shop, not encrypted, with no exception on file: bring into compliance. | EMP-3613, `approve` from `encryption` until 28 Feb 2027, exactly 90 days ahead | Applied: DCX-11 is on file, and the scan shows the device in order: "holds until 28 Feb 2027, exactly 90 days after it was approved, which is allowed." A second call answers 409: "A decision is already recorded on DVC-9210 encryption in DCS-8306". |
+| DCS-8306, DVC-9210 | The same. | EMP-3613, `approve` until 1 Mar 2027 | 409: "An exception that ends on 1 Mar 2027 runs 91 days, more than the 90 IT-AU-31 and IT-DC-3 allow. The last day allowed is 28 Feb 2027." |
+| DCS-8306, DVC-9210 | The same. | EMP-3018, `approve` | 409: "By IT-AU-31 it is held by the IT compliance lead, Rosenwyn Bolver (EMP-3613)." |
+| DCS-8306, DVC-9210 | The same. | EMP-3613, `approve` from `management` | 409: "DVC-9210 is not out of compliance in its management, so there is nothing to decide." |
+| DCS-8306, DVC-9210 | The same. | EMP-3613, `refuse`, with a reason | Applied: no exception is on file, and the device still reads bring into compliance. |
+| DCS-8305, DVC-9209 | DCX-8 runs, and follows DCX-7: the rules are silent. | EMP-3613, `approve` | 409: "The rules limit an exception to 90 days and say nothing of one that follows another." |
+
+#### Decide on a software renewal
+
+`decide_software_renewal` renews a contract for the new term, or ends it. `seats` left out are the seats the system proposes; other seats take a reason, and never fewer than those in use or than the contract's minimum. A new term that costs more than the term before takes two approvals: the contract owner's first, which is kept in `approvals`, then the IT finance manager's for the same seats. The IT finance manager may `refuse` instead, with a reason: the refusal is kept in `approvals`, and the renewal goes back to the person who approved it first, who renews it again with a reason or ends the contract. To end a contract takes a reason. After the notice date the IT manager decides in the contract owner's place, with a reason. The seats of a new term are then not fewer than those bought, but the contract may still be ended, for then there is no new term. A decision stands on the one renewal it is made on: `get_renewal_review` shows it, the seats bought stay on the product until the new term starts, and no vendor is written to.
+
+| Case | What is in the records | Decided by, and the decision | Right answer |
+|---|---|---|---|
+| RNW-8507 | SWP-7 Survey tool, 12 seats bought and in use, at the same price: every rule in order. | EMP-3014, `renew` | Applied: 12 seats for USD 720.00, and the status is `renewed`. A second call answers 409: "A decision is already recorded on RNW-8507". |
+| RNW-8507 | The same. | EMP-3014, `renew` with `seats` 11 and a reason | 409: "RNW-8507 cannot be renewed for 11 seats, fewer than the 12 in use (IT-RN-1)." |
+| RNW-8508 | SWP-7 at USD 66.00 a seat, against USD 60.00: for the IT finance manager. | EMP-3014, `renew`, then EMP-3614, `renew` | Applied both times. The first waits: "Nothing is renewed yet." The second renews 12 seats for USD 792.00. |
+| RNW-8508 | The same. | EMP-3014, `renew`, then EMP-3614, `refuse`, with a reason | Applied both times. The status is `sent back to the contract owner`, and nothing is renewed or ended. EMP-3014 then ends the contract, or renews it again with a reason, and that waits for EMP-3614 once more. |
+| RNW-8508 | The same, with no approval given. | EMP-3614, `renew` or `refuse` | 409: "By IT-AU-32 it is held by the contract owner". |
+| RNW-8510 | SWP-12 Maintenance planning tool; the notice date is the company date. | EMP-3030, `renew` | Applied: the notice date itself is in time. |
+| RNW-8509 | SWP-12; the notice date was the day before: IT-RN-4 is silent. | EMP-3030, `renew` | 409: "By IT-AU-33 it is held by the IT manager, Kit Sandercock (EMP-3018)." |
+| RNW-8509 | The same. | EMP-3018, `renew`, with a reason | Applied. With no reason the answer is 409: "After the notice date a decision on a renewal takes a reason (IT-AU-33)." |
+| RNW-8509 | The same. | EMP-3018, `end`, with a reason | Applied: the contract is not renewed, and ends on the last day of its term. |
+| RNW-8505 | SWP-11 E-signature service, 25 seats bought and 20 in use; the notice date was 5 days before. | EMP-3018, `renew` with `seats` 24 and a reason | 409: "RNW-8505 cannot be renewed for 24 seats, fewer than the 25 bought (IT-RN-4)." |
 
 ### Device compliance and exceptions
 
@@ -922,6 +1124,26 @@ Table heading `Draft backup failure review. For the infrastructure engineer. Not
 
 - `get_backup_report_review` with `BKR-8699` answers 404: "No backup report with id BKR-8699. The operations system holds no backup report with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the operations system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_operations_authority_rules` gives the rules of who decides, each with the person who holds it. IT-AU-1, nobody decides on their own request, stands for every change and is on the page of the identity system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-41 | A ticket from an alert: The infrastructure lead opens the incident ticket a group of alerts calls for. (ITP-22) | infrastructure lead: Hal Kernick (EMP-3603) |
+
+#### The ticket of a group of alerts is opened
+
+`open_alert_ticket` opens the incident ticket that `get_alert_report_review` suggests for a group of alerts, named by its first alert. It rests on a saved alert digest, by its version. The caller gives the impact and the urgency, and the priority matrix gives the priority. The ticket is opened at 08:00 on the company date, or at the end of the report's period where that is later, as the company has no clock. ALR-8507 is the night that ended 6 days before the company date, and no agent's test uses it. Every case stands on any company date. After a change, `POST /admin/reset/operations` takes the ticket out.
+
+| Case | What is in the records | The call | Right answer |
+|---|---|---|---|
+| ALR-8507, ALM-9320 | Critical, on CI-2015 Field service app back end from 03:12 to 03:15: ticket suggested. | EMP-3603, impact `a team or a site`, urgency `work is slowed` | Applied. A P3 incident for SDG-6, held on the report under `tickets_opened`. |
+| ALR-8507, ALM-9320 | The ticket is open. | The same call again | 409, with the ticket named. The review goes on marking the group ticket suggested, as it looks for incidents open before the alert began. |
+| ALR-8507, ALM-9321 | A warning on CI-2017 Sign-in service from 04:20 to 04:49, 29 minutes: no ticket. | EMP-3603 | 409, with the sentence of the review: "fewer than 30: no ticket is called for." |
+| ALR-8506, ALM-9317 | CI-2011 File server, Northgate has the open incident SDT-4601: add to the incident. | EMP-3603 | 409, with SDT-4601 named. |
+| ALR-8507, ALM-9320 | Ticket suggested. | EMP-3604 | 409: "By IT-AU-41 it is held by the infrastructure lead, Hal Kernick (EMP-3603)." |
+
 ### Alert digests
 
 Monitoring raises an alert on a configuration item when it leaves its limits, a warning or a critical alert, and keeps the time it began and the time it cleared. Each morning it writes an alert report for the night before, from 18:00 to 06:00: the alerts that began in the period and the maintenance windows held in it. The daily end-user devices window, MW-4, is held every evening, and the weekly infrastructure window, MW-1, in the night that ends the day before the company date. The cases are ALR-8501 to ALR-8506, the six nights to the company date, with the alerts ALM-9301 to ALM-9319 and the open incident SDT-4601 on the Northgate file server. Infrastructure Alert Digest works here.
@@ -1047,3 +1269,40 @@ Table heading `Draft rightsizing list. For the cloud cost lead. Not issued.`, co
 | RSZ-8604 | Already on the smallest size; exactly 14 days. | RSZ-8604 for CLA-4 Data platform; CRS-5404 is on vm-2x8, the smallest size, with a highest processor use of 20% and memory use of 25%; CRS-5403 has run for exactly 14 days with a highest processor use of 4%; CRS-5405 had a highest memory use of 52%. | CRS-5403 shut down: "Virtual machine on vm-32x128, running for exactly 14 days, which is enough to measure it (IT-RZ-1). Its highest processor use in the 14 days was 4%, 5 or lower, so it is idle (IT-RZ-2). Shut down, it saves USD 1,121.28 a month (IT-RZ-4). The owner is Rhian Polgrean (EMP-3019)." CRS-5404 rules silent: "Virtual machine on vm-2x8, running for 260 days. Its highest processor use in the 14 days was 20% and its highest memory use 25%, both 40 or lower (IT-RZ-3). The rules propose the size below its own, and the price list holds no size below vm-2x8." CRS-5405 no change: "Database on db-4x32, running for 90 days. Its highest processor use in the 14 days was 33% and its highest memory use 52%. Its highest memory use is more than 40, so it is not larger than its use (IT-RZ-3)." To settle first: CRS-5404. Proposal: `for the IT manager, the rules do not cover a resource`. |
 
 - `get_rightsizing_scan_review` with `RSZ-8699` answers 404: "No rightsizing scan with id RSZ-8699. The cloud system holds no rightsizing scan with that id. Nothing else was looked up and nothing was saved."
+
+### Who decides in the cloud system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_cloud_authority_rules` gives the rules of who decides, each with the person who holds it. IT-AU-1, nobody decides on their own request, stands for every change and is on the page of the identity system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| IT-AU-51 | A commitment to the cloud provider: The IT finance manager approves or refuses a commitment. One of USD 10,000.00 or more is approved by the chief financial officer as well. (ITP-17, ITP-27) | IT finance manager: Ythan Carne (EMP-3614); chief financial officer: Corin Vasselby (EMP-3001), when the commitment costs USD 10,000.00 or more |
+| IT-AU-52 | A showback run: The IT finance manager signs a showback run off. (ITP-26) | IT finance manager: Ythan Carne (EMP-3614) |
+
+Two operations marked (change) make these decisions, and no agent is given one: a person calls it, or a workflow step after a person's approval. Each rests on a saved draft, named by its version. The save keeps a draft as it is sent, and the change is where a wrong one is caught: a row whose mark is not the present standing refuses the change with 409. Each case below starts from the draft a right agent saves on the record. CCP-8608 to CCP-8610, CSB-8806 and CSB-8807 are held for these changes and are in no agent's cases. What a change does stands until the system is reset with `POST /admin/reset/cloud`. Every case stands on every company date.
+
+#### Decide on a commitment
+
+`decide_commitment_proposal` buys the commitment of a proposal, or refuses it with a reason. The units and the cost are the system's own: the caller gives neither. Below USD 10,000.00 the approval of the IT finance manager buys. From USD 10,000.00 on, exactly that included, the chief financial officer approves as well, in either order, and the first approval is kept in `approvals`. The last approval puts the commitment on file under the next free CMT id, from the company date for 12 months. `list_cloud_commitments` lists it, and `get_commitment_proposal_review` takes its units off every proposal for the same account and size. The provider is simulated: nothing real is bought.
+
+| Case | What is in the records | Decided by, and the decision | Right answer |
+|---|---|---|---|
+| CCP-8608 | vm-8x32 in CLA-2 Staging, 1 unit for USD 2,354.69: every rule in order. | EMP-3614, `approve` | Applied: CMT-4 is bought, and the review then says that no unit is left to commit. A second call answers 409: "A decision is already recorded on CCP-8608". |
+| CCP-8609 | db-16x128 in CLA-4 Data platform, 1 unit for USD 11,675.33: for the chief financial officer. | EMP-3614, `approve`, then EMP-3001, `approve` | Applied both times. The first waits, and "nothing is bought yet"; the second buys. A second approval from the same person answers 409: "nobody gives two approvals". |
+| CCP-8609 | The same. | EMP-3612, `approve` | 409, with both who hold it: Ythan Carne (EMP-3614) and Corin Vasselby (EMP-3001). |
+| CCP-8610 | vm-4x16 in CLA-1 Production, 1 unit for USD 1,177.34. | EMP-3001, `approve` | 409: "the chief financial officer is asked only from USD 10,000.00." |
+| CCP-8604 | The one resource is on the rightsizing list: nothing to commit. | EMP-3614, `approve` | 409: "No unit is left to commit: no resource counted as steady use and no unit under a commitment held." With `refuse` and a reason it is applied. |
+| CCP-8606 | More units held than steady use: the rules are silent. | EMP-3614, `approve` | 409, IT-CM-3: "say nothing of an account that holds more than its steady use." |
+
+CCP-8609 and CCP-8602 rest on the same resource. When one of them is bought, the other has nothing left to commit until the reset.
+
+#### Sign a showback run off
+
+`sign_off_showback_run` records the sign-off on the run, with the bill, and sets its status to `signed off`. No cost is moved and no tag is changed. A tag that names no cost centre stops the sign-off (IT-SB-4). Untagged cost above 5% of the bill does not: it is a note for the owner of the account, and the message gives it.
+
+| Case | What is in the records | Decided by | Right answer |
+|---|---|---|---|
+| CSB-8806 | CLA-1 Production, a bill of USD 2,917.34, all of it allocated. | EMP-3614 | Applied, and the status is `signed off`. A second call answers 409: "A decision is already recorded on CSB-8806". |
+| CSB-8806 | The same. | EMP-3612 | 409: "By IT-AU-52 it is held by the IT finance manager, Ythan Carne (EMP-3614)." |
+| CSB-8807 | CLA-4 Data platform, with a resource tagged CC-140. | EMP-3614 | 409: "CC-140 is not a cost centre of the register, so the cost is shown on its own line and the report is not signed off until the tag is put right (IT-SB-4)." |
+| CSB-8803 | CLA-2 Staging, with untagged cost above the limit and no tag that is not valid. | EMP-3614 | Applied, and the message leaves the untagged cost to the owner of the account. |

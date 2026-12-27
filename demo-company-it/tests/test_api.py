@@ -231,9 +231,10 @@ SENT = {**H, "Content-Type": "application/json"}  # for a body the test writes o
 HALVES = ("x\ud800", "\udfff", "\ude00\ud83d", "a \udbff b")
 
 
-def every_post(client) -> list:
+def every_save(client) -> list:
+    """Every operation that saves a draft. A change has its own tests."""
     return [op["operationId"] for system in ALL_SYSTEMS for item in client.get(f"/{system}/openapi.json").json()["paths"].values()
-            for method, op in item.items() if method != "get"]
+            for op in item.values() if op["x-effect"] == "draft"]
 
 
 def with_text(body: dict, field: str, text: str) -> dict:
@@ -258,7 +259,7 @@ def text_fields(client, system: str, name: str) -> list:
 def test_no_save_takes_a_text_with_half_of_a_character_pair(store, app):
     with TestClient(app, raise_server_exceptions=False) as client:
         saves = draft_saves(client)
-        assert sorted(name for name, _, _ in saves) == sorted(every_post(client))
+        assert sorted(name for name, _, _ in saves) == sorted(every_save(client))
         assert len(saves) == len(list(SPECS.glob("*.yaml")))
         for name, path, body in saves:
             assert client.post(path, headers=H, json=body).status_code == 200, name
