@@ -1,13 +1,13 @@
 ### Maintenance Work Order Enrichment
 
-Maintenance work orders MWO-5101 to MWO-5105, and the closed work orders MWO-5111 to MWO-5113 the history reads, which record no planned day, as the headline of their job pack says; MWO-5199 is not held. The arrival `maintenance-work-order-raised` adds one from MWO-5170 upward, with no permit yet. `get_job_pack` gives the whole case in one call; `get_mw_rules` gives MW-1 to MW-6, `list_assets` the assets and `list_maintenance_work_orders` the work orders. The spare parts are SPR-5201 to SPR-5207 and the permits PTW-5301 to PTW-5306.
+Maintenance work orders MWO-5101 to MWO-5105, and the closed work orders MWO-5111 to MWO-5113 the history reads, which record no planned day, as the headline of their job pack says; MWO-5199 is not held. The arrival `maintenance-work-order-raised` adds one from MWO-5170 upward, with no permit yet. `get_job_pack` gives the whole case in one call; `get_mw_rules` gives MW-1 to MW-6, `list_assets` the assets and `list_maintenance_work_orders` the work orders. The spare parts are SPR-5201 to SPR-5207 and the permits PTW-5301 to PTW-5307; `list_permits_to_work` lists them. PTW-5307 was requested for the closed MWO-5111 and never issued. A permit is issued with `issue_permit_to_work` and a work order scheduled with `schedule_work_order`: see Rules for changes in the CMMS.
 
 | Rule | What is worked out |
 |---|---|
 | MW-1 | The asset with its work centre, its criticality and whether it is safety-critical. |
 | MW-2 | Earlier maintenance work orders (MWO) on the same asset with the same failure code in the 90 days before: a repeat failure; the day 90 days before counts. The history of corrective work orders (MWH) is read by Repeat Failure Asset Review, not here. |
 | MW-3 | Each spare part against the quantity on hand: in stock when at least the quantity needed, short otherwise. |
-| MW-4 | A permit of the right kind for each hazard, issued and valid on the planned day; a permit that runs to the planned day holds it. |
+| MW-4 | A permit of the right kind for each hazard, issued and valid on the planned day; a permit that begins on the planned day or runs to it holds it. |
 | MW-5 | The asset's isolation points; none recorded, cannot tell. |
 | MW-6 | The proposal, the first that holds: not ready to schedule; isolation points missing; ready with a repeat failure; ready to schedule. |
 

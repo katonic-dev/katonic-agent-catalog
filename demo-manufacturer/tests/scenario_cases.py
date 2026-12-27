@@ -1,5 +1,11 @@
 """The case ids each built system must show on SCENARIOS.md. Each agent adds its own."""
 
+import cases_cmms
+import cases_ehs
+import cases_erp
+import cases_mes
+import cases_qms
+
 CASES: list[str] = [
     "PRO-7101", "PRO-7102", "PRO-7103", "PRO-7104", "PRO-7105", "PRO-7106", "PRO-7199",
     "ECN-6101", "ECN-6102", "ECN-6103", "ECN-6104", "ECN-6105", "ECN-6199", "PRO-7110", "PRO-7111",
@@ -30,4 +36,5 @@ CASES: list[str] = [
     "MCG-9001", "MCG-9002", "MCG-9003", "MCG-9099",
     "MPR-7701", "MPR-7702", "MPR-7703", "MPR-7704", "MPR-7705", "MPR-7706", "MPR-7799",
     "PRO-7231", "PRO-7232", "PRO-7233", "PRO-7234", "PRO-7235", "PRO-7236", "PRO-7299",
+    *cases_erp.CASES, *cases_qms.CASES, *cases_cmms.CASES, *cases_mes.CASES, *cases_ehs.CASES,
 ]

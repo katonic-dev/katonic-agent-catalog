@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, long_date
+from .seed_common import d_ago, first_free, long_date
 
 MD_RULES = [
     ("MD-1", "The failure code",
@@ -108,6 +108,6 @@ def job_finished(store, n: int):
     """A maintenance job is finished: MJD-8770 onward, from the two templates in turn."""
     today = store.settings.plant_today
     asset, title, notes, parts, est, booked = JOB_TEMPLATES[n % len(JOB_TEMPLATES)]
-    jid = f"MJD-{8770 + n}"
+    jid = f"MJD-{first_free(store.data['cmms_debriefs'], 'MJD-', 8770, passed_over=(8799,))}"
     store.data["cmms_debriefs"][jid] = _job(jid, asset, title, 0, notes, parts, parts, est, [("EMP-410", booked)], today)
     return jid, f"Maintenance job {jid} is finished on {asset}: {title}, on {long_date(d_ago(today, 0))}."
