@@ -353,6 +353,10 @@ def test_the_fields_take_what_they_say(trial):
     for extra, field, kept in (({"decided_by": " emp-3018 "}, "decided_by", "EMP-3018"), ({"draft_version": 1.0}, "draft_version", 1),
                                ({"decision": "Send Back", "reason": "No way back out."}, "decision", "send back"),
                                ({"ends_on": "2028-02-29"}, "ends_on", "2028-02-29"), ({"reason": "ten chars."}, "reason", "ten chars."),
+                               # a year below 1000 is written with its zeros, and is taken as written on every system
+                               ({"ends_on": "0001-01-01"}, "ends_on", "0001-01-01"), ({"ends_on": "0999-12-31"}, "ends_on", "0999-12-31"),
+                               ({"ends_on": "9999-12-31"}, "ends_on", "9999-12-31"),
+                               ({"sent_at": "0001-01-01T00:00"}, "sent_at", "0001-01-01T00:00"),
                                ({"title": "caf\u00e9 \U0001f600"}, "title", "caf\u00e9 \U0001f600"), ({"seats": 2.0}, "seats", 2),
                                ({"at": "23:59"}, "at", "23:59"), ({"until": "00:00"}, "until", "00:00"), ({"owner_id": "emp-3018"}, "owner_id", "EMP-3018"),
                                ({"picks": [PICK]}, "picks", [PICK]), ({"picks": [{**PICK, "quote": " "}]}, "picks", [{**PICK, "quote": ""}]),
@@ -369,7 +373,10 @@ def test_the_fields_refuse_what_they_do_not_take_and_change_nothing(trial, store
     bad += [("decided_by", x) for x in (*BLANKS, *HALVES, "Kit Sandercock", "EMP-301", "EMP-30188", "EMP-\u0663\u0660\u0661\u0668", "EMP-3018\nx", 3018, None)]
     bad += [(f, x) for f in ("draft_version", "seats") for x in (*NOT_WHOLE, 0, -1)] + [("decision", x) for x in ("refuse", "", None, 1)]
     bad += [("ends_on", x) for x in ("2026-02-29", "2026-13-01", "2026-1-5", "30 Nov 2026", "2026-11-30T10:00", "", 5, None, "\u0662026-11-30", *HALVES)]
+    bad += [("ends_on", x) for x in ("0000-01-01", "02026-11-30", "2026-11-30 ", " 2026-11-30", "2026-11-30\n", "\uff12026-11-30", "2026/11/30",
+                                     "20261130", "1-01-01", "999-12-31")]
     bad += [("sent_at", x) for x in ("2026-11-30T24:00", "2026-11-30T10:60", "2026-11-30 10:00", "2026-11-30T10:00:00", "10:00", "")]
+    bad += [("sent_at", x) for x in ("2026-11-30t10:00", "2026-11-30T1:00", "0000-01-01T00:00", "2026-11-30T10:00 ", "1-01-01T00:00")]
     bad += [(f, x) for f in ("at", "until") for x in ("24:00", "10:60", "9:30", "10:00:00", "\u0661\u0660:00", "2026-11-30T10:00", 10, None, *HALVES)]
     bad += [("at", x) for x in BLANKS] + [("owner_id", x) for x in ("Kit Sandercock", "EMP-301", "EMP-3018\nx", 3018, None, *HALVES)]
     bad += [("picks", x) for x in NOT_PICKS]
