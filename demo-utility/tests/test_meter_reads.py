@@ -200,13 +200,28 @@ def test_a_review_refuses_other_words_and_an_exception_not_in_the_batch(client):
     assert get(client, "/read-exception-batches/RXB-611/reviews")["count"] == 0
 
 
-def test_the_meter_system_has_its_read_operations_and_one_draft(client):
+def test_a_review_names_a_meter_that_is_held_or_that_a_read_of_the_batch_names(client):
+    path = "/read-exception-batches/RXB-611/reviews"
+    for meter, kept in ((" mtr-5101 ", "MTR-5101"), ("MTR-5199", "MTR-5199"), ("-", "-"), (" ", "-")):
+        sent = review()
+        sent["rows"][0]["meter_id"] = meter
+        assert post(client, path, sent)["draft"]["rows"][0]["meter_id"] == kept, meter
+    for meter in ("MTR-9999", "the meter", "RX-6101"):
+        sent = review()
+        sent["rows"][0]["meter_id"] = meter
+        detail = post(client, path, sent, 422)["detail"]
+        assert f"The meter system holds no meter {meter.upper()}" in detail and detail.endswith("Nothing was saved."), meter
+    assert get(client, path)["count"] == 4
+
+
+def test_the_meter_system_has_its_read_operations_its_drafts_and_one_change(client):
     doc = client.get("/meter/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert {"list_meter_reads", "list_read_exception_batches", "get_read_exception_batch", "save_read_exception_review",
             "list_read_exception_reviews"} <= set(ops)
-    assert sorted(n for n, (m, _) in ops.items() if m == "post") == ["save_read_exception_review", "save_rollout_exception_review"]
-    assert ops["save_read_exception_review"][1].endswith("(draft)")
+    assert sorted(n for n, (m, _) in ops.items() if m == "post") == ["save_read_exception_review", "save_rollout_exception_review",
+                                                                      "settle_read_exception"]
+    assert ops["save_read_exception_review"][1].endswith("(draft)") and ops["settle_read_exception"][1].endswith("(change)")
 
 
 def test_reset_puts_the_meter_system_back_and_leaves_another_systems_draft_alone(client, store):
@@ -254,6 +269,6 @@ def test_no_sentence_the_service_returns_holds_a_field_name(client):
 def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert text.startswith("### Readings and exceptions")
-    for cid in CASES + ["MTR-5199", "WO-9010", "MTR-5124", "MEV-5551", "RXB-613", "RX-6107", "RX-6108"]:
+    for cid in CASES + ["settle_read_exception", "STF-214", "AU-9", "67,300 kWh", "MTR-5199", "WO-9010", "MTR-5124", "MEV-5551", "RXB-613", "RX-6107", "RX-6108"]:
         assert cid in text, cid
     assert "| meter |" in README.read_text(encoding="utf-8")

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import Path
+from fastapi import HTTPException, Path
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
@@ -172,11 +172,24 @@ def register(app, ctx: Ctx) -> None:
          "be told), then the proposal (for the rollout manager, no revisit needed; revisits to book; a record to settle "
          "first) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with "
          "earlier versions kept. It books no revisit, changes no meter and leaves the batch as it was. Refused with 422, and "
-         "nothing saved, when a mark or the proposal is not one of the words above or no row is sent. An id the system does "
-         "not hold answers 404 and nothing is saved.")
+         "nothing saved, when a mark or the proposal is not one of the words above, no row is sent, a row names an "
+         "installation that is not one of the batch's failed installations, or a rule is not SM-1 to SM-5 (a hyphen stands only "
+         "on the batch's own row). An id the system does not hold answers 404 and nothing is saved.")
     def save_rollout_exception_review(body: ExceptionReview, batch_id: str = batch_p):
         b = batch_or_404(batch_id)
         rows = [r.model_dump() for r in body.rows]
+        for r in rows:
+            r["job_id"], r["rule"] = r["job_id"].strip().upper(), r["rule"].strip().upper()
+        jobs = [j["job_id"] for j in b["failed_installations"]]
+        stray = list(dict.fromkeys(r["job_id"] for r in rows if r["job_id"] not in (b["id"], *jobs)))
+        if stray:
+            raise HTTPException(422, f"{_join(stray)} {'is' if len(stray) == 1 else 'are'} not in {b['id']}, whose failed installations "
+                                     f"are {_join(jobs)}. Nothing was saved.")
+        bad = list(dict.fromkeys(r["rule"] or "no rule" for r in rows if r["rule"] not in d().get("md_rollout_rules", {})
+                                 and not (r["rule"] == "-" and r["job_id"] == b["id"])))
+        if bad:
+            raise HTTPException(422, f"The review names {_join(bad)}, which is not a rollout rule. Use SM-1 to SM-5, or a hyphen on the "
+                                     "batch's own row. Nothing was saved.")
         v = st.add_draft(b, "exception_review_drafts", {"batch_id": b["id"], "rows": rows, "proposal": body.proposal,
                                                         "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "batch_id": b["id"], "draft": v,

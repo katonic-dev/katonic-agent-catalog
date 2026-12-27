@@ -242,11 +242,13 @@ def test_a_summary_takes_the_words_an_agent_writes_and_refuses_others(client):
     assert get(client, "/work-orders/WO-9002/summaries")["count"] == 0
 
 
-def test_the_system_has_its_operations_and_no_change_for_an_agent(client):
+def test_the_system_has_its_operations_and_two_changes(client):
     doc = client.get("/assets/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == {"list_work_orders", "get_work_order", "list_work_order_summaries", "save_work_order_summary",
                         "list_crews", "get_crew", "get_asset", "list_materials",
+                        # the changes of the two parts, and the rules for deciding
+                        "schedule_work_order", "issue_contractor_permit", "get_assets_decision_rules",
                         # the inspection rounds, a part added with group 3
                         "get_condition_rules", "list_inspection_rounds", "get_inspection_round", "list_condition_reviews",
                         "save_condition_review",
@@ -256,8 +258,10 @@ def test_the_system_has_its_operations_and_no_change_for_an_agent(client):
                         "list_permit_requests", "get_permit_request", "list_permit_checks", "save_permit_check",
                         # the capital projects
                         "list_capital_projects", "get_capital_project", "list_project_status_reports", "save_project_status_report"}
-    assert sorted(n for n, (m, _) in ops.items() if m == "post") == ["save_condition_review", "save_cutting_list", "save_permit_check",
-                                                                     "save_project_status_report", "save_work_order_summary"]
+    assert sorted(n for n, (m, _) in ops.items() if m == "post") == [
+        "issue_contractor_permit", "save_condition_review", "save_cutting_list", "save_permit_check", "save_project_status_report",
+        "save_work_order_summary", "schedule_work_order"]
+    assert sorted(n for n, (_, s) in ops.items() if s.endswith("(change)")) == ["issue_contractor_permit", "schedule_work_order"]
     assert ops["save_work_order_summary"][1].endswith("(draft)")
 
 

@@ -2,8 +2,10 @@
 
 For a request the system measures each check: each point of isolation against its isolation record (locked off and
 earthed), the permit holder's authorised person card for the voltage, each worker's cards against the competencies the
-work needs, all in date on the planned start, and the method statement. Nothing here issues a permit, applies an
-isolation or changes a record.
+work needs, all in date on the planned start, and the method statement.
+
+One change is made in the name of a member of staff: the permit issued or refused. It calls the same measure of the checks
+that the read gives. Nothing here applies an isolation or changes a competency record.
 """
 
 from __future__ import annotations
@@ -15,6 +17,8 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date
+from . import decisions
+from .decisions import NOTE, ChangeRequest, draft_version
 
 DRAFT_SETS = ("permit_check_drafts",)
 MARK = Literal["in place", "gap", "cannot be told"]
@@ -71,6 +75,15 @@ class PermitCheck(ForgivingModel):
         return _clean_proposal(value, PROPOSAL.__args__)
 
 
+class PermitDecision(ChangeRequest):
+    decision: Literal["issue", "refuse"] = Field(..., description=(
+        "issue: the contractor holds a permit for the work asked. refuse: the request is closed without a permit."))
+    decided_by: str = decisions.staff_field("the permit issuer who decides", "assets")
+    reasons: str | None = Field(None, description="Why the permit is refused. Required for refuse.")
+    draft_version: int | None = draft_version("check of the request")
+    note: str | None = NOTE
+
+
 def register(app, ctx: Ctx) -> None:
     st = ctx.store
 
@@ -112,7 +125,8 @@ def register(app, ctx: Ctx) -> None:
         return (f"{worker['id']}, {worker['name']}, holds {competency} card {card['card_number']}, which expired on "
                 f"{long_date(card['expires_on'])}, before the planned start on {long_date(start)}.")
 
-    def whole(r: dict) -> dict:
+    def measures_of(r: dict) -> list[dict]:
+        """The checks of a request under PW-1 to PW-4: what the read gives, and what the permit turns on."""
         start = r["planned_start"]
         workers = d().get("am_contractor_workers", {})
         items = []
@@ -158,6 +172,11 @@ def register(app, ctx: Ctx) -> None:
         else:
             items.append(measure("PW-4", "method statement", "gap", f"Method statement {ms['reference']} is not approved by the utility.",
                                  f"{r['id']}; {ms['reference']}"))
+        return items
+
+    def whole(r: dict) -> dict:
+        start = r["planned_start"]
+        items = measures_of(r)
         by: dict = {}
         for m in items:
             by.setdefault(m["standing"], []).append(m["check"])
@@ -171,7 +190,8 @@ def register(app, ctx: Ctx) -> None:
         }}
 
     @reg(app, "get", "/permit-requests", "list_permit_requests", "List the contractors' permit requests",
-         "List the contractors' requests for a permit to work, as received: id, status, the contractor, the work, the place, the "
+         "List the contractors' requests for a permit to work, as received: id, status (awaiting check, permit issued "
+         "or permit refused), the contractor, the work, the place, the "
          "voltage, the planned start, the points of isolation, the permit holder, the workers, the competencies the work needs "
          "and the method statement. One filter, optional: a status. The list holds nothing worked out and no saved check: "
          "drafts_on_file only counts them.")
@@ -191,7 +211,9 @@ def register(app, ctx: Ctx) -> None:
          "expires on the planned start is in date that day); and one PW-4 check of the method statement (approved by the "
          "utility). Each check has its rule with its title, what it checks, a standing (in place, gap, cannot be told), a "
          "sentence and a source. A worker or a permit holder whose competency record the system does not hold cannot be told. "
-         "Then a sentence that lists the checks by standing, the gaps and the checks that cannot be told. The read issues no "
+         "Then a sentence that lists the checks by standing, the gaps and the checks that cannot be told. A request that was decided "
+         "on also holds decision (issued or refused, by whom, the role, the date and the reasons given) and, when issued, the "
+         "permit with its id. The read issues no "
          "permit and changes no record. Saved checks are not part of this read: drafts_on_file only counts them. An id the "
          "system does not hold answers 404 with the id written out.")
     def get_permit_request(request_id: str = req_p):
@@ -227,3 +249,51 @@ def register(app, ctx: Ctx) -> None:
                                                     "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "request_id": r["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {r['id']} as a draft. No permit was issued."}
+
+    @reg(app, "post", "/permit-requests/{request_id}/permit", "issue_contractor_permit",
+         "Issue or refuse a contractor's permit to work (change)",
+         "Record the decision of a named permit issuer (AU-7) on one contractor's request: issue the permit, or refuse it. This is "
+         "a change, made by a person and never by an agent. Issued, the request holds a permit with its id, the permit holder, the "
+         "workers and the day the work starts, and its status is permit issued; refused, its status is permit refused. The request "
+         "keeps the decision with who made it, the role, the utility date, the reasons and the version of the saved check it rests "
+         "on where one is given. It applies no isolation and changes no competency record. To issue, the system makes the checks "
+         "of PW-1 to PW-4 as the read of the request does, and each must be in place. A request may be refused whatever the checks "
+         "say. Refused by the system, and nothing changed. With 404: the system does not hold the request, or does not hold the "
+         "staff id. With 422: the decision is missing or not issue or refuse; the staff id is missing or blank; refuse has no "
+         "reasons; or a field is unknown or of the wrong form. With 409: the member of staff is not a permit issuer; the request "
+         "is already decided (AU-10); no saved check has the version given; or issue is asked while a check has a gap or cannot be "
+         "told, and the answer names each such check with the system's sentence.")
+    def issue_contractor_permit(body: PermitDecision, request_id: str = req_p):
+        with st.lock:
+            ident = request_id.strip().upper()
+            r = d().get("am_permit_requests", {}).get(ident)
+            if r is None:
+                raise decisions.refused(404, f"No permit request with id {ident}. The assets system holds no permit request with that id.")
+            issue = body.decision == "issue"
+            reasons = decisions.written(body.reasons)
+            if not issue:
+                reasons = decisions.needed(body.reasons, f"The permit of {r['id']} is refused with the reasons, and no reasons are given.")
+            who = decisions.holder(st, body.decided_by, ("permit issuer",))
+            decisions.decided_once(r)
+            check = decisions.saved_draft(r, "permit_check_drafts", body.draft_version, "permit check")
+            against = [m for m in measures_of(r) if m["standing"] != "in place"] if issue else []
+            if against:
+                raise decisions.refused(409, f"No permit can be issued for {r['id']}. "
+                                             + " ".join(f"{m['check']}, {m['standing']}: {m['sentence']}" for m in against)
+                                             + f" {decisions.rule(st, 'AU-7')['text']} (AU-7)")
+            record = {"decision": "permit issued" if issue else "permit refused", **who}
+            for name, value in (("reasons", reasons), ("note", decisions.written(body.note)),
+                                ("check_version", check and check["version"])):
+                if value:
+                    record[name] = value
+            r["decision"], r["status"] = record, record["decision"]
+            if issue:
+                r["permit"] = {"id": f"PTW-{r['id'].split('-')[1]}", "permit_holder_id": r["permit_holder_id"],
+                               "worker_ids": list(r["worker_ids"]), "work_starts_on": r["planned_start"]}
+            st.save()
+            by = f"by {who['name']}, {who['role']}, on {long_date(who['on'])}"
+            return {"applied": True, "kind": "change", "request_id": r["id"], "status": r["status"], "decision": record,
+                    **({"permit": r["permit"]} if issue else {}),
+                    "message": (f"Permit {r['permit']['id']} is issued for {r['id']} {by}, for work that starts on "
+                                f"{long_date(r['planned_start'])}. No isolation was changed." if issue else
+                                f"The permit of {r['id']} is refused {by}. No permit was issued.")}
