@@ -28,14 +28,22 @@ def visible(text) -> str:
     return "".join(c for c in str(text or "") if unicodedata.category(c)[0] in "LNPS" and c not in PRINT_NOTHING)
 
 
+def writable(value):
+    """A text of a body, refused where it cannot be written as UTF-8, as half an emoji cannot: a record that held it could not
+    be read again. Any other value passes as it is."""
+    if isinstance(value, str) and any("\ud800" <= c <= "\udfff" for c in value):
+        raise ValueError("this text holds half a character, such as half an emoji, and cannot be written")
+    return value
+
+
 class DraftModel(ForgivingModel):
     """The body of a saved draft, or one of its rows. A needed text with nothing to see in it is refused as an empty one is;
-    a writer's name with nothing to see in it is read as none given."""
+    a writer's name with nothing to see in it is read as none given. A text that cannot be written is refused."""
 
     @field_validator("*")
     @classmethod
     def _something_to_see(cls, value, info):
-        if not isinstance(value, str) or visible(value):
+        if not isinstance(writable(value), str) or visible(value):
             return value
         if info.field_name == "drafted_by":
             return "agent"

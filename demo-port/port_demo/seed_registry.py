@@ -1,7 +1,8 @@
 """Seed of the registry: the fixed register every other system reads and none changes.
 
 One function gives the records of each kind: party_records, vessel_records, location_records (berths, yard blocks, the
-warehouse, depots), location_code_records, country_records, driver_records and vehicle_records. A later group adds its
+warehouse, depots), location_code_records, country_records, driver_records and vehicle_records; the members of staff and the
+decision rules are in seed_authority. A later group adds its
 records by appending to the list its kind's function returns: group 2 adds parties PTY-1150 to PTY-1169 and the simulated
 countries; group 3 adds parties PTY-1170 to PTY-1190, drivers from DRV-640 and vehicles from VEH-740. Each function takes
 the operator date, so every date it holds is built from it.
@@ -17,6 +18,8 @@ from __future__ import annotations
 
 import string
 from datetime import date
+
+from .seed_authority import decision_rule_records, staff_records
 
 OPERATOR = "Ilvane Ports and Logistics"
 OWN_FLEET = "own fleet"
@@ -283,13 +286,16 @@ def build_registry(today: date) -> dict:
         "rg_countries": {x["code"]: x for x in country_records(today)},
         "rg_drivers": {x["id"]: x for x in driver_records(today)},
         "rg_vehicles": {x["id"]: x for x in vehicle_records(today)},
+        "rg_staff": {x["id"]: x for x in staff_records()},
+        "rg_decision_rules": {x["id"]: x for x in decision_rule_records()},
     }
 
 
 def counts(d: dict) -> dict:
     return {"parties in the register": len(d.get("rg_parties", {})),
             "vessels in the register": len(d.get("rg_vessels", {})),
-            "drivers in the register": len(d.get("rg_drivers", {}))}
+            "drivers in the register": len(d.get("rg_drivers", {})),
+            "members of staff in the register": len(d.get("rg_staff", {}))}
 
 
 EVENTS: dict = {}
@@ -328,10 +334,15 @@ def vehicle_of(d: dict, vehicle_id: str | None) -> dict | None:
     return d.get("rg_vehicles", {}).get(_key(vehicle_id))
 
 
+def staff_of(d: dict, staff_id: str | None) -> dict | None:
+    return d.get("rg_staff", {}).get(_key(staff_id))
+
+
 def name_of(d: dict, any_id: str | None) -> str | None:
-    """The name of a party, a vessel, a location, a location code or a driver, or None when the register holds no such id."""
+    """The name of a party, a vessel, a location, a location code, a driver or a member of staff, or None when
+    the register holds no such id."""
     for rec in (party_of(d, any_id), vessel_of(d, any_id), location_of(d, any_id), location_code_of(d, any_id),
-                driver_of(d, any_id)):
+                driver_of(d, any_id), staff_of(d, any_id)):
         if rec:
             return rec.get("name")
     return None
