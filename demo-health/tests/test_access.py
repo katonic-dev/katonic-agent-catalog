@@ -17,8 +17,11 @@ ALL_OPS = {"get_referral_criteria", "list_referrals", "get_referral", "get_refer
            "list_services_with_waiting_lists", "list_waiting_list_validation", "get_waiting_list_entry",
            "list_saved_waiting_list_validations", "save_waiting_list_validation",
            # Outpatient No-Show Review
-           "get_no_show_rules", "list_outpatient_weeks", "list_outpatient_appointments", "get_outpatient_no_show_review", "list_outpatient_no_show_reviews", "save_outpatient_no_show_review"}
+           "get_no_show_rules", "list_outpatient_weeks", "list_outpatient_appointments", "get_outpatient_no_show_review", "list_outpatient_no_show_reviews", "save_outpatient_no_show_review",
+           # the changes made by named staff
+           "book_first_appointment", "decide_referral", "restart_waiting_list_clock"}
 DRAFTS = {"save_referral_triage", "save_waiting_list_validation", "save_outpatient_no_show_review"}
+CHANGES = {"book_first_appointment", "decide_referral", "restart_waiting_list_clock"}
 
 
 def get(client, path, status=200):
@@ -270,7 +273,8 @@ def test_the_limits_of_the_waiting_list_rules(client, store):
 
 def test_a_restart_already_made_once_is_not_offered_again(client, store):
     store.data["ac_waiting_list_entries"]["WLE-6305"]["clock_restarted_from"] = "2026-10-21"
-    assert action(wl(client)["WLE-6305"]) == "no action"
+    e = wl(client)["WLE-6305"]
+    assert action(e) == "no action" and fig(e) == (40, 5, 12, "24 Feb 2027")
 
 
 def test_the_cardiology_list_and_one_entry_alone(client):
@@ -327,8 +331,8 @@ def test_the_operations_and_their_summaries(client):
     doc = client.get("/access/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS
-    assert all(ops[n][1].endswith("(draft)") for n in DRAFTS)
+    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | CHANGES
+    assert all(ops[n][1].endswith("(draft)") for n in DRAFTS) and all(ops[n][1].endswith("(change)") for n in CHANGES)
 
 
 def test_reset_puts_the_access_records_back(client, store):
