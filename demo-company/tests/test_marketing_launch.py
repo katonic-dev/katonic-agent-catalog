@@ -453,3 +453,10 @@ def test_the_operations_of_the_part_and_their_effects(client):
     assert {n: ops[n]["x-effect"] for n in reads + saves} == {**{n: "read" for n in reads}, **{n: "draft" for n in saves}}
     for n in reads + saves:
         assert len(ops[n]["description"]) > 300, n
+
+
+def test_can_be_briefed_is_yes_or_no(client):
+    assert get(client, "/campaign-requests?can_be_briefed=maybe", 422)["detail"] == \
+        "can_be_briefed is yes or no, not maybe. Nothing was read."
+    assert get(client, "/campaign-requests?can_be_briefed=")["count"] == 6
+    assert get(client, "/campaign-requests?can_be_briefed=Yes")["count"] == 4

@@ -164,3 +164,13 @@ def test_the_text_check_refuses_what_it_cannot_check_and_saves_nothing(client):
     assert client.get("/admin/changes", headers=H).json()["changed"] is False
     doc = client.get(P + "/openapi.json").json()
     assert doc["paths"]["/text-checks"]["post"]["x-effect"] == "read"
+
+
+@pytest.mark.parametrize("figure", ["9" * 400 + " bar", "USD " + "9" * 400, "9" * 400 + "%", "9" * 16 + " years"])
+def test_a_figure_too_long_to_read_is_refused_and_nothing_is_saved(client, figure):
+    assert "digits before the decimal point is not read. Nothing was checked and nothing was saved." in \
+        check(client, figure, status=422)["detail"]
+    r = client.post(P + "/content-briefs/CBF-7801/drafts", headers=H, json={"text": figure})
+    assert r.status_code == 422 and r.json()["applied"] is False
+    assert client.get("/admin/changes", headers=H).json()["changed"] is False
+    assert check(client, "9" * 15 + " bar")["figures_not_held"] == ["9" * 15 + " bar"]

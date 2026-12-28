@@ -719,3 +719,15 @@ def test_the_marketing_system_holds_ninety_four_operations(client):
     assert {n: ops[n]["x-effect"] for n in names} == {**{n: "read" for n in names}, "save_audience_cohort": "draft"}
     for n in names:
         assert len(ops[n]["description"]) > 300, n
+
+
+def test_advertising_use_is_yes_or_no(client):
+    assert get(client, "/audience-segments?advertising_use=maybe", 422)["detail"] == \
+        "advertising_use is yes or no, not maybe. Nothing was read."
+    assert get(client, "/audience-segments?advertising_use=")["count"] == 10
+
+
+def test_a_company_with_no_account_owner_has_none(client):
+    r = get(client, "/account-profiles/ACC-1221")
+    sales = next(s for s in r["sources"] if s["source_id"] == "ASR-8006")
+    assert sales["facts"]["account"]["account_owner"] is None

@@ -165,3 +165,13 @@ def test_a_report_is_saved_as_a_draft_with_its_check_and_a_barred_request_is_ref
     assert get(client, "/research-requests/RRS-7504/reports")["count"] == 0
     bad = client.post(P + "/research-requests/RRS-7501/reports", headers=H, json={**body, "send_to": "x"})
     assert bad.status_code == 422
+
+
+@pytest.mark.parametrize("text,source,point", [
+    ("Valves are sold in every household.", "MNT-7420", "MNT-7420 is old and the finding does not say so (RSR-5)."),
+    ("Its range is widely known.", "MNT-7428",
+     "MNT-7428 is the competitor's own statement and the finding states it as fact (RSR-6).")])
+def test_a_note_is_named_as_such_by_a_whole_word(client, text, source, point):
+    assert check(client, [{"text": text, "sources": [source]}])["points"] == [f"Finding 1: {point}"]
+    named = {"MNT-7420": "An old note: ", "MNT-7428": "By its own statement: "}[source]
+    assert check(client, [{"text": named + text, "sources": [source]}])["points"] == []

@@ -13,9 +13,9 @@ from fastapi import Path, Query
 from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, reg
-from .marketing_shared import (NOTHING_SENT, any_word, claim_line, claim_standing, days_between, figure_against_source,
-                               flat, found, join, long_date, looked_for, named, one, plural, product_label, product_name,
-                               source_of, text_check, upper)
+from .marketing_shared import (NOTHING_SENT, NeededText, any_word, claim_line, claim_standing, days_between,
+                               figure_against_source, flat, found, join, long_date, looked_for, named, one, plural,
+                               product_label, product_name, source_of, text_check, upper)
 
 RENEWAL_DAYS = 30
 
@@ -76,7 +76,7 @@ def messaging_shown(d: dict, m: dict, today: str) -> dict:
 
 
 class TextCheckBody(ForgivingModel):
-    text: str = Field(..., min_length=1, description="The text to check, whole, as it would be published.")
+    text: NeededText = Field(..., min_length=1, description="The text to check, whole, as it would be published.")
     channel: str = Field(..., description="The channel the text is for: blog post, case study, product sheet, newsletter, "
                                           "social post or trade press advertisement.")
     product_id: str | None = Field(None, description="The product the text is about, for example PRD-1704. Optional.")
@@ -202,7 +202,8 @@ def register(app, ctx: Ctx) -> None:
          "product named that is not promoted; and the length in words or characters against the channel's limit (at the "
          "limit is within). findings lists each point to correct in one line, and nothing_to_correct is true when there "
          "is none. The sums and the matching are done in code. It reads only: nothing is saved, published or sent. A "
-         "channel not held is refused with 422 and the channels listed; a product not held answers 404.")
+         "channel not held is refused with 422 and the channels listed, and so is a figure of more than 15 digits before "
+         "the decimal point; a product not held answers 404.")
     def check_marketing_text(body: TextCheckBody):
         return text_check(d(), body.text, body.channel, body.product_id, today())
 

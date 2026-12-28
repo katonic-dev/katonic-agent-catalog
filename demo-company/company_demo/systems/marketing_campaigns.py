@@ -17,8 +17,8 @@ from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, reg
 from ..seed_marketing_campaigns import DAYS_BEFORE_DEALS_ARE_JUDGED
-from .marketing_shared import (NOTHING_SENT, days_between, flat, found, long_date, looked_for, named, one, pct1, plural,
-                               product_label, upper)
+from .marketing_shared import (NOTHING_SENT, Author, NeededText, days_between, flat, found, long_date, looked_for,
+                               named, one, pct1, plural, product_label, upper)
 
 CLOSED = {"closed won": "won", "closed lost": "lost"}
 
@@ -187,9 +187,9 @@ def totals(d: dict, today: str) -> dict:
 
 
 class SummaryBody(ForgivingModel):
-    text: str = Field(..., min_length=1, description="The whole text of the summary as written.")
+    text: NeededText = Field(..., min_length=1, description="The whole text of the summary as written.")
     title: str = Field("", description="The summary's title. May be empty.")
-    drafted_by: str = Field("agent", description="Who or what wrote the summary.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the summary.")
 
 
 def register(app, ctx: Ctx) -> None:

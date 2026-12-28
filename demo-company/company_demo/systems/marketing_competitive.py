@@ -19,8 +19,8 @@ from ..common import Ctx, ForgivingModel, reg
 from ..seed_marketing_competitive import FEWEST_DEALS_FOR_A_WIN_RATE, SECTIONS, STALE_AFTER_DAYS
 from .marketing_launch import ids_of
 from .marketing_market import note_cautions, wins_and_losses
-from .marketing_shared import (NOTHING_SENT, days_between, flat, found, join, long_date, looked_for, named, one, pct1,
-                               plural, product_label, upper)
+from .marketing_shared import (NOTHING_SENT, Author, NeededText, days_between, flat, found, join, long_date, looked_for,
+                               named, one, pct1, plural, product_label, upper)
 
 STANDINGS = ("cited", "gap", "named, not cited", "not named")
 RECORD_SETS = (("CPT-", "mk_competitors", "competitor record"), ("MNT-", "mk_market_notes", "market note"),
@@ -156,7 +156,10 @@ def visibility(d: dict, month: str, engine_id: str | None = None, product_id: st
     return {"month": month, "questions": len(qs), **t, "by_engine": by_engine, "by_competitor": by_competitor,
             "pages_of_ours_cited": sorted(pages.values(), key=lambda p: (-p["captures"], p["url"])),
             "by_question": rows, "questions_by_standing": by_standing, "gaps": gaps, "cautions": cautions,
-            "sentence": f"{month}: {plural(t['captures'], 'capture')} of {plural(len(qs), 'tracked question')}. Tarnwell "
+            "sentence": f"{month}: no capture is held of {plural(len(qs), 'tracked question')}, so no rate and no gap can be "
+                        "stated (ASV-3). " + (f"{plural(len(cautions), 'caution')}. " if cautions else "")
+                        + "A capture is a sample, not a ranking (ASV-1)." if not caps else
+                        f"{month}: {plural(t['captures'], 'capture')} of {plural(len(qs), 'tracked question')}. Tarnwell "
                         f"is named in {t['tarnwell_named']} ({t['naming_rate_percent']}%) and cited in "
                         f"{t['tarnwell_cited']} ({t['citation_rate_percent']}%). "
                         + (f"{plural(len(gaps), 'gap')} (ASV-4): {', '.join(g['question_id'] for g in gaps)}. " if gaps
@@ -189,10 +192,10 @@ class ReportBody(ForgivingModel):
     month: str | None = Field(None, description="The month the report is for, as YYYY-MM. Leave out for the newest "
                                                 "month held.")
     title: str = Field("", description="The report's title. May be empty.")
-    text: str = Field(..., min_length=1, description="The whole text of the report as written.")
+    text: NeededText = Field(..., min_length=1, description="The whole text of the report as written.")
     gap_question_ids: list[str] | str = Field(default_factory=list, description="The tracked questions the report names "
                                               "as gaps, by id, for example TQN-8602, as a list or separated by commas.")
-    drafted_by: str = Field("agent", description="Who or what wrote the report.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the report.")
 
 
 # ------------------------------------------------------------------ battlecards
@@ -328,17 +331,17 @@ def card_asked(d: dict, ident: str) -> dict:
 class SectionItem(BaseModel):
     section: str = Field(..., min_length=1, description="The section: overview, where they win, where we win, prices, or "
                                                         "objections and answers.")
-    text: str = Field(..., min_length=1, description="The section's text as proposed.")
+    text: NeededText = Field(..., min_length=1, description="The section's text as proposed.")
     record_ids: list[str] | str = Field(default_factory=list, description="The records the text rests on, by id, for "
                                         "example CPT-7302, CCN-9304, MNT-7429 or OPP-1633, as a list or separated by "
                                         "commas.")
 
 
 class UpdateBody(ForgivingModel):
-    summary: str = Field(..., min_length=1, description="What the update changes and why, in a few sentences.")
+    summary: NeededText = Field(..., min_length=1, description="What the update changes and why, in a few sentences.")
     sections: list[SectionItem] = Field(..., min_length=1, description="The sections the update proposes to change, each "
                                                                        "with its text and the records it rests on.")
-    drafted_by: str = Field("agent", description="Who or what wrote the update.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the update.")
 
 
 def update_check(d: dict, read: dict, sections: list[dict], today: str) -> dict:
@@ -573,7 +576,7 @@ def register(app, ctx: Ctx) -> None:
          "after its last review, as they stand when the update is saved, are kept too. This is a draft, kept with who "
          "wrote it, a time and a version number; the battlecard, its sections and its review date are not changed, a "
          "named person reviews a card outside this system (BTC-6), and nothing is published, posted, scheduled or "
-         "sent. Refused with 422, and nothing saved, for a section that is not one of the five; 404 for a battlecard "
+         "sent. Refused with 422, and nothing saved, for a section that is not one of the five or is given twice; 404 for a battlecard "
          "not held.")
     def save_battlecard_update(body: UpdateBody, battlecard_id: str = Path(..., description="The battlecard's id, for "
                                                                            "example BCD-9202, or its competitor's id.")):
@@ -584,6 +587,9 @@ def register(app, ctx: Ctx) -> None:
             if name is None:
                 raise HTTPException(422, f"No section named {s.section}. The sections are: {', '.join(SECTIONS)}. Nothing "
                                          "was saved.")
+            if name in [x["section"] for x in sections]:
+                raise HTTPException(422, f"Given twice: the section {name}. An update holds one text for each section. "
+                                         "Nothing was saved.")
             sections.append({"section": name, "text": s.text, "record_ids": ids_of(s.record_ids)})
         read = card_read(d(), card, today())
         check = update_check(d(), read, sections, today())
