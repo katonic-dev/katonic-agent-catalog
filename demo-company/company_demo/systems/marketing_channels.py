@@ -29,8 +29,9 @@ from ..seed_marketing_channels import (FEWEST_DAYS_APART, MERGE_FIELD_ALLOWED, M
                                        PERSON_WORDS, UNSUBSCRIBE_SENTENCE, WASTED_FROM)
 from .marketing_campaigns import each, lead_counts, usd
 from .marketing_launch import ids_of, messaging_of, segment_line, words_found
-from .marketing_shared import (NOTHING_SENT, claim_line, flat, found, join, length_of, long_date, looked_for, named, normal,
-                               one, pct1, plural, product_label, same_figure, text_check, upper, why_not)
+from .marketing_shared import (NOTHING_SENT, Author, NeededText, claim_line, flat, found, join, length_of, long_date,
+                               looked_for, named, normal, one, other_merge_fields, pct1, plural, product_label,
+                               same_figure, text_check, upper, why_not)
 
 NOTHING_CHANGED = "No bid, budget, ad group or term is changed (PDM-1). "
 
@@ -192,7 +193,7 @@ def paid_read(d: dict, c: dict) -> dict:
 
 class ReviewBody(ForgivingModel):
     title: str = Field("", description="The review's title. May be empty.")
-    text: str = Field(..., min_length=1, description="The whole text of the review as written, each recommendation with "
+    text: NeededText = Field(..., min_length=1, description="The whole text of the review as written, each recommendation with "
                                                      "the figures it rests on.")
     wasted_term_ids: list[str] | str = Field(default_factory=list, description="The search terms the review names as "
                                              "wasted spend, by id, for example STM-9503, as a list or separated by commas.")
@@ -202,7 +203,7 @@ class ReviewBody(ForgivingModel):
                                             "pace or over budget, by id, for example ADG-9405.")
     ad_groups_under: list[str] | str = Field(default_factory=list, description="The ad groups the review names as under "
                                              "pace, by id, for example ADG-9406.")
-    drafted_by: str = Field("agent", description="Who or what wrote the review.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the review.")
 
 
 def review_against(read: dict, body: ReviewBody) -> dict:
@@ -301,14 +302,14 @@ def asset_read(d: dict, a: dict, today: str) -> dict:
 class VariantItem(BaseModel):
     channel: str = Field(..., min_length=1, description="The variant channel, by id or name, for example VSP-1 or "
                                                         "social network A post.")
-    text: str = Field(..., min_length=1, description="The variant as written.")
+    text: NeededText = Field(..., min_length=1, description="The variant as written.")
 
 
 class VariantsBody(ForgivingModel):
     variants: list[VariantItem] = Field(..., min_length=1, description="The variants, one or more, each with its channel "
                                                                        "and its text.")
     note: str = Field("", description="A note for the reader on what was cut or left out and why. May be empty.")
-    drafted_by: str = Field("agent", description="Who or what wrote the variants.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the variants.")
 
 
 def variant_check(d: dict, a: dict, v: dict, text: str, today: str) -> dict:
@@ -407,10 +408,10 @@ def request_read(d: dict, r: dict, today: str) -> dict:
 
 
 class EmailItem(BaseModel):
-    day: int = Field(..., ge=0, description="The days after a company enters the stage on which the email goes; 0 is "
-                                            "the day it enters. Not a date.")
-    subject: str = Field(..., min_length=1, description="The subject line.")
-    body: str = Field(..., min_length=1, description="The email as written. It is addressed to a company; the only merge "
+    day: int = Field(..., ge=0, le=365, description="The days after a company enters the stage on which the email goes, "
+                                                    "0 to 365; 0 is the day it enters. Not a date.")
+    subject: NeededText = Field(..., min_length=1, description="The subject line.")
+    body: NeededText = Field(..., min_length=1, description="The email as written. It is addressed to a company; the only merge "
                                                      "field is {company_name}.")
     why: str = Field("", description="Why this email is at this step. May be empty.")
 
@@ -419,7 +420,7 @@ class SequenceBody(ForgivingModel):
     name: str = Field("", description="The sequence's name. May be empty.")
     emails: list[EmailItem] = Field(..., min_length=1, description="The emails in order, each with its day, its subject "
                                                                    "and its body.")
-    drafted_by: str = Field("agent", description="Who or what wrote the sequence.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the sequence.")
 
 
 def sequence_check(d: dict, read: dict, body: SequenceBody, today: str) -> dict:
@@ -428,7 +429,10 @@ def sequence_check(d: dict, read: dict, body: SequenceBody, today: str) -> dict:
     if len(emails) > MOST_EMAILS:
         points.append(f"The sequence holds {len(emails)} emails; at most {MOST_EMAILS} (LSQ-3).")
     for i, (a, b) in enumerate(zip(emails, emails[1:]), 2):
-        if b.day - a.day < FEWEST_DAYS_APART:
+        if b.day < a.day:
+            points.append(f"Email {i} is on day {b.day}, before email {i - 1} on day {a.day}; the emails go in order, each "
+                          f"at least {FEWEST_DAYS_APART} days after the one before (LSQ-3).")
+        elif b.day - a.day < FEWEST_DAYS_APART:
             points.append(f"Email {i} is on day {b.day}, {plural(b.day - a.day, 'day')} after email {i - 1} on day "
                           f"{a.day}; at least {FEWEST_DAYS_APART} (LSQ-3).")
     used = {flat(s): s for s in read["subjects_already_used"]}
@@ -436,7 +440,7 @@ def sequence_check(d: dict, read: dict, body: SequenceBody, today: str) -> dict:
         whole = f"{e.subject}\n{e.body}"
         if normal(UNSUBSCRIBE_SENTENCE) not in normal(e.body):
             points.append(f"Email {i} does not carry the sentence \"{UNSUBSCRIBE_SENTENCE}\" (LSQ-5).")
-        fields = [f for f in re.findall(r"\{+\s*([A-Za-z_ ]+?)\s*\}+", whole) if flat(f).replace(" ", "_") != MERGE_FIELD_ALLOWED]
+        fields = other_merge_fields(whole)
         if fields:
             points.append(f"Email {i} merges {join(['{' + f + '}' for f in fields])}; the only merge field is "
                           f"{{{MERGE_FIELD_ALLOWED}}} and no field of a person is merged (LSQ-1).")
@@ -618,7 +622,7 @@ def register(app, ctx: Ctx) -> None:
          "is wanted for that the set leaves out. This is a draft, kept with who wrote it, a time and a version number; "
          "nothing is published, posted, queued, scheduled or sent, and the source asset is not changed. Refused with "
          "409, and nothing saved, for an asset that is not approved (VAR-1); 422 for a channel that is not a variant "
-         "channel; 404 for an asset not held.")
+         "channel or is given twice; 404 for an asset not held.")
     def save_channel_variants(body: VariantsBody, asset_id: str = Path(..., description="The source asset's id, for "
                                                                        "example SAS-9701.")):
         a = one(d(), "mk_source_assets", "source asset", asset_id)
@@ -628,6 +632,9 @@ def register(app, ctx: Ctx) -> None:
         checked = []
         for item in body.variants:
             v = variant_channel(d(), item.channel)
+            if v["id"] in [x["channel_id"] for x in checked]:
+                raise HTTPException(422, f"Given twice: {v['name']} ({v['id']}). A set holds one variant for each channel. "
+                                         "Nothing was saved.")
             checked.append({"channel_id": v["id"], "channel": v["name"], "text": item.text,
                             "check": variant_check(d(), a, v, item.text, today())})
         points = [f"{x['channel_id']}: {p}" for x in checked for p in x["check"]["points"]]
@@ -720,15 +727,15 @@ def register(app, ctx: Ctx) -> None:
          "Save a lifecycle email sequence for a request (draft)",
          "Save an email sequence for one sequence request as a draft: its emails in order, each with the days after a "
          "company enters the stage, a subject, a body and why it is at that step. A check worked out in code is kept "
-         "beside it: more than 4 emails or two emails fewer than 3 days apart (LSQ-3), an email without the sentence "
-         "every email carries (LSQ-5), a merge field other than {company_name} (LSQ-1), a subject a sequence on file "
+         "beside it: more than 4 emails, emails out of order or fewer than 3 days apart (LSQ-3), an email without the "
+         "sentence every email carries (LSQ-5), a merge field other than {company_name} (LSQ-1), a subject a sequence on file "
          "already uses (LSQ-4), and the points of the brand part's text check on each email: a claim that is not "
          "usable today, a figure no usable claim holds, a barred word and a product that is not promoted (LSQ-5). The "
          "consent basis of the segment as it stands when the sequence is saved is kept too. This is a draft, kept with "
          "who wrote it, a time and a version number; it holds days and no date, nothing is sent or scheduled, no list "
          "of companies is made and no consent record is changed (LSQ-6). Refused with 409, and nothing saved, for a "
          "segment whose consent basis does not allow email (LSQ-2) and for a request that repeats a sequence in use "
-         "(LSQ-4); 404 for a request not held.")
+         "(LSQ-4); 422 for a day after day 365; 404 for a request not held.")
     def save_email_sequence(body: SequenceBody, request_id: str = Path(..., description="The request's id, for example "
                                                                        "SQR-9801.")):
         r = one(d(), "mk_sequence_requests", "sequence request", request_id)

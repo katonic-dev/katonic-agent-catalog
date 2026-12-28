@@ -26,8 +26,9 @@ from ..seed_marketing_channels import MERGE_FIELD_ALLOWED
 from ..seed_marketing_reach import PACK_PARTS
 from .marketing_enablement import person_points, promise_points
 from .marketing_launch import ids_of, words_found
-from .marketing_shared import (NOTHING_SENT, claim_line, days_between, figure_words, figures_in, flat, found, join,
-                               long_date, looked_for, named, normal, one, pct1, plural, product_label, same_figure,
+from .marketing_shared import (NOTHING_SENT, Author, NeededText, claim_line, days_between, figure_words, figures_in,
+                               flat, found, join, long_date, looked_for, named, normal, number_of, one,
+                               other_merge_fields, pct1, plural, product_label, same_figure, shows_something,
                                text_check, upper, why_not)
 
 KPA = re.compile(r"(?<![\w.-])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*kPa\b")
@@ -133,14 +134,14 @@ def localisation_read(d: dict, r: dict, today: str) -> dict:
 
 
 class LocalisedBody(ForgivingModel):
-    text: str = Field(..., min_length=1, description="The localised text as written, in the market's language variant.")
+    text: NeededText = Field(..., min_length=1, description="The localised text as written, in the market's language variant.")
     claims_removed: list[str] | str = Field(default_factory=list, description="The claims of the source asset removed "
                                             "for the market, by id, for example MCL-7210, as a list or separated by "
                                             "commas.")
     compliance_note: str = Field("", description="The compliance note: every change of substance, each claim removed "
                                                  "or given in a local wording by id, and each figure given in the "
                                                  "market's unit with the unit.")
-    drafted_by: str = Field("agent", description="Who or what wrote the draft.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the draft.")
 
 
 def localised_check(d: dict, read: dict, body: LocalisedBody, today: str) -> dict:
@@ -162,7 +163,7 @@ def localised_check(d: dict, read: dict, body: LocalisedBody, today: str) -> dic
             points.append(f"\"{b['term']}\" is a term {m['name']} bars (LCL-1): {b['why']}")
     written = figures_in(body.text)
     for k in KPA.finditer(body.text):
-        value = float(k.group(1).replace(",", "") + (f".{k.group(2)}" if k.group(2) else ""))
+        value = number_of(k.group(1), k.group(2))
         if m["units"]["pressure"] == "kPa":
             written.append({"as_written": k.group(0).strip(), "value": value / m["units"]["one_bar_is"], "unit": "bar"})
     brand = text_check(d, body.text, "blog post", a["product_id"], today)
@@ -266,8 +267,8 @@ def attendance_read(d: dict, e: dict) -> dict:
 
 
 class ShowItem(BaseModel):
-    item: str = Field(..., min_length=1, description="What happens in this part of the event.")
-    minutes: int = Field(..., ge=1, description="How many minutes it takes.")
+    item: NeededText = Field(..., min_length=1, description="What happens in this part of the event.")
+    minutes: int = Field(..., ge=1, le=1440, description="How many minutes it takes, 1 to 1440.")
 
 
 class PackBody(ForgivingModel):
@@ -282,7 +283,7 @@ class PackBody(ForgivingModel):
                                                     "addressed to a company; the only merge field is {company_name}.")
     follow_up_did_not_attend: str = Field("", description="The follow-up template for those who registered and did not "
                                                           "attend.")
-    drafted_by: str = Field("agent", description="Who or what wrote the pack.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the pack.")
 
 
 def pack_check(d: dict, e: dict, body: PackBody, today: str) -> dict:
@@ -291,7 +292,7 @@ def pack_check(d: dict, e: dict, body: PackBody, today: str) -> dict:
     texts = {"outline": body.outline, "speaker_brief": body.speaker_brief, "run_of_show": show,
              "promotional_copy": body.promotional_copy, "follow_up_attended": body.follow_up_attended,
              "follow_up_did_not_attend": body.follow_up_did_not_attend}
-    missing = [key for key, _ in PACK_PARTS if not texts[key].strip()]
+    missing = [key for key, _ in PACK_PARTS if not shows_something(texts[key])]
     points = [f"The pack does not hold {PART_WORDS[key]} (EPK-1)." for key in missing]
     minutes = sum(x.minutes for x in body.run_of_show)
     if body.run_of_show and minutes != e["length_minutes"]:
@@ -315,10 +316,9 @@ def pack_check(d: dict, e: dict, body: PackBody, today: str) -> dict:
     for key, _ in PACK_PARTS:
         where = PART_WORDS[key][0].upper() + PART_WORDS[key][1:] + ": "
         points += person_points(d, texts[key], "EPK-4", where)
-        fields = [f for f in re.findall(r"\{+\s*([A-Za-z_ ]+?)\s*\}+", texts[key])
-                  if flat(f).replace(" ", "_") != MERGE_FIELD_ALLOWED]
+        fields = other_merge_fields(texts[key])
         if fields:
-            points.append(f"{where}it merges {join(['{' + f + '}' for f in dict.fromkeys(fields)])}; the only merge field "
+            points.append(f"{where}it merges {join(['{' + f + '}' for f in fields])}; the only merge field "
                           f"is {{{MERGE_FIELD_ALLOWED}}} and no field of a person is merged (EPK-4).")
         points += promise_points(d, texts[key], "EPK-5", where)
     return {"points": points, "nothing_to_correct": not points, "parts_held": [k for k, _ in PACK_PARTS if k not in missing],
@@ -539,7 +539,8 @@ def register(app, ctx: Ctx) -> None:
          "other than {company_name} in any part (EPK-4); and a word that promises a result (EPK-5). This is a draft, "
          "kept with who wrote it, a time and a version number; it holds minutes and no clock time or send date, "
          "nothing is sent or scheduled, no invitation or follow-up goes out and no event record is changed (EPK-6). "
-         "Refused with 422, and nothing saved, for a claim the register does not hold; 404 for an event not held on "
+         "Refused with 422, and nothing saved, for a claim the register does not hold or an item of more than 1440 "
+         "minutes; 404 for an event not held on "
          "the calendar.")
     def save_event_pack(body: PackBody, event_id: str = Path(..., description="The event's id, for example EVN-5603.")):
         e = one(d(), "mk_events", "event", event_id)

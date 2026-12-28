@@ -1,7 +1,11 @@
 """Marketing, part 4: the campaigns, their figures, the deals the records link to them, the totals and the summary drafts.
 Every right answer of SCENARIOS.md: each planted campaign with its figures and cautions, the totals and the refusals."""
+from datetime import date, timedelta
+
 import pytest
 
+from company_demo.seed_marketing_campaigns import campaigns
+from company_demo.seed_marketing_content import months_ended
 from conftest import H
 
 P = "/marketing"
@@ -231,3 +235,25 @@ def test_the_marketing_system_holds_ninety_four_operations(client):
                                                         "list_campaign_summaries", "save_campaign_summary")}
     assert effects == {"list_campaigns": "read", "get_campaign": "read", "get_campaign_totals": "read",
                        "list_campaign_summaries": "read", "save_campaign_summary": "draft"}
+
+
+def test_the_figures_of_a_campaign_fall_within_its_own_dates_on_every_company_date():
+    totals = None
+    for n in range(0, 763):
+        day = date(2026, 11, 30) + timedelta(days=n)
+        held = campaigns(day)
+        window = [m[0] for m in months_ended(day)]
+        for c in held.values():
+            months = [m["month"] for m in c["monthly"]]
+            assert months == sorted(set(months)) and set(months) <= set(window), (day, c["id"])
+            assert all(c["starts_on"][:7] <= m <= c["ends_on"][:7] for m in months), (day, c["id"], months)
+        now = {c["id"]: (round(sum(m["spend"] for m in c["monthly"]), 2), sum(m["leads"] for m in c["monthly"]),
+                         sum(m.get("leads_sales_count", 0) for m in c["monthly"])) for c in held.values()}
+        totals = totals or now
+        assert now == totals, day
+
+
+def test_rows_of_figures_that_fall_in_one_month_are_added_together():
+    stand = campaigns(date(2027, 3, 1))["CMP-7902"]
+    assert (stand["starts_on"], stand["ends_on"]) == ("2026-08-17", "2026-09-10")
+    assert stand["monthly"] == [{"month": "2026-09", "spend": 33500.0, "leads": 34}]

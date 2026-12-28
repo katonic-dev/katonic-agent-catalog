@@ -25,9 +25,9 @@ from ..seed_marketing_campaigns import EXTRA_CHANNELS
 from ..seed_marketing_launch import INPUT_WORDS, MARKETS, PACK_DUE_DAYS, REQUIRED_INPUTS, USE_NEEDED
 from .marketing_audience import segment_read
 from .marketing_campaigns import campaign_read, usd
-from .marketing_shared import (NOTHING_SENT, claim_line, days_between, figures_in, flat, found, long_date, looked_for,
-                               named, normal, one, plural, product_label, same_figure, source_of, text_check, upper,
-                               why_not)
+from .marketing_shared import (NOTHING_SENT, Author, NeededText, claim_line, days_between, figures_in, flat, found,
+                               long_date, looked_for, named, normal, one, plural, product_label, same_figure, source_of,
+                               text_check, upper, why_not, yes_or_no)
 
 RULE_PREFIXES = ("BRW", "PLC", "CBR", "LNC")
 
@@ -100,8 +100,8 @@ class AssetCheckBody(ForgivingModel):
     rules_broken: list[str] | str = Field(default_factory=list, description="The ids of the rules the check as written "
                                           "says the asset breaks, for example BRW-3 and PLC-2, as a list or separated "
                                           "by commas. Empty when the verdict is nothing to correct.")
-    text: str = Field(..., min_length=1, description="The whole text of the check as written, each point with its rule.")
-    drafted_by: str = Field("agent", description="Who or what wrote the check.")
+    text: NeededText = Field(..., min_length=1, description="The whole text of the check as written, each point with its rule.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the check.")
 
 
 # ------------------------------------------------------------------ the campaign requests
@@ -187,16 +187,16 @@ def request_read(d: dict, r: dict, today: str) -> dict:
 
 class BriefBody(ForgivingModel):
     title: str = Field("", description="The brief's title. May be empty.")
-    key_messages: list[str] = Field(..., min_length=1, description="One to three key messages, each resting on a claim "
+    key_messages: list[NeededText] = Field(..., min_length=1, description="One to three key messages, each resting on a claim "
                                                                    "of the register that is usable today.")
     claim_ids: list[str] | str = Field(default_factory=list, description="The claims the key messages rest on, by id, "
                                        "for example MCL-7211, as a list or separated by commas.")
-    what_will_be_counted: str = Field(..., min_length=1, description="What will be counted: the spend and the leads, a "
+    what_will_be_counted: NeededText = Field(..., min_length=1, description="What will be counted: the spend and the leads, a "
                                                                      "lead being a company that enquired. No target.")
     past_campaign_ids: list[str] | str = Field(default_factory=list, description="The past campaigns the brief refers "
                                                "to, by id, for example CMP-7903. May be empty.")
-    text: str = Field(..., min_length=1, description="The whole brief as written.")
-    drafted_by: str = Field("agent", description="Who or what wrote the brief.")
+    text: NeededText = Field(..., min_length=1, description="The whole brief as written.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the brief.")
 
 
 def brief_check(d: dict, r: dict, body: BriefBody, today: str) -> dict:
@@ -298,21 +298,21 @@ def launch_read(d: dict, la: dict, today: str) -> dict:
 
 
 class MessageItem(BaseModel):
-    text: str = Field(..., min_length=1, description="The message as written.")
+    text: NeededText = Field(..., min_length=1, description="The message as written.")
     fact_ids: list[str] | str = Field(default_factory=list, description="The facts of the launch the message rests on, "
                                       "by id, for example PFT-9101, as a list or separated by commas.")
 
 
 class PackBody(ForgivingModel):
     title: str = Field("", description="The pack's title. May be empty.")
-    positioning: str = Field(..., min_length=1, description="The positioning statement: who the launch is for, what "
+    positioning: NeededText = Field(..., min_length=1, description="The positioning statement: who the launch is for, what "
                                                             "problem it meets and what the product is.")
     messages: list[MessageItem] = Field(..., min_length=1, description="The messages, each with its text and the ids of "
                                                                        "the facts it rests on.")
     segment_ids: list[str] | str = Field(default_factory=list, description="The segments the pack addresses, by id, for "
                                          "example SEG-8102. May be empty.")
     text: str = Field("", description="The whole pack as written. May be empty.")
-    drafted_by: str = Field("agent", description="Who or what wrote the pack.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the pack.")
 
 
 def pack_check(d: dict, read: dict, body: PackBody) -> dict:
@@ -450,14 +450,14 @@ def register(app, ctx: Ctx) -> None:
          "and, worked out in code: the required inputs it lacks, whether a brief can be written, the cautions as "
          "sentences and how many brief drafts are saved for it. A brief is not written for a request that lacks a "
          "required input (CBR-2) or whose product is not promoted (CBR-4). Filters, all optional: a product, a channel "
-         "and whether a brief can be written (yes or no). It reads only.")
+         "and whether a brief can be written (yes or no; any other word answers 422). It reads only.")
     def list_campaign_requests(product_id: str | None = Query(None, description="Only requests for this product, for "
                                                                                 "example PRD-1705."),
                                channel: str | None = Query(None, description="The channel, for example paid search, "
                                                                              "webinar or email newsletter."),
                                can_be_briefed: str | None = Query(None, description="yes for the requests a brief can "
                                                                                     "be written for, no for the others.")):
-        want = None if can_be_briefed is None else flat(can_be_briefed) in ("yes", "true", "1")
+        want = yes_or_no("can_be_briefed", can_be_briefed)
         items = []
         for r in sorted(d().get("mk_campaign_requests", {}).values(), key=lambda r: r["id"]):
             if (product_id and upper(product_id) != r.get("product_id")) or \

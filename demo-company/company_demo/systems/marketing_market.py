@@ -17,11 +17,13 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, reg
-from .marketing_shared import (NOTHING_SENT, any_word, days_between, figure_words, figures_in, flat, found, long_date,
-                               looked_for, named, normal, one, pct1, plural, product_label, same_figure, upper)
+from .marketing_shared import (NOTHING_SENT, Author, NeededText, any_word, days_between, figure_words, figures_in, flat,
+                               found, long_date, looked_for, named, normal, one, pct1, plural, product_label,
+                               same_figure, upper)
 from .support_quality import avg2, themes_of, without_names
 
 OLD_DAYS = 365
+OWN_STATEMENT = re.compile(r"\b(?:says|said|own|claims|calls)\b")  # a finding names a statement as such with one
 SOURCE_SETS = (("MNT-", "mk_market_notes", "market note"), ("CPT-", "mk_competitors", "competitor record"),
                ("SRC-", "mk_sources", "source on file"), ("MCL-", "mk_claims", "claim"),
                ("OPP-", "sl_opportunities", "closed deal"), ("FBK-", "su_feedback", "survey comment"))
@@ -231,11 +233,10 @@ def report_check(d: dict, request: dict | None, findings: list[dict], today: str
             n = d.get("mk_market_notes", {}).get(s)
             if n:
                 for c in note_cautions(n, today):
-                    if c.startswith("Old") and "old" not in text.lower():
+                    if c.startswith("Old") and not re.search(r"\bold\b", text.lower()):
                         mine.append(f"{s} is old and the finding does not say so (RSR-5).")
                     if (c.startswith("Unverified") and "unverified" not in text.lower()) or \
-                            (c.startswith("The competitor's own") and not any(w in text.lower() for w in
-                                                                               ("says", "said", "own", "claims", "calls"))):
+                            (c.startswith("The competitor's own") and not OWN_STATEMENT.search(text.lower())):
                         what = "unverified" if c.startswith("Unverified") else "the competitor's own statement"
                         mine.append(f"{s} is {what} and the finding states it as fact (RSR-6).")
         rows.append({"finding": i, "text": text, "sources": sources, "sources_held": sorted(held), "points": mine,
@@ -248,7 +249,7 @@ def report_check(d: dict, request: dict | None, findings: list[dict], today: str
 
 
 class Finding(ForgivingModel):
-    text: str = Field(..., min_length=1, description="The finding, in plain sentences. A quotation goes in double quotes.")
+    text: NeededText = Field(..., min_length=1, description="The finding, in plain sentences. A quotation goes in double quotes.")
     sources: list[str] = Field(default_factory=list, description="The ids of the records the finding rests on, for "
                                                                  "example MNT-7403 or CPT-7301.")
 
@@ -259,10 +260,10 @@ class ReportCheckBody(ForgivingModel):
 
 
 class ReportDraftBody(ForgivingModel):
-    title: str = Field(..., min_length=1, description="The report's title.")
+    title: NeededText = Field(..., min_length=1, description="The report's title.")
     findings: list[Finding] = Field(..., description="The findings of the report, each with its text and its sources.")
     summary: str = Field("", description="A short summary for the person who asked. May be empty.")
-    drafted_by: str = Field("agent", description="Who or what wrote the draft.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the draft.")
 
 
 def register(app, ctx: Ctx) -> None:

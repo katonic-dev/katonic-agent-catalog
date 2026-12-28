@@ -9,11 +9,15 @@ promoted, and the length against the channel's limit. Every sum and match is don
 from __future__ import annotations
 
 import re
+import unicodedata
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Annotated
 
 from fastapi import HTTPException
+from pydantic import AfterValidator
 
 from ..common import not_found
+from ..seed_marketing_channels import MERGE_FIELD_ALLOWED
 from ..seed_registry import named
 from .procurement_shared import any_word, days_between, flat, join, long_date, plural, upper, words
 
@@ -70,6 +74,44 @@ def rule_text(d: dict, rid: str) -> str:
     return (d.get("mk_rules", {}).get(rid) or {}).get("text", "")
 
 
+# ------------------------------------------------------------------ texts sent in a body
+BLANK_LETTERS = "\u115f\u1160\u2800\u3164\uffa0"  # letters and signs of Unicode that are drawn as an empty space
+
+
+def shows_something(text: str) -> bool:
+    """Whether a text holds one letter, figure or sign a reader sees: a space, a tab, a character of no width or a
+    letter drawn as an empty space shows nothing."""
+    return any(unicodedata.category(c)[0] not in "ZCM" and c not in BLANK_LETTERS for c in text or "")
+
+
+def _needed(text: str) -> str:
+    if not shows_something(text):
+        raise ValueError("the text is blank; it shows no letter, figure or sign. Nothing was saved.")
+    return text
+
+
+NeededText = Annotated[str, AfterValidator(_needed)]
+Author = Annotated[str, AfterValidator(lambda text: text if shows_something(text) else "agent")]
+
+
+def yes_or_no(name: str, sent: str | None) -> bool | None:
+    """A yes or no filter as sent: None when it is left out, refused when it is neither."""
+    word = flat(sent)
+    if not word:
+        return None
+    if word in ("yes", "true", "1"):
+        return True
+    if word in ("no", "false", "0"):
+        return False
+    raise HTTPException(422, f"{name} is yes or no, not {sent}. Nothing was read.")
+
+
+def other_merge_fields(text: str) -> list[str]:
+    """Every merge field of a text, whatever stands between the braces, other than the one that is allowed."""
+    fields = dict.fromkeys(f.strip() for f in re.findall(r"\{([^{}]+)\}", text or ""))
+    return [f for f in fields if f.lower().replace(" ", "_") != MERGE_FIELD_ALLOWED]
+
+
 # ------------------------------------------------------------------ figures
 UNIT_WORDS = {"%": "%", "per cent": "%", "bar": "bar", "kg": "kg", "year": "years", "years": "years", "month": "months",
               "months": "months", "week": "weeks", "weeks": "weeks", "day": "days", "days": "days", "hour": "hours",
@@ -80,7 +122,14 @@ FIGURE = re.compile(r"(?<![\w.-])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*(%|per c
 MONEY = re.compile(r"\bUSD\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?")
 
 
+MOST_DIGITS = 15  # a longer whole number is not held exactly
+
+
 def number_of(whole: str, part: str | None) -> float:
+    digits = len(whole.replace(",", ""))
+    if digits > MOST_DIGITS:
+        raise HTTPException(422, f"The text states a figure of {digits} digits; a figure of more than {MOST_DIGITS} digits "
+                                 "before the decimal point is not read. Nothing was checked and nothing was saved.")
     return float(whole.replace(",", "") + (f".{part}" if part else ""))
 
 
@@ -297,6 +346,6 @@ def text_check(d: dict, text: str, channel_name: str, product_id: str | None, to
 
 
 __all__ = ["NOTHING_SENT", "found", "looked_for", "one", "drafts_left_out", "pct1", "product_name", "product_label",
-           "rule_text", "figures_in", "figure_words", "same_figure", "reference_of", "source_of", "figure_against_source", "claim_standing",
+           "rule_text", "NeededText", "Author", "shows_something", "yes_or_no", "other_merge_fields", "number_of", "figures_in", "figure_words", "same_figure", "reference_of", "source_of", "figure_against_source", "claim_standing",
            "claim_line", "normal", "channel_of", "length_of", "text_check", "any_word", "days_between", "flat", "join",
            "long_date", "named", "plural", "upper", "words"]

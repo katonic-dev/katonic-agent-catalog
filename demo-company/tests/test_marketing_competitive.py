@@ -422,3 +422,21 @@ def test_the_marketing_system_holds_ninety_four_operations(client):
         "save_messaging_pack", "save_paid_media_review", "save_proposal_draft", "save_research_report",
         "save_search_content_plan", "save_visibility_report"]
     assert not [n for n, op in ops.items() if op["x-effect"] == "change"]
+
+
+def test_a_reading_with_no_capture_states_no_rate_and_no_gap(client):
+    for query, questions, caution in (("product_id=PRD-1702&engine=AEN-3", "1 tracked question", "1 caution. "),
+                                      ("product_id=PRD-1709", "0 tracked questions", ""),
+                                      ("product_id=PRD-1706", "0 tracked questions", "")):
+        r = get(client, f"/answer-visibility?{query}")
+        assert r["captures"] == 0 and r["naming_rate_percent"] is None
+        assert r["sentence"] == (f"2026-10: no capture is held of {questions}, so no rate and no gap can be stated (ASV-3). "
+                                 f"{caution}A capture is a sample, not a ranking (ASV-1).")
+
+
+def test_a_section_given_twice_is_refused_and_nothing_is_saved(client):
+    r = post(client, "/battlecards/BCD-9202/updates", {"summary": "Prices.", "sections": [
+        {"section": "prices", "text": "One."}, {"section": "Prices", "text": "Two."}]}, 422)
+    assert r["detail"] == ("Given twice: the section prices. An update holds one text for each section. Nothing was "
+                           "saved.")
+    assert changed(client)["changed"] is False
