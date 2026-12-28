@@ -13,6 +13,7 @@ from .fields import BY_NUMBER, OF_THE_COMPANY, STATE_FIELD, STATUS_OF_STATE, sho
 from .shared import masked, team_named, unix, when
 from .tickets import WEB_FORM, Audit, audits, comment, comments, side_data, ticket, updated_at
 
+EVENT_TYPES = ("Comment", "Change")  # the types of the events this door makes
 _OF_KEY = {field.source: field for field in OF_THE_COMPANY}
 _IN_A_COMMENT = ("body", "html_body", "plain_body", "public", "author_id", "attachments", "audit_id", "created_at")
 
@@ -101,15 +102,16 @@ def _events(call, record: dict, held: Audit) -> list[dict]:
     return out
 
 
-def audit(call, record: dict, held: Audit) -> dict:
-    """The full form of an audit. The opening and what a contact wrote came by the channel of the ticket; everything
-    else was done in the system itself."""
+def audit(call, record: dict, held: Audit, types=EVENT_TYPES) -> dict:
+    """The full form of an audit, with its events of these types. The opening and what a contact wrote came by the
+    channel of the ticket; everything else was done in the system itself. An event keeps its id when others are left out."""
     contacts = call.store.data["su_contacts"]
     came = any(entry["what"] == "opened" for _, entry in held.history) or any(
         message["from"] in contacts for _, message in held.messages)
     return {
         "id": held.id, "ticket_id": ids.ticket_id(record["id"]), "created_at": when(held.at),
-        "author_id": people.user_ref(call.store, held.by), "events": _events(call, record, held),
+        "author_id": people.user_ref(call.store, held.by),
+        "events": [event for event in _events(call, record, held) if event["type"] in types],
         "metadata": {"system": {}, "custom": {}}, "via": via_of(record["channel"] if came else WEB_FORM)}
 
 

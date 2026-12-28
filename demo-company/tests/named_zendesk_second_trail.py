@@ -97,6 +97,12 @@ def audits(d, key):
     return sorted(made.values(), key=lambda one: (one["created_at"], one["id"]))
 
 
+def audits_with(d, key, *types):
+    """The audits of a ticket as filter_events shows them: each with its events of these types, and none without one."""
+    rows = [{**one, "events": [event for event in one["events"] if event["type"] in types]} for one in audits(d, key)]
+    return [one for one in rows if one["events"]]
+
+
 def all_audits(d):
     return sorted((one for key in d["su_tickets"] for one in audits(d, key)), key=lambda one: (one["created_at"], one["id"]))
 

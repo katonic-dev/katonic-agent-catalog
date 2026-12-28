@@ -389,8 +389,41 @@ def test_only_audits_that_hold_an_event_of_a_type(client):
     assert idents("4157/audits?filter_events[]=Change") == [2, 3, 4, 5]
     assert idents("4157/audits?filter_events[]=Create") == []
     assert idents("4157/audits?filter_events[]=Comment&filter_events[]=Change") == [1, 2, 3, 4, 5]
-    assert idents("4156/audits?filter_events[]=Change") == [1, 3]  # the first holds a Comment as well, and shows both
-    assert len(body(get(client, "/tickets/4156/audits?filter_events[]=Change"))["audits"][0]["events"]) == 2
+    assert idents("4156/audits?filter_events[]=Change") == [1, 3]  # the first holds a Comment as well, which is cut
+    held = body(get(client, "/tickets/4156/audits?filter_events[]=Change"))["audits"][0]
+    assert [(event["id"], event["type"]) for event in held["events"]] == [(415630000102, "Change")]
+
+
+@pytest.mark.parametrize("types", [("Comment",), ("Change",), ("Comment", "Change"), ("Change", "Create"), ("Create",)])
+def test_the_types_of_events_cut_the_events_of_every_ticket(client, store, types):
+    """An audit without an event of the asked types is not listed, and count and pages go by the audits listed."""
+    query, cut = "&".join(f"filter_events[]={name}" for name in types), 0
+    for key in store.data["su_tickets"]:
+        expected = trail.audits_with(store.data, key, *types)
+        held = body(get(client, f"/tickets/{num(key)}/audits?{query}"))
+        assert (held["audits"], held["count"], held["next_page"]) == (expected, len(expected), None)
+        cut += len(trail.audits(store.data, key)) - len(expected)
+    assert (cut == 0) is (set(types) >= {"Comment", "Change"})
+
+
+@pytest.mark.parametrize("style", ["per_page=1", "page[size]=1"])
+def test_pages_go_by_the_audits_that_are_listed(client, store, style):
+    expected, found = trail.audits_with(store.data, "TKT-4157", "Change"), []
+    address = f"{HOST}{API}/tickets/4157/audits?filter_events[]=Change&{style}"
+    while address:
+        held = body(client.get(address, headers=H))
+        found += held["audits"]
+        address = held["links"]["next"] if "links" in held else held["next_page"]
+        assert held.get("count", 4) == 4
+    assert found == expected and len(found) == 4
+
+
+def test_a_type_that_no_audit_of_the_ticket_holds(client):
+    for query, name in (("Create", "filter_events[]"), ("Change", "filter_events[]")):
+        held = body(get(client, "/tickets/4101/audits", **{name: query}))
+        assert held == {"audits": [], "count": 0, "next_page": None, "previous_page": None}
+        held = body(get(client, f"/tickets/4101/audits?{name}={query}&page[size]=5"))
+        assert held["audits"] == [] and held["meta"] == {"has_more": False, "after_cursor": None, "before_cursor": None}
 
 
 def test_one_type_without_the_brackets_of_its_name_is_read_as_well(client, store):

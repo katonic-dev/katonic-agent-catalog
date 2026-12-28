@@ -181,7 +181,7 @@ def _list_of_articles(call, rows: list[dict]):
     by = {"position": lambda record: 0, "title": lambda record: text_key(record["title"]),
           "created_at": lambda record: unix(record.get("created_at")), "updated_at": lambda record: unix(updated_at(record)),
           "edited_at": lambda record: unix(record.get("changed_at"))}
-    rows = sorted_as_asked(call, rows, by, lambda record: ids.article_id(record["id"]))
+    rows = sorted_as_asked(call, rows, by, lambda record: ids.article_id(record["id"]), alone="position")
     return page_of(call, rows, "articles", lambda record: _shown(call, record, names),
                    lambda shown: _side_data_of_articles(call, shown, names), last=True)
 
@@ -223,7 +223,7 @@ def list_locales(call):
 def list_sections(call):
     _language(call)
     by = {"position": section_position, "created_at": lambda key: None, "updated_at": lambda key: None}
-    rows = sorted_as_asked(call, sections(call.store), by, ids.section_id)
+    rows = sorted_as_asked(call, sections(call.store), by, ids.section_id, alone="position")
     return page_of(call, rows, "sections", lambda key: section(call, key),
                    lambda shown: _the_category(call, shown, _asked(call)), last=True)
 
@@ -235,7 +235,7 @@ def show_section(call):
 def list_categories(call):
     _language(call)
     by = {"position": lambda ident: 0, "created_at": lambda ident: None, "updated_at": lambda ident: None}
-    rows = sorted_as_asked(call, [ids.CATEGORY], by, lambda ident: ident)
+    rows = sorted_as_asked(call, [ids.CATEGORY], by, lambda ident: ident, alone="position")
     return page_of(call, rows, "categories", lambda ident: category(call), last=True)
 
 

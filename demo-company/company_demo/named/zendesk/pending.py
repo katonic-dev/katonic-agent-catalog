@@ -11,7 +11,7 @@ from ..routes import RouteError, call_of_tool, fault_of
 
 STAGE_B1 = ()  # built: trail.py, desk.py
 STAGE_B2 = ()  # built: helpcentre.py, channels.py
-STAGE_C = ("ListSearchResults",)  # search.py
+STAGE_C = ()  # built: search.py, terms.py
 STAGE_D = ("C_incidents_list_active_incidents", "check_execution", "resolve_tool_schema")  # tools.py: handlers of tools
 PART_TWO = ("CreateTicket", "UpdateTicket", "CreateArticle", "UpdateArticle", "UpdateArticleByLocale", "UpdateTranslation")
 

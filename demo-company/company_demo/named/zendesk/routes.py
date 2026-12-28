@@ -1,10 +1,11 @@
 """The routes of the Zendesk door that are built, by the id the spec records. Each is short: the records come from the
 file of their subject, the order and the page from paging.py, every refusal from shared.py. The routes of the help centre,
-of the chats and of the voice channel stand in helpcentre.py and channels.py. pending.py holds what is not built."""
+of the chats, of the voice channel and of the search stand in helpcentre.py, channels.py and search.py. pending.py holds
+what is not built."""
 
 from __future__ import annotations
 
-from . import channels, desk, helpcentre, ids, pending, people, trail
+from . import channels, desk, helpcentre, ids, pending, people, search, trail
 from .fields import FIELDS, field_of, ticket_field
 from .paging import page_of, sorted_as_asked, text_key, whole_list
 from .shared import acting, administrator, not_found, when
@@ -124,10 +125,11 @@ def show_group(call):
 
 # ------------------------------------------------------------------ the trail of a ticket: audits and metrics
 def list_audits_for_ticket(call):
-    record, wanted = _of_a_ticket(call), set(call.query.get("filter_events") or [])
-    rows = [held for held in audits(record) if not wanted or wanted & trail.event_types(held)]
+    """filter_events cuts the events: an audit shows those of the asked types, and one that holds none is not listed."""
+    record, wanted = _of_a_ticket(call), set(call.query.get("filter_events") or trail.EVENT_TYPES)
+    rows = [held for held in audits(record) if wanted & trail.event_types(held)]
     rows = sorted_as_asked(call, rows, {"created_at": lambda held: when(held.at)}, lambda held: held.id, alone="created_at")
-    return page_of(call, rows, "audits", lambda held: trail.audit(call, record, held),
+    return page_of(call, rows, "audits", lambda held: trail.audit(call, record, held, wanted),
                    lambda shown: trail.side_data_of_audits(call, [(record, held) for held in shown], _asked(call)))
 
 
@@ -247,7 +249,7 @@ ROUTES = {
     "ListViews": list_views, "ShowView": show_view, "ListTicketsFromView": list_tickets_from_view,
     "ListMacros": list_macros, "ListSLAPolicies": list_sla_policies, "ShowSLAPolicy": show_sla_policy,
     "ListQueues": list_queues, "ListRequests": list_requests, "ShowRequest": show_request,
-    "ListSatisfactionRatings": list_satisfaction_ratings,
+    "ListSatisfactionRatings": list_satisfaction_ratings, "ListSearchResults": search.list_search_results,
     # one function for both spellings of an address, with the language and without
     **dict.fromkeys(("ListArticles", "ListArticlesByLocale"), helpcentre.list_articles),
     **dict.fromkeys(("ShowArticle", "ShowArticleByLocale"), helpcentre.show_article),

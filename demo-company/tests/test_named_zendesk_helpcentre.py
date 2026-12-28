@@ -277,11 +277,22 @@ def test_two_orders_want_a_language(client, store, path):
     assert body(get(client, f"{HC}{path}?sort_by=updated_at"))["count"] in (40, 23)
 
 
-def test_the_direction_alone_turns_the_usual_order(client):
-    for path, name in ((f"{HC}/articles", "articles"), (f"{HC}/sections", "sections")):
-        usual = idents(client, f"{path}?per_page=100", name)
-        assert usual == sorted(usual) == idents(client, f"{path}?per_page=100&sort_order=asc", name)
-        assert idents(client, f"{path}?per_page=100&sort_order=desc", name) == usual[::-1]
+@pytest.mark.parametrize("place", ["", "/en-gb"])
+def test_the_direction_alone_is_the_direction_of_the_position(client, place):
+    """The position is 0 on every article, so neither spelling turns them. A section has a position of its own."""
+    for path, name, turned in (("/articles", "articles", False), ("/sections/9900000/articles", "articles", False),
+                               ("/sections", "sections", True), ("/categories", "categories", False)):
+        for style in ("per_page=100", "page[size]=100"):
+            address = f"{HC}{place}{path}?{style}"
+            usual = idents(client, address, name)
+            assert usual == sorted(usual)
+            for word in ("asc", "desc"):
+                expected = usual[::-1] if turned and word == "desc" else usual
+                assert idents(client, f"{address}&sort_order={word}", name) == expected
+                assert idents(client, f"{address}&sort_by=position&sort_order={word}", name) == expected
+
+
+def test_the_direction_changes_nothing_on_the_one_translation(client):
     for word in ("asc", "desc"):
         assert idents(client, f"{HC}/articles/12000005/translations?sort_order={word}", "translations") == [13000005]
 
