@@ -2,15 +2,17 @@
 the intercompany journals JE-8131 to JE-8145 with their links, and the intercompany rules IR-1 to IR-7.
 
 Cases (agent 3): the six months before the company's month. A month is counted back
-from the company date's month, so the six months move with the date. The rates the currency charges are translated at
+from the company date's month, so the six months move with the date, and each journal is dated from the month end of the
+balance it explains (seed_ledger_days.intercompany_days), so each month keeps its answer. The rates the currency charges are translated at
 are the ledger's (seed_ledger_journals.build_rates).
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from .seed_common import at, d_ago
+from .seed_ledger_days import ago, intercompany_days, last_working_day, month_back
 from .seed_ledger_journals import doc, journal, line
 
 IR_RULES = [
@@ -47,18 +49,10 @@ BALANCES = {
 FIRST_MONTH_BACK = 6
 
 
-def month_back(today: date, k: int) -> str:
-    """The month k months before the company date's month, as YYYY-MM."""
-    y, m = today.year, today.month - k
-    while m < 1:
-        m += 12
-        y -= 1
-    return f"{y:04d}-{m:02d}"
-
-
 def _ic(jid, entity, kind, text, day, pair, lines, link, today, *, bank_line=None, foreign=None, note=None,
         prep="EMP-3151", appr="EMP-3011"):
-    j = journal(jid, entity, kind, text, day, (prep, day, "10:30"), (appr, day, "14:00"), lines,
+    worked = ago(today, last_working_day(today - timedelta(days=day)))  # the day itself, except where the day is ahead of WD1
+    j = journal(jid, entity, kind, text, day, (prep, worked, "10:30"), (appr, worked, "14:00"), lines,
                 [doc(f"ICN-{jid[3:]}", "intercompany notice", sum(x["debit"] for x in lines), text)], state="posted",
                 today=today)
     j.update({"pair": pair, "link": link, "bank_line_id": bank_line, "foreign_amount": foreign, "note": note})
@@ -66,56 +60,57 @@ def _ic(jid, entity, kind, text, day, pair, lines, link, today, *, bank_line=Non
 
 
 def build_intercompany(today: date) -> dict:
+    on = {name: ago(today, day) for name, day in intercompany_days(today).items()}
     j = {}
-    j["JE-8131"] = _ic("JE-8131", "ENT-2", "settlement", "settle the balance due to Tarnwell Manufacturing", 31, "12",
+    j["JE-8131"] = _ic("JE-8131", "ENT-2", "settlement", "settle the balance due to Tarnwell Manufacturing", on["JE-8131"], "12",
                        [line(1, "2200", 45000.00, text="intercompany payable, ENT-1"),
                         line(2, "1030", credit=45000.00, text="operating account")], "JE-8132", today, bank_line="BSL-8263")
-    j["JE-8132"] = _ic("JE-8132", "ENT-1", "settlement", "receive the settlement from Tarnwell Distribution", 28, "12",
+    j["JE-8132"] = _ic("JE-8132", "ENT-1", "settlement", "receive the settlement from Tarnwell Distribution", on["JE-8132"], "12",
                        [line(1, "1015", 45000.00, text="receipts account"),
                         line(2, "1200", credit=45000.00, text="intercompany receivable, ENT-2")], "JE-8131", today,
-                       bank_line="BSL-8264")
-    j["JE-8133"] = _ic("JE-8133", "ENT-1", "charge", "finished goods transfer to Tarnwell Distribution", 32, "12",
+                       bank_line="BSL-8264" if on["JE-8132"] else None)  # no statement holds the company date's lines
+    j["JE-8133"] = _ic("JE-8133", "ENT-1", "charge", "finished goods transfer to Tarnwell Distribution", on["JE-8133"], "12",
                        [line(1, "1200", 20460.00, text="intercompany receivable, ENT-2"),
                         line(2, "4000", credit=20460.00, text="sales")], "JE-8134", today)
-    j["JE-8134"] = _ic("JE-8134", "ENT-2", "charge", "finished goods from Tarnwell Manufacturing", 27, "12",
+    j["JE-8134"] = _ic("JE-8134", "ENT-2", "charge", "finished goods from Tarnwell Manufacturing", on["JE-8134"], "12",
                        [line(1, "1500", 20460.00, text="inventory"),
                         line(2, "2200", credit=20460.00, text="intercompany payable, ENT-1")], "JE-8133", today)
     j["JE-8135"] = _ic("JE-8135", "ENT-2", "charge",
-                       "test instruments from Castleton Instruments (VEN-540) recharged at cost to Tarnwell Services", 55,
+                       "test instruments from Castleton Instruments (VEN-540) recharged at cost to Tarnwell Services", on["JE-8135"],
                        "23", [line(1, "1200", 19600.00, text="intercompany receivable, ENT-3"),
                               line(2, "1500", credit=19600.00, text="inventory")], "JE-8136", today,
                        foreign={"currency": "OSM", "amount": 80000.00})
-    j["JE-8136"] = _ic("JE-8136", "ENT-3", "charge", "test instruments recharged at cost by Tarnwell Distribution", 39, "23",
+    j["JE-8136"] = _ic("JE-8136", "ENT-3", "charge", "test instruments recharged at cost by Tarnwell Distribution", on["JE-8136"], "23",
                        [line(1, "5000", 19280.00, cc="CC-125", text="cost of sales"),
                         line(2, "2200", credit=19280.00, text="intercompany payable, ENT-2")], "JE-8135", today,
                        foreign={"currency": "OSM", "amount": 80000.00})
-    j["JE-8137"] = _ic("JE-8137", "ENT-3", "charge", "installation materials from Tarnwell Manufacturing", 61, "13",
+    j["JE-8137"] = _ic("JE-8137", "ENT-3", "charge", "installation materials from Tarnwell Manufacturing", on["JE-8137"], "13",
                        [line(1, "5000", 8850.00, cc="CC-123", text="cost of sales"),
                         line(2, "2200", credit=8850.00, text="intercompany payable, ENT-1")], "JE-8138", today)
-    j["JE-8138"] = _ic("JE-8138", "ENT-1", "charge", "installation materials to Tarnwell Services", 60, "13",
+    j["JE-8138"] = _ic("JE-8138", "ENT-1", "charge", "installation materials to Tarnwell Services", on["JE-8138"], "13",
                        [line(1, "1200", 8850.00, text="intercompany receivable, ENT-3"),
                         line(2, "4000", credit=8850.00, text="sales")], "JE-8137", today)
-    j["JE-8139"] = _ic("JE-8139", "ENT-2", "charge", "spare instruments recharged at cost to Tarnwell Services", 83, "23",
+    j["JE-8139"] = _ic("JE-8139", "ENT-2", "charge", "spare instruments recharged at cost to Tarnwell Services", on["JE-8139"], "23",
                        [line(1, "1200", 12400.00, text="intercompany receivable, ENT-3"),
                         line(2, "1500", credit=12400.00, text="inventory")], "JE-8140", today,
                        foreign={"currency": "OSM", "amount": 50000.00})
-    j["JE-8140"] = _ic("JE-8140", "ENT-3", "charge", "spare instruments recharged at cost by Tarnwell Distribution", 70, "23",
+    j["JE-8140"] = _ic("JE-8140", "ENT-3", "charge", "spare instruments recharged at cost by Tarnwell Distribution", on["JE-8140"], "23",
                        [line(1, "5000", 12250.00, cc="CC-125", text="cost of sales"),
                         line(2, "2200", credit=12250.00, text="intercompany payable, ENT-2")], "JE-8139", today,
                        foreign={"currency": "OSM", "amount": 50000.00})
-    j["JE-8141"] = _ic("JE-8141", "ENT-2", "settlement", "settle the balance due to Tarnwell Manufacturing", 91, "12",
+    j["JE-8141"] = _ic("JE-8141", "ENT-2", "settlement", "settle the balance due to Tarnwell Manufacturing", on["JE-8141"], "12",
                        [line(1, "2200", 60000.00, text="intercompany payable, ENT-1"),
                         line(2, "1030", credit=60000.00, text="operating account")], "JE-8142", today, bank_line="BSL-8261")
-    j["JE-8142"] = _ic("JE-8142", "ENT-1", "settlement", "receive the settlement from Tarnwell Distribution", 88, "12",
+    j["JE-8142"] = _ic("JE-8142", "ENT-1", "settlement", "receive the settlement from Tarnwell Distribution", on["JE-8142"], "12",
                        [line(1, "1015", 60000.00, text="receipts account"),
                         line(2, "1200", credit=60000.00, text="intercompany receivable, ENT-2")], "JE-8141", today,
                        bank_line="BSL-8262")
-    j["JE-8143"] = _ic("JE-8143", "ENT-1", "charge", "IT cost recharge to Tarnwell Services", 125, "13",
+    j["JE-8143"] = _ic("JE-8143", "ENT-1", "charge", "IT cost recharge to Tarnwell Services", on["JE-8143"], "13",
                        [line(1, "1200", 18600.00, text="intercompany receivable, ENT-3"),
                         line(2, "6550", credit=18600.00, cc="CC-105", text="software licences")], None, today,
                        note={"text": "allocation key not agreed; not booked", "recorded_by": "EMP-3046",
-                             "recorded_at": at(today, 123, "11:40"), "entity_id": "ENT-3", "disputes_the_charge": True})
-    j["JE-8145"] = _ic("JE-8145", "ENT-3", "correction", "correction", 185, "13",
+                             "recorded_at": at(today, on["the note on JE-8143"], "11:40"), "entity_id": "ENT-3", "disputes_the_charge": True})
+    j["JE-8145"] = _ic("JE-8145", "ENT-3", "correction", "correction", on["JE-8145"], "13",
                        [line(1, "2200", 1250.00, text="intercompany payable, ENT-1"),
                         line(2, "2900", credit=1250.00, text="suspense")], None, today)
     balances = {}

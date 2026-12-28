@@ -1,11 +1,14 @@
 """Payroll (HR group 2): every right answer of Payroll Change Review and Variable Pay Check on scenarios/payroll.md proved
 against the service, the rules that must not fire, the reads by quarter, the drafts and the arrival."""
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from conftest import H, TODAY
 
-from company_demo.seed_payroll import build_payroll
+from company_demo.seed import build_all
+from company_demo.seed_payroll import build_payroll, cut_off_passed, payroll_calendar, payroll_changes, payslips
+from company_demo.seed_people_time import pay_records
+from company_demo.systems.payroll import month_paid
 
 
 def get(client, path, status=200):
@@ -216,3 +219,90 @@ def test_a_pay_change_arrives_effective_in_january(client):
     assert ch["effective_date"] == "2027-01-01" and ch["received_at"] > "2026-11-30T08:00"
     a, _ = review(client, "PCH-6170")
     assert a["payroll_month"]["payroll_month"] == "2027-01"
+
+
+# ------------------------------------------------------------------ what is refused, and other company dates
+def draft(rows, proposal, first, second, **more):
+    return {"rows": [{first: n, second: "as the records show", "mark": m} for n, m in rows], "proposal": proposal, **more}
+
+
+def test_a_quarter_or_a_payroll_month_that_cannot_be_read_is_refused(client):
+    for q in ("9999-Q4", "0000-Q1", "202\u00b2-Q1", "1999-Q4", "9999-12-31", "2101-01-01", "1 Jan 99999999999"):
+        for path in ("/payroll/variable-pay/check", "/payroll/variable-pay/checks"):
+            r = client.get(path, headers=H, params={"quarter": q})
+            assert r.status_code == 422 and "cannot be read as a quarter" in r.json()["detail"], (path, q, r.text)
+        body = draft([("VPR-6201", "agrees")], "for the reward manager, every result agrees with the plan", "result",
+                     "what_the_records_show", quarter=q)
+        assert "Nothing was saved" in post(client, "/variable-pay/checks", body, 422)["detail"]
+    for m in ("2026-99", "2026-10-99", "9999-12", "0000-10", "2026-1\u00b2", "December", "Dec 0", "today"):
+        r = client.get("/payroll/payroll-changes", headers=H, params={"payroll_month": m})
+        assert r.status_code == 422 and "cannot be read as a payroll month" in r.json()["detail"], (m, r.text)
+    counts = {get(client, f"/payroll-changes?payroll_month={m}")["count"] for m in ("2026-12", "December 2026", "Dec 2026")}
+    assert len(counts) == 1 and counts != {0}
+
+
+def test_a_draft_needs_its_texts_and_each_row_once(client):
+    for path, first, second, names, mark, proposal in (
+            ("/payroll-changes/PCH-6101/reviews", "rule", "what_the_change_shows", ("PC-1 band", "PC-2 approver"), "met",
+             "for the payroll officer, ready for the payroll"),
+            ("/variable-pay/checks", "result", "what_the_records_show", ("VPR-6201 Aldous", "VPR-6202"), "agrees",
+             "for the reward manager, every result agrees with the plan")):
+        good = [(n, mark) for n in names]
+        for blank in (" ", "\t", "\u00a0", "\u200b", "\u3164", "\u115f", "-"):
+            assert "Nothing was saved" in post(client, path, draft([*good, (blank, mark)], proposal, first, second), 422)["detail"]
+            body = draft(good, proposal, first, second)
+            body["rows"][0][second] = blank
+            assert second in post(client, path, body, 422)["detail"]
+        twice = draft([*good, (names[0].upper() + "  ", mark)], proposal, first, second)
+        assert "two rows are about" in post(client, path, twice, 422)["detail"]
+        assert get(client, path)["count"] == 0
+        # a personal data point has a row of its own beside the row it belongs to
+        body = draft([*good, (names[0], "personal data point")], proposal, first, second, drafted_by="\u3164")
+        assert post(client, path, body)["draft"]["drafted_by"] == "agent"
+
+
+def test_the_payroll_change_cases_keep_their_answers_on_other_company_dates(client, store):
+    """The dates of a change and of the record behind it are counted from the last cut-off passed, so a change received at the
+    cut-off, or after it, stays so."""
+    def answers():
+        out = {}
+        for cid in store.data["py_payroll_changes"]:
+            a = get(client, f"/payroll-changes/{cid}/review")["added_by_the_company"]
+            out[cid] = [a["proposal_the_rules_give"], a.get("back_pay_worked_out"), a.get("back_pay_difference"),
+                        *((m["rule"], m["standing"]) for m in a["rule_measures"])]
+        return out
+
+    pinned = answers()
+    for day in ("2026-12-25", "2027-01-01", "2027-01-10", "2027-02-28", "2027-03-22", "2027-05-20", "2027-08-21", "2028-02-29",
+                "2028-06-21", "2028-11-20", "2028-12-31"):
+        store.settings.company_today = date.fromisoformat(day)
+        store.data = build_all(date.fromisoformat(day))
+        assert answers() == pinned, day
+        assert all(c["received_at"][:10] <= day for c in store.data["py_payroll_changes"].values()), day
+        # exactly at the cut-off until that payroll is paid, then on its pay day for the payroll after it
+        added = get(client, "/payroll-changes/PCH-6101/review")["added_by_the_company"]
+        paid = store.data["py_payroll_calendar"][annual_cut_off(day)]["pay_day"] < day
+        assert ("exactly the" in next(m["sentence"] for m in added["rule_measures"] if m["rule"] == "PC-6")) is not paid, day
+
+
+def annual_cut_off(day):
+    return cut_off_passed(date.fromisoformat(day))[:7]
+
+
+def test_no_change_awaits_a_payroll_already_paid(store):
+    """On every company date of two years: a change still submitted is for a payroll whose pay day has not passed, and no
+    payslip of that month is held."""
+    paid = 0
+    for n in range(760):
+        today = date(2026, 11, 30) + timedelta(days=n)
+        d = {"py_payroll_calendar": payroll_calendar(today), "py_payroll_changes": payroll_changes(today)}
+        slips = {s["period"] for s in payslips(today).values()}
+        for ch in d["py_payroll_changes"].values():
+            if ch["state"] == "submitted":
+                month = month_paid(d, ch["received_at"], ch["effective_date"], ch["payroll_month"])["payroll_month"]
+                assert d["py_payroll_calendar"][month]["pay_day"] >= today.isoformat() and month not in slips, (today, ch["id"])
+        first = d["py_payroll_changes"]["PCH-6101"]
+        assert first["received_at"][:10] <= today.isoformat() and first["effective_date"] == \
+            pay_records(today)["RVW-6101"]["effective_date"], today
+        paid += not first["received_at"].endswith("T18:00")
+    assert 0 < paid < 760

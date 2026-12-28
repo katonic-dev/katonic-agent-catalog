@@ -2,17 +2,20 @@
 company year (counted back from the company's month), and the close rules CK-1 to CK-8.
 
 Cases (agent 4): the company's month (its close window holds the company date) and
-the months one, two, four and five before it; the month three before it is a plain record. The checklist records start
-five months before the company's month. WD-2 is the third last working day of a month, WD0 its last, WD1 to WD5 the first
+the months one, two, four and five before it; the month three before it is a plain record. In the first five working days
+of a month the close of the month before is still open: that month is then the open one, the company's month has no
+checklist yet, and the months two to five before are as on any other day. The checklist records start five months before the
+company's month. WD-2 is the third last working day of a month, WD0 its last, WD1 to WD5 the first
 five working days of the next month; working days leave out Saturdays, Sundays and the holidays of Meridia.
 """
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
-from .seed_common import at, d_ago, is_working_day
-from .seed_ledger_intercompany import month_back
+from .seed_common import d_ago
+from .seed_ledger_days import (last_day, last_working_day, month_back, period_whose_window_holds, window_of, working_day_of,
+                               working_days_back)
 
 CK_RULES = [
     ("CK-1", "A month's close window runs from its WD-2 to WD5 of the next month, the close day. Working days leave out "
@@ -66,53 +69,6 @@ FIRST_MONTH_BACK = 5
 BANK_ACCOUNTS = ("1010", "1015", "1030", "1035", "1040")
 
 
-# ------------------------------------------------------------------ the close calendar
-def _next_month(period: str) -> str:
-    y, m = int(period[:4]), int(period[5:7]) + 1
-    return f"{y + (m > 12):04d}-{(m - 1) % 12 + 1:02d}"
-
-
-def _last_day(period: str) -> date:
-    first_next = date.fromisoformat(_next_month(period) + "-01")
-    return first_next - timedelta(days=1)
-
-
-def working_day_of(period: str, wd: str) -> str:
-    """The date of WD-2, WD-1, WD0 (counted back from the month's last working day) or WD1 to WD5 (the next month's first
-    working days), as YYYY-MM-DD."""
-    k = int(wd[2:])
-    if k <= 0:
-        day = _last_day(period)
-        while not is_working_day(day):
-            day -= timedelta(days=1)
-        while k < 0:
-            day -= timedelta(days=1)
-            if is_working_day(day):
-                k += 1
-        return day.isoformat()
-    day = date.fromisoformat(_next_month(period) + "-01") - timedelta(days=1)
-    while k > 0:
-        day += timedelta(days=1)
-        if is_working_day(day):
-            k -= 1
-    return day.isoformat()
-
-
-def window_of(period: str) -> tuple[str, str]:
-    """The close window of a month: from its WD-2 to the close day, WD5 of the next month."""
-    return working_day_of(period, "WD-2"), working_day_of(period, "WD5")
-
-
-def period_whose_window_holds(today: date) -> str:
-    """The month whose close window holds the day, or the company's month when none does."""
-    this = today.isoformat()[:7]
-    prev = month_back(today, 1)
-    start, end = window_of(prev)
-    if start <= today.isoformat() <= end:
-        return prev
-    return this
-
-
 # ------------------------------------------------------------------ the builder
 def _task(spec, owner, state="open", done_by=None, done_at=None, evidence=None, records=None) -> dict:
     tid, title, usual, wd, deps = spec
@@ -131,13 +87,14 @@ def _evidence_for(tid: str, period: str, label: str) -> list[dict]:
                  "text": f"the intercompany reconciliation for {label}"}]
     if tid == "CL-20":
         return [{"kind": "lock date", "text": "the month lock date set to the month's last day",
-                 "date": _last_day(period).isoformat()}]
+                 "date": last_day(period).isoformat()}]
     return [{"kind": "document", "text": f"{TASKS[TASK_IDS.index(tid)][1].split(':')[0].lower()}, {label}"}]
 
 
-def _closed_month(today: date, period: str, label: str, overrides: dict) -> dict:
+def _closed_month(period: str, overrides: dict) -> dict:
     """Every task done with evidence on its due date at 11:00, CL-19 at 15:00 and CL-20 at 17:00 on the close day, unless
-    an override gives (who, days ago, time)."""
+    an override gives (who, working day, time)."""
+    label = label_of(period)
     tasks = []
     for spec in TASKS:
         tid, _, usual, wd, _ = spec
@@ -146,10 +103,10 @@ def _closed_month(today: date, period: str, label: str, overrides: dict) -> dict
         who, done_at = usual, f"{due}T{default_time}"
         if tid in overrides:
             who, day, clock = overrides[tid]
-            done_at = at(today, day, clock)
+            done_at = f"{working_day_of(period, day)}T{clock}"
         tasks.append(_task(spec, usual, "done", who, done_at, _evidence_for(tid, period, label)))
     cl20 = tasks[-1]
-    return {"tasks": tasks, "lock_date_set": {"date": _last_day(period).isoformat(), "set_at": cl20["done_at"],
+    return {"tasks": tasks, "lock_date_set": {"date": last_day(period).isoformat(), "set_at": cl20["done_at"],
                                               "set_by": cl20["done_by"]}}
 
 
@@ -161,21 +118,23 @@ def label_of(period: str) -> str:
 
 def build_close(today: date) -> dict:
     out = {}
-    # the company's month (November on the pinned date): open, run on the company date
-    period = month_back(today, 0)
+    # the month whose close is open (November on the pinned date): run on the company date
+    period = open_month = period_whose_window_holds(today)
     label = label_of(period)
+    invoiced = min(working_day_of(period, "WD0"), last_working_day(today).isoformat())
+    listed = min(working_day_of(period, "WD-1"), working_days_back(today, 1).isoformat())
     tasks = []
     for spec in TASKS:
         tid, _, usual, _, _ = spec
         if tid == "CL-2":
-            tasks.append(_task(spec, usual, "done", "EMP-3012", at(today, 0, "07:50"),
+            tasks.append(_task(spec, usual, "done", "EMP-3012", f"{invoiced}T07:50",
                                [{"kind": "document", "text": f"the list of {label.split()[0]} customer invoices"}]))
         elif tid == "CL-12":
-            tasks.append(_task(spec, usual, "done", "EMP-3151", at(today, 3, "15:40"),
+            tasks.append(_task(spec, usual, "done", "EMP-3151", f"{listed}T15:40",
                                [{"kind": "document", "text": f"the {label.split()[0]} intercompany charge list, each charge "
                                                              "with its two linked journals"}]))
         elif tid == "CL-8":
-            tasks.append(_task(spec, usual, "done", "EMP-3008", at(today, 3, "17:20"), []))
+            tasks.append(_task(spec, usual, "done", "EMP-3008", f"{listed}T17:20", []))
         elif tid == "CL-11":
             tasks.append(_task(spec, None))
         elif tid == "CL-5":
@@ -184,19 +143,21 @@ def build_close(today: date) -> dict:
             tasks.append(_task(spec, usual))
     out[period] = {"tasks": tasks, "lock_date_set": None}
     # one month back (October): CL-15 rests on a reconciliation that does not tie
-    out[month_back(today, 1)] = _closed_month(today, month_back(today, 1), label_of(month_back(today, 1)), {
-        "CL-15": ("EMP-3151", 26, "16:00"), "CL-19": ("EMP-3002", 24, "16:10"), "CL-20": ("EMP-3002", 24, "17:40")})
+    if month_back(today, 1) != open_month:
+        out[month_back(today, 1)] = _closed_month(month_back(today, 1), {
+            "CL-15": ("EMP-3151", "WD3", "16:00"), "CL-19": ("EMP-3002", "WD5", "16:10"),
+            "CL-20": ("EMP-3002", "WD5", "17:40")})
     # two months back (September): the lock date set before CL-18 and CL-19 were done
-    out[month_back(today, 2)] = _closed_month(today, month_back(today, 2), label_of(month_back(today, 2)), {
-        "CL-18": ("EMP-3013", 55, "15:30"), "CL-19": ("EMP-3002", 54, "11:00"), "CL-20": ("EMP-3002", 55, "12:00")})
+    out[month_back(today, 2)] = _closed_month(month_back(today, 2), {
+        "CL-18": ("EMP-3013", "WD4", "15:30"), "CL-19": ("EMP-3002", "WD5", "11:00"), "CL-20": ("EMP-3002", "WD4", "12:00")})
     # three months back (August), plain: CL-20 set last on the close day
-    out[month_back(today, 3)] = _closed_month(today, month_back(today, 3), label_of(month_back(today, 3)), {})
+    out[month_back(today, 3)] = _closed_month(month_back(today, 3), {})
     # four months back (July): CL-15 rests on a reconciliation whose rules are silent
-    out[month_back(today, 4)] = _closed_month(today, month_back(today, 4), label_of(month_back(today, 4)), {
-        "CL-15": ("EMP-3151", 117, "15:00"), "CL-19": ("EMP-3002", 115, "14:20"), "CL-20": ("EMP-3002", 115, "16:00")})
+    out[month_back(today, 4)] = _closed_month(month_back(today, 4), {
+        "CL-15": ("EMP-3151", "WD3", "15:00"), "CL-19": ("EMP-3002", "WD5", "14:20"), "CL-20": ("EMP-3002", "WD5", "16:00")})
     # five months back (June): every task done, the lock date set last on the close day
-    out[month_back(today, 5)] = _closed_month(today, month_back(today, 5), label_of(month_back(today, 5)), {
-        "CL-19": ("EMP-3002", 146, "15:45"), "CL-20": ("EMP-3002", 146, "17:10")})
+    out[month_back(today, 5)] = _closed_month(month_back(today, 5), {
+        "CL-19": ("EMP-3002", "WD5", "15:45"), "CL-20": ("EMP-3002", "WD5", "17:10")})
     checklists = {}
     for period, rec in out.items():
         start, end = window_of(period)

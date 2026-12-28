@@ -15,7 +15,7 @@ saved as a draft. Nothing here posts, corrects or approves a journal.
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import Path, Query
 from pydantic import Field, field_validator
@@ -25,8 +25,8 @@ from ..seed_common import is_working_day
 from ..seed_ledger_journals import AUTOMATIC_ONLY, GL_RULES, TAX_ACCOUNTS
 from ..seed_registry import approver_limit, covers, employee_of, named
 from . import ledger_accruals, ledger_assets, ledger_bank, ledger_cash, ledger_close, ledger_intercompany, ledger_policy
-from .ledger_shared import (amt, c, clean_proposal, found, join, long_date, long_time, looked_for, masked, measure, money,
-                            money_c, plural, read_date)
+from .ledger_shared import (Author, NeededText, amt, c, clean_proposal, found, join, long_date, long_time, looked_for, masked,
+                            measure, money, money_c, once, plural, read_date)
 from .payables_shared import received_only, standings_sentence
 
 KEY = "ledger"
@@ -51,10 +51,10 @@ DAY_START, DAY_END = "07:00", "19:00"
 
 
 class ReviewRow(ForgivingModel):
-    check: str = Field(..., min_length=1, description=(
+    check: NeededText = Field(..., min_length=1, description=(
         "The check the row is about: balance, preparer and approver, approver's limit, period, restricted accounts, "
         "supporting document, reversal, round amounts, working hours. Never a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with the amounts, dates and times as the system gave them. Where nothing was "
         "found, say so in plain words."))
     rule: str = Field("-", description="The ledger rule, GL-1 to GL-9. A hyphen when there is none.")
@@ -68,7 +68,7 @@ class ReviewRow(ForgivingModel):
 
 
 class JournalReview(ForgivingModel):
-    rows: list[ReviewRow] = Field(..., min_length=1, description=(
+    rows: Annotated[list[ReviewRow], once("check")] = Field(..., min_length=1, description=(
         "One row for each check, in this order: balance, preparer and approver, approver's limit, period, restricted "
         "accounts, supporting document, reversal, round amounts, working hours."))
     proposal: PROPOSAL = Field(..., description=(
@@ -77,7 +77,7 @@ class JournalReview(ForgivingModel):
         "the finance controller, flags to weigh; for the finance controller, ready to post. Send the words without the word "
         "Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the finance controller. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -423,7 +423,8 @@ def build(ctx: Ctx):
          "the records disagree; for the finance controller, the rules do not cover it) and an optional summary. This is a "
          "draft: stored with who wrote it, a time and a version number, with earlier versions kept. It posts nothing, "
          "corrects nothing and changes no state. Refused with 422, and nothing saved, when a mark or the proposal is not one "
-         "of the words above or no row is sent. An id the ledger does not hold answers 404 and nothing is saved.")
+         "of the words above, no row is "
+         "sent, two rows bear the same name, or a needed text is blank. An id the ledger does not hold answers 404 and nothing is saved.")
     def save_journal_review(body: JournalReview, journal_id: str = je_p):
         j = journal_or_404(journal_id)
         v = st.add_draft(j, "review_drafts", {"journal_id": j["id"], "rows": [r.model_dump() for r in body.rows],
