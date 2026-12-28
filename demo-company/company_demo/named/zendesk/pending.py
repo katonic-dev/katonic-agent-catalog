@@ -9,10 +9,7 @@ from __future__ import annotations
 
 from ..routes import RouteError, call_of_tool, fault_of
 
-STAGE_B1 = (  # trail.py, desk.py
-    "ListAuditsForTicket", "ShowTicketAudit", "ShowTicketMetricsByTicket", "ListTicketAudits", "ListTicketMetrics",
-    "ShowTicketMetrics", "ListViews", "ShowView", "ListTicketsFromView", "ListMacros", "ListSLAPolicies", "ShowSLAPolicy",
-    "ListQueues", "ListRequests", "ShowRequest", "ListSatisfactionRatings")
+STAGE_B1 = ()  # built: trail.py, desk.py
 STAGE_B2 = (  # helpcentre.py, channels.py
     "ListArticles", "ListArticlesByLocale", "ShowArticle", "ShowArticleByLocale", "ListSections", "ListSectionsByLocale",
     "ShowSection", "ShowSectionByLocale", "ListCategories", "ListCategoriesByLocale", "ShowCategory",

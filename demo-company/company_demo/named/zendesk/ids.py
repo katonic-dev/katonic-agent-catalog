@@ -9,7 +9,7 @@ part's place in the record's OWN list, which only grows at its end. So an id sur
     organization          CUS-601    3000601
     group                 TEAM-1     4000001
     ticket field          101        5000101
-    view                  1          6000001
+    view                  1          6000001          the view of a team has 10 and the number of the team
     SLA policy                       7000001
     ticket metric         TKT-4101   8004101
     section               TP-3       9000003           the door's own section is 9900000
@@ -168,6 +168,11 @@ def option_place(given) -> tuple[int, int] | None:
 
 def view_id(number: int) -> int:
     return VIEWS * BLOCK + number
+
+
+def team_view_number(key: str) -> int:
+    """The number of the view that holds the tickets of the team with this key: 10 and the number of the team."""
+    return 10 + _number(key, "TEAM")
 
 
 def view_number(given) -> int | None:

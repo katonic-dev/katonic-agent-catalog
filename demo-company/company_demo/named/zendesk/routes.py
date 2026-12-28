@@ -3,11 +3,11 @@ file of their subject, the order and the page from paging.py, every refusal from
 
 from __future__ import annotations
 
-from . import ids, pending, people
+from . import desk, ids, pending, people, trail
 from .fields import FIELDS, field_of, ticket_field
-from .paging import page_of, sorted_as_asked, text_key
-from .shared import acting, not_found
-from .tickets import columns, comment, comments, side_data, side_data_of_comments, ticket, tickets
+from .paging import page_of, sorted_as_asked, text_key, whole_list
+from .shared import acting, administrator, not_found, when
+from .tickets import audits, columns, comment, comments, side_data, side_data_of_comments, ticket, tickets
 
 
 def _asked(call) -> list:
@@ -121,10 +121,129 @@ def show_group(call):
     return {"group": people.group(call, key), **people.side_data_of_groups(call, [key], _asked(call))}
 
 
+# ------------------------------------------------------------------ the trail of a ticket: audits and metrics
+def list_audits_for_ticket(call):
+    record, wanted = _of_a_ticket(call), set(call.query.get("filter_events") or [])
+    rows = [held for held in audits(record) if not wanted or wanted & trail.event_types(held)]
+    rows = sorted_as_asked(call, rows, {"created_at": lambda held: when(held.at)}, lambda held: held.id, alone="created_at")
+    return page_of(call, rows, "audits", lambda held: trail.audit(call, record, held),
+                   lambda shown: trail.side_data_of_audits(call, [(record, held) for held in shown], _asked(call)))
+
+
+def show_ticket_audit(call):
+    record, ident = _of_a_ticket(call), call.path["ticket_audit_id"]
+    held = next((held for held in audits(record) if held.id == ident), None)
+    if held is None:
+        raise not_found(call, f"There is no audit with the id {ident} on the ticket {call.path['ticket_id']}.")
+    return {"audit": trail.audit(call, record, held)}
+
+
+def list_ticket_audits(call):
+    """The audits of all tickets, the oldest first. It has paging by cursor only, and a layout of its own."""
+    administrator(call)
+    rows = sorted(((record, held) for record in tickets(call.store) for held in audits(record)),
+                  key=lambda row: (when(row[1].at), row[1].id))
+    return page_of(call, rows, "audits", lambda row: trail.audit(call, *row))
+
+
+def show_ticket_metrics_by_ticket(call):
+    return {"ticket_metric": trail.metric(call, _of_a_ticket(call)["id"])}
+
+
+def list_ticket_metrics(call):
+    """The newest ticket comes first."""
+    by = {name: column for name, column in columns(call.store).items() if name in ("id", "created_at", "updated_at")}
+    newest = sorted(tickets(call.store), key=lambda record: (by["created_at"](record), by["id"](record)), reverse=True)
+    return page_of(call, sorted_as_asked(call, newest, by, by["id"]), "ticket_metrics",
+                   lambda record: trail.metric(call, record["id"]))
+
+
+def show_ticket_metrics(call):
+    key = ids.metric_key(call.store, call.path["ticket_metric_id"])
+    if key is None:
+        raise not_found(call, f"There is no ticket metric with the id {call.path['ticket_metric_id']}.")
+    return {"ticket_metric": trail.metric(call, key)}
+
+
+# ------------------------------------------------------------------ the lists of the desk
+def _view(call):
+    held = desk.view_of(call.store, call.path["view_id"])
+    if held is None:
+        raise not_found(call, f"There is no view with the id {call.path['view_id']}.")
+    return held
+
+
+def list_views(call):
+    """Every view is active and open to everyone, so none is personal, inactive or of one group."""
+    query, rows = call.query, desk.views(call.store)
+    if query.get("access") == "personal" or query.get("active") is False or "group_id" in query:
+        rows = []
+    by = {"position": lambda held: held.number, "title": lambda held: text_key(held.title), "created_at": lambda held: None,
+          "updated_at": lambda held: None}
+    rows = sorted_as_asked(call, rows, {**by, "alphabetical": by["title"]}, by["position"], falls=("created_at", "updated_at"))
+    return page_of(call, rows, "views", lambda held: desk.view(call, held))
+
+
+def show_view(call):
+    return {"view": desk.view(call, _view(call))}
+
+
+def list_tickets_from_view(call):
+    """Without sort_by the order is the view's own, by id, whatever sort_order says. A column sorts downwards."""
+    by = desk.view_columns(call.store)
+    rows = sorted_as_asked(call, desk.tickets_of(call.store, _view(call)), by, by["nice_id"], falls=by, turns=False)
+    return page_of(call, rows, "tickets", lambda record: ticket(call, record["id"]))
+
+
+def list_macros(call):
+    if call.query.get("access") == "agents":
+        administrator(call)
+    return desk.nothing(call, "macros")
+
+
+def list_sla_policies(call):
+    administrator(call)
+    return whole_list("sla_policies", [desk.sla_policy(call)])
+
+
+def show_sla_policy(call):
+    administrator(call)
+    if call.path["sla_policy_id"] != ids.SLA_POLICY:
+        raise not_found(call, f"There is no SLA policy with the id {call.path['sla_policy_id']}.")
+    return {"sla_policy": desk.sla_policy(call)}
+
+
+def list_queues(call):
+    """No paging field stands here: the reference prints none."""
+    administrator(call)
+    return {"queues": []}
+
+
+def list_requests(call):
+    """The product shows a caller the requests he made himself. The door acts as an employee, who made none."""
+    return desk.nothing(call, "requests", _asked(call))
+
+
+def show_request(call):
+    raise not_found(call, "The door acts as an employee, who made no request.")
+
+
+def list_satisfaction_ratings(call):
+    administrator(call)
+    return desk.nothing(call, "satisfaction_ratings")
+
+
 ROUTES = {
     **pending.ROUTES,
     "ListTickets": list_tickets, "ShowTicket": show_ticket, "ListTicketComments": list_ticket_comments,
     "ListTicketFields": list_ticket_fields, "ShowTicketField": show_ticket_field,
     "ListUsers": list_users, "ShowUser": show_user, "ShowCurrentUser": show_current_user,
     "ListOrganizations": list_organizations, "ShowOrganization": show_organization,
-    "ListGroups": list_groups, "ShowGroupById": show_group}
+    "ListGroups": list_groups, "ShowGroupById": show_group,
+    "ListAuditsForTicket": list_audits_for_ticket, "ShowTicketAudit": show_ticket_audit,
+    "ListTicketAudits": list_ticket_audits, "ShowTicketMetricsByTicket": show_ticket_metrics_by_ticket,
+    "ListTicketMetrics": list_ticket_metrics, "ShowTicketMetrics": show_ticket_metrics,
+    "ListViews": list_views, "ShowView": show_view, "ListTicketsFromView": list_tickets_from_view,
+    "ListMacros": list_macros, "ListSLAPolicies": list_sla_policies, "ShowSLAPolicy": show_sla_policy,
+    "ListQueues": list_queues, "ListRequests": list_requests, "ShowRequest": show_request,
+    "ListSatisfactionRatings": list_satisfaction_ratings}

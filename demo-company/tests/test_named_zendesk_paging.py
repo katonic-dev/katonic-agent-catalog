@@ -1,4 +1,4 @@
-"""The paging of the Zendesk door on the six lists that stand: both styles walked forth and back, and what is refused."""
+"""The paging of the Zendesk door on the lists of tickets, their trail, people and views: both styles walked forth and back, and what is refused."""
 
 import base64
 from urllib.parse import parse_qsl, urlsplit
@@ -13,7 +13,9 @@ from conftest import H, create_app, make_env
 from named_zendesk_second import AGENT, HOST, REST, get, last, tool
 
 LISTS = {"/tickets": ("tickets", 44), "/tickets/4153/comments": ("comments", 4), "/users": ("users", 50),
-         "/organizations": ("organizations", 25), "/groups": ("groups", 5), "/ticket_fields": ("ticket_fields", 18)}
+         "/organizations": ("organizations", 25), "/groups": ("groups", 5), "/ticket_fields": ("ticket_fields", 18),
+         "/tickets/4157/audits": ("audits", 5), "/ticket_metrics": ("ticket_metrics", 44), "/views": ("views", 8),
+         "/views/6000011/tickets": ("tickets", 13)}
 NUMBERED = [path for path in LISTS if path != "/ticket_fields"]
 
 
