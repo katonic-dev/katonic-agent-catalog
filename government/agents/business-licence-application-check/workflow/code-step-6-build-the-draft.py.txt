@@ -28,6 +28,7 @@ END_MARKS = " .,;:!?\"'“”‘’"
 FILE_KEYS = ("id", "status", "submitted_written_out", "business_id", "business_name", "applicant_resident_id",
              "applicant_name", "licence_kind", "activity", "premises_id", "premises_address", "premises_described",
              "floor_area_sqm", "fee_paid_usd", "documents")
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -57,7 +58,10 @@ def _bare(text):
 def _in(quote, text):
     """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
     bare = _bare(quote)
-    return bool(bare) and bare in _plain(text)
+    held = _plain(text)
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == _bare(held)
 
 
 def read_date(text):

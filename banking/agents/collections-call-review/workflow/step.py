@@ -220,10 +220,16 @@ def checked_reads(call, rules, calls, promises, figures, asked_for=""):
             "other_on": any(t["speaker"] == "Other person" for t in turns)}
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def _is_in(words, texts):
     """Words are in a text when it holds them letter for letter, their end marks stripped."""
     bare = _plain(words).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def _with_days(texts):

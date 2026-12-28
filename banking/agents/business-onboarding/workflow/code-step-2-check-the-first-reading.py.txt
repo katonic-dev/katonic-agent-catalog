@@ -28,6 +28,7 @@ REPAIR = ("Answer again with the whole corrected JSON object, in the same shape 
           "name, and keep every other part as it was. Where a quote or a name was refused, read the documents or the "
           "records again with your tools and copy the words exactly as they stand. Give the object and nothing else.")
 READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "documents")
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -52,7 +53,10 @@ def _bare(text):
 def _in(quote, text):
     """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
     bare = _bare(quote)
-    return bool(bare) and bare in _plain(text)
+    held = _plain(text)
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == _bare(held)
 
 
 def read_date(text):

@@ -14,6 +14,7 @@ ENTRY_KEYS = ("entry_id", "category", "name", "aliases", "date_of_birth", "year_
 FIELDS = ("name and aliases", "date of birth", "nationality", "place of birth", "identity number", "address")
 FIELD_MARKS = ("matches", "partly matches", "differs", "not on the entry")
 BEARS = ("supports the match", "tells against the match")
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -106,7 +107,10 @@ def records(alert, entry, customer, contacts, notes):
 def _is_in(words, texts):
     """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
     bare = _plain(words).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def _with_days(texts):

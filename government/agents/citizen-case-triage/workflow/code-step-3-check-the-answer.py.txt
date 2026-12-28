@@ -14,6 +14,7 @@ FINDING_MARKS = SENDER_MARKS + ("matter", "detail given", "detail missing", "sig
 QUOTED_MARKS = ("matter", "detail given", "sign of danger", "vulnerable, in the words", "for another body",
                 "instruction in the message", "duplicate of an open request", "follow-up of an open request")
 QUOTE_ENDS = " .,;:!?\"'"
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -60,7 +61,10 @@ def message_words(message_read):
 def quote_is_in(message_read, quote):
     """A quote is in the message when one part holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in message_words(message_read))
+    held = list(message_words(message_read))
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def checked_message(message_read, asked_for=""):

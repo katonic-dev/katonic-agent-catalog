@@ -24,6 +24,7 @@ DECIDES = {OUT_OF_TIME: "The appeals officer decides whether to consider an appe
            UPHOLD: "The appeals officer decides whether to uphold the notice."}
 DIFFER = "The reading and the sum differ."
 QUOTE_ENDS = " .,;:!?\"'"
+QUOTE_LEAST = 4         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -98,7 +99,10 @@ def words_of(item, part=""):
 def quote_in(item, quote, part=""):
     """A quote is in a record when one of its fields holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in field for field in words_of(item, part))
+    held = list(words_of(item, part))
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def whole_sentence(text, quote):

@@ -45,6 +45,7 @@ LEFT_OUT = ("added_by_the_company", "drafts_on_file", "demo_data")
 DECIDES = "財務專員決定是否通過報銷。"
 HEAD_DECIDES = "財務部經理決定如何核對重複的發票號碼；財務專員決定是否通過報銷。"
 LOOKS_FIRST = "財務專員先看文字中需關注的發現，再決定是否通過報銷。"
+QUOTE_LEAST = 4         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -293,7 +294,10 @@ def _sentence_faults(where, said, texts, r, held):
 def _is_in(words, texts):
     """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
     bare = _plain(words).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def read_answer(text):

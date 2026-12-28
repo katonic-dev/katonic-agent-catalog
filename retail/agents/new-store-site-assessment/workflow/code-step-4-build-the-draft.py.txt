@@ -22,6 +22,7 @@ SITE_HEAD = ("| # | Site | Standing | Score | What the rules measure | Strength 
              "|---|---|---|---|---|---|---|")
 FINDING_HEAD = "| # | Site | Rule | Mark | Words quoted | Finding |\n|---|---|---|---|---|---|"
 NO_FINDING = "Findings of the reading: none. The documents add nothing to what the records hold."
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -103,7 +104,10 @@ def _texts(doc):
 def _is_in(words, texts):
     """Words are in a document when one of its texts holds them letter for letter, their end marks stripped."""
     bare = _bare(words)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == _bare(t) for t in held)
 
 
 def read_answer(text):

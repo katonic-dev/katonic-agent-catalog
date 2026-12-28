@@ -315,9 +315,15 @@ def rule_texts(files):
     return {r["id"]: [_plain(r["text"]), _plain(r["title"])] for r in _loaded(files)["rules"]}
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def _quoted(quote, texts):
     bare = _bare(quote)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == _bare(t) for t in held)
 
 
 def _figures(text):

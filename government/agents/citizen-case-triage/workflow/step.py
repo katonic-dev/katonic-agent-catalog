@@ -118,10 +118,16 @@ def message_words(message_read):
     return [_plain(x) for x in parts if x]
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def quote_is_in(message_read, quote):
     """A quote is in the message when one part holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in message_words(message_read))
+    held = list(message_words(message_read))
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def checked_message(message_read, asked_for=""):

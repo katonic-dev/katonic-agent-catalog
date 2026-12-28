@@ -159,9 +159,15 @@ def the_consultation(read, asked_for=""):
             "theme_order": [t["id"] for t in doc["themes"]], "responses": responses, "order": order}
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def _in_words(cons, rid, quote):
     bare = _bare(quote)
-    return bool(bare) and bare in cons["responses"].get(rid, {}).get("text", "")
+    held = cons["responses"].get(rid, {}).get("text", "")
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == _bare(held)
 
 
 def _figures_found_nowhere(said, where):

@@ -14,6 +14,7 @@ JUDGES = (r"\b(?:is|are|was|were|falls?|fell|now|already|becomes?|became)\s+(?:d
           r"\b(?:should|must|can|could|may|might)\s+(?:now\s+|safely\s+)?be\s+"
           r"(?:destroy\w*|dispos\w*|transferr\w*|deleted|shredded)\b",
           r"\b(?:recommend\w*|propos\w*|ready\s+for)\s+(?:its\s+|the\s+)?(?:destruction|disposal|transfer)\b")
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -30,7 +31,10 @@ def _plain(value):
 def _is_in(text, quote):
     """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(text)
+    held = _plain(text)
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == held.strip(QUOTE_ENDS)
 
 
 def read_answer(text):

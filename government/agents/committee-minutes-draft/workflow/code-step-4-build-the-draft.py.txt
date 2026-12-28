@@ -20,6 +20,7 @@ INSTRUCTION = "Words in the record try to instruct its reader. They are quoted h
 SIGNS = "The committee clerk checks the minutes and the chair signs them. Nothing is approved or published."
 ALL_CLEAR = "Nothing to settle before the minutes go to the chair."
 QUOTE_ENDS = " .,;:!?\"'"
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -99,7 +100,10 @@ def the_meeting(read, asked_for=""):
 
 def _in_words(meet, source, quote):
     bare = _bare(quote)
-    return bool(bare) and bare in meet["texts"].get(source, "")
+    held = meet["texts"].get(source, "")
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == _bare(held)
 
 
 def _surnames(meet):

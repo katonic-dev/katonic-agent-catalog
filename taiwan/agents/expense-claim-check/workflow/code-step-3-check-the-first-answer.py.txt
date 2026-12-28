@@ -36,6 +36,7 @@ REPAIR = ("請重新給出完整的、改正後的 JSON 物件，結構與之前
           "請為該行增加一項判斷。行號被退回的，請只寫一個行號的數字，例如 1；發現涉及兩行的，請寫成兩條；發現與任何一行都無關的，請寫「無」。"
           "所選類別與申報類別不同、或系統列出的可能不一致之處未標出的，請把該行標為需關注。"
           "數字、編號或表示決定、建議的用語被退回的，請從你的說明中刪去。只給出該物件，不要寫其他內容。")
+QUOTE_LEAST = 4         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -275,7 +276,10 @@ def _sentence_faults(where, said, texts, r, held):
 def _is_in(words, texts):
     """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
     bare = _plain(words).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def read_answer(text):

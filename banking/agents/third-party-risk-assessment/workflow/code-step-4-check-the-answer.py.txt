@@ -18,6 +18,7 @@ NUMBER = r"\d+(?:,\d{3})*(?:\.\d+)?"
 LIMITS = {"2.4": ("hours", 24, "at most"), "2.5": ("days", 30, "at most"), "3.2": ("days", 30, "at least"),
           "3.3": ("days", 60, "at most"), "4.2": ("hours", 4, "at most"), "5.4": ("USD", 5000000, "at least")}
 UNITS = {"hours": r"\b(\d+(?:\.\d+)?) hours?\b", "days": r"\b(\d+) days?\b", "USD": r"\bUSD ([\d,]+(?:\.\d+)?)\b"}
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -97,7 +98,10 @@ def _texts(doc):
 def _is_in(words, texts):
     """Words are in a document when one of its texts holds them letter for letter, their end marks stripped."""
     bare = _bare(words)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == _bare(t) for t in held)
 
 
 def read_answer(text):

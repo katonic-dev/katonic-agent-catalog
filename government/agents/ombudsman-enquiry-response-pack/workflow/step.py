@@ -180,10 +180,16 @@ def doc_words(doc):
     return [_plain(x) for x in [doc.get("title")] + list(doc.get("paragraphs") or []) if x]
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def quote_in(places, quote):
     """A quote is in a document when its title or one paragraph holds it letter for letter, its end marks stripped."""
     bare = _bare(quote)
-    return bool(bare) and any(bare in p for p in places)
+    held = list(places)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == _bare(t) for t in held)
 
 
 def numbered_points(enquiry):

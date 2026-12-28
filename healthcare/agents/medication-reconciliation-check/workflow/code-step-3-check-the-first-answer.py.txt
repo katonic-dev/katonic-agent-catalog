@@ -33,6 +33,7 @@ REPAIR = ("Answer again with the whole corrected JSON object, in the same shape 
           "finding, add a finding that quotes it. Where a medicine the system lists is raised by no finding marked to look "
           "at, add one or mark the finding that speaks of it to look at. Where a figure, a tag or a word of decision or "
           "advice was refused, take it out of your sentence. Give the object and nothing else.")
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -250,7 +251,10 @@ def _sentence_faults(where, said, texts, r, held):
 def _is_in(words, texts):
     """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
     bare = _plain(words).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def _names_word(name, text):

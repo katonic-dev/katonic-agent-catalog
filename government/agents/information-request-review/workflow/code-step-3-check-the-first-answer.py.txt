@@ -15,6 +15,7 @@ NOTHING = "Nothing was saved."
 QUOTE_ENDS = " .,;:!?\"'"
 NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
 REFUSED = "Your first answer to this task was refused for these faults:"
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 AGAIN = ("Do the task again from the start: read the request and the records with your tools, and answer with the whole "
          "JSON object, this time without those faults. Copy each quote exactly as the record writes it, from its title "
          "or one paragraph. Give the object and nothing else.")
@@ -75,7 +76,10 @@ def record_words(record):
 def quote_is_in(record, quote):
     """A quote is in a record when its title or one paragraph holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in record_words(record))
+    held = list(record_words(record))
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def dates_in(text):
