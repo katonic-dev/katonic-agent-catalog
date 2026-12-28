@@ -18,8 +18,9 @@ def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The internal audit system of the simulated company. It holds the audit universe, each auditable area "
         "with its owner, and beside it the records each agent reads, under added_by_the_company with every "
-        "rule measured. The saves are drafts for a named person: nothing here issues a report, sets a sample, "
-        "signs off a workpaper, closes a finding or changes a record."))
+        "rule measured. The saves are drafts for a named person. A finding is closed and a workpaper signed off "
+        "only by an operation marked (change), in the name of a member of staff: get_audit_authority_rules says "
+        "who decides. No operation issues a report or sets a sample."))
     st = ctx.store
 
     def d() -> dict:

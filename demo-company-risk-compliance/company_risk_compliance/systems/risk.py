@@ -18,8 +18,9 @@ def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The risk system of the simulated company. It holds the risk units, each with its department and its "
         "head, and beside them the records each agent reads, under added_by_the_company with every rule "
-        "measured. The saves are drafts for a named person: nothing here rates a risk, decides whether to "
-        "notify a regulator, sends a notification or changes a record."))
+        "measured. The saves are drafts for a named person. A regulator notification is decided and the ratings of "
+        "a self-assessment set only by an operation marked (change), in the name of a member of staff: "
+        "get_risk_authority_rules says who decides. No operation sends a notification to a regulator."))
     st = ctx.store
 
     def d() -> dict:

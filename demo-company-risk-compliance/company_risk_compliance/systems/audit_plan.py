@@ -65,7 +65,8 @@ def install(app, ctx: Ctx):
         risks = {k["risk_id"] for k in d()["au_area_risks"].values() if k["area_id"] == area_id}
         events = sorted((i for i in d()["rk_incidents"].values() if i["risk_id"] in risks and i["logged_on"] > since),
                         key=lambda i: i["logged_on"])
-        found = sorted((f for f in d()["au_findings"].values() if f["area_id"] == area_id), key=lambda f: f["id"])
+        found = sorted((f for f in d()["au_findings"].values()
+                        if f["area_id"] == area_id and not f.get("closed_on")), key=lambda f: f["id"])
         text = head + cycle
         if events:
             text += " Incidents since the last audit: " + "; ".join(

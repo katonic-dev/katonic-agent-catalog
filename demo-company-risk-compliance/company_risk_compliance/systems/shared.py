@@ -45,6 +45,11 @@ def visible(text) -> bool:
     return any(unicodedata.category(c)[0] in "LNPS" and c not in "\u115f\u1160\u2800\u3164\uffa0" for c in str(text))
 
 
+def is_blank(text) -> bool:
+    """Whether a text shows no character."""
+    return not visible(text)
+
+
 HALF_A_PAIR = re.compile("[\ud800-\udfff]")  # a character outside the basic plane sent as its two halves is read as one
 
 

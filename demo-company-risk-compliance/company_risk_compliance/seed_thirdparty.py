@@ -18,6 +18,8 @@ ROWS = [
     ("RXV-4", "Brindlecombe Haulage", "tier 2", "EMP-3036", "48213307"),
     ("RXV-5", "Ostrey Office Cleaning", "tier 3", "EMP-3301", "17760931"),
     ("RXV-6", "Quarrel Bay Galvanising", "tier 2", "EMP-3300", "29934518"),
+    ("RXV-7", "Oxmere Lift Servicing", "tier 2", "EMP-3050", "55120384"),
+    ("RXV-8", "Thornwick Field Systems", "tier 1", "EMP-3050", "61947720"),
 ]
 
 

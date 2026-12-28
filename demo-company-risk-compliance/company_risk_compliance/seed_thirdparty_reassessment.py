@@ -1,6 +1,6 @@
 """Seed of the reassessment part of the third-party risk system: the reassessment rules RX-RD-1 to RX-RD-4, the last
 assessment of each third party, the third-party incidents, the contract changes, and the due lists of each relationship
-owner RXDL-7101 to RXDL-7105.
+owner RXDL-7101 to RXDL-7106.
 
 Each third party is reassessed on a cycle set by its tier, and sooner where a serious incident or a change of scope to
 its contract comes after its last assessment. The third-party risk analyst sends each relationship owner a list of the
@@ -31,7 +31,7 @@ RULES = [
 
 # assessment, third party, last assessed (days before the company date) or None
 ASSESSMENTS = [("RXAS-1", "RXV-1", 800), ("RXAS-2", "RXV-2", 200), ("RXAS-3", "RXV-3", 330), ("RXAS-4", "RXV-4", 400),
-               ("RXAS-5", "RXV-5", None), ("RXAS-6", "RXV-6", 300)]
+               ("RXAS-5", "RXV-5", None), ("RXAS-6", "RXV-6", 300), ("RXAS-7", "RXV-7", 731), ("RXAS-8", "RXV-8", 360)]
 
 # incident, third party, days before the company date, severity, what happened
 INCIDENTS = [
@@ -53,6 +53,7 @@ LISTS = [
     ("RXDL-7103", "EMP-3018"),
     ("RXDL-7104", "EMP-3036"),
     ("RXDL-7105", "EMP-3301"),
+    ("RXDL-7106", "EMP-3050"),
 ]
 STATUS = "awaiting the third-party risk analyst"
 ARRIVALS = [0, 2]
