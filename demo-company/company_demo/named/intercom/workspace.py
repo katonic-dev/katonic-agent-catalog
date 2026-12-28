@@ -20,11 +20,12 @@ import re
 
 from ...systems.support_contacts import email_sender
 from ...systems.support_shared import profile_of, service_level
+from ..support_records import (CALLS, CHATS, EMAILS, RECORD_SETS, SERVICE, TICKETS, _ended, _number, _started,
+                               _teams_of, has_inbox_seat, holder, latest_moment, state_of, team_named)
 from . import ids
-from .shared import as_html, masked, moment, still_ahead, teammates, unix
+from .shared import as_html, masked, teammates, unix
 
 WORKSPACE = "tarnwell-simulated"
-TICKETS, EMAILS, CALLS, CHATS, SERVICE = RECORD_SETS = tuple(name for _, name in ids.KINDS.values())
 LOCALE = "en"
 
 PRIORITIES = {"low": "low", "normal": "medium", "high": "high", "urgent": "urgent"}
@@ -45,8 +46,6 @@ _NAMED_TICKET = re.compile(r"\[(TKT-\d+)\]")
 
 
 # ------------------------------------------------------------------ small pieces
-def _number(key: str) -> int:
-    return int(key.rsplit("-", 1)[1])
 
 
 def _between(start, end) -> int | None:
@@ -89,22 +88,7 @@ def _named_only(kind: str, name, email=None) -> dict:
     return {"type": kind, "id": None, "name": name, "email": email}
 
 
-def team_named(store, name) -> dict | None:
-    """The team of the company with this name. A ticket holds the name of its team, not its key."""
-    return next((team for team in store.data["su_teams"].values() if team["name"] == name), None) if name else None
-
-
 # ------------------------------------------------------------------ what a record holds, by kind
-def _started(record_set: str, record: dict) -> str | None:
-    return record.get({TICKETS: "opened_at", EMAILS: "received_at"}.get(record_set, "started_at"))
-
-
-def _ended(record_set: str, record: dict) -> str | None:
-    """The time a call, a chat or a service conversation ended. None for a ticket and an email."""
-    if record_set == SERVICE:
-        start = unix(record.get("started_at"))
-        return None if start is None else moment(start + record["length_seconds"])
-    return record.get("ended_at") if record_set in (CALLS, CHATS) else None
 
 
 def _person(store, record_set: str, record: dict) -> str | None:
@@ -144,39 +128,6 @@ def _exchanges(store, record_set: str, record: dict) -> list[tuple[int, bool, st
         return [(start, True, person)]
     return [(start + line["at_second"], line["speaker"] in CUSTOMER, person) for line in record["lines"]
             if line["speaker"] in CUSTOMER or line["speaker"] == "adviser"]
-
-
-def latest_moment(record_set: str, record: dict) -> str | None:
-    """The latest moment at which something happened on the record, never a time that is still to come."""
-    held = [_started(record_set, record), _ended(record_set, record)]
-    if record_set == TICKETS:
-        held += [record.get("first_response_at"), record.get("resolved_at"), record.get("closed_at")]
-        held += [said.get("at") for said in record.get("messages") or []]
-        held += [promise.get(field) for promise in record.get("promised_updates") or []
-                 for field in ("recorded_at", "given_at")]
-    held += [entry.get("at") for entry in record.get("history") or []]
-    return max((time for time in held if time), key=unix, default=None)
-
-
-def state_of(record_set: str, record: dict, today) -> str:
-    """open, snoozed or closed. A call, a chat and a service conversation have ended until a door writes a state."""
-    default = "closed" if record_set in (CALLS, CHATS, SERVICE) else "open"
-    if record.get("state", default) == "closed":
-        return "closed"
-    return "snoozed" if still_ahead(record.get("snoozed_until"), today) else "open"
-
-
-def holder(store, record_set: str, record: dict) -> tuple[str | None, str | None]:
-    """(the employee's key, the NAME of the team) the conversation is with, each or None."""
-    owner = team = None
-    if record_set in (CALLS, CHATS):
-        owner = record.get("adviser_id")
-        team = next((held["name"] for held in store.data["su_teams"].values() if owner in held["advisers"]), None)
-    elif record_set == EMAILS:
-        mailbox = record["to"].split("@")[0].lower()
-        team = next((held["name"] for held in store.data["su_teams"].values()
-                     if held.get("mailbox_of_its_own") == mailbox), None)
-    return record.get("owner_id", owner), record.get("team", team)
 
 
 def _team_number(store, name) -> int | None:
@@ -679,14 +630,6 @@ def article_in_list(store, record: dict) -> dict:
 
 
 # ------------------------------------------------------------------ teammates and teams
-def _teams_of(store, key: str) -> list[int]:
-    return sorted(ids.team_id(held["id"]) for held in store.data["su_teams"].values()
-                  if key == held["team_leader_id"] or key in held["advisers"])
-
-
-def has_inbox_seat(store, key: str) -> bool:
-    """Whether the employee answers customers: an adviser or the leader of a team."""
-    return bool(_teams_of(store, key))
 
 
 def admin(store, key) -> dict | None:
@@ -695,7 +638,8 @@ def admin(store, key) -> dict | None:
     if held is None:
         return None
     return {"id": str(ids.admin_id(key)), "name": held["name"], "email": None, "job_title": held.get("title"),
-            "away_mode_enabled": False, "has_inbox_seat": has_inbox_seat(store, key), "team_ids": _teams_of(store, key)}
+            "away_mode_enabled": False, "has_inbox_seat": has_inbox_seat(store, key),
+            "team_ids": [ids.team_id(team_key) for team_key in _teams_of(store, key)]}
 
 
 def admins(store) -> list[dict]:
