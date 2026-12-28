@@ -1,11 +1,11 @@
 """The routes of the Zendesk door that are built, by the id the spec records. Each is short: the records come from the
 file of their subject, the order and the page from paging.py, every refusal from shared.py. The routes of the help centre,
-of the chats, of the voice channel and of the search stand in helpcentre.py, channels.py and search.py. pending.py holds
-what is not built."""
+of the chats, of the voice channel and of the search stand in helpcentre.py, channels.py and search.py, the two that
+change a ticket in ticket_changes.py. pending.py holds what is not built."""
 
 from __future__ import annotations
 
-from . import channels, desk, helpcentre, ids, pending, people, search, trail
+from . import channels, desk, helpcentre, ids, pending, people, search, ticket_changes, trail
 from .fields import FIELDS, field_of, ticket_field
 from .paging import page_of, sorted_as_asked, text_key, whole_list
 from .shared import acting, administrator, not_found, when
@@ -237,7 +237,7 @@ def list_satisfaction_ratings(call):
 
 
 ROUTES = {
-    **pending.ROUTES,
+    **pending.ROUTES, **ticket_changes.ROUTES,
     "ListTickets": list_tickets, "ShowTicket": show_ticket, "ListTicketComments": list_ticket_comments,
     "ListTicketFields": list_ticket_fields, "ShowTicketField": show_ticket_field,
     "ListUsers": list_users, "ShowUser": show_user, "ShowCurrentUser": show_current_user,
