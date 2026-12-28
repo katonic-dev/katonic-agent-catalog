@@ -23,7 +23,8 @@ from ..seed_registry import cost_centre_of, named, vendor_of
 from .procurement_checks_shared import (AUTHOR, NOTE, SUMMARY, cents, helpers, mark_validator, proposal_validator, qty,
                                         result, sentences_of, vendor_name)
 from .procurement_contracts import read_review_month, review_line
-from .procurement_shared import (amt, c, days_between, dec, flat, found, join, long_date, long_time, looked_for, measure,
+from .procurement_shared import (Author, NeededText,
+                                 amt, c, days_between, dec, flat, found, join, long_date, long_time, looked_for, measure,
                                  money, money_c, plural, received_only, standings_sentence, two, upper)
 from .procurement_suppliers import month_words
 
@@ -43,9 +44,9 @@ MONTH_ROW = "Company's month"
 
 # ------------------------------------------------------------------ request body
 class MaverickRow(ForgivingModel):
-    group: str = Field(..., min_length=1, description=(
+    group: NeededText = Field(..., min_length=1, description=(
         "The cost centre, supplier and category of the group; the last row is Company's month. Never a hyphen."))
-    lines_and_route: str = Field(..., min_length=1, description="The group's lines and the route, as the system gave them.")
+    lines_and_route: NeededText = Field(..., min_length=1, description="The group's lines and the route, as the system gave them.")
     rule: str = Field("-", description="The rule, MV-1 to MV-6.")
     mark: MVR_MARK = Field(..., description=(
         "One of: repeat off contract, repeat no contract, once or twice, cannot tell; the month: within, follow up, cannot tell."))
@@ -59,7 +60,7 @@ class MaverickReport(ForgivingModel):
         "The first that applies: for the procurement lead, the records cannot tell; repeat buying off contract to follow "
         "up; repeat buying with no contract to source; no repeat buying outside the agreed routes."))
     summary: str = SUMMARY
-    drafted_by: str = AUTHOR
+    drafted_by: Author = AUTHOR
     check_proposal = proposal_validator(MVR_PROPOSAL.__args__)
 
 
@@ -191,7 +192,8 @@ def register(app, ctx: Ctx) -> None:
          "contract to follow up; repeat buying with no contract to source; no repeat buying outside the agreed routes) and "
          "an optional summary. This is a draft, kept with who wrote it, a time and a version number, earlier versions kept. "
          "It blocks no card and writes to no one. Refused with 422, and nothing saved, when a mark, the proposal or the "
-         "month cannot be read or no row is sent; 409 for a month not ended.")
+         "month cannot be read, no row is sent, or a "
+         "text a row needs is blank; 409 for a month not ended.")
     def save_maverick_report(body: MaverickReport):
         ym, _ = closed(body.month, "Spend outside a purchase order")
         rid = f"MVR-{ym}"

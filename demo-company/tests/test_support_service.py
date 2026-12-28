@@ -1,5 +1,8 @@
 """Support, group 4: the records and reads of the service desk's later agents, every right answer of
 scenarios/support-service.md proved against the service, and each draft save."""
+import re
+from pathlib import Path
+
 from conftest import H
 
 BREACH = "/support/service-levels/breach-review"
@@ -329,3 +332,26 @@ def test_handover_note_is_saved_as_a_draft(client):
 def test_the_handover_rules_are_listed(client):
     ids = [r["id"] for r in get(client, "/support/rules", {"prefix": "HN-"})["items"]]
     assert ids == ["HN-1", "HN-2", "HN-3", "HN-4", "HN-5", "HN-6"]
+
+
+def test_the_policy_values_in_force_are_the_figures_of_the_service_rules(client, store):
+    held = {p["id"]: p["value"] for p in store.data["su_policy_values"].values()}
+    rules = store.data["su_rules"]
+    assert held["PV-1"] == "30 days from delivery" and "within 30 calendar days of delivery" in rules["RF-2"]["text"]
+    assert held["PV-2"] == "2 hours" and "urgent 2 hours" in rules["SV-1"]["text"]
+    assert held["PV-3"] == "USD 250.00" and "USD 250.00" in rules["GW-1"]["text"]
+    assert held["PV-5"] == "3 calendar days" and "within 3 calendar days" in rules["CM-1"]["text"]
+
+
+def test_the_list_of_rules_names_every_group_it_returns(client):
+    doc = client.get("/support/openapi.json").json()
+    said = doc["paths"]["/rules"]["get"]["description"]
+    for prefix in {r["id"].split("-")[0] for r in client.get("/support/rules", headers=H).json()["items"]}:
+        assert f" {prefix}-1 to {prefix}-" in said and f"{prefix}-" in doc["info"]["description"], prefix
+
+
+def test_the_scenarios_page_names_every_operation_of_the_support_system(client):
+    page = (Path(__file__).resolve().parent.parent / "scenarios" / "support-contacts.md").read_text(encoding="utf-8")
+    ops = {o["operationId"] for i in client.get("/support/openapi.json").json()["paths"].values() for o in i.values()}
+    line = next(x for x in page.splitlines() if x.startswith("Operations ("))
+    assert set(re.findall(r"`(\w+)`", line)) == ops and line.startswith(f"Operations ({len(ops)}):")

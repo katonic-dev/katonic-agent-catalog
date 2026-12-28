@@ -16,7 +16,7 @@ from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import HTTPException, Query
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from ..common import Ctx, ForgivingModel, conflict, reg
 from ..seed_common import days_between
@@ -24,6 +24,7 @@ from ..seed_receivables_dunning import FEES, PAY_DAYS
 from ..seed_registry import customer_of, employee_of, entity_of, named
 from ..store import now_iso
 from .ledger_shared import amt, c, clean_proposal, found, long_date, looked_for, measure, money_c, plural, read_date
+from .payables_shared import Author, NeededText, blank_or_hyphen, names_nobody
 from .receivables_shared import late_payments
 
 MARK = Literal["stage due", "no stage due", "excluded", "within tolerance", "control point", "disagree", "rules silent"]
@@ -42,10 +43,10 @@ NEXT_STAGE = {None: "first reminder", "first reminder": "second reminder", "seco
 
 
 class ListRow(ForgivingModel):
-    account: str = Field(..., min_length=1, description=(
+    account: NeededText = Field(..., min_length=1, description=(
         "The customer with its id (Corrin Building Supplies, CUS-602), or for a control point row the record (Credit note "
         "SI-9123, CUS-616). Never a hyphen."))
-    overdue_ageing_and_score: str = Field(..., min_length=1, description=(
+    overdue_ageing_and_score: NeededText = Field(..., min_length=1, description=(
         "The amount overdue, the buckets and the score as the system gave them, or the reason for an exclusion. Where "
         "nothing was found, say so in plain words."))
     stage_due: str = Field("-", description="The stage due with its fee and pay-by date, the date the next stage falls due, "
@@ -66,27 +67,37 @@ class CollectionsList(ForgivingModel):
         "One row per account in the order, a control point row after its account, then each excluded account by customer "
         "id, then each payment within the tolerance."))
     letter: str = Field("", description="The dunning letter drafted for the account first in the order, when its stage is "
-                                        "due and its row is neither disagree nor rules silent. Empty when no letter is "
-                                        "drafted.")
+                                        "due and its row is neither disagree nor rules silent, with the customer's id in "
+                                        "it. Empty or a hyphen when no letter is drafted.")
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the credit controller, the rules do not cover it; for the credit controller, the "
         "records disagree; for the credit controller, a control point first; for the credit controller to approve, a "
         "letter is drafted; for the credit controller, no letter is due. Send the words without the word Proposal in "
         "front."))
     summary: str = Field("", description="The few lines of summary for the credit controller. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
         return clean_proposal(value, PROPOSAL.__args__)
 
+    @model_validator(mode="after")
+    def _letter_and_proposal_agree(self):
+        if blank_or_hyphen(self.letter):
+            if self.proposal == LETTER:
+                raise ValueError("the proposal says that a letter is drafted, and no letter is sent with it. Nothing was "
+                                 "saved.")
+        elif self.proposal == NO_LETTER:
+            raise ValueError("the proposal says that no letter is due, and a letter is sent with it. Nothing was saved.")
+        return self
+
 
 class SendLetter(ForgivingModel):
     list_date: str = Field("", description="The list's day. Empty, today or a hyphen is today; a letter is sent only for "
                                            "today's list.")
     entity_id: str = Field("", description="The entity of the list, ENT-1, ENT-2 or ENT-3. Empty for all three.")
-    sent_by: str = Field(..., min_length=1, description="The name of the credit controller who approved the letter and "
+    sent_by: NeededText = Field(..., min_length=1, description="The name of the credit controller who approved the letter and "
                                                         "sends it. Required.")
     draft_version: int | None = Field(None, description="The saved draft's version to send. Empty for the latest saved "
                                                         "draft that holds a letter.")
@@ -94,8 +105,8 @@ class SendLetter(ForgivingModel):
     @field_validator("sent_by")
     @classmethod
     def _named(cls, value):
-        if not value.strip():
-            raise ValueError("a name is needed")
+        if names_nobody(value):
+            raise ValueError("a name is needed: the credit controller who approved the letter. Nothing was sent.")
         return value.strip()
 
 
@@ -245,6 +256,12 @@ def collections_list(d: dict, day: str, entity: str | None) -> dict:
             per = ", ".join(f"{x['id']}, {plural(x['days_past_due'], 'day')}" for x in f["invoices"])
             return f"{money_c(f['amount'])}; {inv_text} ({per})"
 
+        def past_due_text(f):
+            """One reading of an invoice whose printed terms are not the register's."""
+            if not f["invoices"]:
+                return "not yet past due, nothing counted"
+            return f"{plural(f['oldest_days'], 'day')} past due, {stage_text(f)[0]}"
+
         def stage_text(f):
             if f["stage"] == "after final notice":
                 return (f"final notice {latest['id']} sent on {long_date(latest['sent_on'])}, no further letter (DN-5)", None)
@@ -282,14 +299,13 @@ def collections_list(d: dict, day: str, entity: str | None) -> dict:
         elif printed:
             other = facts(True)
             other["score"] = other["ageing_points"] + other["amount_points"] + other["history_points"] + other["promise_points"]
-            st1, _ = stage_text(base)
-            st2, _ = stage_text(other)
-            text = (f"{printed['id']}, {money_c(base['amount'])}, dated {long_date(printed['issued_on'])}; by the register's "
+            buckets = [_bucket(f["oldest_days"]) for f in (base, other) if f["invoices"]]
+            text = (f"{printed['id']}, {money_c(balance(printed))}, dated {long_date(printed['issued_on'])}; by the register's "
                     f"{(customer_of(d, cid) or {}).get('terms')}, due {long_date(printed['due_date'])}, "
-                    f"{plural(base['oldest_days'], 'day')} past due, {st1}; by the printed {printed['terms_printed']}, due "
-                    f"{long_date(printed['due_date_printed'])}, {plural(other['oldest_days'], 'day')} past due, {st2}; "
-                    + (f"{_bucket(base['oldest_days'])} either way" if _bucket(base['oldest_days']) == _bucket(other['oldest_days'])
-                       else f"{_bucket(base['oldest_days'])} or {_bucket(other['oldest_days'])}")
+                    f"{past_due_text(base)}; by the printed {printed['terms_printed']}, due "
+                    f"{long_date(printed['due_date_printed'])}, {past_due_text(other)}; "
+                    + (buckets[0] if len(buckets) == 1 else f"{buckets[0]} either way" if buckets[0] == buckets[1]
+                       else f"{buckets[0]} or {buckets[1]}")
                     + (f"; {score_text(base)} either way" if base["score"] == other["score"] else
                        f"; {score_text(base)} or {score_text(other)}")
                     + "; each after its record, neither chosen (DN-1)")
@@ -491,7 +507,8 @@ def register(app, ctx: Ctx) -> None:
          "the records disagree; the rules do not cover it) and an optional summary. This is a draft: stored with who wrote "
          "it, a time and a version number, earlier versions kept. It sends nothing; the credit controller approves a letter "
          "and the send records it. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words "
-         "above or no row is sent; 409 for a day ahead; 404 for an entity not held.")
+         "above, no row is sent, a text a row needs is blank or a hyphen, or the letter and the proposal do not agree (a letter beside no letter is due, or none "
+         "beside a letter is drafted; a blank or a hyphen is no letter); 409 for a day ahead; 404 for an entity not held.")
     def save_collections_list(body: CollectionsList):
         day, read = read_date(body.list_date, st.settings.company_today)
         entity = read_entity(body.entity_id)
@@ -505,7 +522,7 @@ def register(app, ctx: Ctx) -> None:
                          body.drafted_by)
         return {"applied": True, "kind": "draft", "id": key, "draft": v,
                 "message": f"List version {v['version']} is saved for {long_date(day)}"
-                           + (" with a letter" if body.letter.strip() else "") + ". Nothing was sent."}
+                           + ("" if blank_or_hyphen(body.letter) else " with a letter") + ". Nothing was sent."}
 
     @reg(app, "post", "/collections/send-letter", "send_dunning_letter",
          "Record that the credit controller approved and sent the drafted dunning letter (change)",
@@ -517,13 +534,14 @@ def register(app, ctx: Ctx) -> None:
          "letter's text, state unresolved, sent today by the name given. The simulated company sends nothing real. Refused "
          "with 409, and nothing sent, when no draft with a letter is saved for the list (\"No draft letter is saved for the "
          "list of 30 Nov 2026. Nothing was sent.\"), when the list's day is not today, when the first account has no stage "
-         "due, or when a letter of the same stage to the same customer was sent today. Refused with 422 when no name is "
+         "due, when a letter of the same stage to the same customer was sent today, or when the saved letter does not name "
+         "that customer's id. Refused with 422 when no name is "
          "given. It changes no invoice.")
     def send_dunning_letter(body: SendLetter):
         day, read = read_date(body.list_date, st.settings.company_today)
         entity = read_entity(body.entity_id)
         holder = d().get("ar_list_drafts", {}).get(key_of(day, entity), {})
-        drafts = [x for x in holder.get("drafts", []) if str(x.get("letter", "")).strip()]
+        drafts = [x for x in holder.get("drafts", []) if not blank_or_hyphen(x.get("letter"))]
         if body.draft_version is not None:
             drafts = [x for x in drafts if x["version"] == body.draft_version]
         if not drafts:
@@ -542,6 +560,9 @@ def register(app, ctx: Ctx) -> None:
             raise conflict(f"A {letter['stage']} to {letter['customer_id']} was already sent today, as {dup[0]['id']}. Nothing "
                            "was sent.")
         draft = drafts[-1]
+        if letter["customer_id"].lower() not in draft["letter"].lower():
+            raise conflict(f"The letter of list version {draft['version']} does not name {letter['customer_id']}, the account "
+                           "first in the order. Nothing was sent.")
         with st.lock:
             book = d().setdefault("ar_dunning", {})
             lid = st.next_free("dunning-letter", 9240, book, lambda k: f"DUN-{k}")

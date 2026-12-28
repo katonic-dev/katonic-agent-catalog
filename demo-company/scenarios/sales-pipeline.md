@@ -4,7 +4,7 @@ The quarter running on 30 Nov 2026 is 2026-Q4, 1 Oct 2026 to 31 Dec 2026. The op
 
 ### Stalled Deal List (pipeline desk, agent 9)
 
-`get_stalled_deals` (an owner, the company's date; saved as STL-<owner>-<date>); saves `save_stalled_deal_list`.
+`get_stalled_deals` (an owner, the company's date; saved as STL-<owner>-<date>; a list named for another date is refused with 409); saves `save_stalled_deal_list`.
 
 | Case | What it is for | Right answer as the service gives it |
 |---|---|---|

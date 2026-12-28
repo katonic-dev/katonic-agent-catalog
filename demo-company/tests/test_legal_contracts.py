@@ -1,5 +1,6 @@
 """Legal, the legal contracts desk: every right answer of scenarios/legal-contracts.md proved against the service, the rules
 that must not fire, the control points, that a draft changes nothing, the set replies and the arrivals."""
+import pytest
 from conftest import H
 
 
@@ -275,6 +276,10 @@ def test_obligation_set_replies_and_a_save(client, store):
 def test_the_playbook_the_authority_and_the_rules_are_held(client):
     assert get(client, "/playbook")["count"] == 12 and get(client, "/playbook?for=NDA")["count"] == 6
     assert [x["id"] for x in get(client, "/signing-authority")["items"]] == [f"SA-{n}" for n in range(1, 6)]
+    held = {x["id"]: [h.split()[0] for h in x.get("holders", [])] for x in get(client, "/signing-authority")["items"]}
+    assert held == {"SA-1": ["EMP-3440", "EMP-3441", "EMP-3023", "EMP-3032", "EMP-3045"],
+                    "SA-2": ["EMP-3039", "EMP-3023", "EMP-3032", "EMP-3045"],
+                    "SA-3": ["EMP-3023", "EMP-3001", "EMP-3032", "EMP-3045"], "SA-4": ["EMP-3060"], "SA-5": []}
     rules = get(client, "/rules?prefix=NR")["items"]
     assert [x["id"] for x in rules] == [f"NR-{n}" for n in range(1, 10)]
     assert get(client, "/rules")["count"] == 141  # 17 sets of rules; SA has 5, SG 7, MB 8, TG 8, CE 9, LH 5, BD 8, RG 7, PA 6, DP 6
@@ -289,3 +294,65 @@ def test_the_arrivals_of_the_desk(client):
         "for commercial counsel, the changes are within the playbook"
     assert added(client, "/signature-packet-checks/SIG-9820")["proposal_the_rules_give"] == \
         "for commercial counsel, ready for signature"
+
+
+@pytest.mark.parametrize("kind, record_set, not_held, path, said", [
+    ("nda-received", "lg_ndas", "NDA-9699", "/nda-reviews/NDA-9699", "NDAs start at NDA-9601."),
+    ("markup-received", "lg_markups", "MKP-9749", "/markup-reviews/MKP-9749", "Markups start at MKP-9701."),
+    ("signature-packet", "lg_signature_packets", "SIG-9849", "/signature-packet-checks/SIG-9849",
+     "Signature packets start at SIG-9801.")])
+def test_no_arrival_takes_the_id_not_held(client, store, kind, record_set, not_held, path, said):
+    ids = {client.post(f"/admin/simulate/{kind}", headers=H).json()["item_id"] for _ in range(40)}
+    assert len(ids) == 40 and not_held not in ids and max(store.data[record_set]) > not_held
+    assert get(client, path, 404)["detail"].endswith(said)
+    assert get(client, "/obligation-register?contract=AGR-9799", 404)
+
+
+def test_a_signed_nda_takes_no_review(client, store):
+    body = {"rows": [{"term_or_check": "Required terms present", "mark": "present"}],
+            "proposal": "for commercial counsel, the NDA follows the playbook"}
+    assert post(client, "/nda-reviews/NDA-9611/reviews", body, 409)["detail"] == (
+        "NDA-9611 is signed. An NDA review covers an NDA under review. Nothing was saved.")
+    assert not store.data["lg_ndas"]["NDA-9611"].get("review_drafts")
+    assert get(client, "/nda-reviews/NDA-9611")["id"] == "NDA-9611"
+
+
+SAVES = ["save_nda_review", "save_markup_review", "save_signature_packet_check", "save_obligation_register",
+         "save_dispute_file_summary", "save_privilege_review_check", "save_counsel_invoice_review",
+         "save_matter_budget_report", "save_legal_request_triage", "save_data_subject_request_check",
+         "save_ip_renewal_check", "save_contract_notice_watch", "save_litigation_hold_check",
+         "save_board_resolution_draft", "save_regulatory_change_note", "save_power_of_attorney_check",
+         "save_vendor_dpa_check"]
+
+
+def body_model(client, operation):
+    """The path of a save, the first column of its rows, and a body of one row with the first mark and proposal."""
+    doc = client.get("/legal/openapi.json").json()
+    path, op = next((p, ops["post"]) for p, ops in doc["paths"].items() if ops.get("post", {}).get("operationId") == operation)
+
+    def read(schema):
+        return doc["components"]["schemas"][schema["$ref"].split("/")[-1]] if "$ref" in schema else schema
+    fields = read(op["requestBody"]["content"]["application/json"]["schema"])["properties"]
+    row = read(fields["rows"]["items"])["properties"]
+    first = next(iter(row))
+    return path, first, {"rows": [{first: "A check", "mark": row["mark"]["enum"][0]}],
+                         "proposal": fields["proposal"]["enum"][0]}
+
+
+@pytest.mark.parametrize("operation", SAVES)
+def test_a_save_refuses_a_first_column_or_an_author_that_shows_nothing(client, operation):
+    path, first, body = body_model(client, operation)
+    for blank in (" ", "\t", "\u00a0", "\u200b", "\u3164", "\u115f", "\u1160", "\uffa0", "\u2800", "\ufe0f", " \u200b\n"):
+        for wrong in ({**body, "drafted_by": blank}, {**body, "rows": [{**body["rows"][0], first: blank}]}):
+            said = post(client, path, wrong, 422)["detail"]
+            assert "the text shows nothing" in said and said.endswith("Nothing was saved."), (operation, ascii(blank))
+
+
+def test_an_author_left_empty_is_the_agent(client):
+    body = {"rows": [{"term_or_check": "Required terms present", "mark": "present"}],
+            "proposal": "for commercial counsel, the NDA follows the playbook"}
+    for sent, held in (({}, "agent"), ({"drafted_by": ""}, "agent"), ({"drafted_by": "Zo\u00eb"}, "Zo\u00eb")):
+        assert post(client, "/nda-reviews/NDA-9601/reviews", {**body, **sent})["draft"]["drafted_by"] == held
+    said = client.get("/legal/openapi.json").json()["components"]["schemas"]
+    said = {s["properties"]["drafted_by"]["description"] for s in said.values() if "drafted_by" in s.get("properties", {})}
+    assert said == {"Who wrote the draft. Free text. Left out or empty, it is saved as agent; spaces or characters that show nothing are refused."}

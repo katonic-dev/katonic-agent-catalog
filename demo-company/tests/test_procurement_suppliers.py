@@ -618,8 +618,6 @@ PROPOSALS = {
 
 
 def test_every_case_gives_the_same_answer_on_another_company_date():
-    # dates on which the cases' days fall the same way: the last complete quarter holds days 82 to 131 back, and the
-    # current month holds days 6 to 23 back
     for day in (TODAY, "2027-05-31", "2028-02-29"):
         c = TestClient(create_app(make_env(COMPANY_TODAY=day)))
         for path, proposal in PROPOSALS.items():

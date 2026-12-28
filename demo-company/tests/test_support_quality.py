@@ -133,3 +133,33 @@ def test_a_month_list_is_saved_as_a_draft_and_a_month_not_ended_is_refused(clien
     assert client.post("/support/feedback-themes/drafts", headers=H, json=body).json()["id"] == "FTH-2026-10"
     assert get(client, "/feedback-themes/drafts?month=2026-10")["count"] == 1
     assert client.post("/support/feedback-themes/drafts", headers=H, json={**body, "month": "November 2026"}).status_code == 409
+
+
+# ---------------------------------------------------------------- months and weeks as written
+PERIODS = [(p, "month") for p in ("/knowledge-gaps", "/feedback-themes", "/contacts/repeat-analysis")] + [("/review-samples", "week")]
+NO_MONTH = ["2026-00", "2026-13", "0000-01", "9999-12", "Oct 0000", "octopus 2026", "Oc 2026", "October 26", "2026-\u0661\u0660"]
+NO_WEEK = ["31 Feb 2026", "32 Nov 2026", "23 Nov 0000", "9999-12-31", "31 Dec 9999", "23 novel 2026", "2026-02-30"]
+
+
+@pytest.mark.parametrize("base,param", PERIODS)
+def test_a_month_or_a_week_that_is_none_is_refused_and_nothing_is_read(client, base, param):
+    for value in NO_MONTH if param == "month" else NO_WEEK:
+        for path in (base, base + "/drafts"):
+            r = client.get(f"/support{path}", headers=H, params={param: value})
+            assert r.status_code == 422 and f"'{value}' is not a {param}." in r.json()["detail"], (path, value)
+
+
+def test_a_draft_for_a_month_that_is_none_is_refused(client, store):
+    body = {"rows": [{"topic": "x", "what_the_records_show": "y", "mark": "listed"}],
+            "proposal": "for the knowledge base owner: gaps to write"}
+    for month in NO_MONTH:
+        assert client.post("/support/knowledge-gaps/drafts", headers=H, json={**body, "month": month}).status_code == 422, month
+    assert not store.data.get("su_knowledge_gap_lists")
+
+
+def test_a_month_and_a_week_are_read_as_people_write_them(client):
+    for month in ("2026-10", "October 2026", "oct 2026", "Oct, 2026", "Oct. 2026"):
+        assert get(client, f"/knowledge-gaps?month={month}")["read"] == "October 2026"
+    assert get(client, "/knowledge-gaps?month=Sept 2026")["read"] == "September 2026"
+    for week in ("2026-11-23", "25 November 2026", "week of 23 Nov 2026", "SMP-2026-11-23", "23 Nov. 2026"):
+        assert get(client, f"/review-samples?week={week}")["id"] == "SMP-2026-11-23"

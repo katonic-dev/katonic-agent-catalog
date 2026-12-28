@@ -3,6 +3,8 @@ Offboarding Checklist on scenarios/people-relations.md proved against the servic
 not fire, what never leaves the system, and the drafts."""
 import pytest
 import json
+import re
+from datetime import date
 from pathlib import Path
 
 from conftest import H
@@ -300,3 +302,45 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     page = (ROOT / "scenarios" / "people-relations.md").read_text(encoding="utf-8")
     ids = set(re.findall(r"\b(?:GRV-58\d{2}|PRB-57\d{2}|LVR-59\d{2})\b", area))
     assert ids and not sorted(i for i in ids if i not in page)
+
+
+def on(client, day):
+    """The company put back as it is on another date."""
+    client.app.state.ctx.store.settings.company_today = date.fromisoformat(day)
+    assert client.post("/admin/reset", headers=H).status_code == 200
+    return client
+
+
+def test_no_sentence_counts_0_working_days_late(client):
+    for day, path in [("2027-01-02", "/grievances/GRV-5801/triage"), ("2026-12-31", "/grievances/GRV-5801/triage"),
+                      ("2027-02-28", "/probation-reviews/PRB-5703/prep"), ("2026-12-25", "/probation-reviews/PRB-5710/prep")]:
+        text = json.dumps(get(on(client, day), path))
+        assert "with no working day" in text, (day, path)
+        for words in ("0 working days late", "0 working days after", "0 working days ago", "0 working days since"):
+            assert not re.search(rf"(?<!\d){words}", text), (day, path)
+
+
+def test_a_resignation_keeps_the_leave_record_held(client):
+    c = on(client, "2027-02-16")
+    book = c.app.state.ctx.store.data["pp_leave_records"]
+    held = {k: dict(v) for k, v in book.items()}
+    assert "LB-EMP-3049-2027" in held and "LB-EMP-3209-2027" in held
+    for _ in range(3):
+        assert c.post("/admin/simulate/leaver-recorded", headers=H).status_code == 200
+    book = c.app.state.ctx.store.data["pp_leave_records"]
+    assert {k: book[k] for k in held} == held
+
+
+def test_an_employee_holds_one_leaver_record(client, store):
+    made = [client.post("/admin/simulate/leaver-recorded", headers=H).json()["item_id"] for _ in range(3)]
+    assert len({store.data["pp_leavers"][i]["employee_id"] for i in made}) == 3
+    refused = client.post("/admin/simulate/leaver-recorded", headers=H)
+    assert refused.status_code == 409 and refused.json()["detail"].endswith("No resignation was recorded.")
+    assert "LVR-5973" not in store.data["pp_leavers"]
+
+
+def test_an_empty_last_day_is_left_out(client):
+    everyone = get(client, "/leavers")
+    out = get(client, "/leavers?last_day=")
+    assert out["count"] == everyone["count"] > 0 and "date_read" not in out
+    assert get(client, "/leavers?last_day=today")["date_read"] == "2026-11-30"

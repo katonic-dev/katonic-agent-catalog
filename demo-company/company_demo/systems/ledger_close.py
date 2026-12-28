@@ -12,7 +12,7 @@ owner or sets a lock date.
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, Query
 from pydantic import Field, field_validator
@@ -25,7 +25,8 @@ from ..seed_ledger_intercompany import month_back
 from ..seed_registry import named
 from .ledger_bank import reconcile
 from .ledger_intercompany import reconcile_month
-from .ledger_shared import clean_proposal, long_date, long_time, measure, money, plural, read_month
+from .ledger_shared import (Author, NeededText, clean_proposal, long_date, long_time, measure, money, once, plural,
+                            read_month)
 
 MARK = Literal["met", "due today", "not yet due", "overdue", "blocked", "evidence missing", "no owner named",
                "control point", "disagree", "rules silent", "worked out"]
@@ -42,9 +43,9 @@ ORDER = ["rules silent", "disagree", "control point", "blocked", "overdue", "evi
 
 
 class ChecklistRow(ForgivingModel):
-    task: str = Field(..., min_length=1, description="The task (CL-3, payroll approved), or for the last row 'Days of the "
+    task: NeededText = Field(..., min_length=1, description="The task (CL-3, payroll approved), or for the last row 'Days of the "
                                                      "close left'. Never a hyphen.")
-    owner_due_and_state: str = Field(..., min_length=1, description=(
+    owner_due_and_state: NeededText = Field(..., min_length=1, description=(
         "The owner, the due date and the state as the system gave them. Where nothing was found, say so in plain words."))
     dependency: str = Field("-", description="Each task depended on with its state, or a hyphen where there is none.")
     mark: MARK = Field(..., description="One of: met, due today, not yet due, overdue, blocked, evidence missing, no owner "
@@ -59,14 +60,14 @@ class ChecklistRow(ForgivingModel):
 class ChecklistReview(ForgivingModel):
     month: str = Field("", description="The month, November 2026 or 2026-11. Empty, today or a hyphen is the month whose "
                                        "close window holds the company date.")
-    rows: list[ChecklistRow] = Field(..., min_length=1, description=(
+    rows: Annotated[list[ChecklistRow], once("task")] = Field(..., min_length=1, description=(
         "One row per task that is not plain done, CL-20 always, and last the row 'Days of the close left'."))
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the finance controller, the checklist does not cover it; the records disagree; a "
         "control point first; tasks to chase; nothing to chase (each after 'for the finance controller, '). Send the words "
         "without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the finance controller. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -272,7 +273,7 @@ def register(app, ctx: Ctx) -> None:
         if rec is None:
             start, _ = window_of(period)
             first = month_back(st.settings.company_today, FIRST_MONTH_BACK)
-            extra = (f" Its close window opens on {long_date(start)}." if period > today()[:7] else
+            extra = (f" Its close window opens on {long_date(start)}." if period >= today()[:7] else
                      f" The checklist records start with {label_of(first)}.")
             raise HTTPException(404, f"No close checklist is open for {label_of(period)}.{extra} {read} Nothing was saved.")
         return rec, read
@@ -347,7 +348,8 @@ def register(app, ctx: Ctx) -> None:
          "proposal (for the finance controller, nothing to chase; tasks to chase; a control point first; the records "
          "disagree; the checklist does not cover it) and an optional summary. This is a draft: stored with who wrote it, a "
          "time and a version number, earlier versions kept. It marks no task done, names no owner and sets no lock date. "
-         "Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above or no row is sent; "
+         "Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, no row is "
+         "sent, two rows bear the same name, or a needed text is blank; "
          "404 for a month with no checklist.")
     def save_close_checklist_review(body: ChecklistReview):
         rec, read = checklist_or_404(body.month)

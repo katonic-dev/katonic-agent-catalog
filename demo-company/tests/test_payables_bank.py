@@ -2,8 +2,12 @@
 the service, the limits that must not fire, the last four digits only, and the draft."""
 import copy
 import json
+from pathlib import Path
 
-from conftest import H
+from fastapi.testclient import TestClient
+
+from company_demo.app import create_app
+from conftest import H, make_env
 
 
 def get(client, path, status=200):
@@ -114,3 +118,26 @@ def test_a_check_is_a_draft_and_changes_nothing(client, store):
     assert get(client, "/bank-change-requests/BCR-7403/checks")["count"] == 2
     post(client, "/bank-change-requests/BCR-7403/checks", {**body, "proposal": "apply the new account"}, 422)
     post(client, "/bank-change-requests/BCR-7403/checks", {**body, "rows": [{**body["rows"][0], "mark": "fraud"}]}, 422)
+
+
+def test_bcr_7402_the_payment_after_the_5th_working_day_does_not_fire_on_any_date():
+    for day in ("2026-12-25", "2027-03-05", "2027-06-18", "2028-12-29"):
+        with TestClient(create_app(make_env(COMPANY_TODAY=day))) as other:
+            r = by_rule(other, "BCR-7402")["VB-4"]
+            assert r["standing"] == "not seen" and "the 6th working day after today" in r["sentence"], day
+
+
+def test_a_payment_due_on_a_weekend_after_the_5th_working_day_is_not_called_5_working_days():
+    app = create_app(make_env(COMPANY_TODAY="2026-12-04"))
+    app.state.ctx.store.data["ap_invoices"]["INV-7325"]["due_date"] = "2026-12-12"  # a Saturday; the 5th is 11 Dec 2026
+    with TestClient(app) as other:
+        r = by_rule(other, "BCR-7402")["VB-4"]
+    assert r["standing"] == "not seen" and "due 12 Dec 2026, after the 5th working day after today" in r["sentence"]
+    assert "5 working days" not in r["sentence"]
+
+
+def test_a_vendor_with_no_account_on_file(client, store):
+    assert {x["vendor_id"] for x in store.data["ap_vendor_bank_details"].values()} == {f"VEN-{n}" for n in range(501, 541)}
+    assert "VEN-569" in get(client, "/vendors/VEN-569/bank-details", 404)["detail"]
+    page = (Path(__file__).resolve().parent.parent / "scenarios" / "payables-bank.md").read_text(encoding="utf-8")
+    assert "Vendors VEN-501 to VEN-540 each have an account on file" in page and "Every vendor has an account" not in page

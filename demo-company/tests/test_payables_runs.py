@@ -191,3 +191,44 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
                    "USD 51,962.00", "USD 6,466.00", "USD 15,534.00", "USD 85,800.00", "USD 87,000.00", "7 Dec 2026", "| # |"):
         assert figure in text, figure
     assert "| payables | /payables |" in (ROOT / "scenarios" / "payables-readme.md").read_text(encoding="utf-8")
+
+
+BLANKS = ("", "  ", "\t", "\u00a0", "\u200b", "\u3164", "\u115f", "\ufe0f", "\u034f", "-", "\u2013")
+W = "what_the_records_show"
+SAVES = [
+    ("/invoices/INV-7301/matches", ("line_or_check", W), "matched", "for the accounts payable officer, matched and ready to approve"),
+    ("/bank-change-requests/BCR-7401/checks", ("signal", W), "signal", "for the vendor master team lead, signals to weigh"),
+    ("/expense-claims/EXP-7501/reviews", ("line_or_check", W), "met", "for the expenses team lead, within policy"),
+    ("/payment-runs/2026-12-01/reviews", ("payment_or_check", "what_the_run_shows"), "clear", "for the finance controller, ready to release"),
+    ("/payment-items/PYI-6311/duplicate-checks", ("check", W), "duplicate", "for the accounts payable officer, a duplicate first"),
+    ("/tax-invoices/TXI-6601/checks", ("line", W), "correct", "for the accounts payable officer, the tax is right"),
+]
+
+
+def test_no_save_takes_a_needed_text_that_shows_nothing(client):
+    for path, fields, mark, proposal in SAVES:
+        body = {"rows": [{**{k: "words" for k in fields}, "mark": mark}], "proposal": proposal}
+        for k in fields:
+            for blank in BLANKS:
+                post(client, path, {**body, "rows": [{**body["rows"][0], k: blank}]}, 422)
+        saved = post(client, path, {**body, "drafted_by": "\u3164 "})["draft"]
+        assert (saved["version"], saved["drafted_by"]) == (1, "agent"), path
+        assert post(client, path, {**body, "drafted_by": "Halla Prothero"})["draft"]["drafted_by"] == "Halla Prothero"
+
+
+def test_the_opening_of_each_page_counts_what_the_service_has(client):
+    for system, operations, drafts, words in (
+            ("payables", 30, 6, ("Thirty operations. Six agents read it", "six sets of rules")),
+            ("receivables", 19, 4, ("Four agents read it", "Four saves are drafts", "the 31 rules"))):
+        doc = client.get(f"/{system}/openapi.json").json()
+        paths = doc["paths"]
+        # the service's own description names each set of rules it holds, and each save says what it refuses
+        rules = set(re.findall(r'"id":"([A-Z]{2})-\d', client.get(f"/{system}/rules", headers=H).text))
+        assert rules
+        assert all(f"{r}-1 to {r}-" in doc["info"]["description"] for r in rules), (system, rules)
+        for op in (op for item in paths.values() for op in item.values() if op["x-effect"] == "draft"):
+            assert "a text a row needs is blank or a hyphen" in op["description"], op["operationId"]
+        held = [op for item in paths.values() for op in item.values()]
+        assert (len(held), sum(op["x-effect"] == "draft" for op in held)) == (operations, drafts)
+        page = (ROOT / "scenarios" / f"{system}.md").read_text(encoding="utf-8")
+        assert all(w in page for w in words), system

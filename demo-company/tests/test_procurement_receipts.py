@@ -1,7 +1,7 @@
 """Procurement group 4, Goods Receipt Discrepancy Review: every right answer of scenarios/procurement-checks.md proved
 against the service, the rule that must not fire, a save that is a draft and changes nothing, and the records the cases
 sit on."""
-from datetime import date
+from datetime import date, timedelta
 
 from company_demo.seed import build_all
 from conftest import H, TODAY
@@ -94,5 +94,9 @@ def test_a_save_with_a_mark_or_proposal_not_in_the_list_is_refused_and_nothing_i
 
 
 def test_the_read_stays_short_and_the_dates_move_with_the_company_date():
-    later = build_all(date(2027, 8, 17))
-    assert later["pc_goods_receipt_notes"]["GRN-8901"]["received_on"] == "2027-08-11"
+    # received on the 24th of the company's month, or on the company date before it, and never before the order is approved
+    for day, received in ((date(2027, 8, 17), "2027-08-17"), (date(2027, 8, 31), "2027-08-24")):
+        later = build_all(day)
+        note = later["pc_goods_receipt_notes"]["GRN-8901"]
+        assert note["received_on"] == received >= later["ap_purchase_orders"][note["po_id"]]["approved_on"]
+        assert later["pc_goods_receipt_notes"]["GRN-8905"]["received_on"] == (day - timedelta(days=3)).isoformat()

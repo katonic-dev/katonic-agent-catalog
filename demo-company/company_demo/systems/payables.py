@@ -20,14 +20,16 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, make_subapp, not_found, reg
 from ..seed_payables_bank import VB_RULES
+from ..seed_payables_duplicates import DP_RULES
 from ..seed_payables_expenses import EX_RULES
 from ..seed_payables_invoices import AP_RULES, tax_cents, to_cents
 from ..seed_payables_runs import RN_RULES
+from ..seed_payables_tax import TX_RULES
 from ..seed_registry import (NON_PO_LIST_WORDS, approver_limit, cost_centre_of, covers, employee_of, named, terms_in_words,
                              vendor_of)
 from . import payables_bank, payables_duplicates, payables_expenses, payables_runs, payables_tax
-from .payables_shared import (clean_proposal, found, join, long_date, looked_for, measure, money, plural, r2, read_date,
-                              received_only, standings_sentence, words)
+from .payables_shared import (Author, NeededText, clean_proposal, found, join, long_date, looked_for, measure, money, plural,
+                              r2, read_date, received_only, standings_sentence, words)
 
 KEY = "payables"
 TITLE = "Payables"
@@ -51,10 +53,10 @@ QTY_TOLERANCE_PERCENT = 2
 
 
 class MatchRow(ForgivingModel):
-    line_or_check: str = Field(..., min_length=1, description=(
+    line_or_check: NeededText = Field(..., min_length=1, description=(
         "The invoice line (Line 1, pipe couplings) or the check (tax, duplicates, the PO's approver, the entity, AP-8). Never "
         "a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with the quantities, percentages and amounts as the system gave them. Where "
         "nothing was found, say so in plain words."))
     rule: str = Field("-", description="The payables rule, AP-1 to AP-9. A hyphen when there is none.")
@@ -77,7 +79,7 @@ class InvoiceMatch(ForgivingModel):
         "purchase order; back to the vendor for a corrected invoice; for the accounts payable officer, matched and ready to "
         "approve. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the accounts payable officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -96,8 +98,9 @@ def build(ctx: Ctx):
         "vendor bank details (only the last four digits of any account are given) and bank change requests with their "
         "documents and callback records, and the vendor rules VB-1 to VB-9; expense claims with their lines, receipts and "
         "company card lines, and the expense policy EX-1 to EX-8; payment runs with their payments and the treasury's cash "
-        "records, and the run rules RN-1 to RN-7. For each case one read works out every rule. The four reviews are saved as "
-        "drafts. Nothing here approves, posts, pays, changes bank details or releases a run: a named member of staff decides."))
+        "records, and the run rules RN-1 to RN-7; the payment record and the duplicate payment rules DP-1 to DP-6; the incoming "
+        "tax invoices with the vendors' sales tax registrations, and the tax invoice rules TX-1 to TX-6. For each case one "
+        "read works out every rule. The six reviews and checks are saved as drafts. Nothing here approves, posts, pays, changes bank details or releases a run: a named member of staff decides."))
     st = ctx.store
 
     def d() -> dict:
@@ -136,6 +139,11 @@ def build(ctx: Ctx):
     # ------------------------------------------------------------ the match
     def line_measure(x: dict, ln: dict, po: dict) -> dict:
         label = f"Line {ln['line']}, {ln['item']}"
+        if x.get("kind") == "credit note":
+            return measure(label, "AP-1 to AP-3", "rules silent",
+                           f"{label}: {money(ln['net'])} on the line. {x['id']} is a credit note, and the payables rules cover "
+                           "an invoice and hold nothing on a credit note: AP-1 to AP-3 cannot be applied.",
+                           "the credit note and the purchase order")
         po_line = next((p for p in po.get("lines", []) if p["line"] == ln.get("po_line")), None)
         head = f"{label}: {qty_text(ln['quantity'])} at {money(ln['unit_price'])}, {money(ln['net'])} on the line"
         if po_line is None:
@@ -369,18 +377,20 @@ def build(ctx: Ctx):
         }}
 
     # ------------------------------------------------------------ the rules
-    @reg(app, "get", "/rules", "get_payables_rules", "Get the payables, vendor, expense and run rules",
+    @reg(app, "get", "/rules", "get_payables_rules", "Get every rule of the payables system",
          "Read every rule of the payables system, each with its id and text: the payables rules AP-1 to AP-9 (three-way match, "
          "tolerances, tax, duplicates, the PO's approver, invoices with no PO, the entity), the vendor rules VB-1 to VB-9 (bank "
          "detail change requests), the expense policy EX-1 to EX-8 with the limits by category and grade band, and the run "
-         "rules RN-1 to RN-7 (payment runs). Each read of a case works out its rules; this read only gives their text. It "
-         "reads only.")
+         "rules RN-1 to RN-7 (payment runs), the duplicate payment rules DP-1 to DP-6 and the tax invoice rules TX-1 to TX-6. "
+         "Each read of a case works out its rules; this read only gives their text. It reads only.")
     def get_payables_rules():
         return {"payables_rules": [{"id": a, "text": b} for a, b in AP_RULES],
                 "vendor_rules": [{"id": a, "text": b} for a, b in VB_RULES],
                 "expense_policy": [{"id": a, "text": b} for a, b in EX_RULES],
                 "expense_limits": list(d().get("ap_expense_limits", {}).values()),
                 "run_rules": [{"id": a, "text": b} for a, b in RN_RULES],
+                "duplicate_rules": [{"id": a, "text": b} for a, b in DP_RULES],
+                "tax_rules": [{"id": a, "text": b} for a, b in TX_RULES],
                 "non_po_list": NON_PO_LIST_WORDS}
 
     # ------------------------------------------------------------ purchase orders
@@ -465,7 +475,8 @@ def build(ctx: Ctx):
          "otherwise one per invoice found), the PO's approver and the entity; an invoice with no PO takes one AP-8 row in "
          "place of the line, approver and entity rows. A quantity exactly at the allowed figure and a price exactly 2.0% above "
          "are within the tolerance; an amount equal to a limit is within it. An invoice with the same vendor invoice number is "
-         "left out of the quantity already invoiced and named under AP-5. Each row has a standing in the words of the marks "
+         "left out of the quantity already invoiced and named under AP-5. The line of a credit note, or of an advance invoice, "
+         "is rules silent. Each row has a standing in the words of the marks "
          "(matched, within tolerance, not matched, met, nothing found, control point, disagree, rules silent, does not apply), "
          "a sentence and a source; then proposal_the_rules_give. It approves, posts and pays nothing. An id the system does not "
          "hold answers 404 with the id written out.")
@@ -494,7 +505,7 @@ def build(ctx: Ctx):
          "point first; for the accounts payable officer, the records disagree; for the accounts payable officer, the rules do "
          "not cover it) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with "
          "earlier versions kept. It approves nothing, posts nothing and changes no state. Refused with 422, and nothing saved, "
-         "when a mark or the proposal is not one of the words above or no row is sent. An id the system does not hold answers "
+         "when a mark or the proposal is not one of the words above, no row is sent or a text a row needs is blank or a hyphen. An id the system does not hold answers "
          "404 and nothing is saved.")
     def save_invoice_match(body: InvoiceMatch, invoice_id: str = inv_p):
         x = invoice_or_404(invoice_id)

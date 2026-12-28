@@ -18,9 +18,11 @@ from fastapi import Body, HTTPException, Path, Query
 from pydantic import Field, create_model, field_validator
 
 from ..common import Ctx, ForgivingModel, not_found, reg
-from ..seed_common import MONTHS, days_between, long_date, long_time
+from ..seed_common import days_between, long_date, long_time
 from .ledger_shared import amt, c, money, money_c, percent
-from .payables_shared import clean_proposal, flat, join, measure, plural, standings_sentence, words
+from .payables_shared import (Author, blank_or_hyphen, clean_proposal, flat, join, measure, plural, standings_sentence,
+                              words)
+from .procurement_shared import NeededText
 
 LIMIT_SENTENCE = ("Every count of days is in calendar days and every count of hours in calendar hours; a percentage is to "
                   "one decimal and an average score to two decimals, rounded half up, worked out in exact decimals, so a "
@@ -133,11 +135,21 @@ def article_current(article: dict, today: str) -> tuple[bool, int]:
 
 
 # ---------------------------------------------------------------- months and weeks
+FULL_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+               "November", "December")
+LAST_YEAR = 9998  # the last year a month or a week is read in: the day after it is still a date
+
+
+def month_number(word: str) -> int | None:
+    """1 to 12 for a month's name or its first letters, three or more, with or without a full stop (Oct, Oct., Sept,
+    October); None for any other word."""
+    word = word.removesuffix(".")
+    return next((i for i, name in enumerate(FULL_MONTHS, start=1) if len(word) >= 3 and name.lower().startswith(word.lower())), None)
+
+
 def month_label(period: str) -> str:
     y, m = period.split("-")
-    full = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-            "November", "December"][int(m) - 1]
-    return f"{full} {y}"
+    return f"{FULL_MONTHS[int(m) - 1]} {y}"
 
 
 def month_end(period: str) -> str:
@@ -152,21 +164,20 @@ def previous_month(period: str) -> str:
 
 
 def read_month(value, today: str) -> str:
-    """A month as 2026-10, October 2026 or Oct 2026. Empty, today or a hyphen: the last month ended."""
+    """A month as 2026-10, October 2026, Oct 2026 or Oct. 2026. Empty, today or a hyphen: the last month ended."""
     text = str(value or "").strip().lower()
     if text in ("", "today", "-"):
         t = date.fromisoformat(today)
         first = t.replace(day=1)
         last_ended = first - timedelta(days=1) if month_end(f"{t.year}-{t.month:02d}") >= today else t
         return f"{last_ended.year}-{last_ended.month:02d}"
-    m = re.fullmatch(r"(\d{4})-(\d{1,2})", text)
-    if m:
-        return f"{m.group(1)}-{int(m.group(2)):02d}"
-    parts = text.replace(",", " ").split()
-    if len(parts) == 2 and parts[1].isdigit():
-        for i, name in enumerate(MONTHS):
-            if parts[0][:3] == name.lower():
-                return f"{parts[1]}-{i + 1:02d}"
+    year = month = None
+    if m := re.fullmatch(r"([0-9]{4})-([0-9]{1,2})", text):
+        year, month = m[1], int(m[2])
+    elif m := re.fullmatch(r"([a-z]+\.?) ([0-9]{4})", " ".join(text.replace(",", " ").split())):
+        year, month = m[2], month_number(m[1])
+    if month and month <= 12 and 1 <= int(year) <= LAST_YEAR:
+        return f"{year}-{month:02d}"
     raise HTTPException(422, f"'{value}' is not a month. Write it as 2026-10 or October 2026. Nothing was read.")
 
 
@@ -176,7 +187,7 @@ def month_ended(period: str, today: str) -> bool:
 
 
 def week_start(value, today: str) -> str:
-    """A week as the date of its first day (2026-11-23 or 23 Nov 2026), or a day in it, or SMP-2026-11-23. Empty, today or a
+    """A week as the date of its first day (2026-11-23, 23 Nov 2026 or 23 Nov. 2026), or a day in it, or SMP-2026-11-23. Empty, today or a
     hyphen: the last week ended. A week runs over seven days from its first day, the day of the week of 23 Nov 2026."""
     anchor = date(2026, 11, 23)
     text = str(value or "").strip()
@@ -191,15 +202,14 @@ def week_start(value, today: str) -> str:
     try:
         day = date.fromisoformat(text)
     except ValueError:
-        day = None
-        parts = text.replace(",", " ").split()
-        if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
-            for i, name in enumerate(MONTHS):
-                if parts[1][:3].lower() == name.lower():
-                    day = date(int(parts[2]), i + 1, int(parts[0]))
-        if day is None:
-            raise HTTPException(422, f"'{value}' is not a week. Write the date of its first day, as 2026-11-23 or "
-                                     "23 Nov 2026. Nothing was read.")
+        m = re.fullmatch(r"([0-9]{1,2}) ([A-Za-z]+\.?) ([0-9]{4})", " ".join(text.replace(",", " ").split()))
+        try:
+            day = date(int(m[3]), month_number(m[2]) or 0, int(m[1])) if m else None
+        except ValueError:
+            day = None
+    if day is None or day.year > LAST_YEAR:
+        raise HTTPException(422, f"'{value}' is not a week. Write the date of its first day, as 2026-11-23 or "
+                                 "23 Nov 2026. Nothing was read.")
     return (day - timedelta(days=(day - anchor).days % 7)).isoformat()
 
 
@@ -280,8 +290,8 @@ def row_model(name: str, name_field: str, name_help: str, marks: tuple, proposal
     row = create_model(
         f"{name}Row", __base__=ForgivingModel,
         __validators__={"mark_as_written": field_validator("mark", mode="before")(classmethod(mark_clean))},
-        **{name_field: (str, Field(..., min_length=1, description=name_help + " Never a hyphen.")),
-           "what_the_records_show": (str, Field(..., min_length=1, description=(
+        **{name_field: (NeededText, Field(..., min_length=1, description=name_help + " Never a hyphen or a blank.")),
+           "what_the_records_show": (NeededText, Field(..., min_length=1, description=(
                "What the records show, in one line, with the figures and dates as the system gave them."))),
            "rule": (str, Field("-", description="The rule the row is about. A hyphen when there is none.")),
            "mark": (mark_type, Field(..., description="One of: " + ", ".join(marks) + "."))})
@@ -289,7 +299,7 @@ def row_model(name: str, name_field: str, name_help: str, marks: tuple, proposal
               "proposal": (proposal_type, Field(..., description=(
                   "One of: " + "; ".join(proposals) + ". Send the words without the word Proposal in front."))),
               "summary": (str, Field("", description="The few lines of summary. May be left empty.")),
-              "drafted_by": (str, Field("agent", description="Who wrote the draft. Free text."))}
+              "drafted_by": (Author, Field("agent", description="Who wrote the draft. Free text; a blank is kept as agent."))}
     fields.update(extra or {})
     return create_model(
         name, __base__=ForgivingModel,
@@ -307,12 +317,13 @@ def added(out: dict, rows: list, proposal: str, decider: str) -> dict:
 def case_operations(app, ctx: Ctx, *, base: str, param: str, example: str, what: str, find: Callable, check: Callable,
                     drafts: tuple, name: str, name_field: str, name_help: str, marks: tuple, proposals: tuple,
                     ops: tuple, read_help: str, save_help: str, decider: str, extra_fields: dict | None = None,
-                    shown: Callable | None = None, read_path: str = "check", drafts_path: str = "checks"):
+                    shown: Callable | None = None, save_check: Callable | None = None, read_path: str = "check",
+                    drafts_path: str = "checks"):
     """Register the read, the list of drafts and the save of one kind of case, kept on its record.
 
     find(d, ident, today) gives the record or raises (404 not held, 409 a set reply); check(d, rec, today) gives
     {"rows", "proposal", ...extras}; shown(d, rec) gives the record as the read shows it (default: the record without its
-    drafts)."""
+    drafts); save_check(d, rec) raises where no draft may be saved on the record as it stands."""
     st = ctx.store
     get_op, list_op, save_op = ops
     field, label = drafts
@@ -350,9 +361,11 @@ def case_operations(app, ctx: Ctx, *, base: str, param: str, example: str, what:
     @reg(app, "post", f"{base}/{{{param}}}/{drafts_path}", save_op, f"Save a draft for the {what} (draft)",
          save_help + " This is a draft, kept with who wrote it, a time and a version number, earlier versions kept. It "
          "changes nothing else. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words "
-         f"above or no row is sent; 404 for a {what} not held.")
+         f"above, no row is sent or a row's name or its words are blank; 404 for a {what} not held.")
     def save_case(body: body_model, ident: str = path_param):  # type: ignore[valid-type]
         rec = find(st.data, ident, today())
+        if save_check:
+            save_check(st.data, rec)
         payload = body.model_dump()
         drafted_by = payload.pop("drafted_by")
         v = st.add_draft(rec, field, {param: rec["id"], **payload}, drafted_by)
@@ -411,7 +424,7 @@ def period_operations(app, ctx: Ctx, *, base: str, param: str, param_help: str, 
     @reg(app, "post", f"{base}/drafts", save_op, f"Save a draft of the {what} (draft)",
          save_help + f" The body names the {param}. This is a draft, kept with who wrote it, a time and a version number, "
          "earlier versions kept. It changes nothing else. Refused with 409, and nothing saved, for a set reply; 422 when a "
-         "mark or the proposal is not one of the words above or no row is sent.")
+         "mark or the proposal is not one of the words above, no row is sent or a row's name or its words are blank.")
     def save_case(body: body_model):  # type: ignore[valid-type]
         payload = body.model_dump()
         try:
@@ -439,5 +452,6 @@ __all__ = ["LIMIT_SENTENCE", "NOT_A_DECISION", "FIRST_RESPONSE_HOURS", "RESOLUTI
            "money_promised", "mask_cards", "minutes_seconds", "offset", "ids_named", "article_current", "month_label",
            "month_end", "previous_month", "read_month", "month_ended", "week_start", "found", "looked_for", "any_word",
            "proposal_of", "upper", "one", "conflict", "customer_name", "employee_name", "profile_of", "contact_name",
-           "row_model", "added", "case_operations", "period_operations", "SetReply", "amt", "c", "money", "money_c",
+           "row_model", "added", "case_operations", "period_operations", "SetReply", "month_number", "NeededText",
+           "Author", "blank_or_hyphen", "amt", "c", "money", "money_c",
            "percent", "flat", "join", "measure", "plural", "words", "days_between", "long_date", "long_time", "Body"]

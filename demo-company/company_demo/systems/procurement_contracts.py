@@ -23,7 +23,8 @@ from ..seed_procurement_contracts import (CARD_LIMIT, ENTITY_NAMES, FIXED_END_DA
                                           ADJUSTMENT_CAP, LIABILITY_MOST, required_for)
 from ..seed_procurement_suppliers import last_twelve_months
 from ..seed_registry import cost_centre_of, employee_of, named, vendor_of
-from .procurement_shared import (LIMIT_SENTENCE, amt, any_word, c, cents_of, clean_proposal, days_between, drafts_listing,
+from .procurement_shared import (Author, NeededText,
+                                 LIMIT_SENTENCE, amt, any_word, c, cents_of, clean_proposal, days_between, drafts_listing,
                                  first_that_applies, flat, found, join, long_date, long_time, looked_for, measure, money,
                                  money_c, pct_c, plural, read_date, received_only, standings_sentence, upper, words,
                                  first_upper)
@@ -82,10 +83,10 @@ def _mark_validator(choices):
 
 
 class WatchRow(ForgivingModel):
-    contract: str = Field(..., min_length=1, description=(
+    contract: NeededText = Field(..., min_length=1, description=(
         "The contract the row is about, with its supplier and category manager (CTR-8601, Saltby Industrial Gases, "
         "EMP-3300); a control point row names the record (Spend above the yearly value, CTR-8603). Never a hyphen."))
-    notice_date_and_renewal: str = Field(..., min_length=1, description=(
+    notice_date_and_renewal: NeededText = Field(..., min_length=1, description=(
         "The renewal type, the end date, the notice period, the notice date and its days ahead, in or out of the window, "
         "and the next term against the last allowed day, as the system gave them. Each way where two records disagree."))
     spend_and_price_review: str = Field("-", description=(
@@ -109,7 +110,7 @@ class RenewalWatch(ForgivingModel):
     summary: str = Field("", description=(
         "The few lines of summary for the category manager, naming every row marked disagree or rules silent. May be "
         "left empty."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -118,12 +119,12 @@ class RenewalWatch(ForgivingModel):
 
 
 class SpendRow(ForgivingModel):
-    spend_line: str = Field(..., min_length=1, description=(
+    spend_line: NeededText = Field(..., min_length=1, description=(
         "The spend line the row is about (SPL-8803); a control point row names the card (Split purchase, card held by "
         "EMP-3030); the last row is Cost centre's month. Never a hyphen."))
     supplier_category_and_contract: str = Field("-", description=(
         "The supplier, the category and the contract that covers it, or that none does, as the system gave them."))
-    amount_and_contract_price: str = Field(..., min_length=1, description=(
+    amount_and_contract_price: NeededText = Field(..., min_length=1, description=(
         "The amount, and for an off-contract line the quantity times the contract price and the amount above it; for the "
         "month the spend, the off-contract spend, the spend with no contract and the share, each way where the system "
         "gave two. Where nothing was found, say so in plain words."))
@@ -145,7 +146,7 @@ class OffContractReview(ForgivingModel):
         "to follow up; for the procurement lead, nothing to follow up. Send the words without the word Proposal in "
         "front."))
     summary: str = Field("", description="The few lines of summary for the procurement lead. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -154,11 +155,11 @@ class OffContractReview(ForgivingModel):
 
 
 class ClauseRow(ForgivingModel):
-    clause_or_check: str = Field(..., min_length=1, description=(
+    clause_or_check: NeededText = Field(..., min_length=1, description=(
         "The clause or check the row is about, in this order: Required clauses present, one row per missing clause "
         "(Missing, STD-20 Health and safety on site), Liability cap, Payment terms, Renewal, Price adjustment, Clauses "
         "outside the library (or one row per clause, Outside the library, CLS-8655-22), Signatory. Never a hyphen."))
-    what_the_draft_shows: str = Field(..., min_length=1, description=(
+    what_the_draft_shows: NeededText = Field(..., min_length=1, description=(
         "What the draft shows, in one line, with the figures as the system gave them. Where nothing was found, say so in "
         "plain words."))
     rule: str = Field("-", description="The rule, CS-1 to CS-9. A hyphen when there is none.")
@@ -178,7 +179,7 @@ class ClauseCheck(ForgivingModel):
         "clauses missing; for the procurement lead, deviations to decide; for the procurement lead, the clauses follow the "
         "library. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the procurement lead. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -1035,7 +1036,8 @@ def register(app, ctx: Ctx) -> None:
          "rules do not cover it) and an optional summary. This is a draft, kept with who wrote it, a time and a version "
          "number, earlier versions kept; it waits for the category manager of each contract it lists. It renews nothing, "
          "gives no notice and writes to no supplier. Refused with 422, and nothing saved, when a mark or the proposal is "
-         "not one of the words above, no row is sent or a date other than today is sent; 404 for a contract not held; 409 "
+         "not one of the words above, no row or a blank text is sent, "
+         "or a date other than today is sent; 404 for a contract not held; 409 "
          "for a draft contract.")
     def save_renewal_watch(body: RenewalWatch):
         target = watch_target(body.contract)
@@ -1194,7 +1196,8 @@ def register(app, ctx: Ctx) -> None:
          "lead, nothing to follow up; off-contract spend to follow up; a control point first; the records disagree; the "
          "rules do not cover it) and an optional summary. This is a draft, kept with who wrote it, a time and a version "
          "number, earlier versions kept. It blocks no card, changes no order and writes to no one. Refused with 422, and "
-         "nothing saved, when a mark, the proposal or the month cannot be read or no row is sent; 404 for a cost centre "
+         "nothing saved, when a mark, the proposal or the month cannot be read, no row is sent, or a "
+         "text a row needs is blank; 404 for a cost centre "
          "not held; 409 for a month not ended.")
     def save_off_contract_review(body: OffContractReview, cost_centre_id: str = cc_p):
         cc = cost_centre(cost_centre_id)
@@ -1216,13 +1219,17 @@ def register(app, ctx: Ctx) -> None:
          "days after a correct invoice, CS-4; STD-14 the company's liability at most 100.0% of the yearly value, CS-3). "
          "Seventeen are required for every contract; goods adds STD-7, STD-8 and STD-10 (20 in all); services adds "
          "STD-11, STD-13, STD-20 and STD-27 (21 in all); goods and services needs all 24. Filters, both optional: a kind "
-         "(goods, services, goods and services: only the clauses it requires) and words (any word in the title). It reads "
-         "only.")
+         "(goods, services, goods and services: only the clauses it requires; any other word is refused with 422, naming "
+         "the three) and words (any word in the title). It reads only.")
     def list_standard_clauses(
             kind: str | None = Query(None, description="goods, services, or goods and services."),
             words_: str | None = Query(None, alias="words", description="Words to look for in the titles.")):
         lib = d().get("pc_standard_clauses", {})
-        wanted = set(required_for(flat(kind))) if kind else None
+        kind = flat(kind)
+        if kind not in ("", "goods", "services", "goods and services"):
+            raise HTTPException(422, f"{kind!r} is not a kind of contract. Send goods, services, or goods and services, or "
+                                     "leave it out for the whole library. Nothing was looked up.")
+        wanted = set(required_for(kind)) if kind else None
         items = [x for x in sorted(lib.values(), key=lambda x: int(x["id"].split("-")[1]))
                  if (wanted is None or x["id"] in wanted) and any_word(words_, x.get("title"))]
         return found(items, looked_for(words_, kind=kind), "standard clause")
@@ -1298,7 +1305,8 @@ def register(app, ctx: Ctx) -> None:
          "missing; for the procurement lead, deviations to decide; a control point first; the records disagree; the rules "
          "do not cover it) and an optional summary. This is a draft, kept on the contract with who wrote it, a time and a "
          "version number, earlier versions kept. It changes no clause, signs nothing and changes no state. Refused with "
-         "422, and nothing saved, when a mark or the proposal is not one of the words above or no row is sent; 404 for a "
+         "422, and nothing saved, when a mark or the proposal is not one of the words above, no row is sent, or a "
+         "text a row needs is blank; 404 for a "
          "contract not held; 409 for a contract that is not a draft.")
     def save_clause_check(body: ClauseCheck, contract_id: str = ctr_p):
         ctr = draft_of(contract_id)

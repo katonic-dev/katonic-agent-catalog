@@ -33,7 +33,8 @@ platform:
 # the register. The save keeps the answers and the questions listed as not
 # answered as a draft, with the count of words of each answer and a check
 # worked out in code; it is refused for a question of another request, a
-# question answered twice or a claim the register does not hold.
+# question answered twice, a question both answered and listed as not
+# answered or a claim the register does not hold.
 needs:
   - id: marketing-system
     kind: api

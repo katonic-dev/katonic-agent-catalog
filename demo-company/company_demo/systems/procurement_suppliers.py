@@ -21,8 +21,9 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, not_found, reg
 from ..seed_registry import employee_of, named, vendor_of
 from ..seed_procurement_suppliers import REQUIRED_DOCUMENTS, last_twelve_months
-from .payables_shared import ending, masked
-from .procurement_shared import (LIMIT_SENTENCE, amt, any_word, c, cents_of, clean_proposal, days_between, drafts_listing,
+from .payables_shared import ending, masked, month_number
+from .procurement_shared import (Author, NeededText,
+                                 LIMIT_SENTENCE, amt, any_word, c, cents_of, clean_proposal, days_between, drafts_listing,
                                  first_that_applies, flat, found, join, long_date, long_time, looked_for, measure, money,
                                  money_c, pct_c, pct_words, plural, read_date, received_only, standings_sentence, upper,
                                  words, first_upper)
@@ -103,12 +104,12 @@ def _mark_validator(choices):
 
 
 class OnboardingRow(ForgivingModel):
-    check: str = Field(..., min_length=1, description=(
+    check: NeededText = Field(..., min_length=1, description=(
         "The check the row is about, in this order: Documents held, then one row per document with an expiry date (Expiry, "
         "tax registration certificate), Insurance cover, Screening record, Bank's letter, Account held elsewhere (one row, "
         "or one per record found), Declarations of interest (one row, or one per declaration found), Country. Never a "
         "hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with dates, days and amounts as the system gave them, and only the last four "
         "digits of any account. Where nothing was found, say so in plain words."))
     rule: str = Field("-", description="The rule, OB-1 to OB-9. A hyphen when there is none.")
@@ -125,7 +126,7 @@ class OnboardingReview(ForgivingModel):
         "disagree; for the procurement lead, a control point first; back to the supplier onboarding officer to complete the "
         "record; for the procurement lead, ready to decide. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the procurement lead. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -134,11 +135,11 @@ class OnboardingReview(ForgivingModel):
 
 
 class ScorecardRow(ForgivingModel):
-    measure_or_check: str = Field(..., min_length=1, description=(
+    measure_or_check: NeededText = Field(..., min_length=1, description=(
         "The measure or check the row is about, in this order: On-time delivery, Quality, Invoice accuracy, Weighted "
         "score, Receipt check (one row, or one per receipt found), then one row for each disagreement or company change "
         "(Receipt date, GR-7249; Promised date moved, PO-7145 line 4). Never a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with the counts, rates and score as the system gave them. Where nothing was "
         "found, say so in plain words."))
     rule: str = Field("-", description="The rule, SP-1 to SP-9. A hyphen when there is none.")
@@ -160,7 +161,7 @@ class Scorecard(ForgivingModel):
         "keep as approved; for the category manager, review with the supplier; for the category manager, an improvement "
         "plan. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the category manager. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -169,12 +170,12 @@ class Scorecard(ForgivingModel):
 
 
 class RiskRow(ForgivingModel):
-    risk_or_check: str = Field(..., min_length=1, description=(
+    risk_or_check: NeededText = Field(..., min_length=1, description=(
         "The risk or check the row is about, in this order: one row per certificate or insurance entry (Certificate or "
         "insurance, SRK-8301; or Certificates and insurance when none is held), Spend share, Changes (one row, or one per "
         "change found), Quality incidents (one row, or one per open incident), Rating, an entry of another kind (Other "
         "entry, SRK-8311), Bank change request (one row, or one per request open), and Band last. Never a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with dates, days, amounts and the share as the system gave them. Where "
         "nothing was found, say so in plain words."))
     rule: str = Field("-", description="The rule, SR-1 to SR-9. A hyphen when there is none.")
@@ -192,7 +193,7 @@ class RiskReview(ForgivingModel):
         "for the procurement lead, watch; for the procurement lead, no action. Send the words without the word Proposal "
         "in front."))
     summary: str = Field("", description="The few lines of summary for the procurement lead. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -201,11 +202,11 @@ class RiskReview(ForgivingModel):
 
 
 class PriceRow(ForgivingModel):
-    line: str = Field(..., min_length=1, description=(
+    line: NeededText = Field(..., min_length=1, description=(
         "The line the row is about, named by its purchase order or invoice and line (PO-7146 line 1, copier paper A4, "
         "box); a control point row names the price line (Control point, CPL-8509); the last row is Overcharge in the "
         "month. Never a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with prices, percentages and amounts as the system gave them. Where nothing "
         "was found, say so in plain words."))
     rule: str = Field("-", description="The rule, CP-1 to CP-9. A hyphen when there is none.")
@@ -225,7 +226,7 @@ class PriceCheck(ForgivingModel):
         "buyer, a control point first; for the buyer, a price query for the supplier; for the buyer, price lines to renew "
         "or add; for the buyer, prices as contracted. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the buyer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -455,6 +456,7 @@ def onboarding_check(d: dict, ck: dict, today: str) -> dict:
 
 
 # ================================================================== agent 2: supplier performance scorecard
+YEARS = (2000, 2100)  # the years a quarter or a month is read in
 QUARTER_RE = re.compile(r"(\d{4})\D*Q([1-4])|Q([1-4])\D*(\d{4})", re.IGNORECASE)
 
 
@@ -472,10 +474,10 @@ def read_quarter(value, today: date) -> dict:
         how = f"Read the last complete quarter, {year}-Q{q}, from {text or 'an empty value'!r}."
     else:
         m = QUARTER_RE.search(text)
-        if not m:
+        year, q = (0, 0) if not m else (int(m.group(1)), int(m.group(2))) if m.group(1) else (int(m.group(4)), int(m.group(3)))
+        if not YEARS[0] <= year <= YEARS[1]:
             raise HTTPException(422, f"{text!r} cannot be read as a quarter. Send 2026-Q3, Q3 2026, today, a hyphen or "
                                      "nothing. Nothing was saved.")
-        year, q = (int(m.group(1)), int(m.group(2))) if m.group(1) else (int(m.group(4)), int(m.group(3)))
         how = f"Read {year}-Q{q} from {text!r}."
     start, end = quarter_bounds(year, q)
     return {"quarter": f"{year}-Q{q}", "starts_on": start, "ends_on": end, "read_sentence": how,
@@ -959,7 +961,7 @@ def risk_review(d: dict, vendor_id: str, today: str) -> dict:
 
 
 # ================================================================== agent 4: catalogue price check
-MONTH_RE = re.compile(r"^(\d{4})-(\d{1,2})$")
+MONTH_RE = re.compile(r"(\d{4})-(\d{1,2})")
 # The words a clock's schedule sends for the month before the company's date: a schedule carries fixed values and
 # cannot carry a month's name, and an empty month is the current month.
 MONTH_BEFORE_WORDS = ("last month", "the month before", "month before", "previous month", "the previous month")
@@ -974,19 +976,18 @@ def read_month(value, today: date) -> tuple[str, str]:
         y, mo = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
         return (f"{y:04d}-{mo:02d}", f"Read the month before the company's date, {MONTH_NAMES[mo - 1]} {y}, from "
                                      f"{text!r}.")
-    m = MONTH_RE.match(text)
+    m = MONTH_RE.fullmatch(text)
+    y = mo = 0
     if m:
         y, mo = int(m.group(1)), int(m.group(2))
     else:
         parts = text.replace(",", " ").split()
-        try:
-            mo = [n[:3].lower() for n in MONTH_NAMES].index(parts[0][:3].lower()) + 1
+        if len(parts) == 2 and re.fullmatch(r"\d{4}", parts[1]):
             y = int(parts[1])
-        except (ValueError, IndexError):
-            raise HTTPException(422, f"{text!r} cannot be read as a month. Send November 2026, 2026-11, last month, today, a "
-                                     "hyphen or nothing. Nothing was saved.")
-    if not 1 <= mo <= 12:
-        raise HTTPException(422, f"{text!r} cannot be read as a month. Nothing was saved.")
+            mo = month_number(parts[0]) or 0
+    if not (1 <= mo <= 12 and YEARS[0] <= y <= YEARS[1]):
+        raise HTTPException(422, f"{text!r} cannot be read as a month. Send November 2026, 2026-11, last month, today, a "
+                                 "hyphen or nothing. Nothing was saved.")
     return f"{y:04d}-{mo:02d}", f"Read {MONTH_NAMES[mo - 1]} {y} from {text!r}."
 
 
@@ -1334,7 +1335,8 @@ def register(app, ctx: Ctx) -> None:
          "procurement lead, the records disagree; for the procurement lead, the rules do not cover it) and an optional "
          "summary. This is a draft, kept on the check with who wrote it, a time and a version number, earlier versions "
          "kept. It onboards no supplier and changes no state. Refused with 422, and nothing saved, when a mark or the "
-         "proposal is not one of the words above or no row is sent; 404 for a check not held.")
+         "proposal is not one of the words above, no row is sent, or a "
+         "text a row needs is blank; 404 for a check not held.")
     def save_onboarding_check(body: OnboardingReview, check_id: str = sob_p):
         ck = check_of(check_id)
         v = st.add_draft(ck, "review_drafts", {"check_id": ck["id"], "rows": [x.model_dump() for x in body.rows],
@@ -1438,10 +1440,14 @@ def register(app, ctx: Ctx) -> None:
          "review with the supplier; an improvement plan; a control point first; the records disagree; the rules do not "
          "cover it) and an optional summary. This is a draft, kept with who wrote it, a time and a version number, earlier "
          "versions kept. It changes no vendor's status and writes to no supplier. Refused with 422, and nothing saved, when "
-         "a mark, the proposal or the quarter cannot be read or no row is sent; 404 for a vendor not held.")
+         "a mark, the proposal or the quarter cannot be read, no row is sent, or a text a row needs is blank; 409 when the "
+         "quarter has not started; 404 for a vendor not held.")
     def save_supplier_scorecard(body: Scorecard, vendor_id: str = ven_p):
         v = vendor(vendor_id)
         q = read_quarter(body.quarter, st.settings.company_today)
+        if not q["started"]:
+            raise HTTPException(409, f"{q['quarter']} starts on {long_date(q['starts_on'])}. A scorecard is saved once its "
+                                     "quarter has started. Nothing was saved.")
         book = d().setdefault("pc_scorecards", {})
         sid = f"SCO-{v['id']}-{q['quarter']}"
         rec = book.setdefault(sid, {"id": sid, "vendor_id": v["id"], "quarter": q["quarter"], "score_drafts": []})
@@ -1534,8 +1540,8 @@ def register(app, ctx: Ctx) -> None:
          "rules silent), then the proposal (for the procurement lead, no action; watch; act now; a control point first; "
          "the records disagree; the rules do not cover it) and an optional summary. This is a draft, kept on the vendor's "
          "risk record with who wrote it, a time and a version number, earlier versions kept. It blocks no supplier and "
-         "changes no terms. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above "
-         "or no row is sent; 404 for a vendor not held.")
+         "changes no terms. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, no row is sent, or a "
+         "text a row needs is blank; 404 for a vendor not held.")
     def save_supplier_risk_review(body: RiskReview, vendor_id: str = ven_p):
         v = vendor(vendor_id)
         rec = d().setdefault("pc_risk_reviews", {}).setdefault(f"SRR-{v['id']}", {"id": f"SRR-{v['id']}", "vendor_id": v["id"],
@@ -1635,11 +1641,14 @@ def register(app, ctx: Ctx) -> None:
          "contracted; a price query for the supplier; price lines to renew or add; a control point first; the records "
          "disagree; the rules do not cover it) and an optional summary. This is a draft, kept with who wrote it, a time and "
          "a version number, earlier versions kept. It changes no price, raises no query and writes to no supplier. Refused "
-         "with 422, and nothing saved, when a mark, the proposal or the month cannot be read or no row is sent; 404 for a "
-         "vendor not held.")
+         "with 422, and nothing saved, when a mark, the proposal or the month cannot be read, no row is sent, or a text a row "
+         "needs is blank; 409 when the month has not started; 404 for a vendor not held.")
     def save_catalogue_price_check(body: PriceCheck, vendor_id: str = ven_p):
         v = vendor(vendor_id)
         ym, _ = read_month(body.month, st.settings.company_today)
+        if ym > today()[:7]:
+            raise HTTPException(409, f"{month_words(ym)} starts on {long_date(ym + '-01')}. A price check is saved once its "
+                                     "month has started. Nothing was saved.")
         cid = f"CPC-{v['id']}-{ym}"
         rec = d().setdefault("pc_price_checks", {}).setdefault(cid, {"id": cid, "vendor_id": v["id"], "month": ym,
                                                                      "check_drafts": []})

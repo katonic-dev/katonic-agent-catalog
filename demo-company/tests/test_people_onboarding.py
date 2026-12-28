@@ -2,6 +2,7 @@
 service, the clock's window, the rules that must not fire and the draft."""
 import pytest
 import json
+from datetime import date
 from pathlib import Path
 
 from conftest import H
@@ -132,3 +133,16 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     page = (ROOT / "scenarios" / "people-onboarding.md").read_text(encoding="utf-8")
     ids = set(re.findall(r"\bONB-54\d{2}\b", area))
     assert ids and not sorted(i for i in ids if i not in page)
+
+
+def on(client, day):
+    """The company put back as it is on another date."""
+    client.app.state.ctx.store.settings.company_today = date.fromisoformat(day)
+    assert client.post("/admin/reset", headers=H).status_code == 200
+    return client
+
+
+def test_a_task_late_with_no_working_day_since_says_so(client):
+    out = get(on(client, "2027-03-09"), "/onboarding/ONB-5401/readiness")
+    text = json.dumps(out)
+    assert "late, with no working day since" in text and "0 working days" not in text

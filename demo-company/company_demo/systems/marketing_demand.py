@@ -26,8 +26,8 @@ from ..seed_marketing_demand import (COMPETING_FROM_PERCENT, FEWEST_SIGNALS, POS
                                      WEEKS_IN_A_PERIOD)
 from .marketing_competitive import page_shown
 from .marketing_launch import ids_of, words_found
-from .marketing_shared import (NOTHING_SENT, flat, found, join, long_date, looked_for, named, normal, one, pct1, plural,
-                               product_label, upper)
+from .marketing_shared import (NOTHING_SENT, Author, NeededText, flat, found, join, long_date, looked_for, named,
+                               normal, one, pct1, plural, product_label, upper)
 
 STEADY_WITHIN_PERCENT = 5
 LABELS = ("decaying", "dip in demand", "falling", "rising", "steady", "too little to say")
@@ -178,7 +178,7 @@ def review(d: dict) -> dict:
 
 class PlanBody(ForgivingModel):
     title: str = Field("", description="The plan's title. May be empty.")
-    text: str = Field(..., min_length=1, description="The whole text of the plan as written, each item with the figures "
+    text: NeededText = Field(..., min_length=1, description="The whole text of the plan as written, each item with the figures "
                                                      "it rests on.")
     refresh_content_ids: list[str] | str = Field(default_factory=list, description="The pieces of the content library "
                                                  "the plan proposes to refresh, by id, for example CLB-7604, as a list "
@@ -187,7 +187,7 @@ class PlanBody(ForgivingModel):
                                              "brief for, by id, for example SQY-6106.")
     competing_query_ids: list[str] | str = Field(default_factory=list, description="The search queries the plan names as "
                                                  "having two pages of ours that compete, by id, for example SQY-6104.")
-    drafted_by: str = Field("agent", description="Who or what wrote the plan.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the plan.")
 
 
 # ------------------------------------------------------------------ account signals
@@ -297,7 +297,8 @@ def signals_read(d: dict, t: dict) -> dict:
         standing = "change" if changes else "no change"
         words = (" ".join(changes) if changes else
                  f"Web visits {a} then {b} ({web['change_percent']:+}%), steady; nothing new in the newest period.")
-    return {**t, "name": acc["name"], "town": acc.get("town"), "account_owner": named(d, acc.get("owner_id")),
+    return {**t, "name": acc["name"], "town": acc.get("town"),
+            "account_owner": named(d, acc["owner_id"]) if acc.get("owner_id") else None,
             "added_by_named": named(d, t["added_by"]), "weeks": weeks, "period_before": before, "period_newest": newest,
             "signals_in_the_two_periods": total, "fewest_signals": FEWEST_SIGNALS, "web_visits": web,
             "changes": changes, "standing": standing,
@@ -308,14 +309,14 @@ def signals_read(d: dict, t: dict) -> dict:
 
 class DigestBody(ForgivingModel):
     title: str = Field("", description="The digest's title. May be empty.")
-    text: str = Field(..., min_length=1, description="The whole text of the digest as written. It names companies and "
+    text: NeededText = Field(..., min_length=1, description="The whole text of the digest as written. It names companies and "
                                                      "no person, and gives no score.")
     accounts_with_a_change: list[str] | str = Field(default_factory=list, description="The target accounts the digest "
                                                     "states a change for, by account id, for example ACC-1266, as a "
                                                     "list or separated by commas.")
     accounts_too_few_to_say: list[str] | str = Field(default_factory=list, description="The target accounts the digest "
                                                      "names as holding too few signals to say, by account id.")
-    drafted_by: str = Field("agent", description="Who or what wrote the digest.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the digest.")
 
 
 def register(app, ctx: Ctx) -> None:

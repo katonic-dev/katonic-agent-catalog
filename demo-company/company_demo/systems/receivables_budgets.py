@@ -21,6 +21,7 @@ from ..seed_ledger_close import label_of, window_of
 from ..seed_registry import cost_centre_of, employee_of, named
 from .ledger_shared import amt, c, clean_proposal, found, long_date, long_time, looked_for, measure, money_c, percent, \
     plural, read_month, signed_money
+from .payables_shared import Author, NeededText
 
 MARK = Literal["within threshold", "explained", "unexplained part", "not checked", "control point", "disagree",
                "rules silent", "worked out"]
@@ -39,9 +40,9 @@ THRESHOLD_AMOUNT = 200000  # cents
 
 
 class VarianceRow(ForgivingModel):
-    account_line: str = Field(..., min_length=1, description="The account line (6150 temporary staff), or for the last row "
+    account_line: NeededText = Field(..., min_length=1, description="The account line (6150 temporary staff), or for the last row "
                                                              "'Cost centre total'. Never a hyphen.")
-    budget_actual_and_variance: str = Field(..., min_length=1, description=(
+    budget_actual_and_variance: NeededText = Field(..., min_length=1, description=(
         "The budget, the actual, the variance and the percent as the system gave them."))
     explained_and_unexplained: str = Field("-", description="Each part with its kind and amount, and the unexplained "
                                                             "remainder, or a hyphen.")
@@ -64,7 +65,7 @@ class VarianceCommentary(ForgivingModel):
         "control point first; unexplained variance to follow up; fully explained (each after 'for the finance business "
         "partner, '). Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the finance business partner. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -201,16 +202,18 @@ def register(app, ctx: Ctx) -> None:
             return period < today()[:7]
         return rec["tasks"][-1]["state"] == "done"
 
-    def line_or_answer(cost_centre_id, month) -> tuple[dict | None, dict | None]:
-        cc = str(cost_centre_id or "").strip().upper()
+    def month_asked(month) -> tuple[str, str]:
         if str(month or "").strip().lower() in ("", "today", "-"):
             # A clock run sends no month: it reads the last month ended.
             t0 = st.settings.company_today
             y, m = (t0.year, t0.month - 1) if t0.month > 1 else (t0.year - 1, 12)
             period = f"{y:04d}-{m:02d}"
-            read = f"Read the last month ended, {label_of(period)}, from {str(month or '').strip() or 'an empty value'!r}."
-        else:
-            period, read = read_month(month, st.settings.company_today)
+            return period, f"Read the last month ended, {label_of(period)}, from {str(month or '').strip() or 'an empty value'!r}."
+        return read_month(month, st.settings.company_today)
+
+    def line_or_answer(cost_centre_id, month) -> tuple[dict | None, dict | None]:
+        cc = str(cost_centre_id or "").strip().upper()
+        period, read = month_asked(month)
         bid = f"BUD-{cc}-{period}"
         if not closed(period):
             _, close_day = window_of(period)
@@ -255,10 +258,10 @@ def register(app, ctx: Ctx) -> None:
          "budget line is rules silent with its percent cannot be told; the last row is the cost centre total (each way "
          "where a memo is not entered). Each row has a standing in the words of the marks. Then commented_lines (the "
          "figures the commentary gives) and proposal_the_rules_give. The month is October 2026 or 2026-10; empty, today or "
-         "a hyphen is the company's month. A month not closed (its CL-20 not done) answers 200 with the sentence giving its "
+         "a hyphen is the last month ended. A month not closed (its CL-20 not done) answers 200 with the sentence giving its "
          "close day. A budget line not held answers 404 with its id written out. It changes nothing.")
     def get_variance_commentary(cost_centre_id: str = Query(..., description="The cost centre, for example CC-115."),
-                                month: str | None = Query(None, description="The month, October 2026 or 2026-10. Empty, today or a hyphen is the company's month.")):
+                                month: str | None = Query(None, description="The month, October 2026 or 2026-10. Empty, today or a hyphen is the last month ended.")):
         b, extra = line_or_answer(cost_centre_id, month)
         if b is None:
             return extra
@@ -282,12 +285,12 @@ def register(app, ctx: Ctx) -> None:
          "version number, who wrote it and when, its rows, its commentary, its proposal and its summary. A saved commentary "
          "changes nothing. With none saved the list is empty and a sentence says so. A budget line not held answers 404.")
     def list_variance_commentaries(cost_centre_id: str = Query(..., description="The cost centre, for example CC-115."),
-                                   month: str | None = Query(None, description="The month, October 2026 or 2026-10.")):
-        period, read = read_month(month, st.settings.company_today)
+                                   month: str | None = Query(None, description="The month, October 2026 or 2026-10. Empty, today or a hyphen is the last month ended.")):
+        period, read = month_asked(month)
         bid = f"BUD-{str(cost_centre_id).strip().upper()}-{period}"
         b = d().get("ar_budgets", {}).get(bid)
         if b is None:
-            raise HTTPException(404, f"No budget line {bid} is held.")
+            raise HTTPException(404, f"No budget line {bid} is held. {read} Nothing else was looked up.")
         items = b.get("commentary_drafts", [])
         return {"count": len(items), "items": items, "budget_line_id": bid,
                 "sentence": f"{plural(len(items), 'commentary', 'commentaries')} saved on {bid}." if items else
@@ -301,11 +304,11 @@ def register(app, ctx: Ctx) -> None:
          "explained; unexplained variance to follow up; a control point first; the records disagree; the rules do not cover "
          "it) and an optional summary. This is a draft, kept on the budget line with who wrote it, a time and a version "
          "number, earlier versions kept. It changes no budget and posts nothing. Refused with 422, and nothing saved, when a "
-         "mark or the proposal is not one of the words above or no row is sent; 409 for a month not closed; 404 for a "
+         "mark or the proposal is not one of the words above, no row is sent or a text a row needs is blank or a hyphen; 409 for a month not closed; 404 for a "
          "budget line not held.")
     def save_variance_commentary(body: VarianceCommentary,
                                  cost_centre_id: str = Query(..., description="The cost centre, for example CC-115."),
-                                 month: str | None = Query(None, description="The month, October 2026 or 2026-10.")):
+                                 month: str | None = Query(None, description="The month, October 2026 or 2026-10. Empty, today or a hyphen is the last month ended.")):
         b, extra = line_or_answer(cost_centre_id, month)
         if b is None:
             raise HTTPException(409, extra["sentence"] + " Nothing was saved.")

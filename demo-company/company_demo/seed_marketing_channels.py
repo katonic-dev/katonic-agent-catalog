@@ -36,9 +36,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_marketing_campaigns import CAMPAIGNS, FIGURES
+from .seed_marketing_campaigns import CAMPAIGNS, FIGURES, by_month, months_of
 from .seed_marketing_competitive import PAGES as PAGES_HELD
-from .seed_marketing_content import months_ended
 from .seed_registry import written_to_date
 
 WASTED_FROM = 500.00
@@ -114,11 +113,10 @@ NEGATIVES = [
 
 def paid_media(today: date) -> tuple[dict, dict]:
     """The ad groups and the search terms. The ad groups of a campaign must add up to the campaign, month by month."""
-    months = months_ended(today)
     held = {c[0]: c for c in CAMPAIGNS}
     groups, terms, n = {}, {}, 9500
     for gid, cid, name, network, budget in AD_GROUPS:
-        month_ids = [months[k][0] for k, _spend, _leads in FIGURES[cid]]
+        month_ids = months_of(today, cid)
         rows = [[0.0, 0, 0] for _ in month_ids]
         for term, figures in TERMS.get(gid, []):
             n += 1
@@ -129,7 +127,8 @@ def paid_media(today: date) -> tuple[dict, dict]:
                 spend, clicks, enquiries = cell
                 monthly.append({"month": month_ids[i], "spend": spend, "clicks": clicks, "enquiries": enquiries})
                 rows[i] = [rows[i][0] + spend, rows[i][1] + clicks, rows[i][2] + enquiries]
-            terms[f"STM-{n}"] = {"id": f"STM-{n}", "ad_group_id": gid, "campaign_id": cid, "term": term, "monthly": monthly}
+            terms[f"STM-{n}"] = {"id": f"STM-{n}", "ad_group_id": gid, "campaign_id": cid, "term": term,
+                                 "monthly": by_month(monthly)}
         if gid in SOCIAL_FIGURES:
             rows = [list(x) for x in SOCIAL_FIGURES[gid]]
         groups[gid] = {"id": gid, "campaign_id": cid, "name": name, "network": NETWORKS[network], "network_kind": network,
@@ -140,11 +139,14 @@ def paid_media(today: date) -> tuple[dict, dict]:
         mine = [g for g in groups.values() if g["campaign_id"] == cid]
         if round(sum(g["budget"] for g in mine), 2) != held[cid][7]:
             raise ValueError(f"the ad groups of {cid} do not add up to its budget")
-        for i, (k, spend, leads) in enumerate(FIGURES[cid]):
+        month_ids = months_of(today, cid)
+        for i, (_k, spend, leads) in enumerate(FIGURES[cid]):
             if round(sum(g["monthly"][i]["spend"] for g in mine), 2) != spend:
-                raise ValueError(f"the ad groups of {cid} do not add up to its spend of {months[k][0]}")
+                raise ValueError(f"the ad groups of {cid} do not add up to its spend of {month_ids[i]}")
             if sum(g["monthly"][i]["enquiries"] for g in mine) != leads:
-                raise ValueError(f"the ad groups of {cid} do not add up to its leads of {months[k][0]}")
+                raise ValueError(f"the ad groups of {cid} do not add up to its leads of {month_ids[i]}")
+    for g in groups.values():
+        g["monthly"] = by_month(g["monthly"])
     return groups, terms
 
 

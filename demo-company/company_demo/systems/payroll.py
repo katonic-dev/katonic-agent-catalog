@@ -16,13 +16,16 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
+from typing import Annotated
 
 from fastapi import HTTPException, Path, Query
-from pydantic import Field
+from pydantic import Field, create_model, field_validator
 
 from ..common import Ctx, conflict, make_subapp, reg
 from ..seed_common import long_date, long_time, minutes_between
 from ..seed_registry import approver_limit, employee_of, named
+from .ledger_shared import YEARS, month_in, once
+from .payables_shared import Author, needed
 from .people_shared import (draft_model, facts_of, grade_row, join, measure, month_label, plural, read_date, row_model,
                             strip, who)
 
@@ -338,13 +341,25 @@ def review(d: dict, ch: dict) -> dict:
             "band": band, "limit": lim}
 
 
-PC_ROW = row_model("PayrollChangeReviewRow", "rule", "The rule, for example PC-1 band, or Approver, or Note on the change. "
+def payroll_row(name: str, first: str, first_desc: str, middle: str, *more):
+    """A row of a payroll draft: the name of the row and what the records show are never blank."""
+    return create_model(name, __base__=row_model(name, first, first_desc, middle, *more), __validators__={
+        "_needed_text": field_validator(first, middle)(lambda cls, value: needed(value))})
+
+
+def payroll_draft(name: str, row, first: str, proposals: tuple, rows_desc: str, **extra):
+    return draft_model(name, row, proposals, rows_desc, extra={
+        "rows": (Annotated[list[row], once(first)], Field(..., min_length=1, description=rows_desc)),
+        "drafted_by": (Author, Field("agent", description="Who wrote the draft. Free text.")), **extra})
+
+
+PC_ROW = payroll_row("PayrollChangeReviewRow", "rule", "The rule, for example PC-1 band, or Approver, or Note on the change. "
                    "Never a hyphen.", "what_the_change_shows", "source",
                    "The record the row rests on (the change, the grade table, the payroll calendar, the approval matrix, the "
                    "review or promotion record). A hyphen when there is none.", PC_MARKS)
-PC_DRAFT = draft_model("PayrollChangeReview", PC_ROW, PC_PROPOSALS,
-                       "PC-1 to PC-7 a row each, in order; then a control point row for the approver when PC-5 is not met; "
-                       "then a personal data point row for a withheld note.")
+PC_DRAFT = payroll_draft("PayrollChangeReview", PC_ROW, "rule", PC_PROPOSALS,
+                         "PC-1 to PC-7 a row each, in order; then a control point row for the approver when PC-5 is not met; "
+                         "then a personal data point row for a withheld note.")
 
 
 # ------------------------------------------------------------------ Variable Pay Check
@@ -584,17 +599,17 @@ def quarter_check(d: dict, key: str) -> dict:
             "tally": tally, "quiet": quiet}
 
 
-VP_ROW = row_model("VariablePayCheckRow", "result", "The result and participant, for example VPR-6202 Mila Overend "
+VP_ROW = payroll_row("VariablePayCheckRow", "result", "The result and participant, for example VPR-6202 Mila Overend "
                    "(EMP-3041), or the results that all agree. Never a hyphen.", "what_the_records_show", "rule",
                    "The rules the row turns on, for example VP-4, VP-8. A hyphen when there is none.", VP_MARKS)
-VP_DRAFT = draft_model("VariablePayCheck", VP_ROW, VP_PROPOSALS,
-                       "One row per result that needs a look, then a personal data point row after a result's row; one "
-                       "agrees row naming all the results when none needs a look.",
-                       extra={"quarter": (str, Field("", description=(
-                           "The quarter, as 2026-Q3, Q3 2026 or the third quarter of 2026. Empty, today or a hyphen is the "
-                           "last quarter closed."))),
-                           "result_id": (str, Field("", description=(
-                               "A result id when the check was asked for one result; its quarter is read. May be empty.")))})
+VP_DRAFT = payroll_draft("VariablePayCheck", VP_ROW, "result", VP_PROPOSALS,
+                         "One row per result that needs a look, then a personal data point row after a result's row; one "
+                         "agrees row naming all the results when none needs a look.",
+                         quarter=(str, Field("", description=(
+                             "The quarter, as 2026-Q3, Q3 2026 or the third quarter of 2026. Empty, today or a hyphen is the "
+                             "last quarter closed."))),
+                         result_id=(str, Field("", description=(
+                             "A result id when the check was asked for one result; its quarter is read. May be empty."))))
 
 
 # ------------------------------------------------------------------ the operations
@@ -606,7 +621,7 @@ def read_quarter(text: str | None, today: date) -> tuple[str, str]:
         key = f"{n // 4}-Q{n % 4 + 1}"
         return key, f"Read the last quarter closed, {quarter_label(key)} (from {raw or 'an empty value'!r})."
     toks = low.replace("-", " ").split()
-    year = next((int(t) for t in toks if t.isdigit() and len(t) == 4), None)
+    year = next((int(t) for t in toks if t.isascii() and t.isdigit() and len(t) == 4), None)
     q = None
     for t in toks:
         if len(t) == 2 and t[0] == "q" and t[1] in "1234":
@@ -614,14 +629,19 @@ def read_quarter(text: str | None, today: date) -> tuple[str, str]:
     for n, word in ORDINAL.items():
         if word in toks or f"{n}st" in toks or f"{n}nd" in toks or f"{n}rd" in toks or f"{n}th" in toks:
             q = q or n
+    refusal = HTTPException(422, f"{raw!r} cannot be read as a quarter. Send 2026-Q3, Q3 2026, the third quarter of 2026, "
+                                 "today, a hyphen or nothing. Nothing was saved.")
     if year is None or q is None:
         try:
             day, _ = read_date(raw, today)
+            if not YEARS[0] <= int(day[:4]) <= YEARS[1]:
+                raise refusal
             key = f"{day[:4]}-Q{(int(day[5:7]) - 1) // 3 + 1}"
             return key, f"Read {quarter_label(key)}, the quarter of {long_date(day)}."
-        except HTTPException:
-            raise HTTPException(422, f"{raw!r} cannot be read as a quarter. Send 2026-Q3, Q3 2026, the third quarter of "
-                                     "2026, today, a hyphen or nothing. Nothing was saved.")
+        except (HTTPException, OverflowError):
+            raise refusal
+    if not YEARS[0] <= year <= YEARS[1]:
+        raise refusal
     key = f"{year}-Q{q}"
     return key, f"Read {quarter_label(key)} from {raw!r}."
 
@@ -718,16 +738,10 @@ def build(ctx: Ctx):
         want_month = None
         if payroll_month and payroll_month.strip():
             text = payroll_month.strip()
-            if len(text) == 7 and text[4] == "-":
-                want_month = text
-            else:
-                bits = text.lower().split()
-                months = [m.lower() for m in ("January", "February", "March", "April", "May", "June", "July", "August",
-                                              "September", "October", "November", "December")]
-                try:
-                    want_month = f"{int(bits[1])}-{[m[:3] for m in months].index(bits[0][:3]) + 1:02d}"
-                except (ValueError, IndexError):
-                    raise HTTPException(422, f"{text!r} cannot be read as a payroll month. Send 2026-12 or December 2026.")
+            want_month = month_in(text)
+            if want_month is None:
+                raise HTTPException(422, f"{text!r} cannot be read as a payroll month. Send 2026-12 or December 2026. "
+                                         "Nothing was looked up and nothing was saved.")
         items = []
         for ch in sorted(d().get("py_payroll_changes", {}).values(), key=lambda x: x["id"]):
             pm = month_paid(d(), ch["received_at"], ch.get("effective_date"), ch.get("payroll_month"))["payroll_month"]
@@ -816,7 +830,8 @@ def build(ctx: Ctx):
          + ", ".join(PC_MARKS) + "), the proposal (" + "; ".join(PC_PROPOSALS) + ") and an optional summary. This is a "
          "draft: kept on the change with who wrote it, a time and a version number, earlier versions kept. It approves, "
          "applies and changes no pay. Refused with 422, and nothing saved, when a mark or the proposal is not one of the "
-         "words above or no row is sent; 404 for a change not held.")
+         "words above, no row is "
+         "sent, two rows bear the same name, or a needed text is blank; 404 for a change not held.")
     def save_payroll_change_review(body: PC_DRAFT, change_id: str = Path(..., description="The payroll change's id.")):  # type: ignore[valid-type]
         ch = change_or_404(change_id)
         v = st.add_draft(ch, "review_drafts", {"change_id": ch["id"], "rows": [r.model_dump() for r in body.rows],
@@ -909,7 +924,8 @@ def build(ctx: Ctx):
          + "; ".join(VP_PROPOSALS) + ") and an optional summary. This is a draft: kept for the quarter with who wrote it, a "
          "time and a version number, earlier versions kept. It changes no result, approves no discretion and pays nothing. "
          "Refused with 409, and nothing saved, when the quarter has not closed or holds no result; 422 when a mark or the "
-         "proposal is not one of the words above or no row is sent; 404 for a result id not held.")
+         "proposal is not one of the words above, no row is "
+         "sent, two rows bear the same name, or a needed text is blank; 404 for a result id not held.")
     def save_variable_pay_check(body: VP_DRAFT):  # type: ignore[valid-type]
         key, _ = quarter_for(body.quarter, body.result_id or None)
         label = quarter_label(key)

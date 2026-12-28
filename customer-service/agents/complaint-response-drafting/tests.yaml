@@ -6,8 +6,10 @@
 # Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount and figure in a reply is checked
 # as the one the system returned.
 # A saved draft is not part of a record's read: the complaint read only counts the drafts on file. So a second run does
-# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
-# expects a version number of its own: the reply gives the version the system gave.
+# not see the first run's answer, and needs no reset. A second run saves the next version, so no test expects a version
+# number of its own: the reply gives the version the system gave. Once a response is recorded as sent (the workflow's last
+# step), the save on that complaint is refused with 409: reset the support system first (POST /admin/reset/support) and
+# then run the case again.
 # The tester reads what was saved with the operation that lists the complaint responses saved on a complaint
 # (list_complaint_responses): the record_holds checks do that, and check that the newest draft holds the proposal the
 # reply gives, with its rows, summary and final response filled in.

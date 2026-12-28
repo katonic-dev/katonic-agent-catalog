@@ -11,10 +11,12 @@ from pydantic import Field
 
 from ..common import Ctx, reg
 from ..seed_common import add_working_days
+from ..seed_legal_common import add_months
+from ..seed_legal_front import RENEWAL_MONTHS
 from .legal_contracts import open_matters_naming
 from .legal_shared import (first_up, ENTITY_NAMES, RULES_HOLD_NOTHING, ahead, ahead_words, any_word, draft_model, drafts_listing,
                            first_that_applies, join, long_date, long_time, measure, money, named, not_held, plural,
-                           plus, read_answer, save_draft, upper)
+                           plus, read_answer, refused, save_draft, upper)
 
 # ------------------------------------------------------------------ Legal Request Triage
 KINDS = ["NDA", "contract review", "dispute or claim", "data protection", "intellectual property", "corporate and entity",
@@ -241,25 +243,18 @@ WINDOW = 90
 KNOWN_KINDS = ("trade mark", "patent", "design", "domain name")
 
 
-def add_months(iso_day: str, months: int) -> str:
-    """The same day of the month, months later (the last day of a shorter month)."""
-    d0 = date.fromisoformat(iso_day)
-    y, m = divmod(d0.year * 12 + d0.month - 1 + months, 12)
-    day = d0.day
-    while True:
-        try:
-            return date(y, m + 1, day).isoformat()
-        except ValueError:
-            day -= 1
-
-
 def renewal_worked_out(r: dict) -> str | None:
+    """IP-2: the first renewal counted from the filing date that is after the last one paid."""
     kind = r["kind"]
     if kind == "domain name":
         return r.get("registry_renewal_date")
-    base = r.get("last_renewal_paid") or r.get("filing_date")
-    months = {"trade mark": 120, "design": 60, "patent": 12}.get(kind)
-    return add_months(base, months) if months and base else None
+    filed, paid, period = r.get("filing_date"), r.get("last_renewal_paid"), RENEWAL_MONTHS.get(kind)
+    if not filed or not period:
+        return None
+    months = period
+    while paid and add_months(filed, months) <= paid:
+        months += period
+    return add_months(filed, months)
 
 
 def ip_standing(today: date, r: dict, when: str) -> tuple[str, int, str | None]:
@@ -349,7 +344,7 @@ def register(app, ctx: Ctx) -> None:
         rid = upper(ident)
         r = d().get("lg_requests", {}).get(rid)
         if r is None:
-            raise not_held("request to legal", rid, "Requests are LRQ-9501 to LRQ-9598.")
+            raise not_held("request to legal", rid, "Requests start at LRQ-9501.")
         return r
 
     lrq_p = Path(..., description="The request's id, for example LRQ-9501.")
@@ -400,9 +395,11 @@ def register(app, ctx: Ctx) -> None:
          "the rule and a mark (listed, complete, missing, proposed, within target, sooner than the target, nothing found, "
          "control point, disagree, rules silent), the proposal and an optional summary. A draft kept on the request. It "
          "assigns nothing. Refused with 422 when a mark or the proposal is not one of the words given; 404 for a request "
-         "not held.")
+         "not held; 409 for a request already assigned.")
     def save_legal_request_triage(body: TriageDraft, request_id: str = lrq_p):
         r = request_of(request_id)
+        if r.get("state") == "assigned":
+            raise refused(f"{r['id']} is assigned. A triage covers a request not yet assigned. Nothing was saved.")
         return save_draft(st, r, "triage_drafts", body, "request_id", r["id"], "Triage", "Nothing was assigned or sent.")
 
     # ---------------------------------------------------------------- personal data requests
@@ -410,7 +407,7 @@ def register(app, ctx: Ctx) -> None:
         did = upper(ident)
         q = d().get("lg_subject_requests", {}).get(did)
         if q is None:
-            raise not_held("request for personal data", did, "Requests for personal data are DSR-4801 to DSR-4898.")
+            raise not_held("request for personal data", did, "Requests for personal data start at DSR-4801.")
         return q
 
     dsr_p = Path(..., description="The request's id, for example DSR-4801.")

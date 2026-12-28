@@ -22,8 +22,8 @@ from ..seed_common import days_between
 from ..seed_payables_expenses import (BANDS, LATE_AFTER_DAYS, MEAL_WORDS, MILEAGE_RATE, RECEIPT_FROM, SPLIT_LIMIT, band_of,
                                       policy_of)
 from ..seed_registry import GRADE_RANK, approver_limit, covers, employee_of, management_line, named
-from .payables_shared import (clean_proposal, found, join, long_date, long_time, looked_for, measure, money, plural, r2,
-                              read_date, received_only, standings_sentence)
+from .payables_shared import (Author, NeededText, clean_proposal, found, join, long_date, long_time, looked_for, measure,
+                              money, plural, r2, read_date, received_only, standings_sentence)
 
 DRAFTS = {"review_drafts": "expense_claim_reviews"}
 MARK = Literal["within policy", "over the limit", "receipt missing", "late", "met", "not met", "nothing found", "control point",
@@ -39,9 +39,9 @@ PROPOSAL = Literal["for the expenses team lead, within policy", "back to the cla
 
 
 class ReviewRow(ForgivingModel):
-    line_or_check: str = Field(..., min_length=1, description="The claim line (Line 2, hotel night), the meals of a day, the "
+    line_or_check: NeededText = Field(..., min_length=1, description="The claim line (Line 2, hotel night), the meals of a day, the "
                                                               "approver or the split check. Never a hyphen.")
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with the amounts, limits and days as the system gave them. Where nothing was "
         "found, say so in plain words."))
     rule: str = Field("-", description="The expense rule, EX-1 to EX-8. A hyphen when there is none.")
@@ -62,7 +62,7 @@ class ClaimReview(ForgivingModel):
         "records disagree; for the expenses team lead, a control point first; back to the claimant for receipts or "
         "corrections; for the expenses team lead, within policy. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the expenses team lead. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -366,7 +366,8 @@ def register(app, ctx: Ctx) -> None:
          "a control point first; for the expenses team lead, the records disagree; for the expenses team lead, the policy does "
          "not cover it) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with "
          "earlier versions kept. It approves nothing, pays nothing and changes no line. Refused with 422, and nothing saved, "
-         "when a mark or the proposal is not one of the words above or no row is sent. An id the system does not hold answers "
+         "when a mark or the proposal is not one of the words above, no row is sent or "
+         "a text a row needs is blank or a hyphen. An id the system does not hold answers "
          "404 and nothing is saved.")
     def save_expense_claim_review(body: ClaimReview, claim_id: str = exp_p):
         x = claim_or_404(claim_id)

@@ -8,6 +8,7 @@ saved as a draft. Nothing here contacts an owner or a customer, submits a foreca
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 
 from fastapi import HTTPException, Query
@@ -57,7 +58,12 @@ def owner_of(d: dict, ident) -> dict:
 
 # ================================================================== agent 1: stalled deal list
 def stalled_case(d: dict, ident, today: str) -> dict:
-    emp = owner_of(d, str(ident).upper().replace("STL-", "")[:8])
+    text = upper(ident)
+    m = re.fullmatch(r"(?:STL-)?(EMP-[0-9]{4})(?:-([0-9]{4}-[0-9]{2}-[0-9]{2}))?", text)
+    emp = owner_of(d, m[1] if m else text)
+    if m and m[2] and m[2] != today:
+        raise HTTPException(409, f"A stalled deal list is prepared for the company's date, {today}; {m[2]} is not it. "
+                                 "Nothing was read or saved.")
     return {"id": f"STL-{emp['id']}-{today}", "owner_id": emp["id"], "owner": named(d, emp["id"]), "date": today,
             "date_written_out": long_date(today)}
 
@@ -332,7 +338,7 @@ def register(app, ctx: Ctx) -> None:
                   "(SD-3: more than the stage's limit, qualify 21, propose 14, negotiate 10, is stalled, exactly the limit "
                   "is not; SD-4 a close date passed; SD-5 an activity recorded more than 7 days after its date, a control "
                   "point; SD-6 the activities and the calendar each way; SD-7 on hold, rules silent); then "
-                  "proposal_the_rules_give. An owner not held answers 404.",
+                  "proposal_the_rules_give. An owner not held answers 404; a list named for another date is refused with 409.",
         save_help="Save the stalled deal list of one owner for the sales director, as STL-<owner>-<date>: one row for each "
                   "measure the read gives, then the proposal. It contacts no one and changes no deal.",
         decider="The sales director decides what is followed up.")

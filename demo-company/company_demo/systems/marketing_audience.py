@@ -23,8 +23,8 @@ from pydantic import Field
 from ..common import Ctx, ForgivingModel, reg
 from ..seed_marketing_audience import CRITERIA, OUT_OF_DATE_AFTER_DAYS, SECTIONS, SMALLEST_COHORT, matches
 from .marketing_campaigns import deal_of, deals_by_result
-from .marketing_shared import (NOTHING_SENT, days_between, flat, found, join, long_date, looked_for, named, one, pct1,
-                               plural, product_label, upper)
+from .marketing_shared import (NOTHING_SENT, Author, days_between, flat, found, join, long_date, looked_for, named, one,
+                               pct1, plural, product_label, upper, yes_or_no)
 
 WEB, ADS, PANEL, RECORDINGS, PLATFORM, SALES = (f"ASR-800{n}" for n in range(1, 7))
 WEB_METRICS = ("sessions", "visitors", "enquiries", "enquiry_rate")
@@ -531,7 +531,8 @@ def account_profile(d: dict, today: str, account_id: str) -> dict:
              for c in sorted(d.get("sl_support_cases", {}).values(), key=lambda c: c["id"]) if c.get("account_id") == aid]
     part(SALES, True,
          {"account": {"id": aid, "name": acc["name"], "town": acc.get("town"), "country": acc.get("country"),
-                      "state": acc.get("state"), "account_owner": named(d, acc.get("owner_id")),
+                      "state": acc.get("state"),
+                      "account_owner": named(d, acc["owner_id"]) if acc.get("owner_id") else None,
                       "customer_id_in_the_support_system": acc.get("customer_id")},
           "opportunities": deals, "opportunities_won": by_result["won"], "opportunities_lost": by_result["lost"],
           "opportunities_open": by_result["open"], "support_cases_noted_by_sales": cases},
@@ -647,7 +648,7 @@ class CohortBody(ForgivingModel):
                                                                "without one. Leave out for both.")
     note: str = Field("", description="A note for the brief's writer on why this cohort was chosen. May be empty. It "
                                       "names no person.")
-    drafted_by: str = Field("agent", description="Who or what saved the cohort.")
+    drafted_by: Author = Field("agent", description="Who or what saved the cohort.")
 
 
 KIND_WORDS = ("The customer kinds to count: plumber, installer, merchant, facilities team or specifier. One value or "
@@ -731,14 +732,14 @@ def register(app, ctx: Ctx) -> None:
          "size in profiles for the newest month, the change over the six months with its label (rising, falling, steady "
          "or too little to say, AUD-7), its consent basis, whether that basis allows advertising use, and its cautions. "
          "A size is a count of profiles; no person is named and no contact detail is held (AUD-5). Filters, both "
-         "optional: a customer kind, and advertising_use (yes or no). It reads only.")
+         "optional: a customer kind, and advertising_use (yes or no; any other word answers 422). It reads only.")
     def list_audience_segments(
             customer_kind: str | None = Query(None, description="Only segments whose criteria name this customer kind: "
                                                                 "plumber, installer, merchant, facilities team or "
                                                                 "specifier."),
             advertising_use: str | None = Query(None, description="yes for segments whose consent basis allows "
                                                                   "advertising use, no for those whose basis does not.")):
-        want = None if not advertising_use else flat(advertising_use) in ("yes", "true")
+        want = yes_or_no("advertising_use", advertising_use)
         items = []
         for s in sorted(d().get("mk_audience_segments", {}).values(), key=lambda s: s["id"]):
             if customer_kind and flat(customer_kind) not in [flat(k) for k in s["criteria"].get("customer_kind") or []]:

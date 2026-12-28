@@ -17,6 +17,7 @@ or published; no approved answer, quote, consent record or claim is changed.
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 
 from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
@@ -24,11 +25,20 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, ForgivingModel, reg
 from ..seed_marketing_enablement import ANSWER_STALE_AFTER_DAYS, CASE_STUDY_CONSENT, FAQ_MOST_WORDS, PENDING_MARK
 from .marketing_launch import fact_read, ids_of, words_found
-from .marketing_shared import (NOTHING_SENT, any_word, claim_line, days_between, figure_words, figures_in, flat, found, join,
-                               length_of, long_date, looked_for, named, normal, one, plural, product_label, reference_of,
-                               same_figure, source_of, text_check, upper, why_not)
+from .marketing_shared import (NOTHING_SENT, Author, NeededText, any_word, claim_line, days_between, figure_words,
+                               figures_in, flat, found, join, length_of, long_date, looked_for, named, normal, one,
+                               plural, product_label, reference_of, same_figure, source_of, text_check, upper, why_not)
 from .support_quality import EMAIL_RE, PHONE_RE
 
+LONGEST_QUOTE = 600  # characters; a longer stretch between two single marks is not looked for in the quotes held
+# a single mark that may be an apostrophe: before a year of two figures ('90s, '26) or one of these words cut short, which
+# the scenarios page names
+WORDS_CUT_SHORT = ("n", "til", "tis", "twas", "em", "cos")
+NO_WORD_NEXT = r"(?![^\W_])"  # no letter or figure; an underscore is a sign of emphasis
+CUT_SHORT = re.compile(rf"'(?:\d\d(?:'?s)?{NO_WORD_NEXT}(?!%|[.,]\d)|(?:{'|'.join(WORDS_CUT_SHORT)}){NO_WORD_NEXT})")
+DOTS = re.compile(r"\.\s?\.")  # three dots at the start of a quotation, also with spaces between them
+AFTER_FIGURE = re.compile(r"\d ?\"")
+WORD_NEXT = re.compile(r"(?:\.\.\.|…)?[^\s.,;:!?)]")
 HONORIFIC = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr|Sir|Dame)\.?\s+[A-Z][a-z]+")
 MONEY = re.compile(r"\bUSD\s?\d[\d,]*(?:\.\d{1,2})?")
 FAQ_ANSWER = {"name": "FAQ answer", "limit": FAQ_MOST_WORDS, "limit_unit": "words"}
@@ -169,7 +179,7 @@ def proposal_read(d: dict, r: dict, today: str) -> dict:
 
 class ProposalAnswer(BaseModel):
     question: int = Field(..., ge=1, description="The number of the question answered, as the request numbers it.")
-    text: str = Field(..., min_length=1, description="The answer as written.")
+    text: NeededText = Field(..., min_length=1, description="The answer as written.")
     source_ids: list[str] | str = Field(default_factory=list, description="The records the answer rests on, by id: "
                                         "approved answers (APA-6501), claims (MCL-7201) or product facts (PFT-9108), as "
                                         "a list or separated by commas.")
@@ -183,7 +193,7 @@ class ProposalBody(ForgivingModel):
     unanswered: list[int] = Field(default_factory=list, description="The numbers of the questions listed as unanswered "
                                                                     "because no record answers them.")
     note: str = Field("", description="A note for the requester. May be empty.")
-    drafted_by: str = Field("agent", description="Who or what wrote the draft.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the draft.")
 
 
 def proposal_check(d: dict, read: dict, body: ProposalBody, today: str) -> dict:
@@ -303,18 +313,109 @@ def case_study_read(d: dict, r: dict, today: str) -> dict:
 
 class CaseStudyBody(ForgivingModel):
     title: str = Field("", description="The case study's title. May be empty.")
-    text: str = Field(..., min_length=1, description="The whole case study as written.")
+    text: NeededText = Field(..., min_length=1, description="The whole case study as written.")
     figure_ids: list[str] | str = Field(default_factory=list, description="The outcome records the figures in the text "
                                         "are taken from, by id, for example OCF-6801, as a list or separated by commas.")
     quote_ids: list[str] | str = Field(default_factory=list, description="The quotes used as quotes, by id, for example "
                                                                          "QTN-6901.")
     pending_quote_ids: list[str] | str = Field(default_factory=list, description="The quotes shown with the mark for a "
                                                "pending consent and listed as pending, by id.")
-    drafted_by: str = Field("agent", description="Who or what wrote the draft.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the draft.")
 
 
 def core(text: str) -> str:
     return normal(text).strip(" .,;:!?")
+
+
+def long_enough(passage: str) -> bool:
+    """Whether a passage of a normal text holds four words or more and 12 characters or more. The words are counted once the
+    stops, commas, colons, semicolons, exclamation and question marks at either end are left out, and a word is whatever then
+    stands between two spaces or at an end, a dash, a comma or three dots that stand alone too. A space at either end is a
+    character."""
+    return len(passage) >= 12 and len(passage.strip(" .,;:!?").split(None, 3)) == 4
+
+
+def quoted(text: str) -> tuple[list[str], list[str]]:
+    """The passages a normal text puts in quotation marks, and every stretch that may be one, each long enough.
+
+    What always holds. A stretch is what stands between two double marks that follow each other, or from a single mark that
+    opens to each one that closes at most LONGEST_QUOTE characters on. A single mark opens at the start of the text or after a
+    space, ( or [, a hyphen, an en dash, an em dash or a double mark, with no space after it, and so does one that only
+    asterisks and underscores part from such a place; it closes with no space before it and no letter or figure after it.
+    Where the double marks of a text come in pairs and none stands straight after a figure, what stands between the two of a
+    pair is a passage. A single mark before a year of two figures or one of WORDS_CUT_SHORT opens no passage when the next
+    single mark outside a word stands after an s or a figure, or after asterisks and underscores that follow one, unless a
+    double mark stands straight after the two figures.
+
+    The rest is a guess: a text does not show of every apostrophe and inch sign that it is no quotation mark, so a passage can
+    be one that nobody quoted, and a quotation can be missing from the passages."""
+    text = re.sub("[«»„‟]", '"', text.replace("‹", "'").replace("›", "'"))
+    # the double marks: start is where the open passage begins; longer is where one began that a mark straight after a figure
+    # closed, with what follows that mark, since it may be an inch sign inside a longer quotation
+    passages, more, start, longer = [], [], None, None
+    closes = set()  # the marks after a figure that close a passage which begins straight with a word
+    pieces, at = text.split('"'), -1
+    for piece in pieces[:-1]:
+        at += len(piece) + 1  # the place of the mark that ends this piece
+        before, after = text[at - 1:at], text[at + 1:at + 2]
+        opens = (not before or before in " ([-–—'") and after not in ("", " ")
+        if start is None:
+            if before.isdigit():
+                if longer and longer[1] == " " and after in ",;:!?)].":  # also at the end of the text
+                    more.append(text[longer[0]:at])
+                    longer = None
+                continue
+            if longer and not opens and not AFTER_FIGURE.match(text, max(at - 2, 0)):
+                more.append(text[longer[0]:at])
+        else:
+            if opens and (after in ",;:!?)]" or (after == "." and not DOTS.match(text, at + 1))):
+                opens = False
+            if not opens or (before == "'" and text[at - 2:at - 1] not in ' (["-–—'):  # customers'" closes a passage
+                passages.append(text[start:at])
+            if not opens:
+                longer = (start, after) if before.isdigit() else None
+                if longer and WORD_NEXT.match(text, start):
+                    closes.add(at)
+                start = None
+                continue
+        start, longer = at + 1, None
+    if len(pieces) % 2 and not re.search(r"\d\"", text):  # the marks come in pairs; after "In 2026 " a mark may open
+        more += pieces[1::2]
+    passages, stretches = [p for p in dict.fromkeys(passages) if long_enough(p)], dict.fromkeys(pieces[1:-1])
+    # the single marks
+    closing = [m.start() for m in re.finditer(rf"(?<=\S)'{NO_WORD_NEXT}", text)]
+    opening = [m.end() for m in re.finditer(r"(?<![^\s(\[\"–—-])[*_]*'(?=\S)", text)]  # **The pool**'s opens none
+    cut_short = {m.start() + 1: m for m in CUT_SHORT.finditer(text)}
+    closed, windows, held = 0, set(), "\n".join(passages)  # a normal text holds no line end
+    stands_after = {}  # for a closing mark, what stands before it and before the signs of emphasis it follows: _crews_'
+    for begins, following in zip(opening, opening[1:] + [len(text) + 1]):
+        first = bisect_right(closing, begins)
+        if first == len(closing):
+            break
+        ends = closing[first]
+        furthest = begins + LONGEST_QUOTE
+        window = text[begins:furthest + 2]
+        if window not in windows:  # the same words again give the same stretches
+            windows.add(window)
+            if window.count(" ") >= 3:  # with fewer it holds no four words
+                last = bisect_right(closing, furthest)
+                stretches.update(dict.fromkeys([text[begins:e] for e in closing[first:last]]))
+        short = cut_short.get(begins)
+        if short:
+            inches = short[0][-1].isdigit() and text[short.end():short.end() + 1] == '"' and short.end() not in closes
+            if ends not in stands_after:
+                last = ends - 1
+                while last > begins and text[last] in "*_":
+                    last -= 1
+                stands_after[ends] = text[last]
+            if not inches and (stands_after[ends] in "s0123456789" or following <= ends):
+                continue
+        if begins > closed:
+            closed = ends
+            if ends - begins >= 12 and long_enough(text[begins:ends]) and text[begins:ends] not in held:
+                passages.append(text[begins:ends])
+                held += "\n" + text[begins:ends]
+    return (list(dict.fromkeys(passages + [p for p in more if long_enough(p)])), [s for s in stretches if long_enough(s)])
 
 
 def case_study_check(d: dict, r: dict, read: dict, m: dict, body: CaseStudyBody) -> dict:
@@ -328,18 +429,31 @@ def case_study_check(d: dict, r: dict, read: dict, m: dict, body: CaseStudyBody)
             points.append(f"{f['as_written']} is the figure of no outcome record of {r['id']} (CSY-1).")
         elif not any(h in named_figures for h in holders):
             points.append(f"{f['as_written']} is the figure of {join(holders)}, which the draft does not name (CSY-1).")
-    in_text = {q["id"]: core(q["text"]) in low for q in m["quotes"]}
+    passages, stretches = quoted(low)
+    approved = [core(q["text"]) for q in m["quotes"] if q["consent"] == "approved"]
+    part_of = {q["id"]: next((x for x in passages + stretches if core(x) in core(q["text"]) and (
+        q["consent"] == "approved" or not any(core(x) in a for a in approved))), None) for q in m["quotes"]}
+    whole = {q["id"]: core(q["text"]) in low for q in m["quotes"]}
+    in_text = {qid: whole[qid] or bool(part_of[qid]) for qid in whole}
     for q in m["quotes"]:
-        there = in_text[q["id"]]
+        there = whole[q["id"]]
+        part = None if there else part_of[q["id"]]
+        if part and q["consent"] != "approved":
+            there = True
+            if q["consent"] == "refused" or q["id"] not in pending:
+                points.append(f"The quoted passage \"{part.strip()}\" is part of {q['id']}, whose consent is "
+                              f"{q['consent']}; " + ("it is left out (CSY-2)." if q["consent"] == "refused" else
+                                                     "the quote is listed as pending (CSY-2)."))
+                continue
         if q["consent"] == "refused" and (there or q["id"] in used + pending):
             points.append(f"{q['id']} was refused; it is left out (CSY-2).")
         elif q["consent"] == "pending" and (q["id"] in used or (there and q["id"] not in pending)):
             points.append(f"{q['id']} is pending; it is listed as pending and not used as a quote (CSY-2).")
         elif q["consent"] == "pending" and there and PENDING_MARK.lower() not in low:
             points.append(f"{q['id']} is pending and is shown without the mark {PENDING_MARK} (CSY-2).")
-    for passage in dict.fromkeys(re.findall(r'"([^"]{12,})"', low)):
+    for passage in passages:
         p = core(passage)
-        if len(p.split()) >= 4 and not any(p in core(q["text"]) or core(q["text"]) in p for q in m["quotes"]):
+        if not any(p in core(q["text"]) or core(q["text"]) in p for q in m["quotes"]):
             points.append(f"A quoted passage is the quote of no record of {r['id']}: \"{passage.strip()}\" (CSY-2).")
     points += person_points(d, body.text, "CSY-3")
     name = account_name(d, r["account_id"])
@@ -402,7 +516,7 @@ def faq_read(d: dict, r: dict, today: str) -> dict:
 
 class FaqAnswer(BaseModel):
     question_id: str = Field(..., min_length=1, description="The buyer question answered, by id, for example BQN-5901.")
-    text: str = Field(..., min_length=1, description="The answer as written.")
+    text: NeededText = Field(..., min_length=1, description="The answer as written.")
     claim_ids: list[str] | str = Field(default_factory=list, description="The claims of the register the answer rests "
                                        "on, by id, for example MCL-7205, as a list or separated by commas.")
 
@@ -413,7 +527,7 @@ class FaqBody(ForgivingModel):
     not_answered: list[str] | str = Field(default_factory=list, description="The questions listed as not answered "
                                           "because no usable claim covers them, by id.")
     note: str = Field("", description="A note for the requester. May be empty.")
-    drafted_by: str = Field("agent", description="Who or what wrote the draft.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the draft.")
 
 
 def faq_check(d: dict, read: dict, body: FaqBody, today: str) -> dict:
@@ -572,7 +686,8 @@ def register(app, ctx: Ctx) -> None:
          "draft agrees with what the code found for each question. This is a draft, kept with who wrote it, a time and "
          "a version number; nothing is submitted or sent to the customer and no approved answer is changed (PRA-6). "
          "Refused with 422, and nothing saved, for a question number the request does not hold, a question answered "
-         "twice or a record that is not held; 404 for a request not held.")
+         "twice, a question both answered and listed as unanswered or a record that is not held; 404 "
+         "for a request not held.")
     def save_proposal_draft(body: ProposalBody, request_id: str = Path(..., description="The request's id, for example "
                                                                        "RFP-6401.")):
         r = one(d(), "mk_proposal_requests", "proposal request", request_id)
@@ -586,6 +701,10 @@ def register(app, ctx: Ctx) -> None:
         twice = sorted({n for n in asked if asked.count(n) > 1})
         if twice:
             raise HTTPException(422, f"Answered twice: question {join(twice)}. Nothing was saved.")
+        both = sorted(set(asked) & set(body.unanswered))
+        if both:
+            raise HTTPException(422, f"Answered and listed as unanswered as well: question {join(both)}. Nothing was "
+                                     "saved.")
         unknown = [s for a in body.answers for s in ids_of(a.source_ids) if not source_held(d(), s)]
         if unknown:
             raise HTTPException(422, f"Not an approved answer, a claim or a product fact held: "
@@ -679,7 +798,8 @@ def register(app, ctx: Ctx) -> None:
          "from, the quotes used as quotes and the quotes shown as pending. A check worked out in code is kept beside "
          "it: a figure in the text that no outcome record of the request holds, or whose record the draft does not "
          "name (CSY-1); a refused quote used, a pending quote used as a quote or shown without the mark [consent "
-         "pending], and a quoted passage no quote record holds (CSY-2); a person named or a contact detail written "
+         "pending], each also where only a part of its words stands in quotation marks, and a quoted passage no quote "
+         "record holds (CSY-2); a person named or a contact detail written "
          "(CSY-3); the customer named where it has not consented to a case study (CSY-4); and a word that promises a "
          "result to the reader (CSY-5). The naming consent as it stands when the draft is saved is kept too. This is a "
          "draft, kept with who wrote it, a time and a version number; nothing is sent to the customer, no consent is "
@@ -758,8 +878,8 @@ def register(app, ctx: Ctx) -> None:
          "names it (FAQ-4); and a word that promises a result (FAQ-5). lengths gives the words of each answer, and "
          "against_the_claims says whether the draft agrees with what the code found. This is a draft, kept with who "
          "wrote it, a time and a version number; nothing is published and no claim is changed (FAQ-6). Refused with "
-         "422, and nothing saved, for a question that is not the request's, a question answered twice or a claim the "
-         "register does not hold; 404 for a request not held.")
+         "422, and nothing saved, for a question that is not the request's, a question answered twice, a question "
+         "both answered and listed as not answered or a claim the register does not hold; 404 for a request not held.")
     def save_faq_draft(body: FaqBody, request_id: str = Path(..., description="The request's id, for example FQR-6001.")):
         r = one(d(), "mk_faq_requests", "FAQ request", request_id)
         read = faq_read(d(), r, today())
@@ -771,6 +891,10 @@ def register(app, ctx: Ctx) -> None:
         twice = sorted({q for q in asked if asked.count(q) > 1})
         if twice:
             raise HTTPException(422, f"Answered twice: {', '.join(twice)}. Nothing was saved.")
+        both = sorted(set(asked) & set(ids_of(body.not_answered)))
+        if both:
+            raise HTTPException(422, f"Answered and listed as not answered as well: {', '.join(both)}. Nothing was "
+                                     "saved.")
         unknown = [c for a in body.answers for c in ids_of(a.claim_ids) if c not in d().get("mk_claims", {})]
         if unknown:
             raise HTTPException(422, f"Not a claim of the register: {', '.join(dict.fromkeys(unknown))}. Nothing was "

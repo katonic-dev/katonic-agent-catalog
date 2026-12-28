@@ -12,7 +12,9 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from .seed_common import d_ago
+from .seed_common import add_working_days, d_ago, days_between
+from .seed_ledger_intercompany import month_back
+from .seed_ledger_journals import month_name
 from .seed_registry import VENDOR_ROWS, read_terms
 
 TAX_RATE = Decimal("0.12")
@@ -112,12 +114,14 @@ def run_id(today: date, days_ago: int) -> str:
 # Plain invoices behind the payment runs, each on its own purchase order received in full, or on the non-PO list.
 # invoice, vendor, vendor invoice number, invoice day, gross, entity, item, (requester, approver) or None for non-PO,
 # purchase order, goods receipt, run (days before today of the run date) or None, cost centre for a non-PO invoice
+# In an item, {month} is the month of the invoice date, {before} the month before it and {quarter} its quarter. INV-7325 is
+# dated so that it falls due on the 6th working day after the company date: 22 days before 30 Nov 2026.
 RUN_INVOICES = [
     ("INV-7321", "VEN-501", "BW-88310", 28, 18240.00, "ENT-1", "steel sheet, 2 mm, mixed lots", ("EMP-3021", "EMP-3020"), "PO-7112", "GR-7212", -1, None),
     ("INV-7322", "VEN-511", "VE-51904", 9, 12500.00, "ENT-1", "control panels and cable", ("EMP-3022", "EMP-3020"), "PO-7113", "GR-7213", -1, None),
-    ("INV-7323", "VEN-519", "FF-23077", 31, 7860.00, "ENT-2", "road freight, October deliveries", ("EMP-3034", "EMP-3033"), "PO-7114", "GR-7214", -1, None),
+    ("INV-7323", "VEN-519", "FF-23077", 31, 7860.00, "ENT-2", "road freight, {month} deliveries", ("EMP-3034", "EMP-3033"), "PO-7114", "GR-7214", -1, None),
     ("INV-7324", "VEN-504", "OC-60115", 44, 286400.00, "ENT-1", "brass valve body castings, annual lot", ("EMP-3021", "EMP-3001"), "PO-7115", "GR-7215", -1, None),
-    ("INV-7326", "VEN-514", "AFL-6610", 29, 9450.00, "ENT-2", "truck leasing, November", ("EMP-3037", "EMP-3033"), "PO-7116", "GR-7216", -1, None),
+    ("INV-7326", "VEN-514", "AFL-6610", 29, 9450.00, "ENT-2", "truck leasing, {month}", ("EMP-3037", "EMP-3033"), "PO-7116", "GR-7216", -1, None),
     ("INV-7325", "VEN-505", "PC-30412", 22, 9875.00, "ENT-1", "zinc plating, batch 44", ("EMP-3022", "EMP-3020"), "PO-7117", "GR-7217", None, None),
     ("INV-7329", "VEN-509", "TM-11873", 12, 4300.00, "ENT-1", "press maintenance visit", ("EMP-3031", "EMP-3030"), "PO-7118", "GR-7218", None, None),
     ("INV-7330", "VEN-517", "DR-40958", 9, 3960.00, "ENT-2", "racking repair bays", ("EMP-3034", "EMP-3033"), "PO-7119", "GR-7219", None, None),
@@ -128,14 +132,14 @@ RUN_INVOICES = [
     ("INV-7334", "VEN-523", "IM-27118", 4, 98500.00, "ENT-1", "annual insurance of the group", None, None, None, -3, "CC-102"),
     ("INV-7335", "VEN-526", "IIT-7702", 34, 250000.00, "ENT-2", "warehouse system project, milestone 2", ("EMP-3018", "EMP-3001"), "PO-7124", "GR-7224", 4, None),
     ("INV-7336", "VEN-513", "YL-4418", 34, 6720.00, "ENT-1", "press oils and greases", ("EMP-3031", "EMP-3020"), "PO-7125", "GR-7225", 4, None),
-    ("INV-7337", "VEN-525", "HO-99102", 34, 1180.00, "ENT-1", "stationery, quarter four", ("EMP-3057", "EMP-3020"), "PO-7126", "GR-7226", 4, None),
+    ("INV-7337", "VEN-525", "HO-99102", 34, 1180.00, "ENT-1", "stationery, quarter {quarter}", ("EMP-3057", "EMP-3020"), "PO-7126", "GR-7226", 4, None),
     ("INV-7311", "VEN-512", "WF-10482", 50, 6944.00, "ENT-1", None, None, "PO-7103", None, 6, None),
-    ("INV-7314", "VEN-521", "NPW-10-5521", 20, 23016.00, "ENT-1", "electricity, October", None, None, None, 6, "CC-109"),
+    ("INV-7314", "VEN-521", "NPW-10-5521", 20, 23016.00, "ENT-1", "electricity, {before}", None, None, None, 6, "CC-109"),
     ("INV-7338", "VEN-502", "CF-77214", 36, 14506.00, "ENT-1", "bolts, nuts and washers, mixed", ("EMP-3021", "EMP-3020"), "PO-7127", "GR-7227", 6, None),
     ("INV-7339", "VEN-522", "FRE-Q4-031", 13, 120000.00, "ENT-2", "warehouse rent, quarter", None, None, None, 6, "CC-115"),
     ("INV-7342", "VEN-515", "BT-3390", 41, 5400.00, "ENT-2", "truck tyres, 12", ("EMP-3037", "EMP-3036"), "PO-7128", "GR-7228", 11, None),
     ("INV-7344", "VEN-510", "UW-6127", 41, 2860.00, "ENT-1", "protective clothing", ("EMP-3029", "EMP-3028"), "PO-7129", "GR-7229", 11, None),
-    ("INV-7345", "VEN-528", "LT-80211", 41, 940.00, "ENT-1", "data lines, October", ("EMP-3019", "EMP-3018"), "PO-7130", "GR-7230", 11, None),
+    ("INV-7345", "VEN-528", "LT-80211", 41, 940.00, "ENT-1", "data lines, {month}", ("EMP-3019", "EMP-3018"), "PO-7130", "GR-7230", 11, None),
 ]
 SITES = {"ENT-1": "Northgate", "ENT-2": "Ferry Row", "ENT-3": "Port Ilvane"}
 RECEIVERS = {"ENT-1": "EMP-3029", "ENT-2": "EMP-3034", "ENT-3": "EMP-3055"}
@@ -154,13 +158,15 @@ def case_records(today: date) -> tuple[dict, dict, dict]:
     add(grs, gr(today, "GR-7201", "PO-7101", 10, "Northgate", [(1, 500), (2, 200)], "EMP-3029"))
     add(invs, invoice(today, "INV-7301", "VEN-503", "HP-40117", 8, "ENT-1", "PO-7101",
                       [line(1, "pipe couplings 50 mm", 500, 4.08, 1), line(2, "flange plates", 204, 12.50, 2)], received=7))
-    # INV-7302: a price over, a quantity over, a line not on the PO, the tax short
+    # INV-7302: a price over, a quantity over, a line not on the PO, the tax short. In the first days of a quarter the goods and
+    # the invoice come in on its first day, so that the scorecard of the quarter before does not count them
+    into = (today - date(today.year, 3 * ((today.month - 1) // 3) + 1, 1)).days
     add(pos, po(today, "PO-7102", "ENT-2", "VEN-507", "EMP-3034", 25, "EMP-3033", 24,
                 [line(1, "cartons", 1200, 1.60), line(2, "rolls of pallet wrap", 300, 9.00)]))
-    add(grs, gr(today, "GR-7202", "PO-7102", 12, "Ferry Row", [(1, 1200), (2, 250)], "EMP-3034"))
-    add(invs, invoice(today, "INV-7302", "VEN-507", "RP-2209", 10, "ENT-2", "PO-7102",
+    add(grs, gr(today, "GR-7202", "PO-7102", min(12, into), "Ferry Row", [(1, 1200), (2, 250)], "EMP-3034"))
+    add(invs, invoice(today, "INV-7302", "VEN-507", "RP-2209", min(10, into), "ENT-2", "PO-7102",
                       [line(1, "cartons", 1200, 1.64, 1), line(2, "rolls of pallet wrap", 300, 9.00, 2),
-                       line(3, "delivery charge", 1, 180.00, None)], received=9, tax=560.16))
+                       line(3, "delivery charge", 1, 180.00, None)], received=min(9, into), tax=560.16))
     # INV-7303: the same vendor invoice number already paid, a possible duplicate on hold, an approver over the limit
     add(pos, po(today, "PO-7103", "ENT-1", "VEN-512", "EMP-3022", 70, "EMP-3025", 69, [line(1, "forged brackets", 400, 15.50)]))
     add(grs, gr(today, "GR-7203", "PO-7103", 55, "Northgate", [(1, 400)], "EMP-3029"))
@@ -170,9 +176,10 @@ def case_records(today: date) -> tuple[dict, dict, dict]:
                       received=3, entered=3, state="on hold",
                       description="Forged brackets. The invoice names no purchase order."))
     # INV-7304: no purchase order, and business advice is not on the non-PO list
+    advice = f"advice on service pricing, {month_name(d_ago(today, 9))}"
     add(invs, invoice(today, "INV-7304", "VEN-532", "PV-0931", 9, "ENT-3", None,
-                      [line(1, "advice on service pricing, November", 1, 8500.00)], received=8, cost_centre="CC-127",
-                      contact="EMP-3054", description="advice on service pricing, November"))
+                      [line(1, advice, 1, 8500.00)], received=8, cost_centre="CC-127",
+                      contact="EMP-3054", description=advice))
     # INV-7305: the goods receipt and the vendor's delivery note give different quantities
     add(pos, po(today, "PO-7105", "ENT-2", "VEN-520", "EMP-3034", 20, "EMP-3033", 19, [line(1, "pallets", 500, 11.00)]))
     add(grs, gr(today, "GR-7205", "PO-7105", 8, "Ferry Row", [(1, 480)], "EMP-3034"))
@@ -188,14 +195,16 @@ def case_records(today: date) -> tuple[dict, dict, dict]:
                       received=3, advance=True,
                       description="advance payment, 30% of PO-7106 line 1, as the order confirmation states"))
 
-    # INV-7313 and INV-7315: matched invoices already approved, on PO-7111
+    # INV-7313 and INV-7315: matched invoices already approved, on PO-7111, for the month of INV-7315 and the one before
+    this_month = f"site security, {month_name(d_ago(today, 2))}"
+    month_before = f"site security, {month_name(month_back(today - timedelta(days=2), 1))}"
     add(pos, po(today, "PO-7111", "ENT-1", "VEN-530", "EMP-3057", 40, "EMP-3020", 39,
-                [line(1, "site security, October", 1, 3200.00), line(2, "site security, November", 1, 3200.00)]))
+                [line(1, month_before, 1, 3200.00), line(2, this_month, 1, 3200.00)]))
     add(grs, gr(today, "GR-7211", "PO-7111", 2, "Northgate", [(1, 1), (2, 1)], "EMP-3057"))
     add(invs, invoice(today, "INV-7313", "VEN-530", "NS-2210", 25, "ENT-1", "PO-7111",
-                      [line(1, "site security, October", 1, 3200.00, 1)], state="approved", approved_by="EMP-3004", approved_day=20))
+                      [line(1, month_before, 1, 3200.00, 1)], state="approved", approved_by="EMP-3004", approved_day=20))
     add(invs, invoice(today, "INV-7315", "VEN-530", "NS-2251", 2, "ENT-1", "PO-7111",
-                      [line(1, "site security, November", 1, 3200.00, 2)], state="approved", approved_by="EMP-3005", approved_day=1))
+                      [line(1, this_month, 1, 3200.00, 2)], state="approved", approved_by="EMP-3005", approved_day=1))
 
     # the invoices of the payment runs
     for iid, vendor, number, dated, gross, ent, item, people, po_id, gr_id, run_day, cc in RUN_INVOICES:
@@ -206,6 +215,11 @@ def case_records(today: date) -> tuple[dict, dict, dict]:
             add(invs, invoice(today, iid, vendor, number, dated, ent, po_id, [line(1, "forged brackets", 400, 15.50, 1)],
                               received=dated - 2, state=state, approved_by="EMP-3005", approved_day=10, paid_in_run=run))
             continue
+        if iid == "INV-7325":
+            dated = TERMS[vendor]["net_days"] - days_between(today.isoformat(), add_working_days(today.isoformat(), 6))
+        day = today - timedelta(days=dated)
+        item = item.format(month=month_name(day.isoformat()), before=month_name(month_back(day, 1)),
+                           quarter=("one", "two", "three", "four")[(day.month - 1) // 3])
         net = net_for_gross(gross)
         if people is None:
             add(invs, invoice(today, iid, vendor, number, dated, ent, None, [line(1, item, 1, net)], state=state,
@@ -255,6 +269,7 @@ def vendor_invoice(store, n: int):
     grs = d.setdefault("ap_goods_receipts", {})
     _, qty, po_price, inv_price, extra = INVOICE_TEMPLATES[n % len(INVOICE_TEMPLATES)]
     vendor, item = ARRIVAL_VENDORS[n % len(ARRIVAL_VENDORS)]
+    qty += n // (len(INVOICE_TEMPLATES) * len(ARRIVAL_VENDORS))  # one more each round, so no two of a vendor have one gross
     iid = store.next_free("vendor-invoice", 7370, invs, lambda k: f"INV-{k}")
     k = int(iid[4:]) - 7370
     pid = store.next_free("purchase-order", 7170, pos, lambda x: f"PO-{x}")

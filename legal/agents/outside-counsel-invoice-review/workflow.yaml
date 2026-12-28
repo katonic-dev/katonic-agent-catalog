@@ -41,7 +41,9 @@ steps:
     # OCI-4601. Nothing was recorded."), when the latest review does not propose to approve ("The latest review of OCI-4603
     # proposes above the agreed cap. Only an invoice the review proposes to approve is recorded. Nothing was recorded."),
     # when the person is not the matter's responsible lawyer ("EMP-3441 is not the responsible lawyer of MAT-4401
-    # (EMP-3442). Nothing was recorded.") and when the invoice is already approved.
+    # (EMP-3442). Nothing was recorded."), when the rules themselves do not propose to approve ("The proposal the rules give
+    # for OCI-4603 is "above the agreed cap". Only an invoice the rules propose to approve is recorded. Nothing was
+    # recorded.") and when the invoice is already approved.
     needs_from_work: 'The output of the gate: approved_by.'
     inputs:
       invoice_id: The form's invoice field, as written.

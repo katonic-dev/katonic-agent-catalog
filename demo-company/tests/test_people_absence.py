@@ -1,5 +1,7 @@
 """People, absence records: every right answer of Absence Pattern Review on scenarios/people-absence.md proved against
 the service, the triggers that must not fire, the reads by date and by employee, the stops and the drafts."""
+from datetime import date
+
 from conftest import H
 
 
@@ -87,3 +89,29 @@ def test_a_draft_is_saved_with_a_version_and_listed_for_its_date_and_scope(clien
     post(client, "/absence/pattern-reviews", {**body, "as_at": "15 Dec 2026"}, 409)
     post(client, "/absence/pattern-reviews", {**body, "rows": []}, 422)
     post(client, "/absence/pattern-reviews", {**body, "employee_id": "EMP-4299"}, 404)
+
+
+def on(client, day):
+    """The company put back as it is on another date."""
+    client.app.state.ctx.store.settings.company_today = date.fromisoformat(day)
+    assert client.post("/admin/reset", headers=H).status_code == 200
+    return client
+
+
+def test_the_day_of_unauthorised_absence_is_a_working_day_with_no_time_sheet_on_every_date(client):
+    for day in ("2026-11-30", "2026-12-04", "2026-12-25", "2027-02-14", "2027-06-30", "2028-01-01", "2028-12-31"):
+        c = on(client, day)
+        out = get(c, "/absence/pattern-review", {"employee_id": "EMP-3204"})
+        row, = out["added_by_the_company"]["rows"]
+        assert row["rule"] == "AB-3" and row["facts"]["unauthorised_days"] == 1, day
+        away = out["employees"][0]["absence_records"][0]["first_day"]
+        sheets = c.app.state.ctx.store.data["pp_time_sheets"].values()
+        assert not [t["id"] for t in sheets if t["employee_id"] == "EMP-3204" and any(x["date"] == away for x in t["days"])], day
+
+
+def test_an_unauthorised_absence_on_no_working_day_reaches_no_trigger(client, store):
+    a = next(x for x in store.data["pp_absence_records"].values() if x["id"] == "ABR-5906")
+    a.update(first_day="2026-10-24", last_day="2026-10-25")
+    row, = get(client, "/absence/pattern-review", {"employee_id": "EMP-3204"})["added_by_the_company"]["rows"]
+    assert row["standing"] == "none reached"
+    assert "no working day of unauthorised absence (ABR-5906" in row["sentence"]

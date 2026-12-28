@@ -39,7 +39,7 @@ Checks the discount of one quote against the approval matrix when the quote is p
 2. The chat form is what the tests try in a chat. The instructions are in [`instructions.md`](instructions.md), word for word, on the Reasoning tier with the two tools above and no others.
 3. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_discount_approval_check` in Studio, Tool approval policies.
 4. The reply must keep its shape: a "Summary" heading whose last line starts "Saved:", the heading "Draft discount approval check. For the deal desk manager. Not issued.", a five-column table with its rule line under the header (the first column is # and the fifth is called Mark; the Check cell is never a dash), and a last line that starts "Proposal:".
-5. The nine tests are in [`tests.yaml`](tests.yaml).
+5. The ten tests are in [`tests.yaml`](tests.yaml).
 
 ## The workflow
 
@@ -61,6 +61,7 @@ Against the simulated company at its starting data, started with `COMPANY_TODAY=
 - `QUO-1844`: a rebate promised beside the quote: the rules are silent. Proposal: for the deal desk manager, the rules do not cover it.
 - `QUO-1845`: 4.0%, no approval is needed. Proposal: for the deal desk manager, no approval is needed.
 - `QUO-1849`: the system answers 404: "No quote with id QUO-1849. The sales system holds no quote with that id. Nothing else was looked up and nothing was saved."
+- `QUO-1805`: the quote and the document sent give two discounts with two approvers, and the system answers 409: "QUO-1805 has two discounts that differ on the approval: the quote record: 9.8%, the deal desk manager, Cressida Holm (EMP-3356); QD-1805: 17.2%, the sales director, Saskia Brandreth (EMP-3039). The quote check gives both in full, and the quote is settled there first. Nothing was read or saved."
 
 Everyone and everything in the simulated company is simulated. The step test [`test_workflow_steps_sales_discount_approval_check.py`](../../../demo-company/tests/test_workflow_steps_sales_discount_approval_check.py) holds the workflow form to every case above.
 

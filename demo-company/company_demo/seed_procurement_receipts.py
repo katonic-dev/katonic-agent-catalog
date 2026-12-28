@@ -3,14 +3,16 @@ a purchase order the payables records hold that no goods receipt of payables nam
 PO-7106), and the rules GD-1 to GD-6. No payables record is changed.
 
 Every date is built from the company date: the date written here is moved by the same number of days as the company
-date is from 30 Nov 2026 (`on`, which the other parts of group 4 take from here).
+date is from 30 Nov 2026 (`on`, which the other parts of group 4 take from here). GRN-8901 to GRN-8904 are received on the
+written day of the company's month, as their orders are approved in it, or on the company date before that day comes.
 """
 
 from __future__ import annotations
 
 from datetime import date, datetime
 
-DESIGN_DATE = date(2026, 11, 30)   # the company date this part is written for
+from .seed_common import d_ago
+from .seed_procurement_days import DESIGN_DATE, in_this_month
 
 
 def on(today: date, written: str | None) -> str | None:
@@ -58,7 +60,8 @@ RECEIPTS = [
 def receipts(today: date) -> dict:
     out = {}
     for gid, po, day, by, buyer, note_no, lines, note in RECEIPTS:
-        out[gid] = {"id": gid, "po_id": po, "received_on": on(today, day), "site": "Northgate" if po != "PO-7150" else "Ferry Row",
+        received = on(today, day) if po == "PO-7106" else d_ago(today, in_this_month(today, int(day[8:])))
+        out[gid] = {"id": gid, "po_id": po, "received_on": received, "site": "Northgate" if po != "PO-7150" else "Ferry Row",
                     "received_by": by, "buyer_id": buyer, "delivery_note_number": note_no,
                     "lines": [{"grn_line": n, "po_line": pl, "item_as_delivered": item, "quantity_counted": qty}
                               for n, (pl, item, qty) in enumerate(lines, start=1)],

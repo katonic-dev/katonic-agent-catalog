@@ -5,8 +5,10 @@
 # Start the company's service with COMPANY_TODAY=2026-11-30, so that every date, amount, percentage and name in a reply
 # is checked as the one the system returned.
 # A saved draft is not part of a record's read: the deal approval read of an opportunity only counts the drafts on file.
-# So a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the next
-# version, so no test expects a version number of its own: the reply gives the version the system gave.
+# So a second run does not see the first run's answer, and needs no reset. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave. Once an approval is recorded on a quote
+# (the workflow's last step, on OPP-1511), the save is refused with 409: reset the sales system first (POST
+# /admin/reset/sales) and then run the case again.
 # The tester reads what was saved with the operation that lists the deal approval packs saved on an opportunity
 # (list_deal_approval_packs): the record_holds checks do that, and check that the newest draft holds the proposal the
 # reply gives, with its rows and summary filled in, and for OPP-1511 the pack.
