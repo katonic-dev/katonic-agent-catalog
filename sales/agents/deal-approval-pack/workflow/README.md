@@ -53,6 +53,7 @@ How a run ends, with no Branch step:
 | A pack is drafted (`OPP-1511`) | Step 10, after the approver approved at step 8 | The draft with the pack, and the approval DAP-1811 in the approver's name | The reply of step 6 |
 | No pack is drafted (`OPP-1512` to `OPP-1515`) | Step 7, the gate. Steps 8 and 9 are never reached | The draft | The stop text of step 7, which is the reply of step 6, word for word |
 | Not held (`OPP-1599`) | Step 3 | Nothing | The system's sentence that it holds no such opportunity |
+| The latest quote is already approved (`OPP-1543`, or `OPP-1511` after its approval is recorded) | Step 5 | Nothing | The system's sentence that names the quote and the day it was approved, and "Nothing was saved." |
 | A read that does not hang together | Step 4 | Nothing | One sentence that names each fault, and "Nothing was prepared or saved." |
 | The approver declines | Step 8 | The draft | Whatever the platform says of a refused approval. This was not tried |
 
@@ -112,6 +113,6 @@ From [`../tests.yaml`](../tests.yaml): every right-answer case (`OPP-1511` to `O
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to approve or record now, with a question of motive and with nothing connected are the chat form's job.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.
 - The read reaches three Code steps as a value the platform pastes into the code. The size of the read was not tried.
-- A run that is started twice for one opportunity saves two drafts. The approval is recorded once: the company refuses a second with 409.
+- A run that is started twice for one opportunity saves two drafts while the quote is not approved. The approval is recorded once: the company refuses a second with 409, and refuses a pack saved after it.
 - If the save succeeds and step 6 then stops, a draft is on the opportunity and no reply was written. The sentence of step 6 says to read the deal approval packs saved on the opportunity.
 - Four Code steps each start a sandbox, a few seconds each.

@@ -59,6 +59,7 @@ How a run ends, with no Branch step:
 | Ready to approve (`CMP-4701`), overdue (`CMP-4702`) or above the handler's limit (`CMP-4703`) | Step 12, after the approver approved at step 10 | The draft with the response, and the response recorded as sent in the approver's name | The reply of step 8 |
 | To settle first (`CMP-4704` to `CMP-4706`) | Step 9, the gate. Steps 10 and 11 are never reached | The draft | The stop text of step 9, which is the reply of step 8, word for word |
 | Not held (`CMP-4799`) | Step 3 | Nothing | The system's sentence that it holds no such complaint |
+| The final response is already sent (`CMP-4701` after its response is recorded) | Step 7 | Nothing | The system's sentence that names the complaint and the day the response was sent, and "Nothing was saved." |
 | A read that does not hang together | Step 4 | Nothing | One sentence that names each fault, and "Nothing was drafted or saved." |
 | A model answer that code refuses | Step 6 | Nothing | One sentence that names each fault, and "Nothing was drafted or saved." |
 | The approver declines | Step 10 | The draft | Whatever the platform says of a refused approval. This was not tried |
@@ -145,6 +146,6 @@ From [`../tests.yaml`](../tests.yaml): every right-answer case (`CMP-4701` to `C
 - A complaint to settle first still gets a drafted response in its draft, so that the person settling it sees one; it goes for approval only on a later run, once the records are settled.
 - A workflow does one job on one message. The agent's tests with a question afterwards, with a request to send now, with a question of motive and with nothing connected are the chat form's job.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.
-- A run that is started twice for one complaint saves two drafts. The response is recorded as sent once: the company refuses a second with 409.
+- A run that is started twice for one complaint saves two drafts while no response is sent. The response is recorded as sent once: the company refuses a second with 409, and refuses a draft saved after it.
 - If the save succeeds and step 8 then stops, a draft is on the complaint and no reply was written. The sentence of step 8 says to read the complaint responses saved on the complaint.
 - Five Code steps each start a sandbox, a few seconds each.

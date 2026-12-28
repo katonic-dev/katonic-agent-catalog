@@ -47,7 +47,7 @@ The workflow has no model step: the support system's read gives every check, fig
 
 Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
-- TPS-4951: TPL-4901 quotes a refund window of 30 days, and 28 days is in force. Proposal: the out of date templates first.
+- TPS-4951: TPL-4901 quotes a refund window of 28 days, and 30 days is in force. Proposal: the out of date templates first.
 - TPS-4952: TPL-4911 reviewed exactly 180 days before, current; TPL-4912 181 days before, review due. Proposal: the reviews due.
 - TPS-4953: TPL-4922 quotes a policy the list does not hold. Proposal: the templates that cannot be told first.
 - TPS-4954: TPL-4932 quotes a value changed after its last review, and quotes the new one, so it is current. Proposal: every template current.

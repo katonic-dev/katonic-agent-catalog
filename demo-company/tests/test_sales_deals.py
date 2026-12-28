@@ -176,3 +176,29 @@ def test_the_arrivals_add_one_record_each_from_two_templates(client, store, kind
         got.append(get(client, path % out["item_id"])["added_by_the_company"]["proposal_the_rules_give"])
     assert got == [first, second]
     assert rows_of(client, "/owners/EMP-3040/stalled-deals")[2] == "for the sales director, nothing stalled"
+
+
+@pytest.mark.parametrize("blank", ["", "   ", " \u200b\u3164", "\u115f", "-"])
+def test_a_pack_that_shows_nothing_is_not_approved(client, store, blank):
+    save_pack(client, "OPP-1511", pack=blank)
+    r = client.post(P + "/opportunities/OPP-1511/approval/record", headers=H, json={"approved_by": "EMP-3039"})
+    assert r.status_code == 409 and r.json()["detail"] == "The latest draft for OPP-1511 holds no approval pack. Nothing was recorded."
+    assert "DAP-1811" not in store.data["sl_deal_approvals"]
+
+
+def test_an_approved_quote_is_named_as_approved_and_takes_no_other_pack(client):
+    path = "/opportunities/OPP-1543/approval"
+    a = get(client, path)["added_by_the_company"]
+    quote = a["rule_measures"][0]
+    assert quote["standing"] == "met"
+    held = next(x for x in client.app.state.ctx.store.data["sl_deal_approvals"].values() if x["id"] == "DAP-1833")
+    assert "; it was approved by Saskia Brandreth (EMP-3039) on " in quote["sentence"] and quote["sentence"].endswith(" (DAP-1833).")
+    body = {"rows": [{"check": m["item"], "what_the_records_show": m["sentence"], "rule": m["rule"], "mark": m["standing"]}
+                     for m in a["rule_measures"]], "proposal": a["proposal_the_rules_give"], "pack": "The pack."}
+    r = client.post(P + path + "-packs", headers=H, json=body)
+    assert r.status_code == 409 and r.json()["detail"].startswith("QUO-1833 was approved on ")
+    assert r.json()["detail"].endswith(" Nothing was saved.") and held["quote_id"] == "QUO-1833"
+    assert get(client, path + "-packs")["items"] == []
+    save_pack(client, "OPP-1511")
+    client.post(P + "/opportunities/OPP-1511/approval/record", headers=H, json={"approved_by": "EMP-3039"})
+    assert "approved by Saskia Brandreth (EMP-3039) on 30 Nov 2026 (DAP-1811)" in rows_of(client, "/opportunities/OPP-1511/approval")[1]

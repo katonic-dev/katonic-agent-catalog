@@ -1,5 +1,8 @@
 """Sales, group 1: the leads and accounts desk (sales/spec/01-leads-and-accounts.md). Every right answer of SCENARIOS.md:
 the rows in order with their marks, the figures each turns on, the proposal, the saves, the set replies and the arrivals."""
+import re
+from pathlib import Path
+
 import pytest
 
 from company_demo import events
@@ -152,3 +155,10 @@ def test_the_arrivals_add_one_record_each_from_two_templates(client, store, kind
     assert got == [first, second]
     for case in ("/leads/LD-1411/routing", "/accounts/ACC-1201/check"):
         assert rows_of(client, case)[2] == CASES[case][2], "an arrival changes no case"
+
+
+def test_the_scenarios_page_names_every_operation_of_the_sales_system(client):
+    page = (Path(__file__).resolve().parent.parent / "scenarios" / "sales-leads.md").read_text(encoding="utf-8")
+    ops = {o["operationId"] for i in client.get("/sales/openapi.json").json()["paths"].values() for o in i.values()}
+    line = next(x for x in page.splitlines() if x.startswith("Operations ("))
+    assert set(re.findall(r"`(\w+)`", line)) == ops and line.startswith(f"Operations ({len(ops)}):")

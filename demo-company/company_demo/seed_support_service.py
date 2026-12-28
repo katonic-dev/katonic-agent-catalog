@@ -304,28 +304,28 @@ def conversations(today: date) -> dict:
     return {"su_service_conversations": out, "su_vulnerability_flags": flags, "su_vulnerability_indicators": indicators}
 
 
-# The policy values in force: id, what, value, the day it took effect (days before the company date), the value before.
+# The policy values in force (PV-1 is RF-2's, PV-2 SV-1's, PV-3 GW-1's, PV-5 CM-1's): id, what, value, the day it took effect (days before the company date), the value before.
 POLICIES = [
-    ("PV-1", "the refund window", "28 days from delivery", 60, "30 days from delivery"),
-    ("PV-2", "the first response time for an urgent ticket", "4 hours", 400, None),
+    ("PV-1", "the refund window", "30 days from delivery", 60, "28 days from delivery"),
+    ("PV-2", "the first response time for an urgent ticket", "2 hours", 400, None),
     ("PV-3", "an adviser's goodwill limit", "USD 250.00", 400, None),
     ("PV-4", "the returns collection time", "5 working days", 400, None),
-    ("PV-5", "the complaint acknowledgement time", "2 working days", 20, "3 working days"),
+    ("PV-5", "the complaint acknowledgement time", "3 calendar days", 20, "3 working days"),
 ]
 # (set, name, [(template, title, [(policy, value quoted)], days since last review or None)])
 TEMPLATE_SETS = [
     ("TPS-4951", "Refund replies", [
-        ("TPL-4901", "Refund accepted", [("PV-1", "30 days from delivery")], 200),
-        ("TPL-4902", "Refund outside the window", [("PV-1", "28 days from delivery")], 20)]),
+        ("TPL-4901", "Refund accepted", [("PV-1", "28 days from delivery")], 200),
+        ("TPL-4902", "Refund outside the window", [("PV-1", "30 days from delivery")], 20)]),
     ("TPS-4952", "Service level replies", [
-        ("TPL-4911", "Urgent ticket received", [("PV-2", "4 hours")], 180),
-        ("TPL-4912", "Urgent ticket chased", [("PV-2", "4 hours")], 181)]),
+        ("TPL-4911", "Urgent ticket received", [("PV-2", "2 hours")], 180),
+        ("TPL-4912", "Urgent ticket chased", [("PV-2", "2 hours")], 181)]),
     ("TPS-4953", "Goodwill replies", [
         ("TPL-4921", "Goodwill offered", [("PV-3", "USD 250.00")], 30),
         ("TPL-4922", "Loyalty discount offered", [("PV-9", "10% off the next order")], 30)]),
     ("TPS-4954", "Returns and complaint replies", [
         ("TPL-4931", "Return collection booked", [("PV-4", "5 working days")], 45),
-        ("TPL-4932", "Complaint received", [("PV-5", "2 working days")], 50)]),
+        ("TPL-4932", "Complaint received", [("PV-5", "3 calendar days")], 50)]),
     ("TPS-4955", "Delivery replies", [
         ("TPL-4941", "Delivery booked", [], 90),
         ("TPL-4942", "Delivery missed", [("PV-4", "5 working days")], None)]),

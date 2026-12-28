@@ -28,13 +28,10 @@ from fastapi import HTTPException
 
 from ..common import Ctx, not_found
 from .support_shared import (FIRST_RESPONSE_HOURS, c, case_operations, employee_name, money_c, one, RESOLUTION_DAYS, customer_name, days_between, join, long_date,
-                             long_time, measure, month_ended, month_label, percent, period_operations, plural, plus_days,
+                             long_time, measure, month_ended, month_label, month_number, percent, period_operations, plural, plus_days,
                              plus_hours, read_month)
 
 # ================================================================ reading a day
-MONTH_NAMES = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
-
-
 def read_day(value) -> str:
     """A day as 2026-11-25, 25 Nov 2026 or 25 November 2026. Anything else is refused with 422 and nothing is read."""
     text = str(value or "").strip()
@@ -43,8 +40,8 @@ def read_day(value) -> str:
         if m:
             return date(int(m.group(1)), int(m.group(2)), int(m.group(3))).isoformat()
         m = re.fullmatch(r"(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})", text)
-        if m and m.group(2)[:3].lower() in MONTH_NAMES:
-            return date(int(m.group(3)), MONTH_NAMES.index(m.group(2)[:3].lower()) + 1, int(m.group(1))).isoformat()
+        if m and month_number(m.group(2)):
+            return date(int(m.group(3)), month_number(m.group(2)), int(m.group(1))).isoformat()
     except ValueError:
         pass
     raise HTTPException(422, f"'{value}' is not a day. Write it as 2026-11-25 or 25 Nov 2026. Nothing was read.")

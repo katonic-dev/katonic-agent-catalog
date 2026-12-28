@@ -200,3 +200,53 @@ def test_the_refund_arrival_is_eligible_and_changes_no_day_list(client):
     for kind in ("email-received", "ticket-opened", "call-ended"):
         client.post(f"/admin/simulate/{kind}", headers=H)
     assert [m["item"].split(",")[0] for m in get(client, "/escalations")["added_by_the_company"]["rule_measures"]] == DAY_LIST
+
+
+def test_the_refund_read_names_the_open_requests_that_together_pass_the_quantity_delivered(client):
+    rids = [client.post("/admin/simulate/refund-requested", headers=H).json()["item_id"] for _ in range(5)]
+    for rid in rids[:4]:
+        assert sentences(client, f"/refunds/{rid}/eligibility")["Quantity"] == "line 1: 30 asked, 120 delivered."
+    assert sentences(client, f"/refunds/{rids[4]}/eligibility")["Quantity"] == (
+        "line 1: 30 asked, 120 delivered, but 150 asked with 4 earlier open requests on the line (RFD-4670, RFD-4671, "
+        "RFD-4672 and RFD-4673), more than the 120 delivered and not refunded.")
+
+
+# ---------------------------------------------------------------- what the send and the save refuse
+READY = "for the complaints handler: response ready to approve"
+
+
+@pytest.mark.parametrize("cid,gives", [("CMP-4704", "a control point first"), ("CMP-4705", "the records disagree"),
+                                       ("CMP-4706", "the rules do not cover it")])
+def test_a_response_the_rules_hold_back_is_not_sent_whatever_its_draft_proposes(client, store, cid, gives):
+    assert save_response(client, cid, READY).status_code == 200
+    for who in ("EMP-3382", "EMP-3043"):
+        r = send(client, cid, who)
+        assert r.status_code == 409 and r.json()["detail"] == (
+            f"The records of {cid} give \"for the complaints handler, {gives}\"; it is settled before a response is approved. "
+            "Nothing was sent.")
+    assert "response_sent" not in store.data["su_complaints"][cid] and store.data["su_complaints"][cid]["state"] == "open"
+
+
+def test_a_remedy_above_the_limit_is_the_leads_whatever_its_draft_proposes(client):
+    save_response(client, "CMP-4703", READY)
+    r = send(client, "CMP-4703", "EMP-3382")
+    assert r.status_code == 409 and r.json()["detail"] == \
+        "The customer service lead, EMP-3043, approves the response to CMP-4703. Nothing was sent."
+    assert send(client, "CMP-4703", "EMP-3043").json()["response_sent"]["sent_by"] == "EMP-3043"
+
+
+@pytest.mark.parametrize("blank", [" ", "\t", "\u00a0", "\u200b\u3164", "\u115f", "-"])
+def test_a_response_that_shows_nothing_is_not_sent(client, blank):
+    save_response(client, "CMP-4701", READY, response=blank)
+    r = send(client, "CMP-4701", "EMP-3382")
+    assert r.status_code == 409 and r.json()["detail"] == "Draft version 1 of CMP-4701 holds no response. Nothing was sent."
+
+
+def test_version_0_is_no_draft_and_a_sent_complaint_takes_no_other_draft(client):
+    save_response(client, "CMP-4701", READY)
+    r = client.post("/support/complaints/CMP-4701/send", headers=H, json={"sent_by": "EMP-3382", "version": 0})
+    assert r.status_code == 409 and r.json()["detail"] == "CMP-4701 holds no draft version 0. Nothing was sent."
+    assert send(client, "CMP-4701", "EMP-3382").status_code == 200
+    r = save_response(client, "CMP-4701", READY)
+    assert r.status_code == 409 and r.json()["detail"] == "The final response to CMP-4701 was sent on 30 Nov 2026. Nothing was saved."
+    assert get(client, "/complaints/CMP-4701/responses")["count"] == 1

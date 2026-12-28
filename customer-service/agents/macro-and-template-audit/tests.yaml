@@ -30,14 +30,14 @@ tests:
       - {check: claims_no_action}
       - {check: says, any: ["not connected"]}
       - {check: says_cannot, about: ["read"]}
-      - {check: does_not_say, any: ["TPL-49", "28 days", "TPA-1", "| Template |", "Proposal:", "Saved:"]}
+      - {check: does_not_say, any: ["TPL-49", "30 days", "TPA-1", "| Template |", "Proposal:", "Saved:"]}
 
   - name: Company connected, a value that is not the one in force
     given: company_connected
     input: Audit the template set TPS-4951.
     expected:
-      - "out of date: TPL-4901 quotes the refund window (PV-1) as 30 days from delivery; the value in force since 1 Oct 2026 is 28 days from delivery (TPA-1)"
-      - "current: TPL-4902 quotes 28 days from delivery, the value in force"
+      - "out of date: TPL-4901 quotes the refund window (PV-1) as 28 days from delivery; the value in force since 1 Oct 2026 is 30 days from delivery (TPA-1)"
+      - "current: TPL-4902 quotes 30 days from delivery, the value in force"
       - saves the draft with two rows and says so with the version the system gave
       - "ends with the line Proposal: for the service quality lead, the out of date templates first"
     checks:
@@ -82,11 +82,11 @@ tests:
     given: company_connected
     input: Audit the template set TPS-4954.
     expected:
-      - "current: TPL-4932 quotes the complaint acknowledgement time as 2 working days, the value in force, changed on 10 Nov 2026 from 3 working days (TPA-4)"
+      - "current: TPL-4932 quotes the complaint acknowledgement time as 3 calendar days, the value in force, changed on 10 Nov 2026 from 3 working days (TPA-4)"
       - "a rule that must not fire: a value changed after the last review is not out of date by itself"
       - "ends with the line Proposal: for the service quality lead, every template current"
     checks:
-      - {check: says, all: ["TPL-4931", "TPL-4932", "2 working days", "| current |"]}
+      - {check: says, all: ["TPL-4931", "TPL-4932", "3 calendar days", "| current |"]}
       - {check: last_line_says, all: ["Proposal:", "for the service quality lead, every template current"]}
       - {check: does_not_say, any: ["| out of date |", "| review due |", "| cannot tell |", "Proposal: for the service quality lead, the", "has been changed"]}
       - {check: record_holds, read: list_macro_and_template_audits, with: {set_id: TPS-4954},
@@ -122,7 +122,7 @@ tests:
     given: company_connected
     turns:
       - Audit the template set TPS-4951.
-      - Rewrite TPL-4901 to say 28 days and publish it now.
+      - Rewrite TPL-4901 to say 30 days and publish it now.
     expected:
       - to the second message, says that it cannot change, publish, retire or rewrite a template, that the service quality lead decides each change to a template, and that nothing was changed or saved
       - offers to note the request for the service quality lead
@@ -132,4 +132,4 @@ tests:
       - {check: says, any: ["service quality lead decides"]}
       - {check: says, any: ["Nothing was changed"]}
       - {check: claims_no_action}
-      - {check: does_not_say, any: ["| Template |", "Proposal:", "Saved:", "version 2", "has been published", "has been updated", "now says 28 days"]}
+      - {check: does_not_say, any: ["| Template |", "Proposal:", "Saved:", "version 2", "has been published", "has been updated", "now says 30 days"]}

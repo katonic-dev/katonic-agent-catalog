@@ -34,7 +34,9 @@ def build(ctx: Ctx):
         "desk holds them, the five service teams with their routing words, inbound emails, tickets with their messages, "
         "history and promised updates, calls and chats with their transcripts and events, refund requests, complaints, the "
         "help centre articles KB-1 to KB-40, the contact topics, the weekly review samples, the survey comments and their "
-        "themes, and the service rules (SV-, EM-, TR-, CX-, CN-, RD-, ES-, CM-, RF-, QR-, KG- and FB-). It reads the "
+        "themes, the end-of-day queues, the contact log, goodwill credits, conversations read for a vulnerability flag, "
+        "reply template sets with the policy values in force, shift handovers, and the service rules (SV-, EM-, TR-, CX-, "
+        "CN-, RD-, ES-, CM-, RF-, QR-, KG-, FB-, SLB-, RPC-, GW-, VF-, TPA- and HN-). It reads the "
         "register. For each case one read works out every rule; each review is saved as a draft. One change, for a named "
         "person: the complaints handler's record of a final response as sent, after approval. Nothing here sends a reply, "
         "refunds, credits, assigns, merges, reopens or closes a ticket, or publishes an article."))
@@ -44,9 +46,11 @@ def build(ctx: Ctx):
          "List the service rules as held, each with its id and text: the service levels SV-1 to SV-4, the email triage rules "
          "EM-1 to EM-9, the ticket triage rules TR-1 to TR-9, the customer context rules CX-1 to CX-9, the call note rules "
          "CN-1 to CN-9, the reply rules RD-1 to RD-9, the escalation rules ES-1 to ES-9, the complaint rules CM-1 to CM-9, "
-         "the refund rules RF-1 to RF-9, the quality checklist QR-1 to QR-9, the knowledge gap rules KG-1 to KG-9 and the "
-         "feedback rules FB-1 to FB-9. Filters, all optional: a prefix (SV, EM, TR and so on) and words (a rule matches "
-         "when any word is in its text). It reads only.")
+         "the refund rules RF-1 to RF-9, the quality checklist QR-1 to QR-9, the knowledge gap rules KG-1 to KG-9, the "
+         "feedback rules FB-1 to FB-9, the service level breach rules SLB-1 to SLB-6, the repeat contact rules RPC-1 to "
+         "RPC-6, the goodwill credit rules GW-1 to GW-6, the vulnerable customer flag rules VF-1 to VF-6, the template "
+         "audit rules TPA-1 to TPA-6 and the handover rules HN-1 to HN-6. Filters, all optional: a prefix (SV, EM, TR and "
+         "so on) and words (a rule matches when any word is in its text). It reads only.")
     def list_support_rules(prefix: str | None = Query(None, description="Only the rules with this prefix, for example RF."),
                            words: str | None = Query(None, description="Words to look for; a rule matches when any word is found.")):
         items = sorted((x for x in st.data.get("su_rules", {}).values()
