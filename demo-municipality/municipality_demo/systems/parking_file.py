@@ -28,6 +28,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date, long_time, usd
 from ..seed_parking import APPEAL_DAYS, CONTRAVENTIONS, RESTRICTIONS
 from ..seed_parking_file import GRACE_MINUTES, REDUCED_DAYS
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, flat, join
 
 QUOTE_ENDS = " .,;:!?\"'"
@@ -144,7 +145,7 @@ def text_parts(item: dict) -> list[str]:
 
 def quote_is_in(item: dict, quote: str) -> bool:
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in text_parts(item))
+    return says_something(bare) and any(bare in part for part in text_parts(item))
 
 
 # ------------------------------------------------------------------ the save
@@ -160,10 +161,10 @@ def recommendation_model(st):
     quote to a record the row cites."""
 
     class RecommendationRow(ForgivingModel):
-        item: str = Field(..., min_length=1, description="What the row is about: the notice, the time rule, a ground by its "
-                                                         "id and title, a record read, mitigation, or a question.")
-        what_the_records_show: str = Field(..., min_length=1, description="What the appeal says and what the records show, "
-                                                                          "in one line.")
+        item: NeededText = Field(..., description="What the row is about: the notice, the time rule, a ground by its "
+                                                  "id and title, a record read, mitigation, or a question.")
+        what_the_records_show: NeededText = Field(..., description="What the appeal says and what the records show, "
+                                                                   "in one line.")
         source: str = Field("-", description="The records the row rests on, by id. A hyphen when there is none.")
         mark: MARK = Field(..., description=(
             "recorded for the notice and a record on file; met or not met for the time rule; supported, not supported or "
@@ -181,7 +182,7 @@ def recommendation_model(st):
             "appeals officer, no allowed ground is raised; for the appeals officer, uphold the notice: no ground raised "
             "is supported. Send the words without the word Proposal in front."))
         summary: str = Field("", description="The few lines of summary for the appeals officer. May be left empty.")
-        drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+        drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
         @model_validator(mode="before")
         @classmethod

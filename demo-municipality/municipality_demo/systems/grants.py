@@ -26,6 +26,7 @@ from ..seed_grants import DISTRICTS
 from ..seed_grants_documents import documents_of
 from ..seed_registry import business_of, money_owed_by, owed_measure, premises_of, resident_of
 from . import grants_claims, grants_documents, grants_monitoring
+from .given_text import DraftedBy, NeededText, quoted_in
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "grants"
@@ -71,10 +72,10 @@ class Quote(ForgivingModel):
 
 
 class ScreeningRow(ForgivingModel):
-    criterion: str = Field(..., min_length=1, description=(
+    criterion: NeededText = Field(..., description=(
         "The criterion the row is about, its id and a few words, for example: GC-4 match funding. The first two rows may be "
         "the amount applied for and the amount awarded; a declared staff member under GC-9 takes a row of their own."))
-    what_the_application_shows: str = Field(..., min_length=1, description=(
+    what_the_application_shows: NeededText = Field(..., description=(
         "What the application and the records show for the criterion, in one line, with the figures and dates as the "
         "system gave them. Where nothing was found, say so in plain words, for example: no grant report is owed."))
     source: str = Field("-", description="The record the fact comes from, by id: the application, the round, a report, a "
@@ -99,7 +100,7 @@ class GrantScreening(ForgivingModel):
     questions_for_the_applicant: list[str] = Field(default_factory=list, description=(
         "Optional. The questions the grants panel secretary may put to the applicant, where a document is missing or "
         "unclear."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -574,7 +575,7 @@ def build(ctx: Ctx):
                  f"the words given for {q.source.strip().upper()} are not in it"
                  for r in body.rows for q in r.quotes
                  if q.source.strip().upper() not in texts
-                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+                 or not quoted_in(q.words, texts[q.source.strip().upper()])]
         if wrong:
             raise HTTPException(422, "The screening was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")
         draft = {"application_id": a["id"], "rows": [{k: v for k, v in r.model_dump().items() if k != "quotes" or v}

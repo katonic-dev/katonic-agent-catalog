@@ -23,6 +23,7 @@ from ..seed_common import long_date
 from ..seed_registry import business_of, premises_of
 from . import council_interest_papers
 from .case_files import drafts_left_out, part
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal
 
 FIELD = "check_drafts"
@@ -42,10 +43,10 @@ class QuoteOf(ForgivingModel):
 
 
 class CheckRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description=(
+    part: NeededText = Field(..., description=(
         "The part of the file the row is about: The meeting; then for each item, each possible interest or the item with "
         "none found; then each member with no register entry."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., description=(
         "What the records show for the part, in one line, with the figures and dates as the system gave them."))
     source: str = Field("-", description="The record the fact comes from, by id. A hyphen when there is none.")
     standing: Literal[STANDINGS] = Field(..., description="One of: " + "; ".join(STANDINGS) + ".")
@@ -59,7 +60,7 @@ class CheckDraft(ForgivingModel):
         "The first that applies: a member not on the register; a possible interest; a name alone matching an entry; an "
         "interest in the area; otherwise nothing to raise. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the person who decides. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

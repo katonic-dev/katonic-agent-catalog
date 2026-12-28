@@ -36,6 +36,7 @@ from ..seed_common import days_between, long_date, long_time, working_days_after
 from ..seed_registry import resident_of, vulnerability_of
 from .cases_information import read_date
 from .cases_rulings import COMMON, DOTS, QUOTE_ENDS, plain
+from .given_text import FILLERS, DraftedBy, NeededText, says_something
 from .licensing_preapp import _all_numbers, numbers_in
 from .licensing_shared import join, words
 
@@ -57,6 +58,11 @@ def _s(n: int) -> str:
 
 def _bare(text) -> str:
     return plain(text).strip(QUOTE_ENDS)
+
+
+def _words(text) -> list[str]:
+    """The words of a name or an address as they show: a filler character parts two words, and a sign is no word."""
+    return [w for w in words("".join(" " if c in FILLERS else c for c in str(text or ""))) if says_something(w)]
 
 
 class FiguresAsked(ForgivingModel):
@@ -92,7 +98,7 @@ class ContactNote(ForgivingModel):
     next_step: NEXT_STEP = Field(..., description=(
         "add to the open request, where an open request is about the same matter; log a new request, for the adviser "
         "to log; hand to a team; tell the resident what to do; no records given to the caller."))
-    next_step_words: str = Field(..., min_length=1, description="The next step in plain words, for the adviser.")
+    next_step_words: NeededText = Field(..., description="The next step in plain words, for the adviser.")
     request_id: str = Field("", description=(
         "The open request the next step is about, for example REQ-6000. Needed to add to the open request."))
     service_code: str = Field("", description=(
@@ -106,7 +112,7 @@ class ContactNote(ForgivingModel):
         "none."))
     summary: str = Field("", description="A few lines for the adviser, with figures only as the system gave them. May be "
                                          "empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def register(app, ctx: Ctx) -> None:
@@ -246,7 +252,9 @@ def register(app, ctx: Ctx) -> None:
          "flag with its reason, whether a date of death is recorded, and the people on file as allowed to speak for "
          "the resident (name, relation, when recorded, on file or withdrawn). Where more than one matches, each comes "
          "with its id and name only, and no address: ask the caller for one more detail and look again. No request is "
-         "read here. A search that finds nothing answers 200 with an empty list and a sentence. It reads only.")
+         "read here. A search that finds nothing answers 200 with an empty list and a sentence. With neither a name nor a "
+         "reference (one that shows nothing, or holds a sign only, is none), or with a date of birth that "
+         "cannot be read, it answers 422. It reads only.")
     def find_contact_resident(
             name: str | None = Query(None, description="The words of the resident's name as the caller gives it, for "
                                                        "example Ada Penrose."),
@@ -255,26 +263,29 @@ def register(app, ctx: Ctx) -> None:
                                                                 "1959-10-14 or 14 Oct 1959."),
             reference: str | None = Query(None, description="The reference of a service request the caller gives, for "
                                                             "example REQ-6000.")):
-        if not plain(name) and not plain(reference):
+        if not _words(name) and not says_something(reference):
             raise HTTPException(422, "Give the resident's name or the reference of a request. Nothing was looked up.")
+        born = read_date(date_of_birth) if plain(date_of_birth) else None
+        if plain(date_of_birth) and born is None:
+            raise HTTPException(422, f"{plain(date_of_birth)} is not a date the system can read. Give the date of birth as "
+                                     "1959-10-14 or 14 Oct 1959. Nothing was looked up.")
         people = list(d().get("rg_residents", {}).values())
         looked = []
-        if plain(reference):
+        if says_something(reference):
             ref = plain(reference).upper()
             r = d().get("cs_requests", {}).get(ref)
             people = [p for p in people if r and p["id"] == r.get("resident_id")]
             looked.append(f"the reference {ref}")
-        if plain(name):
-            want = set(words(name))
+        if _words(name):
+            want = set(_words(name))
             people = [p for p in people if want <= set(words(p["name"]))]
             looked.append(f"the name {plain(name)}")
-        if plain(address):
-            want = set(words(address))
+        if _words(address):
+            want = set(_words(address))
             people = [p for p in people if want <= set(words(p["address"]))]
             looked.append(f"the address {plain(address)}")
-        if plain(date_of_birth):
-            born = read_date(date_of_birth)
-            people = [p for p in people if born and p.get("date_of_birth") == born]
+        if born:
+            people = [p for p in people if p.get("date_of_birth") == born]
             looked.append("the date of birth given")
         people.sort(key=lambda p: p["id"])
         said = f"Looked for: {join(looked)}."
@@ -388,7 +399,7 @@ def register(app, ctx: Ctx) -> None:
 
         def in_words(text: str) -> bool:
             bare = _bare(text)
-            return bool(bare) and any(bare in q for q in quoted)
+            return says_something(bare) and any(bare in q for q in quoted)
 
         if not in_words(body.callers_words):
             faults.append("the caller's words are not in the adviser's messages letter for letter")
@@ -397,7 +408,7 @@ def register(app, ctx: Ctx) -> None:
         if body.caller == "a person on file" and not speaker_for(resident, body.caller_name):
             faults.append(f"{plain(body.caller_name) or 'the caller'} is not on file as allowed to speak for "
                           f"{resident['id']}")
-        if body.caller == "another caller" and not plain(body.caller_name):
+        if body.caller == "another caller" and not says_something(body.caller_name):
             faults.append("another caller is named by the name the adviser typed")
         named = list(dict.fromkeys(plain(x).upper() for x in body.requests_named if plain(x)))
         step_request = plain(body.request_id).upper()
@@ -438,7 +449,7 @@ def register(app, ctx: Ctx) -> None:
                 text = s["text"]
             if any(x in c.words for x in DOTS):
                 faults.append(f"the words cited from {sid} hold three dots")
-            elif _bare(c.words) not in plain(text):
+            elif not says_something(c.words) or _bare(c.words) not in plain(text):
                 faults.append(f"the words cited are not in {sid} letter for letter")
             cited_texts.append(text)
         if body.next_step == "add to the open request":

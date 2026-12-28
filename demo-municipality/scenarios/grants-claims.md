@@ -34,6 +34,7 @@ In these six claims the form looks in order. Each holds something only a reader 
 
 - A check is a draft with earlier versions kept. No payment is made, withheld or recovered, nothing is sent to the recipient, and no claim or agreement changes.
 - The claims are read only through `get_grant_claim_file` and the reads beside it: no measured read gives a claim's standings, since the papers alone say what was bought.
+- In the figures a paper that shows a cost counts once for a line, given twice or in two roles, such as invoice and receipt: GCP-8501-2 given both ways is a cost of USD 1,300.00. Given for one line with two amounts it is refused with 422.
 - Every paper's date is a day counted from the authority date, so the claims move with it.
 - Arrival: `grant-claim` (GCL-8570 onwards, received on the authority date, three rotating templates: a plain claim like GCL-8501, an invoice made out to a person like GCL-8503, a pro-forma and a receipt with tax like GCL-8507).
 - The right answers of the eleven claims are kept with the seed (`seed_grants_claims.RIGHT_ANSWERS` and `READER_FINDS`) and served by no operation.

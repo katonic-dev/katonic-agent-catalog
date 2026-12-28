@@ -65,6 +65,6 @@ An assessment may carry, on each row, the quotes it rests on (each with the docu
 #### Things to know
 
 - An assessment is a draft (`save_eligibility_assessment`) with earlier versions kept, and may carry the questions for the applicant; `list_eligibility_assessments` lists them. The application's status and the amount awarded never change.
-- EL-4 reads every payment to any member of the household who is on the register. EL-9 always stands as met and gives the decision date.
+- EL-4 reads every payment to any member of the household who is on the register. A payment made after the application date is named and not counted: PAY-7201, paid 10 days after HAA-7110's application, is that application's own award. EL-9 always stands as met and gives the decision date.
 - EL-1 stands as disagree only when the registry gives under 6 whole months and the application's own date gives 6 or more.
 - Arrivals: `assistance-application` adds HAA-7170 onwards from three rotating templates (utility bills from RES-3179; food from RES-3196, a household of one with income of USD 1,300.00, so EL-2 is not met; household goods from RES-3189 with savings of USD 3,000.00 exactly, so EL-3 is not met).

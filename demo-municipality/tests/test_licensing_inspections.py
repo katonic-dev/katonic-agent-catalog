@@ -240,3 +240,13 @@ def test_the_save_refuses_a_quote_that_is_not_in_the_part_it_cites(client):
                "proposal": "for the building control officer, nothing was found"}
     assert post(client, "/inspection-reports/INR-5404/follow-ups", nothing)["draft"]["proposal"].endswith("nothing was found")
     assert get(client, "/inspection-reports/INR-5407/follow-ups")["count"] == 1
+
+
+def test_the_save_refuses_a_part_the_report_does_not_hold_with_no_quote(client):
+    row = {"finding": "1", "what_the_report_shows": "x", "proposed_follow_up": "no action", "part": "N99"}
+    body = {"rows": [row], "proposal": "for the environmental health manager, every finding has a follow-up"}
+    said = post(client, "/inspection-reports/INR-5401/follow-ups", body, 422)["detail"]
+    assert "row 1 cites the part N99, which INR-5401 does not hold" in said and "Nothing was saved" in said
+    assert get(client, "/inspection-reports/INR-5401/follow-ups")["count"] == 0
+    for part in ("N1", "-", ""):
+        post(client, "/inspection-reports/INR-5401/follow-ups", {**body, "rows": [{**row, "part": part}]})

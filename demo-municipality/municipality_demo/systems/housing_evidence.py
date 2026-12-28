@@ -24,6 +24,7 @@ from ..seed_housing import (BEDROOM_STANDARD, HOMELESS, LOCAL_MONTHS, MEDICAL, M
                             SAVINGS_CAP)
 from ..seed_housing_evidence import ALLOCATION_RULES, NOTICE_DAYS, document_of, documents_of, members_of
 from ..seed_registry import premises_of, resident_of, vulnerability_of
+from .given_text import Figure
 from .licensing_inspections import read_date
 from .review_shared import plural
 
@@ -50,7 +51,7 @@ class MemberRead(ForgivingModel):
 class IncomeLine(ForgivingModel):
     by: str = Field(..., min_length=1, description="Which document gives the income, for example: the net pay of "
                                                    "HRD-4301-4, paid 10 Nov 2026.")
-    amount_usd: float = Field(..., ge=0, description="The amount in USD, as the document gives it.")
+    amount_usd: Figure = Field(..., ge=0, description="The amount in USD, as the document gives it.")
     per: str = Field("month", description="How often it is paid: month, week, 2 weeks, 4 weeks or year.")
 
 

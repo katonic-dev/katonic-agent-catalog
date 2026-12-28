@@ -21,6 +21,7 @@ from ..seed_benefits import CAPS, INCOME, KINDS, OTHER, SAVINGS_CAP, month_year,
 from ..seed_benefits_evidence import document_of, documents_of
 from ..seed_common import add_working_days, days_between, long_date, usd, whole_months_between
 from ..seed_registry import identifier_of_number, premises_of, resident_of, vulnerability_of
+from .given_text import Figure
 from .licensing_inspections import read_date
 from .licensing_shared import join, same_date_months_before
 
@@ -43,7 +44,7 @@ class ResidenceDate(ForgivingModel):
 
 class IncomeReading(ForgivingModel):
     by: str = Field(..., min_length=1, description="Which record gives the income, for example: the net pay on HAE-7101-1.")
-    income_per_month_usd: float = Field(..., ge=0, description="The household income per month in USD, as the record gives it.")
+    income_per_month_usd: Figure = Field(..., ge=0, description="The household income per month in USD, as the record gives it.")
     household_size: int | None = Field(None, ge=1, description="The size of the household to set it against. Empty for "
                                                                 "the size the application gives.")
 
@@ -51,7 +52,7 @@ class IncomeReading(ForgivingModel):
 class SavingsReading(ForgivingModel):
     by: str = Field(..., min_length=1, description="Which record gives the savings, for example: the closing balance on "
                                                    "HAE-7101-4.")
-    savings_usd: float = Field(..., ge=0, description="The savings in USD, as the record gives them.")
+    savings_usd: Figure = Field(..., ge=0, description="The savings in USD, as the record gives them.")
 
 
 class FiguresAsked(ForgivingModel):
@@ -64,6 +65,12 @@ class FiguresAsked(ForgivingModel):
         "Other incomes a document gives. The income on the application is always worked out."))
     savings: list[SavingsReading] = Field(default_factory=list, description=(
         "Other savings a document gives. The savings on the application are always worked out."))
+
+
+def from_application(iso: str, applied_on: str) -> str:
+    """A day against the application date, in words: 10 days before it, or 10 days after it."""
+    n = days_between(iso, applied_on)
+    return f"{abs(n)} day{'' if abs(n) == 1 else 's'} {'after' if n < 0 else 'before'} the application date"
 
 
 def register(app, ctx: Ctx) -> None:
@@ -267,9 +274,9 @@ def register(app, ctx: Ctx) -> None:
                              "paid_written_out": long_date(p["paid_on"]), "days_before_the_application": before,
                              "same_kind": same, "inside_the_12_months": inside,
                              "sentence": f"{p['id']}, {p['kind']}, {usd(p['amount_usd'])}, paid {long_date(p['paid_on'])}, "
-                                         f"{before} day{'' if before == 1 else 's'} before the application date: "
+                                         f"{from_application(p['paid_on'], on)}: "
                                          f"{'the same kind' if same else 'another kind'}, "
-                                         f"{'inside' if inside else 'before'} the 12 months."})
+                                         f"{'inside' if inside else 'after' if before < 0 else 'before'} the 12 months."})
 
         # the cap
         amount = a["amount_applied_for_usd"]
@@ -297,11 +304,11 @@ def register(app, ctx: Ctx) -> None:
                     "dated_written_out": long_date(iso), "days_before_the_application": before,
                     "age_in_days_on_the_day_of_the_check": days_between(iso, day), "income_evidence": is_income,
                     "on_or_after_the_earliest_date": (earliest <= iso <= on) if is_income else None}
-            item["sentence"] = (f"{ident}, the {doc['document']}, is dated {long_date(iso)}, {before} "
-                                f"day{'' if before == 1 else 's'} before the application date"
-                                + ((": on or after " if item["on_or_after_the_earliest_date"] else ": before ")
-                                   + f"{long_date(earliest)}, the earliest date income evidence may carry." if is_income
-                                   else "."))
+            item["sentence"] = (f"{ident}, the {doc['document']}, is dated {long_date(iso)}, "
+                                + from_application(iso, on)
+                                + ("." if not is_income or before < 0 else
+                                   (": on or after " if item["on_or_after_the_earliest_date"] else ": before ")
+                                   + f"{long_date(earliest)}, the earliest date income evidence may carry."))
             evidence.append(item)
 
         # the household, the applicant's age and the decision date

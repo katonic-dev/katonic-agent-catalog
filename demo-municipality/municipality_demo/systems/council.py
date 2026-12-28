@@ -20,6 +20,7 @@ from ..seed_council import CLEAR_WORKING_DAYS, FORWARD_PLAN_DAYS, KEY_DECISION_U
 from ..seed_common import days_between, is_working_day, long_date, usd
 from . import (council_consultation_texts, council_consultations, council_interests, council_minutes,
                council_minutes_record, council_papers)
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal, flat, join, received_only, words
 from .review_shared import measure, standings_sentence
 
@@ -56,9 +57,9 @@ class QuoteOf(ForgivingModel):
 
 
 class PaperSection(ForgivingModel):
-    section: str = Field(..., min_length=1, description="The section of the council's format, with the rule it answers, "
-                                                        "for example: Financial implications (CP-2).")
-    what_the_paper_says: str = Field(..., min_length=1, description="The text of the section, in one line.")
+    section: NeededText = Field(..., description="The section of the council's format, with the rule it answers, "
+                                                 "for example: Financial implications (CP-2).")
+    what_the_paper_says: NeededText = Field(..., description="The text of the section, in one line.")
     source: str = Field("-", description="The record the text comes from, by id. A hyphen when there is none.")
     mark: MARK = Field(..., description="recorded for a section that answers no rule; otherwise the standing of the rule "
                                         "it answers: met, not met, missing, cannot tell or does not apply. disagree "
@@ -78,7 +79,7 @@ class CouncilPaper(ForgivingModel):
         "disagree; for the committee clerk, the paper is ready to publish. Send the words without the word Proposal in "
         "front."))
     summary: str = Field("", description="The few lines of summary for the committee clerk. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

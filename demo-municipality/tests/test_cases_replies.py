@@ -291,3 +291,16 @@ def test_a_draft_reply_refuses_a_part_a_verdict_or_a_source_that_is_not_on_the_l
                   {"text": ""}, {"number": 0}):
         assert post(client, "/requests/REQ-6121/reply-drafts", body(statements=[statement(**wrong)]), 422)["applied"] is False
     assert get(client, "/requests/REQ-6121/reply-drafts")["count"] == 0
+
+
+def test_a_name_or_a_reply_that_shows_nothing_is_refused(client):
+    for blank in ("\u200b", " \u3164", "\u115f", "\u00a0"):
+        assert post(client, "/requests/REQ-6121/reply-drafts", {**body(), "reply_text": blank}, 422)["applied"] is False
+        row = {**body()["rows"][0], "what_the_record_shows": blank}
+        assert "Nothing was saved" in post(client, "/requests/REQ-6121/reply-drafts", body() | {"rows": [row]}, 422)["detail"]
+    assert get(client, "/requests/REQ-6121/reply-drafts")["count"] == 0
+    post(client, "/requests/REQ-6121/reply-drafts", body())
+    for blank in ("\u200b", " \u3164", "\u115f"):
+        refused = post(client, "/requests/REQ-6121/reply-drafts/send", {"sent_by": blank}, 422)
+        assert "a name is needed. Nothing was sent." in refused["detail"]
+    assert get(client, "/requests/REQ-6121/reply-drafts")["items"][0]["sent"] is False

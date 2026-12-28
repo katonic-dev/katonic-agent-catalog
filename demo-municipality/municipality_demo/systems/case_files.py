@@ -17,6 +17,7 @@ from fastapi import Path
 from pydantic import Field, create_model, field_validator
 
 from ..common import ForgivingModel, listing, not_found, reg
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal
 
 
@@ -29,8 +30,8 @@ def draft_body(name: str, *, part_words: str, standings: tuple, proposals: tuple
     """The body of a save: one row for each part of the file, a proposal from the fixed words, a summary and an author."""
     row = create_model(
         f"{name}Row", __base__=ForgivingModel,
-        part=(str, Field(..., min_length=1, description=f"The part of the file the row is about: {part_words}")),
-        what_the_records_show=(str, Field(..., min_length=1, description=(
+        part=(NeededText, Field(..., description=f"The part of the file the row is about: {part_words}")),
+        what_the_records_show=(NeededText, Field(..., description=(
             "What the records show for the part, in one line, with the figures and dates as the system gave them."))),
         source=(str, Field("-", description="The record the fact comes from, by id. A hyphen when there is none.")),
         standing=(Literal[standings], Field(..., description="One of: " + "; ".join(standings) + ".")),
@@ -45,7 +46,7 @@ def draft_body(name: str, *, part_words: str, standings: tuple, proposals: tuple
         rows=(list[row], Field(..., min_length=1, description="One row for each part of the file, in the order of the read.")),
         proposal=(Literal[proposals], Field(..., description=proposal_rule + " Send the words without the word Proposal in front.")),
         summary=(str, Field("", description="The few lines of summary for the person who decides. May be left empty.")),
-        drafted_by=(str, Field("agent", description="Who wrote the draft. Free text.")),
+        drafted_by=(DraftedBy, Field("agent", description="Who wrote the draft. Free text.")),
     )
 
 

@@ -31,6 +31,7 @@ from . import cases_redaction  # the records in scope of a saved review, page by
 from . import cases_member_enquiries  # the councillors' enquiries, the protocol and the briefing drafts
 from . import cases_notices  # the notices about to be sent (ONT-), the languages on record and the plain drafts
 from . import cases_contact  # the contact centre: the resident found, the requests, the handbook and the notes
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "cases"
@@ -72,10 +73,10 @@ def attribute_measures(d: dict, req: dict) -> tuple[list[dict], list[str]]:
 
 
 class TriageRow(ForgivingModel):
-    finding: str = Field(..., min_length=1, description=(
+    finding: NeededText = Field(..., description=(
         "What the row is about, in a few words, for example: required attributes, routing rule, due date, open requests, "
         "vulnerable resident."))
-    what_the_record_shows: str = Field(..., min_length=1, description=(
+    what_the_record_shows: NeededText = Field(..., description=(
         "What the request and the records show, in one line, with the dates as the system gave them. Where nothing was "
         "found, say so in plain words, for example: no open request from the resident or at the premises."))
     source: str = Field("-", description="The record the fact comes from, by id: the request, a routing rule, another request, "
@@ -94,7 +95,7 @@ class RequestTriage(ForgivingModel):
         "officer, a duplicate of an open request; back to the resident for missing details; for the case officer, one "
         "route. A vulnerable resident does not change the proposal. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the case officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -145,12 +146,13 @@ def build(ctx: Ctx):
             else:
                 mark = "at the same premises, another service"
             due = due_of(d(), o)
+            place = o.get("address_id") or o.get("address")
             out.append({"id": o["id"], "service_code": o.get("service_code"), "resident_id": o.get("resident_id"),
                         "address_id": o.get("address_id"), "same_resident": same_res, "same_premises": same_prm,
                         "received": o.get("requested_datetime"), "received_written_out": long_time(o["requested_datetime"]),
                         "due_date": due, "due_written_out": long_date(due) if due else "cannot be told",
                         "mark_worked_out": mark,
-                        "sentence": (f"{o['id']}, {o.get('service_code')} from {o.get('resident_id')} at {o.get('address_id')}, "
+                        "sentence": (f"{o['id']}, {o.get('service_code')} from {o.get('resident_id')}{f' at {place}' if place else ''}, "
                                      f"received {long_time(o['requested_datetime'])}, open, due "
                                      f"{long_date(due) if due else 'a date that cannot be told'}: {mark}.")})
         return out
@@ -201,7 +203,8 @@ def build(ctx: Ctx):
             "clock_sentence": why,
             "open_requests_same_resident_or_premises": others,
             "open_requests_sentence": (" ".join(o["sentence"] for o in others) if others else
-                                       f"No other open request from {req.get('resident_id')} or at {req.get('address_id')}."),
+                                       f"No other open request from {req.get('resident_id')}"
+                                       + (f" or at {req['address_id']}." if req.get("address_id") else ".")),
             "duplicates_of_open_requests": dupes,
             "vulnerability": flag,
             "vulnerability_sentence": (f"The registry flags {flag['resident_id']} {flag['name']} as vulnerable: "
