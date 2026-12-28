@@ -1,6 +1,12 @@
 """Receivables, Budget Variance Commentary: every right answer of the budget section of scenarios/receivables-budgets.md
 proved against the service, the thresholds that must not fire, and the draft."""
-from conftest import H
+from datetime import date
+
+from fastapi.testclient import TestClient
+
+from company_demo.app import create_app
+from company_demo.seed import build_all
+from conftest import H, make_env
 
 
 def get(client, path, status=200):
@@ -119,3 +125,44 @@ def test_an_empty_month_reads_the_last_month_ended(client):
         r = client.get("/receivables/budget-lines/variance", params={"cost_centre_id": "CC-115", "month": value}, headers=H)
         assert r.status_code == 200
         assert "October 2026" in r.json()["date_read_sentence"]
+
+
+def test_the_save_and_the_list_take_the_same_month_as_the_read_when_none_is_sent(client):
+    body = {"rows": [{"account_line": "Cost centre total", "budget_actual_and_variance": "12.1%", "mark": "worked out"}],
+            "proposal": "for the finance business partner, fully explained"}
+    path = "/budget-lines/commentaries?cost_centre_id=CC-117"
+    assert post(client, path, body)["budget_line_id"] == "BUD-CC-117-2026-10"
+    for month in ("", "&month=", "&month=today", "&month=-"):
+        held = get(client, path + month)
+        assert (held["budget_line_id"], held["count"]) == ("BUD-CC-117-2026-10", 1)
+    said = get(client, path + "&month=September 2026", 404)["detail"]
+    assert "BUD-CC-117-2026-09" in said and said.endswith("Nothing else was looked up.")
+
+
+def test_while_the_last_months_close_is_open_the_lines_are_those_of_the_month_before_it():
+    with TestClient(create_app(make_env(COMPANY_TODAY="2027-01-04"))) as other:
+        asked = get(other, "/budget-lines/variance?cost_centre_id=CC-115")
+        assert asked["month"] == "2026-12" and asked["month_closed"] is False
+        a, _ = var(other, "CC-115", "November 2026")
+        assert a["proposal_the_rules_give"] == "for the finance business partner, unexplained variance to follow up"
+
+
+def test_a_month_in_an_explanation_is_the_month_of_the_line():
+    for day, period, words in ((date(2026, 11, 30), "2026-10", ("October loads", "forward from November", "from 1 Oct")),
+                               (date(2027, 1, 15), "2026-12", ("December loads", "forward from January", "from 1 Dec"))):
+        held = build_all(day)["ar_budgets"]
+        said = [p["what_it_says"] for cc in ("CC-115", "CC-117", "CC-109") for x in held[f"BUD-{cc}-{period}"]["lines"]
+                for p in x["parts"]]
+        assert all(any(w in s for s in said) for w in words), said
+
+
+def test_a_month_past_the_calendar_or_with_a_raised_digit_is_refused_in_the_reads_and_the_save(client, store):
+    body = {"rows": [{"account_line": "Cost centre total", "budget_actual_and_variance": "4.9%", "mark": "worked out"}],
+            "proposal": "for the finance business partner, fully explained"}
+    for month in ("9999-12", "Dec 9999", "2026-1\u00b2", "2026-10zz"):
+        asked = {"params": {"cost_centre_id": "CC-115", "month": month}, "headers": H}
+        for said in (client.get("/receivables/budget-lines", **asked), client.get("/receivables/budget-lines/variance", **asked),
+                     client.get("/receivables/budget-lines/commentaries", **asked),
+                     client.post("/receivables/budget-lines/commentaries", json=body, **asked)):
+            assert said.status_code == 422 and "cannot be read as a month" in said.json()["detail"], month
+    assert "commentary_drafts" not in store.data["ar_budgets"]["BUD-CC-115-2026-10"]

@@ -1,7 +1,9 @@
 """Payables, Expense Claim Review: every right answer of the expense section of scenarios/payables.md proved against the
 service, the limits that must not fire, and the draft."""
 import copy
+from datetime import date
 
+from company_demo.seed import build_all
 from conftest import H
 
 
@@ -100,3 +102,16 @@ def test_a_review_is_a_draft_and_changes_nothing(client, store):
     assert get(client, "/expense-claims/EXP-7501")["drafts_on_file"] == {"expense_claim_reviews": 1}
     post(client, "/expense-claims/EXP-7501/reviews", {**body, "proposal": "approve the claim"}, 422)
     assert get(client, "/expense-claims/EXP-7501/reviews")["count"] == 1
+
+
+def test_forty_arrivals_each_keep_the_answer_of_their_kind(client):
+    made = [client.post("/admin/simulate/expense-claim", headers=H).json()["item_id"] for _ in range(40)]
+    right = ("for the expenses team lead, within policy", "back to the claimant for receipts or corrections",
+             "back to the claimant for receipts or corrections")
+    assert [review(client, i)["proposal_the_rules_give"] for i in made] == [right[n % 3] for n in range(40)]
+
+
+def test_the_month_of_the_phone_line_is_the_month_of_its_expense_date():
+    for day, words in ((date(2026, 11, 30), "phone and internet at home, September"),
+                       (date(2027, 2, 27), "phone and internet at home, December")):
+        assert build_all(day)["ap_expense_claims"]["EXP-7505"]["lines"][1]["description"] == words

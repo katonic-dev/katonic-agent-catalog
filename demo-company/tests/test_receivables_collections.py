@@ -123,13 +123,14 @@ def test_a_list_is_a_draft_and_the_send_is_a_change_for_the_credit_controller(cl
     body = {"list_date": "30 Nov 2026", "entity_id": "ENT-2",
             "rows": [{"account": "Corrin Building Supplies, CUS-602", "overdue_ageing_and_score": "USD 36,500.00",
                       "stage_due": "final notice", "mark": "Stage due"}],
-            "proposal": "for the credit controller to approve, a letter is drafted"}
+            "proposal": "for the credit controller, a control point first"}
     send = {"list_date": "30 Nov 2026", "entity_id": "ENT-2", "sent_by": "Halla Prothero"}
     no_letter = post(client, "/collections/drafts", body)
     assert no_letter["draft"]["version"] == 1 and store.data["ar_dunning"] == before
     assert post(client, "/collections/send-letter", send, 409)["detail"] == (
         "No draft letter is saved for the list of 30 Nov 2026. Nothing was sent.")
-    post(client, "/collections/drafts", {**body, "letter": "Tarnwell Distribution, Ferry Row. 30 Nov 2026. Final notice."})
+    post(client, "/collections/drafts", {**body, "letter": "Tarnwell Distribution, Ferry Row. 30 Nov 2026. To Corrin "
+                                                             "Building Supplies (CUS-602). Final notice."})
     assert get(client, "/collections?entity_id=ENT-2")["drafts_on_file"] == {"collections_lists": 2}
     assert get(client, "/collections/drafts?entity_id=ENT-2")["count"] == 2
     post(client, "/collections/send-letter", {**send, "sent_by": " "}, 422)
@@ -151,3 +152,53 @@ def test_the_letters_as_held(client):
     assert get(client, "/dunning-letters?customer_id=CUS-620")["count"] == 3
     assert get(client, "/dunning-letters?state=cancelled")["items"][0]["id"] == "DUN-9214"
     assert get(client, "/dunning-letters?stage=final notice")["items"][0]["id"] == "DUN-9204"
+
+
+ROWS = [{"account": "Corrin Building Supplies, CUS-602", "overdue_ageing_and_score": "USD 36,500.00", "mark": "stage due"}]
+DRAFTED = "for the credit controller to approve, a letter is drafted"
+
+
+def test_a_name_and_a_letter_that_show_nothing_are_no_name_and_no_letter(client, store):
+    before = copy.deepcopy(store.data["ar_dunning"])
+    point = {"rows": ROWS, "proposal": "for the credit controller, a control point first"}
+    for blank in ("\u200b", "\u3164", "\u115f \u00a0", "-", "\u2013", "\ufe0f"):
+        assert "with a letter" not in post(client, "/collections/drafts", {**point, "letter": blank})["message"]
+        assert "No draft letter is saved" in post(client, "/collections/send-letter", {"sent_by": "Halla Prothero"}, 409)["detail"]
+    post(client, "/collections/drafts", {**point, "letter": "To CUS-602. Final notice."})
+    for blank in ("", " ", "\u200b", "\u3164", "\u115f", "-", ".", "\u034f", "\u180b", "\ufe0f", "\u17b4", "\U000e0100"):
+        post(client, "/collections/send-letter", {"sent_by": blank}, 422)
+    assert store.data["ar_dunning"] == before
+
+
+def test_the_letter_and_the_proposal_agree(client, store):
+    said = post(client, "/collections/drafts", {"rows": ROWS, "letter": "To CUS-602.",
+                                                "proposal": "for the credit controller, no letter is due"}, 422)["detail"]
+    assert "the proposal says that no letter is due" in said and said.endswith("Nothing was saved.")
+    for letter in ("", "\u200b", "-", "\u2014"):
+        post(client, "/collections/drafts", {"rows": ROWS, "letter": letter, "proposal": DRAFTED}, 422)
+    assert store.data.get("ar_list_drafts", {}) == {}
+    saved = post(client, "/collections/drafts", {"rows": ROWS, "letter": "-", "proposal": "for the credit controller, no letter is due"})
+    assert "with a letter" not in saved["message"]
+
+
+def test_a_letter_that_does_not_name_the_customer_is_not_sent(client, store):
+    before = copy.deepcopy(store.data["ar_dunning"])
+    post(client, "/collections/drafts", {"rows": ROWS, "letter": "To Upholland (CUS-620).", "proposal": DRAFTED})
+    assert post(client, "/collections/send-letter", {"sent_by": "Halla Prothero"}, 409)["detail"] == (
+        "The letter of list version 1 does not name CUS-602, the account first in the order. Nothing was sent.")
+    assert store.data["ar_dunning"] == before
+
+
+def test_a_list_between_the_two_due_dates_of_the_printed_terms(client):
+    for day in ("2026-11-21", "2026-11-23"):
+        m = col(client, f"entity_id=ENT-3&list_date={day}")[2]["Kilnmoor Water Company, CUS-610"]
+        assert "SI-9121, USD 27,300.00, dated 9 Oct 2026; by the register's net 45, due 23 Nov 2026, not yet past due, " in m["sentence"]
+        assert "USD 0.00" not in m["sentence"] and "0 days past due" not in m["sentence"].replace("30 days", "")
+    assert "either way" not in m["sentence"] and "15 days past due" in m["sentence"] and "1 to 30 days" in m["sentence"]
+
+
+def test_a_date_with_a_year_past_the_calendar_is_refused_in_the_save_and_the_send(client):
+    for text in ("1 Dec 99999999999999999999", "2026-11-30xyz"):
+        for said in (post(client, "/collections/drafts", {"list_date": text, "rows": ROWS, "letter": "To CUS-602.", "proposal": DRAFTED}, 422),
+                     post(client, "/collections/send-letter", {"list_date": text, "sent_by": "Halla Prothero"}, 422)):
+            assert "cannot be read as a date" in said["detail"]

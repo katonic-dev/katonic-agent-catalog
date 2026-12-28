@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago
+from .seed_ledger_journals import month_name
 
 EX_RULES = [
     ("EX-1", "Limits by category and grade band (G1 to G3, G4 to G5, G6 to G7). An amount equal to a limit is within it."),
@@ -107,7 +108,8 @@ def build_expenses(today: date) -> dict:
     ], purpose="budget review at Tarnwell Services"))
     add(claim(today, "EXP-7505", "EMP-3019", (3, "15:25"), "EMP-3018", [
         ln(today, 1, "home working equipment: desk chair", 4, 145.00, True),
-        ln(today, 2, "phone and internet at home", 63, 40.00, True, description="phone and internet at home, September"),
+        ln(today, 2, "phone and internet at home", 63, 40.00, True, 
+           description=f"phone and internet at home, {month_name(d_ago(today, 63))}"),
     ], purpose="home working"))
     # plain claims, approved by the claimant's manager and paid
     add(claim(today, "EXP-7511", "EMP-3025", (20, "10:00"), "EMP-3024", [
@@ -141,11 +143,12 @@ def expense_claim(store, n: int):
     claimant, manager = CLAIMANTS[n % len(CLAIMANTS)]
     cid = store.next_free("expense-claim", 7570, claims, lambda k: f"EXP-{k}")
     kind = n % 3
+    day = n // 30  # each 30 claims a day earlier, so no claimant's claims of one day pass USD 1,000.00 together (EX-6)
     if kind == 0:  # within policy
-        lines = [ln(today, 1, "rail fare", 3, 46.00, True), ln(today, 2, "lunch", 3, 16.00)]
+        lines = [ln(today, 1, "rail fare", day + 3, 46.00, True), ln(today, 2, "lunch", day + 3, 16.00)]
     elif kind == 1:  # a hotel over the limit for every band
-        lines = [ln(today, 1, "hotel night", 3, 280.00, True), ln(today, 2, "dinner", 3, 30.00, True)]
+        lines = [ln(today, 1, "hotel night", day + 3, 280.00, True), ln(today, 2, "dinner", day + 3, 30.00, True)]
     else:  # a receipt missing
-        lines = [ln(today, 1, "taxi", 2, 38.00), ln(today, 2, "parking", 2, 12.00)]
-    claims[cid] = claim(today, cid, claimant, (0, f"{9 + n % 8:02d}:00"), manager, lines, purpose="site visit")
+        lines = [ln(today, 1, "taxi", day + 2, 38.00), ln(today, 2, "parking", day + 2, 12.00)]
+    claims[cid] = claim(today, cid, claimant, (day, f"{9 + n % 8:02d}:00"), manager, lines, purpose="site visit")
     return cid, f"An expense claim was submitted: {cid} by {claimant}. Review expense claim {cid}."

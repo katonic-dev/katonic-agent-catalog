@@ -1,7 +1,9 @@
 """Payables, Invoice Three-Way Match: every right answer of the invoice section of scenarios/payables.md proved against the
 service, the limits that must not fire, the refusals and the draft."""
 import copy
+from datetime import date
 
+from company_demo.seed import build_all
 from conftest import H
 
 
@@ -138,3 +140,51 @@ def test_a_match_is_a_draft_and_changes_nothing(client, store):
     post(client, "/invoices/INV-7301/matches", {**body, "rows": []}, 422)
     post(client, "/invoices/INV-7399/matches", body, 404)
     assert get(client, "/invoices/INV-7302/matches")["count"] == 0
+
+
+def test_inv_7343_a_credit_note_the_rules_are_silent(client):
+    a = match(client, "INV-7343")
+    assert a["proposal_the_rules_give"] == "for the accounts payable officer, the rules do not cover it"
+    line = a["rule_measures"][0]
+    assert line["item"] == "Line 1, credit for two tyres returned" and line["standing"] == "rules silent"
+    assert "hold nothing on a credit note: AP-1 to AP-3 cannot be applied" in line["sentence"]
+    assert "over by" not in line["sentence"] and "credit note" in a["rules_silent_sentence"]
+
+
+def test_the_rules_read_gives_the_duplicate_and_the_tax_rules(client):
+    rules = get(client, "/rules")
+    assert [x["id"] for x in rules["duplicate_rules"]] == [f"DP-{n}" for n in range(1, 7)]
+    assert [x["id"] for x in rules["tax_rules"]] == [f"TX-{n}" for n in range(1, 7)]
+
+
+def test_forty_arrivals_each_keep_the_answer_of_their_template(client):
+    right = ("for the accounts payable officer, matched and ready to approve", "back to the vendor for a corrected invoice",
+             "back to the vendor for a corrected invoice")
+    made = [client.post("/admin/simulate/vendor-invoice", headers=H).json()["item_id"] for _ in range(40)]
+    assert [match(client, i)["proposal_the_rules_give"] for i in made] == [right[n % 3] for n in range(40)]
+
+
+def test_a_month_in_a_description_is_the_month_of_the_record():
+    for day, words in ((date(2026, 11, 30), {
+            "INV-7304": "advice on service pricing, November", "INV-7313": "site security, October",
+            "INV-7314": "electricity, October", "INV-7315": "site security, November",
+            "INV-7323": "road freight, October deliveries", "INV-7326": "truck leasing, November",
+            "INV-7337": "stationery, quarter four", "INV-7345": "data lines, October"}),
+            (date(2027, 2, 27), {
+            "INV-7304": "advice on service pricing, February", "INV-7313": "site security, January",
+            "INV-7314": "electricity, January", "INV-7315": "site security, February",
+            "INV-7323": "road freight, January deliveries", "INV-7326": "truck leasing, January",
+            "INV-7337": "stationery, quarter one", "INV-7345": "data lines, January"})):
+        held = build_all(day)["ap_invoices"]
+        assert {i: held[i]["lines"][0]["item"] for i in words} == words
+
+
+def test_a_date_that_cannot_be_read_is_refused_and_a_time_after_it_is_passed_over(client):
+    for text in ("1 Dec 99999999999999999999", "2026-11-22xyz", "2026-11-220", "22 Nov 2026 or later", "22 Nov", "2026-11-22T99:99",
+                 "2026-11-22 24:00", "2026-11-22 08:60", "22 Nov 2026 13:00 pm", "2026-11-22 0:30 am", "2026-11-22 08"):
+        said = client.get("/payables/invoices", params={"invoice_date": text}, headers=H)
+        assert said.status_code == 422 and "cannot be read as a date" in said.json()["detail"], text
+    for text in ("2026-11-22", "20261122", "2026-11-22T08:00:00+05:00", "2026-11-22 08:00", "22 Nov 2026 at 08:00",
+                 "22 November, 2026", "2026-11-22 08:00 UTC", "2026-11-22T08", "22 Nov 2026 8:00 am", "2026-11-22, 08:00",
+                 "22 Nov 2026, 08:00", "2026-11-22 at 5 p.m.", "2026-11-22T23:59:59.5Z", "2026-11-22 08:00 GMT"):
+        assert client.get("/payables/invoices", params={"invoice_date": text}, headers=H).json()["date_read"] == "2026-11-22"

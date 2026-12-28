@@ -156,3 +156,30 @@ def test_every_case_is_in_the_scenarios_file():
     assert text.startswith("## Receivables (system: receivables)")
     for case in ("CUS-601", "CUS-602", "CUS-603", "CUS-604", "CUS-605", "CUS-699"):
         assert case in text, case
+
+
+BLANKS = ("", "  ", "\t", "\u00a0", "\u200b", "\u3164", "\u115f", "-", "\u2013")
+W = "what_the_records_show"
+SAVES = [
+    ("/customers/CUS-601/credit-reviews", ("check", W), "met", "for the credit controller, every rule met"),
+    ("/collections/drafts", ("account", "overdue_ageing_and_score"), "excluded", "for the credit controller, no letter is due"),
+    ("/budget-lines/commentaries?cost_centre_id=CC-115&month=2026-10", ("account_line", "budget_actual_and_variance"),
+     "explained", "for the finance business partner, fully explained"),
+    ("/refund-requests/RFR-6701/reviews", ("check", W), "matched", "for the credit controller, matched and approved"),
+]
+
+
+def test_no_save_takes_a_needed_text_that_shows_nothing(client):
+    for path, fields, mark, proposal in SAVES:
+        body = {"rows": [{**{k: "words" for k in fields}, "mark": mark}], "proposal": proposal}
+        for k in fields:
+            for blank in BLANKS:
+                post(client, path, {**body, "rows": [{**body["rows"][0], k: blank}]}, 422)
+        saved = post(client, path, {**body, "drafted_by": "\u3164 "})["draft"]
+        assert (saved["version"], saved["drafted_by"]) == (1, "agent"), path
+        assert post(client, path, {**body, "drafted_by": "Halla Prothero"})["draft"]["drafted_by"] == "Halla Prothero"
+
+
+def test_the_rules_read_gives_every_rule(client):
+    held = [x["id"] for x in get(client, "/rules")["items"]]
+    assert held == [f"{a}-{n}" for a, last in (("CR", 9), ("DN", 9), ("BV", 7), ("RV", 6)) for n in range(1, last + 1)]

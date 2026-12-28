@@ -18,6 +18,7 @@ from ..common import Ctx, ForgivingModel, not_found, reg
 from ..seed_receivables_refunds import RV_RULES
 from ..seed_registry import employee_of, named
 from .ledger_shared import c, clean_proposal, long_date, long_time, money_c, plural
+from .payables_shared import Author, NeededText
 
 MARK = Literal["matched", "mismatch", "missing approval", "cannot tell"]
 READY = "for the credit controller, matched and approved"
@@ -32,9 +33,9 @@ DRAFTS = "review_drafts"
 
 
 class RefundRow(ForgivingModel):
-    check: str = Field(..., min_length=1, description="The check: credit note, receipt, bank account or approval. Never a "
+    check: NeededText = Field(..., min_length=1, description="The check: credit note, receipt, bank account or approval. Never a "
                                                       "hyphen.")
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with the amounts, accounts and dates as the system gave them."))
     rule: str = Field("-", description="The refund rules, RV-1 to RV-6. A hyphen when there is none.")
     mark: MARK = Field(..., description="One of: matched, mismatch, missing approval, cannot tell.")
@@ -53,7 +54,7 @@ class RefundReview(ForgivingModel):
         "the limit first; matched and approved (each after 'for the credit controller, '). Send the words without the word "
         "Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the credit controller. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -213,7 +214,8 @@ def register(app, ctx: Ctx) -> None:
          "matched and approved; a mismatch first; an approval within the limit first; the missing record first) and an "
          "optional summary. This is a draft, kept on the request with who wrote it, a time and a version number, earlier "
          "versions kept. It pays and approves nothing. Refused with 422, and nothing saved, when a mark or the proposal is "
-         "not one of the words above or no row is sent; 404 for an id the system does not hold.")
+         "not one of the words above, no row is sent or "
+         "a text a row needs is blank or a hyphen; 404 for an id the system does not hold.")
     def save_refund_review(body: RefundReview, request_id: str = req_p):
         x = request_or_404(request_id)
         v = st.add_draft(x, DRAFTS, {"request_id": x["id"], "rows": [r.model_dump() for r in body.rows],

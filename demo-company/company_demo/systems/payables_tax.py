@@ -18,7 +18,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, not_found, reg
 from ..seed_payables_tax import TX_RULES
 from ..seed_registry import named
-from .payables_shared import clean_proposal, long_date, money, plural
+from .payables_shared import Author, NeededText, clean_proposal, long_date, money, plural
 
 MARK = Literal["correct", "missing tax", "wrong tax", "cannot tell", "worked out"]
 RIGHT = "for the accounts payable officer, the tax is right"
@@ -31,9 +31,9 @@ DRAFTS = "check_drafts"
 
 
 class TaxRow(ForgivingModel):
-    line: str = Field(..., min_length=1, description="The invoice line (Line 1, steel sheet, 2 mm) or 'Tax total'. Never a "
+    line: NeededText = Field(..., min_length=1, description="The invoice line (Line 1, steel sheet, 2 mm) or 'Tax total'. Never a "
                                                      "hyphen.")
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with the net, the rate and the tax as the system gave them."))
     rule: str = Field("-", description="The tax invoice rules, TX-1 to TX-6. A hyphen when there is none.")
     mark: MARK = Field(..., description="One of: correct, missing tax, wrong tax, cannot tell, worked out.")
@@ -51,7 +51,7 @@ class TaxCheck(ForgivingModel):
         "for a corrected tax invoice; for the accounts payable officer, the tax is right. Send the words without the word "
         "Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the accounts payable officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -194,8 +194,8 @@ def register(app, ctx: Ctx) -> None:
          "accounts payable officer, the tax is right; back to the vendor for a corrected tax invoice; for the accounts "
          "payable officer, the vendor's registration first) and an optional summary. This is a draft, kept on the invoice "
          "with who wrote it, a time and a version number, earlier versions kept. It pays, rejects and sends nothing. "
-         "Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above or no row is "
-         "sent; 404 for an id the system does not hold.")
+         "Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, no row is "
+         "sent or a text a row needs is blank or a hyphen; 404 for an id the system does not hold.")
     def save_tax_invoice_check(body: TaxCheck, invoice_id: str = inv_p):
         x = invoice_or_404(invoice_id)
         v = st.add_draft(x, DRAFTS, {"invoice_id": x["id"], "rows": [r.model_dump() for r in body.rows],

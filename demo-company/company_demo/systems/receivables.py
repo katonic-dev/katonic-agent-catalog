@@ -25,7 +25,7 @@ from . import receivables_budgets, receivables_collections, receivables_refunds
 from .receivables_shared import add_months, late_payments
 from .ledger_shared import (amt, c, clean_proposal, found, long_date, long_time, looked_for, measure, money, money_c,
                             one_decimal, plural, read_date)
-from .payables_shared import received_only, standings_sentence
+from .payables_shared import Author, NeededText, received_only, standings_sentence
 
 KEY = "receivables"
 TITLE = "Receivables"
@@ -50,10 +50,10 @@ LATE_LIMIT = 3
 
 
 class CreditRow(ForgivingModel):
-    check: str = Field(..., min_length=1, description=(
+    check: NeededText = Field(..., min_length=1, description=(
         "The check the row is about: request, exposure, days sales outstanding, payment history, overdue, approver, new "
         "customer, credit insurance, balance. Never a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with amounts, days and dates as the system gave them. Where nothing was "
         "found, say so in plain words."))
     rule: str = Field("-", description="The credit rule, CR-1 to CR-9. A hyphen when there is none.")
@@ -74,7 +74,7 @@ class CreditReview(ForgivingModel):
         "point first; rules not met to weigh; every rule met (each after 'for the credit controller, '). Send the words "
         "without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the credit controller. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -292,9 +292,11 @@ def build(ctx: Ctx):
         "disputes and promises to pay, sales orders, customer receipts, payment history lines, a credit record for each "
         "customer and the credit limit requests, with the credit rules CR-1 to CR-9; the dunning letters with the "
         "collections rules DN-1 to DN-9; and the budget lines of each cost centre with their actuals, explanations and the "
-        "budget rules BV-1 to BV-7. For each case one read works out every rule. The reviews, the collections list and the "
-        "variance commentary are saved as drafts. One change, for a named person: the credit controller's send of a dunning "
-        "letter after approval. Nothing here sets a limit, extends credit, writes off a balance or changes a budget."))
+        "budget rules BV-1 to BV-7; and the customer refund requests with their receipts and credit notes and the refund rules "
+        "RV-1 to RV-6. For each case one read works out every rule. The credit limit review, the refund review, the collections "
+        "list and the variance commentary are saved as drafts. One change, for a named person: the credit controller's send of a dunning "
+        "letter after approval. Nothing here sets a limit, extends credit, writes off a balance, "
+        "pays a refund or changes a budget."))
     st = ctx.store
 
     def d() -> dict:
@@ -445,7 +447,8 @@ def build(ctx: Ctx):
          "the proposal (for the credit controller, every rule met; rules not met to weigh; a control point first; the "
          "records disagree; the rules do not cover it) and an optional summary. This is a draft, kept on the request with "
          "who wrote it, a time and a version number, earlier versions kept. It sets no limit and changes no request. Refused "
-         "with 422, and nothing saved, when a mark or the proposal is not one of the words above or no row is sent; 409 when "
+         "with 422, and nothing saved, when a mark or the proposal is not one of the words above, no row is sent or "
+         "a text a row needs is blank or a hyphen; 409 when "
          "the customer has no open request; 404 for a customer not held.")
     def save_credit_limit_review(body: CreditReview, customer_id: str = cus_p):
         req = request_or_404(customer_id)
@@ -456,7 +459,7 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/rules", "list_receivables_rules", "List the receivables rules",
          "List the receivables rules as held, each with its id and text: the credit rules CR-1 to CR-9, the collections "
-         "rules DN-1 to DN-9 and the budget rules BV-1 to BV-7. These are the rules the reads work out. It reads only.")
+         "rules DN-1 to DN-9, the budget rules BV-1 to BV-7 and the refund rules RV-1 to RV-6. These are the rules the reads work out. It reads only.")
     def list_receivables_rules():
         items = list(d().get("ar_rules", {}).values())
         return {"count": len(items), "items": items, "sentence": f"{plural(len(items), 'rule')} held."}
