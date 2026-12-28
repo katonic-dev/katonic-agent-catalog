@@ -21,10 +21,11 @@ from fastapi import Path, Query
 from ..common import Ctx, reg
 from ..seed_registry import employee_of, named
 from .payables_shared import looked_for
-from .people_shared import (add_months, add_working_days, days_text, draft_model, facts_of, first_that_applies,
-                            frac_to_float, grade_row, has_left, holidays_in, last_working_day_on_or_before, long_date, long_time,
-                            measure, money, month_label, not_held, payroll_month_of, plural, position_facts, probation_end,
-                            read_date, row_model, strip, wd, weeks_after, who, working_days_before, working_days_in)
+from .people_shared import (add_months, add_working_days, days_late, days_past, days_text, draft_model, facts_of,
+                            first_that_applies, frac_to_float, grade_row, has_left, holidays_in, last_working_day_on_or_before,
+                            long_date, long_time, measure, money, month_label, not_held, payroll_month_of, plural, position_facts, probation_end,
+                            read_date, row_model, strip, wd, weeks_after, who, working_days_before, working_days_in,
+                            years_before)
 
 HARASSMENT = "harassment or discrimination (a protected characteristic)"
 
@@ -38,11 +39,7 @@ def _first_up(text: str) -> str:
 
 
 def year_before(iso: str) -> str:
-    x = date.fromisoformat(iso[:10])
-    try:
-        return x.replace(year=x.year - 1).isoformat()
-    except ValueError:  # 29 Feb
-        return x.replace(year=x.year - 1, day=28).isoformat()
+    return years_before(iso, 1)
 
 
 # ------------------------------------------------------------------ Grievance Case Triage
@@ -63,13 +60,13 @@ def step_state(last: str, recorded: str | None, today: str, booked: bool = False
         if r <= last:
             return "met", f"last date {long_date(last)}, {verb} {long_date(r)}" + (", on the last date, in time" if r == last else ""), {}
         n = wd(last, r)
-        tail = f", {plural(n, 'working day')} after it" if booked else f", {plural(n, 'working day')} late"
+        tail = f", {days_past(n, 'it')}" if booked else f", {days_late(n)}"
         return "late", f"last date {long_date(last)}, {verb} {long_date(r)}{tail}", {"working_days_late": n}
     if last >= today:
         n = wd(today, last)
         return "due", f"last date {long_date(last)}, not yet {'booked' if booked else 'recorded'}, {plural(n, 'working day')} left", {"working_days_left": n}
     n = wd(last, today)
-    return "overdue", f"last date {long_date(last)}, not {'booked' if booked else 'recorded'}, {plural(n, 'working day')} late", {"working_days_late": n}
+    return "overdue", f"last date {long_date(last)}, not {'booked' if booked else 'recorded'}, {days_late(n)}", {"working_days_late": n}
 
 
 def grievance_triage(d: dict, g: dict, today: str) -> dict:
@@ -298,14 +295,16 @@ def probation_prep(d: dict, p: dict, today: str) -> dict:
                                                                                                        "by date")), {}
             n = wd(rb, mday)
             if rb < today:
-                return "overdue", (f"the review by date passed {plural(wd(rb, today), 'working day')} ago with no outcome; "
+                since = wd(rb, today)
+                ago = f"{plural(since, 'working day')} ago" if since else "with no working day since and"
+                return "overdue", (f"the review by date passed {ago} with no outcome; "
                                    f"the meeting booked for {long_time(meeting['booked_for'])} is "
-                                   f"{plural(n, 'working day')} after it"), {"working_days_since": wd(rb, today)}
-            return "not booked", (f"the meeting booked for {long_time(meeting['booked_for'])} is {plural(n, 'working day')} "
-                                  "after the review by date"), {"working_days_after": n}
+                                   f"{days_past(n, 'it')}"), {"working_days_since": since}
+            return "not booked", (f"the meeting booked for {long_time(meeting['booked_for'])} is "
+                                  f"{days_past(n, 'the review by date')}"), {"working_days_after": n}
         if rb < today:
             n = wd(rb, today)
-            return "overdue", (f"review by date {long_date(rb)} passed, {plural(n, 'working day')} since, no meeting booked "
+            return "overdue", (f"review by date {long_date(rb)} passed, {plural(n, 'working day') if n else 'with no working day'} since, no meeting booked "
                                "and no outcome recorded; the employee stays on probation"), {"working_days_since": n}
         n = wd(today, rb)
         return "not booked", f"no meeting booked; review by date {long_date(rb)}, {plural(n, 'working day')} left", {"working_days_left": n}
@@ -426,7 +425,7 @@ OB_PROPOSALS = ("for the HR operations officer, on track for the last day", "for
 def open_state(due: str, today: str) -> tuple[str, str, dict]:
     if due < today:
         n = wd(due, today)
-        return "late", f"due {long_date(due)}, {plural(n, 'working day')} late", {"working_days_late": n}
+        return "late", f"due {long_date(due)}, {days_late(n)}", {"working_days_late": n}
     if due == today:
         return "due today", f"due today, {long_date(due)}, not late", {}
     return "open", f"due {long_date(due)}", {}
@@ -560,7 +559,7 @@ def offboarding(d: dict, lv: dict, today: str) -> dict:
             still.append(a)
             s, t, f = open_state(last, today)
             text = (f"Allocated {long_date(a['allocated_on'])}, no return reported; still allocated, "
-                    f"{plural(f['working_days_late'], 'working day')} after the last day." if s == "late" else
+                    f"{days_past(f['working_days_late'], 'the last day')}." if s == "late" else
                     f"Allocated {long_date(a['allocated_on'])}, no return reported yet; due by the last day, {long_date(last)}"
                     + (", not late." if s != "late" else "."))
             add(measure(f"{a['kind'][0].upper()}{a['kind'][1:]}", "OB-4", s, text, "the asset record", asset=a["id"],
@@ -594,7 +593,7 @@ def offboarding(d: dict, lv: dict, today: str) -> dict:
     else:
         s, t, f = open_state(cut[:10], today)
         add(measure("Final pay", "OB-6", s, f"Not set up: {month} payroll ({why}), cut-off {long_time(cut)}"
-                    + (f", {plural(f['working_days_late'], 'working day')} late." if s == "late" else "."),
+                    + (f", {days_late(f['working_days_late'])}." if s == "late" else "."),
                     "the payroll calendar", payroll_month=pm["period"], cut_off=cut, **f))
     # OB-7
     ex = lv.get("exit_interview_offer")
@@ -872,13 +871,13 @@ def register(app, ctx: Ctx) -> None:
          "earlier last day agreed in writing, the assets, the access removal and the final statement by id, and the steps "
          "reported (handover, final pay set-up, exit interview offer). What a leaver said at an exit interview and any note "
          "marked as holding personal details are never listed. Filters, all optional: an employee, a reason and a last day "
-         "(2026-12-18 or 18 Dec 2026; today or a hyphen is the company's date). A search that finds nothing answers 200 with "
+         "(2026-12-18 or 18 Dec 2026; today or a hyphen is the company's date; an empty one is left out). A search that finds nothing answers 200 with "
          "an empty list and a sentence. It reads only.")
     def list_leavers(employee_id: str | None = Query(None, description="Only this employee, for example EMP-3101."),
                      reason: str | None = Query(None, description="resigned or end of fixed term."),
                      last_day: str | None = Query(None, description="Only leavers with this last day. Today or a hyphen is "
-                                                                    "the company's date.")):
-        day, read = read_date(last_day, st.settings.company_today) if last_day is not None else (None, None)
+                                                                    "the company's date. Empty is left out.")):
+        day, read = read_date(last_day, st.settings.company_today) if (last_day or "").strip() else (None, None)
         items = [{**strip(x, "held_apart", "notes", "check_drafts"),
                   "drafts_on_file": {"offboarding_checks": len(x.get("check_drafts", []))}}
                  for x in d().get("pp_leavers", {}).values()

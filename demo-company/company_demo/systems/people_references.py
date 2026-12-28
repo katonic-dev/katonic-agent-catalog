@@ -17,7 +17,7 @@ from fastapi import Path
 
 from ..common import Ctx, reg
 from .people_checks import first_of
-from .people_shared import add_months, draft_model, join, long_date, measure, not_held, plural, row_model, strip
+from .people_shared import draft_model, join, long_date, measure, not_held, plural, row_model, strip, years_before
 
 RK_MARKS = ("met", "gap", "contradiction", "cannot tell", "personal data point")
 RK_PROPOSALS = ("for the HR business partner, the reference conditions are met",
@@ -55,7 +55,7 @@ def summary_of(d: dict, c: dict) -> dict:
         + ("a reference from it is received." if from_latest else "no reference from it is received."),
         "the application and the references", most_recent_employer=latest["employer"])
     offered = c["offer_made_on"]
-    start = add_months(f"{int(offered[:4]) - 3}{offered[4:]}", 0)  # 36 months before the offer
+    start = years_before(offered, 3)  # 36 months before the offer
     end = min(offered, latest["to"] or offered)
     if any(not (r.get("from") and r.get("to")) for r in refs):
         add("RK-3 the 36 months confirmed", "RK-3", "cannot tell",

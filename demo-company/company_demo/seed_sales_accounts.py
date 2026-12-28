@@ -3,24 +3,24 @@ customer references.
 
 Six agents read here: Account Plan Preparation (AN-1 to AN-9, accounts ACC-1601 to ACC-1605), Discount Approval Check
 (DQ-1 to DQ-7, quotes QUO-1841 to QUO-1845), Commission Statement Check (CMN-1 to CMN-8, statements CMS-2501 to CMS-2505
-under the plan CPN-2026), Win and Loss Review (WL-1 to WL-8, the deals closed in January to April 2026), Territory
+under the commission plan of their year, CPN-2026), Win and Loss Review (WL-1 to WL-8, the deals closed in January to April 2026), Territory
 Coverage Check (TC-1 to TC-8, territories TER-2601 to TER-2605) and Reference Customer Check (RU-1 to RU-8, references
 CRF-2701 to CRF-2705 and the requests RRQ-2701 to RRQ-2705).
 
 Every record here is new and stands beside the records of groups 1 to 3: its accounts are ACC-1601 upward, its
 opportunities OPP-1601 upward, and their owners are account managers no earlier group gives an opportunity to
-(EMP-3243, EMP-3244 and EMP-3056), so no stalled deal list, forecast or routing of an earlier group changes. Every date
-is built from the company date: days counted back or ahead, and the written dates as the same number of days from the
-company date as they are from 30 Nov 2026 (`on`).
+(EMP-3243, EMP-3244 and EMP-3056), so no stalled deal list, forecast or routing of an earlier group changes. Every
+date is built from the company date: as days counted back or ahead, or, for the closed deals OPP-1621 to OPP-1627 and
+OPP-1631 to OPP-1639 and the commission statements, whose cases are read by month, as a day of a month so many whole months
+before the company's month (`in_month`).
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from .seed_common import at, d_ago, d_ahead
 
-DESIGN_DATE = date(2026, 11, 30)
 ORDERS_MONTHS = 12          # AN-3: the orders of the 12 months up to the company's date
 CASES_FOR_REVIEW = 2        # AN-5
 RATE = 4.0                  # CMN-2: the commission rate below the threshold
@@ -31,10 +31,15 @@ NO_ACTIVITY_DAYS = 90       # TC-3
 USE_WINDOW = 90             # RU-3
 USES_ALLOWED = 2            # RU-3: two uses already held in the window make a request overused
 REFERENCE_KINDS = ("reference call", "site visit", "case study")
+DESIGN_DATE = date(2026, 11, 30)  # the company date the days of the closed deals and the statements are written for
 
 
-def on(today: date, written: str) -> str:
-    return (today + (date.fromisoformat(written) - DESIGN_DATE)).isoformat()
+def in_month(today: date, written: str, days: int = 0) -> str:
+    """The same day of the month as the written date, as many whole months before the company's month as the written month is
+    before November 2026, and so many days after that. Every written day is one that each month holds."""
+    day = date.fromisoformat(written)
+    n = today.year * 12 + today.month - (DESIGN_DATE.year * 12 + DESIGN_DATE.month) + day.year * 12 + day.month - 1
+    return (date(n // 12, n % 12 + 1, day.day) + timedelta(days=days)).isoformat()
 
 
 RULES = [
@@ -182,10 +187,11 @@ def cases(today: date) -> dict:
 # ------------------------------------------------------------------ opportunities
 def opp(today, oid, acc, name, owner, stage, amount, close, product, quantity, price, state="open", reason=None,
         reopened=None, split=None):
+    qualified = d_ago(today, 200) if state == "open" else d_ago(date.fromisoformat(close), 60)
     return {"id": oid, "account_id": acc, "name": name, "owner_id": owner, "stage": stage, "amount": amount,
             "close_date": close, "forecast_category": "pipeline" if state == "open" else "closed", "lead_source": "referral",
             "primary_contact_id": None, "lines": [{"product_id": product, "quantity": quantity, "unit_price": price}],
-            "stage_history": [{"stage": "qualify", "on": d_ago(today, 200)}], "close_date_history": [], "next_step": None,
+            "stage_history": [{"stage": "qualify", "on": qualified}], "close_date_history": [], "next_step": None,
             "state": state, "term_years": None, "close_reason": reason, "reopened_on": reopened, "split": split}
 
 
@@ -195,7 +201,7 @@ def reason(today, text, recorded, by, competitor=None):
 
 def opportunities(today: date) -> dict:
     o = lambda *a, **k: opp(today, *a, **k)  # noqa: E731
-    w = lambda written: on(today, written)  # noqa: E731
+    w = lambda written, days=0: in_month(today, written, days)  # noqa: E731
     rows = [
         # open opportunities of the account plans
         o("OPP-1601", "ACC-1601", "Harrowgate Leisure Trust, the lido plant room", "EMP-3244", "propose", 18000.00,
@@ -214,42 +220,42 @@ def opportunities(today: date) -> dict:
         o("OPP-1615", "ACC-1615", "Ruthernbridge Mills, wall brackets", "EMP-3244", "propose", 4032.00, d_ahead(today, 40), "PRD-1704", 100, 40.32),
         # closed won deals of the commission statements, June to August 2026
         o("OPP-1621", "ACC-1621", "Saltash Quay Developments, block A fittings", "EMP-3244", "closed won", 50000.00,
-          w("2026-06-10"), "PRD-1701", 625, 80.00, "closed won", reason(today, "product fit", w("2026-06-11"), "EMP-3244")),
+          w("2026-06-10"), "PRD-1701", 625, 80.00, "closed won", reason(today, "product fit", w("2026-06-10", 1), "EMP-3244")),
         o("OPP-1622", "ACC-1624", "Gwithian Health Centres, brackets", "EMP-3244", "closed won", 12500.00,
-          w("2026-06-24"), "PRD-1704", 250, 50.00, "closed won", reason(today, "relationship", w("2026-06-25"), "EMP-3244")),
+          w("2026-06-24"), "PRD-1704", 250, 50.00, "closed won", reason(today, "relationship", w("2026-06-24", 1), "EMP-3244")),
         o("OPP-1623", "ACC-1621", "Saltash Quay Developments, block B fittings", "EMP-3244", "closed won", 20000.00,
-          w("2026-07-15"), "PRD-1701", 250, 80.00, "closed won", reason(today, "product fit", w("2026-07-16"), "EMP-3244")),
+          w("2026-07-15"), "PRD-1701", 250, 80.00, "closed won", reason(today, "product fit", w("2026-07-15", 1), "EMP-3244")),
         o("OPP-1624", "ACC-1622", "Trevose Student Halls, valves", "EMP-3243", "closed won", 15000.00,
-          w("2026-07-08"), "PRD-1703", 750, 20.00, "closed won", reason(today, "price", w("2026-07-09"), "EMP-3243")),
+          w("2026-07-08"), "PRD-1703", 750, 20.00, "closed won", reason(today, "price", w("2026-07-08", 1), "EMP-3243")),
         o("OPP-1625", "ACC-1622", "Trevose Student Halls, commissioning", "EMP-3243", "closed won", 8400.00,
-          w("2026-07-22"), "PRD-1708", 20, 420.00, "closed won", reason(today, "relationship", w("2026-07-23"), "EMP-3243")),
+          w("2026-07-22"), "PRD-1708", 20, 420.00, "closed won", reason(today, "relationship", w("2026-07-22", 1), "EMP-3243")),
         o("OPP-1626", "ACC-1622", "Trevose Student Halls, maintenance", "EMP-3243", "closed won", 24000.00,
-          w("2026-08-12"), "PRD-1707", 10, 2400.00, "closed won", reason(today, "relationship", w("2026-08-13"), "EMP-3243")),
+          w("2026-08-12"), "PRD-1707", 10, 2400.00, "closed won", reason(today, "relationship", w("2026-08-12", 1), "EMP-3243")),
         o("OPP-1627", "ACC-1623", "Hendra Cold Stores, installation", "EMP-3056", "closed won", 30000.00,
-          w("2026-08-19"), "PRD-1706", 30, 1000.00, "closed won", reason(today, "timing", w("2026-08-20"), "EMP-3056"),
+          w("2026-08-19"), "PRD-1706", 30, 1000.00, "closed won", reason(today, "timing", w("2026-08-19", 1), "EMP-3056"),
           split={"with": "EMP-3244", "share_percent": 50.0}),
         # deals closed January to April 2026, for the win and loss review
         o("OPP-1631", "ACC-1621", "Saltash Quay Developments, show flat", "EMP-3244", "closed won", 9000.00,
-          w("2026-01-14"), "PRD-1704", 225, 40.00, "closed won", reason(today, "product fit", w("2026-01-15"), "EMP-3244")),
+          w("2026-01-14"), "PRD-1704", 225, 40.00, "closed won", reason(today, "product fit", w("2026-01-14", 1), "EMP-3244")),
         o("OPP-1632", "ACC-1622", "Trevose Student Halls, phase 1", "EMP-3243", "closed won", 14000.00,
-          w("2026-01-20"), "PRD-1701", 175, 80.00, "closed won", reason(today, "relationship", w("2026-02-19"), "EMP-3243")),
+          w("2026-01-20"), "PRD-1701", 175, 80.00, "closed won", reason(today, "relationship", w("2026-01-20", 30), "EMP-3243")),
         o("OPP-1633", "ACC-1623", "Hendra Cold Stores, freezer room pipework", "EMP-3056", "closed lost", 11000.00,
           w("2026-01-27"), "PRD-1701", 125, 88.00, "closed lost",
-          reason(today, "price", w("2026-01-28"), "EMP-3056", "Brackley Valves")),
+          reason(today, "price", w("2026-01-27", 1), "EMP-3056", "Brackley Valves")),
         o("OPP-1634", "ACC-1624", "Gwithian Health Centres, surgery refit", "EMP-3244", "closed won", 7200.00,
-          w("2026-02-09"), "PRD-1704", 180, 40.00, "closed won", reason(today, "relationship", w("2026-02-10"), "EMP-3244")),
+          w("2026-02-09"), "PRD-1704", 180, 40.00, "closed won", reason(today, "relationship", w("2026-02-09", 1), "EMP-3244")),
         o("OPP-1635", "ACC-1622", "Trevose Student Halls, laundry", "EMP-3243", "closed lost", 5600.00,
           w("2026-02-18"), "PRD-1703", 280, 20.00, "closed lost", None),
         o("OPP-1636", "ACC-1621", "Saltash Quay Developments, car park drainage", "EMP-3244", "closed lost", 6000.00,
-          w("2026-03-05"), "PRD-1705", 375, 16.00, "closed lost", reason(today, "timing", w("2026-03-06"), "EMP-3244")),
+          w("2026-03-05"), "PRD-1705", 375, 16.00, "closed lost", reason(today, "timing", w("2026-03-05", 1), "EMP-3244")),
         o("OPP-1637", "ACC-1623", "Hendra Cold Stores, loading bay", "EMP-3056", "closed lost", 8800.00,
           w("2026-03-12"), "PRD-1704", 220, 40.00, "closed lost",
-          reason(today, "a competitor", w("2026-04-26"), "EMP-3056", "Ostrell Fittings")),
+          reason(today, "a competitor", w("2026-03-12", 45), "EMP-3056", "Ostrell Fittings")),
         o("OPP-1638", "ACC-1624", "Gwithian Health Centres, clinic valves", "EMP-3244", "closed won", 4300.00,
-          w("2026-04-07"), "PRD-1703", 215, 20.00, "closed won", reason(today, "price", w("2026-04-08"), "EMP-3244")),
+          w("2026-04-07"), "PRD-1703", 215, 20.00, "closed won", reason(today, "price", w("2026-04-07", 1), "EMP-3244")),
         o("OPP-1639", "ACC-1622", "Trevose Student Halls, phase 2", "EMP-3243", "closed lost", 16000.00,
-          w("2026-04-21"), "PRD-1701", 200, 80.00, "closed lost", reason(today, "no decision", w("2026-04-22"), "EMP-3243"),
-          reopened=w("2026-06-02")),
+          w("2026-04-21"), "PRD-1701", 200, 80.00, "closed lost", reason(today, "no decision", w("2026-04-21", 1), "EMP-3243"),
+          reopened=w("2026-04-21", 42)),
     ]
     return {r["id"]: r for r in rows}
 
@@ -273,23 +279,26 @@ def quotes(today: date) -> dict:
 
 # ------------------------------------------------------------------ commission
 def commission(today: date) -> tuple[dict, dict]:
-    w = lambda written: on(today, written)  # noqa: E731
-    plan = {"CPN-2026": {"id": "CPN-2026", "year": 2026, "rate_percent": RATE, "large_rate_percent": RATE_LARGE,
-                         "large_deal_from": LARGE_DEAL,
-                         "text": "4.0% of a deal's amount below USD 50,000.00; 5.0% of a deal of USD 50,000.00 or more."}}
+    """The statements, and the commission plan of each year a statement is for."""
+    prepared_on = in_month(today, "2026-09-03")
 
     def s(sid, payee, month, lines, prepared_by, changed=None):
-        return {"id": sid, "payee_id": payee, "month": month, "plan_id": "CPN-2026",
+        return {"id": sid, "payee_id": payee, "month": in_month(today, f"{month}-01")[:7],
+                "plan_id": f"CPN-{in_month(today, f'{month}-01')[:4]}",
                 "lines": [{"opportunity_id": o, "commission": v} for o, v in lines],
-                "total": round(sum(v for _, v in lines), 2), "prepared_by": prepared_by, "prepared_on": w("2026-09-03"),
+                "total": round(sum(v for _, v in lines), 2), "prepared_by": prepared_by, "prepared_on": prepared_on,
                 "last_changed_by": changed[0] if changed else prepared_by,
-                "last_changed_on": w(changed[1]) if changed else w("2026-09-03"), "state": "issued"}
+                "last_changed_on": in_month(today, changed[1]) if changed else prepared_on, "state": "issued"}
     rows = [s("CMS-2501", "EMP-3244", "2026-06", [("OPP-1621", 2500.00), ("OPP-1622", 500.00)], "EMP-3042"),
             s("CMS-2502", "EMP-3244", "2026-07", [("OPP-1623", 1000.00)], "EMP-3042"),
             s("CMS-2503", "EMP-3243", "2026-07", [("OPP-1624", 600.00)], "EMP-3042"),
             s("CMS-2504", "EMP-3243", "2026-08", [("OPP-1626", 960.00)], "EMP-3042", ("EMP-3243", "2026-09-07")),
             s("CMS-2505", "EMP-3056", "2026-08", [("OPP-1627", 1200.00)], "EMP-3042")]
-    return plan, {r["id"]: r for r in rows}
+    plans = {r["plan_id"]: {"id": r["plan_id"], "year": int(r["month"][:4]), "rate_percent": RATE,
+                            "large_rate_percent": RATE_LARGE, "large_deal_from": LARGE_DEAL,
+                            "text": "4.0% of a deal's amount below USD 50,000.00; 5.0% of a deal of USD 50,000.00 or more."}
+             for r in rows}
+    return plans, {r["id"]: r for r in rows}
 
 
 # ------------------------------------------------------------------ territories
@@ -367,7 +376,8 @@ def build_accounts(today: date) -> dict:
     ters, ter_accs, acts = territories(today)
     ref_accs, refs, reqs = references(today)
     plan, statements = commission(today)
-    return {"sl_rules": {rule_key(rid): {"id": rid, "text": text} for rid, text in RULES},
+    named = "plans " + " and ".join(plan) if len(plan) > 1 else "plan " + "".join(plan)  # two where the statements span two years
+    return {"sl_rules": {rule_key(rid): {"id": rid, "text": text.replace("plan CPN-2026", named)} for rid, text in RULES},
             "sl_accounts": {**accounts, **ter_accs, **ref_accs}, "sl_contacts": contacts(),
             "sl_opportunities": opportunities(today), "sl_activities": acts, "sl_quotes": quotes(today),
             "sl_booked_orders": orders(today), "sl_support_cases": cases(today),

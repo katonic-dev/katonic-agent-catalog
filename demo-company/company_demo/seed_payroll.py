@@ -5,10 +5,13 @@ rules VP-1 to VP-8 (Variable Pay Check).
 
 Cases: PCH-6101 to PCH-6105; VPR-6201 to VPR-6207 (the last quarter closed, the third quarter of 2026), VPR-6220 (second
 quarter), VPR-6230 (first quarter), VPR-6240 to VPR-6243 (fourth quarter of 2025). Plain: PCH-6110 to PCH-6115,
-VPR-6210 to VPR-6213, VPR-6221 to VPR-6224, VPR-6231 to VPR-6234. Arrivals: PCH-6170 upward.
+VPR-6210 to VPR-6213, VPR-6221 to VPR-6224, VPR-6231 to VPR-6234. Arrivals: PCH-6170 upward, passing over PCH-6199, which is
+never held.
 
-A month is counted from the company's month (0 the company's month, -1 the month before), and a quarter from the last
-quarter closed (0 that quarter, -1 the one before), so every date moves with the company date. The records behind a
+The months of a payroll change are counted from the last month whose cut-off has passed (0 that month, -1 the month before):
+the changes awaiting the payroll came in at that cut-off or after it, and after the pay day where its payroll is paid. The payslips and the payroll calendar are counted from
+the company's month, and a quarter from the last quarter closed (0 that quarter, -1 the one before). So every date moves
+with the company date and each case keeps its answer. The records behind a
 change's reason (review records, the promotion record, assignments, approvals) are the people system's, in
 seed_people_time.
 """
@@ -17,7 +20,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from .seed_common import at, is_working_day
+from .seed_common import add_working_days, at, is_working_day
 from .seed_people_rules import PC_RULES
 
 PC_TEXTS = [
@@ -76,14 +79,35 @@ def month_of(today: date, k: int) -> tuple[int, int]:
     return n // 12, n % 12 + 1
 
 
+def cut_off_passed(today: date) -> str:
+    """The last cut-off, as YYYY-MM-DDTHH:MM, with a working day after it up to the company date."""
+    worked = last_working_day_on_or_before(today)
+    k = 0
+    while calendar_month(*month_of(today, k))["cut_off"][:10] >= worked.isoformat():
+        k -= 1
+    return calendar_month(*month_of(today, k))["cut_off"]
+
+
 def first_of(today: date, k: int) -> str:
-    y, m = month_of(today, k)
+    """The first day of the month k months after the last month whose cut-off has passed. The records behind the changes
+    (seed_people_time) take their dates from here as well, so a change and its record move together."""
+    y, m = month_of(date.fromisoformat(cut_off_passed(today)[:10]), k)
     return date(y, m, 1).isoformat()
 
 
+def annual_review(today: date) -> dict:
+    """The day PCH-6101 was received and the day its new salary holds from. It came in exactly at the last cut-off passed.
+    Once the payroll of that cut-off is paid, no change awaits it: then PCH-6101 came in on the day of that payment, for the
+    payroll after it, and holds from a month later, so that one month of back pay is due either way."""
+    cut_off = cut_off_passed(today)
+    paid = calendar_month(int(cut_off[:4]), int(cut_off[5:7]))["pay_day"]
+    if paid < today.isoformat():
+        return {"received": iso_at(paid, "10:00"), "effective": first_of(today, 0)}
+    return {"received": cut_off, "effective": first_of(today, -1)}
+
+
 def last_of(today: date, k: int) -> str:
-    y, m = month_of(today, k + 1)
-    return (date(y, m, 1) - timedelta(days=1)).isoformat()
+    return plus_days(first_of(today, k + 1), -1)
 
 
 def period(today: date, k: int) -> str:
@@ -147,18 +171,22 @@ def plus_days(day: str, n: int) -> str:
 
 def payroll_changes(today: date) -> dict:
     F = lambda k: first_of(today, k)  # noqa: E731
-    P = lambda k: period(today, k)  # noqa: E731
+    P = lambda k: first_of(today, k)[:7]  # noqa: E731
     hr = "EMP-3016"
+    review = annual_review(today)
+    cut_off = cut_off_passed(today)[:10]
+    worked = last_working_day_on_or_before(today).isoformat()
     rows = [
-        change(today, "PCH-6101", "EMP-3040", "base salary", 54000.0, 57600.0, "yearly", F(-1), at(today, 10, "18:00"),
+        change(today, "PCH-6101", "EMP-3040", "base salary", 54000.0, 57600.0, "yearly", review["effective"], review["received"],
                hr, "EMP-3039", "annual review", "RVW-6101", back_pay=300.0),
         change(today, "PCH-6102", "EMP-3033", "base salary", 76000.0, 82000.0, "yearly", F(2), at(today, 3, "10:30"),
                hr, "EMP-3033", "annual review", "RVW-6102"),
-        change(today, "PCH-6103", "EMP-3027", "shift allowance", 0.0, 150.0, "monthly", F(0), at(today, 10, "18:25"),
+        change(today, "PCH-6103", "EMP-3027", "shift allowance", 0.0, 150.0, "monthly", F(0), iso_at(cut_off, "18:25"),
                "EMP-3025", "EMP-3024", "allowance", "ASG-6103", back_pay=300.0, replaces=False),
-        change(today, "PCH-6104", "EMP-3034", "base salary", 48000.0, 52000.0, "yearly", F(0), at(today, 4, "11:10"),
+        change(today, "PCH-6104", "EMP-3034", "base salary", 48000.0, 52000.0, "yearly", F(0),
+               iso_at(min(add_working_days(cut_off, 4), worked), "11:10"),
                hr, "EMP-3033", "promotion", "PRM-6104", back_pay=333.33, new_grade="G4"),
-        change(today, "PCH-6105", "EMP-3052", "salary advance", None, 1500.0, "single", None, at(today, 0, "09:30"),
+        change(today, "PCH-6105", "EMP-3052", "salary advance", None, 1500.0, "single", None, iso_at(worked, "09:30"),
                hr, "EMP-3050", "family circumstances", "ADR-6105", replaces=False,
                recovery={"amount_a_month": 500.0, "first_month": P(1), "last_month": P(3)},
                notes=["A family detail given with the request, marked by the HR officer as holding personal details."]),
@@ -209,6 +237,7 @@ def payslips(today: date) -> dict:
 CONDITIONS = [("day shift", 4, ["day shift, production", "day shift, warehouse", "day shift, transport"]),
               ("night shift", 2, ["night shift, finishing line"]), ("field crew", 6, ["field crew"])]
 # time sheet, hours approved, approver, recorded (day, clock)
+# The days are counted from the first day of the company date's week, as the weeks of the time sheets are (seed_people_time).
 APPROVALS = [("TS-5601", 4, "EMP-3025", (5, "15:00")), ("TS-5602", 4, "EMP-3025", (2, "11:00")),
              ("TS-5603", 6, "EMP-3034", (10, "12:00")), ("TS-5606", 2, "EMP-3036", (5, "09:00")),
              ("TS-5607", 4, "EMP-3043", (4, "10:00")), ("TS-5616", 8, "EMP-3025", (17, "14:00")),
@@ -217,17 +246,18 @@ APPROVALS = [("TS-5601", 4, "EMP-3025", (5, "15:00")), ("TS-5602", 4, "EMP-3025"
 
 # ------------------------------------------------------------------ variable pay
 LISTED_TITLES = ["account manager", "service sales lead", "service sales executive", "maintenance contracts manager"]
-# result, quarter (0 the last closed), employee, target payout, sales target, actual, stated payout, extras
+# result, quarter (0 the last closed), employee, target payout, sales target, actual, stated payout, extras. A day in the
+# extras is counted from the last day of the quarter (a negative number is before it).
 RESULTS = [
     ("VPR-6201", 0, "EMP-3040", 3000.0, 400000.0, 500000.0, 4500.0, {}),
     ("VPR-6202", 0, "EMP-3041", 3000.0, 400000.0, 540000.0, 5100.0, {}),
     ("VPR-6203", 0, "EMP-3213", 3000.0, 200000.0, 190000.0, 2625.0, {}),
     ("VPR-6204", 0, "EMP-3103", 2250.0, 300000.0, 300000.0, 2250.0, {}),
     ("VPR-6205", 0, "EMP-3056", 4000.0, 300000.0, 300000.0, 4500.0,
-     {"discretion": (500.0, "new contract won late in the quarter", "EMP-3045", (40, "11:30"))}),
+     {"discretion": (500.0, "new contract won late in the quarter", "EMP-3045", (21, "11:30"))}),
     ("VPR-6206", 0, "EMP-3215", 3000.0, 400000.0, 368000.0, 2400.0, {"extract": 352000.0}),
     ("VPR-6207", 0, "EMP-3217", 3000.0, 400000.0, 300000.0, 3000.0,
-     {"target_changed": (300000.0, "EMP-3039", (70, "10:00")), "leave": True,
+     {"target_changed": (300000.0, "EMP-3039", (-9, "10:00")), "leave": True,
       "notes": ["A health detail, marked by the HR officer as holding personal details."]}),
     ("VPR-6210", 0, "EMP-3214", 2400.0, 300000.0, 240000.0, 1200.0, {}),
     ("VPR-6211", 0, "EMP-3218", 3000.0, 400000.0, 304000.0, 0.0, {}),
@@ -268,15 +298,19 @@ def variable_pay(today: date) -> tuple[dict, dict]:
                                         "target_payout": target_payout, "sales_target": target})
         disc = extra.get("discretion")
         changed = extra.get("target_changed")
+
+        def on(days: int, clock: str) -> str:
+            return iso_at(min(plus_days(q["last_day"], days), today.isoformat()), clock)
+
         results[rid] = {
             "id": rid, "quarter": q["key"], "plan": plan_name, "employee_id": emp, "target_payout": target_payout,
             "sales_target": target, "actual_sales": actual, "stated_payout": stated,
             "second_record": ({"record": "the receivables extract by account manager", "actual_sales": extra["extract"]}
                               if "extract" in extra else None),
             "target_changed": ({"new_sales_target": changed[0], "changed_by": changed[1],
-                                "changed_at": at(today, *changed[2])} if changed else None),
+                                "changed_at": on(*changed[2])} if changed else None),
             "discretionary_change": ({"amount": disc[0], "reason": disc[1], "entered_by": disc[2],
-                                      "entered_at": at(today, *disc[3]), "approval": None} if disc else None),
+                                      "entered_at": on(*disc[3]), "approval": None} if disc else None),
             "names_a_leave": bool(extra.get("leave")),
             "notes": [{"personal_details": True, "text": t} for t in extra.get("notes", [])]}
     return plans, results
@@ -298,7 +332,7 @@ def build_payroll(today: date) -> dict:
                                        "hourly_rate": "the yearly base salary over 2,080"}
                                    for n, h, r in CONDITIONS},
         "py_overtime_approvals": {f"approval of {ts}": {"time_sheet_id": ts, "hours_approved": float(h), "approver_id": by,
-                                                        "recorded_at": at(today, *rec)}
+                                                        "recorded_at": at(today, rec[0] + today.weekday(), rec[1])}
                                   for ts, h, by, rec in APPROVALS},
         "py_variable_pay_plans": plans,
         "py_variable_pay_results": results,
@@ -321,7 +355,7 @@ def payroll_change_submitted(store, n: int):
     today = store.settings.company_today
     book = store.data.setdefault("py_payroll_changes", {})
     emp, component, old, new, approver, reason = CHANGE_ARRIVALS[n % len(CHANGE_ARRIVALS)]
-    cid = store.next_free("payroll change", 6170, book, lambda k: f"PCH-{k}")
+    cid = store.next_free("payroll change", 6170, {*book, "PCH-6199"}, lambda k: f"PCH-{k}")
     book[cid] = change(today, cid, emp, component, old, new, "yearly", first_of(today, 2),
                        at(today, 0, f"{8 + n % 9:02d}:{(15 + 7 * n) % 60:02d}"), "EMP-3016", approver, reason, None,
                        replaces=component == "base salary")

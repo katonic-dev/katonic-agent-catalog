@@ -5,12 +5,28 @@ that applies, and the pieces of the payables and ledger parts that apply here as
 from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Annotated
+
+from pydantic import AfterValidator
 
 from ..seed_common import days_between, long_date, long_time, minutes_between, usd
 from .ledger_shared import amt, c, money, money_c, percent
-from .payables_shared import clean_proposal, flat, join, masked, measure, plural, read_date, standings_sentence, words
+from .payables_shared import (blank_or_hyphen, clean_proposal, flat, join, masked, measure, plural, read_date, shows_nothing,
+                              standings_sentence, words)
 
 LIMIT_SENTENCE = "Every percentage is worked out in exact decimals, so a value exactly on a limit falls the way the rule says."
+
+
+def seen(value: str) -> str:
+    """A text of a draft that a reader must see something of: spaces, control characters and fillers alone are refused."""
+    if shows_nothing(value):
+        raise ValueError("a text that shows something is needed here, not a blank. Nothing was saved.")
+    return value
+
+
+# A text a draft cannot go without (a hyphen counts as one), and the draft's author, where an empty text means the agent.
+NeededText = Annotated[str, AfterValidator(seen)]
+Author = Annotated[str, AfterValidator(lambda value: seen(value) if value else "agent")]
 
 
 def dec(x) -> Decimal:
@@ -84,7 +100,8 @@ def upper(ident) -> str:
 __all__ = ["LIMIT_SENTENCE", "dec", "cents_of", "two", "pct_c", "pct_words", "any_word", "found", "looked_for",
            "received_only", "first_that_applies", "drafts_listing", "upper", "amt", "c", "money", "money_c", "percent",
            "clean_proposal", "flat", "join", "measure", "plural", "read_date", "standings_sentence", "words", "days_between",
-           "long_date", "long_time", "minutes_between", "usd"]
+           "long_date", "long_time", "minutes_between", "usd", "NeededText",
+           "Author", "blank_or_hyphen"]
 
 
 def months_before(iso: str, months: int) -> str:

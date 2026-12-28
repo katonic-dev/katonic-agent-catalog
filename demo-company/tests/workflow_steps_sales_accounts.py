@@ -79,6 +79,7 @@ KINDS = {
                   "QUO-1845": ("Check the discount approval of quote QUO-1845.", DD + "no approval is needed")},
         "first": "QUO-1841", "broken": "QUO-1842", "control": "QUO-1843", "silent": "QUO-1844",
         "not_held": ("QUO-1849", 404, "QUO-1849", "nothing was saved"),
+        "refused": ("QUO-1805", 409, "QUO-1805", "Nothing was read or saved"),
         "wrong": ("QUO-1842", _changed({"not met": "met"}, DD + "the approver named is the one the matrix requires"),
                   "the sales director, Saskia Brandreth (EMP-3039)")},
     "commission-statement-check": {
@@ -347,8 +348,9 @@ def check_every_case_of_the_tests_file_is_a_case_here(agent):
     k = KINDS[agent]
     sent = [t["input"] for t in load(AGENTS / agent / "tests.yaml")["tests"] if t["given"] == "company_connected" and "input" in t]
     here = [m for m, _ in k["cases"].values()]
-    held = k["not_held"][0]
-    assert set(sent) == set(here) | {k["message"].replace("{{%s}}" % k["form"][0], held[4:] if held.startswith("WLR-") else held)}
+    unread = [k[key][0] for key in ("not_held", "refused") if key in k]
+    assert set(sent) == set(here) | {k["message"].replace("{{%s}}" % k["form"][0], x[4:] if x.startswith("WLR-") else x)
+                                     for x in unread}
 
 
 def check_a_right_read_leads_to_the_draft_and_the_reply_of_scenarios(client, agent, ident):
@@ -397,10 +399,10 @@ def check_a_record_not_held_fails_the_read_and_a_bad_message_stops_first(client,
     message = k["cases"][first][0]
     finder = getattr(s, k["find"])
     assert finder("''' ; import os ; ''' " + message) == first
-    held, status, named, nothing = k["not_held"]
-    answer = client.get(P + k["get"](held), headers=H)
-    assert answer.status_code == status and named in answer.json()["detail"], "the read step fails with the system's sentence"
-    assert nothing in answer.json()["detail"]
+    for held, status, named, nothing in (k[key] for key in ("refused", "not_held") if key in k):
+        answer = client.get(P + k["get"](held), headers=H)
+        assert answer.status_code == status and named in answer.json()["detail"], "the read step fails with the system's sentence"
+        assert nothing in answer.json()["detail"]
     got = read(client, k["get"](first))
     other = next(c for c in list(k["cases"])[1:] if not c.endswith("last-month"))
     assert stops(lambda: s.save_body(got, other)).startswith("The message ")

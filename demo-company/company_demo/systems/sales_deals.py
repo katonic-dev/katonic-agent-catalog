@@ -19,7 +19,7 @@ from ..seed_sales_deals import (APPROVERS, COUNTERSIGNERS, DESK_LIMIT, DIRECTOR_
                                 NO_APPROVAL, STAGES, VALID_DAYS)
 from ..store import now_iso
 from .sales_leads import NAMES, by_way, cap
-from .sales_shared import (amt, c, case_operations, cents_of, days_between, dec, flat, found, join, long_date, long_time,
+from .sales_shared import (blank_or_hyphen, amt, c, case_operations, cents_of, days_between, dec, flat, found, join, long_date, long_time,
                            looked_for, measure, money, money_c, one, pct, plural, proposal_of, upper)
 
 # ------------------------------------------------------------------ words of the area file
@@ -328,6 +328,16 @@ def latest_quote_any(d: dict, oid: str):
     return sorted(qs, key=lambda q: (q["dated"], q["id"]))[-1] if qs else None
 
 
+def approval_held(d: dict, qid) -> dict | None:
+    return next((a for a in d.get("sl_deal_approvals", {}).values() if a["quote_id"] == qid), None)
+
+
+def not_yet_approved(d: dict, o: dict, body, today: str) -> None:
+    held = approval_held(d, (latest_sent_quote(d, o["id"]) or {}).get("id"))
+    if held:
+        raise HTTPException(409, f"{held['quote_id']} was approved on {long_date(held['approved_on'])}. Nothing was saved.")
+
+
 def deal_approval(d: dict, o: dict, today: str) -> dict:
     rows = []
     acc = d.get("sl_accounts", {}).get(o["account_id"]) or {}
@@ -345,9 +355,12 @@ def deal_approval(d: dict, o: dict, today: str) -> dict:
         return {"rows": rows, "proposal": DA_BACK, "pack": None}
     ways, kind = ways_of(q)
     figs = {k: figures(d, v, q["dated"]) for k, v in ways.items()}
+    held = approval_held(d, q["id"])
     earlier = [a for a in d.get("sl_deal_approvals", {}).values() if a.get("opportunity_id") == o["id"] and a["quote_id"] != q["id"]]
     rows.append(measure("Quote", "DA-1, DA-6", "met",
                         f"{q['id']}, sent on {long_date(q['dated'])} by {named(d, q['prepared_by'])}, the latest quote sent"
+                        + (f"; it was approved by {named(d, held['approved_by'])} on {long_date(held['approved_on'])} "
+                           f"({held['id']})" if held else "")
                         + (f"; the approval {', '.join(a['id'] for a in earlier)} of an earlier quote counts for nothing" if earlier else "")
                         + ".", "the quotes"))
     marks, parts, approvers = {}, {}, {}
@@ -554,19 +567,20 @@ def register(app, ctx: Ctx) -> None:
         name_field="check", name_help="The check the row is about: Quote, Discount, Margin, Payment terms, Terms added, "
                                       "Approver, Independence.", marks=DA_MARKS, proposals=DA_PROPOSALS,
         ops=("get_deal_approval", "list_deal_approval_packs", "save_deal_approval_pack"),
-        read_path="approval", drafts_path="approval-packs",
+        read_path="approval", drafts_path="approval-packs", save_check=not_yet_approved,
         extra_fields={"pack": (str, Field("", description=(
             "Only when the proposal is the pack: the approval pack as written under the heading The approval pack. Leave it "
             "empty otherwise.")))},
         read_help="Read one opportunity whole for its deal approval, in one call: the opportunity, its owner, the latest quote "
                   "sent with its lines and any quote document sent, earlier approvals; under added_by_the_company "
-                  "rule_measures, one row each for the quote (DA-1, DA-6), the discount (DA-2, by the matrix), the margin "
+                  "rule_measures, one row each for the quote (DA-1, DA-6, with the approval recorded for it, if any), the discount (DA-2, by the matrix), the margin "
                   "(DA-3, below 30.0% the managing director as well), the payment terms (DA-4, longer than the customer's "
                   "the finance controller as well), the terms added (DA-9), the approver and the independence (DA-5, an "
                   "approver who owns the deal or prepared the quote is a control point); then proposal_the_rules_give and, "
                   "only where a pack is drafted, its figures under pack.",
         save_help="Save the deal approval pack of one opportunity for the approver: one row for each measure the read gives, "
-                  "the proposal and, only when the proposal is the pack, the pack's text. It approves nothing.",
+                  "the proposal and, only when the proposal is the pack, the pack's text. It approves nothing. "
+                  "Refused with 409, and nothing saved, when the latest quote sent is already approved.",
         decider="The approver the matrix names approves the deal.")
 
     case_operations(
@@ -603,13 +617,13 @@ def register(app, ctx: Ctx) -> None:
         draft = drafts[-1] if body.draft_version is None else next((x for x in drafts if x["version"] == body.draft_version), None)
         if draft is None:
             raise HTTPException(409, f"No version {body.draft_version} of the pack is saved for {o['id']}. Nothing was recorded.")
-        if draft["proposal"] != DA_PACK or not draft.get("pack"):
+        if draft["proposal"] != DA_PACK or blank_or_hyphen(draft.get("pack")):
             raise HTTPException(409, f"The latest draft for {o['id']} holds no approval pack. Nothing was recorded.")
         now = deal_approval(d(), o, today())
         q_id = now.get("quote_id")
-        held = [a for a in d().get("sl_deal_approvals", {}).values() if a["quote_id"] == q_id]
+        held = approval_held(d(), q_id)
         if held:
-            raise HTTPException(409, f"{q_id} was approved on {long_date(held[0]['approved_on'])}. Nothing was recorded.")
+            raise HTTPException(409, f"{q_id} was approved on {long_date(held['approved_on'])}. Nothing was recorded.")
         if now["proposal"] != DA_PACK or not now["pack"] or not now["pack"]["approver_id"]:
             raise HTTPException(409, f"The records of {o['id']} no longer give an approval pack. Nothing was recorded.")
         who = now["pack"]["approver_id"]

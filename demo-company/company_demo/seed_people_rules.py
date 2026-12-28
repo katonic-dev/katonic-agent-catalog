@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_common import add_working_days, is_working_day
 from .seed_registry import written_to_date
 
 # grade, band minimum, band maximum, annual leave days (full time), pension company share in percent,
@@ -273,6 +274,11 @@ def _probation_end(start: str, months: int) -> str:
     y, m = d.year + (d.month - 1 + months) // 12, (d.month - 1 + months) % 12 + 1
     last = [31, 29 if y % 4 == 0 and (y % 100 or y % 400 == 0) else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
     return (date(y, m, min(d.day, last)) - timedelta(days=1)).isoformat()
+
+
+def working_day_from(iso: str) -> str:
+    """The day itself when it is a working day, otherwise the next working day."""
+    return iso if is_working_day(date.fromisoformat(iso)) else add_working_days(iso, 1)
 
 
 def _written(iso: str) -> str:

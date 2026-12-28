@@ -9,7 +9,7 @@ draft. Nothing here recodes, posts or capitalises anything.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import Path
 from pydantic import Field, field_validator
@@ -17,7 +17,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, not_found, reg
 from ..seed_ledger_assets import FA_RULES
 from ..seed_registry import named
-from .ledger_shared import c, clean_proposal, long_date, money_c, plural
+from .ledger_shared import Author, NeededText, c, clean_proposal, long_date, money_c, once, plural
 
 MARK = Literal["capitalised rightly", "expensed rightly", "should be capitalised", "should be expensed", "cannot tell"]
 RIGHT = "for the financial accountant, coded rightly"
@@ -31,9 +31,9 @@ DRAFTS = "check_drafts"
 
 
 class AssetRow(ForgivingModel):
-    invoice_line: str = Field(..., min_length=1, description="The invoice line with what it is (Line 1, rack server for the "
+    invoice_line: NeededText = Field(..., min_length=1, description="The invoice line with what it is (Line 1, rack server for the "
                                                              "plant network). Never a hyphen.")
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with the cost, the useful life and the coding as the system gave them."))
     rule: str = Field("-", description="The capitalisation rules, FA-1 to FA-6, separated by semicolons. A hyphen when there "
                                        "is none.")
@@ -47,12 +47,12 @@ class AssetRow(ForgivingModel):
 
 
 class AssetCheck(ForgivingModel):
-    rows: list[AssetRow] = Field(..., min_length=1, description="One row per invoice line, in the invoice's order.")
+    rows: Annotated[list[AssetRow], once("invoice_line")] = Field(..., min_length=1, description="One row per invoice line, in the invoice's order.")
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the financial accountant, lines that cannot be told first; recode before posting; "
         "coded rightly (each after 'for the financial accountant, '). Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the financial accountant. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -198,7 +198,8 @@ def register(app, ctx: Ctx) -> None:
          "cannot tell), then the proposal (for the financial accountant, coded rightly; recode before posting; lines that "
          "cannot be told first) and an optional summary. This is a draft, kept on the invoice with who wrote it, a time "
          "and a version number, earlier versions kept. It recodes nothing and posts nothing. Refused with 422, and nothing "
-         "saved, when a mark or the proposal is not one of the words above or no row is sent; 404 for an id the system "
+         "saved, when a mark or the proposal is not one of the words above, no row is "
+         "sent, two rows bear the same name, or a needed text is blank; 404 for an id the system "
          "does not hold.")
     def save_fixed_asset_check(body: AssetCheck, invoice_id: str = cap_p):
         x = invoice_or_404(invoice_id)

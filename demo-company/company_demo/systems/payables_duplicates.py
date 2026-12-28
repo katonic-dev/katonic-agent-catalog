@@ -20,7 +20,7 @@ from ..common import Ctx, ForgivingModel, not_found, reg
 from ..seed_common import days_between
 from ..seed_payables_duplicates import DP_RULES
 from ..seed_registry import named
-from .payables_shared import clean_proposal, long_date, money, plural
+from .payables_shared import Author, NeededText, clean_proposal, long_date, money, plural
 
 MARK = Literal["nothing found", "duplicate", "likely duplicate", "cannot tell"]
 CLEAR = "for the accounts payable officer, no duplicate found"
@@ -35,9 +35,9 @@ DRAFTS = "check_drafts"
 
 
 class DuplicateRow(ForgivingModel):
-    check: str = Field(..., min_length=1, description="The check or the invoice found (Duplicate PYI-6312, Likely duplicate "
+    check: NeededText = Field(..., min_length=1, description="The check or the invoice found (Duplicate PYI-6312, Likely duplicate "
                                                       "PYI-6322, Duplicates, Vendor invoice number). Never a hyphen.")
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with the numbers, amounts and dates as the system gave them."))
     rule: str = Field("-", description="The duplicate payment rules, DP-1 to DP-6. A hyphen when there is none.")
     mark: MARK = Field(..., description="One of: nothing found, duplicate, likely duplicate, cannot tell.")
@@ -56,7 +56,7 @@ class DuplicateCheck(ForgivingModel):
         "duplicates first; no duplicate found (each after 'for the accounts payable officer, '). Send the words without "
         "the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the accounts payable officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -208,7 +208,8 @@ def register(app, ctx: Ctx) -> None:
          "officer, no duplicate found; a duplicate first; likely duplicates first; the invoice number is missing) and an "
          "optional summary. This is a draft, kept on the invoice with who wrote it, a time and a version number, earlier "
          "versions kept. It holds, rejects and pays nothing. Refused with 422, and nothing saved, when a mark or the "
-         "proposal is not one of the words above or no row is sent; 404 for an id the system does not hold.")
+         "proposal is not one of the words above, no row is sent or "
+         "a text a row needs is blank or a hyphen; 404 for an id the system does not hold.")
     def save_duplicate_payment_check(body: DuplicateCheck, item_id: str = item_p):
         x = item_or_404(item_id)
         v = st.add_draft(x, DRAFTS, {"item_id": x["id"], "rows": [r.model_dump() for r in body.rows],

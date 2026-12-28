@@ -1,6 +1,11 @@
 """Marketing, part 8: the campaigns that buy advertising with their ad groups, search terms, pace and review drafts; the
 variant channels, the source assets and the variant set drafts; the lifecycle stages, the sequence requests and the
 sequence drafts. Every right answer of SCENARIOS.md: each planted case, each case that must not fire and each refusal."""
+from datetime import date, timedelta
+
+from company_demo.seed_marketing_campaigns import campaigns
+from company_demo.seed_marketing_channels import paid_media
+from company_demo.systems.marketing_channels import pace_of
 from conftest import H
 
 P = "/marketing"
@@ -583,3 +588,52 @@ def test_the_operations_of_the_part(client):
     for n in reads + saves:
         assert len(ops[n]["description"]) > 300, n
     assert not [n for n, op in ops.items() if op["x-effect"] == "change"]
+
+
+def test_the_pace_of_the_planted_ad_groups_is_the_same_on_every_company_date():
+    for n in range(0, 763):
+        day = date(2026, 11, 30) + timedelta(days=n)
+        c, groups = campaigns(day)["CMP-7910"], paid_media(day)[0]
+        pace = {g: pace_of(c, groups[g]["budget"], sum(m["spend"] for m in groups[g]["monthly"])) for g in
+                ("ADG-9404", "ADG-9405", "ADG-9406")}
+        assert {g: (p["standing"], p["pace_percent"]) for g, p in pace.items()} == {
+            "ADG-9404": ("on pace", 100.0), "ADG-9405": ("over pace", 134.4), "ADG-9406": ("under pace", 67.4)}, day
+        assert pace["ADG-9404"]["spend"] == pace["ADG-9404"]["planned_to_date"], day
+        assert pace_of(c, c["budget"], c["monthly"][-1]["spend"])["standing"] == "on pace", day
+        assert c["starts_on"] <= day.isoformat() <= c["ends_on"], day
+        for cid, held in campaigns(day).items():
+            mine = [g for g in groups.values() if g["campaign_id"] == cid]
+            for i, m in enumerate(held["monthly"] if mine else []):
+                assert {g["monthly"][i]["month"] for g in mine} == {m["month"]}, (day, cid)
+                assert round(sum(g["monthly"][i]["spend"] for g in mine), 2) == m["spend"], (day, cid)
+
+
+def test_a_channel_given_twice_is_refused_and_nothing_is_saved(client):
+    r = post(client, "/source-assets/SAS-9701/variant-sets", {"variants": [
+        {"channel": "VSP-2", "text": "One."}, {"channel": "social network B post", "text": "Two."}]}, 422)
+    assert r["detail"] == ("Given twice: social network B post (VSP-2). A set holds one variant for each channel. Nothing "
+                           "was saved.")
+    assert changed(client)["changed"] is False
+
+
+def test_every_merge_field_other_than_the_company_name_is_named(client):
+    r = post(client, "/sequence-requests/SQR-9801/sequences", {"emails": [
+        {"day": 0, "subject": "Hello {company_name}", "body": "Dear {contact.name} {first-name} {{name1}} { company_name }. "
+                                                              + STOP}]})
+    assert ("Email 1 merges {contact.name}, {first-name} and {name1}; the only merge field is {company_name} and no field "
+            "of a person is merged (LSQ-1).") in r["check"]["points"]
+    clean = post(client, "/sequence-requests/SQR-9801/sequences", {"emails": [
+        {"day": 0, "subject": "Hello {company_name}", "body": "Dear {{company_name}}. " + STOP}]})
+    assert not any("merges" in p for p in clean["check"]["points"])
+
+
+def test_emails_out_of_order_are_named_and_an_impossible_day_is_refused(client):
+    r = post(client, "/sequence-requests/SQR-9801/sequences", {"emails": [
+        {"day": day, "subject": f"Step {n}", "body": STOP} for n, day in enumerate((10, 3, 3), 1)]})
+    assert [p for p in r["check"]["points"] if "LSQ-3" in p] == [
+        "Email 2 is on day 3, before email 1 on day 10; the emails go in order, each at least 3 days after the one before "
+        "(LSQ-3).", "Email 3 is on day 3, 0 days after email 2 on day 3; at least 3 (LSQ-3)."]
+    for day, status in ((365, 200), (366, 422), (10 ** 30, 422)):
+        body = {"emails": [{"day": day, "subject": "One", "body": STOP}]}
+        assert "applied" in post(client, "/sequence-requests/SQR-9801/sequences", body, status)
+    assert get(client, "/sequence-requests/SQR-9801")["drafts"][-1]["emails"][0]["day"] == 365

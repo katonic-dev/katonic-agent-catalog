@@ -324,6 +324,13 @@ def authority(d: dict, kind: str, entity: str, usd_value) -> tuple[str, list[str
     return "SA-4", holder_ids(d, "chief executive"), "the chief executive"
 
 
+def role_holders(d: dict, sid: str) -> list[str]:
+    """The people of the register who hold a role SA-1 to SA-4 name, for any of the entities."""
+    kind, value = {"SA-1": ("NDA", None), "SA-2": ("customer agreement", 250000), "SA-3": ("customer agreement", 1000000),
+                   "SA-4": ("customer agreement", 1000001)}[sid]
+    return list(dict.fromkeys(h for ent in ENTITY_NAMES for h in authority(d, kind, ent, value)[1]))
+
+
 def osm_rate(d: dict, today: date) -> dict | None:
     rates = [r for r in d.get("gl_rates", {}).values() if r.get("currency") == "OSM" and r["date"] <= today.isoformat()]
     return max(rates, key=lambda r: r["date"]) if rates else None
@@ -595,7 +602,7 @@ def register(app, ctx: Ctx) -> None:
         nid = upper(ident)
         n = d().get("lg_ndas", {}).get(nid)
         if n is None:
-            raise not_held("NDA", nid, "NDAs are NDA-9601 to NDA-9698.")
+            raise not_held("NDA", nid, "NDAs start at NDA-9601.")
         return n
 
     nda_p = Path(..., description="The NDA's id, for example NDA-9601.")
@@ -651,9 +658,11 @@ def register(app, ctx: Ctx) -> None:
          "control point, disagree, rules silent), the proposal, and an optional summary. This is a draft kept on the NDA "
          "with who wrote it, a time and a version number. It accepts no term, signs nothing and sends no reply. Refused "
          "with 422, and nothing saved, when a mark or the proposal is not one of the words given or no row is sent; 404 "
-         "for an NDA not held.")
+         "for an NDA not held; 409 for an NDA already signed.")
     def save_nda_review(body: NdaReview, nda_id: str = nda_p):
         n = nda_of(nda_id)
+        if n.get("state") == "signed":
+            raise refused(f"{n['id']} is signed. An NDA review covers an NDA under review. Nothing was saved.")
         return save_draft(st, n, "review_drafts", body, "nda_id", n["id"], "NDA review",
                           "No term was accepted and no reply was sent.")
 
@@ -662,7 +671,7 @@ def register(app, ctx: Ctx) -> None:
         mid = upper(ident)
         m = d().get("lg_markups", {}).get(mid)
         if m is None:
-            raise not_held("markup", mid, "Markups are MKP-9701 to MKP-9748.")
+            raise not_held("markup", mid, "Markups start at MKP-9701.")
         return m
 
     mkp_p = Path(..., description="The markup's id, for example MKP-9701.")
@@ -734,7 +743,7 @@ def register(app, ctx: Ctx) -> None:
         sid = upper(ident)
         p = d().get("lg_signature_packets", {}).get(sid)
         if p is None:
-            raise not_held("signature packet", sid, "Signature packets are SIG-9801 to SIG-9848.")
+            raise not_held("signature packet", sid, "Signature packets start at SIG-9801.")
         if need_approved and not p.get("approved_version"):
             raise refused(f"{sid} has no approved version. A signature packet is checked once commercial counsel has "
                           "approved a version. Nothing was saved.")
@@ -744,12 +753,12 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/signing-authority", "list_signing_authority", "List the signing authority",
          "List the signing authority SA-1 to SA-5 (who may sign an NDA, and a customer agreement by its yearly value in "
-         "USD; a value equal to a limit is within it), with the people of the register who hold each role today. It "
-         "reads only.")
+         "USD; a value equal to a limit is within it), SA-1 to SA-4 each with its holders, the people of the register who "
+         "hold each role it names; a managing director signs for their own entity only. It reads only.")
     def list_signing_authority():
         items = []
         for sid, rec in sorted(d().get("lg_signing_authority", {}).items(), key=lambda x: int(x[0].split("-")[1])):
-            items.append(rec)
+            items.append(rec if sid == "SA-5" else {**rec, "holders": [named(d(), h) for h in role_holders(d(), sid)]})
         return {"count": len(items), "items": items, "sentence": f"Found {plural(len(items), 'rule')}."}
 
     @reg(app, "get", "/signature-packets", "list_signature_packets", "List the signature packets",

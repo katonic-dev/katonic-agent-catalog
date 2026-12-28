@@ -448,3 +448,17 @@ def test_the_operations_of_the_part(client):
         "save_content_draft", "save_email_sequence", "save_event_pack", "save_faq_draft", "save_localised_draft",
         "save_messaging_pack", "save_paid_media_review", "save_proposal_draft", "save_research_report",
         "save_search_content_plan", "save_visibility_report"]
+
+
+def test_every_merge_field_of_a_follow_up_is_named_and_impossible_minutes_are_refused(client):
+    r = post(client, "/events/EVN-5603/packs", {"follow_up_attended": "Dear {contact.name} {name1} {company_name}"})
+    assert ("The follow-up template for those who attended: it merges {contact.name} and {name1}; the only merge field is "
+            "{company_name} and no field of a person is merged (EPK-4).") in r["check"]["points"]
+    for minutes, status in ((1440, 200), (1441, 422), (10 ** 30, 422)):
+        post(client, "/events/EVN-5603/packs", {"run_of_show": [{"item": "The demonstration", "minutes": minutes}]}, status)
+    assert len(get(client, "/events/EVN-5603")["packs"]) == 2
+
+
+def test_a_pressure_too_long_to_read_is_refused_and_nothing_is_saved(client):
+    r = post(client, "/localisation-requests/LOC-5802/drafts", {"text": "9" * 400 + " kPa"}, 422)
+    assert "Nothing was checked and nothing was saved." in r["detail"] and changed(client)["changed"] is False

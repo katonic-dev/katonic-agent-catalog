@@ -3,6 +3,7 @@ plans, discount approval checks, commission statement checks, win and loss revie
 reference checks; the set replies; the drafts kept with their versions and nothing else changed; and the records and
 rules the group adds beside the earlier groups' without changing them."""
 import copy
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -244,6 +245,9 @@ CASES = {
 HELD = [
     ('/accounts/ACC-1699/plan', 404, 'No account with id ACC-1699. The sales system holds no account with that id. Nothing else was looked up and nothing was saved.'),
     ('/quotes/QUO-1849/discount-approval', 404, 'No quote with id QUO-1849. The sales system holds no quote with that id. Nothing else was looked up and nothing was saved.'),
+    ('/quotes/QUO-1805/discount-approval', 409, 'QUO-1805 has two discounts that differ on the approval: the quote record: 9.8%, the deal desk manager, Cressida Holm (EMP-3356); QD-1805: 17.2%, the sales director, Saskia Brandreth (EMP-3039). The quote check gives both in full, and the quote is settled there first. Nothing was read or saved.'),
+    ('/quotes/QUO-1806/discount-approval', 409, 'QUO-1806 has two discounts that differ on the approval: counting the line at no charge: 10.1%, the sales director, Saskia Brandreth (EMP-3039); leaving it out: 0.0%, no approval. The quote check gives both in full, and the quote is settled there first. Nothing was read or saved.'),
+    ('/quotes/QUO-1814/discount-approval', 409, 'QUO-1814 has two discounts that differ on the approval: the quote record: 18.0%, the sales director, Saskia Brandreth (EMP-3039); QD-1814: 22.0%, the managing director, Clemence Ardley (EMP-3032). The quote check gives both in full, and the quote is settled there first. Nothing was read or saved.'),
     ('/commission-statements/CMS-2599/check', 404, 'No commission statement with id CMS-2599. The sales system holds no commission statement with that id. Nothing else was looked up and nothing was saved.'),
     ('/win-loss/WLR-2026-12/review', 409, 'A review is prepared for a month that has ended; December 2026 has not. Nothing was read or saved.'),
     ('/territories/TER-2699/coverage', 404, 'No territory with id TER-2699. The sales system holds no territory with that id. Nothing else was looked up and nothing was saved.'),
@@ -338,3 +342,59 @@ def test_the_group_adds_its_records_beside_the_earlier_groups_without_changing_t
     earlier = {name: {i: r for i, r in records.items() if i not in mine.get(name, {})} for name, records in whole.items()}
     assert sum(len(r) for r in earlier.values()) and all(i not in earlier.get(n, {}) for n, rs in mine.items() for i in rs)
     assert seed_sales.build_sales(today) == whole, "the seed is the same on every build"
+
+
+def test_the_discount_check_and_the_quote_check_of_one_quote_name_the_same_approver(client, store):
+    measured = 0
+    for qid in store.data["sl_quotes"]:
+        levels = {f["approver_id"] for f in get(client, f"/quotes/{qid}/check")["added_by_the_company"]["figures_by_way"].values()}
+        r = client.get(P + f"/quotes/{qid}/discount-approval", headers=H)
+        assert r.status_code == (409 if len(levels) > 1 else 200), qid
+        if r.status_code == 200:
+            measured += 1
+            assert {r.json()["added_by_the_company"]["approver_required"]} == levels, qid
+    assert measured > 10
+
+
+def test_the_independence_row_names_an_owner_only_where_the_quote_has_an_opportunity(client, store):
+    def row(qid):
+        return get(client, f"/quotes/{qid}/discount-approval")["added_by_the_company"]["rule_measures"][2]
+    assert row("QUO-1803")["sentence"] == ("The approver named is not the preparer Rollo Fenwick (EMP-3353); the quote belongs "
+                                           "to no opportunity.")
+    for qid, q in store.data["sl_quotes"].items():
+        if client.get(P + f"/quotes/{qid}/discount-approval", headers=H).status_code == 200:
+            assert "None" not in row(qid)["sentence"], qid
+    store.data["sl_quotes"]["QUO-1803"]["approver_id"] = None
+    assert (row("QUO-1803")["standing"], row("QUO-1803")["sentence"]) == \
+        ("does not apply", "The quote names no approver, so no approver is measured.")
+
+
+@pytest.mark.parametrize("day", ["2026-12-07", "2026-12-10", "2027-02-14", "2027-08-31", "2028-02-29", "2028-12-31"])
+def test_a_statement_and_a_past_month_keep_their_case_on_every_company_date(day):
+    """The statements and the closed deals move by whole months, so a review is read by the month as far before the company's
+    month as its written month is before November 2026."""
+    paths = [p for p in CASES if "/commission-statements/" in p or "/win-loss/WLR-2026-0" in p]
+    assert len(paths) == 9
+    ahead = (int(day[:4]) - 2026) * 12 + int(day[5:7]) - 11
+
+    def moved(m):
+        n = int(m[1]) * 12 + int(m[2]) - 1 + ahead
+        return f"WLR-{n // 12}-{n % 12 + 1:02d}"
+
+    def undated(text):
+        return re.sub(r"(\d{1,2} )?[A-Z][a-z]+ \d{4}|CPN-\d{4}", "then", text)
+    with TestClient(create_app(make_env(COMPANY_TODAY=day))) as later:
+        for path in paths:
+            _, rows, words, proposal = CASES[path]
+            body = get(later, re.sub(r"WLR-(\d{4})-(\d{2})", moved, path))
+            added = body["added_by_the_company"]
+            if "/commission-statements/" in path:
+                assert body["plan"]["id"] == f"CPN-{body['plan']['year']}", path
+            assert [(m["item"], m["standing"]) for m in added["rule_measures"]] == rows, path
+            text = " ".join(m["item"] + " " + m["sentence"] for m in added["rule_measures"])
+            assert all(undated(w) in undated(text) for w in words) and added["proposal_the_rules_give"] == proposal, path
+
+
+@pytest.mark.parametrize("month", ["0000-01", "0000-12", "9999-12", "2026-00", "2026-13", "\u0662\u0660\u0662\u0666-10"])
+def test_a_month_that_is_no_month_of_the_calendar_is_refused(client, month):
+    assert get(client, f"/win-loss/{month}/review", 404)["detail"].startswith(f"No month {month}.")

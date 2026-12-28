@@ -15,8 +15,7 @@ from fastapi import HTTPException
 
 from ..seed_common import long_date
 from ..seed_registry import employee_of, named
-from .payables_shared import read_date
-from .people_shared import add_months, not_held, who
+from .people_shared import YEARS, add_months, not_held, odd_digits, read_date, who
 
 MONTH_WORDS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -37,8 +36,8 @@ def last_day_of(period: str) -> str:
 
 def read_month(value, today: date, empty_means: str) -> tuple[str, str]:
     """A month as an agent writes it: Dec 2026, December 2026, 2026-12, or any date of the month (1 Dec 2026, 2026-12-01).
-    Empty, today or a hyphen is the month empty_means names ("the month after the company's month"). Anything else is
-    refused with 422 and a sentence."""
+    Empty, today or a hyphen is the month empty_means names ("the month after the company's month"). Anything else,
+    and a year outside 2000 to 2100, is refused with 422 and a sentence."""
     text = " ".join(str(value or "").replace(",", " ").split())
     if text.lower() in ("", "today", "-"):
         period = month_after(today.isoformat()[:7]) if empty_means == "next" else today.isoformat()[:7]
@@ -46,7 +45,9 @@ def read_month(value, today: date, empty_means: str) -> tuple[str, str]:
         return period, f"Read {what}, {month_words(period)} (from {text or 'an empty value'!r})."
     parts = text.split()
     period = None
-    if len(parts) == 2 and parts[0][:3].lower() in MONTH_WORDS and parts[1].isdigit() and len(parts[1]) == 4:
+    if odd_digits(text):
+        pass
+    elif len(parts) == 2 and parts[0][:3].lower() in MONTH_WORDS and parts[1].isdigit() and len(parts[1]) == 4:
         period = f"{parts[1]}-{MONTH_WORDS.index(parts[0][:3].lower()) + 1:02d}"
     elif len(text) == 7 and text[4] == "-" and text[:4].isdigit() and text[5:].isdigit() and 1 <= int(text[5:]) <= 12:
         period = text
@@ -54,8 +55,10 @@ def read_month(value, today: date, empty_means: str) -> tuple[str, str]:
         try:
             period = read_date(text, today)[0][:7]
         except HTTPException:
-            raise HTTPException(422, f"{text!r} cannot be read as a month. Send Dec 2026, 2026-12, a date of the month, a "
-                                     "hyphen or nothing. Nothing was checked or saved.")
+            pass
+    if period is None or not YEARS[0] <= int(period[:4]) <= YEARS[1]:
+        raise HTTPException(422, f"{text!r} cannot be read as a month. Send Dec 2026, 2026-12, a date of the month, a "
+                                 f"hyphen or nothing, in the years {YEARS[0]} to {YEARS[1]}. Nothing was checked or saved.")
     return period, f"Read the month of {month_words(period)} from {text!r}."
 
 

@@ -21,7 +21,8 @@ from ..seed_registry import cost_centre_of, named, vendor_of
 from .procurement_checks_shared import (AUTHOR, NOTE, SUMMARY, cents, helpers, mark_validator, proposal_validator, qty,
                                         result, sentences_of, vendor_name)
 from .procurement_contracts import read_review_month, review_line
-from .procurement_shared import (amt, c, days_between, dec, flat, found, join, long_date, long_time, looked_for, measure,
+from .procurement_shared import (Author, NeededText,
+                                 amt, c, days_between, dec, flat, found, join, long_date, long_time, looked_for, measure,
                                  money, money_c, plural, received_only, standings_sentence, two, upper)
 from .procurement_suppliers import month_words
 
@@ -42,9 +43,9 @@ TCL_ORDER = [(("cannot tell",), TCL_CANNOT), (("control point",), TCL_CONTROL), 
 
 # ------------------------------------------------------------------ request body
 class LogRow(ForgivingModel):
-    question: str = Field(..., min_length=1, description="The question's id and the bidder's words. Never a hyphen.")
+    question: NeededText = Field(..., min_length=1, description="The question's id and the bidder's words. Never a hyphen.")
     group: str = Field("-", description="The section of the documents that answers it, by its id and title.")
-    drafted_answer: str = Field(..., min_length=1, description=(
+    drafted_answer: NeededText = Field(..., min_length=1, description=(
         "The whole sentence of the tender documents that answers it, with the section's id; or the system's sentence."))
     mark: TCL_MARK = Field(..., description="One of: answered, not in the documents, late, control point, cannot tell.")
     check_mark = mark_validator(TCL_MARK.__args__)
@@ -56,7 +57,7 @@ class ClarificationLog(ForgivingModel):
         "The first that applies: for the category manager, the record cannot tell; a control point first; questions the "
         "documents do not answer; a late question to decide on; every answer drawn from the tender documents."))
     summary: str = SUMMARY
-    drafted_by: str = AUTHOR
+    drafted_by: Author = AUTHOR
     check_proposal = proposal_validator(TCL_PROPOSAL.__args__)
 
 
@@ -156,7 +157,8 @@ def register(app, ctx: Ctx) -> None:
          "point first; questions the documents do not answer; a late question to decide on; every answer drawn from the "
          "tender documents) and an optional summary. This is a draft, kept on the tender with who wrote it, a time and a "
          "version number, earlier versions kept. It is sent to no bidder. Refused with 422, and nothing saved, when a mark "
-         "or the proposal is not one of the words above or no row is sent; 404 for a tender not held.")
+         "or the proposal is not one of the words above, no row is sent, or a "
+         "text a row needs is blank; 404 for a tender not held.")
     def save_tender_clarification_log(body: ClarificationLog, tender_id: str = tnd_p):
         tnd = held("pc_tenders", "tender", tender_id)
         ver = st.add_draft(tnd, "log_drafts", {"tender_id": tnd["id"], "rows": [x.model_dump() for x in body.rows],

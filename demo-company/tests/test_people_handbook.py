@@ -108,3 +108,14 @@ def test_every_section_named_in_the_area_file_is_in_the_scenarios_file():
     page = (ROOT / "scenarios" / "people-handbook.md").read_text(encoding="utf-8")
     ids = set(re.findall(r"\bHB-\d{1,2}\b", area))
     assert len(ids) == 40 and not sorted((i for i in ids if not re.search(rf"\b{i}\b", page)), key=lambda x: int(x[3:]))
+
+
+def test_the_page_names_the_rules_each_section_restates():
+    import re
+    from company_demo.seed_people_handbook import COPIES
+    page = (ROOT / "scenarios" / "people-handbook.md").read_text(encoding="utf-8")
+    table = dict(re.findall(r"^\| (HB-\d+) \| [^|]+ \| ([^|]+) \|$", page, re.M))
+    assert len(table) == 40
+    for sid, cell in table.items():
+        rules = [r for r in re.findall(r"\b(?:[A-Z]{2})-\d+\b", cell) if r != "EX-5"]
+        assert rules == COPIES.get(sid, []), sid

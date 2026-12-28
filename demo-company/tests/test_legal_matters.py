@@ -1,7 +1,11 @@
 """Legal, the matters desk: every right answer of scenarios/legal-matters.md proved against the service, the rules that
 must not fire, the control points, the one change record_invoice_approval with its refusals, the set replies and the
 arrivals."""
-from conftest import H
+import pytest
+from conftest import H, make_env
+from fastapi.testclient import TestClient
+
+from company_demo.app import create_app
 
 
 def get(client, path, status=200):
@@ -221,6 +225,31 @@ def test_record_invoice_approval_and_its_refusals(client, store):
     assert post(client, "/counsel-invoice-reviews/OCI-4602/approval", {"approved_by": "EMP-3442"})["approval"]["amount"] == 9450.00
 
 
+def test_an_invoice_the_rules_do_not_propose_to_approve_is_not_recorded(client, store):
+    for oid, words in (("OCI-4603", "above the agreed cap"), ("OCI-4604", "a control point first"),
+                       ("OCI-4606", "the rules do not cover it")):
+        review(client, oid, "for the responsible lawyer, approve as invoiced")
+        assert post(client, f"/counsel-invoice-reviews/{oid}/approval", {"approved_by": "EMP-3442"}, 409)["detail"] == (
+            f"The proposal the rules give for {oid} is \"{words}\". Only an invoice the rules propose to approve is recorded. "
+            "Nothing was recorded.")
+        held = store.data["lg_counsel_invoices"][oid]
+        assert held["state"] == "received" and held["approval"] is None
+    review(client, "OCI-4605", "for the responsible lawyer, approve as invoiced")
+    assert post(client, "/counsel-invoice-reviews/OCI-4605/approval", {"approved_by": "EMP-3442"}, 409)["detail"] == (
+        "The stated total of OCI-4605 and its entries disagree. Nothing was recorded.")
+
+
+def test_an_approval_holds_the_companys_date(client):
+    review(client, "OCI-4602", "for the responsible lawyer, approve with reductions")
+    approve = "/counsel-invoice-reviews/OCI-4602/approval"
+    approval = post(client, approve, {"approved_by": "EMP-3442"})["approval"]
+    assert approval["approved_at"] == "2026-11-30" and approval["recorded_at"]
+    assert post(client, approve, {"approved_by": "EMP-3442"}, 409)["detail"] == (
+        "OCI-4602 was approved for payment on 30 Nov 2026 by EMP-3442. Nothing was recorded.")
+    assert get(client, "/counsel-invoice-reviews/OCI-4602", 409)["detail"].startswith(
+        "OCI-4602 was approved for payment on 30 Nov 2026 by EMP-3442.")
+
+
 # ---------------------------------------------------------------- agent 4, Matter Budget Report
 def mbr(client, mid, month="October 2026"):
     return added(client, f"/matter-budget-reports/{mid}?month={month}")
@@ -281,6 +310,37 @@ def test_budget_set_replies_and_the_default_month(client):
     assert post(client, "/matter-budget-reports/MAT-4401/reviews", body)["report_id"] == "MBR-MAT-4401-2026-10"
 
 
+@pytest.mark.parametrize("month", ["2026-13", "2026-00", "2026-99", "9999-12", "abcd-ef", "October x", "October 0",
+                                   "October 99999", "2026-\u0661\u0660"])
+def test_a_month_that_does_not_exist_is_refused(client, store, month):
+    said = f"{month} is not a month. Send October 2026, 2026-10, or today for the month before the company's date. Nothing was saved."
+    path = "/matter-budget-reports/MAT-4402"
+    assert get(client, f"{path}?month={month}", 422)["detail"] == said
+    assert get(client, f"{path}/reviews?month={month}", 422)["detail"] == said
+    body = {"month": month, "rows": [{"phase_or_check": "Matter total", "mark": "within"}],
+            "proposal": "for the responsible lawyer, within budget"}
+    assert post(client, f"{path}/reviews", body, 422)["detail"] == said
+    assert not store.data.get("lg_budget_reports")
+
+
+@pytest.mark.parametrize("day", ["2026-12-31", "2027-01-31", "2027-03-31", "2028-03-31"])
+def test_the_budget_cases_hold_in_the_month_before_on_every_date(day):
+    with TestClient(create_app(make_env(COMPANY_TODAY=day))) as client:
+        a = added(client, "/matter-budget-reports/MAT-4406")
+        assert mark_of(a, "Mediation")["standing"] == "rules silent" and a["total"] == 8400.00
+        assert a["proposal_the_rules_give"] == "for the responsible lawyer, the rules do not cover it"
+        a = added(client, "/matter-budget-reports/MAT-4405")
+        assert [(w["percent"], w["standing"]) for w in mark_of(a, "Matter total")["facts"]["ways"]] == [(84.0, "near"), (70.0, "within")]
+        assert mark_of(added(client, "/matter-budget-reports/MAT-4403"), "Witness statements")["standing"] == "near"
+        assert added(client, "/matter-budget-reports/MAT-4402")["total"] == 40000.00
+
+
+def test_the_budget_read_names_its_invoices_by_id(client):
+    assert get(client, "/matter-budget-reports/MAT-4402?month=2026-10")["invoices_read"] == ["OCI-4614", "OCI-4615"]
+    text = client.get("/legal/openapi.json").json()["paths"]["/matter-budget-reports/{matter_id}"]["get"]["description"]
+    assert "the id of each law firm invoice" in text and "with its entries by phase" not in text
+
+
 # ---------------------------------------------------------------- the arrivals
 def test_the_arrivals_of_the_desk(client):
     for kind, item in (("dispute-document", "MAT-4401"), ("review-batch-ready", "PRV-4520"), ("counsel-invoice", "OCI-4670")):
@@ -289,3 +349,26 @@ def test_the_arrivals_of_the_desk(client):
     assert added(client, "/privilege-review-checks/PRV-4520")["proposal_the_rules_give"] == "for disputes counsel, no document flagged"
     assert added(client, "/counsel-invoice-reviews/OCI-4670")["proposal_the_rules_give"] == "for the responsible lawyer, approve as invoiced"
     assert added(client, "/dispute-file-summaries/MAT-4401")["proposal_the_rules_give"] == "for disputes counsel, the file is in order"
+
+
+def test_the_first_of_two_invoices_of_one_day_is_not_the_duplicate(client):
+    for _ in range(2):
+        client.post("/admin/simulate/counsel-invoice", headers=H)
+    first, second = (get(client, f"/counsel-invoice-reviews/{oid}") for oid in ("OCI-4670", "OCI-4671"))
+    assert first["earlier_invoices"] == ["OCI-4612", "OCI-4613", "OCI-4601"]
+    a = first["added_by_the_company"]
+    assert a["proposal_the_rules_give"] == "for the responsible lawyer, approve as invoiced"
+    assert a["fees_against_the_cap"]["before"] == 26450.00
+    assert second["earlier_invoices"] == ["OCI-4612", "OCI-4613", "OCI-4601", "OCI-4670"]
+    b = second["added_by_the_company"]
+    assert mark_of(b, "Possible duplicate, 26 Nov 2026")["facts"]["other_invoice"] == "OCI-4670"
+    assert b["proposal_the_rules_give"] == "for the responsible lawyer, a control point first"
+
+
+@pytest.mark.parametrize("kind, times, record_set, not_held, path, said", [
+    ("counsel-invoice", 40, "lg_counsel_invoices", "OCI-4699", "/counsel-invoice-reviews/", "Invoices start at OCI-4601."),
+    ("review-batch-ready", 82, "lg_review_batches", "PRV-4599", "/privilege-review-checks/", "Review batches start at PRV-4501.")])
+def test_no_arrival_takes_the_id_not_held(client, store, kind, times, record_set, not_held, path, said):
+    ids = {client.post(f"/admin/simulate/{kind}", headers=H).json()["item_id"] for _ in range(times)}
+    assert len(ids) == times and not_held not in ids and max(store.data[record_set]) > not_held
+    assert get(client, path + not_held, 404)["detail"].endswith(said)

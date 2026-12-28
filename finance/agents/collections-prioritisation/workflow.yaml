@@ -38,7 +38,8 @@ steps:
     # What this step needs: the day, the entity and the version of the saved draft, in the output of the gate as JSON,
     # and the name of the credit controller who approved. The company refuses with 409, and sends nothing, when no draft
     # with a letter is saved for the list, when the list's day is not today, when the first account has no stage due,
-    # and when a letter of the same stage to the same customer was already sent today; and with 422 a send with no name.
+    # when a letter of the same stage to the same customer was already sent today, and when the saved letter does not hold
+    # the customer's id; and with 422 a send with no name.
     needs_from_work: 'The output of the gate: list_date, entity_id and draft_version.'
     inputs:
       list_date: The day the system read, from the gate.

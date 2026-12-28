@@ -12,7 +12,7 @@ Table heading: `Draft absence pattern review. For the line managers and the HR o
 |---|---|---|
 | EMP-3031 | Exactly on the spells trigger; a note withheld | Ewan Stallard: AB-1 trigger reached, 3 spells starting in the 26 weeks (ABR-5901 2 Jul 2026, 1 working day; ABR-5902 14 Sep 2026 to 15 Sep 2026, 2 working days; ABR-5903 9 Nov 2026, 1 working day), at the spells trigger of 3. A personal data point row of its own |
 | EMP-3052 | Exactly on the days trigger, a public holiday not counted | Osric Penfold: AB-2 trigger reached, 8 working days (ABR-5904 5 Oct 2026 to 14 Oct 2026, 7 working days, Lantern Day, 12 Oct 2026 not counted; ABR-5905 3 Nov 2026, 1 working day), at the days trigger of 8; 2 spells, under the spells trigger of 3 |
-| EMP-3204 | A day of unauthorised absence | Jago Menhenick: AB-3 trigger reached, 1 working day of unauthorised absence (ABR-5906 17 Nov 2026) |
+| EMP-3204 | A day of unauthorised absence | Jago Menhenick: AB-3 trigger reached, 1 working day of unauthorised absence (ABR-5906 20 Oct 2026) |
 | EMP-3210 | An absence with no last day | Locryn Bray: AB-5 cannot tell, ABR-5910 sickness absence from 23 Nov 2026 with no last day recorded: its working days cannot be counted, so the days trigger cannot be told; 1 spell, under the spells trigger of 3 |
 | EMP-3203 | Just under every trigger (must not fire); a spell before the 26 weeks | Tegen Rowse: 2 spells and 7 working days in the 26 weeks (ABR-5908, ABR-5909); ABR-5907 (20 Apr 2026 to 24 Apr 2026) falls before them and is not counted. No row in the whole review; read alone, one none reached row |
 

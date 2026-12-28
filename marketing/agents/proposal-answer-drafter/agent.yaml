@@ -31,8 +31,9 @@ platform:
 # and the standing of each: current, stale or withdrawn. The rules read gives
 # the proposal answer rules. The save keeps the answers, the questions listed
 # as unanswered and a note as a draft, with a check worked out in code; it is
-# refused for a question the request does not hold, a question answered twice
-# or a record that is not held.
+# refused for a question the request does not hold, a question answered
+# twice, a question both answered and listed as unanswered or a record that
+# is not held.
 needs:
   - id: marketing-system
     kind: api

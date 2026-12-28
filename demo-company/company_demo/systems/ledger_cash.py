@@ -11,7 +11,7 @@ borrows cash.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, Query
 from pydantic import Field, field_validator
@@ -19,7 +19,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, reg
 from ..seed_ledger_cash import FC_RULES, monday_of
 from ..seed_registry import named
-from .ledger_shared import amt, c, clean_proposal, long_date, money_c, plural, read_date
+from .ledger_shared import Author, NeededText, amt, c, clean_proposal, long_date, money_c, once, plural, read_date
 
 MARK = Literal["at or above minimum", "below minimum", "left out", "cannot tell", "worked out"]
 READY = "for the treasury analyst, ready to share"
@@ -33,9 +33,9 @@ OUT_KINDS = ("vendor invoice", "payroll", "tax", "rent", "loan")
 
 
 class ForecastRow(ForgivingModel):
-    week_or_item: str = Field(..., min_length=1, description="The week (Week 1, 30 Nov 2026 to 6 Dec 2026), the item left out "
+    week_or_item: NeededText = Field(..., min_length=1, description="The week (Week 1, 30 Nov 2026 to 6 Dec 2026), the item left out "
                                                              "or not placed, or 'Assumptions'. Never a hyphen.")
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with the balances, items and dates as the system gave them."))
     rule: str = Field("-", description="The cash forecast rules, FC-1 to FC-7. A hyphen when there is none.")
     mark: MARK = Field(..., description="One of: at or above minimum, below minimum, left out, cannot tell, worked out.")
@@ -47,13 +47,13 @@ class ForecastRow(ForgivingModel):
 
 
 class CashForecast(ForgivingModel):
-    rows: list[ForecastRow] = Field(..., min_length=1, description="One row per week, then each item left out or not placed, "
+    rows: Annotated[list[ForecastRow], once("week_or_item", r"\bweek [0-9]+|CFI-[0-9]+")] = Field(..., min_length=1, description="One row per week, then each item left out or not placed, "
                                                                    "then the assumptions.")
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the treasury analyst, items with no date first; weeks below the minimum first; ready "
         "to share (each after 'for the treasury analyst, '). Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the treasury analyst. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -213,8 +213,8 @@ def register(app, ctx: Ctx) -> None:
          "minimum, left out, cannot tell, worked out), then the proposal (for the treasury analyst, ready to share; weeks "
          "below the minimum first; items with no date first) and an optional summary. This is a draft, kept on the input "
          "with who wrote it, a time and a version number, earlier versions kept. It pays, moves and borrows nothing. "
-         "Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above or no row is "
-         "sent; 404 for a Monday with no input.")
+         "Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, no row is "
+         "sent, two rows are about the same thing, or a needed text is blank; 404 for a Monday with no input.")
     def save_cash_forecast(body: CashForecast, week_starting: str | None = week_q):
         f, _ = forecast_or_404(week_starting)
         v = st.add_draft(f, DRAFTS, {"forecast_id": f["id"], "rows": [r.model_dump() for r in body.rows],

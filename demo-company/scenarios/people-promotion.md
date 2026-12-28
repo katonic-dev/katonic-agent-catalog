@@ -2,7 +2,7 @@
 
 Operations of this part: `get_promotion_case` (parameter `nomination_id`), `list_promotion_cases`, `save_promotion_case`.
 
-The read gives the nomination (proposed grade and title, who nominated and when, any time in grade it states), the employee from the register, the grade history, the yearly performance ratings (the two years before the company's year), the mandatory training records of the training part, and the count of formal warnings held; a warning's detail and a note are never in the read. Under `added_by_the_company` the case sentence and one row per criterion PM-1 to PM-6, then a personal data point row for a withheld note, and the proposal. Exactly 18 whole months in grade meets PM-2; the mandatory training is read as at the day of the nomination, with the completions recorded by then. The rules PM-1 to PM-6 are served in the read and restated by HB-16.
+The read gives the nomination (proposed grade and title, who nominated and when, any time in grade it states), the employee from the register, the grade history, the yearly performance ratings (the two years before the year of the nomination), the mandatory training records of the training part, and the count of formal warnings held; a warning's detail and a note are never in the read. Under `added_by_the_company` the case sentence and one row per criterion PM-1 to PM-6, then a personal data point row for a withheld note, and the proposal. Exactly 18 whole months in grade meets PM-2; the mandatory training is read as at the day of the nomination, with the completions recorded by then. The rules PM-1 to PM-6 are served in the read and restated by HB-16.
 
 #### Promotion Case Preparation
 

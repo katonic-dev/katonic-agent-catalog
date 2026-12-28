@@ -417,3 +417,9 @@ def test_the_marketing_system_holds_ninety_four_operations(client):
         "save_messaging_pack", "save_paid_media_review", "save_proposal_draft", "save_research_report",
         "save_search_content_plan", "save_visibility_report"]
     assert not [n for n, op in ops.items() if op["x-effect"] == "change"]
+
+
+def test_a_target_account_with_no_owner_has_none(client, store):
+    store.data["sl_accounts"]["ACC-1266"]["owner_id"] = None
+    rows = {a["account_id"]: a["account_owner"] for a in get(client, "/target-accounts")["items"]}
+    assert rows.pop("ACC-1266") is None and all("(EMP-" in owner for owner in rows.values())

@@ -1,5 +1,7 @@
 """People, reference checks: every right answer of Reference Check Summary on scenarios/people-references.md proved
 against the service, the rules that must not fire, what never leaves the system and the drafts."""
+from datetime import date
+
 from conftest import H
 
 
@@ -66,3 +68,16 @@ def test_a_draft_is_saved_with_a_version(client):
     assert get(client, "/reference-checks/RFC-5401/summaries")["count"] == 2
     post(client, "/reference-checks/RFC-5401/summaries", {**body, "proposal": "hire"}, 422)
     post(client, "/reference-checks/RFC-5499/summaries", body, 404)
+
+
+def on(client, day):
+    """The company put back as it is on another date."""
+    client.app.state.ctx.store.settings.company_today = date.fromisoformat(day)
+    assert client.post("/admin/reset", headers=H).status_code == 200
+    return client
+
+
+def test_an_offer_made_on_29_feb_reads_36_months_from_28_feb(client):
+    for day, cid in [("2028-03-06", "RFC-5404"), ("2028-03-10", "RFC-5401"), ("2028-03-12", "RFC-5402"), ("2028-03-14", "RFC-5403")]:
+        out = get(on(client, day), f"/reference-checks/{cid}/summary")
+        assert "28 Feb 2025" in out["added_by_the_company"]["rule_measures"][2]["sentence"], cid

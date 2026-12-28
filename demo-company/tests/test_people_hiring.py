@@ -4,6 +4,7 @@ and the send of an offer letter."""
 import pytest
 import copy
 import json
+from datetime import date
 from pathlib import Path
 
 from conftest import H
@@ -328,3 +329,70 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     page = (ROOT / "scenarios" / "people.md").read_text(encoding="utf-8")
     ids = set(re.findall(r"\b(?:REQ-51\d{2}|CAN-52\d{2}|OFR-53\d{2})\b", area))
     assert ids and not sorted(i for i in ids if i not in page)
+
+
+def on(client, day):
+    """The company put back as it is on another date."""
+    client.app.state.ctx.store.settings.company_today = date.fromisoformat(day)
+    assert client.post("/admin/reset", headers=H).status_code == 200
+    return client
+
+
+def test_an_offer_that_starts_on_a_day_that_is_not_worked_says_so(client, store):
+    offer = store.data["pp_offers"]["OFR-5301"]
+    offer["start_date"] = "2027-01-02"  # after the earliest start, 29 Dec 2026, and the sixth day of the week
+    _, m, _ = read(client, "/offers/OFR-5301/check")
+    row = m["OF-4 start date"]
+    assert row["standing"] == "not met"
+    assert row["sentence"].endswith("and 2 Jan 2027 is on or after it but is not a working day.")
+
+
+def test_the_offers_start_on_a_working_day_on_every_date(client):
+    for day in ("2026-12-25", "2027-01-02", "2027-01-31", "2027-02-28", "2028-02-13", "2028-12-31"):
+        c = on(client, day)
+        for _ in range(3):
+            assert c.post("/admin/simulate/offer-drafted", headers=H).status_code == 200
+        for oid in ("OFR-5301", "OFR-5302", "OFR-5303", "OFR-5305", "OFR-5370", "OFR-5371", "OFR-5372"):
+            _, m, _ = read(c, f"/offers/{oid}/check")
+            assert m["OF-4 start date"]["standing"] == "met", (day, oid, m["OF-4 start date"]["sentence"])
+        _, m, _ = read(c, "/offers/OFR-5304/check")
+        assert m["OF-4 start date"]["standing"] == "disagree", day
+
+
+def offer_check(client, oid):
+    post(client, f"/offers/{oid}/checks", {
+        "rows": [{"rule": "OF-1 requisition", "what_the_offer_shows": "As the system gives it.", "source": "the offer", "mark": "met"}],
+        "letter": "A covering note.", "proposal": "for the HR business partner to approve, the offer agrees with the rules"})
+
+
+@pytest.mark.parametrize("name", ["\u200b", "\u3164", " \u200b\u2060 ", "\ufe0f", "\u034f", "\u180b", "\u17b4", "\U000e0100", "-", "."])
+def test_a_letter_is_not_sent_by_a_name_that_shows_nothing(client, store, name):
+    offer_check(client, "OFR-5301")
+    said = post(client, "/offers/send-letter", {"offer_id": "OFR-5301", "sent_by": name}, 422)
+    assert "a name is needed: the HR business partner who approved the offer. Nothing was sent." in json.dumps(said)
+    assert store.data["pp_offers"]["OFR-5301"]["state"] == "ready to send"
+
+
+def test_each_candidate_holds_one_drafted_offer(client, store):
+    made = [client.post("/admin/simulate/offer-drafted", headers=H).json()["item_id"] for _ in range(3)]
+    assert sorted(store.data["pp_offers"][i]["candidate_id"] for i in made) == ["CAN-5214", "CAN-5215", "CAN-5216"]
+    refused = client.post("/admin/simulate/offer-drafted", headers=H)
+    assert refused.status_code == 409 and refused.json()["detail"].endswith("No offer was drafted.")
+    assert "OFR-5373" not in store.data["pp_offers"]
+
+
+def test_a_second_offer_to_a_candidate_for_the_same_requisition_is_not_sent(client, store):
+    offers = store.data["pp_offers"]
+    offers["OFR-5390"] = {**copy.deepcopy(offers["OFR-5301"]), "id": "OFR-5390"}
+    for oid in ("OFR-5301", "OFR-5390"):
+        offer_check(client, oid)
+    post(client, "/offers/send-letter", {"offer_id": "OFR-5301", "sent_by": "Dorian Elsdon"})
+    said = post(client, "/offers/send-letter", {"offer_id": "OFR-5390", "sent_by": "Dorian Elsdon"}, 409)
+    assert "OFR-5301" in said["detail"] and said["detail"].endswith("is awaiting response. Nothing was sent.")
+    assert offers["OFR-5390"]["state"] == "ready to send"
+
+
+def test_a_starters_right_to_work_is_the_same_on_the_application_and_the_onboarding(client):
+    screening = get(client, "/candidates/CAN-5221/screening")
+    assert screening["application"]["right_to_work_category"] == "work permit, expiry date held"
+    assert '"work permit, expiry date held"' in json.dumps(get(client, "/onboarding/ONB-5402/readiness")).replace('\\"', '"')

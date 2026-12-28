@@ -14,7 +14,7 @@ nothing says whose a receipt is. Only the last four digits of an account are giv
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
@@ -24,7 +24,8 @@ from ..seed_common import working_days_after
 from ..seed_ledger_bank import (BANK_ACCOUNTS, CLEAR_DAYS, clearing_line, last_day_to_clear, matches_of_line, open_items_at,
                                 person_matches_up_to, signed, statement_id, unmatched_lines_on, worked_out_closing)
 from ..seed_registry import named
-from .ledger_shared import amt, c, clean_proposal, ending, long_date, long_time, measure, money, money_c, plural, read_date
+from .ledger_shared import (Author, NeededText, amt, c, clean_proposal, ending, long_date, long_time, measure, money, money_c,
+                            once, plural, read_date)
 
 MARK = Literal["candidate", "entry needed", "unknown receipt", "within days", "overdue", "one side only", "amounts differ",
                "zero", "unexplained", "disagree", "rules silent"]
@@ -42,10 +43,10 @@ AUTO_WITHIN_WORKING_DAYS = 5
 
 
 class ReconRow(ForgivingModel):
-    item: str = Field(..., min_length=1, description=(
+    item: NeededText = Field(..., min_length=1, description=(
         "The bank line, ledger item, transfer, match or balance the row is about (BSL-8202, CHQ-004402, JE-8121, the "
         "closing balance, the unexplained difference). Never a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with amounts, dates and working days as the system gave them, an amount as "
         "'a payment of' or 'a receipt of' and never with a minus sign. Where nothing was found, say so in plain words."))
     rule: str = Field("-", description="The bank rule, BR-1 to BR-9. A hyphen when there is none.")
@@ -60,8 +61,8 @@ class ReconRow(ForgivingModel):
 
 class ReconReview(ForgivingModel):
     statement_date: str = Field("", description="The statement date, 2026-11-27 or 27 Nov 2026. Empty, today or a hyphen is "
-                                                "the company date.")
-    rows: list[ReconRow] = Field(..., min_length=1, description=(
+                                                "the latest statement held before the company date.")
+    rows: Annotated[list[ReconRow], once("item")] = Field(..., min_length=1, description=(
         "Each unmatched bank line in statement order, then each unmatched ledger item by date, then each transfer's other "
         "side, then each match by a person that holds a difference; the last row is the unexplained difference."))
     proposal: PROPOSAL = Field(..., description=(
@@ -70,7 +71,7 @@ class ReconReview(ForgivingModel):
         "difference to find; for the treasury accountant, items to clear; for the treasury accountant, reconciled. Send the "
         "words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the treasury accountant. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -335,7 +336,7 @@ def register(app, ctx: Ctx) -> None:
         items = sorted((s for s in d().get("gl_statements", {}).values() if s["account"] == acct["id"]),
                        key=lambda s: s["date"])
         return {"count": len(items), "account": acct_view(acct),
-                "items": [{**{k: v for k, v in s.items() if k != "ledger_balance_end_of_day"},
+                "items": [{**{k: v for k, v in s.items() if k not in ("ledger_balance_end_of_day", "review_drafts")},
                            "date_written_out": long_date(s["date"])} for s in items],
                 "sentence": f"{plural(len(items), 'statement')} held for {acct['id']}."}
 
@@ -358,10 +359,10 @@ def register(app, ctx: Ctx) -> None:
          "last the unexplained difference (closing less ledger less unmatched lines plus unmatched items), with its side, "
          "zero only at exactly USD 0.00. Working days leave out Saturdays, Sundays and the holidays of Meridia. Then "
          "matched_count (lines the system matched, which take no row) and proposal_the_rules_give. The date is 2026-11-27 or "
-         "27 Nov 2026; empty, today or a hyphen is the company date, and the answer names the date read. A date with no "
+         "27 Nov 2026; empty, today or a hyphen is the latest statement held before the company date, and the answer names the date read. A date with no "
          "statement answers 404 with the sentence that none is held; an account not held answers 404. It changes nothing.")
     def get_bank_reconciliation(account_id: str = acct_p,
-                                statement_date: str | None = Query(None, description="The statement date, 2026-11-27 or 27 Nov 2026. Empty, today or a hyphen is the company date.")):
+                                statement_date: str | None = Query(None, description="The statement date, 2026-11-27 or 27 Nov 2026. Empty, today or a hyphen is the latest statement held before the company date.")):
         acct = account_or_404(account_id)
         s, day, read = statement_or_404(acct, statement_date)
         r = reconcile(d(), acct["id"], day, today())
@@ -412,14 +413,14 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "post", "/bank-accounts/{account_id}/reviews", "save_bank_reconciliation_review",
          "Save a bank reconciliation review for the treasury accountant (draft)",
          "Save the review of one bank account on one statement date: the statement date (empty, today or a hyphen is the "
-         "company date), the rows (item, what the records show with each amount as a payment of or a receipt of, the rule, "
+         "latest statement held before the company date), the rows (item, what the records show with each amount as a payment of or a receipt of, the rule, "
          "and a mark: candidate, entry needed, unknown receipt, within days, overdue, one side only, amounts differ, zero, "
          "unexplained, disagree, rules silent), the proposal (for the treasury accountant, reconciled; items to clear; an "
          "unexplained difference to find; a control point first; the records disagree; the rules do not cover it, each "
          "after 'for the treasury accountant, ') and an optional summary. This is a draft, kept on that day's statement with "
          "who wrote it, a time and a version number, earlier versions kept. It matches nothing, enters nothing and posts "
-         "nothing. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above or no row "
-         "is sent; 404 when the account or the statement is not held.")
+         "nothing. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, no row is "
+         "sent, two rows bear the same name, or a needed text is blank; 404 when the account or the statement is not held.")
     def save_bank_reconciliation_review(body: ReconReview, account_id: str = acct_p):
         acct = account_or_404(account_id)
         s, day, read = statement_or_404(acct, body.statement_date)

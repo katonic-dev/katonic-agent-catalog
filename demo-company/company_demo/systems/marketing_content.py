@@ -14,8 +14,8 @@ from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, reg
 from ..seed_marketing_content import WORD_RANGES
-from .marketing_shared import (NOTHING_SENT, claim_line, claim_standing, days_between, flat, found, long_date,
-                               looked_for, named, normal, one, plural, product_label, text_check, upper)
+from .marketing_shared import (NOTHING_SENT, Author, NeededText, claim_line, claim_standing, days_between, flat, found,
+                               long_date, looked_for, named, normal, one, plural, product_label, text_check, upper)
 
 REPEAT_DAYS = 30
 
@@ -108,9 +108,9 @@ def brief_read(d: dict, b: dict, today: str) -> dict:
 
 
 class DraftBody(ForgivingModel):
-    text: str = Field(..., min_length=1, description="The whole text of the piece as written.")
+    text: NeededText = Field(..., min_length=1, description="The whole text of the piece as written.")
     title: str = Field("", description="The piece's title. May be empty.")
-    drafted_by: str = Field("agent", description="Who or what wrote the draft.")
+    drafted_by: Author = Field("agent", description="Who or what wrote the draft.")
 
 
 def register(app, ctx: Ctx) -> None:
@@ -238,7 +238,8 @@ def register(app, ctx: Ctx) -> None:
          "against the brief's range (CNR-2) and each customer the text names with its reference (CNR-6). A draft with "
          "points to correct is saved with them. This is a draft, kept with who wrote it, a time and a version number; "
          "nothing is published, posted, scheduled or sent. Refused with 409, and nothing saved, for a brief on a product "
-         "that is not promoted (CNR-3); 404 for a brief not held.")
+         "that is not promoted (CNR-3); 422 for a figure of more than 15 digits before the decimal point; 404 for a brief "
+         "not held.")
     def save_content_draft(body: DraftBody, brief_id: str = Path(..., description="The brief's id, for example "
                                                                                    "CBF-7801.")):
         b = one(d(), "mk_content_briefs", "content brief", brief_id)

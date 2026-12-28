@@ -14,8 +14,9 @@ from fastapi import HTTPException, Path
 from pydantic import Field, create_model, field_validator
 
 from ..common import Ctx, ForgivingModel, not_found, reg
-from .procurement_shared import (amt, any_word, c, cents_of, clean_proposal, days_between, dec, first_that_applies, flat,
-                                 join, long_date, long_time, measure, money, money_c, pct_c, pct_words, plural,
+from .payables_shared import Author, blank_or_hyphen
+from .procurement_shared import (NeededText, amt, any_word, c, cents_of, clean_proposal, days_between, dec,
+                                 first_that_applies, flat, join, long_date, long_time, measure, money, money_c, pct_c, pct_words, plural,
                                  standings_sentence, upper)
 
 LIMIT_SENTENCE = ("Every percentage is worked out in exact decimals and given to one decimal, rounded half up, so a value "
@@ -65,8 +66,8 @@ def row_model(name: str, name_field: str, name_help: str, marks: tuple, proposal
     row = create_model(
         f"{name}Row", __base__=ForgivingModel,
         __validators__={"mark_as_written": field_validator("mark", mode="before")(classmethod(mark_clean))},
-        **{name_field: (str, Field(..., min_length=1, description=name_help + " Never a hyphen.")),
-           "what_the_records_show": (str, Field(..., min_length=1, description=(
+        **{name_field: (NeededText, Field(..., min_length=1, description=name_help + " Never a hyphen or a blank.")),
+           "what_the_records_show": (NeededText, Field(..., min_length=1, description=(
                "What the records show, in one line, with the figures and dates as the system gave them."))),
            "rule": (str, Field("-", description="The rule the row is about. A hyphen when there is none.")),
            "mark": (mark_type, Field(..., description="One of: " + ", ".join(marks) + "."))})
@@ -74,7 +75,7 @@ def row_model(name: str, name_field: str, name_help: str, marks: tuple, proposal
               "proposal": (proposal_type, Field(..., description=(
                   "One of: " + "; ".join(proposals) + ". Send the words without the word Proposal in front."))),
               "summary": (str, Field("", description="The few lines of summary. May be left empty.")),
-              "drafted_by": (str, Field("agent", description="Who wrote the draft. Free text."))}
+              "drafted_by": (Author, Field("agent", description="Who wrote the draft. Free text; a blank is kept as agent."))}
     fields.update(extra or {})
     return create_model(
         name, __base__=ForgivingModel,
@@ -90,7 +91,8 @@ def case_operations(app, ctx: Ctx, *, base: str, param: str, example: str, what:
     """Register the read, the list of drafts and the save of one kind of case.
 
     find(d, ident, today) gives the record or raises (404 not held, 409 a set reply); check(d, rec, today) gives
-    {"rows", "proposal", ...extras}; holder(d, rec) gives the dict the drafts are kept on (default the record itself);
+    {"rows", "proposal", ...extras}; holder(d, rec, save) gives the dict the drafts are kept on (default the record
+    itself), made only for a save;
     context(d, rec) adds what the read shows beside the record."""
     st = ctx.store
     get_op, list_op, save_op = ops
@@ -101,8 +103,8 @@ def case_operations(app, ctx: Ctx, *, base: str, param: str, example: str, what:
     def today():
         return st.settings.company_today.isoformat()
 
-    def keep(rec):
-        return holder(st.data, rec) if holder else rec
+    def keep(rec, save=False):
+        return holder(st.data, rec, save) if holder else rec
 
     @reg(app, "get", f"{base}/{{{param}}}/{read_path}", get_op, f"Get a {what} with every rule worked out",
          read_help + " " + LIMIT_SENTENCE + f" A {what} not held answers 404 with the id written out. It changes nothing.")
@@ -135,14 +137,14 @@ def case_operations(app, ctx: Ctx, *, base: str, param: str, example: str, what:
     @reg(app, "post", f"{base}/{{{param}}}/{drafts_path}", save_op, f"Save a draft for the {what} (draft)",
          save_help + " This is a draft, kept with who wrote it, a time and a version number, earlier versions kept. It "
          "changes nothing else. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words "
-         f"above or no row is sent; 404 for a {what} not held.")
+         f"above, no row is sent or a row's name or its words are blank; 404 for a {what} not held.")
     def save_case(body: body_model, ident: str = path_param):  # type: ignore[valid-type]
         rec = find(st.data, ident, today())
         if save_check:
             save_check(st.data, rec, body, today())
         payload = body.model_dump()
         drafted_by = payload.pop("drafted_by")
-        v = st.add_draft(keep(rec), field, {param: rec["id"], **payload}, drafted_by)
+        v = st.add_draft(keep(rec, save=True), field, {param: rec["id"], **payload}, drafted_by)
         return {"applied": True, "kind": "draft", param: rec["id"], "draft": v,
                 "message": f"Version {v['version']} is saved as a draft on {rec['id']}. Nothing else was changed."}
 
@@ -152,8 +154,10 @@ def case_operations(app, ctx: Ctx, *, base: str, param: str, example: str, what:
 
 def holder_in(set_name: str):
     """Drafts of a case the system works out (a list, a forecast) are kept in a record set of their own, made by the first save."""
-    def keep(d, rec):
-        return d.setdefault(set_name, {}).setdefault(rec["id"], {"id": rec["id"]})
+    def keep(d, rec, save):
+        if save:
+            return d.setdefault(set_name, {}).setdefault(rec["id"], {"id": rec["id"]})
+        return d.get(set_name, {}).get(rec["id"], {})
     return keep
 
 
@@ -173,4 +177,4 @@ def conflict(message: str):
 __all__ = ["LIMIT_SENTENCE", "NOT_A_DECISION", "found", "looked_for", "proposal_of", "received_only", "pct", "row_model",
            "case_operations", "holder_in", "one", "conflict", "amt", "any_word", "c", "cents_of", "days_between", "dec",
            "flat", "join", "long_date", "long_time", "measure", "money", "money_c", "pct_c", "pct_words", "plural",
-           "standings_sentence", "upper"]
+           "standings_sentence", "upper", "NeededText", "Author", "blank_or_hyphen"]

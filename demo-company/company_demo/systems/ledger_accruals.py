@@ -11,7 +11,7 @@ draft. Nothing here books an accrual or posts a journal.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, Query
 from pydantic import Field, field_validator
@@ -20,7 +20,8 @@ from ..common import Ctx, ForgivingModel, reg
 from ..seed_ledger_accruals import AC_RULES
 from ..seed_ledger_intercompany import month_back
 from ..seed_registry import named
-from .ledger_shared import amt, c, clean_proposal, long_date, measure, money_c, month_label, plural, read_month
+from .ledger_shared import (Author, NeededText, amt, c, clean_proposal, long_date, measure, money_c, month_label, once, plural,
+                            read_month)
 
 MARK = Literal["to accrue", "nothing to accrue", "no support", "over the order", "cannot tell", "worked out"]
 READY = "for the management accountant, ready to book"
@@ -35,10 +36,10 @@ DRAFTS = "review_drafts"
 
 
 class AccrualRow(ForgivingModel):
-    order_line: str = Field(..., min_length=1, description=(
+    order_line: NeededText = Field(..., min_length=1, description=(
         "The worksheet line with its order and item (ACL-6101, PO-7801 line 1, steel bar lengths), or for the last row "
         "'Accruals to book'. Never a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with the quantities, dates and amounts as the system gave them."))
     rule: str = Field("-", description="The accrual rules, AC-1 to AC-6, separated by semicolons. A hyphen when there is none.")
     mark: MARK = Field(..., description="One of: to accrue, nothing to accrue, no support, over the order, cannot tell, "
@@ -51,14 +52,14 @@ class AccrualRow(ForgivingModel):
 
 
 class AccrualReview(ForgivingModel):
-    rows: list[AccrualRow] = Field(..., min_length=1, description="One row per worksheet line in its order; the last row "
+    rows: Annotated[list[AccrualRow], once("order_line", r"ACL-[0-9]+")] = Field(..., min_length=1, description="One row per worksheet line in its order; the last row "
                                                                   "is the accruals to book.")
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the management accountant, lines that cannot be told first; lines with no support "
         "first; receipts over the order first; ready to book (each after 'for the management accountant, '). Send the "
         "words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the management accountant. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -240,7 +241,8 @@ def register(app, ctx: Ctx) -> None:
          "no support first; receipts over the order first; lines that cannot be told first) and an optional summary. This "
          "is a draft, kept on the worksheet with who wrote it, a time and a version number, earlier versions kept. It "
          "books nothing and posts nothing. Refused with 422, and nothing saved, when a mark or the proposal is not one of "
-         "the words above or no row is sent; 404 for a month with no worksheet.")
+         "the words above, no row is "
+         "sent, two rows are about the same thing, or a needed text is blank; 404 for a month with no worksheet.")
     def save_accrual_review(body: AccrualReview, month: str | None = month_q):
         w, _ = worksheet_or_404(month)
         v = st.add_draft(w, DRAFTS, {"worksheet_id": w["id"], "rows": [r.model_dump() for r in body.rows],

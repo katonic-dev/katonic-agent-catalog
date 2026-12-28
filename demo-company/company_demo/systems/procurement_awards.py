@@ -21,7 +21,8 @@ from ..seed_registry import cost_centre_of, named, vendor_of
 from .procurement_checks_shared import (AUTHOR, NOTE, SUMMARY, cents, helpers, mark_validator, proposal_validator, qty,
                                         result, sentences_of, vendor_name)
 from .procurement_contracts import read_review_month, review_line
-from .procurement_shared import (amt, c, days_between, dec, flat, found, join, long_date, long_time, looked_for, measure,
+from .procurement_shared import (Author, NeededText,
+                                 amt, c, days_between, dec, flat, found, join, long_date, long_time, looked_for, measure,
                                  money, money_c, plural, received_only, standings_sentence, two, upper)
 from .procurement_suppliers import month_words
 
@@ -40,8 +41,8 @@ APPROVAL_ROWS = ("AL-3", "AL-4", "AL-5", "AL-6", "AL-8")   # AW-7, the rows that
 
 # ------------------------------------------------------------------ request body
 class AwardRow(ForgivingModel):
-    bidder: str = Field(..., min_length=1, description="The bidder the row is about, or the control point. Never a hyphen.")
-    score_and_due_diligence: str = Field(..., min_length=1, description="The weighted score, the rank and the checks, as the system gave them.")
+    bidder: NeededText = Field(..., min_length=1, description="The bidder the row is about, or the control point. Never a hyphen.")
+    score_and_due_diligence: NeededText = Field(..., min_length=1, description="The weighted score, the rank and the checks, as the system gave them.")
     rule: str = Field("-", description="The rule, AW-1 to AW-7.")
     mark: AWD_MARK = Field(..., description="One of: recommended, ranked, failed check, cannot tell, control point.")
     check_mark = mark_validator(AWD_MARK.__args__)
@@ -53,7 +54,7 @@ class AwardPaper(ForgivingModel):
         "The first that applies: for the approver, the records cannot tell; a control point first; award to the "
         "next-ranked bidder that passed; award to the highest-ranked bidder."))
     summary: str = SUMMARY
-    drafted_by: str = AUTHOR
+    drafted_by: Author = AUTHOR
     check_proposal = proposal_validator(AWD_PROPOSAL.__args__)
 
 
@@ -187,7 +188,8 @@ def register(app, ctx: Ctx) -> None:
          "to the next-ranked bidder that passed; award to the highest-ranked bidder) and an optional summary. This is a "
          "draft, kept on the evaluation with who wrote it, a time and a version number, earlier versions kept. It awards "
          "nothing and writes to no bidder. Refused with 422, and nothing saved, when a mark or the proposal is not one of "
-         "the words above or no row is sent; 404 for an evaluation not held.")
+         "the words above, no row is sent, or a "
+         "text a row needs is blank; 404 for an evaluation not held.")
     def save_award_paper(body: AwardPaper, evaluation_id: str = tev_p):
         ev = held("pc_tender_evaluations", "tender evaluation", evaluation_id)
         ver = st.add_draft(ev, "paper_drafts", {"evaluation_id": ev["id"], "rows": [x.model_dump() for x in body.rows],

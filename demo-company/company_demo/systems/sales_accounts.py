@@ -10,6 +10,7 @@ or arranges a reference.
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 
 from fastapi import HTTPException
@@ -19,7 +20,7 @@ from ..seed_registry import named
 from ..seed_sales_accounts import (CASES_FOR_REVIEW, LARGE_DEAL, LATE_REASON_DAYS, NO_ACTIVITY_DAYS, ORDERS_MONTHS, RATE,
                                    RATE_LARGE, USE_WINDOW, USES_ALLOWED)
 from ..seed_sales_deals import APPROVERS, NO_APPROVAL
-from .sales_deals import figures, role_named
+from .sales_deals import figures, role_named, say_ways, ways_of
 from .sales_leads import NAMES, cap
 from .sales_shared import (c, case_operations, days_between, dec, holder_in, join, long_date, measure, money,
                            money_c, one, plural, proposal_of)
@@ -159,6 +160,17 @@ def account_plan(d: dict, acc: dict, today: str) -> dict:
 
 
 # ================================================================== agent 2: discount approval check
+def quote_for_discount(d: dict, ident, today: str) -> dict:
+    """The quote, or a 409 where the ways of its discount (the document sent, a line at no charge) need different approvers."""
+    q = one(d, "sl_quotes", "quote", ident)
+    figs = {k: figures(d, lines, q["dated"]) for k, lines in ways_of(q)[0].items()}
+    if len({f["approval_level"] for f in figs.values()}) > 1:
+        ways = say_ways({k: f"{f['discount_percent']:.1f}%, {role_named(d, f['approval_level'])}" for k, f in figs.items()})
+        raise HTTPException(409, f"{q['id']} has two discounts that differ on the approval: {ways}. The quote check gives "
+                                 "both in full, and the quote is settled there first. Nothing was read or saved.")
+    return q
+
+
 def discount_approval(d: dict, q: dict, today: str) -> dict:
     rows = []
     f = figures(d, q["lines"], q["dated"])
@@ -191,10 +203,14 @@ def discount_approval(d: dict, q: dict, today: str) -> dict:
             clash.append(f"{named(d, named_id)} is named to approve and owns {opp_['id']}")
     if clash:
         rows.append(measure("Independence", "DQ-4", "control point", "; ".join(clash) + f". {NAMES}", "the quote and the opportunity"))
-    elif level:
+    elif level and named_id:
         rows.append(measure("Independence", "DQ-4", "met",
-                            f"The approver named is not the preparer {named(d, q['prepared_by'])} or the owner "
-                            f"{named(d, opp_.get('owner_id'))}.", "the quote and the opportunity"))
+                            f"The approver named is not the preparer {named(d, q['prepared_by'])}"
+                            + (f" or the owner {named(d, opp_['owner_id'])}." if opp_.get("owner_id") else
+                               "; the quote belongs to no opportunity."), "the quote and the opportunity"))
+    elif level:
+        rows.append(measure("Independence", "DQ-4", "does not apply", "The quote names no approver, so no approver is measured.",
+                            "the quote"))
     else:
         rows.append(measure("Independence", "DQ-4", "does not apply", "No approval is needed, so no approver is measured.",
                             "the quote"))
@@ -297,7 +313,7 @@ def month_of(text, today: str) -> str:
     if body in ("LAST-MONTH", "LAST", "-", ""):
         prev = date(t.year, t.month, 1) - timedelta(days=1)
         return f"{prev.year}-{prev.month:02d}"
-    if len(body) != 7 or body[4] != "-" or not (body[:4] + body[5:]).isdigit() or not 1 <= int(body[5:]) <= 12:
+    if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", body) or not 1 <= int(body[:4]) <= 9998:
         raise HTTPException(404, f"No month {raw}. A review names a month as the year, a hyphen and the month's two "
                                  "digits, for example 2026-03. Nothing was read or saved.")
     return body
@@ -486,7 +502,7 @@ def register(app, ctx: Ctx) -> None:
 
     case_operations(
         app, ctx, base="/quotes", param="quote_id", example="QUO-1841", what="quote's discount approval",
-        find=lambda data, ident, t: one(data, "sl_quotes", "quote", ident), check=discount_approval,
+        find=quote_for_discount, check=discount_approval,
         drafts=("discount_drafts", "discount_approval_checks"), name="DiscountApprovalCheck", name_field="check",
         name_help="The check the row is about: Discount, Approver named, Independence, Rebate.",
         marks=DQ_MARKS, proposals=DQ_PROPOSALS,
@@ -497,7 +513,9 @@ def register(app, ctx: Ctx) -> None:
                   "discount (DQ-1, DQ-2: up to and including 5.0% no approval, to 10.0% the deal desk manager, to 20.0% the "
                   "sales director, above the managing director), the approver named (DQ-3), the independence (DQ-4, an "
                   "approver who prepared the quote or owns the deal is a control point) and any rebate (DQ-5, rules "
-                  "silent); then proposal_the_rules_give.",
+                  "silent); then proposal_the_rules_give. A quote whose document sent, or whose line at no charge, gives a "
+                  "second discount that needs another approver is refused with 409 and a sentence that gives both: "
+                  "get_quote_check reads it.",
         save_help="Save the discount approval check of one quote for the deal desk manager: one row for each measure the "
                   "read gives, then the proposal. It asks no one to approve and approves nothing.",
         decider="The deal desk manager decides, and the approver the matrix names approves the discount.")

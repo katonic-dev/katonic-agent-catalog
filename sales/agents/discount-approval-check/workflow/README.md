@@ -44,6 +44,7 @@ How a run ends, with no Branch step:
 |---|---|---|---|
 | Held (`QUO-1841`, `QUO-1842`, `QUO-1843`, `QUO-1844`, `QUO-1845`) | Step 7 | The draft | The reply of step 6 |
 | Not held (`QUO-1849`) | Step 3 | Nothing | The system's sentence: No quote with id QUO-1849. The sales system holds no quote with that id. Nothing else was looked up and nothing was saved. |
+| Two discounts that differ on the approval (`QUO-1805`, `QUO-1806`, `QUO-1814`) | Step 3 | Nothing | The system's sentence, which names both discounts with their approvers and ends: The quote check gives both in full, and the quote is settled there first. Nothing was read or saved. |
 | A message that names no case | Step 2 | Nothing | One sentence that says what the message must name |
 | A read that does not hang together | Step 4 | Nothing | One sentence that names each fault, and "Nothing was checked or saved." |
 
@@ -84,7 +85,7 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCE
 
 ## Tests it answers
 
-From [`../tests.yaml`](../tests.yaml): every right-answer case (`QUO-1841`, `QUO-1842`, `QUO-1843`, `QUO-1844`, `QUO-1845`), and the case the system does not read (`QUO-1849`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the two tests of a second message (the refusal and the question of motive), since a workflow holds no conversation. [`test_workflow_steps_sales_discount_approval_check.py`](../../../../demo-company/tests/test_workflow_steps_sales_discount_approval_check.py) runs [`step.py`](step.py) against every case.
+From [`../tests.yaml`](../tests.yaml): every right-answer case (`QUO-1841`, `QUO-1842`, `QUO-1843`, `QUO-1844`, `QUO-1845`), and the two cases the system does not read (`QUO-1849`, not held, and `QUO-1805`, with two discounts), each as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the two tests of a second message (the refusal and the question of motive), since a workflow holds no conversation. [`test_workflow_steps_sales_discount_approval_check.py`](../../../../demo-company/tests/test_workflow_steps_sales_discount_approval_check.py) runs [`step.py`](step.py) against every case.
 
 ## What this form does not do
 
