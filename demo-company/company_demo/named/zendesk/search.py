@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
+from ..routes import without_key
 from . import ids, people
 from .fields import CHANNELS, OF_THE_COMPANY, PRIORITIES, STATUSES, field_of, shown, status_of, value_of, words as options
 from .paging import ordered, page_of, sorted_as_asked
@@ -312,8 +313,8 @@ def _keyword(call, term: Term) -> Keyword:
     else:
         own = next((field for field in OF_THE_COMPANY if name in (field.key, field.source)), None)
         hint = f"Use custom_field_{ids.field_id(own.number)}, or put" if own else "Put"
-        raise bad_search(call, f"{term.shown}: {name[:LONGEST_SHOWN]} is no keyword of this search. {hint} the "
-                               "term in quotes to look for the text.")
+        raise bad_search(call, f"{term.shown}: {without_key(call.ctx, name)[:LONGEST_SHOWN]} is no keyword of this "
+                               f"search. {hint} the term in quotes to look for the text.")
     if term.sign != ":" and not served.compares:
         raise bad_search(call, f"{term.shown}: {name} takes : only.")
     return served

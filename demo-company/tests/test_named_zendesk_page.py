@@ -1,0 +1,353 @@
+"""The page of the Zendesk door (company_demo/named/zendesk/README.md): its sections, and every number, tool, route and
+parameter on it, counted from the spec, from the starting records and from the answers of the door."""
+
+import re
+from collections import Counter
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from company_demo.named import load_spec
+from company_demo.named.zendesk import pending
+from company_demo.named.zendesk.search import KEYWORDS, NOT_SERVED
+from conftest import KEY, create_app, make_env
+from named_zendesk_second import AGENT, FIELD_ROWS, STATUS, ask, get, num, staff
+
+PAGE = Path(__file__).resolve().parents[1] / "company_demo" / "named" / "zendesk" / "README.md"
+TEXT = PAGE.read_text(encoding="utf-8")
+FLAT = " ".join(TEXT.split())
+SPEC = load_spec("zendesk")
+ROUTES, TOOLS = SPEC["api"]["routes"], SPEC["tools"]
+SECTIONS = ["What it plays", "Addresses", "Before the first call", "What stands as what",
+            "What is the product's, what is modelled, what is ours",
+            "What is empty, and where the company's own records are read", "What the numbers mean",
+            "What the door leaves out", "The search", "What is not served", "Changes"]
+
+
+@pytest.fixture(scope="module")
+def app():
+    return create_app(make_env())
+
+
+@pytest.fixture(scope="module")
+def client(app):
+    return TestClient(app)
+
+
+@pytest.fixture(scope="module")
+def d(app):
+    return app.state.ctx.store.data
+
+
+def section(title, level="##"):
+    found = re.search(rf"^{level} {re.escape(title)}\n(.*?)(?=^#{{2,{len(level)}}} |\Z)", TEXT, re.S | re.M)
+    assert found, title
+    return found.group(1)
+
+
+def rows(text):
+    """The rows of the tables in a text, as cells without their code marks. The head of each table is left out."""
+    lines = text.splitlines()
+    return [[cell.strip() for cell in line.strip("|").split("|")] for n, line in enumerate(lines)
+            if line.startswith("| ") and not (n + 1 < len(lines) and lines[n + 1].startswith("|---"))]
+
+
+def code(text):
+    return re.findall(r"`([^`]+)`", text)
+
+
+def says(*sentences):
+    for sentence in sentences:
+        assert sentence in FLAT, sentence
+
+
+def routes_of(tool):
+    route = TOOLS[tool].get("route") or []
+    return [route] if isinstance(route, str) else [one["route"] for one in route]
+
+
+# ------------------------------------------------------------------ the form of the page
+def test_the_eleven_sections_in_their_order():
+    assert re.findall(r"^## (.*)$", TEXT, re.M) == SECTIONS
+
+
+def test_the_house_style():
+    for number, line in enumerate(TEXT.splitlines(), 1):
+        assert len(line) <= 120, number
+        assert not re.search("[\u2013\u2014]| --? ", re.sub(r"`[^`]*`", "", line)), (number, "a dash as punctuation")
+    assert b"\r" not in PAGE.read_bytes() and TEXT.endswith("\n")
+
+
+def test_the_sentences_the_page_must_hold():
+    assert "It is not Zendesk, and it is not affiliated with or endorsed by Zendesk, Inc." in TEXT.splitlines()
+    says("The list of requests is empty because the door acts as an employee. Use the list of tickets.",
+         "Incidents are disturbances of the vendor's service. A safety risk at a customer is a ticket.",
+         "Basic needs the user part EMP-3043/token, with an employee's id before the slash, and the key as password.",
+         "The chat routes take a Bearer token only",
+         "An agent that reviews the quality of answers can see here who the adviser was, which the company's own review "
+         "hides.")
+
+
+def test_no_key_and_no_name_of_a_person(d):
+    assert KEY not in TEXT and "@" not in TEXT
+    names = [one["name"] for one in [*d["su_contacts"].values(), *d["rg_employees"].values(), *d["rg_customers"].values()]]
+    assert not [name for name in names if name in FLAT]
+
+
+def test_every_key_of_the_company_on_the_page_is_there(d):
+    keys = {key for table in d.values() if isinstance(table, dict) for key in table}
+    found = set(re.findall(r"\b(?:TKT|CNT|EMP|CUS|TEAM|TP|KB|CHT)-[0-9]+\b", TEXT))
+    assert found and found <= keys
+
+
+# ------------------------------------------------------------------ the tools and the routes
+def test_the_tools_and_the_routes_of_the_page_are_those_of_the_spec():
+    effect = {"read": "reads", "change": "changes"}
+    assert [[code(row[0])[0], code(row[1]), row[2]] for row in rows(section("The tools", "###"))] == [
+        [name, routes_of(name), effect[TOOLS[name]["effect"]]] for name in SPEC["servers"][0]["tools"]]
+    assert [[code(row[0])[0], code(row[1])[0], row[2]] for row in rows(section("The routes", "###"))] == [
+        [name, f"{one['method']} {one['path'].removeprefix('api/v2/')}", effect[one["effect"]]]
+        for name, one in ROUTES.items()]
+
+
+def test_the_counts_of_the_tools_and_the_routes():
+    tools, routes = Counter(one["effect"] for one in TOOLS.values()), Counter(one["effect"] for one in ROUTES.values())
+    answering = {route for name in TOOLS for route in routes_of(name)}
+    two = [name for name in TOOLS if len(routes_of(name)) == 2]
+    assert (len(TOOLS), tools["read"], tools["change"]) == (34, 29, 5)
+    assert (len(ROUTES), routes["read"], routes["change"]) == (58, 52, 6)
+    assert (len(answering), len(two), len(ROUTES) - len(answering)) == (36, 5, 22)
+    says("The 34 tool names", "31 of the 34 tools are routes", "lists and runs the 29 tools that read and refuses the 5",
+         "The API side has 58 routes: 52 that read and 6 that change.",
+         "36 routes answer the 31 tools, because five tools have two routes each. The other 22 are there")
+    assert sum(bool(routes_of(name)) for name in TOOLS) == 31
+
+
+def test_every_tool_and_route_named_anywhere_on_the_page_exists():
+    named = set(re.findall(r"`(C_[\w-]+)`", TEXT))
+    assert named <= set(TOOLS)
+    routes = {word for word in code(TEXT) if re.fullmatch(r"(?:List|Show|Create|Update)[A-Z]\w+", word)}
+    assert routes == set(ROUTES)
+
+
+def test_the_addresses(client):
+    about = client.get("/support/zendesk").json()
+    text = section("Addresses")
+    for address in ("support/zendesk/integrations/mcp", "support/zendesk/mcp", "support/zendesk/integrations/mcp/sse",
+                    "support/zendesk/sse", "support/zendesk/rest/api/v2/...", "support/zendesk/rest-read/api/v2/..."):
+        assert f"`{address}`" in text, address
+    assert about["api"]["address"].endswith("support/zendesk/rest")
+    assert SPEC["servers"][0]["real_address"] in text
+
+
+def test_the_refusals_have_the_status_and_the_layout_of_the_spec():
+    errors, part_two = SPEC["api"]["errors"], {"unknown_field", "repeated_key", "conflict", "invalid", "closed_ticket"}
+    table = {code(row[0])[0]: row for row in rows(section("Refusals", "###"))}
+    assert set(table) == set(errors) - part_two
+    for case, row in table.items():
+        assert int(row[1]) == errors[case]["status"], case
+        for layout in code(row[3]):
+            if layout.startswith("{"):
+                assert re.sub(r"\s", "", layout) in re.sub(r"\s", "", errors[case]["layout"]), case
+
+
+# ------------------------------------------------------------------ what is not served
+def test_what_is_not_served_is_the_list_of_the_spec():
+    held = " ".join(section("What is not served").split())
+    points = [" ".join(point.split()) for point in re.findall(r"^- (.*?)(?=^- |^$|\Z)", section("What is not served"),
+                                                                re.S | re.M)]
+    assert points[:len(SPEC["not_served"])] == SPEC["not_served"]
+    assert points[len(SPEC["not_served"]):][:len(SPEC["api"]["not_served"])] == SPEC["api"]["not_served"]
+    assert "No sign-in is played" in held and "Rate limits are not played" in held
+
+
+def test_the_parameters_that_are_refused_by_name():
+    written = {}
+    for line in re.findall(r"^- (.*?)(?=^- |^$|\Z)", section("What is not served"), re.S | re.M):
+        found = re.fullmatch(r"`(\w+)`(?: \(passes with `([\w-]+)`\))?: (.*)\.", " ".join(line.split()))
+        if found and code(found.group(3)):
+            for route in code(found.group(3)):
+                written[route, found.group(1)] = found.group(2)
+    assert written == {(route, name): {False: "false"}.get(passes, passes) for route, one in ROUTES.items()
+                       for name, passes in (one["not_served"] or {}).items()}
+
+
+# ------------------------------------------------------------------ the records
+def total(client, path, **query):
+    return get(client, path, **query).json()["count"]
+
+
+def test_the_table_of_the_types_against_the_answers(client, d):
+    table = {row[0]: row[2] for row in rows(section("What stands as what").split("### ")[0])}
+    assert len(table) == 23 and sum(count == "0" for count in table.values()) == 6
+    says("There are 23 types of record: 17 with something to show and 6 that are empty.")
+    tickets = [one["id"] for one in get(client, "/tickets").json()["tickets"]]
+    comments = [one for ident in tickets for one in get(client, f"/tickets/{ident}/comments").json()["comments"]]
+    audits = get(client, "/ticket_audits").json()["audits"]
+    articles = get(client, "/help_center/articles", per_page=100).json()["articles"]
+    drafts = [one["id"] for one in articles if one["draft"]]
+    assert drafts == [12000038]
+    roles = Counter(one["role"] for one in get(client, "/users").json()["users"])
+    sections = total(client, "/help_center/sections")
+    translations = sum(total(client, f"/help_center/articles/{one['id']}/translations") for one in articles)
+    policy = get(client, "/slas/policies").json()["sla_policies"]
+    calls = get(client, "/channels/voice/stats/account_overview").json()["account_overview"]["total_calls"]
+    own = sum(field[4] is not None for field in FIELD_ROWS)
+    assert (own, len(FIELD_ROWS)) == (15, 18)
+    messages = sum(len(one["messages"]) for one in d["su_tickets"].values())
+    assert table == {
+        "ticket": f"{total(client, '/tickets')}", "comment": f"{len(comments)} ({len(tickets)} and {messages}, no note yet)",
+        "ticket audit": f"{len(audits)}, with {sum(len(one['events']) for one in audits)} events",
+        "ticket metric": f"{total(client, '/ticket_metrics')}",
+        "ticket field": f"{len(get(client, '/ticket_fields').json()['ticket_fields'])}",
+        "user": f"{sum(roles.values())} ({roles['end-user']} and {roles['agent'] + roles['admin']})",
+        "organization": f"{total(client, '/organizations')}", "group": f"{total(client, '/groups')}",
+        "view": f"{total(client, '/views')}", "SLA policy": f"{len(policy)}, with {len(policy[0]['policy_metrics'])} metrics",
+        "article": f"{len(articles)} ({len(articles) - len(drafts)} published, {len(drafts)} draft: `KB-38`)",
+        "translation": f"{translations}",
+        "section": f"{sections} ({len(d['su_topics'])} and 1)", "category": f"{total(client, '/help_center/categories')}",
+        "permission group": f"{total(client, '/guide/permission_groups')}",
+        "chat": f"{get(client, '/chat/chats').json()['count']}",
+        "voice figures": f"{calls} of {len(d['su_calls'])} calls",
+        **dict.fromkeys(("macro", "queue", "satisfaction rating", "request", "user segment", "incident"), "0")}
+    for path in ("/macros", "/satisfaction_ratings", "/requests", "/help_center/user_segments"):
+        assert total(client, path) == 0
+    assert get(client, "/queues").json() == {"queues": []}
+
+
+def test_what_is_no_ticket(d):
+    says(f"the {len(d['su_emails'])} emails, the {len(d['su_calls'])} calls, the {len(d['su_chats'])} chats and the "
+         f"{len(d['su_service_conversations'])} service conversations are not tickets here",
+         f"The {len(d['su_emails'])} emails and the {len(d['su_service_conversations'])} service conversations.")
+
+
+def test_the_words_of_a_ticket(d):
+    states = Counter(one["state"] for one in d["su_tickets"].values())
+    assert rows(section("The words of a ticket", "###")) == [
+        [state, f"`{STATUS[state]}`", str(states[state])] for state in STATUS]
+
+
+def test_the_ticket_fields_and_the_views(client):
+    assert rows(section("The ticket fields", "###")) == [
+        [f"`{ident}`", title, f"`{kind}`", "an agent" if edit else "nobody"]
+        for ident, _, kind, title, source, edit, _ in FIELD_ROWS if source]
+    views = get(client, "/views").json()["views"]
+    assert [row[:3] for row in rows(section("The views", "###"))] == [
+        [f"`{one['id']}`", one["title"], str(total(client, f"/views/{one['id']}/tickets"))] for one in views]
+
+
+def test_the_examples_of_the_ids(client):
+    for path, held in (("/tickets/4101", "TKT-4101"), ("/users/1002601", "CNT-2601"), ("/users/2003043", "EMP-3043"),
+                       ("/organizations/3000601", "CUS-601"), ("/groups/4000001", "TEAM-1"),
+                       ("/ticket_fields/5000101", "Category"),
+                       ("/views/6000001", "Unassigned tickets"), ("/slas/policies/7000001", ""),
+                       ("/ticket_metrics/8004101", "4101"), ("/help_center/sections/9000003", "TP-3"),
+                       ("/help_center/sections/9900000", "the door"), ("/help_center/categories/10000001", ""),
+                       ("/help_center/articles/12000005", ""), ("/tickets/4101/audits/4101300001", "4101100000"),
+                       ("/chat/chats/CHT-4401", "")):
+        reply = get(client, path)
+        assert reply.status_code == 200 and held in reply.text, path
+        assert f"`{path.rsplit('/', 1)[1]}`" in TEXT, path
+    assert get(client, "/tickets/4101/comments").json()["comments"][0]["id"] == 4101100000
+    [first, _] = get(client, "/tickets/4155/audits/4155300002").json()["audit"]["events"]
+    assert first["id"] == 415530000201 and "`415530000201`" in TEXT
+    assert get(client, "/ticket_fields/5000101").json()["ticket_field"]["custom_field_options"][0]["id"] == 14001001
+    assert get(client, "/help_center/articles/12000005/translations/en-gb").json()["translation"]["id"] == 13000005
+    assert get(client, "/guide/permission_groups").json()["permission_groups"][0]["id"] == 11000001
+
+
+def test_who_may_ask(client, d):
+    assert len(staff(d)) == 19
+    says("another of the 19 employees of customer service", "The other 18 are agents.", "are eight routes")
+    named = next(line for line in re.findall(r"^- (.*?)(?=^- )", section("Before the first call"), re.S | re.M)
+                 if line.startswith("**For the administrator only**"))
+    closed = {word for word in code(named) if word in ROUTES} - {"ListMacros"}
+    places = {"sla_policy_id": 7000001, "chat_id": "CHT-4401"}
+    assert len(closed) == 8
+    for name in closed:
+        path = ROUTES[name]["path"].removeprefix("api/v2").format(**places)
+        assert ask(client, path, {"user": AGENT}).status_code == 403, name
+
+
+# ------------------------------------------------------------------ the numbers in the text
+def test_the_service_times(client):
+    policy = get(client, "/slas/policies").json()["sla_policies"][0]["policy_metrics"]
+    target = {(one["priority"], one["metric"]): f"{one['target']:,}" for one in policy}
+    assert rows(section("What the numbers mean")) == [
+        [word, target[word, "first_reply_time"], target[word, "total_resolution_time"]]
+        for word in ("urgent", "high", "normal", "low")]
+
+
+def test_the_numbers_of_the_measured_times(client, d):
+    metrics = get(client, "/ticket_metrics").json()["ticket_metrics"]
+    replied = [one for one in metrics if one["reply_time_in_minutes"]["calendar"] is not None]
+    says(f"{len(replied)} tickets have a first reply, and {sum(one['replies'] == 0 for one in replied)} of them have "
+         f"no reply in writing. All tickets together have {sum(one['replies'] for one in metrics)} replies.",
+         f"`status_updated_at` is null on {sum(one['status_updated_at'] is None for one in metrics)} tickets.")
+    tickets = d["su_tickets"].values()
+    same = sum(bool(one["messages"]) and one["messages"][0]["at"] == one["opened_at"] for one in tickets)
+    says(f"On {same} tickets the first message has the minute of the opening")
+    unsaid = sum(one["state"] in ("resolved", "closed") and not any(
+        entry["what"] in ("resolved", "closed") for entry in one["history"]) for one in tickets)
+    says(f"For the {unsaid} tickets that are solved or closed without an entry")
+    assert sum(bool(one["attachments"]) for one in tickets) == 3
+    says("Three tickets name files.")
+
+
+def test_the_figures_of_the_phone_and_of_the_survey(client, d):
+    voice = get(client, "/channels/voice/stats/account_overview").json()["account_overview"]
+    says(f"{voice['total_calls']} of the {len(d['su_calls'])} calls, {voice['total_call_duration']:,} seconds in all")
+    scores = [one["score"] for one in d["su_feedback"].values()]
+    says(f"the {len(scores)} survey scores name no ticket")
+    assert (min(scores), max(scores)) == (1, 5) and not any("ticket_id" in one for one in d["su_feedback"].values())
+
+
+def test_the_two_records_named_as_exceptions(client, d):
+    assert [key for key, one in d["su_contacts"].items() if len(one["customer_ids"]) > 1] == ["CNT-2650"]
+    tickets = get(client, "/tickets").json()["tickets"]
+    assert [one["id"] for one in tickets if one["requester_id"] is None] == [num("TKT-4105")]
+    assert not any(one["tags"] for one in tickets)
+
+
+# ------------------------------------------------------------------ the search
+def test_the_records_the_search_looks_through(client):
+    counts = {kind: total(client, "/search", query=f"type:{kind}") for kind in ("ticket", "user", "organization", "group")}
+    says(f"look through {sum(counts.values())} records: {counts['ticket']} tickets, {counts['user']} users, "
+         f"{counts['organization']} organizations and {counts['group']} groups")
+
+
+def test_the_keywords_of_the_page_are_those_the_search_has():
+    text = section("The search")
+    table = {row[0]: row[1] for row in rows(text) if row[1] == "all" or re.match(r"(tickets|users|organizations)\b", row[1])}
+    plural = {name: "all" if len(one.types) == 4 else ", ".join(f"{kind}s" for kind in one.types)
+              for name, one in KEYWORDS.items()}
+    assert table == {**{f"`{name}`": of for name, of in plural.items()}, "`custom_field_<id>`": "tickets",
+                     "`order_by`, `sort`": "all"}
+    compares = {name for name, one in KEYWORDS.items() if one.compares}
+    assert compares == {"status", "priority", "created", "updated", "solved"}
+    refused = text.split("**Keywords of the product that are refused**")[1].split("because the company holds")[0]
+    of_customers = {"phone_ending", "authorised_contact", "preferred_contact", "organization_ids", "team_leader", "tier",
+                    "country", "terms", "buys_from", "authorised_contacts"}
+    assert set(code(refused)) == set(NOT_SERVED) - of_customers
+
+
+def test_the_searches_written_out_on_the_page_answer(client):
+    for query in ("valve", "status:new status:open", "status:open", "subject:deliv*", "custom_field_5000102:a_s*",
+                  "created>4hours", "custom_field_5000111:2026-11-25*"):
+        assert f"`{query}`" in TEXT, query
+        assert total(client, "/search", query=query) > 0, query
+    assert total(client, "/search", query="custom_field_5000111:2026-11-25") == 0
+    assert get(client, "/search", query="created:11/28/2026").status_code == 422
+
+
+# ------------------------------------------------------------------ part two
+def test_the_section_on_changes_while_part_two_is_not_built():
+    text = section("Changes")
+    changing = {name: routes_of(name) for name, one in TOOLS.items() if one["effect"] == "change"}
+    assert {code(row[0])[0]: code(row[1]) for row in rows(text)} == changing
+    assert {route for some in changing.values() for route in some} == {
+        name for name, one in ROUTES.items() if one["effect"] == "change"}
+    assert "`zendesk_tags`" in text and "`entered_by`" in text
+    # Whoever builds part two empties the tuple and writes this section anew.
+    assert ("This route is part two and is not built yet." in " ".join(text.split())) is bool(pending.PART_TWO)

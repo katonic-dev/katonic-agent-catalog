@@ -4,7 +4,7 @@ sentence is written out here."""
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import create_app, make_env
+from conftest import KEY as SECRET, create_app, make_env
 from named_zendesk_second import get, last, tool
 
 TOOL = "C_zendesk-public-api_list_search_results"
@@ -174,6 +174,13 @@ def test_64_terms_are_read(client):
 def test_a_long_term_is_cut_in_the_sentence(client, store):
     refused(client, store, "z" * 5000 + "*", f"{'z' * 100}...: {STAR_IN_A_WORD}")
     refused(client, store, "z" * 5000 + ":x", f"{'z' * 100}...: {'z' * 100} is no keyword of this search. {LOOK}")
+
+
+def test_no_part_of_the_key_is_left_where_a_long_term_is_cut(client, store):
+    for query in ("x:" + "x" * 93 + SECRET, "x" * 95 + SECRET + ":x", "x" * 95 + SECRET + "*x"):
+        reply = get(client, "/search", query=query)
+        assert reply.status_code == 422 and "***" in last(store)["reason"]
+        assert SECRET[:5] not in reply.text and SECRET[:5] not in str(last(store)), query
 
 
 @pytest.mark.parametrize("name, value", [("sort_by", "status"), ("sort_order", "asc")])

@@ -11,6 +11,7 @@ from calendar import monthrange
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from ..routes import without_key
 from .shared import bad_search, now, unix
 
 MOST_TERMS = 64
@@ -26,7 +27,7 @@ _SECONDS = {"minute": 60, "hour": 3600, "day": 86400, "week": 7 * 86400}
 class Term:
     """One term of a query. A free word and a phrase have no keyword and no sign."""
 
-    sent: str              # as it was sent, for a sentence
+    sent: str              # as it was sent, for a sentence; the company's key is out of it before a sentence cuts it
     minus: bool = False
     keyword: str = ""      # in small letters
     sign: str = ""         # one of : < <= > >=
@@ -54,7 +55,7 @@ def terms(call, query: str) -> list[Term]:
 
 def _read(call, sent: str) -> Term:
     """One piece of a query as a term."""
-    term = Term(sent, minus=sent.startswith("-"))
+    term = Term(without_key(call.ctx, sent), minus=sent.startswith("-"))
     rest = sent[1:] if term.minus else sent
     outside = re.sub(r'"[^"]*"', "", rest)
     if "(" in outside or ")" in outside:
@@ -71,14 +72,15 @@ def _read(call, sent: str) -> Term:
         raise bad_search(call, f"{term.shown}: * is served only at the end of a keyword's value, such as subject:deliv*.")
     if not words(value):
         raise bad_search(call, f"{term.shown} holds no letter and no digit to look for.")
-    return Term(sent, term.minus, value=value, quoted=quoted)
+    return Term(term.sent, term.minus, value=value, quoted=quoted)
 
 
 def _with_keyword(call, term: Term, keyword: str, sign: str, text: str) -> Term:
     if not keyword:
         raise bad_search(call, f"{term.shown} has no keyword. Write the keyword right before {sign}, without a space.")
     if not re.fullmatch(r"[A-Za-z0-9_]+", keyword):
-        raise bad_search(call, f"{term.shown}: {keyword[:LONGEST_SHOWN]} is no keyword. Put the term in quotes to look for "
+        raise bad_search(call, f"{term.shown}: {without_key(call.ctx, keyword)[:LONGEST_SHOWN]} is no keyword. "
+                               "Put the term in quotes to look for "
                                "the text.")
     value, quoted = _unquoted(call, term, text)
     if not value:

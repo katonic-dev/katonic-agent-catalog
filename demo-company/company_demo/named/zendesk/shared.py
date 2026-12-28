@@ -91,6 +91,11 @@ def not_found(call, sentence: str) -> RouteError:
     return fault_of(_of_a_route(call), "not_found", sentence)
 
 
+def not_there(call, sentence: str) -> RouteError:
+    """The same for a tool with a handler of its own: nothing of the product answers there, so the body says why."""
+    return fault_of(_of_a_route(call), "not_found", sentence, told=True)
+
+
 def not_permitted(call, sentence: str) -> RouteError:
     return fault_of(_of_a_route(call), "not_permitted", sentence)
 
@@ -212,6 +217,12 @@ def _unknown_user(fault: Fault, reason: str):
     return fault.status, {"error": "Couldn't authenticate you"}, reason
 
 
+def _not_found(fault: Fault, reason: str):
+    """The product keeps to its short text. A tool with a handler of its own tells our sentence (not_there)."""
+    text = reason if fault.detail.get("told") else "Not found"
+    return fault.status, {"error": "RecordNotFound", "description": text}, reason
+
+
 def _bad_page(fault: Fault, reason: str):
     return 400, {"errors": [{"code": "InvalidPaginationParameter", "title": reason}]}, reason
 
@@ -264,7 +275,7 @@ _LAYOUTS = {
     "no_key": _no_key, "wrong_key": _wrong_key, "unknown_user": _unknown_user,
     "no_route": _described("InvalidEndpoint", "Not found"), "wrong_method": _described("InvalidEndpoint", "Not found"),
     "read_only": _titled("Forbidden"), "not_permitted": _described("Forbidden"),
-    "not_found": _described("RecordNotFound", "Not found"),
+    "not_found": _not_found,
     "bad_value": _parameter, "not_served": _parameter, "missing": _parameter, "unknown_field": _parameter,
     "bad_page": _bad_page, "bad_cursor": _bad_cursor,
     "not_json": _titled("Invalid JSON"), "too_large": _titled("Request too large"),

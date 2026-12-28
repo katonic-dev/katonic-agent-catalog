@@ -127,7 +127,9 @@ def _address(call: RouteCall, **query) -> str:
 
 
 def _others(call: RouteCall) -> dict:
-    return {name: value for name, value in call.query.items() if name not in _PAGING}
+    """In the order of the record, so that a tool, which keeps the caller's order, gives the link its route gives."""
+    names = sorted(call.query, key=list(call.record["query"]["properties"]).index)
+    return {name: call.query[name] for name in names if name not in _PAGING}
 
 
 def _by_number(call: RouteCall, count: int) -> tuple[int, int, dict]:

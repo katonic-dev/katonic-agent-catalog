@@ -8,7 +8,6 @@ import named_zendesk_second as second
 from company_demo.named import load_spec
 from company_demo.named.zendesk import pending
 from company_demo.named.zendesk.routes import ROUTES
-from company_demo.named.zendesk.tools import HANDLERS
 from conftest import H, create_app, make_env
 from named_zendesk_second import AGENT, HOST, READ, REST, ask, basic, get, gid, last, num, oid, people, tool, uid
 
@@ -61,7 +60,7 @@ def test_every_recorded_route_is_built_or_stands_in_one_tuple_of_pending():
     assert len(set(waiting)) == len(waiting) and set(waiting) == set(pending.ROUTES)
     assert set(ROUTES) == set(SPEC) and set(HERE) & set(waiting) == set()
     assert all(ROUTES[name] is pending.ROUTES[name] for name in waiting)  # a route that is built is taken out of its tuple
-    assert all(HANDLERS[name] is pending.HANDLERS[name] for name in pending.STAGE_D)
+    assert not [*pending.STAGE_B1, *pending.STAGE_B2, *pending.STAGE_C, *pending.STAGE_D]  # all that reads is built
 
 
 VALUES = {"ticket_id": 4101, "ticket_audit_id": 4101300001, "ticket_metric_id": 8004101, "view_id": 6000001, "locale": "en-gb",
@@ -83,13 +82,6 @@ def test_a_route_that_is_not_built_says_so_as_a_fault(client, store, names, says
         reply = client.request(SPEC[name]["method"], f"{REST}/{path}", headers=H, params=query, json=BODIES.get(name))
         assert body(reply, 501) == {"error": {"title": "Internal error", "message": says}}, name
         assert (last(store)["operation"], last(store)["outcome"], last(store)["reason"]) == (name, "refused", says)
-
-
-def test_a_tool_that_is_not_built_says_so_as_a_fault(client):
-    args = {"check_execution": {"execution_id": "1"}, "resolve_tool_schema": {"tool_name": "x"}}
-    for name in pending.STAGE_D:
-        assert tool(client, name, args.get(name)) == (
-            True, {"error": {"title": "Internal error", "message": "This route is not built yet."}}), name
 
 
 # ------------------------------------------------------------------ every route answers
